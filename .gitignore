@@ -1,0 +1,51 @@
+# Build outputs
+bin/
+obj/
+*.dll
+*.exe
+*.pdb
+
+# IDE
+.vs/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# NuGet
+packages/
+*.nupkg
+*.snupkg
+
+# Test results
+TestResults/
+*.trx
+*.coverage
+coverage/
+
+# Logs
+*.log
+logs/
+
+# Local config
+*.local
+*.user
+launchSettings.json
+
+# Content pipeline output
+Content/Compiled/
+
+# Save games
+saves/
+
+# Avalonia
+Tools.ModTool/Build/
+
+# Godot
+UI.Godot2D/.godot/
+UI.Godot2D/.mono/
+UI.Godot2D/export_templates/

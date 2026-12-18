@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="Engine.Core/Engine.Core.csproj" />
+  <Project Path="Engine.Protocol/Engine.Protocol.csproj" />
+  <Project Path="Engine.Server/Engine.Server.csproj" />
+  <Project Path="Tools.ModTool/Tools.ModTool.csproj" />
+  <Project Path="UI.TUI/UI.TUI.csproj" />
+</Solution>

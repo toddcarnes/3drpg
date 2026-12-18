@@ -1,0 +1,475 @@
+namespace Engine.Core.Content;
+
+using Engine.Core.Domain;
+
+/// <summary>
+/// Base class for all content definitions
+/// </summary>
+public abstract record ContentDefinition(string Id, string Name, string Description);
+
+/// <summary>
+/// Class definition (Fighter, Wizard, etc.)
+/// </summary>
+public sealed record ClassDefinition(
+    string Id,
+    string Name,
+    string Description,
+    int HitDie,
+    Ability PrimaryAbility,
+    IReadOnlyList<Ability> SavingThrowProficiencies,
+    IReadOnlyList<string> SkillOptions,
+    int SkillChoices,
+    IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures,
+    SpellcastingInfo? Spellcasting = null,
+    IReadOnlyList<SubclassDefinition>? Subclasses = null)
+    : ContentDefinition(Id, Name, Description);
+
+/// <summary>
+/// Features gained at a specific class level
+/// </summary>
+public sealed record ClassLevelFeatures(
+    int Level,
+    int ProficiencyBonus,
+    IReadOnlyList<FeatureDefinition> Features,
+    IReadOnlyDictionary<int, int>? SpellSlots = null); // level -> slots
+
+/// <summary>
+/// A class feature (Action Surge, Spellcasting, etc.)
+/// </summary>
+public sealed record FeatureDefinition(
+    string Id,
+    string Name,
+    string Description,
+    FeatureType Type,
+    object? Data = null); // Type-specific data
+
+public enum FeatureType
+{
+    Passive,
+    Active,
+    Reaction,
+    Spellcasting,
+    Resource // Uses limited resource (Channel Divinity, etc.)
+}
+
+/// <summary>
+/// Subclass (Martial Archetype, Arcane Tradition, etc.)
+/// </summary>
+public sealed record SubclassDefinition(
+    string Id,
+    string Name,
+    string Description,
+    int AvailableAtLevel,
+    IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures);
+
+/// <summary>
+/// Spellcasting information for a class
+/// </summary>
+public sealed record SpellcastingInfo(
+    Ability SpellcastingAbility,
+    bool PreparesSpells, // Wizard/Cleric prepare, Sorcerer knows
+    int CantripsKnownAtLevel1,
+    IReadOnlyDictionary<int, int> SpellsKnownByLevel, // level -> known (for spontaneous)
+    IReadOnlyDictionary<int, IReadOnlyDictionary<int, int>> SpellSlotsByLevel); // classLevel -> spellLevel -> slots
+
+/// <summary>
+/// Race definition (Human, Elf, etc.)
+/// </summary>
+public sealed record RaceDefinition(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyDictionary<Ability, int> AbilityScoreIncreases,
+    int Speed,
+    Size Size,
+    IReadOnlyList<string> Languages,
+    IReadOnlyList<TraitDefinition> Traits,
+    IReadOnlyList<SubraceDefinition>? Subraces = null)
+    : ContentDefinition(Id, Name, Description);
+
+public sealed record SubraceDefinition(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyDictionary<Ability, int> AbilityScoreIncreases,
+    IReadOnlyList<TraitDefinition> Traits)
+    : ContentDefinition(Id, Name, Description);
+
+public sealed record TraitDefinition(
+    string Id,
+    string Name,
+    string Description,
+    TraitType Type,
+    object? Data = null);
+
+public enum TraitType
+{
+    Passive,
+    Active,
+    SpellLike,
+    Language,
+    SkillProficiency,
+    ToolProficiency,
+    WeaponProficiency,
+    ArmorProficiency
+}
+
+public enum Size
+{
+    Tiny,
+    Small,
+    Medium,
+    Large,
+    Huge,
+    Gargantuan
+}
+
+/// <summary>
+/// Spell definition
+/// </summary>
+public sealed record SpellDefinition(
+    string Id,
+    string Name,
+    string Description,
+    int Level,
+    School School,
+    CastingTime CastingTime,
+    Range Range,
+    Components Components,
+    Duration Duration,
+    bool Concentration,
+    bool Ritual,
+    IReadOnlyList<string> Classes,
+    SpellEffect Effect,
+    string? HigherLevels = null)
+    : ContentDefinition(Id, Name, Description);
+
+public enum School
+{
+    Abjuration,
+    Conjuration,
+    Divination,
+    Enchantment,
+    Evocation,
+    Illusion,
+    Necromancy,
+    Transmutation
+}
+
+public sealed record CastingTime(
+    ActionType Type,
+    int Value = 1); // 1 action, 1 bonus action, 1 reaction, 1 minute, 1 hour, etc.
+
+public enum ActionType
+{
+    Action,
+    BonusAction,
+    Reaction,
+    Minute,
+    Hour,
+    Special
+}
+
+public sealed record Range(
+    RangeType Type,
+    int Value = 0); // Self, Touch, Feet, Miles, Sight, Unlimited
+
+public enum RangeType
+{
+    Self,
+    Touch,
+    Feet,
+    Miles,
+    Sight,
+    Unlimited,
+    Special
+}
+
+public sealed record Components(bool Verbal, bool Somatic, bool Material, string? MaterialDescription = null);
+
+public sealed record Duration(
+    DurationType Type,
+    int Value = 0, // rounds, minutes, hours, days
+    bool Concentration = false);
+
+public enum DurationType
+{
+    Instantaneous,
+    Round,
+    Minute,
+    Hour,
+    Day,
+    UntilDispelled,
+    UntilTriggered,
+    Special
+}
+
+public sealed record SpellEffect(
+    EffectType Type,
+    object Data); // DamageEffect, HealingEffect, ConditionEffect, etc.
+
+public enum EffectType
+{
+    Damage,
+    Healing,
+    Condition,
+    Buff,
+    Debuff,
+    Summon,
+    Teleport,
+    Utility,
+    Area
+}
+
+public sealed record DamageEffect(
+    DiceExpression DamageDice,
+    DamageType DamageType,
+    SavingThrowInfo? Save = null);
+
+public enum DamageType
+{
+    Acid,
+    Bludgeoning,
+    Cold,
+    Fire,
+    Force,
+    Lightning,
+    Necrotic,
+    Piercing,
+    Poison,
+    Psychic,
+    Radiant,
+    Slashing,
+    Thunder
+}
+
+public sealed record SavingThrowInfo(
+    Ability Ability,
+    SaveEffect OnSuccess,
+    SaveEffect OnFailure);
+
+public enum SaveEffect
+{
+    None,
+    HalfDamage,
+    NoEffect,
+    Custom
+}
+
+/// <summary>
+/// Item definition
+/// </summary>
+public sealed record ItemDefinition(
+    string Id,
+    string Name,
+    string Description,
+    ItemType Type,
+    int Weight,
+    int Value, // in copper pieces
+    Rarity Rarity,
+    bool RequiresAttunement,
+    ItemProperties? Properties = null)
+    : ContentDefinition(Id, Name, Description);
+
+public enum ItemType
+{
+    Weapon,
+    Armor,
+    Shield,
+    Potion,
+    Scroll,
+    Wand,
+    Staff,
+    Ring,
+    WondrousItem,
+    Ammunition,
+    AdventuringGear,
+    Tool,
+    Gem,
+    ArtObject,
+    Currency,
+    Container
+}
+
+public enum Rarity
+{
+    Common,
+    Uncommon,
+    Rare,
+    VeryRare,
+    Legendary,
+    Artifact
+}
+
+public sealed record ItemProperties(
+    // Weapon
+    DiceExpression? Damage,
+    DamageType? DamageType,
+    WeaponProperty[]? WeaponProperties,
+    Range? Range,
+    // Armor
+    int? ArmorClass,
+    ArmorType? ArmorType,
+    int? StrengthRequirement,
+    bool? StealthDisadvantage,
+    // Consumable
+    SpellDefinition? Spell,
+    int? Charges,
+    bool? ConsumedOnUse);
+
+public enum WeaponProperty
+{
+    Light,
+    Heavy,
+    Finesse,
+    Reach,
+    Thrown,
+    TwoHanded,
+    Versatile,
+    Loading,
+    Ammunition,
+    Special,
+    FinesseLight,
+    LightThrown
+}
+
+public enum ArmorType
+{
+    Light,
+    Medium,
+    Heavy,
+    Shield
+}
+
+/// <summary>
+/// Monster/NPC definition
+/// </summary>
+public sealed record MonsterDefinition(
+    string Id,
+    string Name,
+    string Description,
+    Size Size,
+    CreatureType Type,
+    Alignment Alignment,
+    int ArmorClass,
+    int HitPoints,
+    DiceExpression HitDice,
+    int Speed,
+    AbilityScores AbilityScores,
+    IReadOnlyDictionary<Ability, int> SavingThrows,
+    IReadOnlyDictionary<string, int> Skills,
+    DamageResistances Resistances,
+    DamageImmunities Immunities,
+    ConditionImmunities ConditionImmunities,
+    Senses Senses,
+    IReadOnlyList<string> Languages,
+    int ChallengeRating,
+    IReadOnlyList<TraitDefinition> Traits,
+    IReadOnlyList<ActionDefinition> Actions,
+    IReadOnlyList<ActionDefinition>? Reactions = null,
+    IReadOnlyList<ActionDefinition>? LegendaryActions = null,
+    SpellcastingInfo? Spellcasting = null)
+    : ContentDefinition(Id, Name, Description);
+
+public enum CreatureType
+{
+    Aberration,
+    Beast,
+    Celestial,
+    Construct,
+    Dragon,
+    Elemental,
+    Fey,
+    Fiend,
+    Giant,
+    Humanoid,
+    Monstrosity,
+    Ooze,
+    Plant,
+    Undead
+}
+
+public enum Alignment
+{
+    LawfulGood,
+    NeutralGood,
+    ChaoticGood,
+    LawfulNeutral,
+    TrueNeutral,
+    ChaoticNeutral,
+    LawfulEvil,
+    NeutralEvil,
+    ChaoticEvil,
+    Unaligned
+}
+
+public sealed record DamageResistances(IReadOnlyList<DamageType> Types);
+public sealed record DamageImmunities(IReadOnlyList<DamageType> Types);
+public sealed record ConditionImmunities(IReadOnlyList<Condition> Types);
+
+public enum Condition
+{
+    Blinded,
+    Charmed,
+    Deafened,
+    Frightened,
+    Grappled,
+    Incapacitated,
+    Invisible,
+    Paralyzed,
+    Petrified,
+    Poisoned,
+    Prone,
+    Restrained,
+    Stunned,
+    Unconscious,
+    Exhaustion1,
+    Exhaustion2,
+    Exhaustion3,
+    Exhaustion4,
+    Exhaustion5,
+    Exhaustion6
+}
+
+public sealed record Senses(int PassivePerception, int? Darkvision = null, int? Blindsight = null, int? Truesight = null);
+
+public sealed record ActionDefinition(
+    string Id,
+    string Name,
+    string Description,
+    ActionType Type,
+    int? Recharge = null, // 5-6 for recharge
+    AttackInfo? Attack = null,
+    SpellEffect? Effect = null);
+
+public sealed record AttackInfo(
+    int Bonus,
+    Range Range,
+    DiceExpression DamageDice,
+    DamageType DamageType,
+    bool IsSpellAttack = false);
+
+/// <summary>
+/// Background definition
+/// </summary>
+public sealed record BackgroundDefinition(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyList<string> SkillProficiencies,
+    IReadOnlyList<string> ToolProficiencies,
+    IReadOnlyList<string> Languages,
+    FeatureDefinition Feature,
+    IReadOnlyList<ItemDefinition> StartingEquipment)
+    : ContentDefinition(Id, Name, Description);
+
+/// <summary>
+/// Feat definition
+/// </summary>
+public sealed record FeatDefinition(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyDictionary<Ability, int>? Prerequisites,
+    IReadOnlyList<FeatureDefinition> Benefits)
+    : ContentDefinition(Id, Name, Description);

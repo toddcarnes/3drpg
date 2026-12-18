@@ -1,0 +1,209 @@
+# 0006: Network Protocol Schema (MessagePack/TCP)
+
+## Status
+Accepted
+
+## Context
+Engine (server) ↔ UI (clients) communication for:
+- Solo play (localhost)
+- Co-op multiplayer (Tailscale)
+- Multiple client types: TUI, Godot 2D, Mod Tool (admin)
+- Anti-cheat: server authoritative, HMAC-signed state
+
+## Decision
+
+### Transport
+- **Raw TCP** with **length-prefixed framing**: `[4-byte big-endian length][MessagePack bytes]`
+- No WebSocket, no HTTP - direct TCP for minimal latency
+- Port configurable (default 7777)
+
+### Serialization
+- **MessagePack** (MIT-compatible, no code gen, graceful evolution)
+- Only add optional fields; never remove/rename
+- Unknown fields ignored by deserializer
+
+### Versioning
+- Protocol version in `ClientHello` / `ServerHello`
+- Major mismatch = disconnect with "please update"
+- No per-message versioning
+
+### Security
+- **Per-session HMAC-SHA256** on all state messages (`FullSnapshot`, `DeltaUpdate`)
+- Server generates 32-byte secret on game creation
+- Secret sent in `ServerHello` (protected by Tailscale/TLS)
+- Signed data: `HMAC(tick + timestamp + payload, secret)`
+- Failed verification = log + disconnect
+
+### Client Types (in Hello)
+- `Player` - TUI, Godot2D (standard permissions)
+- `ModTool` - Admin permissions (requires admin token)
+
+### Message Categories
+
+#### 1. Connection/Auth
+```csharp
+[MessagePackObject]
+public record ClientHello(int ProtocolVersion, ClientType ClientType, string? AuthToken);
+
+[MessagePackObject]
+public record ServerHello(int ProtocolVersion, Guid ServerId, Guid PlayerId, Guid? GameId, byte[]? HmacSecret, GameState? InitialState);
+
+[MessagePackObject]
+public record CreateGame(GameConfig Config);
+[MessagePackObject]
+public record JoinGame(Guid GameId);
+[MessagePackObject]
+public record GameJoined(Guid GameId, GameState State);
+[MessagePackObject]
+public record Error(string Code, string Message);
+
+public enum ClientType { Player, ModTool }
+```
+
+#### 2. Game State Sync (Server → Client)
+```csharp
+[MessagePackObject]
+public record FullSnapshot(uint Tick, GameState State, long Timestamp, byte[] Hmac);
+
+[MessagePackObject]
+public record DeltaUpdate(uint Tick, EntityChange[] Changes, long Timestamp, byte[] Hmac);
+
+[MessagePackObject]
+public abstract record EntityChange;
+[MessagePackObject]
+public record EntitySpawned(EntityState Entity) : EntityChange;
+[MessagePackObject]
+public record EntityUpdated(Guid EntityId, ComponentChange[] Changes) : EntityChange;
+[MessagePackObject]
+public record EntityDespawned(Guid EntityId) : EntityChange;
+
+[MessagePackObject]
+public abstract record ComponentChange;
+[MessagePackObject]
+public record PositionChanged(Vector3 Position) : ComponentChange;
+[MessagePackObject]
+public record HPChanged(int Current, int Max) : ComponentChange;
+[MessagePackObject]
+public record ConditionsChanged(Condition[] Conditions) : ComponentChange;
+[MessagePackObject]
+public record InitiativeChanged(int Initiative, int TurnIndex) : ComponentChange;
+[MessagePackObject]
+public record SpellcastingChanged(SpellcastingState State) : ComponentChange;
+// ... other component types
+```
+
+#### 3. Player Actions (Client → Server)
+```csharp
+[MessagePackObject]
+public abstract record PlayerAction(Guid ActionId); // for acknowledgment
+
+[MessagePackObject]
+public record AttackAction(Guid ActionId, Guid AttackerId, Guid TargetId, bool IsSpellAttack, Guid? WeaponId) : PlayerAction;
+[MessagePackObject]
+public record CastSpellAction(Guid ActionId, Guid CasterId, Guid SpellId, int SlotLevel, Targeting Targeting) : PlayerAction;
+[MessagePackObject]
+public record MoveAction(Guid ActionId, Guid ActorId, Vector3 Destination) : PlayerAction;
+[MessagePackObject]
+public record UseItemAction(Guid ActionId, Guid ActorId, Guid ItemId, Targeting? Targeting) : PlayerAction;
+[MessagePackObject]
+public record EndTurnAction(Guid ActionId, Guid ActorId) : PlayerAction;
+[MessagePackObject]
+public record ReactionAction(Guid ActionId, Guid ActorId, Guid ReactionId, Targeting Targeting) : PlayerAction;
+[MessagePackObject]
+public record PrepareSpellsAction(Guid ActionId, Guid CasterId, Guid[] SpellIds) : PlayerAction;
+[MessagePackObject]
+public record LevelUpAction(Guid ActionId, Guid CharacterId, LevelUpChoices Choices) : PlayerAction;
+[MessagePackObject]
+public record RestAction(Guid ActionId, Guid PartyId, RestType Type) : PlayerAction;
+[MessagePackObject]
+public record ChatAction(Guid ActionId, string Channel, string Text) : PlayerAction;
+
+public enum RestType { Short, Long }
+```
+
+#### 4. Server Events (Server → Client) - Transient UI Notifications
+```csharp
+[MessagePackObject]
+public abstract record ServerEvent;
+
+[MessagePackObject]
+public record CombatLogEntry(string Text, LogSeverity Severity, Guid? ActorId) : ServerEvent;
+[MessagePackObject]
+public record DamageNumber(Guid TargetId, int Amount, DamageType Type, bool Critical) : ServerEvent;
+[MessagePackObject]
+public record ConditionApplied(Guid TargetId, Condition Condition, int DurationRounds) : ServerEvent;
+[MessagePackObject]
+public record ConditionRemoved(Guid TargetId, Condition Condition) : ServerEvent;
+[MessagePackObject]
+public record SpellEffectVisual(EffectType Type, Vector3 Origin, Guid[] TargetIds, EffectVisualData Data) : ServerEvent;
+[MessagePackObject]
+public record LevelUpAvailable(Guid CharacterId) : ServerEvent;
+[MessagePackObject]
+public record QuestUpdate(Guid QuestId, int Progress, string Description) : ServerEvent;
+[MessagePackObject]
+public record ChatMessage(Guid SenderId, string SenderName, string Channel, string Text) : ServerEvent;
+[MessagePackObject]
+public record GameOver(GameOverReason Reason, string Message) : ServerEvent;
+[MessagePackObject]
+public record PlayerJoined(PlayerInfo Player) : ServerEvent;
+[MessagePackObject]
+public record PlayerLeft(Guid PlayerId) : ServerEvent;
+
+public enum LogSeverity { Info, Combat, Damage, Heal, Condition, Critical }
+public enum GameOverReason { TPK, Victory, Quit, Disconnect }
+```
+
+#### 5. Mod Tool Admin (ModTool → Server) - Requires Admin Token
+```csharp
+[MessagePackObject]
+public abstract record AdminAction;
+
+[MessagePackObject]
+public record GetFullState : AdminAction;
+[MessagePackObject]
+public record SetEntityProperty(Guid EntityId, string PropertyPath, object Value) : AdminAction;
+[MessagePackObject]
+public record SpawnEntity(string TemplateId, Vector3 Position) : AdminAction;
+[MessagePackObject]
+public record DespawnEntity(Guid EntityId) : AdminAction;
+[MessagePackObject]
+public record TeleportParty(Vector3 Position) : AdminAction;
+[MessagePackObject]
+public record ReloadContent : AdminAction;
+[MessagePackObject]
+public record SetGameTime(TimeSpan TimeOfDay) : AdminAction;
+[MessagePackObject]
+public record ToggleGodMode(Guid PlayerId, bool Enabled) : AdminAction;
+```
+
+### State Synchronization Strategy
+- **On join/reconnect**: `FullSnapshot` (entire `GameState`)
+- **Per server tick (20Hz)**: `DeltaUpdate` with only changed components
+- **Entity changes**: Spawned / Updated (component-level) / Despawned
+- **Reconnection**: Client sends last known tick; server sends `FullSnapshot` if gap > threshold, else missed deltas
+
+### Anti-Cheat Model
+- **Server authoritative**: Clients send `PlayerAction` (intent); server validates via rules engine
+- **Validation**: Turn order, action economy, range, spell slots, line of sight, cooldowns
+- **HMAC**: All state messages signed; clients verify
+- **No trust**: Client prediction allowed for movement (Godot), but server reconciles
+
+## Consequences
+
+### Positive
+- Clean separation: connection, state, actions, events, admin
+- Component-level deltas = low bandwidth
+- MessagePack = compact, fast, version-tolerant
+- HMAC = tamper detection without TLS overhead
+- Mod tool as admin client = real-time world editing
+
+### Negative
+- Custom TCP framing (but simple)
+- Delta compression logic needed on server
+- HMAC adds per-message CPU (negligible for SHA256)
+- Reconnection logic complexity
+
+### Neutral
+- 20Hz tick rate configurable
+- `ActionId` for client-side prediction reconciliation
+- `ClientType` enables future client-specific features
