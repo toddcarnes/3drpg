@@ -1,6 +1,7 @@
 namespace Engine.Core.Content;
 
 using Engine.Core.Domain;
+using Engine.Core.Rules;
 
 /// <summary>
 /// Base class for all content definitions

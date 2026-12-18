@@ -1,49 +1,83 @@
+// <copyright file="IContentLoader.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
 namespace Engine.Core.Abstractions;
+
+using Engine.Core.Content;
 
 /// <summary>
 /// Abstraction for loading game content (classes, races, spells, items, etc.)
-/// Implementations: JsonContentLoader (dev), MessagePackContentLoader (release)
+/// Implementations: JsonContentLoader (dev), MessagePackContentLoader (release).
 /// </summary>
 public interface IContentLoader
 {
     /// <summary>
-    /// Load all content from the content directory
+    /// Load all content from the content directory.
     /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Game content.</returns>
     Task<GameContent> LoadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Reload content (for hot-reload in dev mode)
+    /// Reload content (for hot-reload in dev mode).
     /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing the reload operation.</returns>
     Task ReloadAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Event fired when content is reloaded
+    /// Event fired when content is reloaded.
     /// </summary>
     event Action<GameContent>? ContentReloaded;
 }
 
 /// <summary>
-/// Complete game content loaded from data files
+/// Complete game content loaded from data files.
 /// </summary>
 public sealed record GameContent
 {
+    /// <summary>Class definitions.</summary>
     public required IReadOnlyDictionary<string, ClassDefinition> Classes { get; init; }
+
+    /// <summary>Race definitions.</summary>
     public required IReadOnlyDictionary<string, RaceDefinition> Races { get; init; }
+
+    /// <summary>Spell definitions.</summary>
     public required IReadOnlyDictionary<string, SpellDefinition> Spells { get; init; }
+
+    /// <summary>Item definitions.</summary>
     public required IReadOnlyDictionary<string, ItemDefinition> Items { get; init; }
+
+    /// <summary>Monster definitions.</summary>
     public required IReadOnlyDictionary<string, MonsterDefinition> Monsters { get; init; }
+
+    /// <summary>Background definitions.</summary>
     public required IReadOnlyDictionary<string, BackgroundDefinition> Backgrounds { get; init; }
+
+    /// <summary>Feat definitions.</summary>
     public required IReadOnlyDictionary<string, FeatDefinition> Feats { get; init; }
+
+    /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
+
+    /// <summary>When content was loaded.</summary>
     public required DateTime LoadedAt { get; init; }
 }
 
 /// <summary>
-/// Content version for compatibility checking
+/// Content version for compatibility checking.
 /// </summary>
 public sealed record ContentVersion(int Major, int Minor, int Patch, string Hash)
 {
+    /// <inheritdoc/>
     public override string ToString() => $"{Major}.{Minor}.{Patch}-{Hash[..8]}";
-    
+
+    /// <summary>
+    /// Checks if this version is compatible with another.
+    /// </summary>
+    /// <param name="other">Other version.</param>
+    /// <returns>True if compatible.</returns>
     public bool IsCompatibleWith(ContentVersion other) => Major == other.Major;
 }
