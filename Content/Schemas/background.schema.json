@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/background.schema.json",
+  "title": "Background Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "skillProficiencies", "toolProficiencies", "languages", "feature", "startingEquipment"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "skillProficiencies": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
+    "toolProficiencies": { "type": "array", "items": { "type": "string" } },
+    "languages": { "type": "array", "items": { "type": "string" } },
+    "feature": {
+      "type": "object",
+      "required": ["id", "name", "description", "type"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["Passive", "Active", "Reaction", "Spellcasting", "Resource"] },
+        "data": { "type": "object" }
+      }
+    },
+    "startingEquipment": {
+      "type": "array",
+      "items": { "type": "string" }
+    }
+  },
+  "additionalProperties": false
+}

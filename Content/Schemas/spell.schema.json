@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/spell.schema.json",
+  "title": "Spell Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "level", "school", "castingTime", "range", "components", "duration", "concentration", "ritual", "classes", "effect"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "level": { "type": "integer", "minimum": 0, "maximum": 9 },
+    "school": { "type": "string", "enum": ["Abjuration", "Conjuration", "Divination", "Enchantment", "Evocation", "Illusion", "Necromancy", "Transmutation"] },
+    "castingTime": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "type": "string", "enum": ["Action", "BonusAction", "Reaction", "Minute", "Hour", "Special"] },
+        "value": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "range": {
+      "type": "object",
+      "required": ["type", "value"],
+      "properties": {
+        "type": { "type": "string", "enum": ["Self", "Touch", "Feet", "Miles", "Sight", "Unlimited", "Special"] },
+        "value": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "components": {
+      "type": "object",
+      "required": ["verbal", "somatic", "material"],
+      "properties": {
+        "verbal": { "type": "boolean" },
+        "somatic": { "type": "boolean" },
+        "material": { "type": "boolean" },
+        "materialDescription": { "type": "string" }
+      }
+    },
+    "duration": {
+      "type": "object",
+      "required": ["type", "value", "concentration"],
+      "properties": {
+        "type": { "type": "string", "enum": ["Instantaneous", "Round", "Minute", "Hour", "Day", "UntilDispelled", "UntilTriggered", "Special"] },
+        "value": { "type": "integer", "minimum": 0 },
+        "concentration": { "type": "boolean" }
+      }
+    },
+    "concentration": { "type": "boolean" },
+    "ritual": { "type": "boolean" },
+    "classes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "effect": {
+      "type": "object",
+      "required": ["type", "data"],
+      "properties": {
+        "type": { "type": "string", "enum": ["Damage", "Healing", "Condition", "Buff", "Debuff", "Summon", "Teleport", "Utility", "Area"] },
+        "data": { "type": "object" }
+      }
+    },
+    "higherLevels": { "type": "string" }
+  },
+  "additionalProperties": false
+}

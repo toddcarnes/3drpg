@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/race.schema.json",
+  "title": "Race Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "abilityScoreIncreases", "speed", "size", "languages", "traits"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "abilityScoreIncreases": {
+      "type": "object",
+      "patternProperties": {
+        "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": { "type": "integer", "minimum": -2, "maximum": 2 }
+      }
+    },
+    "speed": { "type": "integer", "minimum": 0, "maximum": 60 },
+    "size": { "type": "string", "enum": ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"] },
+    "languages": { "type": "array", "items": { "type": "string" } },
+    "traits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "type"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "type": { "type": "string", "enum": ["Passive", "Active", "SpellLike", "Language", "SkillProficiency", "ToolProficiency", "WeaponProficiency", "ArmorProficiency"] },
+          "data": { "type": "object" }
+        }
+      }
+    },
+    "subraces": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "abilityScoreIncreases", "traits"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "abilityScoreIncreases": {
+            "type": "object",
+            "patternProperties": {
+              "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": { "type": "integer", "minimum": -2, "maximum": 2 }
+            }
+          },
+          "traits": { "type": "array" }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

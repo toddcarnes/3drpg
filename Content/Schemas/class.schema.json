@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/class.schema.json",
+  "title": "Class Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "hitDie", "primaryAbility", "savingThrowProficiencies", "skillOptions", "skillChoices", "levelFeatures"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "hitDie": { "type": "integer", "minimum": 4, "maximum": 12 },
+    "primaryAbility": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+    "savingThrowProficiencies": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true
+    },
+    "skillOptions": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1
+    },
+    "skillChoices": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "levelFeatures": {
+      "type": "object",
+      "patternProperties": {
+        "^[1-9]|1[0-9]|20$": {
+          "type": "object",
+          "required": ["level", "proficiencyBonus", "features"],
+          "properties": {
+            "level": { "type": "integer", "minimum": 1, "maximum": 20 },
+            "proficiencyBonus": { "type": "integer", "minimum": 2, "maximum": 6 },
+            "features": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["id", "name", "description", "type"],
+                "properties": {
+                  "id": { "type": "string" },
+                  "name": { "type": "string" },
+                  "description": { "type": "string" },
+                  "type": { "type": "string", "enum": ["Passive", "Active", "Reaction", "Spellcasting", "Resource"] },
+                  "data": { "type": "object" }
+                }
+              }
+            },
+            "spellSlots": {
+              "type": "object",
+              "patternProperties": {
+                "^[1-9]$": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "spellcasting": {
+      "type": "object",
+      "required": ["spellcastingAbility", "preparesSpells", "cantripsKnownAtLevel1", "spellsKnownByLevel", "spellSlotsByLevel"],
+      "properties": {
+        "spellcastingAbility": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+        "preparesSpells": { "type": "boolean" },
+        "cantripsKnownAtLevel1": { "type": "integer", "minimum": 0 },
+        "spellsKnownByLevel": {
+          "type": "object",
+          "patternProperties": {
+            "^[1-9]|1[0-9]|20$": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "spellSlotsByLevel": {
+          "type": "object",
+          "patternProperties": {
+            "^[1-9]|1[0-9]|20$": {
+              "type": "object",
+              "patternProperties": {
+                "^[1-9]$": { "type": "integer", "minimum": 0 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "subclasses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description", "availableAtLevel", "levelFeatures"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "availableAtLevel": { "type": "integer", "minimum": 1, "maximum": 3 },
+          "levelFeatures": {
+            "type": "object",
+            "patternProperties": {
+              "^[1-9]|1[0-9]|20$": {
+                "type": "object",
+                "required": ["level", "proficiencyBonus", "features"],
+                "properties": {
+                  "level": { "type": "integer" },
+                  "proficiencyBonus": { "type": "integer" },
+                  "features": { "type": "array" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}
