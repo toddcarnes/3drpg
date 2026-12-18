@@ -1,31 +1,24 @@
 {
-  "Type": "Weapon",
-  "Weight": 2,
-  "Value": 200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d4",
-    "DamageType": "bludgeoning",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 2,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d4",
+    "damageType": "Bludgeoning",
+    "weaponProperties": [
       "Light",
-      "Thrown (Range 20/60)",
+      "Thrown",
       "Nick"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 20
+    "range": {
+      "type": "Feet",
+      "value": 20
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "light-hammer",
-  "Name": "Light Hammer",
-  "Description": "Simple Melee Weapons: 1d4 Bludgeoning damage.",
-  "PageNumber": 91
+  "id": "light-hammer",
+  "name": "Light Hammer",
+  "description": "Simple Melee Weapons: 1d4 Bludgeoning damage."
 }

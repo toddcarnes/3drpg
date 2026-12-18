@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": false,
+  "id": "ring-of-animal-influence",
+  "name": "Ring of Animal Influence",
+  "description": "This ring has 3 charges, and it regains 1d3 expended charges daily at dawn. While wearing the ring, you can expend 1 charge to cast one of the following spells (save DC 13) from it: \u2022 Animal Friendship \u2022 Fear (affects Beasts only) \u2022 Speak with Animals"
+}

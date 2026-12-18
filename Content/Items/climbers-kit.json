@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 12,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "climbers-kit",
-  "Name": "Climber\u2019s Kit",
-  "Description": "A Climber\u2019s Kit includes boot tips, gloves, pitons, and a harness. As a Utilize action, you can use the Climber\u2019s Kit to anchor yourself; when you do, you",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 12,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "climbers-kit",
+  "name": "Climber\u2019s Kit",
+  "description": "A Climber\u2019s Kit includes boot tips, gloves, pitons, and a harness. As a Utilize action, you can use the Climber\u2019s Kit to anchor yourself; when you do, you"
 }

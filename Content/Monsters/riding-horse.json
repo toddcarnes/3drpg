@@ -1,57 +1,41 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 13,
-  "HitDice": "2d10 \u002B 2",
-  "Speed": 60,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 13,
-    "Constitution": 12,
-    "Intelligence": 2,
-    "Wisdom": 11,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 13,
+  "hitDice": "2d10\u002B2",
+  "speed": 60,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 13,
+    "constitution": 12,
+    "intelligence": 2,
+    "wisdom": 11,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "hooves",
-      "Name": "Hooves",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "hooves",
+      "name": "Hooves",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Bludgeoning damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "riding-horse",
-  "Name": "Riding Horse",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 360
+  "id": "riding-horse",
+  "name": "Riding Horse",
+  "description": "Large Beast, Unaligned"
 }

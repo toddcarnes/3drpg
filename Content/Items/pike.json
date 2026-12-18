@@ -1,29 +1,21 @@
 {
-  "Type": "Weapon",
-  "Weight": 18,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d10",
-    "DamageType": "piercing",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 18,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d10",
+    "damageType": "Piercing",
+    "weaponProperties": [
       "Heavy",
       "Reach",
-      "Two-handed",
+      "TwoHanded",
       "Push"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "pike",
-  "Name": "Pike",
-  "Description": "Martial Melee Weapons: 1d10 Piercing damage.",
-  "PageNumber": 91
+  "id": "pike",
+  "name": "Pike",
+  "description": "Martial Melee Weapons: 1d10 Piercing damage."
 }

@@ -1,64 +1,54 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 16,
-  "HitDice": "3d10",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 12,
-    "Constitution": 11,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 5
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 16,
+  "hitDice": "3d10",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 12,
+    "constitution": 11,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [
+  "challengeRating": "1/2",
+  "traits": [
     {
-      "Id": "water-breathing",
-      "Name": "Water Breathing",
-      "Description": "The seahorse can breathe only underwater.",
-      "Type": "Passive"
+      "id": "water-breathing",
+      "name": "Water Breathing",
+      "description": "The seahorse can breathe only underwater.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "ram",
-      "Name": "Ram",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Bludgeoning damage, or 11 (2d8 \u002B 2) Bludgeoning damage if the seahorse moved 20\u002B feet straight toward the target immediately before the hit.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "ram",
+      "name": "Ram",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Bludgeoning damage, or 11 (2d8 \u002B 2) Bludgeoning damage if the seahorse moved 20\u002B feet straight toward the target immediately before the hit.",
+      "type": "Action"
+    },
+    {
+      "id": "bubble-dash",
+      "name": "Bubble Dash",
+      "description": "While underwater, the seahorse moves up to half its Swim Speed without provoking Opportunity Attacks.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-seahorse",
-  "Name": "Giant Seahorse",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 353
+  "id": "giant-seahorse",
+  "name": "Giant Seahorse",
+  "description": "Large Beast, Unaligned"
 }

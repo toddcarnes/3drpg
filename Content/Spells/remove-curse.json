@@ -1,40 +1,37 @@
 {
-  "Level": 3,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 3,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Cleric",
     "Paladin",
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "remove-curse",
-  "Name": "Remove Curse",
-  "Description": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner\u2019s Attunement to the object so it can be removed or discarded.",
-  "PageNumber": 158
+  "id": "remove-curse",
+  "name": "Remove Curse",
+  "description": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner\u2019s Attunement to the object so it can be removed or discarded."
 }

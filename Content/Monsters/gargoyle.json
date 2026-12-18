@@ -1,75 +1,59 @@
 {
-  "Size": "Medium",
-  "Type": "Elemental",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 15,
-  "HitPoints": 67,
-  "HitDice": "9d8 \u002B 27",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 11,
-    "Constitution": 16,
-    "Intelligence": 6,
-    "Wisdom": 11,
-    "Charisma": 7
+  "size": "Medium",
+  "type": "Elemental",
+  "alignment": "ChaoticEvil",
+  "armorClass": 15,
+  "hitPoints": 67,
+  "hitDice": "9d8\u002B27",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 11,
+    "constitution": 16,
+    "intelligence": 6,
+    "wisdom": 11,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "flyby",
-      "Name": "Flyby",
-      "Description": "The gargoyle doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
-      "Type": "Passive"
+      "id": "flyby",
+      "name": "Flyby",
+      "description": "The gargoyle doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The gargoyle makes two Claw attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The gargoyle makes two Claw attacks.",
+      "type": "Action"
     },
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Slashing damage. Gelatinous Cube",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Slashing damage. Gelatinous Cube",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "gargoyle",
-  "Name": "Gargoyle",
-  "Description": "Medium Elemental, Chaotic Evil",
-  "PageNumber": 286
+  "id": "gargoyle",
+  "name": "Gargoyle",
+  "description": "Medium Elemental, ChaoticEvil"
 }

@@ -1,27 +1,19 @@
 {
-  "Type": "Weapon",
-  "Weight": 2,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d4",
-    "DamageType": "slashing",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 2,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d4",
+    "damageType": "Slashing",
+    "weaponProperties": [
       "Light",
       "Nick"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "sickle",
-  "Name": "Sickle",
-  "Description": "Simple Melee Weapons: 1d4 Slashing damage.",
-  "PageNumber": 91
+  "id": "sickle",
+  "name": "Sickle",
+  "description": "Simple Melee Weapons: 1d4 Slashing damage."
 }

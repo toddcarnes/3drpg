@@ -1,11 +1,11 @@
 {
-  "HitDie": 6,
-  "PrimaryAbility": "Charisma",
-  "SavingThrowProficiencies": [
+  "hitDie": 6,
+  "primaryAbility": "Charisma",
+  "savingThrowProficiencies": [
     "Constitution",
     "Charisma"
   ],
-  "SkillOptions": [
+  "skillOptions": [
     "Arcana",
     "Deception",
     "Insight",
@@ -13,300 +13,498 @@
     "Persuasion",
     "Religion"
   ],
-  "SkillChoices": 2,
-  "LevelFeatures": {
+  "skillChoices": 2,
+  "levelFeatures": {
     "1": {
-      "Level": 1,
-      "ProficiencyBonus": 2,
-      "Features": [
+      "level": 1,
+      "proficiencyBonus": 2,
+      "features": [
         {
-          "Id": "spellcasting-1",
-          "Name": "Spellcasting",
-          "Description": "Spellcasting",
-          "Type": "Spellcasting"
+          "id": "spellcasting-1",
+          "name": "Spellcasting",
+          "description": "Spellcasting",
+          "type": "Spellcasting"
         },
         {
-          "Id": "--4-2-2-----------------1",
-          "Name": "\u2014 4 2 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "\u2014 4 2 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "4-2-2-1",
+          "name": "\u2014 4 2 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "\u2014 4 2 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "2": {
-      "Level": 2,
-      "ProficiencyBonus": 2,
-      "Features": [
+      "level": 2,
+      "proficiencyBonus": 2,
+      "features": [
         {
-          "Id": "font-of-magic-2",
-          "Name": "Font of Magic",
-          "Description": "Font of Magic",
-          "Type": "Passive"
+          "id": "font-of-magic-2",
+          "name": "Font of Magic",
+          "description": "Font of Magic",
+          "type": "Passive"
         },
         {
-          "Id": "2-4-4-3-----------------2",
-          "Name": "2 4 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "2 4 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "2-4-4-3-2",
+          "name": "2 4 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "2 4 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "3": {
-      "Level": 3,
-      "ProficiencyBonus": 2,
-      "Features": [
+      "level": 3,
+      "proficiencyBonus": 2,
+      "features": [
         {
-          "Id": "sorcerer-subclass-3-4-6-4-2---------------3",
-          "Name": "Sorcerer Subclass 3 4 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "Sorcerer Subclass 3 4 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "sorcerer-subclass-3-4-6-4-2-3",
+          "name": "Sorcerer Subclass 3 4 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "Sorcerer Subclass 3 4 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "4": {
-      "Level": 4,
-      "ProficiencyBonus": 2,
-      "Features": [
+      "level": 4,
+      "proficiencyBonus": 2,
+      "features": [
         {
-          "Id": "ability-score-4-5-7-4-3---------------4",
-          "Name": "Ability Score 4 5 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "Ability Score 4 5 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "ability-score-4-5-7-4-3-4",
+          "name": "Ability Score 4 5 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "Ability Score 4 5 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "5": {
-      "Level": 5,
-      "ProficiencyBonus": 3,
-      "Features": [
+      "level": 5,
+      "proficiencyBonus": 3,
+      "features": [
         {
-          "Id": "sorcerous-5-5-9-4-3-2-------------5",
-          "Name": "Sorcerous 5 5 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "Sorcerous 5 5 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "sorcerous-5-5-9-4-3-2-5",
+          "name": "Sorcerous 5 5 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "Sorcerous 5 5 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "6": {
-      "Level": 6,
-      "ProficiencyBonus": 3,
-      "Features": [
+      "level": 6,
+      "proficiencyBonus": 3,
+      "features": [
         {
-          "Id": "subclass-feature-6-5-10-4-3-3-------------6",
-          "Name": "Subclass feature 6 5 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "Subclass feature 6 5 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "subclass-feature-6-5-10-4-3-3-6",
+          "name": "Subclass feature 6 5 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "Subclass feature 6 5 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "7": {
-      "Level": 7,
-      "ProficiencyBonus": 3,
-      "Features": [
+      "level": 7,
+      "proficiencyBonus": 3,
+      "features": [
         {
-          "Id": "sorcery-incarnate-7-5-11-4-3-3-1-----------7",
-          "Name": "Sorcery Incarnate 7 5 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "Sorcery Incarnate 7 5 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "sorcery-incarnate-7-5-11-4-3-3-1-7",
+          "name": "Sorcery Incarnate 7 5 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "Sorcery Incarnate 7 5 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 1,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "8": {
-      "Level": 8,
-      "ProficiencyBonus": 3,
-      "Features": [
+      "level": 8,
+      "proficiencyBonus": 3,
+      "features": [
         {
-          "Id": "ability-score-8-5-12-4-3-3-2-----------8",
-          "Name": "Ability Score 8 5 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Description": "Ability Score 8 5 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "ability-score-8-5-12-4-3-3-2-8",
+          "name": "Ability Score 8 5 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "description": "Ability Score 8 5 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "9": {
-      "Level": 9,
-      "ProficiencyBonus": 4,
-      "Features": [
+      "level": 9,
+      "proficiencyBonus": 4,
+      "features": [
         {
-          "Id": "--9-5-14-4-3-3-3-1---------9",
-          "Name": "\u2014 9 5 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
-          "Description": "\u2014 9 5 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "9-5-14-4-3-3-3-1-9",
+          "name": "\u2014 9 5 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "description": "\u2014 9 5 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 1,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "10": {
-      "Level": 10,
-      "ProficiencyBonus": 4,
-      "Features": [
+      "level": 10,
+      "proficiencyBonus": 4,
+      "features": [
         {
-          "Id": "metamagic-10-6-15-4-3-3-3-2---------10",
-          "Name": "Metamagic 10 6 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
-          "Description": "Metamagic 10 6 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "metamagic-10-6-15-4-3-3-3-2-10",
+          "name": "Metamagic 10 6 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "description": "Metamagic 10 6 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "11": {
-      "Level": 11,
-      "ProficiencyBonus": 4,
-      "Features": [
+      "level": 11,
+      "proficiencyBonus": 4,
+      "features": [
         {
-          "Id": "--11-6-16-4-3-3-3-2-1-------11",
-          "Name": "\u2014 11 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "Description": "\u2014 11 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "11-6-16-4-3-3-3-2-1-11",
+          "name": "\u2014 11 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "description": "\u2014 11 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "12": {
-      "Level": 12,
-      "ProficiencyBonus": 4,
-      "Features": [
+      "level": 12,
+      "proficiencyBonus": 4,
+      "features": [
         {
-          "Id": "ability-score-12-6-16-4-3-3-3-2-1-------12",
-          "Name": "Ability Score 12 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "Description": "Ability Score 12 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "ability-score-12-6-16-4-3-3-3-2-1-12",
+          "name": "Ability Score 12 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "description": "Ability Score 12 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "13": {
-      "Level": 13,
-      "ProficiencyBonus": 5,
-      "Features": [
+      "level": 13,
+      "proficiencyBonus": 5,
+      "features": [
         {
-          "Id": "--13-6-17-4-3-3-3-2-1-1-----13",
-          "Name": "\u2014 13 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "Description": "\u2014 13 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "13-6-17-4-3-3-3-2-1-1-13",
+          "name": "\u2014 13 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "description": "\u2014 13 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      }
     },
     "14": {
-      "Level": 14,
-      "ProficiencyBonus": 5,
-      "Features": [
+      "level": 14,
+      "proficiencyBonus": 5,
+      "features": [
         {
-          "Id": "subclass-feature-14-6-17-4-3-3-3-2-1-1-----14",
-          "Name": "Subclass feature 14 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "Description": "Subclass feature 14 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "Type": "Passive"
+          "id": "subclass-feature-14-6-17-4-3-3-3-2-1-1-14",
+          "name": "Subclass feature 14 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "description": "Subclass feature 14 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      }
     },
     "15": {
-      "Level": 15,
-      "ProficiencyBonus": 5,
-      "Features": [
+      "level": 15,
+      "proficiencyBonus": 5,
+      "features": [
         {
-          "Id": "--15-6-18-4-3-3-3-2-1-1-1---15",
-          "Name": "\u2014 15 6 18 4 3 3 3 2 1 1 1 \u2014",
-          "Description": "\u2014 15 6 18 4 3 3 3 2 1 1 1 \u2014",
-          "Type": "Passive"
+          "id": "15-6-18-4-3-3-3-2-1-1-1-15",
+          "name": "\u2014 15 6 18 4 3 3 3 2 1 1 1 \u2014",
+          "description": "\u2014 15 6 18 4 3 3 3 2 1 1 1 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      }
     },
     "16": {
-      "Level": 16,
-      "ProficiencyBonus": 5,
-      "Features": [
+      "level": 16,
+      "proficiencyBonus": 5,
+      "features": [
         {
-          "Id": "ability-score-16-6-18-4-3-3-3-2-1-1-1---16",
-          "Name": "Ability Score 16 6 18 4 3 3 3 2 1 1 1 \u2014",
-          "Description": "Ability Score 16 6 18 4 3 3 3 2 1 1 1 \u2014",
-          "Type": "Passive"
+          "id": "ability-score-16-6-18-4-3-3-3-2-1-1-1-16",
+          "name": "Ability Score 16 6 18 4 3 3 3 2 1 1 1 \u2014",
+          "description": "Ability Score 16 6 18 4 3 3 3 2 1 1 1 \u2014",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      }
     },
     "17": {
-      "Level": 17,
-      "ProficiencyBonus": 6,
-      "Features": [
+      "level": 17,
+      "proficiencyBonus": 6,
+      "features": [
         {
-          "Id": "metamagic-17",
-          "Name": "Metamagic",
-          "Description": "Metamagic",
-          "Type": "Passive"
+          "id": "metamagic-17",
+          "name": "Metamagic",
+          "description": "Metamagic",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      }
     },
     "18": {
-      "Level": 18,
-      "ProficiencyBonus": 6,
-      "Features": [
+      "level": 18,
+      "proficiencyBonus": 6,
+      "features": [
         {
-          "Id": "subclass-feature-18",
-          "Name": "Subclass feature",
-          "Description": "Subclass feature",
-          "Type": "Passive"
+          "id": "subclass-feature-18",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      }
     },
     "19": {
-      "Level": 19,
-      "ProficiencyBonus": 6,
-      "Features": [
+      "level": 19,
+      "proficiencyBonus": 6,
+      "features": [
         {
-          "Id": "epic-boon-19",
-          "Name": "Epic Boon",
-          "Description": "Epic Boon",
-          "Type": "Passive"
+          "id": "epic-boon-19",
+          "name": "Epic Boon",
+          "description": "Epic Boon",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      }
     },
     "20": {
-      "Level": 20,
-      "ProficiencyBonus": 6,
-      "Features": [
+      "level": 20,
+      "proficiencyBonus": 6,
+      "features": [
         {
-          "Id": "arcane-apotheosis-20",
-          "Name": "Arcane Apotheosis",
-          "Description": "Arcane Apotheosis",
-          "Type": "Passive"
+          "id": "arcane-apotheosis-20",
+          "name": "Arcane Apotheosis",
+          "description": "Arcane Apotheosis",
+          "type": "Passive"
         }
       ],
-      "SpellSlots": null
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 2,
+        "8": 1,
+        "9": 1
+      }
     }
   },
-  "Spellcasting": null,
-  "Subclasses": [
+  "subclasses": [
     {
-      "Id": "draconic-bloodline",
-      "Name": "Draconic Bloodline",
-      "Description": "Subclass for Sorcerer",
-      "AvailableAtLevel": 1,
-      "LevelFeatures": {}
+      "id": "draconic-bloodline",
+      "name": "Draconic Bloodline",
+      "description": "Subclass for Sorcerer",
+      "availableAtLevel": 1,
+      "levelFeatures": {}
     },
     {
-      "Id": "wild-magic",
-      "Name": "Wild Magic",
-      "Description": "Subclass for Sorcerer",
-      "AvailableAtLevel": 1,
-      "LevelFeatures": {}
+      "id": "wild-magic",
+      "name": "Wild Magic",
+      "description": "Subclass for Sorcerer",
+      "availableAtLevel": 1,
+      "levelFeatures": {}
     }
   ],
-  "Id": "sorcerer",
-  "Name": "Sorcerer",
-  "Description": "The Sorcerer class. Primary Ability: Charisma. Hit Point Die: d6 per Sorcerer level. Saving Throw Proficiencies: Constitution and Charisma. Skill Proficiencies: choose 2.",
-  "PageNumber": 65
+  "id": "sorcerer",
+  "name": "Sorcerer",
+  "description": "The Sorcerer class. Primary Ability: Charisma. Hit Point Die: d6 per Sorcerer level. Saving Throw Proficiencies: Constitution and Charisma. Skill Proficiencies: choose 2."
 }

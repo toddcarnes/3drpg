@@ -1,57 +1,41 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 10,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 10,
-    "Constitution": 13,
-    "Intelligence": 2,
-    "Wisdom": 11,
-    "Charisma": 7
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 10,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 10,
+    "constitution": 13,
+    "intelligence": 2,
+    "wisdom": 11,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/8",
+  "traits": [],
+  "actions": [
     {
-      "Id": "hooves",
-      "Name": "Hooves",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "hooves",
+      "name": "Hooves",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Bludgeoning damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "pony",
-  "Name": "Pony",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 359
+  "id": "pony",
+  "name": "Pony",
+  "description": "Medium Beast, Unaligned"
 }

@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "thieves-tools",
-  "Name": "Thieves\u2019 Tools",
-  "Description": "Tool: Thieves\u2019 Tools.",
-  "PageNumber": 94
+  "type": "Tool",
+  "weight": 0,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "thieves-tools",
+  "name": "Thieves\u2019 Tools",
+  "description": "Tool: Thieves\u2019 Tools."
 }

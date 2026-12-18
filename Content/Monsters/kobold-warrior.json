@@ -1,71 +1,56 @@
 {
-  "Size": "Small",
-  "Type": "Dragon",
-  "Alignment": "Neutral",
-  "ArmorClass": 14,
-  "HitPoints": 7,
-  "HitDice": "3d6 \u2212 3",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 7,
-    "Dexterity": 15,
-    "Constitution": 9,
-    "Intelligence": 8,
-    "Wisdom": 7,
-    "Charisma": 8
+  "size": "Small",
+  "type": "Dragon",
+  "alignment": "Neutral",
+  "armorClass": 14,
+  "hitPoints": 7,
+  "hitDice": "3d6-3",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 7,
+    "dexterity": 15,
+    "constitution": 9,
+    "intelligence": 8,
+    "wisdom": 7,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 8,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 8,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [
+  "challengeRating": "1/8",
+  "traits": [
     {
-      "Id": "pack-tactics",
-      "Name": "Pack Tactics",
-      "Description": "The kobold has Advantage on an attack roll against a creature if at least one of the kobold\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "Type": "Passive"
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The kobold has Advantage on an attack roll against a creature if at least one of the kobold\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
     },
     {
-      "Id": "sunlight-sensitivity",
-      "Name": "Sunlight Sensitivity",
-      "Description": "While in sunlight, the kobold has Disadvantage on ability checks and attack rolls.",
-      "Type": "Passive"
+      "id": "sunlight-sensitivity",
+      "name": "Sunlight Sensitivity",
+      "description": "While in sunlight, the kobold has Disadvantage on ability checks and attack rolls.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "dagger",
-      "Name": "Dagger",
-      "Description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "dagger",
+      "name": "Dagger",
+      "description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage. Kraken",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "kobold-warrior",
-  "Name": "Kobold Warrior",
-  "Description": "Small Dragon, Neutral",
-  "PageNumber": 302
+  "id": "kobold-warrior",
+  "name": "Kobold Warrior",
+  "description": "Small Dragon, Neutral"
 }

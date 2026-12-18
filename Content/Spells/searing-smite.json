@@ -1,40 +1,38 @@
 {
-  "Level": 1,
-  "School": "Evocation",
-  "CastingTime": {
-    "Type": "BonusAction",
-    "Value": 1
+  "level": 1,
+  "school": "Evocation",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Paladin"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "1d6",
       "Type": "fire"
     }
   },
-  "HigherLevels": "All the damage increases by 1d6 for each spell slot level above 1.",
-  "Id": "searing-smite",
-  "Name": "Searing Smite",
-  "Description": "ately after hitting a target with a Melee weapon or an Unarmed Strike Component: V As you hit the target, it takes an extra 1d6 Fire damage from the attack. At the start of each of its turns until the spell ends, the target takes 1d6 Fire damage and then makes a Constitution saving throw. On a failed save, the spell continues. On a successful save, the spell ends.",
-  "PageNumber": 160
+  "higherLevels": "All the damage increases by 1d6 for each spell slot level above 1.",
+  "id": "searing-smite",
+  "name": "Searing Smite",
+  "description": "ately after hitting a target with a Melee weapon or an Unarmed Strike Component: V As you hit the target, it takes an extra 1d6 Fire damage from the attack. At the start of each of its turns until the spell ends, the target takes 1d6 Fire damage and then makes a Constitution saving throw. On a failed save, the spell continues. On a successful save, the spell ends."
 }

@@ -1,40 +1,38 @@
 {
-  "Level": 4,
-  "School": "Conjuration",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 4,
+  "school": "Conjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 30
+  "range": {
+    "type": "Feet",
+    "value": 30
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a silver whistle"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a silver whistle"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 8,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 8,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "4d8",
       "Type": "force"
     }
   },
-  "HigherLevels": null,
-  "Id": "faithful-hound",
-  "Name": "Faithful Hound",
-  "Description": "You conjure a phantom watchdog in an unoccupied space that you can see within range. The hound remains for the duration or until the two of you are more than 300 feet apart from each other. No one but you can see the hound, and it is intangible and invulnerable. When a Small or larger creature comes within 30 feet of it without first speaking the password that you specify when you cast this spell, the hound starts barking loudly. The hound has Truesight with a range of 30 feet. At the start of each of your turns, the hound attempts to bite one enemy within 5 feet of it. That enemy must succeed on a Dexterity saving throw or take 4d8 Force damage. On your later turns, you can take a Magic action to move the hound up to 30 feet.",
-  "PageNumber": 129
+  "id": "faithful-hound",
+  "name": "Faithful Hound",
+  "description": "You conjure a phantom watchdog in an unoccupied space that you can see within range. The hound remains for the duration or until the two of you are more than 300 feet apart from each other. No one but you can see the hound, and it is intangible and invulnerable. When a Small or larger creature comes within 30 feet of it without first speaking the password that you specify when you cast this spell, the hound starts barking loudly. The hound has Truesight with a range of 30 feet. At the start of each of your turns, the hound attempts to bite one enemy within 5 feet of it. That enemy must succeed on a Dexterity saving throw or take 4d8 Force damage. On your later turns, you can take a Magic action to move the hound up to 30 feet."
 }

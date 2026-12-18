@@ -1,67 +1,51 @@
 {
-  "Size": "Large",
-  "Type": "Fey",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 13,
-  "HitPoints": 26,
-  "HitDice": "4d10 \u002B 4",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 13,
-    "Constitution": 13,
-    "Intelligence": 7,
-    "Wisdom": 11,
-    "Charisma": 8
+  "size": "Large",
+  "type": "Fey",
+  "alignment": "NeutralEvil",
+  "armorClass": 13,
+  "hitPoints": 26,
+  "hitDice": "4d10\u002B4",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 13,
+    "constitution": 13,
+    "intelligence": 7,
+    "wisdom": 11,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Goblin",
     "Worg"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage, and the next attack roll made against the target before the start of the worg\u2019s next turn has",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage, and the next attack roll made against the target before the start of the worg\u2019s next turn has",
+      "type": "Action"
     },
     {
-      "Id": "advantage",
-      "Name": "Advantage",
-      "Description": "Wraith",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "advantage",
+      "name": "Advantage",
+      "description": "Wraith",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "worg",
-  "Name": "Worg",
-  "Description": "Large Fey, Neutral Evil",
-  "PageNumber": 342
+  "id": "worg",
+  "name": "Worg",
+  "description": "Large Fey, NeutralEvil"
 }

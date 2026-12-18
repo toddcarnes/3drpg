@@ -1,0 +1,10 @@
+{
+  "type": "Armor",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": true,
+  "id": "plate-armor-of-etherealness",
+  "name": "Plate Armor of Etherealness",
+  "description": "(Requires Attunement) While you\u2019re wearing this armor, you can take a Magic action and use a command word to gain the effect of the Etherealness spell. The spell ends immediately if you remove the armor or take a Magic action to repeat the command word. This property of the armor can\u2019t be used again until the next dawn."
+}

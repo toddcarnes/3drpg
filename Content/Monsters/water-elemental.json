@@ -1,93 +1,72 @@
 {
-  "Size": "Large",
-  "Type": "Elemental",
-  "Alignment": "Neutral",
-  "ArmorClass": 14,
-  "HitPoints": 114,
-  "HitDice": "12d10 \u002B 48",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 14,
-    "Constitution": 18,
-    "Intelligence": 5,
-    "Wisdom": 10,
-    "Charisma": 8
+  "size": "Large",
+  "type": "Elemental",
+  "alignment": "Neutral",
+  "armorClass": 14,
+  "hitPoints": 114,
+  "hitDice": "12d10\u002B48",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 14,
+    "constitution": 18,
+    "intelligence": 5,
+    "wisdom": 10,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Acid",
-      "Fire"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Acid",
+    "Fire"
+  ],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "freeze",
-      "Name": "Freeze",
-      "Description": "If the elemental takes Cold damage, its Speed decreases by 20 feet until the end of its next turn.",
-      "Type": "Passive"
+      "id": "freeze",
+      "name": "Freeze",
+      "description": "If the elemental takes Cold damage, its Speed decreases by 20 feet until the end of its next turn.",
+      "type": "Passive"
     },
     {
-      "Id": "water-form",
-      "Name": "Water Form",
-      "Description": "The elemental can enter an enemy\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "Type": "Passive"
+      "id": "water-form",
+      "name": "Water Form",
+      "description": "The elemental can enter an enemy\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The elemental makes two Slam attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The elemental makes two Slam attacks.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
+      "type": "Action"
     },
     {
-      "Id": "whelm",
-      "Name": "Whelm",
-      "Description": "Strength Saving Throw: DC 15, each creature in the elemental\u2019s space. Failure: 22 (4d8 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Restrained condition, is suffocating unless it can breathe water, and takes 9 (2d8) Bludgeoning damage at the start of each of the elemental\u2019s turns. The elemental can grapple one Large creature or up to two Medium or smaller creatures at a time with Whelm. As an action, a creature within 5 feet of the elemental can pull a creature out of it by succeeding on a DC 14 Strength (Athletics) check. Success: Half damage only. Werebear",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "whelm",
+      "name": "Whelm",
+      "description": "Strength Saving Throw: DC 15, each creature in the elemental\u2019s space. Failure: 22 (4d8 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Restrained condition, is suffocating unless it can breathe water, and takes 9 (2d8) Bludgeoning damage at the start of each of the elemental\u2019s turns. The elemental can grapple one Large creature or up to two Medium or smaller creatures at a time with Whelm. As an action, a creature within 5 feet of the elemental can pull a creature out of it by succeeding on a DC 14 Strength (Athletics) check. Success: Half damage only. Werebear",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "water-elemental",
-  "Name": "Water Elemental",
-  "Description": "Large Elemental, Neutral",
-  "PageNumber": 337
+  "id": "water-elemental",
+  "name": "Water Elemental",
+  "description": "Large Elemental, Neutral"
 }

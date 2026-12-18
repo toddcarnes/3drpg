@@ -1,0 +1,10 @@
+{
+  "type": "Weapon",
+  "weight": 0,
+  "value": 0,
+  "rarity": "VeryRare",
+  "requiresAttunement": false,
+  "id": "ammunition-of-slaying",
+  "name": "Ammunition of Slaying",
+  "description": "This magic ammunition is meant to slay creatures of a particular type, which the GM chooses or determines randomly by rolling on the table below. If a creature of that type takes damage from the ammunition, the creature makes a DC 17 Constitution saving throw, taking an extra 6d10 Force damage on a failed save or half as much extra damage on a successful one. After dealing its extra damage to a creature, the ammunition becomes nonmagical. 1d100 Creature Type 1d100 Creature Type 01\u201310 Aberrations 51\u201360 Fey 11\u201315 Beasts 61\u201370 Fiends 16\u201320 Celestials 71\u201375 Giants 21\u201325 Constructs 76\u201380 Monstrosities 26\u201335 Dragons 81\u201385 Oozes 36\u201345 Elementals 86\u201390 Plants 46\u201350 Humanoids 91\u201300 Undead"
+}

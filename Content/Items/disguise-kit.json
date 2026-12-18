@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "disguise-kit",
-  "Name": "Disguise Kit",
-  "Description": "Tool: Disguise Kit.",
-  "PageNumber": 94
+  "type": "Tool",
+  "weight": 0,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "disguise-kit",
+  "name": "Disguise Kit",
+  "description": "Tool: Disguise Kit."
 }

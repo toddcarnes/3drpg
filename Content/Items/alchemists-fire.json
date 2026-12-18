@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 5000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "alchemists-fire",
-  "Name": "Alchemist\u2019s Fire",
-  "Description": "Tool: Alchemist\u2019s Fire.",
-  "PageNumber": 94
+  "type": "Tool",
+  "weight": 0,
+  "value": 5000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "alchemists-fire",
+  "name": "Alchemist\u2019s Fire",
+  "description": "Tool: Alchemist\u2019s Fire."
 }

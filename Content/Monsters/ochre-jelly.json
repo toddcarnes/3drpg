@@ -1,75 +1,68 @@
 {
-  "Size": "Large",
-  "Type": "Ooze",
-  "Alignment": "Unaligned",
-  "ArmorClass": 8,
-  "HitPoints": 52,
-  "HitDice": "7d10 \u002B 14",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 6,
-    "Constitution": 14,
-    "Intelligence": 2,
-    "Wisdom": 6,
-    "Charisma": 1
+  "size": "Large",
+  "type": "Ooze",
+  "alignment": "Unaligned",
+  "armorClass": 8,
+  "hitPoints": 52,
+  "hitDice": "7d10\u002B14",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 6,
+    "constitution": 14,
+    "intelligence": 2,
+    "wisdom": 6,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Acid"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Acid"
+  ],
+  "immunities": [
+    "Lightning",
+    "Slashing"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 8,
+    "blindsight": 60
   },
-  "Immunities": {
-    "Types": [
-      "Lightning",
-      "Slashing"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 8,
-    "Darkvision": null,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "amorphous",
-      "Name": "Amorphous",
-      "Description": "The jelly can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "Type": "Passive"
+      "id": "amorphous",
+      "name": "Amorphous",
+      "description": "The jelly can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "type": "Passive"
     },
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "The jelly can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The jelly can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "pseudopod",
-      "Name": "Pseudopod",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 12 (3d6 \u002B 2) Acid damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "pseudopod",
+      "name": "Pseudopod",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 12 (3d6 \u002B 2) Acid damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ochre-jelly",
-  "Name": "Ochre Jelly",
-  "Description": "Large Ooze, Unaligned",
-  "PageNumber": 312
+  "reactions": [
+    {
+      "id": "split",
+      "name": "Split",
+      "description": "Trigger: While the jelly is Large or Medium and has 10\u002B Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The jelly splits into two new Ochre Jellies. Each new jelly is one size smaller than the original jelly and acts on its Initiative. The original jelly\u2019s Hit Points are divided evenly between the new jellies (round down). Ogre",
+      "type": "Reaction"
+    }
+  ],
+  "id": "ochre-jelly",
+  "name": "Ochre Jelly",
+  "description": "Large Ooze, Unaligned"
 }

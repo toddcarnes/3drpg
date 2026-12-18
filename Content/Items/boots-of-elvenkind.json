@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "boots-of-elvenkind",
+  "name": "Boots of Elvenkind",
+  "description": "While you wear these boots, your steps make no sound, regardless of the surface you are moving across. You also have Advantage on Dexterity (Stealth) checks."
+}

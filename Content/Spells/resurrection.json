@@ -1,38 +1,35 @@
 {
-  "Level": 7,
-  "School": "Necromancy",
-  "CastingTime": {
-    "Type": "Hour",
-    "Value": 1
+  "level": 7,
+  "school": "Necromancy",
+  "castingTime": {
+    "type": "Hour",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Cleric"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "resurrection",
-  "Name": "Resurrection",
-  "Description": "which the spell consumes)",
-  "PageNumber": 158
+  "id": "resurrection",
+  "name": "Resurrection",
+  "description": "which the spell consumes)"
 }

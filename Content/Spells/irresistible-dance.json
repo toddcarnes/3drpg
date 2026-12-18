@@ -1,40 +1,37 @@
 {
-  "Level": 6,
-  "School": "Enchantment",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 6,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 30
+  "range": {
+    "type": "Feet",
+    "value": 30
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": false,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material": false
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Condition",
-    "Data": {
+  "effect": {
+    "type": "Condition",
+    "data": {
       "Condition": "charmed"
     }
   },
-  "HigherLevels": null,
-  "Id": "irresistible-dance",
-  "Name": "Irresistible Dance",
-  "Description": "One creature that you can see within range must make a Wisdom saving throw. On a successful save, the target dances comically until the end of its next turn, during which it must spend all its movement to dance in place. On a failed save, the target has the Charmed condition for the duration. While Charmed, the target dances comically, must use all its movement to dance in place, and has Disadvantage on Dexterity saving throws and attack rolls, and other creatures have Advantage on attack rolls against it. On each of its turns, the target can take an action to collect itself and repeat the save, ending the spell on itself on a success.",
-  "PageNumber": 143
+  "id": "irresistible-dance",
+  "name": "Irresistible Dance",
+  "description": "One creature that you can see within range must make a Wisdom saving throw. On a successful save, the target dances comically until the end of its next turn, during which it must spend all its movement to dance in place. On a failed save, the target has the Charmed condition for the duration. While Charmed, the target dances comically, must use all its movement to dance in place, and has Disadvantage on Dexterity saving throws and attack rolls, and other creatures have Advantage on attack rolls against it. On each of its turns, the target can take an action to collect itself and repeat the save, ending the spell on itself on a success."
 }

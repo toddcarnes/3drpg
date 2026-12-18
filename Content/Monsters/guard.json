@@ -1,57 +1,43 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 16,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 13,
-    "Dexterity": 12,
-    "Constitution": 12,
-    "Intelligence": 10,
-    "Wisdom": 11,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 16,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 13,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 10
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/8",
+  "traits": [],
+  "actions": [
     {
-      "Id": "spear",
-      "Name": "Spear",
-      "Description": "Melee or Ranged Attack Roll: \u002B3, reach 5 ft. or range 20/60 ft. Hit: 4 (1d6 \u002B 1) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spear",
+      "name": "Spear",
+      "description": "Melee or Ranged Attack Roll: \u002B3, reach 5 ft. or range 20/60 ft. Hit: 4 (1d6 \u002B 1) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "guard",
-  "Name": "Guard",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 296
+  "id": "guard",
+  "name": "Guard",
+  "description": "Medium Humanoid, Neutral"
 }

@@ -1,66 +1,53 @@
 {
-  "Size": "Huge",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 126,
-  "HitDice": "11d12 \u002B 55",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 24,
-    "Dexterity": 9,
-    "Constitution": 21,
-    "Intelligence": 3,
-    "Wisdom": 11,
-    "Charisma": 6
+  "size": "Huge",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 126,
+  "hitDice": "11d12\u002B55",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 24,
+    "dexterity": 9,
+    "constitution": 21,
+    "intelligence": 3,
+    "wisdom": 11,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "6",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "6",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The mammoth makes two Gore attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The mammoth makes two Gore attacks.",
+      "type": "Action"
     },
     {
-      "Id": "gore",
-      "Name": "Gore",
-      "Description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 18 (2d10 \u002B 7) Piercing damage. If the target is a Huge or smaller creature and the mammoth moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "gore",
+      "name": "Gore",
+      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 18 (2d10 \u002B 7) Piercing damage. If the target is a Huge or smaller creature and the mammoth moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action"
+    },
+    {
+      "id": "trample",
+      "name": "Trample",
+      "description": "Dexterity Saving Throw: DC 18, one creature within 5 feet that has the Prone condition. Failure: 29 (4d10 \u002B 7) Bludgeoning damage. Success: Half damage.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "mammoth",
-  "Name": "Mammoth",
-  "Description": "Huge Beast, Unaligned",
-  "PageNumber": 357
+  "id": "mammoth",
+  "name": "Mammoth",
+  "description": "Huge Beast, Unaligned"
 }

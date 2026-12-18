@@ -1,39 +1,38 @@
 {
-  "Level": 2,
-  "School": "Transmutation",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 2,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a drop of bitumen and a spider"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a drop of bitumen and a spider"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": "You can target one additional creature for each spell slot level above 2.",
-  "Id": "spider-climb",
-  "Name": "Spider Climb",
-  "Description": "Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed.",
-  "PageNumber": 164
+  "higherLevels": "You can target one additional creature for each spell slot level above 2.",
+  "id": "spider-climb",
+  "name": "Spider Climb",
+  "description": "Until the spell ends, one willing creature you touch gains the ability to move up, down, and across vertical surfaces and along ceilings, while leaving its hands free. The target also gains a Climb Speed equal to its Speed."
 }

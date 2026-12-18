@@ -1,38 +1,35 @@
 {
-  "Level": 1,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "Reaction",
-    "Value": 1
+  "level": 1,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Reaction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Round",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Round",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "shield",
-  "Name": "Shield",
-  "Description": "hit by an attack roll or targeted by the Magic Missile spell An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a \u002B5",
-  "PageNumber": 161
+  "id": "shield",
+  "name": "Shield",
+  "description": "hit by an attack roll or targeted by the Magic Missile spell An imperceptible barrier of magical force protects you. Until the start of your next turn, you have a \u002B5"
 }

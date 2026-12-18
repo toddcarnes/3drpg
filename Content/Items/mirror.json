@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 0,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "mirror",
-  "Name": "Mirror",
-  "Description": "A handheld steel Mirror is useful for personal cosmetics but also for peeking around corners and reflecting light as a signal.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "mirror",
+  "name": "Mirror",
+  "description": "A handheld steel Mirror is useful for personal cosmetics but also for peeking around corners and reflecting light as a signal."
 }

@@ -1,41 +1,39 @@
 {
-  "Level": 2,
-  "School": "Evocation",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 2,
+  "school": "Evocation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 120
+  "range": {
+    "type": "Feet",
+    "value": 120
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "2d6",
       "Type": "fire"
     }
   },
-  "HigherLevels": "You create one additional ray for each spell slot level above 2.",
-  "Id": "scorching-ray",
-  "Name": "Scorching Ray",
-  "Description": "You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage.",
-  "PageNumber": 159
+  "higherLevels": "You create one additional ray for each spell slot level above 2.",
+  "id": "scorching-ray",
+  "name": "Scorching Ray",
+  "description": "You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage."
 }

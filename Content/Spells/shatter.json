@@ -1,42 +1,41 @@
 {
-  "Level": 2,
-  "School": "Evocation",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 2,
+  "school": "Evocation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a chip of mica"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a chip of mica"
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "3d8",
       "Type": "thunder"
     }
   },
-  "HigherLevels": "The damage increases by 1d8 for each spell slot level above 2.",
-  "Id": "shatter",
-  "Name": "Shatter",
-  "Description": "A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save. A nonmagical object that isn\u2019t being worn or carried also takes the damage if it\u2019s in the spell\u2019s area.",
-  "PageNumber": 161
+  "higherLevels": "The damage increases by 1d8 for each spell slot level above 2.",
+  "id": "shatter",
+  "name": "Shatter",
+  "description": "A loud noise erupts from a point of your choice within range. Each creature in a 10-foot-radius Sphere centered there makes a Constitution saving throw, taking 3d8 Thunder damage on a failed save or half as much damage on a successful one. A Construct has Disadvantage on the save. A nonmagical object that isn\u2019t being worn or carried also takes the damage if it\u2019s in the spell\u2019s area."
 }

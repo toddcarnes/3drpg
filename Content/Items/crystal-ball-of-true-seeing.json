@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": true,
+  "id": "crystal-ball-of-true-seeing",
+  "name": "Crystal Ball of True Seeing",
+  "description": "While touching this crystal orb, you can cast Scrying (save DC 17) with it. In addition, you have Truesight with a range of 120 feet centered on the spell\u2019s sensor."
+}

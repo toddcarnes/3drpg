@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "periapt-of-proof-against-poison",
+  "name": "Periapt of Proof against Poison",
+  "description": "This delicate silver chain has a brilliant-cut black gem pendant. While you wear it, you have Immunity to the Poisoned condition and Poison damage."
+}

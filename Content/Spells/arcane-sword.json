@@ -1,38 +1,35 @@
 {
-  "Level": 7,
-  "School": "Evocation",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 7,
+  "school": "Evocation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 90
+  "range": {
+    "type": "Feet",
+    "value": 90
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "arcane-sword",
-  "Name": "Arcane Sword",
-  "Description": "250\u002B GP) You create a spectral sword that hovers within range. It lasts for the duration. When the sword appears, you make a melee spell attack against a target within 5 feet of the sword. On a hit, the target takes Force damage equal to 4d12 plus your spellcasting ability modifier. On your later turns, you can take a Bonus Action to move the sword up to 30 feet to a spot you can see and repeat the attack against the same target or a different one.",
-  "PageNumber": 110
+  "id": "arcane-sword",
+  "name": "Arcane Sword",
+  "description": "250\u002B GP) You create a spectral sword that hovers within range. It lasts for the duration. When the sword appears, you make a melee spell attack against a target within 5 feet of the sword. On a hit, the target takes Force damage equal to 4d12 plus your spellcasting ability modifier. On your later turns, you can take a Bonus Action to move the sword up to 30 feet to a spot you can see and repeat the attack against the same target or a different one."
 }

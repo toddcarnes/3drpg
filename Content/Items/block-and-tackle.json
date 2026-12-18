@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 5,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "block-and-tackle",
-  "Name": "Block and Tackle",
-  "Description": "A Block and Tackle allows you to hoist up to four times the weight you can normally lift.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 5,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "block-and-tackle",
+  "name": "Block and Tackle",
+  "description": "A Block and Tackle allows you to hoist up to four times the weight you can normally lift."
 }

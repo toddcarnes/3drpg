@@ -1,50 +1,118 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 17,
-  "HitPoints": 187,
-  "HitDice": "25d8 \u002B 75",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 10,
-    "Constitution": 17,
-    "Intelligence": 11,
-    "Wisdom": 19,
-    "Charisma": 16
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "LawfulEvil",
+  "armorClass": 17,
+  "hitPoints": 187,
+  "hitDice": "25d8\u002B75",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 10,
+    "constitution": 17,
+    "intelligence": 11,
+    "wisdom": 19,
+    "charisma": 16
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "History": 5,
+    "Perception": 9,
+    "Religion": 5
   },
-  "Immunities": {
-    "Types": [
-      "Necrotic",
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Necrotic",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 19,
+    "truesight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 19,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 60
-  },
-  "Languages": [
+  "languages": [
     "Common plus three other languages"
   ],
-  "ChallengeRating": "15",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "mummy-lord",
-  "Name": "Mummy Lord",
-  "Description": "Medium Undead, Lawful Evil",
-  "PageNumber": 309
+  "challengeRating": "15",
+  "traits": [
+    {
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the mummy fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
+    },
+    {
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The mummy has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
+    },
+    {
+      "id": "undead-restoration",
+      "name": "Undead Restoration",
+      "description": "If destroyed, the mummy gains a new body in 24 hours if its heart is intact, reviving with all its Hit Points. The new body appears in an unoccupied space within the mummy\u2019s lair. The heart is a Tiny object that has AC 17, HP 10, and Immunity to all damage except Fire.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The mummy makes one Rotting Fist or Channel Negative Energy attack, and it uses",
+      "type": "Action"
+    },
+    {
+      "id": "dreadful-glare",
+      "name": "Dreadful Glare",
+      "description": "",
+      "type": "Action"
+    },
+    {
+      "id": "rotting-fist",
+      "name": "Rotting Fist",
+      "description": "Melee Attack Roll: \u002B9, reach 5 ft. Hit: 15 (2d10 \u002B 4) Bludgeoning damage plus 10 (3d6) Necrotic damage. If the target is a creature, it is cursed. While cursed, the target can\u2019t regain Hit Points, it gains no benefit from finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.",
+      "type": "Action"
+    },
+    {
+      "id": "channel-negative-energy",
+      "name": "Channel Negative Energy",
+      "description": "Ranged Attack Roll: \u002B9, range 60 ft. Hit: 25 (6d6 \u002B 4) Necrotic damage.",
+      "type": "Action"
+    },
+    {
+      "id": "dreadful-glare",
+      "name": "Dreadful Glare",
+      "description": "Wisdom Saving Throw: DC 17, one creature the mummy can see within 60 feet. Failure: 25 (6d6 \u002B 4) Psychic damage, and the target has the Paralyzed condition until the end of the mummy\u2019s next turn.",
+      "type": "Action"
+    },
+    {
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The mummy casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 17, \u002B9 to hit with spell attacks): At Will: Dispel Magic, Thaumaturgy 1/Day Each: Animate Dead, Harm, Insect Plague (level 7 version)",
+      "type": "Action"
+    }
+  ],
+  "legendaryActions": [
+    {
+      "id": "dread-command",
+      "name": "Dread Command",
+      "description": "The mummy casts Command (level 2 version), using the same spellcasting ability as Spellcasting. The mummy can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "glare",
+      "name": "Glare",
+      "description": "The mummy uses Dreadful Glare. The mummy can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "necrotic-strike",
+      "name": "Necrotic Strike",
+      "description": "The mummy makes one Rotting Fist or Channel Negative Energy attack. Nalfeshnee",
+      "type": "Special"
+    }
+  ],
+  "id": "mummy-lord",
+  "name": "Mummy Lord",
+  "description": "Medium Undead, LawfulEvil"
 }

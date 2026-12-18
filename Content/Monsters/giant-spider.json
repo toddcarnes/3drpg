@@ -1,45 +1,64 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 26,
-  "HitDice": "4d10 \u002B 4",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 26,
+  "hitDice": "4d10\u002B4",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 16,
+    "constitution": 12,
+    "intelligence": 2,
+    "wisdom": 11,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 7
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-spider",
-  "Name": "Giant Spider",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 353
+  "languages": [
+    "None"
+  ],
+  "challengeRating": "1",
+  "traits": [
+    {
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
+    },
+    {
+      "id": "web-walker",
+      "name": "Web Walker",
+      "description": "The spider ignores movement restrictions caused by webs, and it knows the location of any other creature in contact with the same web.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage plus 7 (2d6) Poison damage.",
+      "type": "Action"
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "description": "Dexterity Saving Throw: DC 13, one creature the spider can see within 60 feet. Failure: The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Poison and Psychic damage).",
+      "type": "Action"
+    }
+  ],
+  "id": "giant-spider",
+  "name": "Giant Spider",
+  "description": "Large Beast, Unaligned"
 }

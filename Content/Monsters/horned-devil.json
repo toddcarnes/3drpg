@@ -1,73 +1,76 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 18,
-  "HitPoints": 199,
-  "HitDice": "19d10 \u002B 95",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 22,
-    "Dexterity": 17,
-    "Constitution": 21,
-    "Intelligence": 12,
-    "Wisdom": 16,
-    "Charisma": 18
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 18,
+  "hitPoints": 199,
+  "hitDice": "19d10\u002B95",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 22,
+    "dexterity": 17,
+    "constitution": 21,
+    "intelligence": 12,
+    "wisdom": 16,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "darkvision": 150
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": 150,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "11",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "11",
+  "traits": [
     {
-      "Id": "diabolical-restoration",
-      "Name": "Diabolical Restoration",
-      "Description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "Type": "Passive"
+      "id": "diabolical-restoration",
+      "name": "Diabolical Restoration",
+      "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail.",
+      "type": "Action"
+    },
+    {
+      "id": "searing-fork",
+      "name": "Searing Fork",
+      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 15 (2d8 \u002B 6) Piercing damage plus 9 (2d8) Fire damage.",
+      "type": "Action"
+    },
+    {
+      "id": "hurl-flame",
+      "name": "Hurl Flame",
+      "description": "Ranged Attack Roll: \u002B8, range 150 ft. Hit: 26 (5d8 \u002B 4) Fire damage. If the target is a flammable object that isn\u2019t being worn or carried, it starts burning.",
+      "type": "Action"
+    },
+    {
+      "id": "infernal-tail",
+      "name": "Infernal Tail",
+      "description": "Dexterity Saving Throw: DC 17, one creature the devil can see within 10 feet. Failure: 10 (1d8 \u002B 6) Necrotic damage, and the target receives an infernal wound if it doesn\u2019t have one. While wounded, the target loses 10 (3d6) Hit Points at the start of each of its turns. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 17 Wisdom (Medicine) check. Hydra",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "horned-devil",
-  "Name": "Horned Devil",
-  "Description": "Large Fiend, Lawful Evil",
-  "PageNumber": 299
+  "id": "horned-devil",
+  "name": "Horned Devil",
+  "description": "Large Fiend, LawfulEvil"
 }

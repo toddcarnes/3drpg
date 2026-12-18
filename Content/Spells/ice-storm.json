@@ -1,42 +1,40 @@
 {
-  "Level": 4,
-  "School": "Evocation",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 4,
+  "school": "Evocation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 300
+  "range": {
+    "type": "Feet",
+    "value": 300
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a mitten"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a mitten"
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Druid",
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "2d10",
       "Type": "bludgeoning"
     }
   },
-  "HigherLevels": null,
-  "Id": "ice-storm",
-  "Name": "Ice Storm",
-  "Description": "Hail falls in a 20-foot-radius, 40-foot-high Cylinder centered on a point within range. Each creature in the Cylinder makes a Dexterity saving throw. A creature takes 2d10 Bludgeoning damage and 4d6 Cold damage on a failed save or half as much damage on a successful one. Hailstones turn ground in the Cylinder into Difficult Terrain until the end of your next turn.",
-  "PageNumber": 141
+  "id": "ice-storm",
+  "name": "Ice Storm",
+  "description": "Hail falls in a 20-foot-radius, 40-foot-high Cylinder centered on a point within range. Each creature in the Cylinder makes a Dexterity saving throw. A creature takes 2d10 Bludgeoning damage and 4d6 Cold damage on a failed save or half as much damage on a successful one. Hailstones turn ground in the Cylinder into Difficult Terrain until the end of your next turn."
 }

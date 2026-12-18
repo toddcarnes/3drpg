@@ -1,57 +1,69 @@
 {
-  "Size": "Large",
-  "Type": "Dragon",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 18,
-  "HitPoints": 136,
-  "HitDice": "16d10 \u002B 48",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 12,
-    "Constitution": 17,
-    "Intelligence": 16,
-    "Wisdom": 13,
-    "Charisma": 15
+  "size": "Large",
+  "type": "Dragon",
+  "alignment": "LawfulEvil",
+  "armorClass": 18,
+  "hitPoints": 136,
+  "hitDice": "16d10\u002B48",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 12,
+    "constitution": 17,
+    "intelligence": 16,
+    "wisdom": 13,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Deception": 5,
+    "Perception": 7,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 17,
+    "darkvision": 120,
+    "blindsight": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 17,
-    "Darkvision": 120,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "8",
-  "Traits": [
+  "challengeRating": "8",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The dragon can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The dragon can breathe air and water.",
+      "type": "Passive"
     }
   ],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "young-green-dragon",
-  "Name": "Young Green Dragon",
-  "Description": "Large Dragon, Lawful Evil",
-  "PageNumber": 293
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Slashing damage plus 7 (2d6) Poison damage.",
+      "type": "Action"
+    },
+    {
+      "id": "poison-breath",
+      "name": "Poison Breath",
+      "description": "Constitution Saving Throw: DC 14, each creature in a 30-foot Cone. Failure: 42 (12d6) Poison damage. Success: Half damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "young-green-dragon",
+  "name": "Young Green Dragon",
+  "description": "Large Dragon, LawfulEvil"
 }

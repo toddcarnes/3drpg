@@ -1,47 +1,48 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 9,
-  "HitDice": "2d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 13,
-    "Dexterity": 11,
-    "Constitution": 11,
-    "Intelligence": 8,
-    "Wisdom": 11,
-    "Charisma": 8
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 9,
+  "hitDice": "2d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 13,
+    "dexterity": 11,
+    "constitution": 11,
+    "intelligence": 8,
+    "wisdom": 11,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "warrior-infantry",
-  "Name": "Warrior Infantry",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 336
+  "challengeRating": "1/8",
+  "traits": [
+    {
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The warrior has Advantage on an attack roll against a creature if at least one of the warrior\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "spear",
+      "name": "Spear",
+      "description": "Melee or Ranged Attack Roll: \u002B3, reach 5 ft. or range 20/60 ft. Hit: 4 (1d6 \u002B 1) Piercing damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "warrior-infantry",
+  "name": "Warrior Infantry",
+  "description": "Medium Humanoid, Neutral"
 }

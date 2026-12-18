@@ -1,65 +1,49 @@
 {
-  "Size": "Medium",
-  "Type": "Elemental",
-  "Alignment": "Neutral",
-  "ArmorClass": 11,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 13,
-    "Constitution": 12,
-    "Intelligence": 11,
-    "Wisdom": 14,
-    "Charisma": 12
+  "size": "Medium",
+  "type": "Elemental",
+  "alignment": "Neutral",
+  "armorClass": 11,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 13,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 14,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Primordial"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [
+  "challengeRating": "1/8",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The merfolk can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The merfolk can breathe air and water.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "ocean-spear",
-      "Name": "Ocean Spear",
-      "Description": "Melee or Ranged Attack Roll: \u002B2, reach 5 ft. or range 20/60 ft. Hit: 3 (1d6) Piercing damage plus 2 (1d4) Cold damage. If the target is a creature, its Speed decreases by 10 feet until the end of its next turn. Hit or Miss: The spear magically returns to the merfolk\u2019s hand immediately after a ranged attack. Merrow",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "ocean-spear",
+      "name": "Ocean Spear",
+      "description": "Melee or Ranged Attack Roll: \u002B2, reach 5 ft. or range 20/60 ft. Hit: 3 (1d6) Piercing damage plus 2 (1d4) Cold damage. If the target is a creature, its Speed decreases by 10 feet until the end of its next turn. Hit or Miss: The spear magically returns to the merfolk\u2019s hand immediately after a ranged attack. Merrow",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "merfolk-skirmisher",
-  "Name": "Merfolk Skirmisher",
-  "Description": "Medium Elemental, Neutral",
-  "PageNumber": 308
+  "id": "merfolk-skirmisher",
+  "name": "Merfolk Skirmisher",
+  "description": "Medium Elemental, Neutral"
 }

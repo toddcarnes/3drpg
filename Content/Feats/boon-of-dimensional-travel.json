@@ -1,15 +1,14 @@
 {
-  "Prerequisites": {},
-  "Benefits": [
+  "prerequisites": {},
+  "benefits": [
     {
-      "Id": "boon-of-dimensional-travel-benefit",
-      "Name": "Boon of Dimensional Travel",
-      "Description": "Epic Boon Feat (Prerequisite: Level 19\u002B) You gain the following benefits. Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30. Blink Steps. Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",
-      "Type": "Passive"
+      "id": "boon-of-dimensional-travel-benefit",
+      "name": "Boon of Dimensional Travel",
+      "description": "Epic Boon Feat (Prerequisite: Level 19\u002B) You gain the following benefits. Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30. Blink Steps. Immediately after you take the Attack action or the Magic action, you can teleport up to 30 feet to an unoccupied space you can see.",
+      "type": "Passive"
     }
   ],
-  "Id": "boon-of-dimensional-travel",
-  "Name": "Boon of Dimensional Travel",
-  "Description": "Feat: Boon of Dimensional Travel",
-  "PageNumber": 88
+  "id": "boon-of-dimensional-travel",
+  "name": "Boon of Dimensional Travel",
+  "description": "Feat: Boon of Dimensional Travel"
 }

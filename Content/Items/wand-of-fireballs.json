@@ -1,0 +1,10 @@
+{
+  "type": "Wand",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "wand-of-fireballs",
+  "name": "Wand of Fireballs",
+  "description": "This wand has 7 charges. While holding it, you can expend no more than 3 charges to cast Fireball (save DC 15) from it. For 1 charge, you cast the level 3 version of the spell. You can increase the spell\u2019s level by 1 for each additional charge you expend. Regaining Charges. The wand regains 1d6 \u002B 1 expended charges daily at dawn. If you expend the wand\u2019s last charge, roll 1d20. On a 1, the wand crumbles into ashes and is destroyed."
+}

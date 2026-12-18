@@ -1,37 +1,35 @@
 {
-  "Level": 2,
-  "School": "Evocation",
-  "CastingTime": {
-    "Type": "BonusAction",
-    "Value": 1
+  "level": 2,
+  "school": "Evocation",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Cleric"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": "The damage increases by 1d8 for every slot level above 2.",
-  "Id": "spiritual-weapon",
-  "Name": "Spiritual Weapon",
-  "Description": "You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier. As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it.",
-  "PageNumber": 165
+  "higherLevels": "The damage increases by 1d8 for every slot level above 2.",
+  "id": "spiritual-weapon",
+  "name": "Spiritual Weapon",
+  "description": "You create a floating, spectral force that resembles a weapon of your choice and lasts for the duration. The force appears within range in a space of your choice, and you can immediately make one melee spell attack against one creature within 5 feet of the force. On a hit, the target takes Force damage equal to 1d8 plus your spellcasting ability modifier. As a Bonus Action on your later turns, you can move the force up to 20 feet and repeat the attack against a creature within 5 feet of it."
 }

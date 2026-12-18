@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "amulet-of-health",
+  "name": "Amulet of Health",
+  "description": "Your Constitution is 19 while you wear this amulet. It has no effect on you if your Constitution is 19 or higher without it. Amulet of Proof against Detection and Location Wondrous Item, Uncommon (Requires Attunement) While wearing this amulet, you can\u2019t be targeted by Divination spells or perceived through magical scrying sensors unless you allow it."
+}

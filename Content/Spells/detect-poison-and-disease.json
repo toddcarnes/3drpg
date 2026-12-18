@@ -1,40 +1,38 @@
 {
-  "Level": 1,
-  "School": "Divination",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 1,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a yew leaf"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a yew leaf"
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 10,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 10,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": true,
-  "Classes": [
+  "concentration": true,
+  "ritual": true,
+  "classes": [
     "Cleric",
     "Druid",
     "Paladin",
     "Ranger"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "detect-poison-and-disease",
-  "Name": "Detect Poison and Disease",
-  "Description": "For the duration, you sense the location of poisons, poisonous or venomous creatures, and magical contagions within 30 feet of yourself. You sense the kind of poison, creature, or contagion in each case. The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead.",
-  "PageNumber": 123
+  "id": "detect-poison-and-disease",
+  "name": "Detect Poison and Disease",
+  "description": "For the duration, you sense the location of poisons, poisonous or venomous creatures, and magical contagions within 30 feet of yourself. You sense the kind of poison, creature, or contagion in each case. The spell is blocked by 1 foot of stone, dirt, or wood; 1 inch of metal; or a thin sheet of lead."
 }

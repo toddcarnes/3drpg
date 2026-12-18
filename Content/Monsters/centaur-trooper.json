@@ -1,76 +1,63 @@
 {
-  "Size": "Large",
-  "Type": "Fey",
-  "Alignment": "Neutral Good",
-  "ArmorClass": 16,
-  "HitPoints": 45,
-  "HitDice": "6d10 \u002B 12",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 14,
-    "Constitution": 14,
-    "Intelligence": 9,
-    "Wisdom": 13,
-    "Charisma": 11
+  "size": "Large",
+  "type": "Fey",
+  "alignment": "NeutralGood",
+  "armorClass": 16,
+  "hitPoints": 45,
+  "hitDice": "6d10\u002B12",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 9,
+    "wisdom": 13,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Athletics": 6,
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Elvish",
     "Sylvan"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The centaur makes two attacks, using Pike or Longbow in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The centaur makes two attacks, using Pike or Longbow in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "pike",
-      "Name": "Pike",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "pike",
+      "name": "Pike",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "longbow",
-      "Name": "Longbow",
-      "Description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "longbow",
+      "name": "Longbow",
+      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "trampling-charge",
+      "name": "Trampling Charge",
+      "description": "The centaur moves up to its Speed without provoking Opportunity Attacks and can move through the spaces of Medium or smaller creatures. Each creature whose space the centaur enters is targeted once by the following effect. Strength Saving Throw: DC 14. Failure: 7 (1d6 \u002B 4) Bludgeoning damage, and the target has the Prone condition. Chain Devil",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "centaur-trooper",
-  "Name": "Centaur Trooper",
-  "Description": "Large Fey, Neutral Good",
-  "PageNumber": 272
+  "id": "centaur-trooper",
+  "name": "Centaur Trooper",
+  "description": "Large Fey, NeutralGood"
 }

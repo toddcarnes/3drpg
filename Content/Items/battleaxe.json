@@ -1,27 +1,19 @@
 {
-  "Type": "Weapon",
-  "Weight": 4,
-  "Value": 1000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d8",
-    "DamageType": "slashing",
-    "WeaponProperties": [
-      "Versatile (1d10)",
+  "type": "Weapon",
+  "weight": 4,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d8",
+    "damageType": "Slashing",
+    "weaponProperties": [
+      "Versatile",
       "Topple"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "battleaxe",
-  "Name": "Battleaxe",
-  "Description": "Martial Melee Weapons: 1d8 Slashing damage.",
-  "PageNumber": 91
+  "id": "battleaxe",
+  "name": "Battleaxe",
+  "description": "Martial Melee Weapons: 1d8 Slashing damage."
 }

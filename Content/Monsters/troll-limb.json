@@ -1,70 +1,55 @@
 {
-  "Size": "Small",
-  "Type": "Giant",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 13,
-  "HitPoints": 14,
-  "HitDice": "4d6",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 12,
-    "Constitution": 10,
-    "Intelligence": 1,
-    "Wisdom": 9,
-    "Charisma": 1
+  "size": "Small",
+  "type": "Giant",
+  "alignment": "ChaoticEvil",
+  "armorClass": 13,
+  "hitPoints": 14,
+  "hitDice": "4d6",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 12,
+    "constitution": 10,
+    "intelligence": 1,
+    "wisdom": 9,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [
+  "challengeRating": "1/2",
+  "traits": [
     {
-      "Id": "regeneration",
-      "Name": "Regeneration",
-      "Description": "The limb regains 5 Hit Points at the start of each of its turns. If the limb takes Acid or Fire damage, this trait doesn\u2019t function on the limb\u2019s next turn. The limb dies only if it starts its turn with 0 Hit Points and doesn\u2019t regenerate.",
-      "Type": "Passive"
+      "id": "regeneration",
+      "name": "Regeneration",
+      "description": "The limb regains 5 Hit Points at the start of each of its turns. If the limb takes Acid or Fire damage, this trait doesn\u2019t function on the limb\u2019s next turn. The limb dies only if it starts its turn with 0 Hit Points and doesn\u2019t regenerate.",
+      "type": "Passive"
     },
     {
-      "Id": "troll-spawn",
-      "Name": "Troll Spawn",
-      "Description": "The limb uncannily has the same senses as a whole troll. If the limb isn\u2019t destroyed within 24 hours, roll 1d12. On a 12, the limb turns into a Troll. Otherwise, the limb withers away.",
-      "Type": "Passive"
+      "id": "troll-spawn",
+      "name": "Troll Spawn",
+      "description": "The limb uncannily has the same senses as a whole troll. If the limb isn\u2019t destroyed within 24 hours, roll 1d12. On a 12, the limb turns into a Troll. Otherwise, the limb withers away.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Slashing damage. Unicorn",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "troll-limb",
-  "Name": "Troll Limb",
-  "Description": "Small Giant, Chaotic Evil",
-  "PageNumber": 333
+  "id": "troll-limb",
+  "name": "Troll Limb",
+  "description": "Small Giant, ChaoticEvil"
 }

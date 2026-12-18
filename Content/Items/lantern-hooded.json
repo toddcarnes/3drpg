@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 2,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "lantern-hooded",
-  "Name": "Lantern, Hooded",
-  "Description": "Adventuring gear: Lantern, Hooded.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 2,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "lantern-hooded",
+  "name": "Lantern, Hooded",
+  "description": "Adventuring gear: Lantern, Hooded."
 }

@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 2,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "component-pouch",
-  "Name": "Component Pouch",
-  "Description": "A Component Pouch is watertight and filled with compartments that hold all the free Material components of your spells.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 2,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "component-pouch",
+  "name": "Component Pouch",
+  "description": "A Component Pouch is watertight and filled with compartments that hold all the free Material components of your spells."
 }

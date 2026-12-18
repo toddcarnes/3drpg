@@ -1,38 +1,35 @@
 {
-  "Level": 0,
-  "School": "Divination",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 0,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Cleric",
     "Druid"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "guidance",
-  "Name": "Guidance",
-  "Description": "Component: V, S You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.",
-  "PageNumber": 138
+  "id": "guidance",
+  "name": "Guidance",
+  "description": "Component: V, S You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill."
 }

@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 2000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "brewers-supplies",
-  "Name": "Brewer\u2019s Supplies",
-  "Description": "Tool: Brewer\u2019s Supplies.",
-  "PageNumber": 93
+  "type": "Tool",
+  "weight": 0,
+  "value": 2000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "brewers-supplies",
+  "name": "Brewer\u2019s Supplies",
+  "description": "Tool: Brewer\u2019s Supplies."
 }

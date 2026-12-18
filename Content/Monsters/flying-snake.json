@@ -1,64 +1,49 @@
 {
-  "Size": "Tiny",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 5,
-  "HitDice": "2d4",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 4,
-    "Dexterity": 15,
-    "Constitution": 11,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 5
+  "size": "Tiny",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 5,
+  "hitDice": "2d4",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 4,
+    "dexterity": 15,
+    "constitution": 11,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "blindsight": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [
+  "challengeRating": "1/8",
+  "traits": [
     {
-      "Id": "flyby",
-      "Name": "Flyby",
-      "Description": "The snake doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
-      "Type": "Passive"
+      "id": "flyby",
+      "name": "Flyby",
+      "description": "The snake doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage plus 5 (2d4) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage plus 5 (2d4) Poison damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "flying-snake",
-  "Name": "Flying Snake",
-  "Description": "Tiny Monstrosity, Unaligned",
-  "PageNumber": 348
+  "id": "flying-snake",
+  "name": "Flying Snake",
+  "description": "Tiny Monstrosity, Unaligned"
 }

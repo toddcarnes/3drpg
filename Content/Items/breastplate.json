@@ -1,24 +1,16 @@
 {
-  "Type": "Armor",
-  "Weight": 20,
-  "Value": 40000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 14,
-    "ArmorType": "Medium",
-    "StrengthRequirement": null,
-    "StealthDisadvantage": false,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 20,
+  "value": 40000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 14,
+    "armorType": "Medium",
+    "stealthDisadvantage": false,
+    "consumedOnUse": false
   },
-  "Id": "breastplate",
-  "Name": "Breastplate",
-  "Description": "Medium Armor: base Armor Class 14.",
-  "PageNumber": 92
+  "id": "breastplate",
+  "name": "Breastplate",
+  "description": "Medium Armor: base Armor Class 14."
 }

@@ -1,50 +1,64 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 13,
-  "HitPoints": 58,
-  "HitDice": "9d8 \u002B 18",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 15,
-    "Constitution": 15,
-    "Intelligence": 9,
-    "Wisdom": 11,
-    "Charisma": 14
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 13,
+  "hitPoints": 58,
+  "hitDice": "9d8\u002B18",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 15,
+    "constitution": 15,
+    "intelligence": 9,
+    "wisdom": 11,
+    "charisma": 14
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 120
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "bearded-devil",
-  "Name": "Bearded Devil",
-  "Description": "Medium Fiend, Lawful Evil",
-  "PageNumber": 262
+  "languages": [],
+  "challengeRating": "3",
+  "traits": [
+    {
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The devil makes one Beard attack and one Infernal Glaive attack.",
+      "type": "Action"
+    },
+    {
+      "id": "beard",
+      "name": "Beard",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage, and the target has the Poisoned condition until the start of the devil\u2019s next turn. Until this poison ends, the target can\u2019t regain Hit Points.",
+      "type": "Action"
+    },
+    {
+      "id": "infernal-glaive",
+      "name": "Infernal Glaive",
+      "description": "Melee Attack Roll: \u002B5, reach 10 ft. Hit: 8 (1d10 \u002B 3) Slashing damage. If the target is a creature and doesn\u2019t already have an infernal wound, it is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target receives an infernal wound. While wounded, the target loses 5 (1d10) Hit Points at the start of each of its turns. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 12 Wisdom (Medicine) check. Behir",
+      "type": "Action"
+    }
+  ],
+  "id": "bearded-devil",
+  "name": "Bearded Devil",
+  "description": "Medium Fiend, LawfulEvil"
 }

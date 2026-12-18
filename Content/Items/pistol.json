@@ -1,31 +1,24 @@
 {
-  "Type": "Weapon",
-  "Weight": 3,
-  "Value": 25000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d10",
-    "DamageType": "piercing",
-    "WeaponProperties": [
-      "Ammunition (Range 30/90; Bullet)",
+  "type": "Weapon",
+  "weight": 3,
+  "value": 25000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d10",
+    "damageType": "Piercing",
+    "weaponProperties": [
+      "Ammunition",
       "Loading",
       "Vex"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 30
+    "range": {
+      "type": "Feet",
+      "value": 30
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "pistol",
-  "Name": "Pistol",
-  "Description": "Martial Ranged Weapons: 1d10 Piercing damage.",
-  "PageNumber": 91
+  "id": "pistol",
+  "name": "Pistol",
+  "description": "Martial Ranged Weapons: 1d10 Piercing damage."
 }

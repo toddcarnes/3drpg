@@ -1,92 +1,68 @@
 {
-  "Size": "Large",
-  "Type": "Monstrosity",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 13,
-  "HitPoints": 45,
-  "HitDice": "6d10 \u002B 12",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 15,
-    "Constitution": 15,
-    "Intelligence": 8,
-    "Wisdom": 10,
-    "Charisma": 9
+  "size": "Large",
+  "type": "Monstrosity",
+  "alignment": "ChaoticEvil",
+  "armorClass": 13,
+  "hitPoints": 45,
+  "hitDice": "6d10\u002B12",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 15,
+    "intelligence": 8,
+    "wisdom": 10,
+    "charisma": 9
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Abyssal",
     "Primordial"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The merrow can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The merrow can breathe air and water.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Piercing damage, and the target has the Poisoned condition until the end of the merrow\u2019s next turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Piercing damage, and the target has the Poisoned condition until the end of the merrow\u2019s next turn.",
+      "type": "Action"
     },
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "harpoon",
-      "Name": "Harpoon",
-      "Description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 20/60 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature, the merrow pulls the target up to 15 feet straight toward itself. Mimic",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "harpoon",
+      "name": "Harpoon",
+      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 20/60 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature, the merrow pulls the target up to 15 feet straight toward itself. Mimic",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "merrow",
-  "Name": "Merrow",
-  "Description": "Large Monstrosity, Chaotic Evil",
-  "PageNumber": 308
+  "id": "merrow",
+  "name": "Merrow",
+  "description": "Large Monstrosity, ChaoticEvil"
 }

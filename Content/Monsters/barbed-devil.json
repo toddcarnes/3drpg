@@ -1,106 +1,86 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 15,
-  "HitPoints": 110,
-  "HitDice": "13d8 \u002B 52",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 17,
-    "Constitution": 18,
-    "Intelligence": 12,
-    "Wisdom": 14,
-    "Charisma": 14
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 15,
+  "hitPoints": 110,
+  "hitDice": "13d8\u002B52",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 17,
+    "constitution": 18,
+    "intelligence": 12,
+    "wisdom": 14,
+    "charisma": 14
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Deception": 5,
+    "Insight": 5,
+    "Perception": 8
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 18,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 18,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "5",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "barbed-hide",
-      "Name": "Barbed Hide",
-      "Description": "At the start of each of its turns, the devil deals 5 (1d10) Piercing damage to any creature it is grappling or any creature grappling it.",
-      "Type": "Passive"
+      "id": "barbed-hide",
+      "name": "Barbed Hide",
+      "description": "At the start of each of its turns, the devil deals 5 (1d10) Piercing damage to any creature it is grappling or any creature grappling it.",
+      "type": "Passive"
     },
     {
-      "Id": "diabolical-restoration",
-      "Name": "Diabolical Restoration",
-      "Description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "Type": "Passive"
+      "id": "diabolical-restoration",
+      "name": "Diabolical Restoration",
+      "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks.",
+      "type": "Action"
     },
     {
-      "Id": "claws",
-      "Name": "Claws",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13) from both claws.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claws",
+      "name": "Claws",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13) from both claws.",
+      "type": "Action"
     },
     {
-      "Id": "tail",
-      "Name": "Tail",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (2d10 \u002B 3) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tail",
+      "name": "Tail",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (2d10 \u002B 3) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "hurl-flame",
-      "Name": "Hurl Flame",
-      "Description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 17 (5d6) Fire damage. If the target is a flammable object that isn\u2019t being worn or carried, it starts burning. Basilisk",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "hurl-flame",
+      "name": "Hurl Flame",
+      "description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 17 (5d6) Fire damage. If the target is a flammable object that isn\u2019t being worn or carried, it starts burning. Basilisk",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "barbed-devil",
-  "Name": "Barbed Devil",
-  "Description": "Medium Fiend, Lawful Evil",
-  "PageNumber": 262
+  "id": "barbed-devil",
+  "name": "Barbed Devil",
+  "description": "Medium Fiend, LawfulEvil"
 }

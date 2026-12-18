@@ -1,68 +1,53 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 11,
-  "HitDice": "2d10",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 5,
-    "Dexterity": 15,
-    "Constitution": 10,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 4
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 11,
+  "hitDice": "2d10",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 5,
+    "dexterity": 15,
+    "constitution": 10,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "blindsight": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "swarm",
-      "Name": "Swarm",
-      "Description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny bat. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
-      "Type": "Passive"
+      "id": "swarm",
+      "name": "Swarm",
+      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny bat. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bites",
-      "Name": "Bites",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (2d4) Piercing damage, or 2 (1d4) Piercing damage if the swarm is Bloodied.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bites",
+      "name": "Bites",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (2d4) Piercing damage, or 2 (1d4) Piercing damage if the swarm is Bloodied.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "swarm-of-bats",
-  "Name": "Swarm of Bats",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 361
+  "id": "swarm-of-bats",
+  "name": "Swarm of Bats",
+  "description": "Large Beast, Unaligned"
 }

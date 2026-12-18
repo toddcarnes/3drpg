@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 2000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "smiths-tools",
-  "Name": "Smith\u2019s Tools",
-  "Description": "Tool: Smith\u2019s Tools.",
-  "PageNumber": 93
+  "type": "Tool",
+  "weight": 0,
+  "value": 2000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "smiths-tools",
+  "name": "Smith\u2019s Tools",
+  "description": "Tool: Smith\u2019s Tools."
 }

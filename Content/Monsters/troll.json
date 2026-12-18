@@ -1,79 +1,69 @@
 {
-  "Size": "Large",
-  "Type": "Giant",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 15,
-  "HitPoints": 94,
-  "HitDice": "9d10 \u002B 45",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 13,
-    "Constitution": 20,
-    "Intelligence": 7,
-    "Wisdom": 9,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Giant",
+  "alignment": "ChaoticEvil",
+  "armorClass": 15,
+  "hitPoints": 94,
+  "hitDice": "9d10\u002B45",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 13,
+    "constitution": 20,
+    "intelligence": 7,
+    "wisdom": 9,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Giant"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "loathsome-limbs",
-      "Name": "Loathsome Limbs",
-      "Description": "If the troll ends any turn Bloodied and took 15\u002B Slashing damage during that turn, one of the troll\u2019s limbs is severed, falls into the troll\u2019s space, and becomes a Troll Limb. The limb acts immediately after the troll\u2019s turn. The troll has 1 Exhaustion level for each missing limb, and it grows replacement limbs the next time it regains Hit Points.",
-      "Type": "Passive"
+      "id": "loathsome-limbs",
+      "name": "Loathsome Limbs",
+      "description": "If the troll ends any turn Bloodied and took 15\u002B Slashing damage during that turn, one of the troll\u2019s limbs is severed, falls into the troll\u2019s space, and becomes a Troll Limb. The limb acts immediately after the troll\u2019s turn. The troll has 1 Exhaustion level for each missing limb, and it grows replacement limbs the next time it regains Hit Points.",
+      "type": "Passive"
     },
     {
-      "Id": "regeneration",
-      "Name": "Regeneration",
-      "Description": "The troll regains 15 Hit Points at the start of each of its turns. If the troll takes Acid or Fire damage, this trait doesn\u2019t function on the troll\u2019s next turn. The troll dies only if it starts its turn with 0 Hit Points and doesn\u2019t regenerate.",
-      "Type": "Passive"
+      "id": "regeneration",
+      "name": "Regeneration",
+      "description": "The troll regains 15 Hit Points at the start of each of its turns. If the troll takes Acid or Fire damage, this trait doesn\u2019t function on the troll\u2019s next turn. The troll dies only if it starts its turn with 0 Hit Points and doesn\u2019t regenerate.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The troll makes three Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The troll makes three Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "charge",
+      "name": "Charge",
+      "description": "The troll moves up to half its Speed straight toward an enemy it can see.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "troll",
-  "Name": "Troll",
-  "Description": "Large Giant, Chaotic Evil",
-  "PageNumber": 333
+  "id": "troll",
+  "name": "Troll",
+  "description": "Large Giant, ChaoticEvil"
 }

@@ -1,75 +1,64 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 17,
-  "HitPoints": 84,
-  "HitDice": "13d8 \u002B 26",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 18,
-    "Constitution": 14,
-    "Intelligence": 10,
-    "Wisdom": 14,
-    "Charisma": 17
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 17,
+  "hitPoints": 84,
+  "hitDice": "13d8\u002B26",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 18,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 14,
+    "charisma": 17
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Acrobatics": 7,
+    "Perception": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus one other language"
   ],
-  "ChallengeRating": "6",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "6",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The pirate makes three attacks, using Rapier or Pistol in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The pirate makes three attacks, using Rapier or Pistol in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "rapier",
-      "Name": "Rapier",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Piercing damage, and the pirate has Advantage on the next attack roll it makes before the end of this turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rapier",
+      "name": "Rapier",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Piercing damage, and the pirate has Advantage on the next attack roll it makes before the end of this turn.",
+      "type": "Action"
     },
     {
-      "Id": "pistol",
-      "Name": "Pistol",
-      "Description": "Ranged Attack Roll: \u002B7, range 30/90 ft. Hit: 15 (2d10 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "pistol",
+      "name": "Pistol",
+      "description": "Ranged Attack Roll: \u002B7, range 30/90 ft. Hit: 15 (2d10 \u002B 4) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "pirate-captain",
-  "Name": "Pirate Captain",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 314
+  "reactions": [
+    {
+      "id": "riposte",
+      "name": "Riposte",
+      "description": "Trigger: The pirate is hit by a melee attack roll while holding a weapon. Response: The pirate adds 3 to its AC against that attack, possibly causing it to miss. On a miss, the pirate makes one Rapier attack against the triggering creature if within range. Pit Fiend",
+      "type": "Reaction"
+    }
+  ],
+  "id": "pirate-captain",
+  "name": "Pirate Captain",
+  "description": "Medium Humanoid, Neutral"
 }

@@ -1,60 +1,45 @@
 {
-  "Size": "Large",
-  "Type": "Construct",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 27,
-  "HitDice": "5d10",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 14,
-    "Constitution": 10,
-    "Intelligence": 1,
-    "Wisdom": 3,
-    "Charisma": 1
+  "size": "Large",
+  "type": "Construct",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 27,
+  "hitDice": "5d10",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 14,
+    "constitution": 10,
+    "intelligence": 1,
+    "wisdom": 3,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison",
+    "Psychic"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 6,
+    "blindsight": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison",
-      "Psychic"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 6,
-    "Darkvision": null,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "smother",
-      "Name": "Smother",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Bludgeoning damage. If the target is a Medium or smaller creature, the rug can give it the Grappled condition (escape DC 13) instead of dealing damage. Until the grapple ends, the target has the Blinded and Restrained conditions, is suffocating, and takes 10 (2d6 \u002B 3) Bludgeoning damage at the start of each of its turns. The rug can smother only one creature at a time. While grappling the target, the rug can\u2019t take this action, the rug halves the damage it takes (round down), and the target takes the same amount of damage. Ankheg",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "smother",
+      "name": "Smother",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Bludgeoning damage. If the target is a Medium or smaller creature, the rug can give it the Grappled condition (escape DC 13) instead of dealing damage. Until the grapple ends, the target has the Blinded and Restrained conditions, is suffocating, and takes 10 (2d6 \u002B 3) Bludgeoning damage at the start of each of its turns. The rug can smother only one creature at a time. While grappling the target, the rug can\u2019t take this action, the rug halves the damage it takes (round down), and the target takes the same amount of damage. Ankheg",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "animated-rug-of-smothering",
-  "Name": "Animated Rug of Smothering",
-  "Description": "Large Construct, Unaligned",
-  "PageNumber": 259
+  "id": "animated-rug-of-smothering",
+  "name": "Animated Rug of Smothering",
+  "description": "Large Construct, Unaligned"
 }

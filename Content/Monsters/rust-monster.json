@@ -1,73 +1,75 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 33,
-  "HitDice": "6d8 \u002B 6",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 13,
-    "Dexterity": 12,
-    "Constitution": 13,
-    "Intelligence": 2,
-    "Wisdom": 13,
-    "Charisma": 6
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 33,
+  "hitDice": "6d8\u002B6",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 13,
+    "dexterity": 12,
+    "constitution": 13,
+    "intelligence": 2,
+    "wisdom": 13,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [
+  "challengeRating": "1/2",
+  "traits": [
     {
-      "Id": "iron-scent",
-      "Name": "Iron Scent",
-      "Description": "The rust monster can pinpoint the location of ferrous metal within 30 feet of itself.",
-      "Type": "Passive"
+      "id": "iron-scent",
+      "name": "Iron Scent",
+      "description": "The rust monster can pinpoint the location of ferrous metal within 30 feet of itself.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The rust monster makes one Bite attack and uses Antennae twice.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The rust monster makes one Bite attack and uses Antennae twice.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "antennae",
+      "name": "Antennae",
+      "description": "The rust monster targets one nonmagical metal object\u2014armor or a weapon\u2014worn or carried by a creature within 5 feet of itself. Dexterity Saving Throw: DC 11, the creature with the object. Failure: The object takes a \u22121 penalty to the AC it offers (armor) or to its attack rolls (weapon). Armor is destroyed if the penalty reduces its AC to 10, and a weapon is destroyed if its penalty reaches \u22125. The penalty can be removed by casting the Mending spell on the armor or weapon.",
+      "type": "Action"
+    },
+    {
+      "id": "destroy-metal",
+      "name": "Destroy Metal",
+      "description": "The rust monster touches a nonmagical metal object within 5 feet of itself that isn\u2019t being worn or carried. The touch destroys a 1-foot Cube of the object.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "rust-monster",
-  "Name": "Rust Monster",
-  "Description": "Medium Monstrosity, Unaligned",
-  "PageNumber": 320
+  "reactions": [
+    {
+      "id": "reflexive-antennae",
+      "name": "Reflexive Antennae",
+      "description": "Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae. Sahuagin",
+      "type": "Reaction"
+    }
+  ],
+  "id": "rust-monster",
+  "name": "Rust Monster",
+  "description": "Medium Monstrosity, Unaligned"
 }

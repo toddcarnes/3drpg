@@ -1,30 +1,23 @@
 {
-  "Type": "Weapon",
-  "Weight": 0,
-  "Value": 10,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d4",
-    "DamageType": "bludgeoning",
-    "WeaponProperties": [
-      "Ammunition (Range 30/120; Bullet)",
+  "type": "Weapon",
+  "weight": 0,
+  "value": 10,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d4",
+    "damageType": "Bludgeoning",
+    "weaponProperties": [
+      "Ammunition",
       "Slow"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 30
+    "range": {
+      "type": "Feet",
+      "value": 30
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "sling",
-  "Name": "Sling",
-  "Description": "Martial Melee Weapons: 1d4 Bludgeoning damage.",
-  "PageNumber": 91
+  "id": "sling",
+  "name": "Sling",
+  "description": "Martial Melee Weapons: 1d4 Bludgeoning damage."
 }

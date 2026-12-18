@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 5,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "rope",
-  "Name": "Rope",
-  "Description": "As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 5,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "rope",
+  "name": "Rope",
+  "description": "As a Utilize action, you can tie a knot with Rope if you succeed on a DC 10 Dexterity (Sleight of Hand) check. The Rope can be burst with a successful DC"
 }

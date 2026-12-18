@@ -1,0 +1,10 @@
+{
+  "type": "Armor",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": false,
+  "id": "elven-chain",
+  "name": "Elven Chain",
+  "description": "You gain a \u002B1 bonus to Armor Class while you wear this armor. You are considered trained with this armor even if you lack training with Medium or Heavy armor."
+}

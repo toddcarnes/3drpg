@@ -1,31 +1,24 @@
 {
-  "Type": "Weapon",
-  "Weight": 4,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d8",
-    "DamageType": "piercing",
-    "WeaponProperties": [
-      "Thrown (Range 20/60)",
-      "Versatile (1d10)",
+  "type": "Weapon",
+  "weight": 4,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d8",
+    "damageType": "Piercing",
+    "weaponProperties": [
+      "Thrown",
+      "Versatile",
       "Topple"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 20
+    "range": {
+      "type": "Feet",
+      "value": 20
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "trident",
-  "Name": "Trident",
-  "Description": "Martial Melee Weapons: 1d8 Piercing damage.",
-  "PageNumber": 91
+  "id": "trident",
+  "name": "Trident",
+  "description": "Martial Melee Weapons: 1d8 Piercing damage."
 }

@@ -1,77 +1,56 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 12,
-  "HitPoints": 22,
-  "HitDice": "5d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 13,
-    "Dexterity": 15,
-    "Constitution": 10,
-    "Intelligence": 7,
-    "Wisdom": 10,
-    "Charisma": 6
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "ChaoticEvil",
+  "armorClass": 12,
+  "hitPoints": 22,
+  "hitDice": "5d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 13,
+    "dexterity": 15,
+    "constitution": 10,
+    "intelligence": 7,
+    "wisdom": 10,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "1",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The ghoul makes two Bite attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The ghoul makes two Bite attacks.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 3 (1d6) Necrotic damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 3 (1d6) Necrotic damage.",
+      "type": "Action"
     },
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Slashing damage. If the target is a creature that isn\u2019t an Undead or elf, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn. Gibbering Mouther",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Slashing damage. If the target is a creature that isn\u2019t an Undead or elf, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn. Gibbering Mouther",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ghoul",
-  "Name": "Ghoul",
-  "Description": "Medium Undead, Chaotic Evil",
-  "PageNumber": 288
+  "id": "ghoul",
+  "name": "Ghoul",
+  "description": "Medium Undead, ChaoticEvil"
 }

@@ -1,0 +1,10 @@
+{
+  "type": "Armor",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": false,
+  "id": "armor-1-2-or-3",
+  "name": "Armor, \u002B1, \u002B2, or \u002B3",
+  "description": "Rare (\u002B2), or Legendary (\u002B3) You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity."
+}

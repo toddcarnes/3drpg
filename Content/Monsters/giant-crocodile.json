@@ -1,82 +1,62 @@
 {
-  "Size": "Huge",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 85,
-  "HitDice": "9d12 \u002B 27",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 21,
-    "Dexterity": 9,
-    "Constitution": 17,
-    "Intelligence": 2,
-    "Wisdom": 10,
-    "Charisma": 7
+  "size": "Huge",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 85,
+  "hitDice": "9d12\u002B27",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 21,
+    "dexterity": 9,
+    "constitution": 17,
+    "intelligence": 2,
+    "wisdom": 10,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "hold-breath",
-      "Name": "Hold Breath",
-      "Description": "The crocodile can hold its breath for 1 hour.",
-      "Type": "Passive"
+      "id": "hold-breath",
+      "name": "Hold Breath",
+      "description": "The crocodile can hold its breath for 1 hour.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The crocodile makes one Bite attack and one Tail attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The crocodile makes one Bite attack and one Tail attack.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 21 (3d10 \u002B 5) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 15). While Grappled, the target has the Restrained condition and can\u2019t be targeted by the crocodile\u2019s Tail.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 21 (3d10 \u002B 5) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 15). While Grappled, the target has the Restrained condition and can\u2019t be targeted by the crocodile\u2019s Tail.",
+      "type": "Action"
     },
     {
-      "Id": "tail",
-      "Name": "Tail",
-      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 18 (3d8 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tail",
+      "name": "Tail",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 18 (3d8 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-crocodile",
-  "Name": "Giant Crocodile",
-  "Description": "Huge Beast, Unaligned",
-  "PageNumber": 350
+  "id": "giant-crocodile",
+  "name": "Giant Crocodile",
+  "description": "Huge Beast, Unaligned"
 }

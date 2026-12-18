@@ -1,64 +1,49 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 10,
-  "HitPoints": 2,
-  "HitDice": "1d4",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 2,
-    "Dexterity": 11,
-    "Constitution": 10,
-    "Intelligence": 1,
-    "Wisdom": 8,
-    "Charisma": 3
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 10,
+  "hitPoints": 2,
+  "hitDice": "1d4",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 2,
+    "dexterity": 11,
+    "constitution": 10,
+    "intelligence": 1,
+    "wisdom": 8,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 30
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 30,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "lizard",
-  "Name": "Lizard",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 357
+  "id": "lizard",
+  "name": "Lizard",
+  "description": "Tiny Beast, Unaligned"
 }

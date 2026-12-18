@@ -1,83 +1,67 @@
 {
-  "Size": "Small",
-  "Type": "Elemental",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 10,
-  "HitPoints": 17,
-  "HitDice": "5d6",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 5,
-    "Dexterity": 11,
-    "Constitution": 10,
-    "Intelligence": 11,
-    "Wisdom": 10,
-    "Charisma": 12
+  "size": "Small",
+  "type": "Elemental",
+  "alignment": "NeutralEvil",
+  "armorClass": 10,
+  "hitPoints": 17,
+  "hitDice": "5d6",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 5,
+    "dexterity": 11,
+    "constitution": 10,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 2
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial",
     "Ignan)"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "blurred-form",
-      "Name": "Blurred Form",
-      "Description": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.",
-      "Type": "Passive"
+      "id": "blurred-form",
+      "name": "Blurred Form",
+      "description": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.",
+      "type": "Passive"
     },
     {
-      "Id": "death-burst",
-      "Name": "Death Burst",
-      "Description": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.",
-      "Type": "Passive"
+      "id": "death-burst",
+      "name": "Death Burst",
+      "description": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Slashing damage plus 2 (1d4) Fire damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Slashing damage plus 2 (1d4) Fire damage.",
+      "type": "Action"
     },
     {
-      "Id": "steam-breath",
-      "Name": "Steam Breath",
-      "Description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 5 (2d4) Fire damage, and the target\u2019s Speed decreases by 10 feet until the end of the mephit\u2019s next turn. Success: Half damage only. Failure or Success: Being underwater doesn\u2019t grant Resistance to this Fire damage. Merfolk",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "steam-breath",
+      "name": "Steam Breath",
+      "description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 5 (2d4) Fire damage, and the target\u2019s Speed decreases by 10 feet until the end of the mephit\u2019s next turn. Success: Half damage only. Failure or Success: Being underwater doesn\u2019t grant Resistance to this Fire damage. Merfolk",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "steam-mephit",
-  "Name": "Steam Mephit",
-  "Description": "Small Elemental, Neutral Evil",
-  "PageNumber": 308
+  "id": "steam-mephit",
+  "name": "Steam Mephit",
+  "description": "Small Elemental, NeutralEvil"
 }

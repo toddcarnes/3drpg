@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 10,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "oil",
-  "Name": "Oil",
-  "Description": "You can douse a creature, object, or space with Oil or use it as fuel, as detailed below. Dousing a Creature or an Object. When you",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 10,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "oil",
+  "name": "Oil",
+  "description": "You can douse a creature, object, or space with Oil or use it as fuel, as detailed below. Dousing a Creature or an Object. When you"
 }

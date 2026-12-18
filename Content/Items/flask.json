@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 2,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "flask",
-  "Name": "Flask",
-  "Description": "A Flask holds up to 1 pint.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 2,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "flask",
+  "name": "Flask",
+  "description": "A Flask holds up to 1 pint."
 }

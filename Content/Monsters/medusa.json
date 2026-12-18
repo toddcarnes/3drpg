@@ -1,84 +1,70 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 15,
-  "HitPoints": 127,
-  "HitDice": "17d8 \u002B 51",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 17,
-    "Constitution": 16,
-    "Intelligence": 12,
-    "Wisdom": 13,
-    "Charisma": 15
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "LawfulEvil",
+  "armorClass": 15,
+  "hitPoints": 127,
+  "hitDice": "17d8\u002B51",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 17,
+    "constitution": 16,
+    "intelligence": 12,
+    "wisdom": 13,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Deception": 5,
+    "Perception": 4,
+    "Stealth": 6
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 150
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 150,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus one other language"
   ],
-  "ChallengeRating": "6",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "6",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks.",
+      "type": "Action"
     },
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "snake-hair",
-      "Name": "Snake Hair",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 14 (4d6) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "snake-hair",
+      "name": "Snake Hair",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 14 (4d6) Poison damage.",
+      "type": "Action"
     },
     {
-      "Id": "poison-ray",
-      "Name": "Poison Ray",
-      "Description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 11 (2d8 \u002B 2) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "poison-ray",
+      "name": "Poison Ray",
+      "description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 11 (2d8 \u002B 2) Poison damage.",
+      "type": "Action"
+    },
+    {
+      "id": "petrifying-gaze",
+      "name": "Petrifying Gaze",
+      "description": "Constitution Saving Throw: DC 13, each creature in a 30-foot Cone. If the medusa sees its reflection in the Cone, the medusa must make this save. First Failure: The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition instead of the Restrained condition. Mephits",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "medusa",
-  "Name": "Medusa",
-  "Description": "Medium Monstrosity, Lawful Evil",
-  "PageNumber": 306
+  "id": "medusa",
+  "name": "Medusa",
+  "description": "Medium Monstrosity, LawfulEvil"
 }

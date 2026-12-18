@@ -1,24 +1,17 @@
 {
-  "Type": "Armor",
-  "Weight": 55,
-  "Value": 7500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 16,
-    "ArmorType": "Heavy",
-    "StrengthRequirement": 13,
-    "StealthDisadvantage": true,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 55,
+  "value": 7500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 16,
+    "armorType": "Heavy",
+    "strengthRequirement": 13,
+    "stealthDisadvantage": true,
+    "consumedOnUse": false
   },
-  "Id": "chain-mail",
-  "Name": "Chain Mail",
-  "Description": "Heavy Armor: base Armor Class 16.",
-  "PageNumber": 92
+  "id": "chain-mail",
+  "name": "Chain Mail",
+  "description": "Heavy Armor: base Armor Class 16."
 }

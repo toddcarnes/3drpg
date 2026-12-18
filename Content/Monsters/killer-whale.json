@@ -1,64 +1,52 @@
 {
-  "Size": "Huge",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 90,
-  "HitDice": "12d12 \u002B 12",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 14,
-    "Constitution": 13,
-    "Intelligence": 3,
-    "Wisdom": 12,
-    "Charisma": 7
+  "size": "Huge",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 90,
+  "hitDice": "12d12\u002B12",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 14,
+    "constitution": 13,
+    "intelligence": 3,
+    "wisdom": 12,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "blindsight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": null,
-    "Blindsight": 120,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "3",
-  "Traits": [
+  "challengeRating": "3",
+  "traits": [
     {
-      "Id": "hold-breath",
-      "Name": "Hold Breath",
-      "Description": "The whale can hold its breath for 30 minutes.",
-      "Type": "Passive"
+      "id": "hold-breath",
+      "name": "Hold Breath",
+      "description": "The whale can hold its breath for 30 minutes.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 21 (5d6 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 21 (5d6 \u002B 4) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "killer-whale",
-  "Name": "Killer Whale",
-  "Description": "Huge Beast, Unaligned",
-  "PageNumber": 356
+  "id": "killer-whale",
+  "name": "Killer Whale",
+  "description": "Huge Beast, Unaligned"
 }

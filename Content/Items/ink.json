@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 0,
-  "Value": 1000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "ink",
-  "Name": "Ink",
-  "Description": "Ink comes in a 1-ounce bottle, which provides enough ink to write about 500 pages.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "ink",
+  "name": "Ink",
+  "description": "Ink comes in a 1-ounce bottle, which provides enough ink to write about 500 pages."
 }

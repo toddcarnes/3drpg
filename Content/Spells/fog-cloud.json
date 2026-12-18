@@ -1,40 +1,38 @@
 {
-  "Level": 1,
-  "School": "Conjuration",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 1,
+  "school": "Conjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 120
+  "range": {
+    "type": "Feet",
+    "value": 120
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Druid",
     "Ranger",
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": "The fog\u2019s radius increases by 20 feet for each spell slot level above 1.",
-  "Id": "fog-cloud",
-  "Name": "Fog Cloud",
-  "Description": "You create a 20-foot-radius Sphere of fog centered on a point within range. The Sphere is Heavily Obscured. It lasts for the duration or until a strong wind (such as one created by Gust of Wind ) disperses it.",
-  "PageNumber": 133
+  "higherLevels": "The fog\u2019s radius increases by 20 feet for each spell slot level above 1.",
+  "id": "fog-cloud",
+  "name": "Fog Cloud",
+  "description": "You create a 20-foot-radius Sphere of fog centered on a point within range. The Sphere is Heavily Obscured. It lasts for the duration or until a strong wind (such as one created by Gust of Wind ) disperses it."
 }

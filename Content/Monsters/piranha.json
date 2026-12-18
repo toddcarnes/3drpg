@@ -1,64 +1,49 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 1,
-  "HitDice": "1d4 \u2212 1",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 2,
-    "Dexterity": 16,
-    "Constitution": 9,
-    "Intelligence": 1,
-    "Wisdom": 7,
-    "Charisma": 2
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 1,
+  "hitDice": "1d4-1",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 2,
+    "dexterity": 16,
+    "constitution": 9,
+    "intelligence": 1,
+    "wisdom": 7,
+    "charisma": 2
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 8,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 8,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "water-breathing",
-      "Name": "Water Breathing",
-      "Description": "The piranha can breathe only underwater.",
-      "Type": "Passive"
+      "id": "water-breathing",
+      "name": "Water Breathing",
+      "description": "The piranha can breathe only underwater.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5 (with Advantage if the target doesn\u2019t have all its Hit Points), reach 5 ft. Hit: 1 Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5 (with Advantage if the target doesn\u2019t have all its Hit Points), reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "piranha",
-  "Name": "Piranha",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 358
+  "id": "piranha",
+  "name": "Piranha",
+  "description": "Tiny Beast, Unaligned"
 }

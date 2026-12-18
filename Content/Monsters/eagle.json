@@ -1,57 +1,43 @@
 {
-  "Size": "Small",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 4,
-  "HitDice": "1d6 \u002B 1",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 15,
-    "Constitution": 12,
-    "Intelligence": 2,
-    "Wisdom": 14,
-    "Charisma": 7
+  "size": "Small",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 4,
+  "hitDice": "1d6\u002B1",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 15,
+    "constitution": 12,
+    "intelligence": 2,
+    "wisdom": 14,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "0",
+  "traits": [],
+  "actions": [
     {
-      "Id": "talons",
-      "Name": "Talons",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 feet. Hit: 4 (1d4 \u002B 2) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "talons",
+      "name": "Talons",
+      "description": "Melee Attack Roll: \u002B4, reach 5 feet. Hit: 4 (1d4 \u002B 2) Slashing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "eagle",
-  "Name": "Eagle",
-  "Description": "Small Beast, Unaligned",
-  "PageNumber": 348
+  "id": "eagle",
+  "name": "Eagle",
+  "description": "Small Beast, Unaligned"
 }

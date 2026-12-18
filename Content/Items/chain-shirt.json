@@ -1,24 +1,16 @@
 {
-  "Type": "Armor",
-  "Weight": 20,
-  "Value": 5000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 13,
-    "ArmorType": "Medium",
-    "StrengthRequirement": null,
-    "StealthDisadvantage": false,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 20,
+  "value": 5000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 13,
+    "armorType": "Medium",
+    "stealthDisadvantage": false,
+    "consumedOnUse": false
   },
-  "Id": "chain-shirt",
-  "Name": "Chain Shirt",
-  "Description": "Medium Armor: base Armor Class 13.",
-  "PageNumber": 92
+  "id": "chain-shirt",
+  "name": "Chain Shirt",
+  "description": "Medium Armor: base Armor Class 13."
 }

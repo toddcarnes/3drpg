@@ -1,84 +1,69 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Neutral",
-  "ArmorClass": 14,
-  "HitPoints": 52,
-  "HitDice": "8d8 \u002B 16",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 11,
-    "Dexterity": 18,
-    "Constitution": 14,
-    "Intelligence": 11,
-    "Wisdom": 12,
-    "Charisma": 14
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "Neutral",
+  "armorClass": 14,
+  "hitPoints": 52,
+  "hitDice": "8d8\u002B16",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 11,
+    "dexterity": 18,
+    "constitution": 14,
+    "intelligence": 11,
+    "wisdom": 12,
+    "charisma": 14
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Deception": 6,
+    "Insight": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus three other languages"
   ],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "3",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The doppelganger makes two Slam attacks and uses Unsettling Visage if available.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The doppelganger makes two Slam attacks and uses Unsettling Visage if available.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B6 (with Advantage during the first round of each combat), reach 5 ft. Hit: 11 (2d6 \u002B 4) Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B6 (with Advantage during the first round of each combat), reach 5 ft. Hit: 11 (2d6 \u002B 4) Bludgeoning damage.",
+      "type": "Action"
     },
     {
-      "Id": "read-thoughts",
-      "Name": "Read Thoughts",
-      "Description": "The doppelganger casts Detect Thoughts, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 12).",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "read-thoughts",
+      "name": "Read Thoughts",
+      "description": "The doppelganger casts Detect Thoughts, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 12).",
+      "type": "Action"
     },
     {
-      "Id": "unsettling-visage",
-      "Name": "Unsettling Visage",
-      "Description": "Wisdom Saving Throw: DC 12, each creature in a 15-foot Emanation originating from the doppelganger that can see the doppelganger. Failure: The target has the Frightened condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "unsettling-visage",
+      "name": "Unsettling Visage",
+      "description": "Wisdom Saving Throw: DC 12, each creature in a 15-foot Emanation originating from the doppelganger that can see the doppelganger. Failure: The target has the Frightened condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+      "type": "Action"
+    },
+    {
+      "id": "shape-shift",
+      "name": "Shape-Shift",
+      "description": "The doppelganger shape-shifts into a Medium or Small Humanoid, or it returns to its true form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. Dragon Turtle",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "doppelganger",
-  "Name": "Doppelganger",
-  "Description": "Medium Monstrosity, Neutral",
-  "PageNumber": 280
+  "id": "doppelganger",
+  "name": "Doppelganger",
+  "description": "Medium Monstrosity, Neutral"
 }

@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": true,
+  "id": "crystal-ball-of-telepathy",
+  "name": "Crystal Ball of Telepathy",
+  "description": "While touching this crystal orb, you can cast Scrying (save DC 17) with it. In addition, you can communicate telepathically with creatures you can see within 30 feet of the spell\u2019s sensor. You can also cast Suggestion (save DC 17) through the sensor on one of those creatures. You don\u2019t need to concentrate on this Suggestion to maintain it during its duration, but it ends if Scrying ends. You can\u2019t cast Suggestion in this way again until the next dawn."
+}

@@ -1,91 +1,70 @@
 {
-  "Size": "Large",
-  "Type": "Aberration",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 20,
-  "HitPoints": 93,
-  "HitDice": "11d10 \u002B 33",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 8,
-    "Constitution": 17,
-    "Intelligence": 7,
-    "Wisdom": 16,
-    "Charisma": 6
+  "size": "Large",
+  "type": "Aberration",
+  "alignment": "NeutralEvil",
+  "armorClass": 20,
+  "hitPoints": 93,
+  "hitDice": "11d10\u002B33",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 8,
+    "constitution": 17,
+    "intelligence": 7,
+    "wisdom": 16,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "The roper can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The roper can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The roper makes two Tentacle attacks, uses Reel, and makes two Bite attacks.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 17 (3d8 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 17 (3d8 \u002B 4) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "tentacle",
-      "Name": "Tentacle",
-      "Description": "Melee Attack Roll: \u002B7, reach 60 ft. Hit: The target has the Grappled condition (escape DC 14) from one of six tentacles, and the target has the Poisoned condition until the grapple ends. The tentacle can be damaged, freeing a creature it has Grappled when destroyed (AC 20, HP 10, Immunity to Poison and Psychic damage). Damaging the tentacle deals no damage to the roper, and a destroyed tentacle regrows at the start of the roper\u2019s next turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tentacle",
+      "name": "Tentacle",
+      "description": "Melee Attack Roll: \u002B7, reach 60 ft. Hit: The target has the Grappled condition (escape DC 14) from one of six tentacles, and the target has the Poisoned condition until the grapple ends. The tentacle can be damaged, freeing a creature it has Grappled when destroyed (AC 20, HP 10, Immunity to Poison and Psychic damage). Damaging the tentacle deals no damage to the roper, and a destroyed tentacle regrows at the start of the roper\u2019s next turn.",
+      "type": "Action"
     },
     {
-      "Id": "reel",
-      "Name": "Reel",
-      "Description": "The roper pulls each creature Grappled by it up to 30 feet straight toward it. Rust Monster",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "reel",
+      "name": "Reel",
+      "description": "The roper pulls each creature Grappled by it up to 30 feet straight toward it. Rust Monster",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "roper",
-  "Name": "Roper",
-  "Description": "Large Aberration, Neutral Evil",
-  "PageNumber": 320
+  "id": "roper",
+  "name": "Roper",
+  "description": "Large Aberration, NeutralEvil"
 }

@@ -1,41 +1,39 @@
 {
-  "Level": 1,
-  "School": "Necromancy",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 1,
+  "school": "Necromancy",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "2d8",
       "Type": "poison"
     }
   },
-  "HigherLevels": "The damage increases by 1d8 for each spell slot level above 1.",
-  "Id": "ray-of-sickness",
-  "Name": "Ray of Sickness",
-  "Description": "You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn.",
-  "PageNumber": 158
+  "higherLevels": "The damage increases by 1d8 for each spell slot level above 1.",
+  "id": "ray-of-sickness",
+  "name": "Ray of Sickness",
+  "description": "You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn."
 }

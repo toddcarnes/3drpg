@@ -1,94 +1,82 @@
 {
-  "Size": "Medium",
-  "Type": "Celestial",
-  "Alignment": "Lawful Good",
-  "ArmorClass": 17,
-  "HitPoints": 229,
-  "HitDice": "27d8 \u002B 108",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 18,
-    "Constitution": 18,
-    "Intelligence": 17,
-    "Wisdom": 20,
-    "Charisma": 20
+  "size": "Medium",
+  "type": "Celestial",
+  "alignment": "LawfulGood",
+  "armorClass": 17,
+  "hitPoints": 229,
+  "hitDice": "27d8\u002B108",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 18,
+    "constitution": 18,
+    "intelligence": 17,
+    "wisdom": 20,
+    "charisma": 20
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Radiant"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Insight": 9,
+    "Perception": 9
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Radiant"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 19,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 19,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "10",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "10",
+  "traits": [
     {
-      "Id": "exalted-restoration",
-      "Name": "Exalted Restoration",
-      "Description": "If the deva dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in",
-      "Type": "Passive"
+      "id": "exalted-restoration",
+      "name": "Exalted Restoration",
+      "description": "If the deva dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in",
+      "type": "Passive"
     },
     {
-      "Id": "mount-celestia",
-      "Name": "Mount Celestia",
-      "Description": "",
-      "Type": "Passive"
+      "id": "mount-celestia",
+      "name": "Mount Celestia",
+      "description": "",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The deva has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The deva has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The deva makes two Holy Mace attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The deva makes two Holy Mace attacks.",
+      "type": "Action"
     },
     {
-      "Id": "holy-mace",
-      "Name": "Holy Mace",
-      "Description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage plus 18 (4d8) Radiant damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "holy-mace",
+      "name": "Holy Mace",
+      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage plus 18 (4d8) Radiant damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The deva casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17): At Will: Detect Evil and Good, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Commune, Raise Dead",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The deva casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17): At Will: Detect Evil and Good, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Commune, Raise Dead",
+      "type": "Action"
+    },
+    {
+      "id": "divine-aid",
+      "name": "Divine Aid",
+      "description": "The deva casts Cure Wounds, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting. Djinni",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "deva",
-  "Name": "Deva",
-  "Description": "Medium Celestial, Lawful Good",
-  "PageNumber": 279
+  "id": "deva",
+  "name": "Deva",
+  "description": "Medium Celestial, LawfulGood"
 }

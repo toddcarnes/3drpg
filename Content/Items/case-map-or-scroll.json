@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "case-map-or-scroll",
-  "Name": "Case, Map or Scroll",
-  "Description": "Adventuring gear: Case, Map or Scroll.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "case-map-or-scroll",
+  "name": "Case, Map or Scroll",
+  "description": "Adventuring gear: Case, Map or Scroll."
 }

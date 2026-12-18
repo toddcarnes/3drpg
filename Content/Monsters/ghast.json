@@ -1,77 +1,59 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 13,
-  "HitPoints": 36,
-  "HitDice": "8d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 17,
-    "Constitution": 10,
-    "Intelligence": 11,
-    "Wisdom": 10,
-    "Charisma": 8
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "ChaoticEvil",
+  "armorClass": 13,
+  "hitPoints": 36,
+  "hitDice": "8d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 17,
+    "constitution": 10,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Necrotic"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Necrotic"
+  ],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "stench",
-      "Name": "Stench",
-      "Description": "Constitution Saving Throw: DC 10, any creature that starts its turn in a 5-foot Emanation originating from the ghast. Failure: The target has the Poisoned condition until the start of its next turn. Success: The target is immune to this ghast\u2019s Stench for 24 hours.",
-      "Type": "Passive"
+      "id": "stench",
+      "name": "Stench",
+      "description": "Constitution Saving Throw: DC 10, any creature that starts its turn in a 5-foot Emanation originating from the ghast. Failure: The target has the Poisoned condition until the start of its next turn. Success: The target is immune to this ghast\u2019s Stench for 24 hours.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage plus 9 (2d8) Necrotic damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage plus 9 (2d8) Necrotic damage.",
+      "type": "Action"
     },
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage. If the target is a non-Undead creature, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn. Ghost",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage. If the target is a non-Undead creature, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn. Ghost",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ghast",
-  "Name": "Ghast",
-  "Description": "Medium Undead, Chaotic Evil",
-  "PageNumber": 287
+  "id": "ghast",
+  "name": "Ghast",
+  "description": "Medium Undead, ChaoticEvil"
 }

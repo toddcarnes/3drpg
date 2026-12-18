@@ -4,13 +4,18 @@
 // </copyright>
 
 using System.Collections.Generic;
+using System.Text.Json.Serialization;
 
 namespace SRDExtractor.Models;
 
 /// <summary>
 /// Base class for all extracted content.
 /// </summary>
-public abstract record ExtractedContent(string Id, string Name, string Description, int PageNumber);
+public abstract record ExtractedContent(
+    string Id,
+    string Name,
+    string Description,
+    [property: JsonIgnore] int PageNumber);
 
 /// <summary>
 /// Extracted class data.
@@ -226,9 +231,9 @@ public sealed record ExtractedMonster(
     ExtractedAbilityScores AbilityScores,
     Dictionary<string, int> SavingThrows,
     Dictionary<string, int> Skills,
-    ExtractedDamageResistances Resistances,
-    ExtractedDamageImmunities Immunities,
-    ExtractedConditionImmunities ConditionImmunities,
+    List<string> Resistances,
+    List<string> Immunities,
+    List<string> ConditionImmunities,
     ExtractedSenses Senses,
     List<string> Languages,
     string ChallengeRating,
@@ -249,21 +254,6 @@ public sealed record ExtractedAbilityScores(
     int Intelligence,
     int Wisdom,
     int Charisma);
-
-/// <summary>
-/// Damage resistances.
-/// </summary>
-public sealed record ExtractedDamageResistances(List<string> Types);
-
-/// <summary>
-/// Damage immunities.
-/// </summary>
-public sealed record ExtractedDamageImmunities(List<string> Types);
-
-/// <summary>
-/// Condition immunities.
-/// </summary>
-public sealed record ExtractedConditionImmunities(List<string> Types);
 
 /// <summary>
 /// Senses.

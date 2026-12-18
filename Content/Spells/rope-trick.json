@@ -1,39 +1,37 @@
 {
-  "Level": 2,
-  "School": "Transmutation",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 2,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a segment of rope"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a segment of rope"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Condition",
-    "Data": {
+  "effect": {
+    "type": "Condition",
+    "data": {
       "Condition": "invisible"
     }
   },
-  "HigherLevels": null,
-  "Id": "rope-trick",
-  "Name": "Rope Trick",
-  "Description": "You touch a rope. One end of it hovers upward until the rope hangs perpendicular to the ground or the rope reaches a ceiling. At the rope\u2019s upper end, an Invisible 3-foot-by-5-foot portal opens to an extradimensional space that lasts until the spell ends. That space can be reached by climbing the rope, which can be pulled into or dropped out of it. The space can hold up to eight Medium or smaller creatures. Attacks, spells, and other effects can\u2019t pass into or out of the space, but creatures inside it can see through the portal. Anything inside the space drops out when the spell ends.",
-  "PageNumber": 159
+  "id": "rope-trick",
+  "name": "Rope Trick",
+  "description": "You touch a rope. One end of it hovers upward until the rope hangs perpendicular to the ground or the rope reaches a ceiling. At the rope\u2019s upper end, an Invisible 3-foot-by-5-foot portal opens to an extradimensional space that lasts until the spell ends. That space can be reached by climbing the rope, which can be pulled into or dropped out of it. The space can hold up to eight Medium or smaller creatures. Attacks, spells, and other effects can\u2019t pass into or out of the space, but creatures inside it can see through the portal. Anything inside the space drops out when the spell ends."
 }

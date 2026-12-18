@@ -1,40 +1,37 @@
 {
-  "Level": 8,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 8,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 24,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 24,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Condition",
-    "Data": {
+  "effect": {
+    "type": "Condition",
+    "data": {
       "Condition": "charmed"
     }
   },
-  "HigherLevels": null,
-  "Id": "mind-blank",
-  "Name": "Mind Blank",
-  "Description": "Until the spell ends, one willing creature you touch has Immunity to Psychic damage and the Charmed condition. The target is also unaffected by anything that would sense its emotions or alignment, read its thoughts, or magically detect its location, and no spell\u2014not even Wish\u2014can gather information about the target, observe it remotely, or control its mind.",
-  "PageNumber": 149
+  "id": "mind-blank",
+  "name": "Mind Blank",
+  "description": "Until the spell ends, one willing creature you touch has Immunity to Psychic damage and the Charmed condition. The target is also unaffected by anything that would sense its emotions or alignment, read its thoughts, or magically detect its location, and no spell\u2014not even Wish\u2014can gather information about the target, observe it remotely, or control its mind."
 }

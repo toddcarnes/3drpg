@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 55,
-  "Value": 1200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "dungeoneers-pack",
-  "Name": "Dungeoneer\u2019s Pack",
-  "Description": "A Dungeoneer\u2019s Pack contains the following items: Backpack, Caltrops, Crowbar, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 55,
+  "value": 1200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "dungeoneers-pack",
+  "name": "Dungeoneer\u2019s Pack",
+  "description": "A Dungeoneer\u2019s Pack contains the following items: Backpack, Caltrops, Crowbar, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, and"
 }

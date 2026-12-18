@@ -1,99 +1,79 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 18,
-  "HitPoints": 228,
-  "HitDice": "24d10 \u002B 96",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 21,
-    "Dexterity": 14,
-    "Constitution": 18,
-    "Intelligence": 18,
-    "Wisdom": 15,
-    "Charisma": 18
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 18,
+  "hitPoints": 228,
+  "hitDice": "24d10\u002B96",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 21,
+    "dexterity": 14,
+    "constitution": 18,
+    "intelligence": 18,
+    "wisdom": 15,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Insight": 7,
+    "Perception": 7,
+    "Persuasion": 9
   },
-  "Immunities": {
-    "Types": [
-      "Cold",
-      "Fire",
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Cold",
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 17,
+    "blindsight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 17,
-    "Darkvision": null,
-    "Blindsight": 120,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "14",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "14",
+  "traits": [
     {
-      "Id": "diabolical-restoration",
-      "Name": "Diabolical Restoration",
-      "Description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "Type": "Passive"
+      "id": "diabolical-restoration",
+      "name": "Diabolical Restoration",
+      "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.",
+      "type": "Action"
     },
     {
-      "Id": "ice-spear",
-      "Name": "Ice Spear",
-      "Description": "Melee or Ranged Attack Roll: \u002B10, reach 5 ft. or range 30/120 ft. Hit: 14 (2d8 \u002B 5) Piercing damage plus 10 (3d6) Cold damage. Until the end of its next turn, the target can\u2019t take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both. Hit or Miss: The spear magically returns to the devil\u2019s hand immediately after a ranged attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "ice-spear",
+      "name": "Ice Spear",
+      "description": "Melee or Ranged Attack Roll: \u002B10, reach 5 ft. or range 30/120 ft. Hit: 14 (2d8 \u002B 5) Piercing damage plus 10 (3d6) Cold damage. Until the end of its next turn, the target can\u2019t take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both. Hit or Miss: The spear magically returns to the devil\u2019s hand immediately after a ranged attack.",
+      "type": "Action"
     },
     {
-      "Id": "tail",
-      "Name": "Tail",
-      "Description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 15 (3d6 \u002B 5) Bludgeoning damage plus 18 (4d8) Cold damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tail",
+      "name": "Tail",
+      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 15 (3d6 \u002B 5) Bludgeoning damage plus 18 (4d8) Cold damage.",
+      "type": "Action"
     },
     {
-      "Id": "ice-wall",
-      "Name": "Ice Wall",
-      "Description": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17). Imp",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "ice-wall",
+      "name": "Ice Wall",
+      "description": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17). Imp",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ice-devil",
-  "Name": "Ice Devil",
-  "Description": "Large Fiend, Lawful Evil",
-  "PageNumber": 300
+  "id": "ice-devil",
+  "name": "Ice Devil",
+  "description": "Large Fiend, LawfulEvil"
 }

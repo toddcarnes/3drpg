@@ -1,39 +1,36 @@
 {
-  "Level": 7,
-  "School": "Evocation",
-  "CastingTime": {
-    "Type": "BonusAction",
-    "Value": 1
+  "level": 7,
+  "school": "Evocation",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 30
+  "range": {
+    "type": "Feet",
+    "value": 30
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": false,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material": false
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Cleric"
   ],
-  "Effect": {
-    "Type": "Condition",
-    "Data": {
+  "effect": {
+    "type": "Condition",
+    "data": {
       "Condition": "blinded"
     }
   },
-  "HigherLevels": null,
-  "Id": "divine-word",
-  "Name": "Divine Word",
-  "Description": "You utter a word imbued with power from the Upper Planes. Each creature of your choice in range makes a Charisma saving throw. On a failed save, a target that has 50 Hit Points or fewer suffers an effect based on its current Hit Points, as shown in the Divine Word Effects table. Regardless of its Hit Points, a Celestial, an Elemental, a Fey, or a Fiend target that fails its save is forced back to its plane of origin (if it isn\u2019t there already) and can\u2019t return to the current plane for 24 hours by any means short of a Wish spell. Divine Word Effects Hit Points Effect 0\u201320 The target dies. 21\u201330 The target has the Blinded, Deafened, and Stunned conditions for 1 hour. 31\u201340 The target has the Blinded and Deafened conditions for 10 minutes. 41\u201350 The target has the Deafened condition for 1 minute.",
-  "PageNumber": 125
+  "id": "divine-word",
+  "name": "Divine Word",
+  "description": "You utter a word imbued with power from the Upper Planes. Each creature of your choice in range makes a Charisma saving throw. On a failed save, a target that has 50 Hit Points or fewer suffers an effect based on its current Hit Points, as shown in the Divine Word Effects table. Regardless of its Hit Points, a Celestial, an Elemental, a Fey, or a Fiend target that fails its save is forced back to its plane of origin (if it isn\u2019t there already) and can\u2019t return to the current plane for 24 hours by any means short of a Wish spell. Divine Word Effects Hit Points Effect 0\u201320 The target dies. 21\u201330 The target has the Blinded, Deafened, and Stunned conditions for 1 hour. 31\u201340 The target has the Blinded and Deafened conditions for 10 minutes. 41\u201350 The target has the Deafened condition for 1 minute."
 }

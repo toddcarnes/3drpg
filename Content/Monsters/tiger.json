@@ -1,57 +1,51 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 30,
-  "HitDice": "4d10 \u002B 8",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 16,
-    "Constitution": 14,
-    "Intelligence": 3,
-    "Wisdom": 12,
-    "Charisma": 8
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 30,
+  "hitDice": "4d10\u002B8",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 16,
+    "constitution": 14,
+    "intelligence": 3,
+    "wisdom": 12,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3,
+    "Stealth": 7
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1",
+  "traits": [],
+  "actions": [
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action"
+    },
+    {
+      "id": "nimble-escape",
+      "name": "Nimble Escape",
+      "description": "The tiger takes the Disengage or Hide action.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "tiger",
-  "Name": "Tiger",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 363
+  "id": "tiger",
+  "name": "Tiger",
+  "description": "Large Beast, Unaligned"
 }

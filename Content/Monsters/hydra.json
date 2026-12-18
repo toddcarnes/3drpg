@@ -1,91 +1,75 @@
 {
-  "Size": "Huge",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 15,
-  "HitPoints": 184,
-  "HitDice": "16d12 \u002B 80",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 20,
-    "Dexterity": 12,
-    "Constitution": 20,
-    "Intelligence": 2,
-    "Wisdom": 10,
-    "Charisma": 7
+  "size": "Huge",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 15,
+  "hitPoints": 184,
+  "hitDice": "16d12\u002B80",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 20,
+    "dexterity": 12,
+    "constitution": 20,
+    "intelligence": 2,
+    "wisdom": 10,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "8",
-  "Traits": [
+  "challengeRating": "8",
+  "traits": [
     {
-      "Id": "hold-breath",
-      "Name": "Hold Breath",
-      "Description": "The hydra can hold its breath for 1 hour.",
-      "Type": "Passive"
+      "id": "hold-breath",
+      "name": "Hold Breath",
+      "description": "The hydra can hold its breath for 1 hour.",
+      "type": "Passive"
     },
     {
-      "Id": "multiple-heads",
-      "Name": "Multiple Heads",
-      "Description": "The hydra has five heads. Whenever the hydra takes 25 damage or more on a single turn, one of its heads dies. The hydra dies if all its heads are dead. At the end of each of its turns when it has at least one living head, the hydra grows two heads for each of its heads that died since its last turn, unless it has taken Fire damage since its last turn. The hydra regains 20 Hit Points when it grows new heads.",
-      "Type": "Passive"
+      "id": "multiple-heads",
+      "name": "Multiple Heads",
+      "description": "The hydra has five heads. Whenever the hydra takes 25 damage or more on a single turn, one of its heads dies. The hydra dies if all its heads are dead. At the end of each of its turns when it has at least one living head, the hydra grows two heads for each of its heads that died since its last turn, unless it has taken Fire damage since its last turn. The hydra regains 20 Hit Points when it grows new heads.",
+      "type": "Passive"
     },
     {
-      "Id": "reactive-heads",
-      "Name": "Reactive Heads",
-      "Description": "For each head the hydra has beyond one, it gets an extra Reaction that can be used only for",
-      "Type": "Passive"
+      "id": "reactive-heads",
+      "name": "Reactive Heads",
+      "description": "For each head the hydra has beyond one, it gets an extra Reaction that can be used only for",
+      "type": "Passive"
     },
     {
-      "Id": "opportunity-attacks",
-      "Name": "Opportunity Attacks",
-      "Description": "",
-      "Type": "Passive"
+      "id": "opportunity-attacks",
+      "name": "Opportunity Attacks",
+      "description": "",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The hydra makes as many Bite attacks as it has heads.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The hydra makes as many Bite attacks as it has heads.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 10 (1d10 \u002B 5) Piercing damage. Ice Devil",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 10 (1d10 \u002B 5) Piercing damage. Ice Devil",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "hydra",
-  "Name": "Hydra",
-  "Description": "Huge Monstrosity, Unaligned",
-  "PageNumber": 300
+  "id": "hydra",
+  "name": "Hydra",
+  "description": "Huge Monstrosity, Unaligned"
 }

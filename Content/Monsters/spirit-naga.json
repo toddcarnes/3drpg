@@ -1,94 +1,70 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 17,
-  "HitPoints": 135,
-  "HitDice": "18d10 \u002B 36",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 17,
-    "Constitution": 14,
-    "Intelligence": 16,
-    "Wisdom": 15,
-    "Charisma": 16
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "ChaoticEvil",
+  "armorClass": 17,
+  "hitPoints": 135,
+  "hitDice": "18d10\u002B36",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 17,
+    "constitution": 14,
+    "intelligence": 16,
+    "wisdom": 15,
+    "charisma": 16
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Abyssal",
     "Common"
   ],
-  "ChallengeRating": "8",
-  "Traits": [
+  "challengeRating": "8",
+  "traits": [
     {
-      "Id": "fiendish-restoration",
-      "Name": "Fiendish Restoration",
-      "Description": "If it dies, the naga returns to life in 1d6 days and regains all its Hit Points. Only a Wish spell can prevent this trait from functioning.",
-      "Type": "Passive"
+      "id": "fiendish-restoration",
+      "name": "Fiendish Restoration",
+      "description": "If it dies, the naga returns to life in 1d6 days and regains all its Hit Points. Only a Wish spell can prevent this trait from functioning.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The naga makes three attacks, using Bite or Necrotic Ray in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The naga makes three attacks, using Bite or Necrotic Ray in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 7 (1d6 \u002B 4) Piercing damage plus 14 (4d6) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 7 (1d6 \u002B 4) Piercing damage plus 14 (4d6) Poison damage.",
+      "type": "Action"
     },
     {
-      "Id": "necrotic-ray",
-      "Name": "Necrotic Ray",
-      "Description": "Ranged Attack Roll: \u002B6, range 60 ft. Hit: 21 (6d6) Necrotic damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "necrotic-ray",
+      "name": "Necrotic Ray",
+      "description": "Ranged Attack Roll: \u002B6, range 60 ft. Hit: 21 (6d6) Necrotic damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version) Sprite",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version) Sprite",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "spirit-naga",
-  "Name": "Spirit Naga",
-  "Description": "Large Fiend, Chaotic Evil",
-  "PageNumber": 329
+  "id": "spirit-naga",
+  "name": "Spirit Naga",
+  "description": "Large Fiend, ChaoticEvil"
 }

@@ -1,38 +1,37 @@
 {
-  "Level": 1,
-  "School": "Necromancy",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 1,
+  "school": "Necromancy",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a drop of alcohol"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a drop of alcohol"
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": "You gain 5 additional Temporary Hit Points for each spell slot level above 1.",
-  "Id": "false-life",
-  "Name": "False Life",
-  "Description": "You gain 2d4 \u002B 4 Temporary Hit Points.",
-  "PageNumber": 129
+  "higherLevels": "You gain 5 additional Temporary Hit Points for each spell slot level above 1.",
+  "id": "false-life",
+  "name": "False Life",
+  "description": "You gain 2d4 \u002B 4 Temporary Hit Points."
 }

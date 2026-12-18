@@ -1,64 +1,50 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 2,
-  "HitDice": "1d4",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 2,
-    "Dexterity": 14,
-    "Constitution": 10,
-    "Intelligence": 5,
-    "Wisdom": 13,
-    "Charisma": 6
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 2,
+  "hitDice": "1d4",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 2,
+    "dexterity": 14,
+    "constitution": 10,
+    "intelligence": 5,
+    "wisdom": 13,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "mimicry",
-      "Name": "Mimicry",
-      "Description": "The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check.",
-      "Type": "Passive"
+      "id": "mimicry",
+      "name": "Mimicry",
+      "description": "The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "beak",
-      "Name": "Beak",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "beak",
+      "name": "Beak",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "raven",
-  "Name": "Raven",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 359
+  "id": "raven",
+  "name": "Raven",
+  "description": "Tiny Beast, Unaligned"
 }

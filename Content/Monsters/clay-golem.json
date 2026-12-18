@@ -1,99 +1,87 @@
 {
-  "Size": "Large",
-  "Type": "Construct",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 123,
-  "HitDice": "13d10 \u002B 52",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 20,
-    "Dexterity": 9,
-    "Constitution": 18,
-    "Intelligence": 3,
-    "Wisdom": 8,
-    "Charisma": 1
+  "size": "Large",
+  "type": "Construct",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 123,
+  "hitDice": "13d10\u002B52",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 20,
+    "dexterity": 9,
+    "constitution": 18,
+    "intelligence": 3,
+    "wisdom": 8,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [
+    "Acid",
+    "Poison",
+    "Psychic"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Acid",
-      "Poison",
-      "Psychic"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus one other language"
   ],
-  "ChallengeRating": "9",
-  "Traits": [
+  "challengeRating": "9",
+  "traits": [
     {
-      "Id": "acid-absorption",
-      "Name": "Acid Absorption",
-      "Description": "Whenever the golem is subjected to Acid damage, it takes no damage and instead regains a number of Hit Points equal to the Acid damage dealt.",
-      "Type": "Passive"
+      "id": "acid-absorption",
+      "name": "Acid Absorption",
+      "description": "Whenever the golem is subjected to Acid damage, it takes no damage and instead regains a number of Hit Points equal to the Acid damage dealt.",
+      "type": "Passive"
     },
     {
-      "Id": "berserk",
-      "Name": "Berserk",
-      "Description": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, the golem goes berserk. On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object. Once the golem goes berserk, it continues to be berserk until it is destroyed or it is no longer Bloodied.",
-      "Type": "Passive"
+      "id": "berserk",
+      "name": "Berserk",
+      "description": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, the golem goes berserk. On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object. Once the golem goes berserk, it continues to be berserk until it is destroyed or it is no longer Bloodied.",
+      "type": "Passive"
     },
     {
-      "Id": "immutable-form",
-      "Name": "Immutable Form",
-      "Description": "The golem can\u2019t shape-shift.",
-      "Type": "Passive"
+      "id": "immutable-form",
+      "name": "Immutable Form",
+      "description": "The golem can\u2019t shape-shift.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The golem has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The golem has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The golem makes two Slam attacks, or it makes three Slam attacks if it used Hasten this turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The golem makes two Slam attacks, or it makes three Slam attacks if it used Hasten this turn.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B9, reach 5 ft. Hit: 10 (1d10 \u002B 5) Bludgeoning damage plus 6 (1d12) Acid damage, and the target\u2019s Hit Point maximum decreases by an amount equal to the Acid damage taken.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B9, reach 5 ft. Hit: 10 (1d10 \u002B 5) Bludgeoning damage plus 6 (1d12) Acid damage, and the target\u2019s Hit Point maximum decreases by an amount equal to the Acid damage taken.",
+      "type": "Action"
+    },
+    {
+      "id": "hasten",
+      "name": "Hasten",
+      "description": "The golem takes the Dash and Disengage actions. Cloaker",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "clay-golem",
-  "Name": "Clay Golem",
-  "Description": "Large Construct, Unaligned",
-  "PageNumber": 274
+  "id": "clay-golem",
+  "name": "Clay Golem",
+  "description": "Large Construct, Unaligned"
 }

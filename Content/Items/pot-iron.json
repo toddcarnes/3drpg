@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 10,
-  "Value": 200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "pot-iron",
-  "Name": "Pot, Iron",
-  "Description": "Adventuring gear: Pot, Iron.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 10,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "pot-iron",
+  "name": "Pot, Iron",
+  "description": "Adventuring gear: Pot, Iron."
 }

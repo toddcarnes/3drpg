@@ -1,81 +1,69 @@
 {
-  "Size": "Large",
-  "Type": "Elemental",
-  "Alignment": "Neutral",
-  "ArmorClass": 17,
-  "HitPoints": 147,
-  "HitDice": "14d10 \u002B 70",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 20,
-    "Dexterity": 8,
-    "Constitution": 20,
-    "Intelligence": 5,
-    "Wisdom": 10,
-    "Charisma": 5
+  "size": "Large",
+  "type": "Elemental",
+  "alignment": "Neutral",
+  "armorClass": 17,
+  "hitPoints": 147,
+  "hitDice": "14d10\u002B70",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 20,
+    "dexterity": 8,
+    "constitution": 20,
+    "intelligence": 5,
+    "wisdom": 10,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "earth-glide",
-      "Name": "Earth Glide",
-      "Description": "The elemental can burrow through nonmagical, unworked earth and stone. While doing so, the elemental doesn\u2019t disturb the material it moves through.",
-      "Type": "Passive"
+      "id": "earth-glide",
+      "name": "Earth Glide",
+      "description": "The elemental can burrow through nonmagical, unworked earth and stone. While doing so, the elemental doesn\u2019t disturb the material it moves through.",
+      "type": "Passive"
     },
     {
-      "Id": "siege-monster",
-      "Name": "Siege Monster",
-      "Description": "The elemental deals double damage to objects and structures.",
-      "Type": "Passive"
+      "id": "siege-monster",
+      "name": "Siege Monster",
+      "description": "The elemental deals double damage to objects and structures.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The elemental makes two attacks, using Slam or Rock Launch in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The elemental makes two attacks, using Slam or Rock Launch in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 14 (2d8 \u002B 5) Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 14 (2d8 \u002B 5) Bludgeoning damage.",
+      "type": "Action"
+    },
+    {
+      "id": "rock-launch",
+      "name": "Rock Launch",
+      "description": "Ranged Attack Roll: \u002B8, range 60 ft. Hit: 8 (1d6 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. Efreeti",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "earth-elemental",
-  "Name": "Earth Elemental",
-  "Description": "Large Elemental, Neutral",
-  "PageNumber": 282
+  "id": "earth-elemental",
+  "name": "Earth Elemental",
+  "description": "Large Elemental, Neutral"
 }

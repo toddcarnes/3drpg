@@ -120,7 +120,22 @@ public class SpellExtractor : BaseExtractor
         var name = lines[start].Text.Trim();
         if (!IsValidSpellName(name))
         {
-            return null;
+            // Try the fragment correction map for garbled small-caps names
+            var prevText = start > 0 ? lines[start - 1].Text.Trim() : string.Empty;
+            if (FragmentCorrections.TryGetValue(prevText + "|" + name, out var corrected) && IsValidSpellName(corrected))
+            {
+                name = corrected;
+            }
+            else
+            {
+                var headerPreview = start + 1 < lines.Count ? lines[start + 1].Text : string.Empty;
+                if (LeveledHeaderRegex.IsMatch(headerPreview) || CantripHeaderRegex.IsMatch(headerPreview))
+                {
+                    Console.WriteLine($"  [skipped] candidate name '{name}' on page {pageNumber}");
+                }
+
+                return null;
+            }
         }
 
         var headerLine = lines[start + 1].Text;
@@ -185,8 +200,10 @@ public class SpellExtractor : BaseExtractor
     }
 
     /// <summary>
-    /// Validates that a line looks like a real spell name (title-case words),
-    /// rejecting small-caps extraction artifacts and page furniture.
+    /// Validates that a line looks like a real spell name, rejecting small-caps
+    /// extraction artifacts and page furniture. Allows slashes for paired names
+    /// ("Blindness/Deafness"), unicode apostrophes ("Hunter's Mark"), and
+    /// lowercase prepositions/conjunctions between capitalized words.
     /// </summary>
     private static bool IsValidSpellName(string name)
     {
@@ -195,31 +212,47 @@ public class SpellExtractor : BaseExtractor
             return false;
         }
 
-        var words = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0)
+        var smallWords = new HashSet<string>(StringComparer.Ordinal)
         {
-            return false;
-        }
+            "of", "a", "an", "the", "and", "in", "to", "or", "with", "without",
+            "into", "from", "via", "at", "by", "on", "as"
+        };
 
-        var smallWords = new HashSet<string>(StringComparer.Ordinal) { "of", "a", "an", "the", "and", "in", "to" };
-
-        for (int i = 0; i < words.Length; i++)
+        // Paired names like "Antipathy/Sympathy" validate as separate parts
+        foreach (var part in name.Split('/'))
         {
-            var word = words[i];
-
-            if (i > 0 && smallWords.Contains(word))
-            {
-                continue;
-            }
-
-            if (!Regex.IsMatch(word, @"^[A-Z][A-Za-z'\-]*$"))
+            var words = part.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0)
             {
                 return false;
+            }
+
+            for (int i = 0; i < words.Length; i++)
+            {
+                var word = words[i];
+
+                if (i > 0 && smallWords.Contains(word))
+                {
+                    continue;
+                }
+
+                if (!Regex.IsMatch(word, @"^[A-Z][A-Za-z'\u2019\-]*$"))
+                {
+                    return false;
+                }
             }
         }
 
         return true;
     }
+
+    // Repairs for names garbled by the small-caps (SC) font's broken text layer,
+    // keyed by "previousLineText|fragmentedName". Characters are correct but
+    // casing/word-splitting is scrambled, so reconstruction requires this map.
+    private static readonly Dictionary<string, string> FragmentCorrections = new(StringComparer.Ordinal)
+    {
+        ["Ac Sp lASh|i d"] = "Acid Splash"
+    };
 
     private static string CleanDescription(string text)
     {

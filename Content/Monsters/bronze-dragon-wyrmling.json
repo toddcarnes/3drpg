@@ -1,49 +1,73 @@
 {
-  "Size": "Medium",
-  "Type": "Dragon",
-  "Alignment": "Lawful Good",
-  "ArmorClass": 15,
-  "HitPoints": 39,
-  "HitDice": "6d8 \u002B 12",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 10,
-    "Constitution": 15,
-    "Intelligence": 12,
-    "Wisdom": 11,
-    "Charisma": 15
+  "size": "Medium",
+  "type": "Dragon",
+  "alignment": "LawfulGood",
+  "armorClass": 15,
+  "hitPoints": 39,
+  "hitDice": "6d8\u002B12",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 10,
+    "constitution": 15,
+    "intelligence": 12,
+    "wisdom": 11,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 2
   },
-  "Immunities": {
-    "Types": [
-      "Lightning"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Lightning"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Draconic"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "bronze-dragon-wyrmling",
-  "Name": "Bronze Dragon Wyrmling",
-  "Description": "Medium Dragon, Lawful Good",
-  "PageNumber": 269
+  "challengeRating": "2",
+  "traits": [
+    {
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The dragon can breathe air and water.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes two Rend attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "lightning-breath",
+      "name": "Lightning Breath",
+      "description": "Dexterity Saving Throw: DC 12, each creature in a 40-foot-long, 5-footwide Line. Failure: 16 (3d10) Lightning damage. Success: Half damage.",
+      "type": "Action"
+    },
+    {
+      "id": "repulsion-breath",
+      "name": "Repulsion Breath",
+      "description": "Strength Saving Throw: DC 12, each creature in a 30-foot Cone. Failure: The target is pushed up to 30 feet straight away from the dragon and has the Prone condition.",
+      "type": "Action"
+    }
+  ],
+  "id": "bronze-dragon-wyrmling",
+  "name": "Bronze Dragon Wyrmling",
+  "description": "Medium Dragon, LawfulGood"
 }

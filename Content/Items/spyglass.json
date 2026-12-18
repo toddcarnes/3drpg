@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 100000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "spyglass",
-  "Name": "Spyglass",
-  "Description": "Adventuring gear: Spyglass.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 100000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "spyglass",
+  "name": "Spyglass",
+  "description": "Adventuring gear: Spyglass."
 }

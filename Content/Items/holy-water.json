@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "holy-water",
-  "Name": "Holy Water",
-  "Description": "When you take the Attack action, you can replace one of your attacks with throwing a flask of Holy Water. Target one creature you can see within 20",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "holy-water",
+  "name": "Holy Water",
+  "description": "When you take the Attack action, you can replace one of your attacks with throwing a flask of Holy Water. Target one creature you can see within 20"
 }

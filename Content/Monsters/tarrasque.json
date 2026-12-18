@@ -1,98 +1,120 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 25,
-  "HitPoints": 697,
-  "HitDice": "34d20 \u002B 340",
-  "Speed": 60,
-  "AbilityScores": {
-    "Strength": 30,
-    "Dexterity": 11,
-    "Constitution": 30,
-    "Intelligence": 3,
-    "Wisdom": 11,
-    "Charisma": 11
+  "size": "Gargantuan",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 25,
+  "hitPoints": 697,
+  "hitDice": "34d20\u002B340",
+  "speed": 60,
+  "abilityScores": {
+    "strength": 30,
+    "dexterity": 11,
+    "constitution": 30,
+    "intelligence": 3,
+    "wisdom": 11,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 9
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 19,
+    "blindsight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 19,
-    "Darkvision": null,
-    "Blindsight": 120,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "30",
-  "Traits": [
+  "challengeRating": "30",
+  "traits": [
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the tarrasque fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the tarrasque fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The tarrasque has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The tarrasque has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     },
     {
-      "Id": "reflective-carapace",
-      "Name": "Reflective Carapace",
-      "Description": "If the tarrasque is targeted by a Magic Missile spell or a spell that requires a ranged attack roll, roll 1d6. On a 1\u20135, the tarrasque is unaffected. On a 6, the tarrasque is unaffected and reflects the spell, turning the caster into the target.",
-      "Type": "Passive"
+      "id": "reflective-carapace",
+      "name": "Reflective Carapace",
+      "description": "If the tarrasque is targeted by a Magic Missile spell or a spell that requires a ranged attack roll, roll 1d6. On a 1\u20135, the tarrasque is unaffected. On a 6, the tarrasque is unaffected and reflects the spell, turning the caster into the target.",
+      "type": "Passive"
     },
     {
-      "Id": "siege-monster",
-      "Name": "Siege Monster",
-      "Description": "The tarrasque deals double damage to objects and structures.",
-      "Type": "Passive"
+      "id": "siege-monster",
+      "name": "Siege Monster",
+      "description": "The tarrasque deals double damage to objects and structures.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B19, reach 15 ft. Hit: 36 (4d12 \u002B 10) Piercing damage, and the target has the Grappled",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B19, reach 15 ft. Hit: 36 (4d12 \u002B 10) Piercing damage, and the target has the Grappled condition (escape DC 20). Until the grapple ends, the target has the Restrained condition and can\u2019t teleport.",
+      "type": "Action"
+    },
+    {
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B19, reach 15 ft. Hit: 28 (4d8 \u002B 10) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "tail",
+      "name": "Tail",
+      "description": "Melee Attack Roll: \u002B19, reach 30 ft. Hit: 23 (3d8 \u002B 10) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
+      "type": "Action"
+    },
+    {
+      "id": "thunderous-bellow",
+      "name": "Thunderous Bellow",
+      "description": "Constitution Saving Throw: DC 27, each creature and each object that isn\u2019t being worn or carried in a 150-foot Cone. Failure: 78 (12d12) Thunder damage, and the target has the Deafened and Frightened conditions until the end of its next turn. Success: Half damage only.",
+      "type": "Action"
+    },
+    {
+      "id": "swallow",
+      "name": "Swallow",
+      "description": "Strength Saving Throw: DC 27, one Large or smaller creature Grappled by the tarrasque (it can have up to six creatures swallowed at a time). Failure: The target is swallowed, and the Grappled condition ends. A swallowed creature has the Blinded and Restrained conditions and can\u2019t teleport, it has Total Cover against attacks and other effects outside the tarrasque, and it takes 56 (16d6) Acid damage at the start of each of the tarrasque\u2019s turns. If the tarrasque takes 60 damage or more on a single turn from a creature inside it, the tarrasque must succeed on a DC 20 Constitution saving throw at the end of that turn or regurgitate all swallowed creatures, each of which falls in a space within 10 feet of the tarrasque and has the Prone condition. If the tarrasque dies, any swallowed creature no longer has the Restrained condition and can escape from the corpse using 20 feet of movement, exiting Prone.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "tarrasque",
-  "Name": "Tarrasque",
-  "Description": "Gargantuan Monstrosity, Unaligned",
-  "PageNumber": 331
+  "legendaryActions": [
+    {
+      "id": "onslaught",
+      "name": "Onslaught",
+      "description": "The tarrasque moves up to half its Speed, and it makes one Claw or Tail attack.",
+      "type": "Special"
+    },
+    {
+      "id": "world-shaking-movement",
+      "name": "World-Shaking Movement",
+      "description": "The tarrasque moves up to its Speed. At the end of this movement, the tarrasque creates an instantaneous shock wave in a 60-foot Emanation originating from itself. Creatures in that area lose Concentration and, if Medium or smaller, have the Prone condition. The tarrasque can\u2019t take this action again until the start of its next turn. Toughs",
+      "type": "Special"
+    }
+  ],
+  "id": "tarrasque",
+  "name": "Tarrasque",
+  "description": "Gargantuan Monstrosity, Unaligned"
 }

@@ -1,38 +1,36 @@
 {
-  "Level": 1,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "Minute",
-    "Value": 1
+  "level": 1,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Minute",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 30
+  "range": {
+    "type": "Feet",
+    "value": 30
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a bell and silver wire"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a bell and silver wire"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 8,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 8,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": true,
-  "Classes": [
+  "concentration": false,
+  "ritual": true,
+  "classes": [
     "Ranger",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "alarm",
-  "Name": "Alarm",
-  "Description": "You set an alarm against intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot Cube. Until the spell ends, an alarm alerts you whenever a creature touches or enters the warded area. When you cast the spell, you can designate creatures that won\u2019t set off the alarm. You also choose whether the alarm is audible or mental: Audible Alarm. The alarm produces the sound of a handbell for 10 seconds within 60 feet of the warded area. Mental Alarm. You are alerted by a mental ping if you are within 1 mile of the warded area. This ping awakens you if you\u2019re asleep.",
-  "PageNumber": 107
+  "id": "alarm",
+  "name": "Alarm",
+  "description": "You set an alarm against intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot Cube. Until the spell ends, an alarm alerts you whenever a creature touches or enters the warded area. When you cast the spell, you can designate creatures that won\u2019t set off the alarm. You also choose whether the alarm is audible or mental: Audible Alarm. The alarm produces the sound of a handbell for 10 seconds within 60 feet of the warded area. Mental Alarm. You are alerted by a mental ping if you are within 1 mile of the warded area. This ping awakens you if you\u2019re asleep."
 }

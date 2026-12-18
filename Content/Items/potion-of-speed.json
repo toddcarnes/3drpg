@@ -1,0 +1,10 @@
+{
+  "type": "Potion",
+  "weight": 0,
+  "value": 0,
+  "rarity": "VeryRare",
+  "requiresAttunement": false,
+  "id": "potion-of-speed",
+  "name": "Potion of Speed",
+  "description": "When you drink this potion, you gain the effect of the Haste spell for 1 minute (no Concentration required) without suffering the wave of lethargy that typically occurs when the effect ends. This potion\u2019s yellow fluid is streaked with black and swirls on its own."
+}

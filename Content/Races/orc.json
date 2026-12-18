@@ -1,55 +1,36 @@
 {
-  "AbilityScoreIncreases": {},
-  "Speed": 30,
-  "Size": "Medium",
-  "Languages": [],
-  "Traits": [
+  "abilityScoreIncreases": {},
+  "speed": 30,
+  "size": "Medium",
+  "languages": [],
+  "traits": [
     {
-      "Id": "adrenaline-rush",
-      "Name": "Adrenaline Rush",
-      "Description": "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency",
-      "Type": "Passive"
+      "id": "adrenaline-rush",
+      "name": "Adrenaline Rush",
+      "description": "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency",
+      "type": "Passive"
     },
     {
-      "Id": "bonus",
-      "Name": "Bonus",
-      "Description": "to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest.",
-      "Type": "Passive"
+      "id": "bonus",
+      "name": "Bonus",
+      "description": "",
+      "type": "Passive"
     },
     {
-      "Id": "darkvision",
-      "Name": "Darkvision",
-      "Description": "You have Darkvision with a range of",
-      "Type": "Passive"
+      "id": "darkvision",
+      "name": "Darkvision",
+      "description": "You have Darkvision with a range of 120 feet.",
+      "type": "Passive"
     },
     {
-      "Id": "relentless-endurance",
-      "Name": "Relentless Endurance",
-      "Description": "When you are reduced to do so again until you finish a Long Rest. feet tall), chosen when you select this species",
-      "Type": "Passive"
-    },
-    {
-      "Id": "darkvision",
-      "Name": "Darkvision",
-      "Description": "You have Darkvision with a range of",
-      "Type": "Passive"
-    },
-    {
-      "Id": "fiendish-legacy",
-      "Name": "Fiendish Legacy",
-      "Description": "You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy. learn a higher-level spell, as shown on the table. once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. have of the appropriate level. casting ability for the spells you cast with this trait",
-      "Type": "Passive"
-    },
-    {
-      "Id": "otherworldly-presence",
-      "Name": "Otherworldly Presence",
-      "Description": "You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy trait.",
-      "Type": "Passive"
+      "id": "relentless-endurance",
+      "name": "Relentless Endurance",
+      "description": "When you are reduced to 0 Hit Points but not killed outright, you can drop to 1 Hit Point instead. Once you use this trait, you can\u2019t do so again until you finish a Long Rest.",
+      "type": "Passive"
     }
   ],
-  "Subraces": [],
-  "Id": "orc",
-  "Name": "Orc",
-  "Description": "As an Orc, you have these special traits. As a Tiefling, you have the following special traits.",
-  "PageNumber": 86
+  "subraces": [],
+  "id": "orc",
+  "name": "Orc",
+  "description": "As an Orc, you have these special traits."
 }

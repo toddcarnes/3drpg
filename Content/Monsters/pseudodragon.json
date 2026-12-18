@@ -1,83 +1,66 @@
 {
-  "Size": "Tiny",
-  "Type": "Dragon",
-  "Alignment": "Neutral Good",
-  "ArmorClass": 14,
-  "HitPoints": 10,
-  "HitDice": "3d4 \u002B 3",
-  "Speed": 15,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 15,
-    "Constitution": 13,
-    "Intelligence": 10,
-    "Wisdom": 12,
-    "Charisma": 10
+  "size": "Tiny",
+  "type": "Dragon",
+  "alignment": "NeutralGood",
+  "armorClass": 14,
+  "hitPoints": 10,
+  "hitDice": "3d4\u002B3",
+  "speed": 15,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 15,
+    "constitution": 13,
+    "intelligence": 10,
+    "wisdom": 12,
+    "charisma": 10
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 60,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Common and Draconic but can\u2019t",
     "speak"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The pseudodragon has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The pseudodragon has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The pseudodragon makes two Bite attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The pseudodragon makes two Bite attacks.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "sting",
-      "Name": "Sting",
-      "Description": "Constitution Saving Throw: DC 12, one creature the pseudodragon can see within 5 feet. Failure: 5 (2d4) Poison damage, and the target has the Poisoned condition for 1 hour. Failure by 5 or More: While Poisoned, the target also has the Unconscious condition, which ends early if the target takes damage or a creature within 5 feet of it takes an action to wake it. Purple Worm",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "sting",
+      "name": "Sting",
+      "description": "Constitution Saving Throw: DC 12, one creature the pseudodragon can see within 5 feet. Failure: 5 (2d4) Poison damage, and the target has the Poisoned condition for 1 hour. Failure by 5 or More: While Poisoned, the target also has the Unconscious condition, which ends early if the target takes damage or a creature within 5 feet of it takes an action to wake it. Purple Worm",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "pseudodragon",
-  "Name": "Pseudodragon",
-  "Description": "Tiny Dragon, Neutral Good",
-  "PageNumber": 316
+  "id": "pseudodragon",
+  "name": "Pseudodragon",
+  "description": "Tiny Dragon, NeutralGood"
 }

@@ -1,27 +1,19 @@
 {
-  "Type": "Weapon",
-  "Weight": 2,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d8",
-    "DamageType": "piercing",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 2,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d8",
+    "damageType": "Piercing",
+    "weaponProperties": [
       "Finesse",
       "Vex"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "rapier",
-  "Name": "Rapier",
-  "Description": "Martial Melee Weapons: 1d8 Piercing damage.",
-  "PageNumber": 91
+  "id": "rapier",
+  "name": "Rapier",
+  "description": "Martial Melee Weapons: 1d8 Piercing damage."
 }

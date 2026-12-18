@@ -1,57 +1,42 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 22,
-  "HitDice": "4d10",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 16,
-    "Constitution": 11,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 6
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 22,
+  "hitDice": "4d10",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 16,
+    "constitution": 11,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "blindsight": 120
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": 120,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-bat",
-  "Name": "Giant Bat",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 349
+  "id": "giant-bat",
+  "name": "Giant Bat",
+  "description": "Large Beast, Unaligned"
 }

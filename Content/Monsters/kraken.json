@@ -1,118 +1,108 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Monstrosity",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 18,
-  "HitPoints": 481,
-  "HitDice": "26d20 \u002B 208",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 30,
-    "Dexterity": 11,
-    "Constitution": 26,
-    "Intelligence": 22,
-    "Wisdom": 18,
-    "Charisma": 20
+  "size": "Gargantuan",
+  "type": "Monstrosity",
+  "alignment": "ChaoticEvil",
+  "armorClass": 18,
+  "hitPoints": 481,
+  "hitDice": "26d20\u002B208",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 30,
+    "dexterity": 11,
+    "constitution": 26,
+    "intelligence": 22,
+    "wisdom": 18,
+    "charisma": 20
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "History": 13,
+    "Perception": 11
   },
-  "Immunities": {
-    "Types": [
-      "Cold",
-      "Lightning"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Cold",
+    "Lightning"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 21,
+    "truesight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 21,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 120
-  },
-  "Languages": [
+  "languages": [
     "Understands Abyssal",
     "Celestial",
     "Infernal",
     "and"
   ],
-  "ChallengeRating": "23",
-  "Traits": [
+  "challengeRating": "23",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The kraken can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The kraken can breathe air and water.",
+      "type": "Passive"
     },
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the kraken fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the kraken fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     },
     {
-      "Id": "siege-monster",
-      "Name": "Siege Monster",
-      "Description": "The kraken deals double damage to objects and structures.",
-      "Type": "Passive"
+      "id": "siege-monster",
+      "name": "Siege Monster",
+      "description": "The kraken deals double damage to objects and structures.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The kraken makes two Tentacle attacks and uses Fling, Lightning Strike, or Swallow.",
+      "type": "Action"
     },
     {
-      "Id": "tentacle",
-      "Name": "Tentacle",
-      "Description": "Melee Attack Roll: \u002B17, reach 30 ft. Hit: 24 (4d6 \u002B 10) Bludgeoning damage. The target has the Grappled condition (escape DC 20) from one of ten tentacles, and it has the Restrained condition until the grapple ends.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tentacle",
+      "name": "Tentacle",
+      "description": "Melee Attack Roll: \u002B17, reach 30 ft. Hit: 24 (4d6 \u002B 10) Bludgeoning damage. The target has the Grappled condition (escape DC 20) from one of ten tentacles, and it has the Restrained condition until the grapple ends.",
+      "type": "Action"
     },
     {
-      "Id": "fling",
-      "Name": "Fling",
-      "Description": "The kraken throws a Large or smaller creature Grappled by it to a space it can see within 60 feet of itself that isn\u2019t in the air. Dexterity Saving Throw: DC 25, the creature thrown and each creature in the destination space. Failure: 18 (4d8) Bludgeoning damage, and the target has the Prone condition. Success: Half damage only.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "fling",
+      "name": "Fling",
+      "description": "The kraken throws a Large or smaller creature Grappled by it to a space it can see within 60 feet of itself that isn\u2019t in the air. Dexterity Saving Throw: DC 25, the creature thrown and each creature in the destination space. Failure: 18 (4d8) Bludgeoning damage, and the target has the Prone condition. Success: Half damage only.",
+      "type": "Action"
     },
     {
-      "Id": "lightning-strike",
-      "Name": "Lightning Strike",
-      "Description": "Dexterity Saving Throw: DC 23, one creature the kraken can see within 120 feet. Failure: 33 (6d10) Lightning damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "lightning-strike",
+      "name": "Lightning Strike",
+      "description": "Dexterity Saving Throw: DC 23, one creature the kraken can see within 120 feet. Failure: 33 (6d10) Lightning damage. Success: Half damage.",
+      "type": "Action"
     },
     {
-      "Id": "swallow",
-      "Name": "Swallow",
-      "Description": "Dexterity Saving Throw: DC 25, one creature Grappled by the kraken (it can have up to four creatures swallowed at a time). Failure: 23 (3d8 \u002B 10) Piercing damage. If the target is Large or smaller, it is swallowed and no longer Grappled. A swallowed creature has the Restrained condition, has Total Cover against attacks and other effects outside the kraken, and takes 24 (7d6) Acid damage at the start of each of its turns. If the kraken takes 50 damage or more on a single turn from a creature inside it, the kraken must succeed on a DC 25 Constitution saving throw at the end of that turn or regurgitate all swallowed creatures, each of which falls in a space within 10 feet of the kraken with the Prone condition. If the kraken dies, any swallowed creature no longer has the Restrained condition and can escape from the corpse using 15 feet of movement, exiting Prone.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "swallow",
+      "name": "Swallow",
+      "description": "Dexterity Saving Throw: DC 25, one creature Grappled by the kraken (it can have up to four creatures swallowed at a time). Failure: 23 (3d8 \u002B 10) Piercing damage. If the target is Large or smaller, it is swallowed and no longer Grappled. A swallowed creature has the Restrained condition, has Total Cover against attacks and other effects outside the kraken, and takes 24 (7d6) Acid damage at the start of each of its turns. If the kraken takes 50 damage or more on a single turn from a creature inside it, the kraken must succeed on a DC 25 Constitution saving throw at the end of that turn or regurgitate all swallowed creatures, each of which falls in a space within 10 feet of the kraken with the Prone condition. If the kraken dies, any swallowed creature no longer has the Restrained condition and can escape from the corpse using 15 feet of movement, exiting Prone.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "kraken",
-  "Name": "Kraken",
-  "Description": "Gargantuan Monstrosity, Chaotic Evil",
-  "PageNumber": 303
+  "legendaryActions": [
+    {
+      "id": "storm-bolt",
+      "name": "Storm Bolt",
+      "description": "The kraken uses Lightning Strike.",
+      "type": "Special"
+    },
+    {
+      "id": "toxic-ink",
+      "name": "Toxic Ink",
+      "description": "Constitution Saving Throw: DC 23, each creature in a 15-foot Emanation originating from the kraken while it is underwater. Failure: The target has the Blinded and Poisoned conditions until the end of the kraken\u2019s next turn. The kraken then moves up to its Speed. Failure or Success: The kraken can\u2019t take this action again until the start of its next turn. Lamia",
+      "type": "Special"
+    }
+  ],
+  "id": "kraken",
+  "name": "Kraken",
+  "description": "Gargantuan Monstrosity, ChaoticEvil"
 }

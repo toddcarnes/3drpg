@@ -1,116 +1,114 @@
 {
-  "Size": "Large",
-  "Type": "Celestial",
-  "Alignment": "Lawful Good",
-  "ArmorClass": 21,
-  "HitPoints": 297,
-  "HitDice": "22d10 \u002B 176",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 26,
-    "Dexterity": 22,
-    "Constitution": 26,
-    "Intelligence": 25,
-    "Wisdom": 25,
-    "Charisma": 30
+  "size": "Large",
+  "type": "Celestial",
+  "alignment": "LawfulGood",
+  "armorClass": 21,
+  "hitPoints": 297,
+  "hitDice": "22d10\u002B176",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 26,
+    "dexterity": 22,
+    "constitution": 26,
+    "intelligence": 25,
+    "wisdom": 25,
+    "charisma": 30
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 14
   },
-  "Immunities": {
-    "Types": [
-      "Poison",
-      "Radiant"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Poison",
+    "Radiant"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 24,
+    "truesight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 24,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 120
-  },
-  "Languages": [],
-  "ChallengeRating": "21",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "21",
+  "traits": [
     {
-      "Id": "divine-awareness",
-      "Name": "Divine Awareness",
-      "Description": "The solar knows if it hears a lie.",
-      "Type": "Passive"
+      "id": "divine-awareness",
+      "name": "Divine Awareness",
+      "description": "The solar knows if it hears a lie.",
+      "type": "Passive"
     },
     {
-      "Id": "exalted-restoration",
-      "Name": "Exalted Restoration",
-      "Description": "If the solar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in",
-      "Type": "Passive"
+      "id": "exalted-restoration",
+      "name": "Exalted Restoration",
+      "description": "If the solar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in",
+      "type": "Passive"
     },
     {
-      "Id": "mount-celestia",
-      "Name": "Mount Celestia",
-      "Description": "",
-      "Type": "Passive"
+      "id": "mount-celestia",
+      "name": "Mount Celestia",
+      "description": "",
+      "type": "Passive"
     },
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the solar fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the solar fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The solar has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The solar has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.",
+      "type": "Action"
     },
     {
-      "Id": "flying-sword",
-      "Name": "Flying Sword",
-      "Description": "Melee or Ranged Attack Roll: \u002B15, reach 10 ft. or range 120 ft. Hit: 22 (4d6 \u002B 8) Slashing damage plus 36 (8d8) Radiant damage. Hit or Miss: The sword magically returns to the solar\u2019s hand or hovers within 5 feet of the solar immediately after a ranged attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "flying-sword",
+      "name": "Flying Sword",
+      "description": "Melee or Ranged Attack Roll: \u002B15, reach 10 ft. or range 120 ft. Hit: 22 (4d6 \u002B 8) Slashing damage plus 36 (8d8) Radiant damage. Hit or Miss: The sword magically returns to the solar\u2019s hand or hovers within 5 feet of the solar immediately after a ranged attack.",
+      "type": "Action"
     },
     {
-      "Id": "slaying-bow",
-      "Name": "Slaying Bow",
-      "Description": "Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 \u002B 6) Piercing damage plus 36 (8d8) Radiant damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slaying-bow",
+      "name": "Slaying Bow",
+      "description": "Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 \u002B 6) Piercing damage plus 36 (8d8) Radiant damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The solar casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 25): At Will: Detect Evil and Good 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Resurrection",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The solar casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 25): At Will: Detect Evil and Good 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Resurrection",
+      "type": "Action"
+    },
+    {
+      "id": "divine-aid",
+      "name": "Divine Aid",
+      "description": "The solar casts Cure Wounds (level 2 version), Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "solar",
-  "Name": "Solar",
-  "Description": "Large Celestial, Lawful Good",
-  "PageNumber": 326
+  "legendaryActions": [
+    {
+      "id": "blinding-gaze",
+      "name": "Blinding Gaze",
+      "description": "Constitution Saving Throw: DC 25, one creature the solar can see within 120 feet. Failure: The target has the Blinded condition for 1 minute. Failure or Success: The solar can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "radiant-teleport",
+      "name": "Radiant Teleport",
+      "description": "The solar teleports up to 60 feet to an unoccupied space it can see. Dexterity Saving Throw: DC 25, each creature in a 10-foot Emanation originating from the solar at its destination space. Failure: 11 (2d10) Radiant damage. Success: Half damage. Specter",
+      "type": "Special"
+    }
+  ],
+  "id": "solar",
+  "name": "Solar",
+  "description": "Large Celestial, LawfulGood"
 }

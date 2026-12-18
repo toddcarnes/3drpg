@@ -1,40 +1,38 @@
 {
-  "Level": 1,
-  "School": "Divination",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 1,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a pinch of soot and salt"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a pinch of soot and salt"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": true,
-  "Classes": [
+  "concentration": false,
+  "ritual": true,
+  "classes": [
     "Bard",
     "Sorcerer",
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "comprehend-languages",
-  "Name": "Comprehend Languages",
-  "Description": "For the duration, you understand the literal meaning of any language that you hear or see signed. You also understand any written language that you see, but you must be touching the surface on which the words are written. It takes about 1 minute to read one page of text. This spell doesn\u2019t decode symbols or secret messages.",
-  "PageNumber": 117
+  "id": "comprehend-languages",
+  "name": "Comprehend Languages",
+  "description": "For the duration, you understand the literal meaning of any language that you hear or see signed. You also understand any written language that you see, but you must be touching the surface on which the words are written. It takes about 1 minute to read one page of text. This spell doesn\u2019t decode symbols or secret messages."
 }

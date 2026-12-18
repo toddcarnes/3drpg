@@ -1,49 +1,73 @@
 {
-  "Size": "Medium",
-  "Type": "Dragon",
-  "Alignment": "Lawful Good",
-  "ArmorClass": 17,
-  "HitPoints": 60,
-  "HitDice": "8d8 \u002B 24",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 14,
-    "Constitution": 17,
-    "Intelligence": 14,
-    "Wisdom": 11,
-    "Charisma": 16
+  "size": "Medium",
+  "type": "Dragon",
+  "alignment": "LawfulGood",
+  "armorClass": 17,
+  "hitPoints": 60,
+  "hitDice": "8d8\u002B24",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 14,
+    "constitution": 17,
+    "intelligence": 14,
+    "wisdom": 11,
+    "charisma": 16
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": [
-      "Fire"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Fire"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Draconic"
   ],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "gold-dragon-wyrmling",
-  "Name": "Gold Dragon Wyrmling",
-  "Description": "Medium Dragon, Lawful Good",
-  "PageNumber": 290
+  "challengeRating": "3",
+  "traits": [
+    {
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The dragon can breathe air and water.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes two Rend attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (1d10 \u002B 4) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "fire-breath",
+      "name": "Fire Breath",
+      "description": "Dexterity Saving Throw: DC 13, each creature in a 15-foot Cone. Failure: 22 (4d10) Fire damage. Success: Half damage.",
+      "type": "Action"
+    },
+    {
+      "id": "weakening-breath",
+      "name": "Weakening Breath",
+      "description": "Strength Saving Throw: DC 13, each creature that isn\u2019t currently affected by this breath in a 15-foot Cone. Failure: The target has Disadvantage on Strength-based D20 Tests and subtracts 2 (1d4) from its damage rolls. It repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+      "type": "Action"
+    }
+  ],
+  "id": "gold-dragon-wyrmling",
+  "name": "Gold Dragon Wyrmling",
+  "description": "Medium Dragon, LawfulGood"
 }

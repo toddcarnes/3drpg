@@ -1,66 +1,50 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 19,
-  "HitDice": "3d8 \u002B 6",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 12,
-    "Constitution": 14,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 7
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 19,
+  "hitDice": "3d8\u002B6",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 12,
+    "constitution": 14,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The bear makes two Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The bear makes two Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Slashing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "black-bear",
-  "Name": "Black Bear",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 345
+  "id": "black-bear",
+  "name": "Black Bear",
+  "description": "Medium Beast, Unaligned"
 }

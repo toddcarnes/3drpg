@@ -1,39 +1,36 @@
 {
-  "Level": 2,
-  "School": "Enchantment",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 2,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 10,
-    "Concentration": false
+  "duration": {
+    "type": "Minute",
+    "value": 10,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Cleric",
     "Paladin"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "zone-of-truth",
-  "Name": "Zone of Truth",
-  "Description": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell\u2019s area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can\u2019t speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save. An affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful.",
-  "PageNumber": 175
+  "id": "zone-of-truth",
+  "name": "Zone of Truth",
+  "description": "You create a magical zone that guards against deception in a 15-foot-radius Sphere centered on a point within range. Until the spell ends, a creature that enters the spell\u2019s area for the first time on a turn or starts its turn there makes a Charisma saving throw. On a failed save, a creature can\u2019t speak a deliberate lie while in the radius. You know whether a creature succeeds or fails on this save. An affected creature is aware of the spell and can avoid answering questions to which it would normally respond with a lie. Such a creature can be evasive yet must be truthful."
 }

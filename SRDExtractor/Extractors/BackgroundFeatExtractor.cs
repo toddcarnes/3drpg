@@ -153,7 +153,9 @@ public class BackgroundFeatExtractor : BaseExtractor
         var text = string.Join("\n", bodyLines);
 
         var skillProficiencies = ExtractListField(text, "Skill Proficiencies");
-        var toolProficiencies = ExtractListField(text, "Tool Proficiencies");
+
+        // SRD 5.2.1 backgrounds use the singular label "Tool Proficiency:"
+        var toolProficiencies = ExtractListField(text, @"Tool Proficienc(?:y|ies)");
         var languages = ExtractListField(text, "Languages");
         var equipment = ExtractEquipment(text);
         var feature = ExtractBackgroundFeature(name, bodyLines);

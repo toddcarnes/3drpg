@@ -1,39 +1,36 @@
 {
-  "Level": 7,
-  "School": "Illusion",
-  "CastingTime": {
-    "Type": "Minute",
-    "Value": 10
+  "level": 7,
+  "school": "Illusion",
+  "castingTime": {
+    "type": "Minute",
+    "value": 10
   },
-  "Range": {
-    "Type": "Sight",
-    "Value": 0
+  "range": {
+    "type": "Sight",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Day",
-    "Value": 10,
-    "Concentration": false
+  "duration": {
+    "type": "Day",
+    "value": 10,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Druid",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "mirage-arcane",
-  "Name": "Mirage Arcane",
-  "Description": "You make terrain in an area up to 1 mile square look, sound, smell, and even feel like some other sort of terrain. Open fields or a road could be made to resemble a swamp, hill, crevasse, or some other rough or impassable terrain. A pond can be made to seem like a grassy meadow, a precipice like a gentle slope, or a rock-strewn gully like a wide and smooth road. Similarly, you can alter the appearance of structures or add them where none are present. The spell doesn\u2019t disguise, conceal, or add creatures. The illusion includes audible, visual, tactile, and olfactory elements, so it can turn clear ground",
-  "PageNumber": 149
+  "id": "mirage-arcane",
+  "name": "Mirage Arcane",
+  "description": "You make terrain in an area up to 1 mile square look, sound, smell, and even feel like some other sort of terrain. Open fields or a road could be made to resemble a swamp, hill, crevasse, or some other rough or impassable terrain. A pond can be made to seem like a grassy meadow, a precipice like a gentle slope, or a rock-strewn gully like a wide and smooth road. Similarly, you can alter the appearance of structures or add them where none are present. The spell doesn\u2019t disguise, conceal, or add creatures. The illusion includes audible, visual, tactile, and olfactory elements, so it can turn clear ground"
 }

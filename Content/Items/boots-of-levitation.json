@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "boots-of-levitation",
+  "name": "Boots of Levitation",
+  "description": "While you wear these boots, you can cast Levitate on yourself."
+}

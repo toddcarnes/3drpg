@@ -1,77 +1,60 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 14,
-    "Constitution": 12,
-    "Intelligence": 5,
-    "Wisdom": 12,
-    "Charisma": 6
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 14,
+    "constitution": 12,
+    "intelligence": 5,
+    "wisdom": 12,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "swarm",
-      "Name": "Swarm",
-      "Description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny raven. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
-      "Type": "Passive"
+      "id": "swarm",
+      "name": "Swarm",
+      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny raven. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "beaks",
-      "Name": "Beaks",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage, or 2 (1d4) Piercing damage if the swarm is Bloodied.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "beaks",
+      "name": "Beaks",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage, or 2 (1d4) Piercing damage if the swarm is Bloodied.",
+      "type": "Action"
     },
     {
-      "Id": "cacophony",
-      "Name": "Cacophony",
-      "Description": "Wisdom Saving Throw: DC 10, one creature in the swarm\u2019s space. Failure: The target has the Deafened condition until the start of the swarm\u2019s next turn. While Deafened, the target also has Disadvantage on ability checks and attack rolls.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "cacophony",
+      "name": "Cacophony",
+      "description": "Wisdom Saving Throw: DC 10, one creature in the swarm\u2019s space. Failure: The target has the Deafened condition until the start of the swarm\u2019s next turn. While Deafened, the target also has Disadvantage on ability checks and attack rolls.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "swarm-of-ravens",
-  "Name": "Swarm of Ravens",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 362
+  "id": "swarm-of-ravens",
+  "name": "Swarm of Ravens",
+  "description": "Medium Beast, Unaligned"
 }

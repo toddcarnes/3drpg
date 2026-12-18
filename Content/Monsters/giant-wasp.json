@@ -1,45 +1,48 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 22,
-  "HitDice": "5d8",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 22,
+  "hitDice": "5d8",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 14,
+    "constitution": 10,
+    "intelligence": 1,
+    "wisdom": 10,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-wasp",
-  "Name": "Giant Wasp",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 354
+  "languages": [
+    "None"
+  ],
+  "challengeRating": "1/2",
+  "traits": [
+    {
+      "id": "flyby",
+      "name": "Flyby",
+      "description": "The wasp doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "sting",
+      "name": "Sting",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 5 (2d4) Poison damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "giant-wasp",
+  "name": "Giant Wasp",
+  "description": "Medium Beast, Unaligned"
 }

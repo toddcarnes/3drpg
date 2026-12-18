@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 0,
-  "Value": 5000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "potion-of-healing",
-  "Name": "Potion of Healing",
-  "Description": "This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 5000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "potion-of-healing",
+  "name": "Potion of Healing",
+  "description": "This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks"
 }

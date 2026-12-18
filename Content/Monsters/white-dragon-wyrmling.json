@@ -1,45 +1,67 @@
 {
-  "Size": "Medium",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 16,
-  "HitPoints": 32,
-  "HitDice": "5d8 \u002B 10",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Dragon",
+  "alignment": "ChaoticEvil",
+  "armorClass": 16,
+  "hitPoints": 32,
+  "hitDice": "5d8\u002B10",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 10,
+    "constitution": 14,
+    "intelligence": 5,
+    "wisdom": 10,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [
+    "Cold"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "white-dragon-wyrmling",
-  "Name": "White Dragon Wyrmling",
-  "Description": "Medium Dragon, Chaotic Evil",
-  "PageNumber": 339
+  "languages": [
+    "Draconic"
+  ],
+  "challengeRating": "2",
+  "traits": [
+    {
+      "id": "ice-walk",
+      "name": "Ice Walk",
+      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes two Rend attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage plus 2 (1d4) Cold damage.",
+      "type": "Action"
+    },
+    {
+      "id": "cold-breath",
+      "name": "Cold Breath",
+      "description": "Constitution Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 22 (5d8) Cold damage. Success: Half damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "white-dragon-wyrmling",
+  "name": "White Dragon Wyrmling",
+  "description": "Medium Dragon, ChaoticEvil"
 }

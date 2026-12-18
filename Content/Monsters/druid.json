@@ -1,86 +1,65 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 44,
-  "HitDice": "8d8 \u002B 8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 12,
-    "Constitution": 13,
-    "Intelligence": 12,
-    "Wisdom": 16,
-    "Charisma": 11
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 44,
+  "hitDice": "8d8\u002B8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 12,
+    "constitution": 13,
+    "intelligence": 12,
+    "wisdom": 16,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Medicine": 5,
+    "Nature": 3,
+    "Perception": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Druidic",
     "Sylvan"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "vine-staff",
-      "Name": "Vine Staff",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Bludgeoning damage plus 2 (1d4) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "vine-staff",
+      "name": "Vine Staff",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Bludgeoning damage plus 2 (1d4) Poison damage.",
+      "type": "Action"
     },
     {
-      "Id": "verdant-wisp",
-      "Name": "Verdant Wisp",
-      "Description": "Ranged Attack Roll: \u002B5, range 90 ft. Hit: 10 (3d6) Radiant damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "verdant-wisp",
+      "name": "Verdant Wisp",
+      "description": "Ranged Attack Roll: \u002B5, range 90 ft. Hit: 10 (3d6) Radiant damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The druid casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Druidcraft, Speak with Animals 2/Day Each: Entangle, Thunderwave 1/Day Each: Animal Messenger, Longstrider, Moonbeam Dryad",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The druid casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Druidcraft, Speak with Animals 2/Day Each: Entangle, Thunderwave 1/Day Each: Animal Messenger, Longstrider, Moonbeam Dryad",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "druid",
-  "Name": "Druid",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 282
+  "id": "druid",
+  "name": "Druid",
+  "description": "Medium Humanoid, Neutral"
 }

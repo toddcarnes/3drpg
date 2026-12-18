@@ -1,81 +1,71 @@
 {
-  "Size": "Large",
-  "Type": "Aberration",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 16,
-  "HitPoints": 76,
-  "HitDice": "9d10 \u002B 27",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 10,
-    "Constitution": 16,
-    "Intelligence": 5,
-    "Wisdom": 11,
-    "Charisma": 5
+  "size": "Large",
+  "type": "Aberration",
+  "alignment": "ChaoticEvil",
+  "armorClass": 16,
+  "hitPoints": 76,
+  "hitDice": "9d10\u002B27",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 10,
+    "constitution": 16,
+    "intelligence": 5,
+    "wisdom": 11,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Deep Speech but can\u2019t speak"
   ],
-  "ChallengeRating": "4",
-  "Traits": [
+  "challengeRating": "4",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The chuul can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The chuul can breathe air and water.",
+      "type": "Passive"
     },
     {
-      "Id": "sense-magic",
-      "Name": "Sense Magic",
-      "Description": "The chuul senses magic within 120 feet of itself. This trait otherwise works like the Detect Magic spell but isn\u2019t itself magical.",
-      "Type": "Passive"
+      "id": "sense-magic",
+      "name": "Sense Magic",
+      "description": "The chuul senses magic within 120 feet of itself. This trait otherwise works like the Detect Magic spell but isn\u2019t itself magical.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles.",
+      "type": "Action"
     },
     {
-      "Id": "pincer",
-      "Name": "Pincer",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two pincers.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "pincer",
+      "name": "Pincer",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two pincers.",
+      "type": "Action"
+    },
+    {
+      "id": "paralyzing-tentacles",
+      "name": "Paralyzing Tentacles",
+      "description": "Constitution Saving Throw: DC 13, one creature Grappled by the chuul. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically. While Poisoned, the target has the Paralyzed condition. Clay Golem",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "chuul",
-  "Name": "Chuul",
-  "Description": "Large Aberration, Chaotic Evil",
-  "PageNumber": 273
+  "id": "chuul",
+  "name": "Chuul",
+  "description": "Large Aberration, ChaoticEvil"
 }

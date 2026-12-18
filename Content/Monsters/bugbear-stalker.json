@@ -1,83 +1,71 @@
 {
-  "Size": "Medium",
-  "Type": "Fey",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 15,
-  "HitPoints": 65,
-  "HitDice": "10d8 \u002B 20",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 14,
-    "Constitution": 14,
-    "Intelligence": 11,
-    "Wisdom": 12,
-    "Charisma": 11
+  "size": "Medium",
+  "type": "Fey",
+  "alignment": "ChaoticEvil",
+  "armorClass": 15,
+  "hitPoints": 65,
+  "hitDice": "10d8\u002B20",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 11,
+    "wisdom": 12,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 6,
+    "Survival": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Goblin"
   ],
-  "ChallengeRating": "3",
-  "Traits": [
+  "challengeRating": "3",
+  "traits": [
     {
-      "Id": "abduct",
-      "Name": "Abduct",
-      "Description": "The bugbear needn\u2019t spend extra movement to move a creature it is grappling.",
-      "Type": "Passive"
+      "id": "abduct",
+      "name": "Abduct",
+      "description": "The bugbear needn\u2019t spend extra movement to move a creature it is grappling.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The bugbear makes two Javelin or Morningstar attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The bugbear makes two Javelin or Morningstar attacks.",
+      "type": "Action"
     },
     {
-      "Id": "javelin",
-      "Name": "Javelin",
-      "Description": "Melee or Ranged Attack Roll: \u002B5, reach 10 ft. or range 30/120 ft. Hit: 13 (3d6 \u002B 3) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "javelin",
+      "name": "Javelin",
+      "description": "Melee or Ranged Attack Roll: \u002B5, reach 10 ft. or range 30/120 ft. Hit: 13 (3d6 \u002B 3) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "morningstar",
-      "Name": "Morningstar",
-      "Description": "Melee Attack Roll: \u002B5 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. Hit: 12 (2d8 \u002B 3) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "morningstar",
+      "name": "Morningstar",
+      "description": "Melee Attack Roll: \u002B5 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. Hit: 12 (2d8 \u002B 3) Piercing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "quick-grapple",
+      "name": "Quick Grapple",
+      "description": "Dexterity Saving Throw: DC 13, one Medium or smaller creature the bugbear can see within 10 feet. Failure: The target has the Grappled condition (escape DC 13).",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "bugbear-stalker",
-  "Name": "Bugbear Stalker",
-  "Description": "Medium Fey, Chaotic Evil",
-  "PageNumber": 271
+  "id": "bugbear-stalker",
+  "name": "Bugbear Stalker",
+  "description": "Medium Fey, ChaoticEvil"
 }

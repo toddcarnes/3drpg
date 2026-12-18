@@ -1,66 +1,63 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 44,
-  "HitDice": "8d8 \u002B 8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 11,
-    "Dexterity": 14,
-    "Constitution": 12,
-    "Intelligence": 10,
-    "Wisdom": 14,
-    "Charisma": 13
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 44,
+  "hitDice": "8d8\u002B8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 11,
+    "dexterity": 14,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 14,
+    "charisma": 13
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Deception": 3,
+    "Persuasion": 3,
+    "Religion": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "pact-blade",
-      "Name": "Pact Blade",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage plus 7 (2d6) Necrotic damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "pact-blade",
+      "name": "Pact Blade",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage plus 7 (2d6) Necrotic damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The cultist casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12, \u002B4 to hit with spell attacks): At Will: Light, Thaumaturgy 2/Day: Command 1/Day: Hold Person",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The cultist casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12, \u002B4 to hit with spell attacks): At Will: Light, Thaumaturgy 2/Day: Command 1/Day: Hold Person",
+      "type": "Action"
+    },
+    {
+      "id": "spiritual-weapon",
+      "name": "Spiritual Weapon",
+      "description": "The cultist casts the Spiritual Weapon spell, using the same spellcasting ability as",
+      "type": "BonusAction"
+    },
+    {
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "Darkmantle",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "cultist-fanatic",
-  "Name": "Cultist Fanatic",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 278
+  "id": "cultist-fanatic",
+  "name": "Cultist Fanatic",
+  "description": "Medium Humanoid, Neutral"
 }

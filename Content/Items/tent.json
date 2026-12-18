@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 20,
-  "Value": 200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "tent",
-  "Name": "Tent",
-  "Description": "Adventuring gear: Tent.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 20,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "tent",
+  "name": "Tent",
+  "description": "Adventuring gear: Tent."
 }

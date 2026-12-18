@@ -1,54 +1,51 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 68,
-  "HitDice": "8d10 \u002B 24",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 15,
-    "Constitution": 16,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 5
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 68,
+  "hitDice": "8d10\u002B24",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 16,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "hold-breath",
-      "Name": "Hold Breath",
-      "Description": "The plesiosaurus can hold its breath for 1 hour.",
-      "Type": "Passive"
+      "id": "hold-breath",
+      "name": "Hold Breath",
+      "description": "The plesiosaurus can hold its breath for 1 hour.",
+      "type": "Passive"
     }
   ],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "plesiosaurus",
-  "Name": "Plesiosaurus",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 358
+  "actions": [
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 11 (2d6 \u002B 4) Piercing damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "plesiosaurus",
+  "name": "Plesiosaurus",
+  "description": "Large Beast, Unaligned"
 }

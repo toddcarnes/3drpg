@@ -1,64 +1,51 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 45,
-  "HitDice": "6d10 \u002B 12",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 14,
-    "Constitution": 15,
-    "Intelligence": 1,
-    "Wisdom": 10,
-    "Charisma": 4
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 45,
+  "hitDice": "6d10\u002B12",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 14,
+    "constitution": 15,
+    "intelligence": 1,
+    "wisdom": 10,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "blindsight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "water-breathing",
-      "Name": "Water Breathing",
-      "Description": "The shark can breathe only underwater.",
-      "Type": "Passive"
+      "id": "water-breathing",
+      "name": "Water Breathing",
+      "description": "The shark can breathe only underwater.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B6 (with Advantage if the target doesn\u2019t have all its Hit Points), reach 5 ft. Hit: 14 (3d6 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B6 (with Advantage if the target doesn\u2019t have all its Hit Points), reach 5 ft. Hit: 14 (3d6 \u002B 4) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "hunter-shark",
-  "Name": "Hunter Shark",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 356
+  "id": "hunter-shark",
+  "name": "Hunter Shark",
+  "description": "Large Beast, Unaligned"
 }

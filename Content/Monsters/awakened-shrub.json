@@ -1,59 +1,43 @@
 {
-  "Size": "Small",
-  "Type": "Plant",
-  "Alignment": "Neutral",
-  "ArmorClass": 9,
-  "HitPoints": 10,
-  "HitDice": "3d6",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 3,
-    "Dexterity": 8,
-    "Constitution": 11,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 6
+  "size": "Small",
+  "type": "Plant",
+  "alignment": "Neutral",
+  "armorClass": 9,
+  "hitPoints": 10,
+  "hitDice": "3d6",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 3,
+    "dexterity": 8,
+    "constitution": 11,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Piercing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Piercing"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus one other language"
   ],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "0",
+  "traits": [],
+  "actions": [
     {
-      "Id": "rake",
-      "Name": "Rake",
-      "Description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rake",
+      "name": "Rake",
+      "description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 Slashing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "awakened-shrub",
-  "Name": "Awakened Shrub",
-  "Description": "Small Plant, Neutral",
-  "PageNumber": 260
+  "id": "awakened-shrub",
+  "name": "Awakened Shrub",
+  "description": "Small Plant, Neutral"
 }

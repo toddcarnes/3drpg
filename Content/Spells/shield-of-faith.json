@@ -1,38 +1,36 @@
 {
-  "Level": 1,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "BonusAction",
-    "Value": 1
+  "level": 1,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a prayer scroll"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a prayer scroll"
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 10,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 10,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Cleric",
     "Paladin"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "shield-of-faith",
-  "Name": "Shield of Faith",
-  "Description": "A shimmering field surrounds a creature of your choice within range, granting it a \u002B2 bonus to AC for the duration.",
-  "PageNumber": 162
+  "id": "shield-of-faith",
+  "name": "Shield of Faith",
+  "description": "A shimmering field surrounds a creature of your choice within range, granting it a \u002B2 bonus to AC for the duration."
 }

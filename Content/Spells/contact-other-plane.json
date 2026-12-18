@@ -1,41 +1,38 @@
 {
-  "Level": 5,
-  "School": "Divination",
-  "CastingTime": {
-    "Type": "Minute",
-    "Value": 1
+  "level": 5,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Minute",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": false,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material": false
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": true,
-  "Classes": [
+  "concentration": false,
+  "ritual": true,
+  "classes": [
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "6d6",
       "Type": "psychic"
     }
   },
-  "HigherLevels": null,
-  "Id": "contact-other-plane",
-  "Name": "Contact Other Plane",
-  "Description": "You mentally contact a demigod, the spirit of a longdead sage, or some other knowledgeable entity from another plane. Contacting this otherworldly intelligence can break your mind. When you cast this spell, make a DC 15 Intelligence saving throw. On a successful save, you can ask the entity up to five questions. You must ask your questions before the spell ends. The GM answers each question with one word, such as \u201Cyes,\u201D \u201Cno,\u201D \u201Cmaybe,\u201D \u201Cnever,\u201D \u201Cirrelevant,\u201D or \u201Cunclear\u201D (if the entity doesn\u2019t know the answer to the question). If a one-word answer would be misleading, the GM might instead offer a short phrase as an answer. On a failed save, you take 6d6 Psychic damage and have the Incapacitated condition until you finish a Long Rest. A Greater Restoration spell cast on you ends this effect.",
-  "PageNumber": 119
+  "id": "contact-other-plane",
+  "name": "Contact Other Plane",
+  "description": "You mentally contact a demigod, the spirit of a longdead sage, or some other knowledgeable entity from another plane. Contacting this otherworldly intelligence can break your mind. When you cast this spell, make a DC 15 Intelligence saving throw. On a successful save, you can ask the entity up to five questions. You must ask your questions before the spell ends. The GM answers each question with one word, such as \u201Cyes,\u201D \u201Cno,\u201D \u201Cmaybe,\u201D \u201Cnever,\u201D \u201Cirrelevant,\u201D or \u201Cunclear\u201D (if the entity doesn\u2019t know the answer to the question). If a one-word answer would be misleading, the GM might instead offer a short phrase as an answer. On a failed save, you take 6d6 Psychic damage and have the Incapacitated condition until you finish a Long Rest. A Greater Restoration spell cast on you ends this effect."
 }

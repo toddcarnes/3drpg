@@ -1,57 +1,41 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 19,
-  "HitDice": "3d10 \u002B 3",
-  "Speed": 60,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 12,
-    "Constitution": 13,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 19,
+  "hitDice": "3d10\u002B3",
+  "speed": 60,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 12,
+    "constitution": 13,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "hooves",
-      "Name": "Hooves",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature and the horse moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "hooves",
+      "name": "Hooves",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature and the horse moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "warhorse",
-  "Name": "Warhorse",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 364
+  "id": "warhorse",
+  "name": "Warhorse",
+  "description": "Large Beast, Unaligned"
 }

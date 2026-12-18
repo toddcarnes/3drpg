@@ -1,66 +1,50 @@
 {
-  "Size": "Large",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 59,
-  "HitDice": "7d10 \u002B 21",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 15,
-    "Constitution": 16,
-    "Intelligence": 2,
-    "Wisdom": 13,
-    "Charisma": 8
+  "size": "Large",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 59,
+  "hitDice": "7d10\u002B21",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 16,
+    "intelligence": 2,
+    "wisdom": 13,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The griffon makes two Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The griffon makes two Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 8 (1d8 \u002B 4) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 14) from both of the griffon\u2019s front claws.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 8 (1d8 \u002B 4) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 14) from both of the griffon\u2019s front claws. Grimlock",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "griffon",
-  "Name": "Griffon",
-  "Description": "Large Monstrosity, Unaligned",
-  "PageNumber": 295
+  "id": "griffon",
+  "name": "Griffon",
+  "description": "Large Monstrosity, Unaligned"
 }

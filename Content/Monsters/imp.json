@@ -1,45 +1,71 @@
 {
-  "Size": "Tiny",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 13,
-  "HitPoints": 21,
-  "HitDice": "6d4 \u002B 6",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Tiny",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 13,
+  "hitPoints": 21,
+  "hitDice": "6d4\u002B6",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 17,
+    "constitution": 13,
+    "intelligence": 11,
+    "wisdom": 12,
+    "charisma": 14
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Deception": 4,
+    "Insight": 3,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "imp",
-  "Name": "Imp",
-  "Description": "Tiny Fiend, Lawful Evil",
-  "PageNumber": 300
+  "languages": [
+    "Common",
+    "Infernal"
+  ],
+  "challengeRating": "1",
+  "traits": [
+    {
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The imp has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "sting",
+      "name": "Sting",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Piercing damage plus 7 (2d6) Poison damage.",
+      "type": "Action"
+    },
+    {
+      "id": "invisibility",
+      "name": "Invisibility",
+      "description": "The imp casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.",
+      "type": "Action"
+    },
+    {
+      "id": "shape-shift",
+      "name": "Shape-Shift",
+      "description": "The imp shape-shifts to resemble a rat (Speed 20 ft.), a raven (20 ft., Fly 60 ft.), or a spider (20 ft., Climb 20 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn\u2019t transformed. Incubus",
+      "type": "Action"
+    }
+  ],
+  "id": "imp",
+  "name": "Imp",
+  "description": "Tiny Fiend, LawfulEvil"
 }

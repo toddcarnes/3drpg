@@ -1,0 +1,34 @@
+{
+  "level": 2,
+  "school": "Illusion",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "arcanists-magic-aura",
+  "name": "Arcanist\u2019s Magic Aura",
+  "description": ""
+}

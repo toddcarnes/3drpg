@@ -1,45 +1,50 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 10,
-  "HitPoints": 5,
-  "HitDice": "1d8 \u002B 1",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 10,
+  "hitPoints": 5,
+  "hitDice": "1d8\u002B1",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 7,
+    "dexterity": 10,
+    "constitution": 13,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "vulture",
-  "Name": "Vulture",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 363
+  "languages": [
+    "None"
+  ],
+  "challengeRating": "0",
+  "traits": [
+    {
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "beak",
+      "name": "Beak",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Piercing damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "vulture",
+  "name": "Vulture",
+  "description": "Medium Beast, Unaligned"
 }

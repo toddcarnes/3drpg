@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": true,
+  "id": "robe-of-the-archmagi",
+  "name": "Robe of the Archmagi",
+  "description": "Sorcerer, Warlock, or Wizard) This elegant garment is made from exquisite cloth and adorned with runes. You gain these benefits while wearing the robe. Armor. If you aren\u2019t wearing armor, your base Armor Class is 15 plus your Dexterity modifier. Magic Resistance. You have Advantage on saving throws against spells and other magical effects. War Mage. Your spell save DC and spell attack bonus each increase by 2."
+}

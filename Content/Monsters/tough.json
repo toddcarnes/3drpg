@@ -1,73 +1,54 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 12,
-  "HitPoints": 32,
-  "HitDice": "5d8 \u002B 10",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 12,
-    "Constitution": 14,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 11
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 12,
+  "hitPoints": 32,
+  "hitDice": "5d8\u002B10",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 12,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [
+  "challengeRating": "1/2",
+  "traits": [
     {
-      "Id": "pack-tactics",
-      "Name": "Pack Tactics",
-      "Description": "The tough has Advantage on an attack roll against a creature if at least one of the tough\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "Type": "Passive"
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The tough has Advantage on an attack roll against a creature if at least one of the tough\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "mace",
-      "Name": "Mace",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "mace",
+      "name": "Mace",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage.",
+      "type": "Action"
     },
     {
-      "Id": "heavy-crossbow",
-      "Name": "Heavy Crossbow",
-      "Description": "Ranged Attack Roll: \u002B3, range 100/400 ft. Hit: 6 (1d10 \u002B 1) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "heavy-crossbow",
+      "name": "Heavy Crossbow",
+      "description": "Ranged Attack Roll: \u002B3, range 100/400 ft. Hit: 6 (1d10 \u002B 1) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "tough",
-  "Name": "Tough",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 332
+  "id": "tough",
+  "name": "Tough",
+  "description": "Medium Humanoid, Neutral"
 }

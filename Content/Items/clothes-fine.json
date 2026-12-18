@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 6,
-  "Value": 1500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "clothes-fine",
-  "Name": "Clothes, Fine",
-  "Description": "Adventuring gear: Clothes, Fine.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 6,
+  "value": 1500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "clothes-fine",
+  "name": "Clothes, Fine",
+  "description": "Adventuring gear: Clothes, Fine."
 }

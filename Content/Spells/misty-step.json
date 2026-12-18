@@ -1,39 +1,36 @@
 {
-  "Level": 2,
-  "School": "Conjuration",
-  "CastingTime": {
-    "Type": "BonusAction",
-    "Value": 1
+  "level": 2,
+  "school": "Conjuration",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": false,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material": false
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "misty-step",
-  "Name": "Misty Step",
-  "Description": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.",
-  "PageNumber": 150
+  "id": "misty-step",
+  "name": "Misty Step",
+  "description": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see."
 }

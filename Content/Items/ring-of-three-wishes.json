@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": false,
+  "id": "ring-of-three-wishes",
+  "name": "Ring of Three Wishes",
+  "description": "While wearing this ring, you can expend 1 of its 3 charges to cast Wish from it. The ring becomes nonmagical when you use the last charge."
+}

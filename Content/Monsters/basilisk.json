@@ -1,57 +1,48 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 15,
-  "HitPoints": 52,
-  "HitDice": "8d8 \u002B 16",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 8,
-    "Constitution": 15,
-    "Intelligence": 2,
-    "Wisdom": 8,
-    "Charisma": 7
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 15,
+  "hitPoints": 52,
+  "hitDice": "8d8\u002B16",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 8,
+    "constitution": 15,
+    "intelligence": 2,
+    "wisdom": 8,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "3",
+  "traits": [],
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage plus 7 (2d6) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage plus 7 (2d6) Poison damage.",
+      "type": "Action"
+    },
+    {
+      "id": "petrifying-gaze",
+      "name": "Petrifying Gaze",
+      "description": "Constitution Saving Throw: DC 12, each creature in a 30-foot Cone. If the basilisk sees its reflection in the Cone, the basilisk must make this save. First Failure: The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition instead of the Restrained condition. Bearded Devil",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "basilisk",
-  "Name": "Basilisk",
-  "Description": "Medium Monstrosity, Unaligned",
-  "PageNumber": 262
+  "id": "basilisk",
+  "name": "Basilisk",
+  "description": "Medium Monstrosity, Unaligned"
 }

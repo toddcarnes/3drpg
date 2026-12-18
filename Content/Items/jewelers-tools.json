@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "jewelers-tools",
-  "Name": "Jeweler\u2019s Tools",
-  "Description": "Tool: Jeweler\u2019s Tools.",
-  "PageNumber": 93
+  "type": "Tool",
+  "weight": 0,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "jewelers-tools",
+  "name": "Jeweler\u2019s Tools",
+  "description": "Tool: Jeweler\u2019s Tools."
 }

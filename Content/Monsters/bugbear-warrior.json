@@ -1,74 +1,59 @@
 {
-  "Size": "Medium",
-  "Type": "Fey",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 14,
-  "HitPoints": 33,
-  "HitDice": "6d8 \u002B 6",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 14,
-    "Constitution": 13,
-    "Intelligence": 8,
-    "Wisdom": 11,
-    "Charisma": 9
+  "size": "Medium",
+  "type": "Fey",
+  "alignment": "ChaoticEvil",
+  "armorClass": 14,
+  "hitPoints": 33,
+  "hitDice": "6d8\u002B6",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 14,
+    "constitution": 13,
+    "intelligence": 8,
+    "wisdom": 11,
+    "charisma": 9
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 6,
+    "Survival": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Goblin"
   ],
-  "ChallengeRating": "1",
-  "Traits": [
+  "challengeRating": "1",
+  "traits": [
     {
-      "Id": "abduct",
-      "Name": "Abduct",
-      "Description": "The bugbear needn\u2019t spend extra movement to move a creature it is grappling.",
-      "Type": "Passive"
+      "id": "abduct",
+      "name": "Abduct",
+      "description": "The bugbear needn\u2019t spend extra movement to move a creature it is grappling.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "grab",
-      "Name": "Grab",
-      "Description": "Melee Attack Roll: \u002B4, reach 10 ft. Hit: 9 (2d6 \u002B 2) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12).",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "grab",
+      "name": "Grab",
+      "description": "Melee Attack Roll: \u002B4, reach 10 ft. Hit: 9 (2d6 \u002B 2) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12).",
+      "type": "Action"
     },
     {
-      "Id": "light-hammer",
-      "Name": "Light Hammer",
-      "Description": "Melee or Ranged Attack Roll: \u002B4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 \u002B 2) Bludgeoning damage. Bulette",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "light-hammer",
+      "name": "Light Hammer",
+      "description": "Melee or Ranged Attack Roll: \u002B4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 \u002B 2) Bludgeoning damage. Bulette",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "bugbear-warrior",
-  "Name": "Bugbear Warrior",
-  "Description": "Medium Fey, Chaotic Evil",
-  "PageNumber": 272
+  "id": "bugbear-warrior",
+  "name": "Bugbear Warrior",
+  "description": "Medium Fey, ChaoticEvil"
 }

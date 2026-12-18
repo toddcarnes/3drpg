@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": true,
+  "id": "headband-of-intellect",
+  "name": "Headband of Intellect",
+  "description": "Your Intelligence is 19 while you wear this headband. It has no effect on you if your Intelligence is 19 or higher without it."
+}

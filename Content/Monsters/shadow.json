@@ -1,69 +1,72 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 12,
-  "HitPoints": 27,
-  "HitDice": "5d8 \u002B 5",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 14,
-    "Constitution": 13,
-    "Intelligence": 6,
-    "Wisdom": 10,
-    "Charisma": 8
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "ChaoticEvil",
+  "armorClass": 12,
+  "hitPoints": 27,
+  "hitDice": "5d8\u002B5",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 14,
+    "constitution": 13,
+    "intelligence": 6,
+    "wisdom": 10,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Acid",
-      "Cold",
-      "Fire",
-      "Lightning",
-      "Thunder"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 6
   },
-  "Immunities": {
-    "Types": [
-      "Necrotic",
-      "Poison"
-    ]
+  "resistances": [
+    "Acid",
+    "Cold",
+    "Fire",
+    "Lightning",
+    "Thunder"
+  ],
+  "immunities": [
+    "Necrotic",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [
+  "challengeRating": "1/2",
+  "traits": [
     {
-      "Id": "amorphous",
-      "Name": "Amorphous",
-      "Description": "The shadow can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "Type": "Passive"
+      "id": "amorphous",
+      "name": "Amorphous",
+      "description": "The shadow can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "type": "Passive"
     },
     {
-      "Id": "sunlight-weakness",
-      "Name": "Sunlight Weakness",
-      "Description": "While in sunlight, the shadow has Disadvantage on D20 Tests.",
-      "Type": "Passive"
+      "id": "sunlight-weakness",
+      "name": "Sunlight Weakness",
+      "description": "While in sunlight, the shadow has Disadvantage on D20 Tests.",
+      "type": "Passive"
     }
   ],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "shadow",
-  "Name": "Shadow",
-  "Description": "Medium Undead, Chaotic Evil",
-  "PageNumber": 322
+  "actions": [
+    {
+      "id": "draining-swipe",
+      "name": "Draining Swipe",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Necrotic damage, and the target\u2019s Strength score decreases by 1d4. The target dies if this reduces that score to 0. If a Humanoid is slain by this attack, a Shadow rises from the corpse 1d4 hours later.",
+      "type": "Action"
+    },
+    {
+      "id": "shadow-stealth",
+      "name": "Shadow Stealth",
+      "description": "While in Dim Light or Darkness, the shadow takes the Hide action. Shambling Mound",
+      "type": "BonusAction"
+    }
+  ],
+  "id": "shadow",
+  "name": "Shadow",
+  "description": "Medium Undead, ChaoticEvil"
 }

@@ -1,22 +1,23 @@
 {
-  "SkillProficiencies": [
+  "skillProficiencies": [
     "Sleight of Hand",
     "Stealth"
   ],
-  "ToolProficiencies": [],
-  "Languages": [],
-  "Feature": {
-    "Id": "criminal-feature",
-    "Name": "Criminal Feature",
-    "Description": "Background feature: Criminal",
-    "Type": "Passive"
+  "toolProficiencies": [
+    "Thieves\u2019 Tools"
+  ],
+  "languages": [],
+  "feature": {
+    "id": "criminal-feature",
+    "name": "Criminal Feature",
+    "description": "Background feature: Criminal",
+    "type": "Passive"
   },
-  "StartingEquipment": [
+  "startingEquipment": [
     "Choose A or B: (A) 2 Daggers",
     "Thieves\u2019"
   ],
-  "Id": "criminal",
-  "Name": "Criminal",
-  "Description": "Ability Scores: Dexterity, Constitution, Intelligence Feat: Alert (see \u201CFeats\u201D) Skill Proficiencies: Sleight of Hand and Stealth Tool Proficiency: Thieves\u2019 Tools Equipment: Choose A or B: (A) 2 Daggers, Thieves\u2019 Tools, Crowbar, 2 Pouches, Traveler\u2019s Clothes,",
-  "PageNumber": 83
+  "id": "criminal",
+  "name": "Criminal",
+  "description": "Ability Scores: Dexterity, Constitution, Intelligence Feat: Alert (see \u201CFeats\u201D) Skill Proficiencies: Sleight of Hand and Stealth Tool Proficiency: Thieves\u2019 Tools Equipment: Choose A or B: (A) 2 Daggers, Thieves\u2019 Tools, Crowbar, 2 Pouches, Traveler\u2019s Clothes,"
 }

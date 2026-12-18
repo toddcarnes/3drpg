@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "robe-of-useful-items",
+  "name": "Robe of Useful Items",
+  "description": "This robe has cloth patches of various shapes and colors covering it. While wearing the robe, you can take a Magic action to detach one of the patches, causing it to become the object or creature it represents. Once the last patch is removed, the robe becomes an ordinary garment. The robe has two of each of the following patches: \u2022 Bullseye Lantern (filled and lit) \u2022 Dagger \u2022 Mirror \u2022 Pole \u2022 Rope (coiled) \u2022 Sack In addition, the robe has 4d4 other patches. The GM chooses the patches or determines them randomly by rolling on the following table. 1d100 Patch 01\u201308 Bag of 100 GP 09\u201315 Silver coffer (1 foot long, 6 inches wide and deep) worth 500 GP 16\u201322 Iron door (up to 10 feet wide and 10 feet high, barred on one side of your choice), which you can place in an opening you can reach; it conforms to fit the opening, attaching and hinging itself 23\u201330 10 gems worth 100 GP each 31\u201344 Wooden ladder (24 feet long) 45\u201351 Riding Horse with a Riding Saddle 52\u201359 Open pit (a 10-foot Cube), which you can place on the ground within 10 feet of yourself 60\u201368 4 Potions of Healing 69\u201375 Rowboat (12 feet long) 76\u201383 Spell Scroll containing one spell of level 1, 2, or 3 (your choice) 1d100 Patch 84\u201390 2 Mastiffs 91\u201396 Window (2 feet by 4 feet, up to 2 feet deep), which you can place on a vertical surface you can reach 97\u201300 Portable Ram"
+}

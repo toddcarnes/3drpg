@@ -1,41 +1,39 @@
 {
-  "Level": 2,
-  "School": "Divination",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 2,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Self",
-    "Value": 0
+  "range": {
+    "type": "Self",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a pinch of talc"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a pinch of talc"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Condition",
-    "Data": {
+  "effect": {
+    "type": "Condition",
+    "data": {
       "Condition": "invisible"
     }
   },
-  "HigherLevels": null,
-  "Id": "see-invisibility",
-  "Name": "See Invisibility",
-  "Description": "For the duration, you see creatures and objects that have the Invisible condition as if they were visible, and you can see into the Ethereal Plane. Creatures and objects there appear ghostly.",
-  "PageNumber": 160
+  "id": "see-invisibility",
+  "name": "See Invisibility",
+  "description": "For the duration, you see creatures and objects that have the Invisible condition as if they were visible, and you can see into the Ethereal Plane. Creatures and objects there appear ghostly."
 }

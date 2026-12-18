@@ -1,73 +1,80 @@
 {
-  "Size": "Large",
-  "Type": "Elemental",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 93,
-  "HitDice": "11d10 \u002B 33",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 17,
-    "Constitution": 16,
-    "Intelligence": 6,
-    "Wisdom": 10,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Elemental",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 93,
+  "hitDice": "11d10\u002B33",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 17,
+    "constitution": 16,
+    "intelligence": 6,
+    "wisdom": 10,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "fire-aura",
-      "Name": "Fire Aura",
-      "Description": "At the end of each of the elemental\u2019s turns, each creature in a 10-foot Emanation originating from the elemental takes 5 (1d10) Fire damage. Creatures and flammable objects in the Emanation start burning.",
-      "Type": "Passive"
+      "id": "fire-aura",
+      "name": "Fire Aura",
+      "description": "At the end of each of the elemental\u2019s turns, each creature in a 10-foot Emanation originating from the elemental takes 5 (1d10) Fire damage. Creatures and flammable objects in the Emanation start burning.",
+      "type": "Passive"
     },
     {
-      "Id": "fire-form",
-      "Name": "Fire Form",
-      "Description": "The elemental can move through a space as narrow as 1 inch without expending extra movement to do so, and it can enter a creature\u2019s space and stop there. The first time it enters a creature\u2019s space on a turn, that creature takes 5 (1d10) Fire damage.",
-      "Type": "Passive"
+      "id": "fire-form",
+      "name": "Fire Form",
+      "description": "The elemental can move through a space as narrow as 1 inch without expending extra movement to do so, and it can enter a creature\u2019s space and stop there. The first time it enters a creature\u2019s space on a turn, that creature takes 5 (1d10) Fire damage.",
+      "type": "Passive"
     },
     {
-      "Id": "illumination",
-      "Name": "Illumination",
-      "Description": "The elemental sheds Bright Light in a 30foot radius and Dim Light for an additional 30 feet.",
-      "Type": "Passive"
+      "id": "illumination",
+      "name": "Illumination",
+      "description": "The elemental sheds Bright Light in a 30foot radius and Dim Light for an additional 30 feet.",
+      "type": "Passive"
+    },
+    {
+      "id": "water-susceptibility",
+      "name": "Water Susceptibility",
+      "description": "The elemental takes 3 (1d6) Cold damage for every 5 feet the elemental moves in water or for every gallon of water splashed on it.",
+      "type": "Passive"
     }
   ],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "fire-elemental",
-  "Name": "Fire Elemental",
-  "Description": "Large Elemental, Neutral",
-  "PageNumber": 284
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The elemental makes two Burn attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "burn",
+      "name": "Burn",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Fire damage. If the target is a creature or a flammable object, it starts burning. Fire Giant",
+      "type": "Action"
+    }
+  ],
+  "id": "fire-elemental",
+  "name": "Fire Elemental",
+  "description": "Large Elemental, Neutral"
 }

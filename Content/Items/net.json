@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 3,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "net",
-  "Name": "Net",
-  "Description": "When you take the Attack action, you can replace one of your attacks with throwing a Net. Target a creature you can see within 15 feet of yourself. The",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 3,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "net",
+  "name": "Net",
+  "description": "When you take the Attack action, you can replace one of your attacks with throwing a Net. Target a creature you can see within 15 feet of yourself. The"
 }

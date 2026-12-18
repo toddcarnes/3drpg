@@ -1,120 +1,128 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 16,
-  "HitPoints": 195,
-  "HitDice": "23d8 \u002B 92",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 18,
-    "Constitution": 18,
-    "Intelligence": 17,
-    "Wisdom": 15,
-    "Charisma": 18
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "LawfulEvil",
+  "armorClass": 16,
+  "hitPoints": 195,
+  "hitDice": "23d8\u002B92",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 18,
+    "constitution": 18,
+    "intelligence": 17,
+    "wisdom": 15,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Necrotic"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 7,
+    "Stealth": 9
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Necrotic"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 17,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 17,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus two other languages"
   ],
-  "ChallengeRating": "13",
-  "Traits": [
+  "challengeRating": "13",
+  "traits": [
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the vampire fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the vampire fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     },
     {
-      "Id": "misty-escape",
-      "Name": "Misty Escape",
-      "Description": "If the vampire drops to 0 Hit Points outside its resting place, the vampire uses Shape-Shift to become mist (no action required). If it can\u2019t use Shape-Shift, it is destroyed. While it has 0 Hit Points in mist form, it can\u2019t return to its vampire form, and it must reach its resting place within 2 hours or be destroyed. Once in its resting place, it returns to its vampire form and has the Paralyzed condition until it regains any Hit Points, and it regains 1 Hit Point after spending 1 hour there.",
-      "Type": "Passive"
+      "id": "misty-escape",
+      "name": "Misty Escape",
+      "description": "If the vampire drops to 0 Hit Points outside its resting place, the vampire uses Shape-Shift to become mist (no action required). If it can\u2019t use Shape-Shift, it is destroyed. While it has 0 Hit Points in mist form, it can\u2019t return to its vampire form, and it must reach its resting place within 2 hours or be destroyed. Once in its resting place, it returns to its vampire form and has the Paralyzed condition until it regains any Hit Points, and it regains 1 Hit Point after spending 1 hour there.",
+      "type": "Passive"
     },
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "The vampire can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The vampire can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     },
     {
-      "Id": "vampire-weakness",
-      "Name": "Vampire Weakness",
-      "Description": "The vampire has these weaknesses:",
-      "Type": "Passive"
+      "id": "vampire-weakness",
+      "name": "Vampire Weakness",
+      "description": "The vampire has these weaknesses:",
+      "type": "Passive"
     },
     {
-      "Id": "forbiddance",
-      "Name": "Forbiddance",
-      "Description": "The vampire can\u2019t enter a residence without an invitation from an occupant.",
-      "Type": "Passive"
+      "id": "forbiddance",
+      "name": "Forbiddance",
+      "description": "The vampire can\u2019t enter a residence without an invitation from an occupant.",
+      "type": "Passive"
     },
     {
-      "Id": "running-water",
-      "Name": "Running Water",
-      "Description": "The vampire takes 20 Acid damage if it ends its turn in running water. Stake to the Heart. If a weapon that deals Piercing damage is driven into the vampire\u2019s heart while the vampire has the Incapacitated condition in its resting place, the vampire has the Paralyzed condition until the weapon is removed.",
-      "Type": "Passive"
+      "id": "running-water",
+      "name": "Running Water",
+      "description": "The vampire takes 20 Acid damage if it ends its turn in running water. Stake to the Heart. If a weapon that deals Piercing damage is driven into the vampire\u2019s heart while the vampire has the Incapacitated condition in its resting place, the vampire has the Paralyzed condition until the weapon is removed.",
+      "type": "Passive"
     },
     {
-      "Id": "sunlight",
-      "Name": "Sunlight",
-      "Description": "The vampire takes 20 Radiant damage if it starts its turn in sunlight. While in sunlight, it has Disadvantage on attack rolls and ability checks.",
-      "Type": "Passive"
+      "id": "sunlight",
+      "name": "Sunlight",
+      "description": "The vampire takes 20 Radiant damage if it starts its turn in sunlight. While in sunlight, it has Disadvantage on attack rolls and ability checks.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The vampire makes two Grave Strike attacks and uses Bite.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The vampire makes two Grave Strike attacks and uses Bite.",
+      "type": "Action"
     },
     {
-      "Id": "grave-strike",
-      "Name": "Grave Strike",
-      "Description": "Melee Attack Roll: \u002B9, reach 5 ft. Hit: 8 (1d8 \u002B 4) Bludgeoning damage plus 7 (2d6) Necrotic damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two hands.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "grave-strike",
+      "name": "Grave Strike",
+      "description": "Melee Attack Roll: \u002B9, reach 5 ft. Hit: 8 (1d8 \u002B 4) Bludgeoning damage plus 7 (2d6) Necrotic damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two hands.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Constitution Saving Throw: DC 17, one creature within 5 feet that is willing or that has the Grappled, Incapacitated, or Restrained condition. Failure: 6 (1d4 \u002B 4) Piercing damage plus 13 (3d8) Necrotic damage. The target\u2019s Hit Point maximum",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Constitution Saving Throw: DC 17, one creature within 5 feet that is willing or that has the Grappled, Incapacitated, or Restrained condition. Failure: 6 (1d4 \u002B 4) Piercing damage plus 13 (3d8) Necrotic damage. The target\u2019s Hit Point maximum decreases by an amount equal to the Necrotic damage taken, and the vampire regains Hit Points equal to that amount. A Humanoid reduced to 0 Hit Points by this damage and then buried rises the following sunset as a Vampire Spawn under the vampire\u2019s control.",
+      "type": "Action"
+    },
+    {
+      "id": "charm",
+      "name": "Charm",
+      "description": "The vampire casts Charm Person, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17), and the duration is 24 hours. The Charmed target is a willing recipient of the vampire\u2019s Bite, the damage of which doesn\u2019t end the spell. When the spell ends, the target is unaware it was Charmed by the vampire.",
+      "type": "BonusAction"
+    },
+    {
+      "id": "shape-shift",
+      "name": "Shape-Shift",
+      "description": "If the vampire isn\u2019t in sunlight or running water, it shape-shifts into a Tiny bat (Speed 5 ft., Fly Speed 30 ft.) or a Medium cloud of mist (Speed 5 ft., Fly Speed 20 ft. [hover]), or it returns to its vampire form. Anything it is wearing transforms with it. While in bat form, the vampire can\u2019t speak. Its game statistics, other than its size and Speed, are unchanged. While in mist form, the vampire can\u2019t take any actions, speak, or manipulate objects. It is weightless and can enter an enemy\u2019s space and stop there. If air can pass through a space, the mist can do so, but it can\u2019t pass through liquid. It has Resistance to all damage, except the damage it takes from sunlight.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "vampire",
-  "Name": "Vampire",
-  "Description": "Medium Undead, Lawful Evil",
-  "PageNumber": 335
+  "legendaryActions": [
+    {
+      "id": "beguile",
+      "name": "Beguile",
+      "description": "The vampire casts Command, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 17). The vampire can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "deathless-strike",
+      "name": "Deathless Strike",
+      "description": "The vampire moves up to half its Speed, and it makes one Grave Strike attack. Vrock",
+      "type": "Special"
+    }
+  ],
+  "id": "vampire",
+  "name": "Vampire",
+  "description": "Medium Undead, LawfulEvil"
 }

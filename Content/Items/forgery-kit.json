@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 1500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "forgery-kit",
-  "Name": "Forgery Kit",
-  "Description": "Tool: Forgery Kit.",
-  "PageNumber": 94
+  "type": "Tool",
+  "weight": 0,
+  "value": 1500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "forgery-kit",
+  "name": "Forgery Kit",
+  "description": "Tool: Forgery Kit."
 }

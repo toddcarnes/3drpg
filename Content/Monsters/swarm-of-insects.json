@@ -1,74 +1,59 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 19,
-  "HitDice": "3d8 \u002B 6",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 3,
-    "Dexterity": 13,
-    "Constitution": 14,
-    "Intelligence": 1,
-    "Wisdom": 7,
-    "Charisma": 1
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 19,
+  "hitDice": "3d8\u002B6",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 3,
+    "dexterity": 13,
+    "constitution": 14,
+    "intelligence": 1,
+    "wisdom": 7,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 8,
+    "blindsight": 30
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 8,
-    "Darkvision": null,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [
+  "challengeRating": "1/2",
+  "traits": [
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "If the swarm has a Climb Speed, the swarm can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "If the swarm has a Climb Speed, the swarm can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     },
     {
-      "Id": "swarm",
-      "Name": "Swarm",
-      "Description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
-      "Type": "Passive"
+      "id": "swarm",
+      "name": "Swarm",
+      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bites",
-      "Name": "Bites",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 6 (2d4 \u002B 1) Poison damage, or 3 (1d4 \u002B 1) Poison damage if the swarm is Bloodied.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bites",
+      "name": "Bites",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 6 (2d4 \u002B 1) Poison damage, or 3 (1d4 \u002B 1) Poison damage if the swarm is Bloodied.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "swarm-of-insects",
-  "Name": "Swarm of Insects",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 361
+  "id": "swarm-of-insects",
+  "name": "Swarm of Insects",
+  "description": "Medium Beast, Unaligned"
 }

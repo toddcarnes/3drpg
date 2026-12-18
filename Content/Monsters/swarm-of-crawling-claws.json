@@ -1,67 +1,55 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 12,
-  "HitPoints": 49,
-  "HitDice": "11d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 14,
-    "Dexterity": 14,
-    "Constitution": 11,
-    "Intelligence": 5,
-    "Wisdom": 10,
-    "Charisma": 4
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "NeutralEvil",
+  "armorClass": 12,
+  "hitPoints": 49,
+  "hitDice": "11d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 14,
+    "constitution": 11,
+    "intelligence": 5,
+    "wisdom": 10,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [
+    "Necrotic",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "blindsight": 30
   },
-  "Immunities": {
-    "Types": [
-      "Necrotic",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Common but can\u2019t speak"
   ],
-  "ChallengeRating": "3",
-  "Traits": [
+  "challengeRating": "3",
+  "traits": [
     {
-      "Id": "swarm",
-      "Name": "Swarm",
-      "Description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny creature. The swarm can\u2019t regain Hit Points or gain Temporary",
-      "Type": "Passive"
+      "id": "swarm",
+      "name": "Swarm",
+      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny creature. The swarm can\u2019t regain Hit Points or gain Temporary",
+      "type": "Passive"
     },
     {
-      "Id": "hit-points",
-      "Name": "Hit Points",
-      "Description": "",
-      "Type": "Passive"
+      "id": "hit-points",
+      "name": "Hit Points",
+      "description": "",
+      "type": "Passive"
     }
   ],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "swarm-of-crawling-claws",
-  "Name": "Swarm of Crawling Claws",
-  "Description": "Medium Undead, Neutral Evil",
-  "PageNumber": 278
+  "actions": [],
+  "id": "swarm-of-crawling-claws",
+  "name": "Swarm of Crawling Claws",
+  "description": "Medium Undead, NeutralEvil"
 }

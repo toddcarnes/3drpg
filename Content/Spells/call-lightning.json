@@ -1,40 +1,38 @@
 {
-  "Level": 3,
-  "School": "Conjuration",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 3,
+  "school": "Conjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 120
+  "range": {
+    "type": "Feet",
+    "value": 120
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 10,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 10,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Druid"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "3d10",
       "Type": "lightning"
     }
   },
-  "HigherLevels": "The damage increases by 1d10 for each spell slot level above 3.",
-  "Id": "call-lightning",
-  "Name": "Call Lightning",
-  "Description": "A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius. When you cast the spell, choose a point you can see under the cloud. A lightning bolt shoots from the cloud to that point. Each creature within 5 feet of that point makes a Dexterity saving throw, taking 3d10 Lightning damage on a failed save or half as much damage on a successful one. Until the spell ends, you can take a Magic action to call down lightning in that way again, targeting the same point or a different one. If you\u2019re outdoors in a storm when you cast this spell, the spell gives you control over that storm instead of creating a new one. Under such conditions, the spell\u2019s damage increases by 1d10.",
-  "PageNumber": 114
+  "higherLevels": "The damage increases by 1d10 for each spell slot level above 3.",
+  "id": "call-lightning",
+  "name": "Call Lightning",
+  "description": "A storm cloud appears at a point within range that you can see above yourself. It takes the shape of a Cylinder that is 10 feet tall with a 60-foot radius. When you cast the spell, choose a point you can see under the cloud. A lightning bolt shoots from the cloud to that point. Each creature within 5 feet of that point makes a Dexterity saving throw, taking 3d10 Lightning damage on a failed save or half as much damage on a successful one. Until the spell ends, you can take a Magic action to call down lightning in that way again, targeting the same point or a different one. If you\u2019re outdoors in a storm when you cast this spell, the spell gives you control over that storm instead of creating a new one. Under such conditions, the spell\u2019s damage increases by 1d10."
 }

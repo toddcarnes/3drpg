@@ -1,37 +1,34 @@
 {
-  "Level": 7,
-  "School": "Illusion",
-  "CastingTime": {
-    "Type": "Hour",
-    "Value": 12
+  "level": 7,
+  "school": "Illusion",
+  "castingTime": {
+    "type": "Hour",
+    "value": 12
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
   },
-  "Duration": {
-    "Type": "Special",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Special",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "simulacrum",
-  "Name": "Simulacrum",
-  "Description": "which the spell consumes)",
-  "PageNumber": 162
+  "id": "simulacrum",
+  "name": "Simulacrum",
+  "description": "which the spell consumes)"
 }

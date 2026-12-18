@@ -1,64 +1,48 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 67,
-  "HitDice": "9d8 \u002B 27",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 12,
-    "Constitution": 17,
-    "Intelligence": 9,
-    "Wisdom": 11,
-    "Charisma": 9
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 67,
+  "hitDice": "9d8\u002B27",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 12,
+    "constitution": 17,
+    "intelligence": 9,
+    "wisdom": 11,
+    "charisma": 9
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "bloodied-frenzy",
-      "Name": "Bloodied Frenzy",
-      "Description": "While Bloodied, the berserker has Advantage on attack rolls and saving throws.",
-      "Type": "Passive"
+      "id": "bloodied-frenzy",
+      "name": "Bloodied Frenzy",
+      "description": "While Bloodied, the berserker has Advantage on attack rolls and saving throws.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "greataxe",
-      "Name": "Greataxe",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 9 (1d12 \u002B 3) Slashing damage. Black Dragons",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "greataxe",
+      "name": "Greataxe",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 9 (1d12 \u002B 3) Slashing damage. Black Dragons",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "berserker",
-  "Name": "Berserker",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 263
+  "id": "berserker",
+  "name": "Berserker",
+  "description": "Medium Humanoid, Neutral"
 }

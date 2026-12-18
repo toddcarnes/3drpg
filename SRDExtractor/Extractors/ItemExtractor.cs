@@ -27,6 +27,9 @@ public class ItemExtractor : BaseExtractor
     private const int GearTablePage = 95;
     private const int GearDetailStartPage = 96;
     private const int GearDetailEndPage = 99;
+    private const int AmmunitionPage = 96;
+    private const int MagicItemsStartPage = 209;
+    private const int MagicItemsEndPage = 253;
 
     private static readonly Regex WeaponRowRegex = new(
         @"^(?<name>.+?)\s+(?<dice>\d+d\d+|\d+)\s+(?<type>Bludgeoning|Piercing|Slashing)\b(?<rest>.*)$",
@@ -67,7 +70,7 @@ public class ItemExtractor : BaseExtractor
     }
 
     /// <summary>
-    /// Extracts all equipment items from the SRD PDF.
+    /// Extracts all equipment and magic items from the SRD PDF.
     /// </summary>
     /// <returns>List of extracted items.</returns>
     public List<ExtractedItem> ExtractAll()
@@ -99,6 +102,16 @@ public class ItemExtractor : BaseExtractor
             MergeItem(items, item);
         }
 
+        foreach (var item in this.ExtractAmmunition())
+        {
+            MergeItem(items, item);
+        }
+
+        foreach (var item in this.ExtractMagicItems())
+        {
+            MergeItem(items, item);
+        }
+
         var list = items.Values.OrderBy(i => i.Name, StringComparer.Ordinal).ToList();
 
         // Fill synthesized descriptions for entries without detail text
@@ -109,7 +122,7 @@ public class ItemExtractor : BaseExtractor
                 var fallback = item.Type switch
                 {
                     "Tool" => $"Tool: {item.Name}.",
-                    "Gear" => $"Adventuring gear: {item.Name}.",
+                    "AdventuringGear" => $"Adventuring gear: {item.Name}.",
                     _ => $"{item.Type}: {item.Name}."
                 };
                 items[item.Id] = item with { Description = fallback };
@@ -213,11 +226,12 @@ public class ItemExtractor : BaseExtractor
         var properties = new List<string>();
         foreach (Match propMatch in PropertyRegex.Matches(propsText))
         {
-            var note = propMatch.Groups["note"].Success ? propMatch.Groups["note"].Value : null;
-            var propName = char.ToUpper(propMatch.Groups["prop"].Value[0]) + propMatch.Groups["prop"].Value[1..].ToLowerInvariant();
-            properties.Add(note != null ? $"{propName} ({note})" : propName);
+            // Parenthetical notes (range, versatile die) are stripped: the range is
+            // captured in the Range field and the schema enum holds clean property names
+            properties.Add(NormalizeWeaponProperty(propMatch.Groups["prop"].Value));
         }
-        properties.AddRange(pending.Properties.Select(p => char.ToUpper(p[0]) + p[1..]));
+        properties.AddRange(pending.Properties.Select(NormalizeWeaponProperty));
+        properties = properties.Distinct(StringComparer.Ordinal).ToList();
 
         ExtractedRange? range = null;
         var rangeMatch = RangeRegex.Match(propsText);
@@ -241,7 +255,7 @@ public class ItemExtractor : BaseExtractor
             RequiresAttunement: false,
             Properties: new ExtractedItemProperties(
                 Damage: pending.Dice,
-                DamageType: pending.DamageType.ToLowerInvariant(),
+                DamageType: pending.DamageType,
                 WeaponProperties: properties.Count > 0 ? properties : null,
                 Range: range,
                 ArmorClass: null,
@@ -304,6 +318,7 @@ public class ItemExtractor : BaseExtractor
 
             var name = match.Groups["name"].Value.Trim();
             var acText = match.Groups["ac"].Value;
+            var isBonusAc = acText.StartsWith("+", StringComparison.Ordinal);
             var ac = int.Parse(acText.TrimStart('+'));
 
             var weightMatch = WeightRegex.Match(rest);
@@ -322,7 +337,7 @@ public class ItemExtractor : BaseExtractor
                 _ => "Light"
             };
 
-            var description = category == "Shield"
+            var description = isBonusAc
                 ? $"Shield: +{acText.TrimStart('+')} AC bonus when wielded."
                 : $"{category}: base Armor Class {acText}.";
 
@@ -331,7 +346,7 @@ public class ItemExtractor : BaseExtractor
                 Name: name,
                 Description: description,
                 PageNumber: ArmorTablePage,
-                Type: "Armor",
+                Type: category == "Shield" ? "Shield" : "Armor",
                 Weight: weight,
                 Value: value,
                 Rarity: "Common",
@@ -341,7 +356,9 @@ public class ItemExtractor : BaseExtractor
                     DamageType: null,
                     WeaponProperties: null,
                     Range: null,
-                    ArmorClass: ac,
+                    // Shields grant a bonus, not a base AC; the schema's armorClass
+                    // range (10-20) applies to base armor only
+                    ArmorClass: isBonusAc ? null : ac,
                     ArmorType: armorType,
                     StrengthRequirement: strMatch.Success ? int.Parse(strMatch.Groups["s"].Value) : null,
                     StealthDisadvantage: stealthDisadvantage,
@@ -423,7 +440,7 @@ public class ItemExtractor : BaseExtractor
                 Name: name,
                 Description: string.Empty,
                 PageNumber: GearTablePage,
-                Type: "Gear",
+                Type: "AdventuringGear",
                 Weight: weight,
                 Value: value,
                 Rarity: "Common",
@@ -472,7 +489,7 @@ public class ItemExtractor : BaseExtractor
                     Name: name,
                     Description: PdfUtils.JoinLines(descLines),
                     PageNumber: p,
-                    Type: "Gear",
+                    Type: "AdventuringGear",
                     Weight: 0,
                     Value: value,
                     Rarity: "Common",
@@ -482,6 +499,164 @@ public class ItemExtractor : BaseExtractor
         }
 
         return items;
+    }
+
+    private static string NormalizeWeaponProperty(string property)
+    {
+        // Schema uses unhyphenated camel case: "Two-Handed" → "TwoHanded"
+        return property.Replace("-", string.Empty);
+    }
+
+    private List<ExtractedItem> ExtractAmmunition()
+    {
+        var items = new List<ExtractedItem>();
+        var lines = PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(AmmunitionPage));
+
+        // Rows like "Arrows 20 Quiver 1 lb. 1 GP" or "Bullets, Firearm 10 Pouch 2 lb. 3 GP"
+        var ammoRegex = new Regex(
+            @"^(?<name>[A-Z][A-Za-z, ]{2,25}?)\s+(?<amount>\d+)\s+(?<storage>\w+)\s+(?<weight>\d+)[½¼¾]?\s*lb\.?\s+(?<cost>\d[\d,]*\s*(?:CP|SP|GP|PP))$",
+            RegexOptions.Compiled);
+
+        foreach (var line in lines)
+        {
+            var match = ammoRegex.Match(line.Text.Trim());
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            var name = match.Groups["name"].Value.Trim();
+            var costMatch = CostRegex.Match(match.Groups["cost"].Value);
+            var value = costMatch.Success ? ParseCostValue(costMatch.Groups["c"].Value, costMatch.Groups["unit"].Value) : 0;
+            var weight = int.Parse(match.Groups["weight"].Value);
+
+            items.Add(new ExtractedItem(
+                Id: NormalizeId(name),
+                Name: name,
+                Description: $"Ammunition: {name}. Sold in packs of {match.Groups["amount"].Value}; stored in a {match.Groups["storage"].Value.ToLowerInvariant()}.",
+                PageNumber: AmmunitionPage,
+                Type: "Ammunition",
+                Weight: weight,
+                Value: value,
+                Rarity: "Common",
+                RequiresAttunement: false,
+                Properties: null));
+        }
+
+        return items;
+    }
+
+    // Magic item "Type, Rarity" line: "Wondrous Item, Rare (Requires Attunement)",
+    // "Armor (Any Medium or Heavy, Except Hide Armor), Uncommon",
+    // "Weapon (Any Ammunition), Uncommon (+1), Rare (+2), or Very Rare (+3)"
+    private static readonly Regex MagicItemTypeRegex = new(
+        @"^(?<type>Armor|Weapon|Ammunition|Potion|Ring|Rod|Staff|Wand|Scroll|Wondrous Item)\s*(?:\((?<cat>[^)]*)\))?\s*,\s*(?<rarity>Common|Uncommon|Rare|Very Rare|Legendary|Varies)\b(?<rest>.*)$",
+        RegexOptions.Compiled);
+
+    private static readonly Regex RarityRegex = new(
+        @"Common|Uncommon|Rare|Very Rare|Legendary",
+        RegexOptions.IgnoreCase);
+
+    private List<ExtractedItem> ExtractMagicItems()
+    {
+        // Magic item entries span pages; combine lines across the whole section
+        var allLines = new List<PdfLine>();
+        for (int p = MagicItemsStartPage; p <= MagicItemsEndPage && p <= this.Document.NumberOfPages; p++)
+        {
+            allLines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
+        }
+
+        // Find item starts: a name line immediately followed by a "Type, Rarity" line
+        var starts = new List<int>();
+        for (int i = 0; i < allLines.Count - 1; i++)
+        {
+            if (MagicItemTypeRegex.IsMatch(allLines[i + 1].Text.Trim()) && IsValidMagicItemName(allLines[i].Text.Trim()))
+            {
+                starts.Add(i);
+            }
+        }
+
+        var items = new List<ExtractedItem>();
+
+        for (int s = 0; s < starts.Count; s++)
+        {
+            int start = starts[s];
+            int end = (s + 1 < starts.Count) ? starts[s + 1] : allLines.Count;
+
+            var item = this.ParseMagicItem(allLines, start, end);
+            if (item != null)
+            {
+                items.Add(item);
+            }
+        }
+
+        Console.WriteLine($"Extracted {items.Count} magic items");
+        return items;
+    }
+
+    private static bool IsValidMagicItemName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Length is < 3 or > 60)
+        {
+            return false;
+        }
+
+        // Reject sentences and body text
+        if (name.EndsWith(".", StringComparison.Ordinal) || name.Contains(". ", StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        // Names start with a capital, a digit, or "+" (e.g., "+1 Weapon")
+        return char.IsUpper(name[0]) || char.IsDigit(name[0]) || name[0] == '+';
+    }
+
+    private ExtractedItem? ParseMagicItem(List<PdfLine> lines, int start, int end)
+    {
+        var name = lines[start].Text.Trim();
+        var typeLine = lines[start + 1].Text.Trim();
+        var typeMatch = MagicItemTypeRegex.Match(typeLine);
+
+        if (!typeMatch.Success)
+        {
+            return null;
+        }
+
+        var itemType = typeMatch.Groups["type"].Value switch
+        {
+            "Wondrous Item" => "WondrousItem",
+            var t => t
+        };
+
+        // "Varies" is not a schema rarity; use the first rarity mentioned on the line
+        var rarityText = typeMatch.Groups["rarity"].Value;
+        if (rarityText == "Varies")
+        {
+            var firstRarity = RarityRegex.Match(typeLine);
+            rarityText = firstRarity.Success ? firstRarity.Value : "Common";
+        }
+
+        var rarity = rarityText.Replace(" ", string.Empty);
+
+        // Description: lines after the type line, capped to keep table junk bounded
+        var descLines = lines.Skip(start + 2).Take(end - start - 2).Select(l => l.Text).Take(40).ToList();
+        var description = PdfUtils.JoinLines(descLines);
+
+        // Attunement may be noted on the type line or early in the description
+        var attunementScope = typeLine + " " + string.Join(" ", descLines.Take(3));
+        var requiresAttunement = attunementScope.Contains("requires attunement", StringComparison.OrdinalIgnoreCase);
+
+        return new ExtractedItem(
+            Id: NormalizeId(name),
+            Name: name,
+            Description: description,
+            PageNumber: lines[start].PageNumber,
+            Type: itemType,
+            Weight: 0,
+            Value: 0,
+            Rarity: rarity,
+            RequiresAttunement: requiresAttunement,
+            Properties: null);
     }
 
     private static int ParseWeight(string weightText)

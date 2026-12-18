@@ -1,66 +1,51 @@
 {
-  "Size": "Large",
-  "Type": "Monstrosity",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 14,
-  "HitPoints": 85,
-  "HitDice": "10d10 \u002B 30",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 11,
-    "Constitution": 16,
-    "Intelligence": 6,
-    "Wisdom": 16,
-    "Charisma": 9
+  "size": "Large",
+  "type": "Monstrosity",
+  "alignment": "ChaoticEvil",
+  "armorClass": 14,
+  "hitPoints": 85,
+  "hitDice": "10d10\u002B30",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 11,
+    "constitution": 16,
+    "intelligence": 6,
+    "wisdom": 16,
+    "charisma": 9
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 7,
+    "Survival": 7
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 17,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 17,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Abyssal"
   ],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "3",
+  "traits": [],
+  "actions": [
     {
-      "Id": "abyssal-glaive",
-      "Name": "Abyssal Glaive",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 10 (1d12 \u002B 4) Slashing damage plus 10 (3d6) Necrotic damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "abyssal-glaive",
+      "name": "Abyssal Glaive",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 10 (1d12 \u002B 4) Slashing damage plus 10 (3d6) Necrotic damage.",
+      "type": "Action"
     },
     {
-      "Id": "gore",
-      "Name": "Gore",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 18 (4d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the minotaur moved 10\u002B feet straight toward it immediately before the hit, the target takes an extra 10 (3d6) Piercing damage and has the Prone condition. Mummies",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "gore",
+      "name": "Gore",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 18 (4d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the minotaur moved 10\u002B feet straight toward it immediately before the hit, the target takes an extra 10 (3d6) Piercing damage and has the Prone condition. Mummies",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "minotaur-of-baphomet",
-  "Name": "Minotaur of Baphomet",
-  "Description": "Large Monstrosity, Chaotic Evil",
-  "PageNumber": 309
+  "id": "minotaur-of-baphomet",
+  "name": "Minotaur of Baphomet",
+  "description": "Large Monstrosity, ChaoticEvil"
 }

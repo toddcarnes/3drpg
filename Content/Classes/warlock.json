@@ -1,11 +1,11 @@
 {
-  "HitDie": 8,
-  "PrimaryAbility": "Charisma",
-  "SavingThrowProficiencies": [
+  "hitDie": 8,
+  "primaryAbility": "Charisma",
+  "savingThrowProficiencies": [
     "Wisdom",
     "Charisma"
   ],
-  "SkillOptions": [
+  "skillOptions": [
     "Arcana",
     "Deception",
     "History",
@@ -14,155 +14,133 @@
     "Nature",
     "Religion"
   ],
-  "SkillChoices": 2,
-  "LevelFeatures": {
+  "skillChoices": 2,
+  "levelFeatures": {
     "1": {
-      "Level": 1,
-      "ProficiencyBonus": 2,
-      "Features": [],
-      "SpellSlots": null
+      "level": 1,
+      "proficiencyBonus": 2,
+      "features": []
     },
     "2": {
-      "Level": 2,
-      "ProficiencyBonus": 2,
-      "Features": [],
-      "SpellSlots": null
+      "level": 2,
+      "proficiencyBonus": 2,
+      "features": []
     },
     "3": {
-      "Level": 3,
-      "ProficiencyBonus": 2,
-      "Features": [],
-      "SpellSlots": null
+      "level": 3,
+      "proficiencyBonus": 2,
+      "features": []
     },
     "4": {
-      "Level": 4,
-      "ProficiencyBonus": 2,
-      "Features": [],
-      "SpellSlots": null
+      "level": 4,
+      "proficiencyBonus": 2,
+      "features": []
     },
     "5": {
-      "Level": 5,
-      "ProficiencyBonus": 3,
-      "Features": [],
-      "SpellSlots": null
+      "level": 5,
+      "proficiencyBonus": 3,
+      "features": []
     },
     "6": {
-      "Level": 6,
-      "ProficiencyBonus": 3,
-      "Features": [],
-      "SpellSlots": null
+      "level": 6,
+      "proficiencyBonus": 3,
+      "features": []
     },
     "7": {
-      "Level": 7,
-      "ProficiencyBonus": 3,
-      "Features": [],
-      "SpellSlots": null
+      "level": 7,
+      "proficiencyBonus": 3,
+      "features": []
     },
     "8": {
-      "Level": 8,
-      "ProficiencyBonus": 3,
-      "Features": [],
-      "SpellSlots": null
+      "level": 8,
+      "proficiencyBonus": 3,
+      "features": []
     },
     "9": {
-      "Level": 9,
-      "ProficiencyBonus": 4,
-      "Features": [],
-      "SpellSlots": null
+      "level": 9,
+      "proficiencyBonus": 4,
+      "features": []
     },
     "10": {
-      "Level": 10,
-      "ProficiencyBonus": 4,
-      "Features": [],
-      "SpellSlots": null
+      "level": 10,
+      "proficiencyBonus": 4,
+      "features": []
     },
     "11": {
-      "Level": 11,
-      "ProficiencyBonus": 4,
-      "Features": [],
-      "SpellSlots": null
+      "level": 11,
+      "proficiencyBonus": 4,
+      "features": []
     },
     "12": {
-      "Level": 12,
-      "ProficiencyBonus": 4,
-      "Features": [],
-      "SpellSlots": null
+      "level": 12,
+      "proficiencyBonus": 4,
+      "features": []
     },
     "13": {
-      "Level": 13,
-      "ProficiencyBonus": 5,
-      "Features": [],
-      "SpellSlots": null
+      "level": 13,
+      "proficiencyBonus": 5,
+      "features": []
     },
     "14": {
-      "Level": 14,
-      "ProficiencyBonus": 5,
-      "Features": [],
-      "SpellSlots": null
+      "level": 14,
+      "proficiencyBonus": 5,
+      "features": []
     },
     "15": {
-      "Level": 15,
-      "ProficiencyBonus": 5,
-      "Features": [],
-      "SpellSlots": null
+      "level": 15,
+      "proficiencyBonus": 5,
+      "features": []
     },
     "16": {
-      "Level": 16,
-      "ProficiencyBonus": 5,
-      "Features": [],
-      "SpellSlots": null
+      "level": 16,
+      "proficiencyBonus": 5,
+      "features": []
     },
     "17": {
-      "Level": 17,
-      "ProficiencyBonus": 6,
-      "Features": [],
-      "SpellSlots": null
+      "level": 17,
+      "proficiencyBonus": 6,
+      "features": []
     },
     "18": {
-      "Level": 18,
-      "ProficiencyBonus": 6,
-      "Features": [],
-      "SpellSlots": null
+      "level": 18,
+      "proficiencyBonus": 6,
+      "features": []
     },
     "19": {
-      "Level": 19,
-      "ProficiencyBonus": 6,
-      "Features": [],
-      "SpellSlots": null
+      "level": 19,
+      "proficiencyBonus": 6,
+      "features": []
     },
     "20": {
-      "Level": 20,
-      "ProficiencyBonus": 6,
-      "Features": [],
-      "SpellSlots": null
+      "level": 20,
+      "proficiencyBonus": 6,
+      "features": []
     }
   },
-  "Spellcasting": null,
-  "Subclasses": [
+  "subclasses": [
     {
-      "Id": "the-archfey",
-      "Name": "The Archfey",
-      "Description": "Subclass for Warlock",
-      "AvailableAtLevel": 1,
-      "LevelFeatures": {}
+      "id": "the-archfey",
+      "name": "The Archfey",
+      "description": "Subclass for Warlock",
+      "availableAtLevel": 1,
+      "levelFeatures": {}
     },
     {
-      "Id": "the-fiend",
-      "Name": "The Fiend",
-      "Description": "Subclass for Warlock",
-      "AvailableAtLevel": 1,
-      "LevelFeatures": {}
+      "id": "the-fiend",
+      "name": "The Fiend",
+      "description": "Subclass for Warlock",
+      "availableAtLevel": 1,
+      "levelFeatures": {}
     },
     {
-      "Id": "the-great-old-one",
-      "Name": "The Great Old One",
-      "Description": "Subclass for Warlock",
-      "AvailableAtLevel": 1,
-      "LevelFeatures": {}
+      "id": "the-great-old-one",
+      "name": "The Great Old One",
+      "description": "Subclass for Warlock",
+      "availableAtLevel": 1,
+      "levelFeatures": {}
     }
   ],
-  "Id": "warlock",
-  "Name": "Warlock",
-  "Description": "The Warlock class. Primary Ability: Charisma. Hit Point Die: d8 per Warlock level. Saving Throw Proficiencies: Wisdom and Charisma. Skill Proficiencies: choose 2.",
-  "PageNumber": 68
+  "id": "warlock",
+  "name": "Warlock",
+  "description": "The Warlock class. Primary Ability: Charisma. Hit Point Die: d8 per Warlock level. Saving Throw Proficiencies: Wisdom and Charisma. Skill Proficiencies: choose 2."
 }

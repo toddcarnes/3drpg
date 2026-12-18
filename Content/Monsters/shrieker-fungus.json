@@ -1,47 +1,43 @@
 {
-  "Size": "Medium",
-  "Type": "Plant",
-  "Alignment": "Unaligned",
-  "ArmorClass": 5,
-  "HitPoints": 13,
-  "HitDice": "3d8",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 1,
-    "Dexterity": 1,
-    "Constitution": 10,
-    "Intelligence": 1,
-    "Wisdom": 3,
-    "Charisma": 1
+  "size": "Medium",
+  "type": "Plant",
+  "alignment": "Unaligned",
+  "armorClass": 5,
+  "hitPoints": 13,
+  "hitDice": "3d8",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 1,
+    "dexterity": 1,
+    "constitution": 10,
+    "intelligence": 1,
+    "wisdom": 3,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 6,
+    "blindsight": 30
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 6,
-    "Darkvision": null,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "shrieker-fungus",
-  "Name": "Shrieker Fungus",
-  "Description": "Medium Plant, Unaligned",
-  "PageNumber": 286
+  "challengeRating": "0",
+  "traits": [],
+  "actions": [],
+  "reactions": [
+    {
+      "id": "shriek",
+      "name": "Shriek",
+      "description": "Trigger: A creature or a source of Bright Light moves within 30 feet of the shrieker. Response: The shrieker emits a shriek audible within 300 feet of itself for 1 minute or until the shrieker dies.",
+      "type": "Reaction"
+    }
+  ],
+  "id": "shrieker-fungus",
+  "name": "Shrieker Fungus",
+  "description": "Medium Plant, Unaligned"
 }

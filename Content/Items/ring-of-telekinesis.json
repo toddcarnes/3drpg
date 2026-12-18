@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "VeryRare",
+  "requiresAttunement": true,
+  "id": "ring-of-telekinesis",
+  "name": "Ring of Telekinesis",
+  "description": "While wearing this ring, you can cast Telekinesis from it."
+}

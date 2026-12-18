@@ -1,40 +1,38 @@
 {
-  "Level": 9,
-  "School": "Divination",
-  "CastingTime": {
-    "Type": "Minute",
-    "Value": 1
+  "level": 9,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Minute",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a hummingbird feather"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a hummingbird feather"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 8,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 8,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Druid",
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "foresight",
-  "Name": "Foresight",
-  "Description": "You touch a willing creature and bestow a limited ability to see into the immediate future. For the duration, the target has Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against it. The spell ends early if you cast it again.",
-  "PageNumber": 134
+  "id": "foresight",
+  "name": "Foresight",
+  "description": "You touch a willing creature and bestow a limited ability to see into the immediate future. For the duration, the target has Advantage on D20 Tests, and other creatures have Disadvantage on attack rolls against it. The spell ends early if you cast it again."
 }

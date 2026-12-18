@@ -1,92 +1,77 @@
 {
-  "Size": "Large",
-  "Type": "Construct",
-  "Alignment": "Unaligned",
-  "ArmorClass": 18,
-  "HitPoints": 220,
-  "HitDice": "21d10 \u002B 105",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 22,
-    "Dexterity": 9,
-    "Constitution": 20,
-    "Intelligence": 3,
-    "Wisdom": 11,
-    "Charisma": 1
+  "size": "Large",
+  "type": "Construct",
+  "alignment": "Unaligned",
+  "armorClass": 18,
+  "hitPoints": 220,
+  "hitDice": "21d10\u002B105",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 22,
+    "dexterity": 9,
+    "constitution": 20,
+    "intelligence": 3,
+    "wisdom": 11,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison",
+    "Psychic"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 120
   },
-  "Immunities": {
-    "Types": [
-      "Poison",
-      "Psychic"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Common plus two other",
     "languages but can\u2019t speak"
   ],
-  "ChallengeRating": "10",
-  "Traits": [
+  "challengeRating": "10",
+  "traits": [
     {
-      "Id": "immutable-form",
-      "Name": "Immutable Form",
-      "Description": "The golem can\u2019t shape-shift.",
-      "Type": "Passive"
+      "id": "immutable-form",
+      "name": "Immutable Form",
+      "description": "The golem can\u2019t shape-shift.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The golem has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The golem has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The golem makes two attacks, using Slam or Force Bolt in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The golem makes two attacks, using Slam or Force Bolt in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 15 (2d8 \u002B 6) Bludgeoning damage plus 9 (2d8) Force damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 15 (2d8 \u002B 6) Bludgeoning damage plus 9 (2d8) Force damage.",
+      "type": "Action"
     },
     {
-      "Id": "force-bolt",
-      "Name": "Force Bolt",
-      "Description": "Ranged Attack Roll: \u002B9, range 120 ft. Hit: 22 (4d10) Force damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "force-bolt",
+      "name": "Force Bolt",
+      "description": "Ranged Attack Roll: \u002B9, range 120 ft. Hit: 22 (4d10) Force damage.",
+      "type": "Action"
+    },
+    {
+      "id": "slow",
+      "name": "Slow",
+      "description": "The golem casts the Slow spell, requiring no spell components and using Constitution as the spellcasting ability (spell save DC 17). Storm Giant",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "stone-golem",
-  "Name": "Stone Golem",
-  "Description": "Large Construct, Unaligned",
-  "PageNumber": 330
+  "id": "stone-golem",
+  "name": "Stone Golem",
+  "description": "Large Construct, Unaligned"
 }

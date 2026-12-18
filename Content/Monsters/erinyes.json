@@ -1,97 +1,87 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 18,
-  "HitPoints": 178,
-  "HitDice": "21d8 \u002B 84",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 16,
-    "Constitution": 18,
-    "Intelligence": 14,
-    "Wisdom": 14,
-    "Charisma": 18
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 18,
+  "hitPoints": 178,
+  "hitDice": "21d8\u002B84",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 16,
+    "constitution": 18,
+    "intelligence": 14,
+    "wisdom": 14,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6,
+    "Persuasion": 8
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16,
+    "truesight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 120
-  },
-  "Languages": [],
-  "ChallengeRating": "12",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "12",
+  "traits": [
     {
-      "Id": "diabolical-restoration",
-      "Name": "Diabolical Restoration",
-      "Description": "If the erinyes dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "Type": "Passive"
+      "id": "diabolical-restoration",
+      "name": "Diabolical Restoration",
+      "description": "If the erinyes dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The erinyes has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The erinyes has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-rope",
-      "Name": "Magic Rope",
-      "Description": "The erinyes has a magic rope. While bearing it, the erinyes can use the Entangling Rope action. The rope has AC 20, HP 90, and Immunity to Poison and Psychic damage. The rope turns to dust if reduced to 0 Hit Points, if it is 5\u002B feet away from the erinyes for 1 hour or more, or if the erinyes dies. If the rope is damaged or destroyed, the erinyes can fully restore it when finishing a Short or Long Rest.",
-      "Type": "Passive"
+      "id": "magic-rope",
+      "name": "Magic Rope",
+      "description": "The erinyes has a magic rope. While bearing it, the erinyes can use the Entangling Rope action. The rope has AC 20, HP 90, and Immunity to Poison and Psychic damage. The rope turns to dust if reduced to 0 Hit Points, if it is 5\u002B feet away from the erinyes for 1 hour or more, or if the erinyes dies. If the rope is damaged or destroyed, the erinyes can fully restore it when finishing a Short or Long Rest.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The erinyes makes three Withering Sword attacks and can use Entangling Rope.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The erinyes makes three Withering Sword attacks and can use Entangling Rope.",
+      "type": "Action"
     },
     {
-      "Id": "withering-sword",
-      "Name": "Withering Sword",
-      "Description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 13 (2d8 \u002B 4) Slashing damage plus 11 (2d10) Necrotic damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "withering-sword",
+      "name": "Withering Sword",
+      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 13 (2d8 \u002B 4) Slashing damage plus 11 (2d10) Necrotic damage.",
+      "type": "Action"
     },
     {
-      "Id": "entangling-rope",
-      "Name": "Entangling Rope",
-      "Description": "Strength Saving Throw: DC 16, one creature the erinyes can see within 120 feet. Failure: 14 (4d6) Force damage, and the target has the Restrained condition until the rope is destroyed, the erinyes uses a Bonus Action to release the target, or the erinyes uses Entangling Rope again.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "entangling-rope",
+      "name": "Entangling Rope",
+      "description": "Strength Saving Throw: DC 16, one creature the erinyes can see within 120 feet. Failure: 14 (4d6) Force damage, and the target has the Restrained condition until the rope is destroyed, the erinyes uses a Bonus Action to release the target, or the erinyes uses Entangling Rope again.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "erinyes",
-  "Name": "Erinyes",
-  "Description": "Medium Fiend, Lawful Evil",
-  "PageNumber": 283
+  "reactions": [
+    {
+      "id": "parry",
+      "name": "Parry",
+      "description": "Trigger: The erinyes is hit by a melee attack roll while holding a weapon. Response: The erinyes adds 4 to its AC against that attack, possibly causing it to miss. Ettercap",
+      "type": "Reaction"
+    }
+  ],
+  "id": "erinyes",
+  "name": "Erinyes",
+  "description": "Medium Fiend, LawfulEvil"
 }

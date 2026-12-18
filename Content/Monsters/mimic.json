@@ -1,49 +1,65 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Neutral",
-  "ArmorClass": 12,
-  "HitPoints": 58,
-  "HitDice": "9d8 \u002B 18",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 12,
-    "Constitution": 15,
-    "Intelligence": 5,
-    "Wisdom": 13,
-    "Charisma": 8
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "Neutral",
+  "armorClass": 12,
+  "hitPoints": 58,
+  "hitDice": "9d8\u002B18",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 12,
+    "constitution": 15,
+    "intelligence": 5,
+    "wisdom": 13,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": [
-      "Acid"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Acid"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "mimic",
-  "Name": "Mimic",
-  "Description": "Medium Monstrosity, Neutral",
-  "PageNumber": 308
+  "challengeRating": "2",
+  "traits": [
+    {
+      "id": "adhesive",
+      "name": "Adhesive",
+      "description": "The mimic adheres to anything that touches it. A Huge or smaller creature adhered to the mimic has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5 (with Advantage if the target is Grappled by the mimic), reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage\u2014or 12 (2d8 \u002B 3) Piercing damage if the target is Grappled by the mimic\u2014plus 4 (1d8) Acid damage.",
+      "type": "Action"
+    },
+    {
+      "id": "pseudopod",
+      "name": "Pseudopod",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Bludgeoning damage plus 4 (1d8) Acid damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13). Ability checks made to escape this grapple have Disadvantage.",
+      "type": "Action"
+    },
+    {
+      "id": "shape-shift",
+      "name": "Shape-Shift",
+      "description": "The mimic shape-shifts to resemble a Medium or Small object while retaining its game statistics, or it returns to its true blob form. Any equipment it is wearing or carrying isn\u2019t transformed. Minotaur of Baphomet",
+      "type": "BonusAction"
+    }
+  ],
+  "id": "mimic",
+  "name": "Mimic",
+  "description": "Medium Monstrosity, Neutral"
 }

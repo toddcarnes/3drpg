@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "ring-of-feather-falling",
+  "name": "Ring of Feather Falling",
+  "description": "When you fall while wearing this ring, you descend 60 feet per round and take no damage from falling."
+}

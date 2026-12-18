@@ -1,86 +1,64 @@
 {
-  "Size": "Tiny",
-  "Type": "Fey",
-  "Alignment": "Neutral Good",
-  "ArmorClass": 15,
-  "HitPoints": 10,
-  "HitDice": "4d4",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 3,
-    "Dexterity": 18,
-    "Constitution": 10,
-    "Intelligence": 14,
-    "Wisdom": 13,
-    "Charisma": 11
+  "size": "Tiny",
+  "type": "Fey",
+  "alignment": "NeutralGood",
+  "armorClass": 15,
+  "hitPoints": 10,
+  "hitDice": "4d4",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 3,
+    "dexterity": 18,
+    "constitution": 10,
+    "intelligence": 14,
+    "wisdom": 13,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3,
+    "Stealth": 8
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Elvish",
     "Sylvan"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "needle-sword",
-      "Name": "Needle Sword",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "needle-sword",
+      "name": "Needle Sword",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "enchanting-bow",
-      "Name": "Enchanting Bow",
-      "Description": "Ranged Attack Roll: \u002B6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite\u2019s next turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "enchanting-bow",
+      "name": "Enchanting Bow",
+      "description": "Ranged Attack Roll: \u002B6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite\u2019s next turn.",
+      "type": "Action"
     },
     {
-      "Id": "heart-sight",
-      "Name": "Heart Sight",
-      "Description": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target\u2019s emotions and alignment.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "heart-sight",
+      "name": "Heart Sight",
+      "description": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target\u2019s emotions and alignment.",
+      "type": "Action"
     },
     {
-      "Id": "invisibility",
-      "Name": "Invisibility",
-      "Description": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability. Spy",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "invisibility",
+      "name": "Invisibility",
+      "description": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability. Spy",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "sprite",
-  "Name": "Sprite",
-  "Description": "Tiny Fey, Neutral Good",
-  "PageNumber": 329
+  "id": "sprite",
+  "name": "Sprite",
+  "description": "Tiny Fey, NeutralGood"
 }

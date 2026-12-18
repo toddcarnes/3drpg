@@ -1,28 +1,20 @@
 {
-  "Type": "Weapon",
-  "Weight": 2,
-  "Value": 1000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d6",
-    "DamageType": "piercing",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 2,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d6",
+    "damageType": "Piercing",
+    "weaponProperties": [
       "Finesse",
       "Light",
       "Vex"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "shortsword",
-  "Name": "Shortsword",
-  "Description": "Martial Melee Weapons: 1d6 Piercing damage.",
-  "PageNumber": 91
+  "id": "shortsword",
+  "name": "Shortsword",
+  "description": "Martial Melee Weapons: 1d6 Piercing damage."
 }

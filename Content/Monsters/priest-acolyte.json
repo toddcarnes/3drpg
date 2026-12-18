@@ -1,75 +1,62 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 14,
-    "Dexterity": 10,
-    "Constitution": 12,
-    "Intelligence": 10,
-    "Wisdom": 14,
-    "Charisma": 11
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 10,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 14,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Medicine": 4,
+    "Religion": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "mace",
-      "Name": "Mace",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage plus 2 (1d4) Radiant damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "mace",
+      "name": "Mace",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage plus 2 (1d4) Radiant damage.",
+      "type": "Action"
     },
     {
-      "Id": "radiant-flame",
-      "Name": "Radiant Flame",
-      "Description": "Ranged Attack Roll: \u002B4, range 60 ft. Hit: 7 (2d6) Radiant damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "radiant-flame",
+      "name": "Radiant Flame",
+      "description": "Ranged Attack Roll: \u002B4, range 60 ft. Hit: 7 (2d6) Radiant damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The priest casts one of the following spells, using Wisdom as the spellcasting ability: At Will: Light, Thaumaturgy",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The priest casts one of the following spells, using Wisdom as the spellcasting ability: At Will: Light, Thaumaturgy",
+      "type": "Action"
+    },
+    {
+      "id": "divine-aid",
+      "name": "Divine Aid",
+      "description": "The priest casts Bless, Healing Word, or Sanctuary, using the same spellcasting ability as Spellcasting.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "priest-acolyte",
-  "Name": "Priest Acolyte",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 316
+  "id": "priest-acolyte",
+  "name": "Priest Acolyte",
+  "description": "Medium Humanoid, Neutral"
 }

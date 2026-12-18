@@ -1,54 +1,56 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 82,
-  "HitDice": "11d10 \u002B 22",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 21,
-    "Dexterity": 7,
-    "Constitution": 15,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 4
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 82,
+  "hitDice": "11d10\u002B22",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 21,
+    "dexterity": 7,
+    "constitution": 15,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "4",
-  "Traits": [
+  "challengeRating": "4",
+  "traits": [
     {
-      "Id": "hold-breath",
-      "Name": "Hold Breath",
-      "Description": "The hippopotamus can hold its breath for 10 minutes.",
-      "Type": "Passive"
+      "id": "hold-breath",
+      "name": "Hold Breath",
+      "description": "The hippopotamus can hold its breath for 10 minutes.",
+      "type": "Passive"
     }
   ],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "hippopotamus",
-  "Name": "Hippopotamus",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 355
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The hippopotamus makes two Bite attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 16 (2d10 \u002B 5) Piercing damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "hippopotamus",
+  "name": "Hippopotamus",
+  "description": "Large Beast, Unaligned"
 }

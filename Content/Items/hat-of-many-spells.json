@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "VeryRare",
+  "requiresAttunement": true,
+  "id": "hat-of-many-spells",
+  "name": "Hat of Many Spells",
+  "description": "Wizard) This pointed hat has the following properties. Spellcasting Focus. While holding the hat, you can use it as a Spellcasting Focus for your Wizard spells. Any spell you cast using the hat gains a special Somatic component: you must reach into the hat and \u201Cpull\u201D the spell out of it. Unknown Spell. While holding the hat, you can try to cast a level 1\u002B spell you don\u2019t know. The spell must be on the Wizard spell list, it must be of a level you can cast, and it can\u2019t have Material components costing more than 1,000 GP. Once you decide on the spell, you must expend a spell slot of the spell\u2019s level. Then, to determine whether you cast the spell, make an Intelligence (Arcana) check (DC 10 plus the spell\u2019s level). On a successful check, you cast the spell using its normal casting time, and you can\u2019t use this property again until you finish a Short or Long Rest. On a failed check, you fail to cast the spell and a random effect occurs instead, determined by rolling on the following table. Any spell you cast from the hat uses your spell save DC and spell attack bonus. 1d100 Effect 01\u201350 You cast a random spell determined by rolling 1d10: on a 1, Enlarge/Reduce (enlarge effect); on a 2 Enlarge/Reduce (reduce effect); on a , 3, Faerie Fire; on a 4 Fireball; on a 5, Gust of , Wind; on a 6 Invisibility (cast on yourself); on a , 7, Lightning Bolt; on an 8 Phantasmal Force; on , a 9, Polymorph; on a 10, Stinking Cloud. 51\u201355 You have the Stunned condition until the end of your next turn, believing something awesome just happened. 56\u201360 A harmless swarm of butterflies fills a 10-foot Cube within 30 feet of yourself. The swarm"
+}

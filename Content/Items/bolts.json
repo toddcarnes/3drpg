@@ -1,0 +1,10 @@
+{
+  "type": "Ammunition",
+  "weight": 1,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "bolts",
+  "name": "Bolts",
+  "description": "Ammunition: Bolts. Sold in packs of 20; stored in a case."
+}

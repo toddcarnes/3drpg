@@ -1,66 +1,47 @@
 {
-  "Size": "Huge",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 15,
-  "HitPoints": 68,
-  "HitDice": "8d12 \u002B 16",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 11,
-    "Constitution": 15,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 5
+  "size": "Huge",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 15,
+  "hitPoints": 68,
+  "hitDice": "8d12\u002B16",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 11,
+    "constitution": 15,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "3",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The ankylosaurus makes two Tail attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The ankylosaurus makes two Tail attacks.",
+      "type": "Action"
     },
     {
-      "Id": "tail",
-      "Name": "Tail",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tail",
+      "name": "Tail",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ankylosaurus",
-  "Name": "Ankylosaurus",
-  "Description": "Huge Beast, Unaligned",
-  "PageNumber": 344
+  "id": "ankylosaurus",
+  "name": "Ankylosaurus",
+  "description": "Huge Beast, Unaligned"
 }

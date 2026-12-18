@@ -1,40 +1,39 @@
 {
-  "Level": 1,
-  "School": "Enchantment",
-  "CastingTime": {
-    "Type": "BonusAction",
-    "Value": 1
+  "level": 1,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 90
+  "range": {
+    "type": "Feet",
+    "value": 90
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "the petrified eye of a newt"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "the petrified eye of a newt"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Warlock"
   ],
-  "Effect": {
-    "Type": "Damage",
-    "Data": {
+  "effect": {
+    "type": "Damage",
+    "data": {
       "Dice": "1d6",
       "Type": "necrotic"
     }
   },
-  "HigherLevels": "Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3\u20134 (up to 8 hours), or 5\u002B (24 hours).",
-  "Id": "hex",
-  "Name": "Hex",
-  "Description": "You place a curse on a creature that you can see within range. Until the spell ends, you deal an extra 1d6 Necrotic damage to the target whenever you hit it with an attack roll. Also, choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen ability. If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a later turn to curse a new creature.",
-  "PageNumber": 140
+  "higherLevels": "Your Concentration can last longer with a spell slot of level 2 (up to 4 hours), 3\u20134 (up to 8 hours), or 5\u002B (24 hours).",
+  "id": "hex",
+  "name": "Hex",
+  "description": "You place a curse on a creature that you can see within range. Until the spell ends, you deal an extra 1d6 Necrotic damage to the target whenever you hit it with an attack roll. Also, choose one ability when you cast the spell. The target has Disadvantage on ability checks made with the chosen ability. If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action on a later turn to curse a new creature."
 }

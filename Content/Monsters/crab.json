@@ -1,64 +1,51 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 3,
-  "HitDice": "1d4 \u002B 1",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 11,
-    "Constitution": 12,
-    "Intelligence": 1,
-    "Wisdom": 8,
-    "Charisma": 2
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 3,
+  "hitDice": "1d4\u002B1",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 11,
+    "constitution": 12,
+    "intelligence": 1,
+    "wisdom": 8,
+    "charisma": 2
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "blindsight": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": null,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The crab can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The crab can breathe air and water.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Bludgeoning damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "crab",
-  "Name": "Crab",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 347
+  "id": "crab",
+  "name": "Crab",
+  "description": "Tiny Beast, Unaligned"
 }

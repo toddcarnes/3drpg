@@ -7,6 +7,7 @@ namespace SRDExtractor.Extractors;
 
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
 using UglyToad.PdfPig.DocumentLayoutAnalysis;
@@ -145,7 +146,7 @@ public abstract class BaseExtractor
     /// <returns>Normalized ID.</returns>
     protected static string NormalizeId(string name)
     {
-        return name.ToLowerInvariant()
+        var normalized = name.ToLowerInvariant()
             .Replace("\u2019", "'")
             .Replace("\u2018", "'")
             .Replace(" ", "-")
@@ -163,8 +164,16 @@ public abstract class BaseExtractor
             .Replace("{", "")
             .Replace("}", "")
             .Replace("\"", "")
-            .Replace("—", "-")
-            .Replace("–", "-");
+            .Replace("\u2014", "-")
+            .Replace("\u2013", "-");
+
+        // Schema IDs allow only [a-z0-9-]; strip anything else (e.g., "+1" weapons)
+        normalized = Regex.Replace(normalized, @"[^a-z0-9-]", string.Empty);
+
+        // Collapse repeated hyphens and trim edges
+        normalized = Regex.Replace(normalized, @"-{2,}", "-").Trim('-');
+
+        return normalized;
     }
 
     /// <summary>

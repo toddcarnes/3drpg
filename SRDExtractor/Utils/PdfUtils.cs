@@ -75,10 +75,12 @@ public static class PdfUtils
             .Where(w => w.Letters.Count > 0)
             .ToList();
 
-        var centerX = page.Width / 2.0;
+        // Prefer the detected column gutter over a fixed page-center split: some
+        // pages (e.g., species lineages beside prose) have columns offset from center
+        var splitX = FindColumnGutter(words, page.Width) ?? page.Width / 2.0;
 
-        var leftWords = words.Where(w => CenterX(w) < centerX).ToList();
-        var rightWords = words.Where(w => CenterX(w) >= centerX).ToList();
+        var leftWords = words.Where(w => CenterX(w) < splitX).ToList();
+        var rightWords = words.Where(w => CenterX(w) >= splitX).ToList();
 
         var lines = new List<PdfLine>();
         lines.AddRange(ClusterIntoLines(leftWords, page.Number));
@@ -87,6 +89,63 @@ public static class PdfUtils
         return lines
             .Where(l => !RunningHeaderFooterRegex.IsMatch(l.Text))
             .ToList();
+    }
+
+    /// <summary>
+    /// Finds the X position of the column gutter: the widest empty vertical band
+    /// in the middle 40% of the page. Returns null when no clear gutter exists
+    /// (single-column page), in which case the caller falls back to page center.
+    /// </summary>
+    private static double? FindColumnGutter(List<Word> words, double pageWidth)
+    {
+        const double binSize = 6.0;
+        var min = pageWidth * 0.30;
+        var max = pageWidth * 0.70;
+        var binCount = (int)((max - min) / binSize);
+        var counts = new int[binCount];
+
+        foreach (var word in words)
+        {
+            var centerX = CenterX(word);
+            if (centerX >= min && centerX < max)
+            {
+                var bin = (int)((centerX - min) / binSize);
+                counts[Math.Clamp(bin, 0, binCount - 1)]++;
+            }
+        }
+
+        var bestStart = -1;
+        var bestLength = 0;
+        var i = 0;
+        while (i < binCount)
+        {
+            if (counts[i] == 0)
+            {
+                var start = i;
+                while (i < binCount && counts[i] == 0)
+                {
+                    i++;
+                }
+
+                var length = i - start;
+                if (length >= 2 && length > bestLength)
+                {
+                    bestLength = length;
+                    bestStart = start;
+                }
+            }
+            else
+            {
+                i++;
+            }
+        }
+
+        if (bestStart < 0)
+        {
+            return null;
+        }
+
+        return min + (bestStart + bestLength / 2.0) * binSize;
     }
 
     private static readonly Regex RunningHeaderFooterRegex = new(
@@ -109,6 +168,20 @@ public static class PdfUtils
 
         return ClusterIntoLines(words, page.Number)
             .Where(l => !RunningHeaderFooterRegex.IsMatch(l.Text))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Gets words with their X/Y positions for column-aware table parsing.
+    /// </summary>
+    /// <param name="page">PDF page.</param>
+    /// <returns>Word positions.</returns>
+    public static List<PdfWordInfo> GetWordInfos(Page page)
+    {
+        return page.GetWords()
+            .Where(w => !string.IsNullOrWhiteSpace(w.Text))
+            .Where(w => w.Letters.Count > 0)
+            .Select(w => new PdfWordInfo(w.Text, (w.BoundingBox.Left + w.BoundingBox.Right) / 2.0, w.BoundingBox.Top))
             .ToList();
     }
 
@@ -155,8 +228,15 @@ public static class PdfUtils
         return words.All(w =>
         {
             var fontName = w.FontName ?? string.Empty;
+
+            // The GillSans-SemiBold family is the header font; its declared bold
+            // flag is unreliable (some instances report false). Plain "GillSans"
+            // (no SemiBold) is used for body labels and must not match unless bold.
+            var isGillSans = fontName.Contains("GillSans", StringComparison.OrdinalIgnoreCase);
+            var isSemiBold = fontName.Contains("SemiBold", StringComparison.OrdinalIgnoreCase);
             var isBold = w.Letters.FirstOrDefault()?.FontDetails?.IsBold ?? false;
-            return fontName.Contains("GillSans", StringComparison.OrdinalIgnoreCase) && isBold;
+
+            return isGillSans && (isSemiBold || isBold);
         });
     }
 
@@ -456,6 +536,14 @@ public static class PdfUtils
         return yGroups >= 2 && xGroups >= 2;
     }
 }
+
+/// <summary>
+/// A word with its position, for column-aware table parsing.
+/// </summary>
+/// <param name="Text">Word text.</param>
+/// <param name="CenterX">Horizontal center of the word.</param>
+/// <param name="Top">Y position of the word.</param>
+public sealed record PdfWordInfo(string Text, double CenterX, double Top);
 
 /// <summary>
 /// A visual text line clustered from PDF words.

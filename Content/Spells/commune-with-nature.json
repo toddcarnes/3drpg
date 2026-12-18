@@ -1,0 +1,35 @@
+{
+  "level": 5,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Minute",
+    "value": 1
+  },
+  "range": {
+    "type": "Self",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": true,
+  "classes": [
+    "Druid",
+    "Ranger"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "commune-with-nature",
+  "name": "Commune with Nature",
+  "description": "You commune with nature spirits and gain knowledge of the surrounding area. In the outdoors, the spell gives you knowledge of the area within 3 miles of you. In caves and other natural underground settings, the radius is limited to 300 feet. The spell"
+}

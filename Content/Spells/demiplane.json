@@ -1,39 +1,36 @@
 {
-  "Level": 8,
-  "School": "Conjuration",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 8,
+  "school": "Conjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": false,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": false,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "demiplane",
-  "Name": "Demiplane",
-  "Description": "",
-  "PageNumber": 122
+  "id": "demiplane",
+  "name": "Demiplane",
+  "description": ""
 }

@@ -1,45 +1,81 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 15,
-  "HitPoints": 85,
-  "HitDice": "10d8 \u002B 40",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 15,
+  "hitPoints": 85,
+  "hitDice": "10d8\u002B40",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 18,
+    "intelligence": 11,
+    "wisdom": 12,
+    "charisma": 14
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Cold",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 120
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "chain-devil",
-  "Name": "Chain Devil",
-  "Description": "Medium Fiend, Lawful Evil",
-  "PageNumber": 272
+  "languages": [],
+  "challengeRating": "8",
+  "traits": [
+    {
+      "id": "diabolical-restoration",
+      "name": "Diabolical Restoration",
+      "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "type": "Passive"
+    },
+    {
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The devil makes two Chain attacks and uses Conjure Infernal Chain.",
+      "type": "Action"
+    },
+    {
+      "id": "chain",
+      "name": "Chain",
+      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Slashing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two chains, and it has the Restrained condition until the grapple ends.",
+      "type": "Action"
+    },
+    {
+      "id": "conjure-infernal-chain",
+      "name": "Conjure Infernal Chain",
+      "description": "The devil conjures a fiery chain to bind a creature. Dexterity Saving Throw: DC 15, one creature the devil can see within 60 feet. Failure: 9 (2d4 \u002B 4) Fire damage, and the target has the Restrained condition until the end of the devil\u2019s next turn, at which point the chain disappears. If the target is Large or smaller, the devil moves the target up to 30 feet straight toward itself. Success: The chain disappears.",
+      "type": "Action"
+    }
+  ],
+  "reactions": [
+    {
+      "id": "unnerving-gaze",
+      "name": "Unnerving Gaze",
+      "description": "Trigger: A creature the devil can see starts its turn within 30 feet of the devil and can see the devil. Response\u2014Wisdom Saving Throw: DC 15, the triggering creature. Failure: The target has the Frightened condition until the end of its turn. Success: The target is immune to this devil\u2019s Unnerving Gaze for 24 hours. Chimera",
+      "type": "Reaction"
+    }
+  ],
+  "id": "chain-devil",
+  "name": "Chain Devil",
+  "description": "Medium Fiend, LawfulEvil"
 }

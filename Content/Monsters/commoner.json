@@ -1,64 +1,48 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 10,
-  "HitPoints": 4,
-  "HitDice": "1d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 10,
+  "hitPoints": 4,
+  "hitDice": "1d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 10,
+    "constitution": 10,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 10
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "training",
-      "Name": "Training",
-      "Description": "The commoner has proficiency in one skill of the GM\u2019s choice and has Advantage whenever it makes an ability check using that skill.",
-      "Type": "Passive"
+      "id": "training",
+      "name": "Training",
+      "description": "The commoner has proficiency in one skill of the GM\u2019s choice and has Advantage whenever it makes an ability check using that skill.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "club",
-      "Name": "Club",
-      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage. Copper Dragons",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "club",
+      "name": "Club",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage. Copper Dragons",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "commoner",
-  "Name": "Commoner",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 275
+  "id": "commoner",
+  "name": "Commoner",
+  "description": "Medium Humanoid, Neutral"
 }

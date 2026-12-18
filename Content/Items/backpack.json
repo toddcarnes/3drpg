@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 5,
-  "Value": 200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "backpack",
-  "Name": "Backpack",
-  "Description": "A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 5,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "backpack",
+  "name": "Backpack",
+  "description": "A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag."
 }

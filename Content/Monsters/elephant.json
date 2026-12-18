@@ -1,66 +1,53 @@
 {
-  "Size": "Huge",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 76,
-  "HitDice": "8d12 \u002B 24",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 22,
-    "Dexterity": 9,
-    "Constitution": 17,
-    "Intelligence": 3,
-    "Wisdom": 11,
-    "Charisma": 6
+  "size": "Huge",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 76,
+  "hitDice": "8d12\u002B24",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 22,
+    "dexterity": 9,
+    "constitution": 17,
+    "intelligence": 3,
+    "wisdom": 11,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The elephant makes two Gore attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The elephant makes two Gore attacks.",
+      "type": "Action"
     },
     {
-      "Id": "gore",
-      "Name": "Gore",
-      "Description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 15 (2d8 \u002B 6) Piercing damage. If the target is a Huge or smaller creature and the elephant moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "gore",
+      "name": "Gore",
+      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 15 (2d8 \u002B 6) Piercing damage. If the target is a Huge or smaller creature and the elephant moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action"
+    },
+    {
+      "id": "trample",
+      "name": "Trample",
+      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 17 (2d10 \u002B 6) Bludgeoning damage. Success: Half damage.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "elephant",
-  "Name": "Elephant",
-  "Description": "Huge Beast, Unaligned",
-  "PageNumber": 348
+  "id": "elephant",
+  "name": "Elephant",
+  "description": "Huge Beast, Unaligned"
 }

@@ -1,66 +1,91 @@
 {
-  "Size": "Large",
-  "Type": "Celestial",
-  "Alignment": "Lawful Neutral",
-  "ArmorClass": 17,
-  "HitPoints": 170,
-  "HitDice": "20d10 \u002B 60",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 15,
-    "Constitution": 16,
-    "Intelligence": 18,
-    "Wisdom": 18,
-    "Charisma": 18
+  "size": "Large",
+  "type": "Celestial",
+  "alignment": "LawfulNeutral",
+  "armorClass": 17,
+  "hitPoints": 170,
+  "hitDice": "20d10\u002B60",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 16,
+    "intelligence": 18,
+    "wisdom": 18,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Necrotic",
-      "Radiant"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Arcana": 12,
+    "History": 12,
+    "Perception": 8
   },
-  "Immunities": {
-    "Types": [
-      "Psychic"
-    ]
+  "resistances": [
+    "Necrotic",
+    "Radiant"
+  ],
+  "immunities": [
+    "Psychic"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 18,
+    "truesight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 18,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 120
-  },
-  "Languages": [
+  "languages": [
     "Celestial",
     "Common"
   ],
-  "ChallengeRating": "11",
-  "Traits": [
+  "challengeRating": "11",
+  "traits": [
     {
-      "Id": "inscrutable",
-      "Name": "Inscrutable",
-      "Description": "No magic can observe the sphinx remotely or detect its thoughts without its permission. Wisdom (Insight) checks made to ascertain its intentions or sincerity are made with Disadvantage.",
-      "Type": "Passive"
+      "id": "inscrutable",
+      "name": "Inscrutable",
+      "description": "No magic can observe the sphinx remotely or detect its thoughts without its permission. Wisdom (Insight) checks made to ascertain its intentions or sincerity are made with Disadvantage.",
+      "type": "Passive"
     },
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the sphinx fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the sphinx fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     }
   ],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "sphinx-of-lore",
-  "Name": "Sphinx of Lore",
-  "Description": "Large Celestial, Lawful Neutral",
-  "PageNumber": 327
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The sphinx makes three Claw attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 14 (3d6 \u002B 4) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "mind-rending-roar",
+      "name": "Mind-Rending Roar",
+      "description": "Wisdom Saving Throw: DC 16, each enemy in a 300-foot Emanation originating from the sphinx. Failure: 35 (10d6) Psychic damage, and the target has the Incapacitated condition until the start of the sphinx\u2019s next turn.",
+      "type": "Action"
+    },
+    {
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The sphinx casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Detect Magic, Identify, Mage Hand, Minor Illusion, Prestidigitation 1/Day Each: Dispel Magic, Legend Lore, Locate Object, Plane Shift, Remove Curse, Tongues",
+      "type": "Action"
+    }
+  ],
+  "legendaryActions": [
+    {
+      "id": "arcane-prowl",
+      "name": "Arcane Prowl",
+      "description": "The sphinx can teleport up to 30 feet to an unoccupied space it can see, and it makes one Claw attack. Weight of Years. Constitution Saving Throw: DC 16, one creature the sphinx can see within 120 feet. Failure: The target gains 1 Exhaustion level. While the target has any Exhaustion levels, it appears 3d10 years older. Failure or Success: The sphinx can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    }
+  ],
+  "id": "sphinx-of-lore",
+  "name": "Sphinx of Lore",
+  "description": "Large Celestial, LawfulNeutral"
 }

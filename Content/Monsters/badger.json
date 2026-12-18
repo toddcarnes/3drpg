@@ -1,59 +1,46 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 5,
-  "HitDice": "1d4 \u002B 3",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 11,
-    "Constitution": 16,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 5
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 5,
+  "hitDice": "1d4\u002B3",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 11,
+    "constitution": 16,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Poison"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Poison"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "darkvision": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": 30,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "0",
+  "traits": [],
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "badger",
-  "Name": "Badger",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 345
+  "id": "badger",
+  "name": "Badger",
+  "description": "Tiny Beast, Unaligned"
 }

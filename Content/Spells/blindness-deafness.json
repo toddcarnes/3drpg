@@ -1,0 +1,40 @@
+{
+  "level": 2,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 120
+  },
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material": false
+  },
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Cleric",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "blinded"
+    }
+  },
+  "higherLevels": "You can target one additional creature for each spell slot level above 2.",
+  "id": "blindness-deafness",
+  "name": "Blindness/Deafness",
+  "description": "One creature that you can see within range must succeed on a Constitution saving throw, or it has the Blinded or Deafened condition (your choice) for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success."
+}

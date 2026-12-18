@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 4,
-  "Value": 2,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "jug",
-  "Name": "Jug",
-  "Description": "A Jug holds up to 1 gallon.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 4,
+  "value": 2,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "jug",
+  "name": "Jug",
+  "description": "A Jug holds up to 1 gallon."
 }

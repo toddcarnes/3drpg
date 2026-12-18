@@ -1,103 +1,100 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 22,
-  "HitPoints": 507,
-  "HitDice": "26d20 \u002B 234",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 30,
-    "Dexterity": 10,
-    "Constitution": 29,
-    "Intelligence": 18,
-    "Wisdom": 15,
-    "Charisma": 27
+  "size": "Gargantuan",
+  "type": "Dragon",
+  "alignment": "ChaoticEvil",
+  "armorClass": 22,
+  "hitPoints": 507,
+  "hitDice": "26d20\u002B234",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 30,
+    "dexterity": 10,
+    "constitution": 29,
+    "intelligence": 18,
+    "wisdom": 15,
+    "charisma": 27
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 16,
+    "Stealth": 7
   },
-  "Immunities": {
-    "Types": [
-      "Fire"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Fire"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 26,
+    "darkvision": 120,
+    "blindsight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 26,
-    "Darkvision": 120,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "24",
-  "Traits": [
+  "challengeRating": "24",
+  "traits": [
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
+      "type": "Action"
     },
     {
-      "Id": "scorching-ray",
-      "Name": "Scorching Ray",
-      "Description": "",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "scorching-ray",
+      "name": "Scorching Ray",
+      "description": "",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B17, reach 15 ft. Hit: 19 (2d8 \u002B 10) Slashing damage plus 10 (3d6) Fire damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B17, reach 15 ft. Hit: 19 (2d8 \u002B 10) Slashing damage plus 10 (3d6) Fire damage.",
+      "type": "Action"
     },
     {
-      "Id": "fire-breath",
-      "Name": "Fire Breath",
-      "Description": "Dexterity Saving Throw: DC 24, each creature in a 90-foot Cone. Failure: 91 (26d6) Fire damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "fire-breath",
+      "name": "Fire Breath",
+      "description": "Dexterity Saving Throw: DC 24, each creature in a 90-foot Cone. Failure: 91 (26d6) Fire damage. Success: Half damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 23, \u002B15 to hit with spell attacks): At Will: Command (level 2 version), Detect Magic, Scorching Ray (level 3 version) 1/Day Each: Fireball (level 6 version), Scrying",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 23, \u002B15 to hit with spell attacks): At Will: Command (level 2 version), Detect Magic, Scorching Ray (level 3 version) 1/Day Each: Fireball (level 6 version), Scrying",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ancient-red-dragon",
-  "Name": "Ancient Red Dragon",
-  "Description": "Gargantuan Dragon, Chaotic Evil",
-  "PageNumber": 319
+  "legendaryActions": [
+    {
+      "id": "commanding-presence",
+      "name": "Commanding Presence",
+      "description": "The dragon uses Spellcasting to cast Command (level 2 version). The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "fiery-rays",
+      "name": "Fiery Rays",
+      "description": "The dragon uses Spellcasting to cast Scorching Ray (level 3 version). The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "pounce",
+      "name": "Pounce",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Remorhaz",
+      "type": "Special"
+    }
+  ],
+  "id": "ancient-red-dragon",
+  "name": "Ancient Red Dragon",
+  "description": "Gargantuan Dragon, ChaoticEvil"
 }

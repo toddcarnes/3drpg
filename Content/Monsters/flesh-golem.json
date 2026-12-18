@@ -1,95 +1,77 @@
 {
-  "Size": "Medium",
-  "Type": "Construct",
-  "Alignment": "Neutral",
-  "ArmorClass": 9,
-  "HitPoints": 127,
-  "HitDice": "15d8 \u002B 60",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 9,
-    "Constitution": 18,
-    "Intelligence": 6,
-    "Wisdom": 10,
-    "Charisma": 5
+  "size": "Medium",
+  "type": "Construct",
+  "alignment": "Neutral",
+  "armorClass": 9,
+  "hitPoints": 127,
+  "hitDice": "15d8\u002B60",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 9,
+    "constitution": 18,
+    "intelligence": 6,
+    "wisdom": 10,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Lightning",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Lightning",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Common plus one other language",
     "but can\u2019t speak"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "berserk",
-      "Name": "Berserk",
-      "Description": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, the golem goes berserk. On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object. Once the golem goes berserk, it remains so until it is destroyed or it is no longer Bloodied. The golem\u2019s creator, if within 60 feet of the berserk golem, can try to calm it by taking an action to make a DC 15 Charisma (Persuasion) check; the golem must be able to hear its creator. If this check succeeds, the golem ceases being berserk until the start of its next turn, at which point it resumes rolling for the Berserk trait again if it is still Bloodied.",
-      "Type": "Passive"
+      "id": "berserk",
+      "name": "Berserk",
+      "description": "Whenever the golem starts its turn Bloodied, roll 1d6. On a 6, the golem goes berserk. On each of its turns while berserk, the golem attacks the nearest creature it can see. If no creature is near enough to move to and attack, the golem attacks an object. Once the golem goes berserk, it remains so until it is destroyed or it is no longer Bloodied. The golem\u2019s creator, if within 60 feet of the berserk golem, can try to calm it by taking an action to make a DC 15 Charisma (Persuasion) check; the golem must be able to hear its creator. If this check succeeds, the golem ceases being berserk until the start of its next turn, at which point it resumes rolling for the Berserk trait again if it is still Bloodied.",
+      "type": "Passive"
     },
     {
-      "Id": "immutable-form",
-      "Name": "Immutable Form",
-      "Description": "The golem can\u2019t shape-shift.",
-      "Type": "Passive"
+      "id": "immutable-form",
+      "name": "Immutable Form",
+      "description": "The golem can\u2019t shape-shift.",
+      "type": "Passive"
     },
     {
-      "Id": "lightning-absorption",
-      "Name": "Lightning Absorption",
-      "Description": "Whenever the golem is subjected to Lightning damage, it regains a number of Hit Points equal to the Lightning damage dealt.",
-      "Type": "Passive"
+      "id": "lightning-absorption",
+      "name": "Lightning Absorption",
+      "description": "Whenever the golem is subjected to Lightning damage, it regains a number of Hit Points equal to the Lightning damage dealt.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The golem has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The golem has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The golem makes two Slam attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The golem makes two Slam attacks.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage plus 4 (1d8) Lightning damage. Frost Giant",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage plus 4 (1d8) Lightning damage. Frost Giant",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "flesh-golem",
-  "Name": "Flesh Golem",
-  "Description": "Medium Construct, Neutral",
-  "PageNumber": 285
+  "id": "flesh-golem",
+  "name": "Flesh Golem",
+  "description": "Medium Construct, Neutral"
 }

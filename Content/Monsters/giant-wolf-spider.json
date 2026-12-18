@@ -1,64 +1,53 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 12,
-    "Dexterity": 16,
-    "Constitution": 13,
-    "Intelligence": 3,
-    "Wisdom": 12,
-    "Charisma": 4
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 12,
+    "dexterity": 16,
+    "constitution": 13,
+    "intelligence": 3,
+    "wisdom": 12,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3,
+    "Stealth": 7
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": 60,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 5 (2d4) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 5 (2d4) Poison damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-wolf-spider",
-  "Name": "Giant Wolf Spider",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 355
+  "id": "giant-wolf-spider",
+  "name": "Giant Wolf Spider",
+  "description": "Medium Beast, Unaligned"
 }

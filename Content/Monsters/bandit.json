@@ -1,67 +1,48 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 12,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 11,
-    "Dexterity": 12,
-    "Constitution": 12,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 12,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 11,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 10
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Thieves\u2019 Cant"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/8",
+  "traits": [],
+  "actions": [
     {
-      "Id": "scimitar",
-      "Name": "Scimitar",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "scimitar",
+      "name": "Scimitar",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "light-crossbow",
-      "Name": "Light Crossbow",
-      "Description": "Ranged Attack Roll: \u002B3, range 80/320 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "light-crossbow",
+      "name": "Light Crossbow",
+      "description": "Ranged Attack Roll: \u002B3, range 80/320 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "bandit",
-  "Name": "Bandit",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 261
+  "id": "bandit",
+  "name": "Bandit",
+  "description": "Medium Humanoid, Neutral"
 }

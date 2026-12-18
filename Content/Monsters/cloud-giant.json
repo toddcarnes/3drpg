@@ -1,94 +1,75 @@
 {
-  "Size": "Huge",
-  "Type": "Giant",
-  "Alignment": "Neutral",
-  "ArmorClass": 14,
-  "HitPoints": 200,
-  "HitDice": "16d12 \u002B 96",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 27,
-    "Dexterity": 10,
-    "Constitution": 22,
-    "Intelligence": 12,
-    "Wisdom": 16,
-    "Charisma": 16
+  "size": "Huge",
+  "type": "Giant",
+  "alignment": "Neutral",
+  "armorClass": 14,
+  "hitPoints": 200,
+  "hitDice": "16d12\u002B96",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 27,
+    "dexterity": 10,
+    "constitution": 22,
+    "intelligence": 12,
+    "wisdom": 16,
+    "charisma": 16
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Insight": 7,
+    "Perception": 11
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 21
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 21,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Giant"
   ],
-  "ChallengeRating": "9",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "9",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast",
+      "type": "Action"
     },
     {
-      "Id": "fog-cloud",
-      "Name": "Fog Cloud",
-      "Description": "",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "fog-cloud",
+      "name": "Fog Cloud",
+      "description": "",
+      "type": "Action"
     },
     {
-      "Id": "thunderous-mace",
-      "Name": "Thunderous Mace",
-      "Description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 21 (3d8 \u002B 8) Bludgeoning damage plus 7 (2d6) Thunder damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "thunderous-mace",
+      "name": "Thunderous Mace",
+      "description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 21 (3d8 \u002B 8) Bludgeoning damage plus 7 (2d6) Thunder damage.",
+      "type": "Action"
     },
     {
-      "Id": "thundercloud",
-      "Name": "Thundercloud",
-      "Description": "Ranged Attack Roll: \u002B12, range 240 ft. Hit: 18 (3d6 \u002B 8) Thunder damage, and the target has the Incapacitated condition until the end of its next turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "thundercloud",
+      "name": "Thundercloud",
+      "description": "Ranged Attack Roll: \u002B12, range 240 ft. Hit: 18 (3d6 \u002B 8) Thunder damage, and the target has the Incapacitated condition until the end of its next turn.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The giant casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Detect Magic, Fog Cloud, Light 1/Day Each: Control Weather, Gaseous Form, Telekinesis",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The giant casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Detect Magic, Fog Cloud, Light 1/Day Each: Control Weather, Gaseous Form, Telekinesis",
+      "type": "Action"
+    },
+    {
+      "id": "misty-step",
+      "name": "Misty Step",
+      "description": "The giant casts the Misty Step spell, using the same spellcasting ability as Spellcasting. Cockatrice",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "cloud-giant",
-  "Name": "Cloud Giant",
-  "Description": "Huge Giant, Neutral",
-  "PageNumber": 275
+  "id": "cloud-giant",
+  "name": "Cloud Giant",
+  "description": "Huge Giant, Neutral"
 }

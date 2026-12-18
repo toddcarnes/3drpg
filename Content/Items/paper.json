@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 0,
-  "Value": 20,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "paper",
-  "Name": "Paper",
-  "Description": "One sheet of Paper can hold about 250 handwritten words.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 20,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "paper",
+  "name": "Paper",
+  "description": "One sheet of Paper can hold about 250 handwritten words."
 }

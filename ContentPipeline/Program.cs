@@ -157,7 +157,7 @@ internal static class Program
                 {
                     var typeContent = allContent
                         .Where(kvp => kvp.Key.StartsWith(type + "/"))
-                        .ToDictionary(kvp => kvp.Key.Split('/')[1], kvp => (object)kvp.Value);
+                        .ToDictionary(kvp => kvp.Key.Split('/')[1], kvp => (object?)JsonElementToNative(kvp.Value));
 
                     if (typeContent.Count == 0)
                     {
@@ -237,6 +237,28 @@ internal static class Program
         }
 
         return errors;
+    }
+
+    /// <summary>
+    /// Converts a JsonElement into MessagePack-serializable native values
+    /// (MessagePack has no built-in JsonElement formatter).
+    /// </summary>
+    private static object? JsonElementToNative(JsonElement element)
+    {
+        return element.ValueKind switch
+        {
+            JsonValueKind.Object => element
+                .EnumerateObject()
+                .ToDictionary(p => p.Name, p => (object?)JsonElementToNative(p.Value)),
+            JsonValueKind.Array => element.EnumerateArray().Select(JsonElementToNative).ToList(),
+            JsonValueKind.String => element.GetString(),
+            JsonValueKind.Number => element.TryGetInt64(out var longValue) ? longValue : element.GetDouble(),
+            JsonValueKind.True => true,
+            JsonValueKind.False => false,
+            JsonValueKind.Null => null,
+            JsonValueKind.Undefined => null,
+            _ => element.GetRawText()
+        };
     }
 
     private static string ComputeHash(string filePath)

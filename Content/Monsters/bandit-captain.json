@@ -1,45 +1,65 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 15,
-  "HitPoints": 52,
-  "HitDice": "8d8 \u002B 16",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 15,
+  "hitPoints": 52,
+  "hitDice": "8d8\u002B16",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 16,
+    "constitution": 14,
+    "intelligence": 14,
+    "wisdom": 11,
+    "charisma": 14
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Athletics": 4,
+    "Deception": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "bandit-captain",
-  "Name": "Bandit Captain",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 261
+  "languages": [
+    "Common",
+    "Thieves\u2019 Cant"
+  ],
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The bandit makes two attacks, using Scimitar and Pistol in any combination.",
+      "type": "Action"
+    },
+    {
+      "id": "scimitar",
+      "name": "Scimitar",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "pistol",
+      "name": "Pistol",
+      "description": "Ranged Attack Roll: \u002B5, range 30/90 ft. Hit: 8 (1d10 \u002B 3) Piercing damage.",
+      "type": "Action"
+    }
+  ],
+  "reactions": [
+    {
+      "id": "parry",
+      "name": "Parry",
+      "description": "Trigger: The bandit is hit by a melee attack roll while holding a weapon. Response: The bandit adds 2 to its AC against that attack, possibly causing it to miss. Barbed Devil",
+      "type": "Reaction"
+    }
+  ],
+  "id": "bandit-captain",
+  "name": "Bandit Captain",
+  "description": "Medium Humanoid, Neutral"
 }

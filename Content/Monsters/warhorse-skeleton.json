@@ -1,59 +1,44 @@
 {
-  "Size": "Large",
-  "Type": "Undead",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 13,
-  "HitPoints": 22,
-  "HitDice": "3d10 \u002B 6",
-  "Speed": 60,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 12,
-    "Constitution": 15,
-    "Intelligence": 2,
-    "Wisdom": 8,
-    "Charisma": 5
+  "size": "Large",
+  "type": "Undead",
+  "alignment": "LawfulEvil",
+  "armorClass": 13,
+  "hitPoints": 22,
+  "hitDice": "3d10\u002B6",
+  "speed": 60,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 12,
+    "constitution": 15,
+    "intelligence": 2,
+    "wisdom": 8,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "hooves",
-      "Name": "Hooves",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature and the skeleton moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "hooves",
+      "name": "Hooves",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature and the skeleton moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "warhorse-skeleton",
-  "Name": "Warhorse Skeleton",
-  "Description": "Large Undead, Lawful Evil",
-  "PageNumber": 326
+  "id": "warhorse-skeleton",
+  "name": "Warhorse Skeleton",
+  "description": "Large Undead, LawfulEvil"
 }

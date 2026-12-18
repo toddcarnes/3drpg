@@ -1,94 +1,74 @@
 {
-  "Size": "Large",
-  "Type": "Celestial",
-  "Alignment": "Lawful Good",
-  "ArmorClass": 18,
-  "HitPoints": 136,
-  "HitDice": "16d10 \u002B 48",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 18,
-    "Constitution": 16,
-    "Intelligence": 16,
-    "Wisdom": 19,
-    "Charisma": 18
+  "size": "Large",
+  "type": "Celestial",
+  "alignment": "LawfulGood",
+  "armorClass": 18,
+  "hitPoints": 136,
+  "hitDice": "16d10\u002B48",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 18,
+    "constitution": 16,
+    "intelligence": 16,
+    "wisdom": 19,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Arcana": 11,
+    "History": 11,
+    "Religion": 11
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Celestial",
     "Common"
   ],
-  "ChallengeRating": "10",
-  "Traits": [
+  "challengeRating": "10",
+  "traits": [
     {
-      "Id": "celestial-restoration",
-      "Name": "Celestial Restoration",
-      "Description": "If the naga dies, it returns to life in 1d6 days and regains all its Hit Points unless Dispel Evil and Good is cast on its remains.",
-      "Type": "Passive"
+      "id": "celestial-restoration",
+      "name": "Celestial Restoration",
+      "description": "If the naga dies, it returns to life in 1d6 days and regains all its Hit Points unless Dispel Evil and Good is cast on its remains.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The naga makes two Bite attacks. It can replace any attack with a use of Poisonous Spittle.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 17 (2d12 \u002B 4) Piercing damage plus 22 (4d10) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 17 (2d12 \u002B 4) Piercing damage plus 22 (4d10) Poison damage.",
+      "type": "Action"
     },
     {
-      "Id": "poisonous-spittle",
-      "Name": "Poisonous Spittle",
-      "Description": "Constitution Saving Throw: DC 16, one creature the naga can see within 60 feet. Failure: 31 (7d8) Poison damage, and the target has the Blinded condition until the start of the naga\u2019s next turn. Success: Half damage only.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "poisonous-spittle",
+      "name": "Poisonous Spittle",
+      "description": "Constitution Saving Throw: DC 16, one creature the naga can see within 60 feet. Failure: 31 (7d8) Poison damage, and the target has the Blinded condition until the start of the naga\u2019s next turn. Success: Half damage only.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Wisdom as the spellcasting ability (spell save DC 16): At Will: Thaumaturgy 1/Day Each: Clairvoyance, Cure Wounds (level 6 version), Flame Strike (level 6 version), Geas, True Seeing Guards",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Wisdom as the spellcasting ability (spell save DC 16): At Will: Thaumaturgy 1/Day Each: Clairvoyance, Cure Wounds (level 6 version), Flame Strike (level 6 version), Geas, True Seeing Guards",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "guardian-naga",
-  "Name": "Guardian Naga",
-  "Description": "Large Celestial, Lawful Good",
-  "PageNumber": 296
+  "id": "guardian-naga",
+  "name": "Guardian Naga",
+  "description": "Large Celestial, LawfulGood"
 }

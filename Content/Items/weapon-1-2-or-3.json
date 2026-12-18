@@ -1,0 +1,10 @@
+{
+  "type": "Weapon",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "weapon-1-2-or-3",
+  "name": "Weapon, \u002B1, \u002B2, or \u002B3",
+  "description": "(\u002B2), or Very Rare (\u002B3) You have a bonus to attack rolls and damage rolls made with this magic weapon. The bonus is determined by the weapon\u2019s rarity."
+}

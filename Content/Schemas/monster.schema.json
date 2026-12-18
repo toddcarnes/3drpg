@@ -10,7 +10,7 @@
     "description": { "type": "string" },
     "size": { "type": "string", "enum": ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"] },
     "type": { "type": "string", "enum": ["Aberration", "Beast", "Celestial", "Construct", "Dragon", "Elemental", "Fey", "Fiend", "Giant", "Humanoid", "Monstrosity", "Ooze", "Plant", "Undead"] },
-    "alignment": { "type": "string", "enum": ["LawfulGood", "NeutralGood", "ChaoticGood", "LawfulNeutral", "TrueNeutral", "ChaoticNeutral", "LawfulEvil", "NeutralEvil", "ChaoticEvil", "Unaligned"] },
+    "alignment": { "type": "string", "enum": ["LawfulGood", "NeutralGood", "ChaoticGood", "LawfulNeutral", "Neutral", "TrueNeutral", "ChaoticNeutral", "LawfulEvil", "NeutralEvil", "ChaoticEvil", "Unaligned", "AnyAlignment"] },
     "armorClass": { "type": "integer", "minimum": 0, "maximum": 30 },
     "hitPoints": { "type": "integer", "minimum": 1 },
     "hitDice": { "type": "string", "pattern": "^\\d+d\\d+([+-]\\d+)?$" },
@@ -41,7 +41,7 @@
     },
     "resistances": { "type": "array", "items": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] } },
     "immunities": { "type": "array", "items": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] } },
-    "conditionImmunities": { "type": "array", "items": { "type": "string", "enum": ["Blinded", "Charmed", "Deafened", "Frightened", "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious", "Exhaustion1", "Exhaustion2", "Exhaustion3", "Exhaustion4", "Exhaustion5", "Exhaustion6"] } },
+    "conditionImmunities": { "type": "array", "items": { "type": "string", "enum": ["Blinded", "Charmed", "Deafened", "Frightened", "Grappled", "Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone", "Restrained", "Stunned", "Unconscious", "Exhaustion"] } },
     "senses": {
       "type": "object",
       "required": ["passivePerception"],

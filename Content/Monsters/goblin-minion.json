@@ -1,58 +1,51 @@
 {
-  "Size": "Small",
-  "Type": "Fey",
-  "Alignment": "Chaotic Neutral",
-  "ArmorClass": 12,
-  "HitPoints": 7,
-  "HitDice": "2d6",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 8,
-    "Dexterity": 15,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 8,
-    "Charisma": 8
+  "size": "Small",
+  "type": "Fey",
+  "alignment": "ChaoticNeutral",
+  "armorClass": 12,
+  "hitPoints": 7,
+  "hitDice": "2d6",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 8,
+    "dexterity": 15,
+    "constitution": 10,
+    "intelligence": 10,
+    "wisdom": 8,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 6
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Goblin"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/8",
+  "traits": [],
+  "actions": [
     {
-      "Id": "dagger",
-      "Name": "Dagger",
-      "Description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "dagger",
+      "name": "Dagger",
+      "description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "nimble-escape",
+      "name": "Nimble Escape",
+      "description": "The goblin takes the Disengage or Hide action.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "goblin-minion",
-  "Name": "Goblin Minion",
-  "Description": "Small Fey, Chaotic Neutral",
-  "PageNumber": 290
+  "id": "goblin-minion",
+  "name": "Goblin Minion",
+  "description": "Small Fey, ChaoticNeutral"
 }

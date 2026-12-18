@@ -1,45 +1,50 @@
 {
-  "Size": "Small",
-  "Type": "Aberration",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 22,
-  "HitDice": "5d6 \u002B 5",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Small",
+  "type": "Aberration",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 22,
+  "hitDice": "5d6\u002B5",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 12,
+    "constitution": 13,
+    "intelligence": 2,
+    "wisdom": 10,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "blindsight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "darkmantle",
-  "Name": "Darkmantle",
-  "Description": "Small Aberration, Unaligned",
-  "PageNumber": 278
+  "languages": [
+    "None"
+  ],
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
+    {
+      "id": "crush",
+      "name": "Crush",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Bludgeoning damage, and the darkmantle attaches to the target. If the target is a Medium or smaller creature and the darkmantle had Advantage on the attack roll, it covers the target, which has the Blinded condition and is suffocating while the darkmantle is attached in this way. While attached to a target, the darkmantle can attack only the target but has Advantage on its attack rolls. Its Speed becomes 0, it can\u2019t benefit from any bonus to its Speed, and it moves with the target. A creature can take an action to try to detach the darkmantle from itself, doing so with a successful DC 13 Strength (Athletics) check. On its turn, the darkmantle can detach itself by using 5 feet of movement.",
+      "type": "Action"
+    },
+    {
+      "id": "darkness-aura",
+      "name": "Darkness Aura",
+      "description": "Magical Darkness fills a 15-foot Emanation originating from the darkmantle. This effect lasts while the darkmantle maintains Concentration on it, up to 10 minutes. Darkvision can\u2019t penetrate this area, and no light can illuminate it. Death Dog",
+      "type": "Action"
+    }
+  ],
+  "id": "darkmantle",
+  "name": "Darkmantle",
+  "description": "Small Aberration, Unaligned"
 }

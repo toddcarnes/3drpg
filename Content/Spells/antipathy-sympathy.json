@@ -1,0 +1,39 @@
+{
+  "level": 8,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Hour",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 60
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a mix of vinegar and honey"
+  },
+  "duration": {
+    "type": "Day",
+    "value": 10,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Druid",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "charmed"
+    }
+  },
+  "id": "antipathy-sympathy",
+  "name": "Antipathy/Sympathy",
+  "description": "As you cast the spell, choose whether it creates antipathy or sympathy, and target one creature or object that is Huge or smaller. Then specify a kind of creature, such as red dragons, goblins, or vampires. A creature of the chosen kind makes a Wisdom saving throw when it comes within 120 feet of the target. Your choice of antipathy or sympathy determines what happens to a creature when it fails that save: Antipathy. The creature has the Frightened condition. The Frightened creature must use its movement on its turns to get as far away as possible from the target, moving by the safest route. Sympathy. The creature has the Charmed condition. The Charmed creature must use its movement on its turns to get as close as possible to the target, moving by the safest route. If the creature is within 5 feet of the target, the creature can\u2019t willingly move away. If the target damages the Charmed creature, that creature can make a"
+}

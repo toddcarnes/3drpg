@@ -1,57 +1,44 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 10,
-  "HitPoints": 4,
-  "HitDice": "1d8",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 11,
-    "Dexterity": 10,
-    "Constitution": 11,
-    "Intelligence": 2,
-    "Wisdom": 10,
-    "Charisma": 5
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 10,
+  "hitPoints": 4,
+  "hitDice": "1d8",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 11,
+    "dexterity": 10,
+    "constitution": 11,
+    "intelligence": 2,
+    "wisdom": 10,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 2
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "0",
+  "traits": [],
+  "actions": [
     {
-      "Id": "ram",
-      "Name": "Ram",
-      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20\u002B feet straight toward the target immediately before the hit.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "ram",
+      "name": "Ram",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Bludgeoning damage, or 2 (1d4) Bludgeoning damage if the goat moved 20\u002B feet straight toward the target immediately before the hit.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "goat",
-  "Name": "Goat",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 355
+  "id": "goat",
+  "name": "Goat",
+  "description": "Medium Beast, Unaligned"
 }

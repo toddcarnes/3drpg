@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "helm-of-comprehending-languages",
+  "name": "Helm of Comprehending Languages",
+  "description": "While wearing this helm, you can cast Comprehend Languages from it."
+}

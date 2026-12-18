@@ -1,60 +1,44 @@
 {
-  "Size": "Huge",
-  "Type": "Plant",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 59,
-  "HitDice": "7d12 \u002B 14",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 6,
-    "Constitution": 15,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 7
+  "size": "Huge",
+  "type": "Plant",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 59,
+  "hitDice": "7d12\u002B14",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 6,
+    "constitution": 15,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Piercing"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus one other language"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (3d6 \u002B 4) Bludgeoning damage. Axe Beak",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (3d6 \u002B 4) Bludgeoning damage. Axe Beak",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "awakened-tree",
-  "Name": "Awakened Tree",
-  "Description": "Huge Plant, Neutral",
-  "PageNumber": 260
+  "id": "awakened-tree",
+  "name": "Awakened Tree",
+  "description": "Huge Plant, Neutral"
 }

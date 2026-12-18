@@ -1,66 +1,54 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 15,
-  "HitPoints": 27,
-  "HitDice": "6d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 14,
-    "Dexterity": 12,
-    "Constitution": 11,
-    "Intelligence": 6,
-    "Wisdom": 10,
-    "Charisma": 7
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "ChaoticEvil",
+  "armorClass": 15,
+  "hitPoints": 27,
+  "hitDice": "6d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 12,
+    "constitution": 11,
+    "intelligence": 6,
+    "wisdom": 10,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Gnoll"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "bone-bow",
-      "Name": "Bone Bow",
-      "Description": "Ranged Attack Roll: \u002B3, range 150/600 ft. Hit: 6 (1d10 \u002B 1) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bone-bow",
+      "name": "Bone Bow",
+      "description": "Ranged Attack Roll: \u002B3, range 150/600 ft. Hit: 6 (1d10 \u002B 1) Piercing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "rampage",
+      "name": "Rampage",
+      "description": "Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and it makes one Rend attack. Goblins",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "gnoll-warrior",
-  "Name": "Gnoll Warrior",
-  "Description": "Medium Fiend, Chaotic Evil",
-  "PageNumber": 289
+  "id": "gnoll-warrior",
+  "name": "Gnoll Warrior",
+  "description": "Medium Fiend, ChaoticEvil"
 }

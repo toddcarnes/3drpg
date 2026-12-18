@@ -1,39 +1,37 @@
 {
-  "Level": 7,
-  "School": "Transmutation",
-  "CastingTime": {
-    "Type": "Minute",
-    "Value": 1
+  "level": 7,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Minute",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a prayer wheel"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a prayer wheel"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Cleric",
     "Druid"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "regenerate",
-  "Name": "Regenerate",
-  "Description": "A creature you touch regains 4d8 \u002B 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes.",
-  "PageNumber": 158
+  "id": "regenerate",
+  "name": "Regenerate",
+  "description": "A creature you touch regains 4d8 \u002B 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes."
 }

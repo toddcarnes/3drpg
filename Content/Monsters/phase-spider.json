@@ -1,45 +1,75 @@
 {
-  "Size": "Large",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 45,
-  "HitDice": "7d10 \u002B 7",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Large",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 45,
+  "hitDice": "7d10\u002B7",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 16,
+    "constitution": 12,
+    "intelligence": 6,
+    "wisdom": 10,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 7
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "phase-spider",
-  "Name": "Phase Spider",
-  "Description": "Large Monstrosity, Unaligned",
-  "PageNumber": 313
+  "languages": [
+    "None"
+  ],
+  "challengeRating": "3",
+  "traits": [
+    {
+      "id": "ethereal-sight",
+      "name": "Ethereal Sight",
+      "description": "The spider can see 60 feet into the Ethereal Plane while on the Material Plane and vice versa.",
+      "type": "Passive"
+    },
+    {
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
+    },
+    {
+      "id": "web-walker",
+      "name": "Web Walker",
+      "description": "The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The spider makes two Bite attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Piercing damage plus 9 (2d8) Poison damage. If this damage reduces the target to 0 Hit Points, the target becomes Stable, and it has the Poisoned condition for 1 hour. While Poisoned, the target also has the Paralyzed condition.",
+      "type": "Action"
+    },
+    {
+      "id": "ethereal-jaunt",
+      "name": "Ethereal Jaunt",
+      "description": "The spider teleports from the Material Plane to the Ethereal Plane or vice versa. Pirates",
+      "type": "BonusAction"
+    }
+  ],
+  "id": "phase-spider",
+  "name": "Phase Spider",
+  "description": "Large Monstrosity, Unaligned"
 }

@@ -1,68 +1,50 @@
 {
-  "Size": "Large",
-  "Type": "Undead",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 12,
-  "HitPoints": 45,
-  "HitDice": "6d10 \u002B 12",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 11,
-    "Constitution": 15,
-    "Intelligence": 6,
-    "Wisdom": 8,
-    "Charisma": 5
+  "size": "Large",
+  "type": "Undead",
+  "alignment": "LawfulEvil",
+  "armorClass": 12,
+  "hitPoints": 45,
+  "hitDice": "6d10\u002B12",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 11,
+    "constitution": 15,
+    "intelligence": 6,
+    "wisdom": 8,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Abyssal but can\u2019t speak"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "gore",
-      "Name": "Gore",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the skeleton moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "gore",
+      "name": "Gore",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the skeleton moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Bludgeoning damage. Solar",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Bludgeoning damage. Solar",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "minotaur-skeleton",
-  "Name": "Minotaur Skeleton",
-  "Description": "Large Undead, Lawful Evil",
-  "PageNumber": 326
+  "id": "minotaur-skeleton",
+  "name": "Minotaur Skeleton",
+  "description": "Large Undead, LawfulEvil"
 }

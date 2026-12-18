@@ -1,75 +1,58 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 16,
-  "HitDice": "3d8 \u002B 3",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 11,
-    "Dexterity": 14,
-    "Constitution": 12,
-    "Intelligence": 11,
-    "Wisdom": 13,
-    "Charisma": 11
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 16,
+  "hitDice": "3d8\u002B3",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 11,
+    "dexterity": 14,
+    "constitution": 12,
+    "intelligence": 11,
+    "wisdom": 13,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Nature": 4,
+    "Perception": 5,
+    "Stealth": 6,
+    "Survival": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus one other language"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The scout makes two attacks, using Shortsword and Longbow in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The scout makes two attacks, using Shortsword and Longbow in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "shortsword",
-      "Name": "Shortsword",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "shortsword",
+      "name": "Shortsword",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "longbow",
-      "Name": "Longbow",
-      "Description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage. Sea Hag",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "longbow",
+      "name": "Longbow",
+      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage. Sea Hag",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "scout",
-  "Name": "Scout",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 322
+  "id": "scout",
+  "name": "Scout",
+  "description": "Medium Humanoid, Neutral"
 }

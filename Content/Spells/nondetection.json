@@ -1,39 +1,36 @@
 {
-  "Level": 3,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 3,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 8,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 8,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Ranger",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "nondetection",
-  "Name": "Nondetection",
-  "Description": "25\u002B GP, which the spell consumes) For the duration, you hide a target that you touch from Divination spells. The target can be a willing creature, or it can be a place or an object no larger than 10 feet in any dimension. The target can\u2019t be targeted by any Divination spell or perceived through magical scrying sensors.",
-  "PageNumber": 151
+  "id": "nondetection",
+  "name": "Nondetection",
+  "description": "25\u002B GP, which the spell consumes) For the duration, you hide a target that you touch from Divination spells. The target can be a willing creature, or it can be a place or an object no larger than 10 feet in any dimension. The target can\u2019t be targeted by any Divination spell or perceived through magical scrying sensors."
 }

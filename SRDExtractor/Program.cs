@@ -1,4 +1,4 @@
-﻿// <copyright file="Program.cs" company="toddcarnes">
+// <copyright file="Program.cs" company="toddcarnes">
 // Copyright (c) toddcarnes. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 // </copyright>
@@ -21,6 +21,15 @@ internal static class Program
 {
     private static readonly string PdfPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "docs", "reference", "SRD_CC_v5.2.1.pdf"));
     private static readonly string OutputRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Content"));
+
+    // Schema-compliant serialization: camelCase property names, nulls omitted,
+    // PageNumber excluded via [JsonIgnore] on the model
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull
+    };
 
     /// <summary>
     /// Main entry point.
@@ -80,6 +89,9 @@ internal static class Program
                 case "debugfull":
                     DebugFullPage(document, args.Length > 1 ? int.Parse(args[1]) : 91);
                     break;
+                case "debugwords":
+                    DebugWords(document, int.Parse(args[1]), args.Length > 2 ? args[2] : string.Empty);
+                    break;
                 case "all":
                 default:
                     await ExtractAll(document);
@@ -114,6 +126,28 @@ internal static class Program
         foreach (var line in lines)
         {
             Console.WriteLine($"  {line.Text}");
+        }
+    }
+
+    private static void DebugWords(PdfDocument document, int pageNumber, string filter)
+    {
+        Console.WriteLine($"\n--- Debug words: page {pageNumber} (filter: {filter}) ---");
+        var words = document.GetPage(pageNumber).GetWords()
+            .OrderByDescending(w => w.BoundingBox.Top)
+            .ThenBy(w => w.BoundingBox.Left);
+
+        foreach (var word in words)
+        {
+            if (filter.Length > 0 && !word.Text.Contains(filter, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var fontDetails = word.Letters.FirstOrDefault()?.FontDetails;
+            Console.WriteLine(
+                $"  '{word.Text}' x={word.BoundingBox.Left:F0} y={word.BoundingBox.Top:F0} " +
+                $"h={word.Letters.FirstOrDefault()?.BoundingBox.Height:F1} " +
+                $"font={word.FontName} bold={fontDetails?.IsBold}");
         }
     }
 
@@ -153,7 +187,7 @@ internal static class Program
 
         foreach (var cls in classes)
         {
-            var json = JsonSerializer.Serialize(cls, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(cls, JsonOptions);
             var path = Path.Combine(outputDir, $"{cls.Id}.json");
             await File.WriteAllTextAsync(path, json);
             Console.WriteLine($"  Saved: {cls.Name} ({cls.Id})");
@@ -171,7 +205,7 @@ internal static class Program
 
         foreach (var race in races)
         {
-            var json = JsonSerializer.Serialize(race, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(race, JsonOptions);
             var path = Path.Combine(outputDir, $"{race.Id}.json");
             await File.WriteAllTextAsync(path, json);
             Console.WriteLine($"  Saved: {race.Name} ({race.Id})");
@@ -189,7 +223,7 @@ internal static class Program
 
         foreach (var spell in spells)
         {
-            var json = JsonSerializer.Serialize(spell, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(spell, JsonOptions);
             var path = Path.Combine(outputDir, $"{spell.Id}.json");
             await File.WriteAllTextAsync(path, json);
             Console.WriteLine($"  Saved: {spell.Name} ({spell.Id})");
@@ -209,7 +243,7 @@ internal static class Program
 
         foreach (var monster in monsters)
         {
-            var json = JsonSerializer.Serialize(monster, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(monster, JsonOptions);
             var path = Path.Combine(outputDir, $"{monster.Id}.json");
             await File.WriteAllTextAsync(path, json);
             Console.WriteLine($"  Saved: {monster.Name} ({monster.Id})");
@@ -229,7 +263,7 @@ internal static class Program
 
         foreach (var item in items)
         {
-            var json = JsonSerializer.Serialize(item, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(item, JsonOptions);
             var path = Path.Combine(outputDir, $"{item.Id}.json");
             await File.WriteAllTextAsync(path, json);
             Console.WriteLine($"  Saved: {item.Name} ({item.Id})");
@@ -247,7 +281,7 @@ internal static class Program
 
         foreach (var bg in backgrounds)
         {
-            var json = JsonSerializer.Serialize(bg, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(bg, JsonOptions);
             var path = Path.Combine(outputDir, $"{bg.Id}.json");
             await File.WriteAllTextAsync(path, json);
             Console.WriteLine($"  Saved: {bg.Name} ({bg.Id})");
@@ -265,7 +299,7 @@ internal static class Program
 
         foreach (var feat in feats)
         {
-            var json = JsonSerializer.Serialize(feat, new JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(feat, JsonOptions);
             var path = Path.Combine(outputDir, $"{feat.Id}.json");
             await File.WriteAllTextAsync(path, json);
             Console.WriteLine($"  Saved: {feat.Name} ({feat.Id})");

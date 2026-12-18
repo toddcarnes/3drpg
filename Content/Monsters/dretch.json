@@ -1,73 +1,55 @@
 {
-  "Size": "Small",
-  "Type": "Fiend",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 11,
-  "HitPoints": 18,
-  "HitDice": "4d6 \u002B 4",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 12,
-    "Dexterity": 11,
-    "Constitution": 12,
-    "Intelligence": 5,
-    "Wisdom": 8,
-    "Charisma": 3
+  "size": "Small",
+  "type": "Fiend",
+  "alignment": "ChaoticEvil",
+  "armorClass": 11,
+  "hitPoints": 18,
+  "hitDice": "4d6\u002B4",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 12,
+    "dexterity": 11,
+    "constitution": 12,
+    "intelligence": 5,
+    "wisdom": 8,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold",
-      "Fire",
-      "Lightning"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Cold",
+    "Fire",
+    "Lightning"
+  ],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Abyssal; telepathy 60 ft.",
     "creatures that understand Abyssal)"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "fetid-cloud",
-      "Name": "Fetid Cloud",
-      "Description": "Constitution Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the dretch. Failure: The target has the Poisoned condition until the end of its next turn. While Poisoned, the creature can take either an action or a Bonus Action on its turn, not both, and it can\u2019t take Reactions. Drider",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "fetid-cloud",
+      "name": "Fetid Cloud",
+      "description": "Constitution Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the dretch. Failure: The target has the Poisoned condition until the end of its next turn. While Poisoned, the creature can take either an action or a Bonus Action on its turn, not both, and it can\u2019t take Reactions. Drider",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "dretch",
-  "Name": "Dretch",
-  "Description": "Small Fiend, Chaotic Evil",
-  "PageNumber": 281
+  "id": "dretch",
+  "name": "Dretch",
+  "description": "Small Fiend, ChaoticEvil"
 }

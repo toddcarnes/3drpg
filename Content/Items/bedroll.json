@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 7,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "bedroll",
-  "Name": "Bedroll",
-  "Description": "A Bedroll sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold (see \u201CGameplay",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 7,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "bedroll",
+  "name": "Bedroll",
+  "description": "A Bedroll sleeps one Small or Medium creature. While in a Bedroll, you automatically succeed on saving throws against extreme cold (see \u201CGameplay"
 }

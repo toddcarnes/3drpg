@@ -1,0 +1,38 @@
+{
+  "level": 2,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 30
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a pinch of powdered iron"
+  },
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Druid",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "enlarge-reduce",
+  "name": "Enlarge/Reduce",
+  "description": "For the duration, the spell enlarges or reduces a creature or an object you can see within range (see"
+}

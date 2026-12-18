@@ -1,32 +1,25 @@
 {
-  "Type": "Weapon",
-  "Weight": 2,
-  "Value": 5000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d8",
-    "DamageType": "piercing",
-    "WeaponProperties": [
-      "Ammunition (Range 150/600; Arrow)",
+  "type": "Weapon",
+  "weight": 2,
+  "value": 5000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d8",
+    "damageType": "Piercing",
+    "weaponProperties": [
+      "Ammunition",
       "Heavy",
       "Slow",
-      "Two-Handed"
+      "TwoHanded"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 150
+    "range": {
+      "type": "Feet",
+      "value": 150
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "longbow",
-  "Name": "Longbow",
-  "Description": "Martial Ranged Weapons: 1d8 Piercing damage.",
-  "PageNumber": 91
+  "id": "longbow",
+  "name": "Longbow",
+  "description": "Martial Ranged Weapons: 1d8 Piercing damage."
 }

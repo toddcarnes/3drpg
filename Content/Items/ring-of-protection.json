@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "ring-of-protection",
+  "name": "Ring of Protection",
+  "description": "You gain a \u002B1 bonus to Armor Class and saving throws while wearing this ring."
+}

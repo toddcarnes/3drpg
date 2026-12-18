@@ -1,0 +1,10 @@
+{
+  "type": "Ammunition",
+  "weight": 1,
+  "value": 4,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "bullets-sling",
+  "name": "Bullets, Sling",
+  "description": "Ammunition: Bullets, Sling. Sold in packs of 20; stored in a pouch."
+}

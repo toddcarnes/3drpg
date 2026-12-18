@@ -1,15 +1,14 @@
 {
-  "Prerequisites": {},
-  "Benefits": [
+  "prerequisites": {},
+  "benefits": [
     {
-      "Id": "two-weapon-fighting-benefit",
-      "Name": "Two-Weapon Fighting",
-      "Description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren\u2019t already adding it to the damage.",
-      "Type": "Passive"
+      "id": "two-weapon-fighting-benefit",
+      "name": "Two-Weapon Fighting",
+      "description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) When you make an extra attack as a result of using a weapon that has the Light property, you can add your ability modifier to the damage of that attack if you aren\u2019t already adding it to the damage.",
+      "type": "Passive"
     }
   ],
-  "Id": "two-weapon-fighting",
-  "Name": "Two-Weapon Fighting",
-  "Description": "Feat: Two-Weapon Fighting",
-  "PageNumber": 88
+  "id": "two-weapon-fighting",
+  "name": "Two-Weapon Fighting",
+  "description": "Feat: Two-Weapon Fighting"
 }

@@ -1,15 +1,14 @@
 {
-  "Prerequisites": {},
-  "Benefits": [
+  "prerequisites": {},
+  "benefits": [
     {
-      "Id": "archery-benefit",
-      "Name": "Archery",
-      "Description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) You gain a \u002B2 bonus to attack rolls you make with Ranged weapons.",
-      "Type": "Passive"
+      "id": "archery-benefit",
+      "name": "Archery",
+      "description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) You gain a \u002B2 bonus to attack rolls you make with Ranged weapons.",
+      "type": "Passive"
     }
   ],
-  "Id": "archery",
-  "Name": "Archery",
-  "Description": "Feat: Archery",
-  "PageNumber": 87
+  "id": "archery",
+  "name": "Archery",
+  "description": "Feat: Archery"
 }

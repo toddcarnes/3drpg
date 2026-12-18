@@ -1,118 +1,102 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 17,
-  "HitPoints": 112,
-  "HitDice": "15d8 \u002B 45",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 15,
-    "Constitution": 16,
-    "Intelligence": 16,
-    "Wisdom": 14,
-    "Charisma": 16
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "NeutralEvil",
+  "armorClass": 17,
+  "hitPoints": 112,
+  "hitDice": "15d8\u002B45",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 16,
+    "intelligence": 16,
+    "wisdom": 14,
+    "charisma": 16
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold",
-      "Fire"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Deception": 6,
+    "Insight": 5,
+    "Perception": 5,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Cold",
+    "Fire"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Abyssal",
     "Common",
     "Infernal",
     "Primordial"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "coven-magic",
-      "Name": "Coven Magic",
-      "Description": "While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no Material components, using the spell\u2019s normal casting time, and using Intelligence as the spellcasting ability (spell save DC 14): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. The hag must finish a Long Rest before using this trait to cast that spell again.",
-      "Type": "Passive"
+      "id": "coven-magic",
+      "name": "Coven Magic",
+      "description": "While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no Material components, using the spell\u2019s normal casting time, and using Intelligence as the spellcasting ability (spell save DC 14): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. The hag must finish a Long Rest before using this trait to cast that spell again.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The hag has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The hag has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     },
     {
-      "Id": "soul-bag",
-      "Name": "Soul Bag",
-      "Description": "The hag has a soul bag. While holding or carrying the bag, the hag can use its Nightmare Haunting action. The bag has AC 15, HP 20, and Resistance to all damage. The bag turns to dust if reduced to 0 Hit Points. If the bag is destroyed, any souls the bag is holding are released. The hag can create a new bag after 7 days.",
-      "Type": "Passive"
+      "id": "soul-bag",
+      "name": "Soul Bag",
+      "description": "The hag has a soul bag. While holding or carrying the bag, the hag can use its Nightmare Haunting action. The bag has AC 15, HP 20, and Resistance to all damage. The bag turns to dust if reduced to 0 Hit Points. If the bag is destroyed, any souls the bag is holding are released. The hag can create a new bag after 7 days.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The hag makes two Claw attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The hag makes two Claw attacks.",
+      "type": "Action"
     },
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "nightmare-haunting",
-      "Name": "Nightmare Haunting",
-      "Description": "While on the Ethereal Plane, the hag casts Dream, using the same spellcasting ability as Spellcasting. Only the hag can serve as the spell\u2019s messenger, and the target must be a creature the hag can see on the Material",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "nightmare-haunting",
+      "name": "Nightmare Haunting",
+      "description": "While on the Ethereal Plane, the hag casts Dream, using the same spellcasting ability as Spellcasting. Only the hag can serve as the spell\u2019s messenger, and the target must be a creature the hag can see on the Material",
+      "type": "Action"
     },
     {
-      "Id": "plane",
-      "Name": "Plane",
-      "Description": "The spell fails and is wasted if the target is under the effect of the Protection from Evil and Good spell or within a Magic Circle spell. If the target takes damage from the Dream spell, the target\u2019s Hit Point maximum decreases by an amount equal to that damage. If the spell kills the target, its soul is trapped in the hag\u2019s soul bag, and the target can\u2019t be raised from the dead until its soul is released.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "plane",
+      "name": "Plane",
+      "description": "The spell fails and is wasted if the target is under the effect of the Protection from Evil and Good spell or within a Magic Circle spell. If the target takes damage from the Dream spell, the target\u2019s Hit Point maximum decreases by an amount equal to that damage. If the spell kills the target, its soul is trapped in the hag\u2019s soul bag, and the target can\u2019t be raised from the dead until its soul is released.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The hag casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Etherealness, Magic Missile (level 4 version) 2/Day Each: Phantasmal Killer, Plane Shift (self only)",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The hag casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Etherealness, Magic Missile (level 4 version) 2/Day Each: Phantasmal Killer, Plane Shift (self only)",
+      "type": "Action"
+    },
+    {
+      "id": "shape-shift",
+      "name": "Shape-Shift",
+      "description": "The hag shape-shifts into a Small or Medium Humanoid, or it returns to its true form. Other than its size, its game statistics are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. Nightmare",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "night-hag",
-  "Name": "Night Hag",
-  "Description": "Medium Fiend, Neutral Evil",
-  "PageNumber": 311
+  "id": "night-hag",
+  "name": "Night Hag",
+  "description": "Medium Fiend, NeutralEvil"
 }

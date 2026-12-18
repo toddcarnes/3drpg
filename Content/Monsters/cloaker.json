@@ -1,83 +1,76 @@
 {
-  "Size": "Large",
-  "Type": "Aberration",
-  "Alignment": "Chaotic Neutral",
-  "ArmorClass": 14,
-  "HitPoints": 91,
-  "HitDice": "14d10 \u002B 14",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 15,
-    "Constitution": 12,
-    "Intelligence": 13,
-    "Wisdom": 14,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Aberration",
+  "alignment": "ChaoticNeutral",
+  "armorClass": 14,
+  "hitPoints": 91,
+  "hitDice": "14d10\u002B14",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 15,
+    "constitution": 12,
+    "intelligence": 13,
+    "wisdom": 14,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Deep Speech",
     "Undercommon"
   ],
-  "ChallengeRating": "8",
-  "Traits": [
+  "challengeRating": "8",
+  "traits": [
     {
-      "Id": "light-sensitivity",
-      "Name": "Light Sensitivity",
-      "Description": "While in Bright Light, the cloaker has Disadvantage on attack rolls.",
-      "Type": "Passive"
+      "id": "light-sensitivity",
+      "name": "Light Sensitivity",
+      "description": "While in Bright Light, the cloaker has Disadvantage on attack rolls.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The cloaker makes one Attach attack and two Tail attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The cloaker makes one Attach attack and two Tail attacks.",
+      "type": "Action"
     },
     {
-      "Id": "attach",
-      "Name": "Attach",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (3d6 \u002B 3) Piercing damage. If the target is a Large or smaller creature, the cloaker attaches to it. While the cloaker is attached, the target has the Blinded condition, and the cloaker can\u2019t make Attach attacks against other targets. In addition, the cloaker halves the damage it takes (round down), and the target takes the same amount of damage. The cloaker can detach itself by spending 5 feet of movement. The target or a creature within 5 feet of it can take an action to try to detach the cloaker, doing so by succeeding on a DC 14 Strength (Athletics) check.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "attach",
+      "name": "Attach",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (3d6 \u002B 3) Piercing damage. If the target is a Large or smaller creature, the cloaker attaches to it. While the cloaker is attached, the target has the Blinded condition, and the cloaker can\u2019t make Attach attacks against other targets. In addition, the cloaker halves the damage it takes (round down), and the target takes the same amount of damage. The cloaker can detach itself by spending 5 feet of movement. The target or a creature within 5 feet of it can take an action to try to detach the cloaker, doing so by succeeding on a DC 14 Strength (Athletics) check.",
+      "type": "Action"
     },
     {
-      "Id": "tail",
-      "Name": "Tail",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 8 (1d10 \u002B 3) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tail",
+      "name": "Tail",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 8 (1d10 \u002B 3) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "moan",
+      "name": "Moan",
+      "description": "Wisdom Saving Throw: DC 13, each creature in a 60-foot Emanation originating from the cloaker. Failure: The target has the Frightened condition until the end of the cloaker\u2019s next turn. Success: The target is immune to this cloaker\u2019s Moan for the next 24 hours.",
+      "type": "BonusAction"
+    },
+    {
+      "id": "phantasms",
+      "name": "Phantasms",
+      "description": "The cloaker casts the Mirror Image spell, requiring no spell components and using Wisdom as the spellcasting ability. The spell ends early if the cloaker starts or ends its turn in Bright Light. Cloud Giant",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "cloaker",
-  "Name": "Cloaker",
-  "Description": "Large Aberration, Chaotic Neutral",
-  "PageNumber": 274
+  "id": "cloaker",
+  "name": "Cloaker",
+  "description": "Large Aberration, ChaoticNeutral"
 }

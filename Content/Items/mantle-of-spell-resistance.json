@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "mantle-of-spell-resistance",
+  "name": "Mantle of Spell Resistance",
+  "description": "You have Advantage on saving throws against spells while you wear this cloak."
+}

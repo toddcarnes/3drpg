@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": true,
+  "id": "gloves-of-swimming-and-climbing",
+  "name": "Gloves of Swimming and Climbing",
+  "description": "While wearing these gloves, you have a Climb Speed and a Swim Speed equal to your Speed, and you gain a \u002B5 bonus to Strength (Athletics) checks made to climb or swim."
+}

@@ -1,75 +1,61 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 18,
-  "HitPoints": 52,
-  "HitDice": "8d8 \u002B 16",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 11,
-    "Constitution": 14,
-    "Intelligence": 11,
-    "Wisdom": 11,
-    "Charisma": 15
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 18,
+  "hitPoints": 52,
+  "hitDice": "8d8\u002B16",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 11,
+    "constitution": 14,
+    "intelligence": 11,
+    "wisdom": 11,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus one other language"
   ],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "3",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "greatsword",
-      "Name": "Greatsword",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage plus 4 (1d8) Radiant damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "greatsword",
+      "name": "Greatsword",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage plus 4 (1d8) Radiant damage.",
+      "type": "Action"
     },
     {
-      "Id": "heavy-crossbow",
-      "Name": "Heavy Crossbow",
-      "Description": "Ranged Attack Roll: \u002B2, range 100/400 ft. Hit: 11 (2d10) Piercing damage plus 4 (1d8) Radiant damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "heavy-crossbow",
+      "name": "Heavy Crossbow",
+      "description": "Ranged Attack Roll: \u002B2, range 100/400 ft. Hit: 11 (2d10) Piercing damage plus 4 (1d8) Radiant damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "knight",
-  "Name": "Knight",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 302
+  "reactions": [
+    {
+      "id": "parry",
+      "name": "Parry",
+      "description": "Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds 2 to its AC against that attack, possibly causing it to miss. Kobold",
+      "type": "Reaction"
+    }
+  ],
+  "id": "knight",
+  "name": "Knight",
+  "description": "Medium Humanoid, Neutral"
 }

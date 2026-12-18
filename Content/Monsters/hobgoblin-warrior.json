@@ -1,48 +1,56 @@
 {
-  "Size": "Medium",
-  "Type": "Fey",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 18,
-  "HitPoints": 11,
-  "HitDice": "2d8 \u002B 2",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 13,
-    "Dexterity": 12,
-    "Constitution": 12,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 9
+  "size": "Medium",
+  "type": "Fey",
+  "alignment": "LawfulEvil",
+  "armorClass": 18,
+  "hitPoints": 11,
+  "hitDice": "2d8\u002B2",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 13,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 9
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Goblin"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "hobgoblin-warrior",
-  "Name": "Hobgoblin Warrior",
-  "Description": "Medium Fey, Lawful Evil",
-  "PageNumber": 298
+  "challengeRating": "1/2",
+  "traits": [
+    {
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The hobgoblin has Advantage on an attack roll against a creature if at least one of the hobgoblin\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "longsword",
+      "name": "Longsword",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 12 (2d10 \u002B 1) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "longbow",
+      "name": "Longbow",
+      "description": "Ranged Attack Roll: \u002B3, range 150/600 ft. Hit: 5 (1d8 \u002B 1) Piercing damage plus 7 (3d4) Poison damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "hobgoblin-warrior",
+  "name": "Hobgoblin Warrior",
+  "description": "Medium Fey, LawfulEvil"
 }

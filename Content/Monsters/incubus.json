@@ -1,97 +1,83 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 15,
-  "HitPoints": 66,
-  "HitDice": "12d8 \u002B 12",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 8,
-    "Dexterity": 17,
-    "Constitution": 13,
-    "Intelligence": 15,
-    "Wisdom": 12,
-    "Charisma": 20
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "NeutralEvil",
+  "armorClass": 15,
+  "hitPoints": 66,
+  "hitDice": "12d8\u002B12",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 8,
+    "dexterity": 17,
+    "constitution": 13,
+    "intelligence": 15,
+    "wisdom": 12,
+    "charisma": 20
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold",
-      "Fire",
-      "Poison",
-      "Psychic"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Deception": 9,
+    "Insight": 5,
+    "Perception": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Cold",
+    "Fire",
+    "Poison",
+    "Psychic"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Abyssal",
     "Common"
   ],
-  "ChallengeRating": "4",
-  "Traits": [
+  "challengeRating": "4",
+  "traits": [
     {
-      "Id": "succubus-form",
-      "Name": "Succubus Form",
-      "Description": "When the incubus finishes a Long Rest, it can shape-shift into a Succubus, using that stat block instead of this one. Any equipment it is wearing or carrying isn\u2019t transformed.",
-      "Type": "Passive"
+      "id": "succubus-form",
+      "name": "Succubus Form",
+      "description": "When the incubus finishes a Long Rest, it can shape-shift into a Succubus, using that stat block instead of this one. Any equipment it is wearing or carrying isn\u2019t transformed.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The incubus makes two Restless Touch attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The incubus makes two Restless Touch attacks.",
+      "type": "Action"
     },
     {
-      "Id": "restless-touch",
-      "Name": "Restless Touch",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 15 (3d6 \u002B 5) Psychic damage, and the target is cursed for 24 hours or until the incubus dies. Until the curse ends, the target gains no benefit from finishing",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "restless-touch",
+      "name": "Restless Touch",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 15 (3d6 \u002B 5) Psychic damage, and the target is cursed for 24 hours or until the incubus dies. Until the curse ends, the target gains no benefit from finishing",
+      "type": "Action"
     },
     {
-      "Id": "short-rests",
-      "Name": "Short Rests",
-      "Description": "",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "short-rests",
+      "name": "Short Rests",
+      "description": "",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The incubus casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Disguise Self, Etherealness 1/Day Each: Dream, Hypnotic Pattern",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The incubus casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Disguise Self, Etherealness 1/Day Each: Dream, Hypnotic Pattern",
+      "type": "Action"
+    },
+    {
+      "id": "nightmare",
+      "name": "Nightmare",
+      "description": "Wisdom Saving Throw: DC 15, one creature the incubus can see within 60 feet. Failure: If the target has 20 Hit Points or fewer, it has the Unconscious condition for 1 hour, until it takes damage, or until a creature within 5 feet of it takes an action to wake it. Otherwise, the target takes 18 (4d8) Psychic damage. Invisible Stalker",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "incubus",
-  "Name": "Incubus",
-  "Description": "Medium Fiend, Neutral Evil",
-  "PageNumber": 301
+  "id": "incubus",
+  "name": "Incubus",
+  "description": "Medium Fiend, NeutralEvil"
 }

@@ -1,0 +1,10 @@
+{
+  "type": "Wand",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "wand-of-wonder",
+  "name": "Wand of Wonder",
+  "description": "This wand has 7 charges. While holding it, you can take a Magic action to expend 1 charge while choosing a point within 120 feet of yourself. That location becomes the point of origin of a spell or other magical effect determined by rolling on the Wand of Wonder Effects table. Spells cast from the wand have a save DC of 15. If a spell\u2019s maximum range is normally less than 120 feet, it becomes 120 feet when cast from the wand. If an effect has multiple possible subjects, the GM determines randomly which among them are affected. Regaining Charges. The wand regains 1d6 \u002B 1 expended charges daily at dawn. If you expend the wand\u2019s last charge, roll 1d20. On a 1, the wand crumbles into dust and is destroyed. Wand of Wonder Effects 1d100 Effect 01\u201320 You cast a spell originating from the chosen point. Roll 1d10 to determine the spell: on a 1\u20132, Darkness; on a 3\u20134, Faerie Fire; on a 5\u20136, Fireball; on a 7\u20138, Slow ; on a 9\u201310, Stinking Cloud. 21\u201325 Nothing happens at the chosen point of origin. Instead, you have the Stunned condition until the start of your next turn, believing something awesome just happened. 26\u201330 You cast Gust of Wind. The Line created by the spell extends from you to the chosen point of origin. 31\u201335 Nothing happens at the chosen point of origin. Instead, you take 1d6 Psychic damage. 36\u201340 Heavy rain falls for 1 minute in a 120-foothigh, 60-foot-radius Cylinder centered on the chosen point of origin. During that time, the area of effect is Lightly Obscured. 41\u201345 A cloud of 600 oversized butterflies fills a 60-foot-high, 30-foot-radius Cylinder centered on the chosen point of origin. The butterflies remain for 10 minutes, during which time the area of effect is Heavily Obscured."
+}

@@ -1,57 +1,42 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 5,
-  "HitDice": "2d4",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 2,
-    "Dexterity": 15,
-    "Constitution": 11,
-    "Intelligence": 1,
-    "Wisdom": 10,
-    "Charisma": 3
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 5,
+  "hitDice": "2d4",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 2,
+    "dexterity": 15,
+    "constitution": 11,
+    "intelligence": 1,
+    "wisdom": 10,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "blindsight": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/8",
+  "traits": [],
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage plus 3 (1d6) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage plus 3 (1d6) Poison damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "venomous-snake",
-  "Name": "Venomous Snake",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 363
+  "id": "venomous-snake",
+  "name": "Venomous Snake",
+  "description": "Tiny Beast, Unaligned"
 }

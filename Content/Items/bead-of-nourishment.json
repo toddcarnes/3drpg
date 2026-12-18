@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "bead-of-nourishment",
+  "name": "Bead of Nourishment",
+  "description": "This flavorless, gelatinous bead dissolves on your tongue and provides as much nourishment as 1 day of Rations."
+}

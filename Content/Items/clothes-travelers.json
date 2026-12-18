@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 4,
-  "Value": 200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "clothes-travelers",
-  "Name": "Clothes, Traveler\u2019s",
-  "Description": "Adventuring gear: Clothes, Traveler\u2019s.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 4,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "clothes-travelers",
+  "name": "Clothes, Traveler\u2019s",
+  "description": "Adventuring gear: Clothes, Traveler\u2019s."
 }

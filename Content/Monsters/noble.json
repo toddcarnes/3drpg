@@ -1,57 +1,53 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 15,
-  "HitPoints": 9,
-  "HitDice": "2d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 11,
-    "Dexterity": 12,
-    "Constitution": 11,
-    "Intelligence": 12,
-    "Wisdom": 14,
-    "Charisma": 16
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 15,
+  "hitPoints": 9,
+  "hitDice": "2d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 11,
+    "dexterity": 12,
+    "constitution": 11,
+    "intelligence": 12,
+    "wisdom": 14,
+    "charisma": 16
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Deception": 5,
+    "Insight": 4,
+    "Persuasion": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus two other languages"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/8",
+  "traits": [],
+  "actions": [
     {
-      "Id": "rapier",
-      "Name": "Rapier",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rapier",
+      "name": "Rapier",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "noble",
-  "Name": "Noble",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 312
+  "reactions": [
+    {
+      "id": "parry",
+      "name": "Parry",
+      "description": "Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss. Ochre Jelly",
+      "type": "Reaction"
+    }
+  ],
+  "id": "noble",
+  "name": "Noble",
+  "description": "Medium Humanoid, Neutral"
 }

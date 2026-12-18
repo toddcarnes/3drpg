@@ -1,24 +1,17 @@
 {
-  "Type": "Armor",
-  "Weight": 65,
-  "Value": 150000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 18,
-    "ArmorType": "Heavy",
-    "StrengthRequirement": 15,
-    "StealthDisadvantage": true,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 65,
+  "value": 150000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 18,
+    "armorType": "Heavy",
+    "strengthRequirement": 15,
+    "stealthDisadvantage": true,
+    "consumedOnUse": false
   },
-  "Id": "plate-armor",
-  "Name": "Plate Armor",
-  "Description": "Heavy Armor: base Armor Class 18.",
-  "PageNumber": 92
+  "id": "plate-armor",
+  "name": "Plate Armor",
+  "description": "Heavy Armor: base Armor Class 18."
 }

@@ -1,0 +1,10 @@
+{
+  "type": "Staff",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": true,
+  "id": "staff-of-the-magi",
+  "name": "Staff of the Magi",
+  "description": "Warlock, or Wizard) This staff has 50 charges and can be wielded as a magic Quarterstaff that grants a \u002B2 bonus to attack rolls and damage rolls made with it. While you hold it, you gain a \u002B2 bonus to spell attack rolls. Spell Absorption. While holding the staff, you have Advantage on saving throws against spells. In addition, you can take a Reaction when another creature casts a spell that targets only you. If you do, the staff absorbs the magic of the spell, canceling its effect and gaining a number of charges equal to the absorbed spell\u2019s level. However, if doing so brings the staff\u2019s total number of charges above 50, the staff explodes as if you activated its Retributive Strike (see below). Spells. While holding the staff, you can cast one of the spells on the following table from it, using your spell save DC. The table indicates how many charges you must expend to cast the spell. Charge Spell Cost Arcane Lock 0 Conjure Elemental 7 Detect Magic 0 Dispel Magic 3 Enlarge/Reduce 0 Fireball (level 7 version) 7 Flaming Sphere 2 Ice Storm 4 Invisibility 2 Knock 2 Light 0 Lightning Bolt (level 7 version) 7 Charge Spell Cost Mage Hand 0 Passwall 5 Plane Shift 7 Protection from Evil and Good 0 Telekinesis 5"
+}

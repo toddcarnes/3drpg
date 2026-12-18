@@ -1,77 +1,58 @@
 {
-  "Size": "Huge",
-  "Type": "Giant",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 18,
-  "HitPoints": 162,
-  "HitDice": "13d12 \u002B 78",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 25,
-    "Dexterity": 9,
-    "Constitution": 23,
-    "Intelligence": 10,
-    "Wisdom": 14,
-    "Charisma": 13
+  "size": "Huge",
+  "type": "Giant",
+  "alignment": "LawfulEvil",
+  "armorClass": 18,
+  "hitPoints": 162,
+  "hitDice": "13d12\u002B78",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 25,
+    "dexterity": 9,
+    "constitution": 23,
+    "intelligence": 10,
+    "wisdom": 14,
+    "charisma": 13
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Athletics": 11,
+    "Perception": 6
   },
-  "Immunities": {
-    "Types": [
-      "Fire"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Fire"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Giant"
   ],
-  "ChallengeRating": "9",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "9",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The giant makes two attacks, using Flame Sword or Hammer Throw in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The giant makes two attacks, using Flame Sword or Hammer Throw in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "flame-sword",
-      "Name": "Flame Sword",
-      "Description": "Melee Attack Roll: \u002B11, reach 10 ft. Hit: 21 (4d6 \u002B 7) Slashing damage plus 10 (3d6) Fire damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "flame-sword",
+      "name": "Flame Sword",
+      "description": "Melee Attack Roll: \u002B11, reach 10 ft. Hit: 21 (4d6 \u002B 7) Slashing damage plus 10 (3d6) Fire damage.",
+      "type": "Action"
     },
     {
-      "Id": "hammer-throw",
-      "Name": "Hammer Throw",
-      "Description": "Ranged Attack Roll: \u002B11, range 60/240 ft. Hit: 23 (3d10 \u002B 7) Bludgeoning damage plus 4 (1d8) Fire damage, and the target is pushed up to 15 feet straight away from the giant and has Disadvantage on the next attack roll it makes before the end of its next turn. Flesh Golem",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "hammer-throw",
+      "name": "Hammer Throw",
+      "description": "Ranged Attack Roll: \u002B11, range 60/240 ft. Hit: 23 (3d10 \u002B 7) Bludgeoning damage plus 4 (1d8) Fire damage, and the target is pushed up to 15 feet straight away from the giant and has Disadvantage on the next attack roll it makes before the end of its next turn. Flesh Golem",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "fire-giant",
-  "Name": "Fire Giant",
-  "Description": "Huge Giant, Lawful Evil",
-  "PageNumber": 285
+  "id": "fire-giant",
+  "name": "Fire Giant",
+  "description": "Huge Giant, LawfulEvil"
 }

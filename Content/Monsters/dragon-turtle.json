@@ -1,94 +1,70 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Dragon",
-  "Alignment": "Neutral",
-  "ArmorClass": 20,
-  "HitPoints": 356,
-  "HitDice": "23d20 \u002B 115",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 25,
-    "Dexterity": 10,
-    "Constitution": 20,
-    "Intelligence": 10,
-    "Wisdom": 12,
-    "Charisma": 12
+  "size": "Gargantuan",
+  "type": "Dragon",
+  "alignment": "Neutral",
+  "armorClass": 20,
+  "hitPoints": 356,
+  "hitDice": "23d20\u002B115",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 25,
+    "dexterity": 10,
+    "constitution": 20,
+    "intelligence": 10,
+    "wisdom": 12,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Fire"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Fire"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 120
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Draconic",
     "Primordial"
   ],
-  "ChallengeRating": "17",
-  "Traits": [
+  "challengeRating": "17",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The dragon can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The dragon can breathe air and water.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Bite attacks. It can replace one attack with a Tail attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Bite attacks. It can replace one attack with a Tail attack.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B13, reach 15 ft. Hit: 23 (3d10 \u002B 7) Piercing damage plus 7 (2d6) Fire damage. Being underwater doesn\u2019t grant Resistance to this Fire damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B13, reach 15 ft. Hit: 23 (3d10 \u002B 7) Piercing damage plus 7 (2d6) Fire damage. Being underwater doesn\u2019t grant Resistance to this Fire damage.",
+      "type": "Action"
     },
     {
-      "Id": "tail",
-      "Name": "Tail",
-      "Description": "Melee Attack Roll: \u002B13, reach 15 ft. Hit: 18 (2d10 \u002B 7) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tail",
+      "name": "Tail",
+      "description": "Melee Attack Roll: \u002B13, reach 15 ft. Hit: 18 (2d10 \u002B 7) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
+      "type": "Action"
     },
     {
-      "Id": "steam-breath",
-      "Name": "Steam Breath",
-      "Description": "Constitution Saving Throw: DC 19, each creature in a 60-foot Cone. Failure: 56 (16d6) Fire damage. Success: Half damage. Failure or Success: Being underwater doesn\u2019t grant Resistance to this Fire damage. Dretch",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "steam-breath",
+      "name": "Steam Breath",
+      "description": "Constitution Saving Throw: DC 19, each creature in a 60-foot Cone. Failure: 56 (16d6) Fire damage. Success: Half damage. Failure or Success: Being underwater doesn\u2019t grant Resistance to this Fire damage. Dretch",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "dragon-turtle",
-  "Name": "Dragon Turtle",
-  "Description": "Gargantuan Dragon, Neutral",
-  "PageNumber": 281
+  "id": "dragon-turtle",
+  "name": "Dragon Turtle",
+  "description": "Gargantuan Dragon, Neutral"
 }

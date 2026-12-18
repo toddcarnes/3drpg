@@ -1,69 +1,51 @@
 {
-  "Size": "Medium",
-  "Type": "Construct",
-  "Alignment": "Unaligned",
-  "ArmorClass": 18,
-  "HitPoints": 33,
-  "HitDice": "6d8 \u002B 6",
-  "Speed": 25,
-  "AbilityScores": {
-    "Strength": 14,
-    "Dexterity": 11,
-    "Constitution": 13,
-    "Intelligence": 1,
-    "Wisdom": 3,
-    "Charisma": 1
+  "size": "Medium",
+  "type": "Construct",
+  "alignment": "Unaligned",
+  "armorClass": 18,
+  "hitPoints": 33,
+  "hitDice": "6d8\u002B6",
+  "speed": 25,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 11,
+    "constitution": 13,
+    "intelligence": 1,
+    "wisdom": 3,
+    "charisma": 1
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison",
+    "Psychic"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 6,
+    "blindsight": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison",
-      "Psychic"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 6,
-    "Darkvision": null,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The armor makes two Slam attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The armor makes two Slam attacks.",
+      "type": "Action"
     },
     {
-      "Id": "slam",
-      "Name": "Slam",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slam",
+      "name": "Slam",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "animated-armor",
-  "Name": "Animated Armor",
-  "Description": "Medium Construct, Unaligned",
-  "PageNumber": 259
+  "id": "animated-armor",
+  "name": "Animated Armor",
+  "description": "Medium Construct, Unaligned"
 }

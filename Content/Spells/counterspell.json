@@ -1,39 +1,36 @@
 {
-  "Level": 3,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "Reaction",
-    "Value": 1
+  "level": 3,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Reaction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": false,
-    "Somatic": true,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": false,
+    "somatic": true,
+    "material": false
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Sorcerer",
     "Warlock",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "counterspell",
-  "Name": "Counterspell",
-  "Description": "creature within 60 feet of yourself casting a spell with Verbal, Somatic, or Material components You attempt to interrupt a creature in the process of casting a spell. The creature makes a Constitution saving throw. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot isn\u2019t expended.",
-  "PageNumber": 120
+  "id": "counterspell",
+  "name": "Counterspell",
+  "description": "creature within 60 feet of yourself casting a spell with Verbal, Somatic, or Material components You attempt to interrupt a creature in the process of casting a spell. The creature makes a Constitution saving throw. On a failed save, the spell dissipates with no effect, and the action, Bonus Action, or Reaction used to cast it is wasted. If that spell was cast with a spell slot, the slot isn\u2019t expended."
 }

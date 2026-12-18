@@ -1,58 +1,52 @@
 {
-  "Size": "Medium",
-  "Type": "Fey",
-  "Alignment": "Lawful Good",
-  "ArmorClass": 13,
-  "HitPoints": 22,
-  "HitDice": "4d8 \u002B 4",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 12,
-    "Dexterity": 17,
-    "Constitution": 12,
-    "Intelligence": 10,
-    "Wisdom": 13,
-    "Charisma": 11
+  "size": "Medium",
+  "type": "Fey",
+  "alignment": "LawfulGood",
+  "armorClass": 13,
+  "hitPoints": 22,
+  "hitDice": "4d8\u002B4",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 12,
+    "dexterity": 17,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Blink Dog; understands Elvish and Sylvan but",
     "can\u2019t speak them"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "teleport",
+      "name": "Teleport",
+      "description": "The dog teleports up to 40 feet to an unoccupied space it can see. Blue Dragons",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "blink-dog",
-  "Name": "Blink Dog",
-  "Description": "Medium Fey, Lawful Good",
-  "PageNumber": 266
+  "id": "blink-dog",
+  "name": "Blink Dog",
+  "description": "Medium Fey, LawfulGood"
 }

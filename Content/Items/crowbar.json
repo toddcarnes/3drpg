@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 5,
-  "Value": 200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "crowbar",
-  "Name": "Crowbar",
-  "Description": "Using a Crowbar gives you Advantage on Strength checks where the Crowbar\u2019s leverage can be applied.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 5,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "crowbar",
+  "name": "Crowbar",
+  "description": "Using a Crowbar gives you Advantage on Strength checks where the Crowbar\u2019s leverage can be applied."
 }

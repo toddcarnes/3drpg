@@ -1,79 +1,64 @@
 {
-  "Size": "Large",
-  "Type": "Celestial",
-  "Alignment": "Neutral",
-  "ArmorClass": 12,
-  "HitPoints": 19,
-  "HitDice": "3d10 \u002B 3",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 13,
-    "Dexterity": 15,
-    "Constitution": 12,
-    "Intelligence": 10,
-    "Wisdom": 14,
-    "Charisma": 10
+  "size": "Large",
+  "type": "Celestial",
+  "alignment": "Neutral",
+  "armorClass": 12,
+  "hitPoints": 19,
+  "hitDice": "3d10\u002B3",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 13,
+    "dexterity": 15,
+    "constitution": 12,
+    "intelligence": 10,
+    "wisdom": 14,
+    "charisma": 10
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Necrotic",
-      "Radiant"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6,
+    "Stealth": 6
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Necrotic",
+    "Radiant"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Celestial; understands Common",
     "Elvish",
     "and",
     "Sylvan but can\u2019t speak them"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "flyby",
-      "Name": "Flyby",
-      "Description": "The owl doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
-      "Type": "Passive"
+      "id": "flyby",
+      "name": "Flyby",
+      "description": "The owl doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "talons",
-      "Name": "Talons",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "talons",
+      "name": "Talons",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The owl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability: At Will: Detect Evil and Good, Detect Magic 1/Day: Clairvoyance",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The owl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability: At Will: Detect Evil and Good, Detect Magic 1/Day: Clairvoyance",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-owl",
-  "Name": "Giant Owl",
-  "Description": "Large Celestial, Neutral",
-  "PageNumber": 352
+  "id": "giant-owl",
+  "name": "Giant Owl",
+  "description": "Large Celestial, Neutral"
 }

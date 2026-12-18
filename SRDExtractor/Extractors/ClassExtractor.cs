@@ -7,6 +7,7 @@ namespace SRDExtractor.Extractors;
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -282,6 +283,19 @@ public class ClassExtractor : BaseExtractor
             }
         }
 
+        // Attach spell slots via X-position column mapping (casters only)
+        var spellSlots = this.ExtractSpellSlots(startPage, endPage);
+        if (spellSlots != null)
+        {
+            foreach (var kvp in spellSlots)
+            {
+                if (levelFeatures.TryGetValue(kvp.Key, out var levelFeature))
+                {
+                    levelFeatures[kvp.Key] = levelFeature with { SpellSlots = kvp.Value };
+                }
+            }
+        }
+
         // Ensure all 20 levels present
         for (int level = 1; level <= 20; level++)
         {
@@ -292,6 +306,136 @@ public class ClassExtractor : BaseExtractor
         }
 
         return levelFeatures;
+    }
+
+    /// <summary>
+    /// Extracts spell slots per character level from caster class feature tables.
+    /// Finds the "1 2 3 4 5 6 7 8 9" slot-column subheader, records each column's
+    /// X position, then maps value words in data rows to the nearest slot column.
+    /// Returns null for non-caster classes (no slot columns found).
+    /// </summary>
+    private Dictionary<int, Dictionary<int, int>>? ExtractSpellSlots(int startPage, int endPage)
+    {
+        Dictionary<int, Dictionary<int, int>>? slotsByLevel = null;
+
+        for (int p = startPage; p <= endPage; p++)
+        {
+            var words = PdfUtils.GetWordInfos(this.Document.GetPage(p));
+            var rows = ClusterWordRows(words);
+
+            var slotColumns = FindSlotColumnPositions(rows);
+            if (slotColumns == null)
+            {
+                continue;
+            }
+
+            slotsByLevel ??= new Dictionary<int, Dictionary<int, int>>();
+
+            foreach (var row in rows)
+            {
+                var sorted = row.OrderBy(w => w.CenterX).ToList();
+                if (sorted.Count < 2)
+                {
+                    continue;
+                }
+
+                // Data rows start with the level number and proficiency bonus
+                if (!Regex.IsMatch(sorted[0].Text, @"^\d+$") || !Regex.IsMatch(sorted[1].Text, @"^\+\d+$"))
+                {
+                    continue;
+                }
+
+                var level = int.Parse(sorted[0].Text);
+                if (level < 1 || level > 20 || slotsByLevel.ContainsKey(level))
+                {
+                    continue;
+                }
+
+                var slots = new Dictionary<int, int>();
+                foreach (var word in sorted)
+                {
+                    for (int s = 0; s < slotColumns.Length; s++)
+                    {
+                        if (Math.Abs(word.CenterX - slotColumns[s]) <= 7)
+                        {
+                            if (word.Text == "—" || word.Text == "-")
+                            {
+                                slots[s + 1] = 0;
+                            }
+                            else if (int.TryParse(word.Text, out var value) && value >= 0)
+                            {
+                                slots[s + 1] = value;
+                            }
+
+                            break;
+                        }
+                    }
+                }
+
+                if (slots.Count > 0)
+                {
+                    slotsByLevel[level] = slots;
+                }
+            }
+        }
+
+        return slotsByLevel;
+    }
+
+    private static List<List<PdfWordInfo>> ClusterWordRows(List<PdfWordInfo> words)
+    {
+        var rows = new List<List<PdfWordInfo>>();
+
+        foreach (var word in words.OrderByDescending(w => w.Top).ThenBy(w => w.CenterX))
+        {
+            var row = rows.LastOrDefault(r => Math.Abs(r[0].Top - word.Top) < 5);
+            if (row == null)
+            {
+                row = new List<PdfWordInfo>();
+                rows.Add(row);
+            }
+
+            row.Add(word);
+        }
+
+        return rows;
+    }
+
+    /// <summary>
+    /// Finds the X positions of the nine spell-slot columns by locating a row
+    /// whose words include the consecutive sequence "1" "2" ... "9".
+    /// </summary>
+    private static double[]? FindSlotColumnPositions(List<List<PdfWordInfo>> rows)
+    {
+        foreach (var row in rows)
+        {
+            var sorted = row.OrderBy(w => w.CenterX).ToList();
+            for (int i = 0; i + 8 < sorted.Count; i++)
+            {
+                bool consecutive = true;
+                for (int s = 0; s < 9; s++)
+                {
+                    if (sorted[i + s].Text != (s + 1).ToString(CultureInfo.InvariantCulture))
+                    {
+                        consecutive = false;
+                        break;
+                    }
+
+                    if (s > 0 && (sorted[i + s].CenterX - sorted[i + s - 1].CenterX) is < 4 or > 30)
+                    {
+                        consecutive = false;
+                        break;
+                    }
+                }
+
+                if (consecutive)
+                {
+                    return Enumerable.Range(0, 9).Select(s => sorted[i + s].CenterX).ToArray();
+                }
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

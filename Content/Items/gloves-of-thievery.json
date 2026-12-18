@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "gloves-of-thievery",
+  "name": "Gloves of Thievery",
+  "description": "These gloves are imperceptible while worn. While wearing them, you gain a \u002B5 bonus to Dexterity (Sleight of Hand) checks."
+}

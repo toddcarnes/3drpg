@@ -1,73 +1,57 @@
 {
-  "Size": "Medium",
-  "Type": "Elemental",
-  "Alignment": "Lawful Neutral",
-  "ArmorClass": 17,
-  "HitPoints": 39,
-  "HitDice": "6d8 \u002B 12",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 12,
-    "Constitution": 15,
-    "Intelligence": 12,
-    "Wisdom": 13,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Elemental",
+  "alignment": "LawfulNeutral",
+  "armorClass": 17,
+  "hitPoints": 39,
+  "hitDice": "6d8\u002B12",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 12,
+    "constitution": 15,
+    "intelligence": 12,
+    "wisdom": 13,
+    "charisma": 10
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "fire-aura",
-      "Name": "Fire Aura",
-      "Description": "At the end of each of the azer\u2019s turns, each creature of the azer\u2019s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.",
-      "Type": "Passive"
+      "id": "fire-aura",
+      "name": "Fire Aura",
+      "description": "At the end of each of the azer\u2019s turns, each creature of the azer\u2019s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.",
+      "type": "Passive"
     },
     {
-      "Id": "illumination",
-      "Name": "Illumination",
-      "Description": "The azer sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
-      "Type": "Passive"
+      "id": "illumination",
+      "name": "Illumination",
+      "description": "The azer sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "burning-hammer",
-      "Name": "Burning Hammer",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 3 (1d6) Fire damage. Balor",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "burning-hammer",
+      "name": "Burning Hammer",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 3 (1d6) Fire damage. Balor",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "azer-sentinel",
-  "Name": "Azer Sentinel",
-  "Description": "Medium Elemental, Lawful Neutral",
-  "PageNumber": 261
+  "id": "azer-sentinel",
+  "name": "Azer Sentinel",
+  "description": "Medium Elemental, LawfulNeutral"
 }

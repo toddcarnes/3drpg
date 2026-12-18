@@ -1,56 +1,76 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 13,
-  "HitPoints": 67,
-  "HitDice": "9d8 \u002B 27",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 16,
-    "Constitution": 16,
-    "Intelligence": 12,
-    "Wisdom": 14,
-    "Charisma": 15
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "NeutralEvil",
+  "armorClass": 13,
+  "hitPoints": 67,
+  "hitDice": "9d8\u002B27",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 16,
+    "constitution": 16,
+    "intelligence": 12,
+    "wisdom": 14,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Acid",
-      "Bludgeoning",
-      "Cold",
-      "Fire",
-      "Piercing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Acid",
+    "Bludgeoning",
+    "Cold",
+    "Fire",
+    "Piercing"
+  ],
+  "immunities": [
+    "Necrotic",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Necrotic",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus two other languages"
   ],
-  "ChallengeRating": "5",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "wraith",
-  "Name": "Wraith",
-  "Description": "Medium Undead, Neutral Evil",
-  "PageNumber": 342
+  "challengeRating": "5",
+  "traits": [
+    {
+      "id": "incorporeal-movement",
+      "name": "Incorporeal Movement",
+      "description": "The wraith can move through other creatures and objects as if they were Difficult",
+      "type": "Passive"
+    },
+    {
+      "id": "terrain",
+      "name": "Terrain",
+      "description": "It takes 5 (1d10) Force damage if it ends its turn inside an object.",
+      "type": "Passive"
+    },
+    {
+      "id": "sunlight-sensitivity",
+      "name": "Sunlight Sensitivity",
+      "description": "While in sunlight, the wraith has Disadvantage on ability checks and attack rolls.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "life-drain",
+      "name": "Life Drain",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 21 (4d8 \u002B 3) Necrotic damage. If the target is a creature, its Hit Point maximum decreases by an amount equal to the damage taken.",
+      "type": "Action"
+    },
+    {
+      "id": "create-specter",
+      "name": "Create Specter",
+      "description": "The wraith targets a Humanoid corpse within 10 feet of itself that has been dead for no longer than 1 minute. The target\u2019s spirit rises as a Specter in the space of its corpse or in the nearest unoccupied space. The specter is under the wraith\u2019s control. The wraith can have no more than seven specters under its control at a time. Wyvern",
+      "type": "Action"
+    }
+  ],
+  "id": "wraith",
+  "name": "Wraith",
+  "description": "Medium Undead, NeutralEvil"
 }

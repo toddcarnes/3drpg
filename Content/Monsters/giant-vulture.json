@@ -1,66 +1,53 @@
 {
-  "Size": "Large",
-  "Type": "Monstrosity",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 10,
-  "HitPoints": 25,
-  "HitDice": "3d10 \u002B 9",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 10,
-    "Constitution": 16,
-    "Intelligence": 6,
-    "Wisdom": 12,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Monstrosity",
+  "alignment": "NeutralEvil",
+  "armorClass": 10,
+  "hitPoints": 25,
+  "hitDice": "3d10\u002B9",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 10,
+    "constitution": 16,
+    "intelligence": 6,
+    "wisdom": 12,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Necrotic"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Necrotic"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Common but can\u2019t speak"
   ],
-  "ChallengeRating": "1",
-  "Traits": [
+  "challengeRating": "1",
+  "traits": [
     {
-      "Id": "pack-tactics",
-      "Name": "Pack Tactics",
-      "Description": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "Type": "Passive"
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "gouge",
-      "Name": "Gouge",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Piercing damage, and the target has the Poisoned condition until the end of its next turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "gouge",
+      "name": "Gouge",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Piercing damage, and the target has the Poisoned condition until the end of its next turn.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-vulture",
-  "Name": "Giant Vulture",
-  "Description": "Large Monstrosity, Neutral Evil",
-  "PageNumber": 354
+  "id": "giant-vulture",
+  "name": "Giant Vulture",
+  "description": "Large Monstrosity, NeutralEvil"
 }

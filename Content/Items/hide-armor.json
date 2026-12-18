@@ -1,24 +1,16 @@
 {
-  "Type": "Armor",
-  "Weight": 12,
-  "Value": 1000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 12,
-    "ArmorType": "Medium",
-    "StrengthRequirement": null,
-    "StealthDisadvantage": false,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 12,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 12,
+    "armorType": "Medium",
+    "stealthDisadvantage": false,
+    "consumedOnUse": false
   },
-  "Id": "hide-armor",
-  "Name": "Hide Armor",
-  "Description": "Medium Armor: base Armor Class 12.",
-  "PageNumber": 92
+  "id": "hide-armor",
+  "name": "Hide Armor",
+  "description": "Medium Armor: base Armor Class 12."
 }

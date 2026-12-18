@@ -1,27 +1,19 @@
 {
-  "Type": "Weapon",
-  "Weight": 10,
-  "Value": 20,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d8",
-    "DamageType": "bludgeoning",
-    "WeaponProperties": [
-      "Two-handed",
+  "type": "Weapon",
+  "weight": 10,
+  "value": 20,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d8",
+    "damageType": "Bludgeoning",
+    "weaponProperties": [
+      "TwoHanded",
       "Push"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "greatclub",
-  "Name": "Greatclub",
-  "Description": "Simple Melee Weapons: 1d8 Bludgeoning damage.",
-  "PageNumber": 91
+  "id": "greatclub",
+  "name": "Greatclub",
+  "description": "Simple Melee Weapons: 1d8 Bludgeoning damage."
 }

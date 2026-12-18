@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 29,
-  "Value": 3300,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "priests-pack",
-  "Name": "Priest\u2019s Pack",
-  "Description": "A Priest\u2019s Pack contains the following items: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 29,
+  "value": 3300,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "priests-pack",
+  "name": "Priest\u2019s Pack",
+  "description": "A Priest\u2019s Pack contains the following items: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox."
 }

@@ -1,24 +1,16 @@
 {
-  "Type": "Armor",
-  "Weight": 40,
-  "Value": 75000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 15,
-    "ArmorType": "Medium",
-    "StrengthRequirement": null,
-    "StealthDisadvantage": true,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 40,
+  "value": 75000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 15,
+    "armorType": "Medium",
+    "stealthDisadvantage": true,
+    "consumedOnUse": false
   },
-  "Id": "half-plate-armor",
-  "Name": "Half Plate Armor",
-  "Description": "Medium Armor: base Armor Class 15.",
-  "PageNumber": 92
+  "id": "half-plate-armor",
+  "name": "Half Plate Armor",
+  "description": "Medium Armor: base Armor Class 15."
 }

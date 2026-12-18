@@ -1,0 +1,37 @@
+{
+  "level": 2,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Self",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "fur from a bloodhound"
+  },
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": true,
+  "classes": [
+    "Bard",
+    "Druid",
+    "Ranger"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "locate-animals-or-plants",
+  "name": "Locate Animals or Plants",
+  "description": "Describe or name a specific kind of Beast, Plant creature, or nonmagical plant. You learn the direction and distance to the closest creature or plant of that kind within 5 miles, if any are present."
+}

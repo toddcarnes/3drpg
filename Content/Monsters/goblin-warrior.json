@@ -1,67 +1,57 @@
 {
-  "Size": "Small",
-  "Type": "Fey",
-  "Alignment": "Chaotic Neutral",
-  "ArmorClass": 15,
-  "HitPoints": 10,
-  "HitDice": "3d6",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 8,
-    "Dexterity": 15,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 8,
-    "Charisma": 8
+  "size": "Small",
+  "type": "Fey",
+  "alignment": "ChaoticNeutral",
+  "armorClass": 15,
+  "hitPoints": 10,
+  "hitDice": "3d6",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 8,
+    "dexterity": 15,
+    "constitution": 10,
+    "intelligence": 10,
+    "wisdom": 8,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 6
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Goblin"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/4",
+  "traits": [],
+  "actions": [
     {
-      "Id": "scimitar",
-      "Name": "Scimitar",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "scimitar",
+      "name": "Scimitar",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage.",
+      "type": "Action"
     },
     {
-      "Id": "shortbow",
-      "Name": "Shortbow",
-      "Description": "Ranged Attack Roll: \u002B4, range 80/320 ft. Hit: 5 (1d6 \u002B 2) Piercing damage, plus 2 (1d4) Piercing damage if the attack roll had Advantage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "shortbow",
+      "name": "Shortbow",
+      "description": "Ranged Attack Roll: \u002B4, range 80/320 ft. Hit: 5 (1d6 \u002B 2) Piercing damage, plus 2 (1d4) Piercing damage if the attack roll had Advantage.",
+      "type": "Action"
+    },
+    {
+      "id": "nimble-escape",
+      "name": "Nimble Escape",
+      "description": "The goblin takes the Disengage or Hide action.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "goblin-warrior",
-  "Name": "Goblin Warrior",
-  "Description": "Small Fey, Chaotic Neutral",
-  "PageNumber": 290
+  "id": "goblin-warrior",
+  "name": "Goblin Warrior",
+  "description": "Small Fey, ChaoticNeutral"
 }

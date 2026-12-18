@@ -1,0 +1,10 @@
+{
+  "type": "Potion",
+  "weight": 0,
+  "value": 0,
+  "rarity": "VeryRare",
+  "requiresAttunement": false,
+  "id": "potion-of-vitality",
+  "name": "Potion of Vitality",
+  "description": "When you drink this potion, it removes any Exhaustion levels you have and ends the Poisoned condition on you. For the next 24 hours, you regain the maximum number of Hit Points for any Hit Point Die you spend. This potion\u2019s crimson liquid regularly pulses with dull light, calling to mind a heartbeat."
+}

@@ -1,67 +1,52 @@
 {
-  "Size": "Tiny",
-  "Type": "Construct",
-  "Alignment": "Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 4,
-  "HitDice": "1d4 \u002B 2",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 4,
-    "Dexterity": 15,
-    "Constitution": 14,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 7
+  "size": "Tiny",
+  "type": "Construct",
+  "alignment": "Neutral",
+  "armorClass": 13,
+  "hitPoints": 4,
+  "hitDice": "1d4\u002B2",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 4,
+    "dexterity": 15,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Common plus one other language",
     "but can\u2019t speak"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "telepathic-bond",
-      "Name": "Telepathic Bond",
-      "Description": "While the homunculus is on the same plane of existence as its master, the two of them can communicate telepathically with each other.",
-      "Type": "Passive"
+      "id": "telepathic-bond",
+      "name": "Telepathic Bond",
+      "description": "While the homunculus is on the same plane of existence as its master, the two of them can communicate telepathically with each other.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage, and the target is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target has the Poisoned condition until the end of the homunculus\u2019s next turn. Failure by 5 or More: The target has the Poisoned condition for 1 minute. While Poisoned, the target has the Unconscious condition, which ends early if the target takes any damage. Horned Devil",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage, and the target is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target has the Poisoned condition until the end of the homunculus\u2019s next turn. Failure by 5 or More: The target has the Poisoned condition for 1 minute. While Poisoned, the target has the Unconscious condition, which ends early if the target takes any damage. Horned Devil",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "homunculus",
-  "Name": "Homunculus",
-  "Description": "Tiny Construct, Neutral",
-  "PageNumber": 299
+  "id": "homunculus",
+  "name": "Homunculus",
+  "description": "Tiny Construct, Neutral"
 }

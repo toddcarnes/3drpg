@@ -1,86 +1,68 @@
 {
-  "Size": "Small",
-  "Type": "Elemental",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 11,
-  "HitPoints": 21,
-  "HitDice": "6d6",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 7,
-    "Dexterity": 13,
-    "Constitution": 10,
-    "Intelligence": 9,
-    "Wisdom": 11,
-    "Charisma": 12
+  "size": "Small",
+  "type": "Elemental",
+  "alignment": "NeutralEvil",
+  "armorClass": 11,
+  "hitPoints": 21,
+  "hitDice": "6d6",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 7,
+    "dexterity": 13,
+    "constitution": 10,
+    "intelligence": 9,
+    "wisdom": 11,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 2,
+    "Stealth": 3
   },
-  "Immunities": {
-    "Types": [
-      "Cold",
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Cold",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial",
     "Auran)"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [
+  "challengeRating": "1/2",
+  "traits": [
     {
-      "Id": "death-burst",
-      "Name": "Death Burst",
-      "Description": "The mephit explodes when it dies. Constitution Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Cold damage. Success: Half damage.",
-      "Type": "Passive"
+      "id": "death-burst",
+      "name": "Death Burst",
+      "description": "The mephit explodes when it dies. Constitution Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Cold damage. Success: Half damage.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Slashing damage plus 2 (1d4) Cold damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Slashing damage plus 2 (1d4) Cold damage.",
+      "type": "Action"
     },
     {
-      "Id": "fog-cloud",
-      "Name": "Fog Cloud",
-      "Description": "The mephit casts Fog Cloud, requiring no spell components and using Charisma as the spellcasting ability.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "fog-cloud",
+      "name": "Fog Cloud",
+      "description": "The mephit casts Fog Cloud, requiring no spell components and using Charisma as the spellcasting ability.",
+      "type": "Action"
     },
     {
-      "Id": "frost-breath",
-      "Name": "Frost Breath",
-      "Description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 7 (3d4) Cold damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "frost-breath",
+      "name": "Frost Breath",
+      "description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 7 (3d4) Cold damage. Success: Half damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ice-mephit",
-  "Name": "Ice Mephit",
-  "Description": "Small Elemental, Neutral Evil",
-  "PageNumber": 307
+  "id": "ice-mephit",
+  "name": "Ice Mephit",
+  "description": "Small Elemental, NeutralEvil"
 }

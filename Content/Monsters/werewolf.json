@@ -1,89 +1,74 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 15,
-  "HitPoints": 71,
-  "HitDice": "11d8 \u002B 22",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 14,
-    "Constitution": 14,
-    "Intelligence": 10,
-    "Wisdom": 11,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "ChaoticEvil",
+  "armorClass": 15,
+  "hitPoints": 71,
+  "hitDice": "11d8\u002B22",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 10
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "3",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "3",
+  "traits": [
     {
-      "Id": "pack-tactics",
-      "Name": "Pack Tactics",
-      "Description": "The werewolf has Advantage on an attack roll against a creature if at least one of the werewolf\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "Type": "Passive"
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The werewolf has Advantage on an attack roll against a creature if at least one of the werewolf\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The werewolf makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The werewolf makes two attacks, using Scratch or Longbow in any combination. It can replace one attack with a Bite attack.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 12 (2d8 \u002B 3) Piercing damage. If the target is a Humanoid, it is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target is cursed. If the cursed target drops to 0 Hit Points, it instead becomes a Werewolf under the GM\u2019s control and has 10 Hit Points. Success: The target is immune to this werewolf\u2019s curse for 24 hours.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 12 (2d8 \u002B 3) Piercing damage. If the target is a Humanoid, it is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target is cursed. If the cursed target drops to 0 Hit Points, it instead becomes a Werewolf under the GM\u2019s control and has 10 Hit Points. Success: The target is immune to this werewolf\u2019s curse for 24 hours.",
+      "type": "Action"
     },
     {
-      "Id": "scratch",
-      "Name": "Scratch",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "scratch",
+      "name": "Scratch",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "longbow",
-      "Name": "Longbow",
-      "Description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 11 (2d8 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "longbow",
+      "name": "Longbow",
+      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 11 (2d8 \u002B 2) Piercing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "shape-shift",
+      "name": "Shape-Shift",
+      "description": "The werewolf shape-shifts into a Large wolf-humanoid hybrid or a Medium wolf, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. White Dragons",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "werewolf",
-  "Name": "Werewolf",
-  "Description": "Medium Monstrosity, Chaotic Evil",
-  "PageNumber": 339
+  "id": "werewolf",
+  "name": "Werewolf",
+  "description": "Medium Monstrosity, ChaoticEvil"
 }

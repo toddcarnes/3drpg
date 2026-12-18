@@ -1,45 +1,97 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 21,
-  "HitPoints": 337,
-  "HitDice": "27d10 \u002B 189",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 21,
+  "hitPoints": 337,
+  "hitDice": "27d10\u002B189",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 26,
+    "dexterity": 14,
+    "constitution": 24,
+    "intelligence": 22,
+    "wisdom": 18,
+    "charisma": 24
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 10,
+    "Persuasion": 19
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 20,
+    "truesight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "pit-fiend",
-  "Name": "Pit Fiend",
-  "Description": "Large Fiend, Lawful Evil",
-  "PageNumber": 314
+  "languages": [],
+  "challengeRating": "20",
+  "traits": [
+    {
+      "id": "diabolical-restoration",
+      "name": "Diabolical Restoration",
+      "description": "If the pit fiend dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "type": "Passive"
+    },
+    {
+      "id": "fear-aura",
+      "name": "Fear Aura",
+      "description": "The pit fiend emanates an aura in a 20foot Emanation while it doesn\u2019t have the Incapacitated condition. Wisdom Saving Throw: DC 21, any enemy that starts its turn in the aura. Failure: The target has the Frightened condition until the start of its next turn. Success: The target is immune to this pit fiend\u2019s aura for 24 hours.",
+      "type": "Passive"
+    },
+    {
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the pit fiend fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
+    },
+    {
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The pit fiend has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The pit fiend makes one Bite attack, two Devilish Claw attacks, and one Fiery Mace attack.",
+      "type": "Action"
+    },
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 18 (3d6 \u002B 8) Piercing damage. If the target is a creature, it must make the following saving throw. Constitution Saving Throw: DC 21. Failure: The target has the Poisoned condition. While Poisoned, the target can\u2019t regain Hit Points and takes 21 (6d6) Poison damage at the start of each of its turns, and it repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+      "type": "Action"
+    },
+    {
+      "id": "devilish-claw",
+      "name": "Devilish Claw",
+      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 26 (4d8 \u002B 8) Necrotic damage.",
+      "type": "Action"
+    },
+    {
+      "id": "fiery-mace",
+      "name": "Fiery Mace",
+      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 22 (4d6 \u002B 8) Force damage plus 21 (6d6) Fire damage.",
+      "type": "Action"
+    },
+    {
+      "id": "hellfire-spellcasting",
+      "name": "Hellfire Spellcasting",
+      "description": "The pit fiend casts Fireball (level 5 version) twice, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21). It can replace one Fireball with Hold Monster (level 7 version) or Wall of Fire. Planetar",
+      "type": "Action"
+    }
+  ],
+  "id": "pit-fiend",
+  "name": "Pit Fiend",
+  "description": "Large Fiend, LawfulEvil"
 }

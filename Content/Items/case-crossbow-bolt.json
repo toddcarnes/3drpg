@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "case-crossbow-bolt",
-  "Name": "Case, Crossbow Bolt",
-  "Description": "Adventuring gear: Case, Crossbow Bolt.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "case-crossbow-bolt",
+  "name": "Case, Crossbow Bolt",
+  "description": "Adventuring gear: Case, Crossbow Bolt."
 }

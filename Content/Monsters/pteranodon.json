@@ -1,64 +1,50 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 13,
-  "HitDice": "3d8",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 12,
-    "Dexterity": 15,
-    "Constitution": 10,
-    "Intelligence": 2,
-    "Wisdom": 9,
-    "Charisma": 5
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 13,
+  "hitDice": "3d8",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 12,
+    "dexterity": 15,
+    "constitution": 10,
+    "intelligence": 2,
+    "wisdom": 9,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 1
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "flyby",
-      "Name": "Flyby",
-      "Description": "The pteranodon doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
-      "Type": "Passive"
+      "id": "flyby",
+      "name": "Flyby",
+      "description": "The pteranodon doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "pteranodon",
-  "Name": "Pteranodon",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 359
+  "id": "pteranodon",
+  "name": "Pteranodon",
+  "description": "Medium Beast, Unaligned"
 }

@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 0,
-  "Value": 10000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "poison-basic",
-  "Name": "Poison, Basic",
-  "Description": "Adventuring gear: Poison, Basic.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 10000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "poison-basic",
+  "name": "Poison, Basic",
+  "description": "Adventuring gear: Poison, Basic."
 }

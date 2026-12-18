@@ -1,103 +1,107 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Good",
-  "ArmorClass": 20,
-  "HitPoints": 332,
-  "HitDice": "19d20 \u002B 133",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 27,
-    "Dexterity": 10,
-    "Constitution": 25,
-    "Intelligence": 16,
-    "Wisdom": 15,
-    "Charisma": 22
+  "size": "Gargantuan",
+  "type": "Dragon",
+  "alignment": "ChaoticGood",
+  "armorClass": 20,
+  "hitPoints": 332,
+  "hitDice": "19d20\u002B133",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 27,
+    "dexterity": 10,
+    "constitution": 25,
+    "intelligence": 16,
+    "wisdom": 15,
+    "charisma": 22
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "History": 9,
+    "Perception": 14,
+    "Persuasion": 12
   },
-  "Immunities": {
-    "Types": [
-      "Fire"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Fire"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 24,
+    "darkvision": 120,
+    "blindsight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 24,
-    "Darkvision": 120,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "20",
-  "Traits": [
+  "challengeRating": "20",
+  "traits": [
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version).",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Sleep Breath or (B) Spellcasting to cast Scorching Ray (level 3 version).",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B14, reach 15 ft. Hit: 19 (2d10 \u002B 8) Slashing damage plus 7 (2d6) Fire damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B14, reach 15 ft. Hit: 19 (2d10 \u002B 8) Slashing damage plus 7 (2d6) Fire damage.",
+      "type": "Action"
     },
     {
-      "Id": "fire-breath",
-      "Name": "Fire Breath",
-      "Description": "Dexterity Saving Throw: DC 21, each creature in a 90-foot-long, 5-footwide Line. Failure: 58 (13d8) Fire damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "fire-breath",
+      "name": "Fire Breath",
+      "description": "Dexterity Saving Throw: DC 21, each creature in a 90-foot-long, 5-footwide Line. Failure: 58 (13d8) Fire damage. Success: Half damage.",
+      "type": "Action"
     },
     {
-      "Id": "sleep-breath",
-      "Name": "Sleep Breath",
-      "Description": "Constitution Saving Throw: DC 21, each creature in a 90-foot Cone. Failure: The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. Second Failure: The target has the Unconscious condition for 10 minutes. This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "sleep-breath",
+      "name": "Sleep Breath",
+      "description": "Constitution Saving Throw: DC 21, each creature in a 90-foot Cone. Failure: The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. Second Failure: The target has the Unconscious condition for 10 minutes. This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20): At Will: Detect Magic, Minor Illusion, Scorching Ray (level 3 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals 1/Day Each: Control Weather, Detect Thoughts",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20): At Will: Detect Magic, Minor Illusion, Scorching Ray (level 3 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell), Speak with Animals 1/Day Each: Control Weather, Detect Thoughts",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ancient-brass-dragon",
-  "Name": "Ancient Brass Dragon",
-  "Description": "Gargantuan Dragon, Chaotic Good",
-  "PageNumber": 269
+  "legendaryActions": [
+    {
+      "id": "blazing-light",
+      "name": "Blazing Light",
+      "description": "The dragon uses Spellcasting to cast",
+      "type": "Special"
+    },
+    {
+      "id": "scorching-ray",
+      "name": "Scorching Ray",
+      "description": "",
+      "type": "Special"
+    },
+    {
+      "id": "pounce",
+      "name": "Pounce",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
+      "type": "Special"
+    },
+    {
+      "id": "scorching-sands",
+      "name": "Scorching Sands",
+      "description": "Dexterity Saving Throw: DC 20, one creature the dragon can see within 120 feet. Failure: 36 (8d8) Fire damage, and the target\u2019s Speed is halved until the end of its next turn. Failure or Success: The dragon can\u2019t take this action again until the start of its next turn. Bronze Dragons",
+      "type": "Special"
+    }
+  ],
+  "id": "ancient-brass-dragon",
+  "name": "Ancient Brass Dragon",
+  "description": "Gargantuan Dragon, ChaoticGood"
 }

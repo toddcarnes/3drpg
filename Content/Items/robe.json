@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 4,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "robe",
-  "Name": "Robe",
-  "Description": "A Robe has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 4,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "robe",
+  "name": "Robe",
+  "description": "A Robe has vocational or ceremonial significance. Some events and locations admit only people wearing a Robe bearing certain colors or symbols."
 }

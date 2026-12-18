@@ -1,66 +1,51 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 12,
-  "HitPoints": 39,
-  "HitDice": "6d8 \u002B 12",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 14,
-    "Constitution": 14,
-    "Intelligence": 3,
-    "Wisdom": 13,
-    "Charisma": 6
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "NeutralEvil",
+  "armorClass": 12,
+  "hitPoints": 39,
+  "hitDice": "6d8\u002B12",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 14,
+    "constitution": 14,
+    "intelligence": 3,
+    "wisdom": 13,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The death dog makes two Bite attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The death dog makes two Bite attacks.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage. If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 12. First Failure: The target has the Poisoned condition. While Poisoned, the target\u2019s Hit Point maximum doesn\u2019t return to normal when finishing a Long Rest, and it repeats the save every 24 hours that elapse, ending the effect on itself on a success. Subsequent Failures: The Poisoned target\u2019s Hit Point maximum decreases by 5 (1d10). Deva",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage. If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 12. First Failure: The target has the Poisoned condition. While Poisoned, the target\u2019s Hit Point maximum doesn\u2019t return to normal when finishing a Long Rest, and it repeats the save every 24 hours that elapse, ending the effect on itself on a success. Subsequent Failures: The Poisoned target\u2019s Hit Point maximum decreases by 5 (1d10). Deva",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "death-dog",
-  "Name": "Death Dog",
-  "Description": "Medium Monstrosity, Neutral Evil",
-  "PageNumber": 279
+  "id": "death-dog",
+  "name": "Death Dog",
+  "description": "Medium Monstrosity, NeutralEvil"
 }

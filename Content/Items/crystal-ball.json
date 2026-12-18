@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "VeryRare",
+  "requiresAttunement": true,
+  "id": "crystal-ball",
+  "name": "Crystal Ball",
+  "description": "While touching this crystal orb, you can cast Scrying (save DC 17) with it."
+}

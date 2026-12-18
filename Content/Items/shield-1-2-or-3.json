@@ -1,0 +1,10 @@
+{
+  "type": "Armor",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "shield-1-2-or-3",
+  "name": "Shield, \u002B1, \u002B2, or \u002B3",
+  "description": "Rare (\u002B3) While holding this Shield, you have a bonus to Armor Class determined by the Shield\u2019s rarity, in addition to the Shield\u2019s normal bonus to AC."
+}

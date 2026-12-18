@@ -1,67 +1,49 @@
 {
-  "Size": "Large",
-  "Type": "Giant",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 11,
-  "HitPoints": 68,
-  "HitDice": "8d10 \u002B 24",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 8,
-    "Constitution": 16,
-    "Intelligence": 5,
-    "Wisdom": 7,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Giant",
+  "alignment": "ChaoticEvil",
+  "armorClass": 11,
+  "hitPoints": 68,
+  "hitDice": "8d10\u002B24",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 8,
+    "constitution": 16,
+    "intelligence": 5,
+    "wisdom": 7,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 8,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 8,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Giant"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "greatclub",
-      "Name": "Greatclub",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "greatclub",
+      "name": "Greatclub",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage.",
+      "type": "Action"
     },
     {
-      "Id": "javelin",
-      "Name": "Javelin",
-      "Description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 30/120 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. Oni",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "javelin",
+      "name": "Javelin",
+      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 30/120 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. Oni",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ogre",
-  "Name": "Ogre",
-  "Description": "Large Giant, Chaotic Evil",
-  "PageNumber": 312
+  "id": "ogre",
+  "name": "Ogre",
+  "description": "Large Giant, ChaoticEvil"
 }

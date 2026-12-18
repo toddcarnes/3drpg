@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 50,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "pouch",
-  "Name": "Pouch",
-  "Description": "A Pouch holds up to 6 pounds within one-fifth of a cubic foot.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 50,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "pouch",
+  "name": "Pouch",
+  "description": "A Pouch holds up to 6 pounds within one-fifth of a cubic foot."
 }

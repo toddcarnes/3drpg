@@ -1,64 +1,51 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 1,
-  "HitDice": "1d4 \u2212 1",
-  "Speed": 5,
-  "AbilityScores": {
-    "Strength": 1,
-    "Dexterity": 12,
-    "Constitution": 8,
-    "Intelligence": 1,
-    "Wisdom": 10,
-    "Charisma": 2
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 1,
+  "hitDice": "1d4-1",
+  "speed": 5,
+  "abilityScores": {
+    "strength": 1,
+    "dexterity": 12,
+    "constitution": 8,
+    "intelligence": 1,
+    "wisdom": 10,
+    "charisma": 2
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 2,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "water-breathing",
-      "Name": "Water Breathing",
-      "Description": "The seahorse can breathe only underwater.",
-      "Type": "Passive"
+      "id": "water-breathing",
+      "name": "Water Breathing",
+      "description": "The seahorse can breathe only underwater.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bubble-dash",
-      "Name": "Bubble Dash",
-      "Description": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bubble-dash",
+      "name": "Bubble Dash",
+      "description": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "seahorse",
-  "Name": "Seahorse",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 361
+  "id": "seahorse",
+  "name": "Seahorse",
+  "description": "Tiny Beast, Unaligned"
 }

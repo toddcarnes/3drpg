@@ -1,101 +1,77 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 15,
-  "HitPoints": 152,
-  "HitDice": "16d10 \u002B 64",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 15,
-    "Constitution": 18,
-    "Intelligence": 8,
-    "Wisdom": 13,
-    "Charisma": 8
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "ChaoticEvil",
+  "armorClass": 15,
+  "hitPoints": 152,
+  "hitDice": "16d10\u002B64",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 15,
+    "constitution": 18,
+    "intelligence": 8,
+    "wisdom": 13,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold",
-      "Fire",
-      "Lightning"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Cold",
+    "Fire",
+    "Lightning"
+  ],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 120
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "6",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "6",
+  "traits": [
     {
-      "Id": "demonic-restoration",
-      "Name": "Demonic Restoration",
-      "Description": "If the vrock dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "Type": "Passive"
+      "id": "demonic-restoration",
+      "name": "Demonic Restoration",
+      "description": "If the vrock dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The vrock has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The vrock has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The vrock makes two Shred attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The vrock makes two Shred attacks.",
+      "type": "Action"
     },
     {
-      "Id": "shred",
-      "Name": "Shred",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage plus 10 (3d6) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "shred",
+      "name": "Shred",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage plus 10 (3d6) Poison damage.",
+      "type": "Action"
     },
     {
-      "Id": "spores",
-      "Name": "Spores",
-      "Description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns. Emptying a flask of Holy Water on the target ends the effect early.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spores",
+      "name": "Spores",
+      "description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns. Emptying a flask of Holy Water on the target ends the effect early.",
+      "type": "Action"
     },
     {
-      "Id": "stunning-screech",
-      "Name": "Stunning Screech",
-      "Description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target has the Stunned condition until the end of the vrock\u2019s next turn. Warriors",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "stunning-screech",
+      "name": "Stunning Screech",
+      "description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target has the Stunned condition until the end of the vrock\u2019s next turn. Warriors",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "vrock",
-  "Name": "Vrock",
-  "Description": "Large Fiend, Chaotic Evil",
-  "PageNumber": 336
+  "id": "vrock",
+  "name": "Vrock",
+  "description": "Large Fiend, ChaoticEvil"
 }

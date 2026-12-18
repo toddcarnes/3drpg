@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 100,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "woodcarvers-tools",
-  "Name": "Woodcarver\u2019s Tools",
-  "Description": "Tool: Woodcarver\u2019s Tools.",
-  "PageNumber": 94
+  "type": "Tool",
+  "weight": 0,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "woodcarvers-tools",
+  "name": "Woodcarver\u2019s Tools",
+  "description": "Tool: Woodcarver\u2019s Tools."
 }

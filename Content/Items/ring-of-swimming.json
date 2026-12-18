@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "ring-of-swimming",
+  "name": "Ring of Swimming",
+  "description": "You have a Swim Speed of 40 feet while wearing this ring."
+}

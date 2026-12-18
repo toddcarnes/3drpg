@@ -1,29 +1,21 @@
 {
-  "Type": "Weapon",
-  "Weight": 6,
-  "Value": 1000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d10",
-    "DamageType": "piercing",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 6,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d10",
+    "damageType": "Piercing",
+    "weaponProperties": [
       "Heavy",
       "Reach",
-      "Two-handed (unless mounted)",
+      "TwoHanded",
       "Topple"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "lance",
-  "Name": "Lance",
-  "Description": "Martial Melee Weapons: 1d10 Piercing damage.",
-  "PageNumber": 91
+  "id": "lance",
+  "name": "Lance",
+  "description": "Martial Melee Weapons: 1d10 Piercing damage."
 }

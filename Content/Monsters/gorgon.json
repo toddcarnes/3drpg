@@ -1,47 +1,56 @@
 {
-  "Size": "Large",
-  "Type": "Construct",
-  "Alignment": "Unaligned",
-  "ArmorClass": 19,
-  "HitPoints": 114,
-  "HitDice": "12d10 \u002B 48",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 20,
-    "Dexterity": 11,
-    "Constitution": 18,
-    "Intelligence": 2,
-    "Wisdom": 12,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Construct",
+  "alignment": "Unaligned",
+  "armorClass": 19,
+  "hitPoints": 114,
+  "hitDice": "12d10\u002B48",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 20,
+    "dexterity": 11,
+    "constitution": 18,
+    "intelligence": 2,
+    "wisdom": 12,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 7
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 17,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 17,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "5",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "gorgon",
-  "Name": "Gorgon",
-  "Description": "Large Construct, Unaligned",
-  "PageNumber": 292
+  "challengeRating": "5",
+  "traits": [],
+  "actions": [
+    {
+      "id": "gore",
+      "name": "Gore",
+      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 18 (2d12 \u002B 5) Piercing damage. If the target is a Large or smaller creature and the gorgon moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action"
+    },
+    {
+      "id": "petrifying-breath",
+      "name": "Petrifying Breath",
+      "description": "Constitution Saving Throw: DC 15, each creature in a 30-foot Cone. First Failure: The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition instead of the Restrained condition.",
+      "type": "Action"
+    },
+    {
+      "id": "trample",
+      "name": "Trample",
+      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 16 (2d10 \u002B 5) Bludgeoning damage. Success: Half damage. Gray Ooze",
+      "type": "BonusAction"
+    }
+  ],
+  "id": "gorgon",
+  "name": "Gorgon",
+  "description": "Large Construct, Unaligned"
 }

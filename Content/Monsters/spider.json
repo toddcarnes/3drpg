@@ -1,70 +1,57 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 1,
-  "HitDice": "1d4 \u2212 1",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 2,
-    "Dexterity": 14,
-    "Constitution": 8,
-    "Intelligence": 1,
-    "Wisdom": 10,
-    "Charisma": 2
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 1,
+  "hitDice": "1d4-1",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 2,
+    "dexterity": 14,
+    "constitution": 8,
+    "intelligence": 1,
+    "wisdom": 10,
+    "charisma": 2
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 30,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     },
     {
-      "Id": "web-walker",
-      "Name": "Web Walker",
-      "Description": "The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web.",
-      "Type": "Passive"
+      "id": "web-walker",
+      "name": "Web Walker",
+      "description": "The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage plus 2 (1d4) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage plus 2 (1d4) Poison damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "spider",
-  "Name": "Spider",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 361
+  "id": "spider",
+  "name": "Spider",
+  "description": "Tiny Beast, Unaligned"
 }

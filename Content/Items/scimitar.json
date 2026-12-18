@@ -1,28 +1,20 @@
 {
-  "Type": "Weapon",
-  "Weight": 3,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d6",
-    "DamageType": "slashing",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 3,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d6",
+    "damageType": "Slashing",
+    "weaponProperties": [
       "Finesse",
       "Light",
       "Nick"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "scimitar",
-  "Name": "Scimitar",
-  "Description": "Martial Melee Weapons: 1d6 Slashing damage.",
-  "PageNumber": 91
+  "id": "scimitar",
+  "name": "Scimitar",
+  "description": "Martial Melee Weapons: 1d6 Slashing damage."
 }

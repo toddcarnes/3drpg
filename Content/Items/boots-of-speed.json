@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": true,
+  "id": "boots-of-speed",
+  "name": "Boots of Speed",
+  "description": "While you wear these boots, you can take a Bonus Action to click the boots\u2019 heels together. If you do, the boots double your Speed, and any creature that makes an Opportunity Attack against you has Disadvantage on the attack roll. If you click your heels together again, you end the effect. When you\u2019ve used the boots\u2019 property for a total of 10 minutes, the magic ceases to function for you until you finish a Long Rest."
+}

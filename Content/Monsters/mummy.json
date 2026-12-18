@@ -1,78 +1,57 @@
 {
-  "Size": "Medium",
-  "Type": "Undead",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 11,
-  "HitPoints": 58,
-  "HitDice": "9d8 \u002B 18",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 8,
-    "Constitution": 15,
-    "Intelligence": 6,
-    "Wisdom": 12,
-    "Charisma": 12
+  "size": "Medium",
+  "type": "Undead",
+  "alignment": "LawfulEvil",
+  "armorClass": 11,
+  "hitPoints": 58,
+  "hitDice": "9d8\u002B18",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 8,
+    "constitution": 15,
+    "intelligence": 6,
+    "wisdom": 12,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Necrotic",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Necrotic",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus two other languages"
   ],
-  "ChallengeRating": "3",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "3",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The mummy makes two Rotting Fist attacks and uses Dreadful Glare.",
+      "type": "Action"
     },
     {
-      "Id": "rotting-fist",
-      "Name": "Rotting Fist",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 10 (3d6) Necrotic damage. If the target is a creature, it is cursed. While cursed, the target can\u2019t regain Hit Points, its Hit Point maximum doesn\u2019t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rotting-fist",
+      "name": "Rotting Fist",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 10 (3d6) Necrotic damage. If the target is a creature, it is cursed. While cursed, the target can\u2019t regain Hit Points, its Hit Point maximum doesn\u2019t return to normal when finishing a Long Rest, and its Hit Point maximum decreases by 10 (3d6) every 24 hours that elapse. A creature dies and turns to dust if reduced to 0 Hit Points by this attack.",
+      "type": "Action"
     },
     {
-      "Id": "dreadful-glare",
-      "Name": "Dreadful Glare",
-      "Description": "Wisdom Saving Throw: DC 11, one creature the mummy can see within 60 feet. Failure: The target has the Frightened condition until the end of the mummy\u2019s next turn. Success: The target is immune to this mummy\u2019s Dreadful Glare for 24 hours.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "dreadful-glare",
+      "name": "Dreadful Glare",
+      "description": "Wisdom Saving Throw: DC 11, one creature the mummy can see within 60 feet. Failure: The target has the Frightened condition until the end of the mummy\u2019s next turn. Success: The target is immune to this mummy\u2019s Dreadful Glare for 24 hours.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "mummy",
-  "Name": "Mummy",
-  "Description": "Medium Undead, Lawful Evil",
-  "PageNumber": 309
+  "id": "mummy",
+  "name": "Mummy",
+  "description": "Medium Undead, LawfulEvil"
 }

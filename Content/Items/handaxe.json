@@ -1,31 +1,24 @@
 {
-  "Type": "Weapon",
-  "Weight": 2,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d6",
-    "DamageType": "slashing",
-    "WeaponProperties": [
+  "type": "Weapon",
+  "weight": 2,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d6",
+    "damageType": "Slashing",
+    "weaponProperties": [
       "Light",
-      "Thrown (Range 20/60)",
+      "Thrown",
       "Vex"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 20
+    "range": {
+      "type": "Feet",
+      "value": 20
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "handaxe",
-  "Name": "Handaxe",
-  "Description": "Simple Melee Weapons: 1d6 Slashing damage.",
-  "PageNumber": 91
+  "id": "handaxe",
+  "name": "Handaxe",
+  "description": "Simple Melee Weapons: 1d6 Slashing damage."
 }

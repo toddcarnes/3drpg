@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": true,
+  "id": "ring-of-jumping",
+  "name": "Ring of Jumping",
+  "description": "While wearing this ring, you can cast Jump from it, but can target only yourself when you do so."
+}

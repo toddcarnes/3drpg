@@ -1,40 +1,37 @@
 {
-  "Level": 3,
-  "School": "Necromancy",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 3,
+  "school": "Necromancy",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Cleric",
     "Druid",
     "Paladin",
     "Ranger"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": null,
-  "Id": "revivify",
-  "Name": "Revivify",
-  "Description": "the spell consumes) You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can\u2019t revive a creature that has died of old age, nor does it restore any missing body parts.",
-  "PageNumber": 159
+  "id": "revivify",
+  "name": "Revivify",
+  "description": "the spell consumes) You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can\u2019t revive a creature that has died of old age, nor does it restore any missing body parts."
 }

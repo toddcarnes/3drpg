@@ -1,15 +1,14 @@
 {
-  "Prerequisites": {},
-  "Benefits": [
+  "prerequisites": {},
+  "benefits": [
     {
-      "Id": "savage-attacker-benefit",
-      "Name": "Savage Attacker",
-      "Description": "You\u2019ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon\u2019s damage dice twice and use either roll against the target.",
-      "Type": "Passive"
+      "id": "savage-attacker-benefit",
+      "name": "Savage Attacker",
+      "description": "You\u2019ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon\u2019s damage dice twice and use either roll against the target.",
+      "type": "Passive"
     }
   ],
-  "Id": "savage-attacker",
-  "Name": "Savage Attacker",
-  "Description": "Feat: Savage Attacker",
-  "PageNumber": 87
+  "id": "savage-attacker",
+  "name": "Savage Attacker",
+  "description": "Feat: Savage Attacker"
 }

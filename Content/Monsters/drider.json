@@ -1,95 +1,77 @@
 {
-  "Size": "Large",
-  "Type": "Monstrosity",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 19,
-  "HitPoints": 123,
-  "HitDice": "13d10 \u002B 52",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 19,
-    "Constitution": 18,
-    "Intelligence": 13,
-    "Wisdom": 16,
-    "Charisma": 12
+  "size": "Large",
+  "type": "Monstrosity",
+  "alignment": "ChaoticEvil",
+  "armorClass": 19,
+  "hitPoints": 123,
+  "hitDice": "13d10\u002B52",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 19,
+    "constitution": 18,
+    "intelligence": 13,
+    "wisdom": 16,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6,
+    "Stealth": 10
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Elvish",
     "Undercommon"
   ],
-  "ChallengeRating": "6",
-  "Traits": [
+  "challengeRating": "6",
+  "traits": [
     {
-      "Id": "spider-climb",
-      "Name": "Spider Climb",
-      "Description": "The drider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "Type": "Passive"
+      "id": "spider-climb",
+      "name": "Spider Climb",
+      "description": "The drider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "type": "Passive"
     },
     {
-      "Id": "sunlight-sensitivity",
-      "Name": "Sunlight Sensitivity",
-      "Description": "While in sunlight, the drider has Disadvantage on ability checks and attack rolls.",
-      "Type": "Passive"
+      "id": "sunlight-sensitivity",
+      "name": "Sunlight Sensitivity",
+      "description": "While in sunlight, the drider has Disadvantage on ability checks and attack rolls.",
+      "type": "Passive"
     },
     {
-      "Id": "web-walker",
-      "Name": "Web Walker",
-      "Description": "The drider ignores movement restrictions caused by webs, and the drider knows the location of any other creature in contact with the same web.",
-      "Type": "Passive"
+      "id": "web-walker",
+      "name": "Web Walker",
+      "description": "The drider ignores movement restrictions caused by webs, and the drider knows the location of any other creature in contact with the same web.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.",
+      "type": "Action"
     },
     {
-      "Id": "foreleg",
-      "Name": "Foreleg",
-      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 13 (2d8 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "foreleg",
+      "name": "Foreleg",
+      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 13 (2d8 \u002B 4) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "poison-burst",
-      "Name": "Poison Burst",
-      "Description": "Ranged Attack Roll: \u002B6, range 120 ft. Hit: 13 (3d6 \u002B 3) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "poison-burst",
+      "name": "Poison Burst",
+      "description": "Ranged Attack Roll: \u002B6, range 120 ft. Hit: 13 (3d6 \u002B 3) Poison damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "drider",
-  "Name": "Drider",
-  "Description": "Large Monstrosity, Chaotic Evil",
-  "PageNumber": 281
+  "id": "drider",
+  "name": "Drider",
+  "description": "Large Monstrosity, ChaoticEvil"
 }

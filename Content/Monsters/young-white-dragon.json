@@ -1,85 +1,68 @@
 {
-  "Size": "Large",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 17,
-  "HitPoints": 123,
-  "HitDice": "13d10 \u002B 52",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 10,
-    "Constitution": 18,
-    "Intelligence": 6,
-    "Wisdom": 11,
-    "Charisma": 12
+  "size": "Large",
+  "type": "Dragon",
+  "alignment": "ChaoticEvil",
+  "armorClass": 17,
+  "hitPoints": 123,
+  "hitDice": "13d10\u002B52",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 10,
+    "constitution": 18,
+    "intelligence": 6,
+    "wisdom": 11,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6,
+    "Stealth": 3
   },
-  "Immunities": {
-    "Types": [
-      "Cold"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Cold"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16,
+    "darkvision": 120,
+    "blindsight": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": 120,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "6",
-  "Traits": [
+  "challengeRating": "6",
+  "traits": [
     {
-      "Id": "ice-walk",
-      "Name": "Ice Walk",
-      "Description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
-      "Type": "Passive"
+      "id": "ice-walk",
+      "name": "Ice Walk",
+      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 9 (2d4 \u002B 4) Slashing damage plus 2 (1d4) Cold damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 9 (2d4 \u002B 4) Slashing damage plus 2 (1d4) Cold damage.",
+      "type": "Action"
     },
     {
-      "Id": "cold-breath",
-      "Name": "Cold Breath",
-      "Description": "Constitution Saving Throw: DC 15, each creature in a 30-foot Cone. Failure: 40 (9d8) Cold damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "cold-breath",
+      "name": "Cold Breath",
+      "description": "Constitution Saving Throw: DC 15, each creature in a 30-foot Cone. Failure: 40 (9d8) Cold damage. Success: Half damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "young-white-dragon",
-  "Name": "Young White Dragon",
-  "Description": "Large Dragon, Chaotic Evil",
-  "PageNumber": 340
+  "id": "young-white-dragon",
+  "name": "Young White Dragon",
+  "description": "Large Dragon, ChaoticEvil"
 }

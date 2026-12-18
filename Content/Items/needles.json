@@ -1,0 +1,10 @@
+{
+  "type": "Ammunition",
+  "weight": 1,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "needles",
+  "name": "Needles",
+  "description": "Ammunition: Needles. Sold in packs of 50; stored in a pouch."
+}

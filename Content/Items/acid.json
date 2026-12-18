@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "acid",
-  "Name": "Acid",
-  "Description": "Tool: Acid.",
-  "PageNumber": 94
+  "type": "Tool",
+  "weight": 0,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "acid",
+  "name": "Acid",
+  "description": "Tool: Acid."
 }

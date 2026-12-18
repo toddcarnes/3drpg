@@ -1,27 +1,19 @@
 {
-  "Type": "Weapon",
-  "Weight": 3,
-  "Value": 1500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d8",
-    "DamageType": "slashing",
-    "WeaponProperties": [
-      "Versatile (1d10)",
+  "type": "Weapon",
+  "weight": 3,
+  "value": 1500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d8",
+    "damageType": "Slashing",
+    "weaponProperties": [
+      "Versatile",
       "Sap"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "longsword",
-  "Name": "Longsword",
-  "Description": "Martial Melee Weapons: 1d8 Slashing damage.",
-  "PageNumber": 91
+  "id": "longsword",
+  "name": "Longsword",
+  "description": "Martial Melee Weapons: 1d8 Slashing damage."
 }

@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 1,
-  "Value": 1,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "torch",
-  "Name": "Torch",
-  "Description": "Adventuring gear: Torch.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 1,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "torch",
+  "name": "Torch",
+  "description": "Adventuring gear: Torch."
 }

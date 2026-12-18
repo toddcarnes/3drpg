@@ -1,47 +1,50 @@
 {
-  "Size": "Small",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 7,
-  "HitDice": "2d6",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 14,
-    "Constitution": 10,
-    "Intelligence": 3,
-    "Wisdom": 14,
-    "Charisma": 5
+  "size": "Small",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 7,
+  "hitDice": "2d6",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 14,
+    "constitution": 10,
+    "intelligence": 3,
+    "wisdom": 14,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 6
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 16
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 16,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/8",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "blood-hawk",
-  "Name": "Blood Hawk",
-  "Description": "Small Beast, Unaligned",
-  "PageNumber": 345
+  "challengeRating": "1/8",
+  "traits": [
+    {
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The hawk has Advantage on an attack roll against a creature if at least one of the hawk\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "beak",
+      "name": "Beak",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage, or 6 (1d8 \u002B 2) Piercing damage if the target is Bloodied.",
+      "type": "Action"
+    }
+  ],
+  "id": "blood-hawk",
+  "name": "Blood Hawk",
+  "description": "Small Beast, Unaligned"
 }

@@ -1,84 +1,65 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 13,
-  "HitPoints": 68,
-  "HitDice": "8d10 \u002B 24",
-  "Speed": 60,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 15,
-    "Constitution": 16,
-    "Intelligence": 10,
-    "Wisdom": 13,
-    "Charisma": 15
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "NeutralEvil",
+  "armorClass": 13,
+  "hitPoints": 68,
+  "hitDice": "8d10\u002B24",
+  "speed": 60,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 16,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Fire"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11
   },
-  "Immunities": {
-    "Types": [
-      "Fire"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Abyssal",
     "Common",
     "and Infernal",
     "but can\u2019t speak"
   ],
-  "ChallengeRating": "3",
-  "Traits": [
+  "challengeRating": "3",
+  "traits": [
     {
-      "Id": "confer-fire-resistance",
-      "Name": "Confer Fire Resistance",
-      "Description": "The nightmare can grant Resistance to Fire damage to a rider while it is on the nightmare.",
-      "Type": "Passive"
+      "id": "confer-fire-resistance",
+      "name": "Confer Fire Resistance",
+      "description": "The nightmare can grant Resistance to Fire damage to a rider while it is on the nightmare.",
+      "type": "Passive"
     },
     {
-      "Id": "illumination",
-      "Name": "Illumination",
-      "Description": "The nightmare sheds Bright Light in a 10foot radius and Dim Light for an additional 10 feet.",
-      "Type": "Passive"
+      "id": "illumination",
+      "name": "Illumination",
+      "description": "The nightmare sheds Bright Light in a 10foot radius and Dim Light for an additional 10 feet.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "hooves",
-      "Name": "Hooves",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage plus 10 (3d6) Fire damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "hooves",
+      "name": "Hooves",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage plus 10 (3d6) Fire damage.",
+      "type": "Action"
     },
     {
-      "Id": "ethereal-stride",
-      "Name": "Ethereal Stride",
-      "Description": "The nightmare and up to three willing creatures within 5 feet of it teleport to the Ethereal Plane from the Material Plane or vice versa.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "ethereal-stride",
+      "name": "Ethereal Stride",
+      "description": "The nightmare and up to three willing creatures within 5 feet of it teleport to the Ethereal Plane from the Material Plane or vice versa. Noble",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "nightmare",
-  "Name": "Nightmare",
-  "Description": "Large Fiend, Neutral Evil",
-  "PageNumber": 311
+  "id": "nightmare",
+  "name": "Nightmare",
+  "description": "Large Fiend, NeutralEvil"
 }

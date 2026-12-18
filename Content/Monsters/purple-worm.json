@@ -1,45 +1,67 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 18,
-  "HitPoints": 247,
-  "HitDice": "15d20 \u002B 90",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Gargantuan",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 18,
+  "hitPoints": 247,
+  "hitDice": "15d20\u002B90",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 28,
+    "dexterity": 7,
+    "constitution": 22,
+    "intelligence": 1,
+    "wisdom": 8,
+    "charisma": 4
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "blindsight": 30
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "purple-worm",
-  "Name": "Purple Worm",
-  "Description": "Gargantuan Monstrosity, Unaligned",
-  "PageNumber": 316
+  "languages": [
+    "None"
+  ],
+  "challengeRating": "15",
+  "traits": [
+    {
+      "id": "tunneler",
+      "name": "Tunneler",
+      "description": "The worm can burrow through solid rock at half its Burrow Speed and leaves a 10-foot-diameter tunnel in its wake.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The worm makes one Bite attack and one Tail Stinger attack.",
+      "type": "Action"
+    },
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 22 (3d8 \u002B 9) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 19), and it has the Restrained condition until the grapple ends.",
+      "type": "Action"
+    },
+    {
+      "id": "tail-stinger",
+      "name": "Tail Stinger",
+      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 16 (2d6 \u002B 9) Piercing damage plus 35 (10d6) Poison damage.",
+      "type": "Action"
+    },
+    {
+      "id": "swallow",
+      "name": "Swallow",
+      "description": "Strength Saving Throw: DC 19, one Large or smaller creature Grappled by the worm (it can have up to three creatures swallowed at a time). Failure: The target is swallowed by the worm, and the Grappled condition ends. A swallowed creature has the Blinded and Restrained conditions, has Total Cover against attacks and other effects outside the worm, and takes 17 (5d6) Acid damage at the start of each of the worm\u2019s turns. If the worm takes 30 damage or more on a single turn from a creature inside it, the worm must succeed on a DC 21 Constitution saving throw at the end of that turn or regurgitate all swallowed creatures, each of which falls in a space within 5 feet of the worm and has the Prone condition. If the worm dies, any swallowed creature no longer has the Restrained condition and can escape from the corpse using 20 feet of movement, exiting Prone. Quasit",
+      "type": "BonusAction"
+    }
+  ],
+  "id": "purple-worm",
+  "name": "Purple Worm",
+  "description": "Gargantuan Monstrosity, Unaligned"
 }

@@ -1,69 +1,54 @@
 {
-  "Size": "Medium",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 9,
-  "HitPoints": 9,
-  "HitDice": "2d8",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 5,
-    "Constitution": 11,
-    "Intelligence": 1,
-    "Wisdom": 11,
-    "Charisma": 3
+  "size": "Medium",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 9,
+  "hitPoints": 9,
+  "hitDice": "2d8",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 5,
+    "constitution": 11,
+    "intelligence": 1,
+    "wisdom": 11,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 120
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Understands Infernal but can\u2019t speak"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "hellish-restoration",
-      "Name": "Hellish Restoration",
-      "Description": "If the lemure dies in the Nine Hells, it revives with all its Hit Points in 1d10 days unless it is killed by a creature under the effects of a Bless spell or its remains are sprinkled with Holy Water.",
-      "Type": "Passive"
+      "id": "hellish-restoration",
+      "name": "Hellish Restoration",
+      "description": "If the lemure dies in the Nine Hells, it revives with all its Hit Points in 1d10 days unless it is killed by a creature under the effects of a Bless spell or its remains are sprinkled with Holy Water.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "vile-slime",
-      "Name": "Vile Slime",
-      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Poison damage. Lich",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "vile-slime",
+      "name": "Vile Slime",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Poison damage. Lich",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "lemure",
-  "Name": "Lemure",
-  "Description": "Medium Fiend, Lawful Evil",
-  "PageNumber": 304
+  "id": "lemure",
+  "name": "Lemure",
+  "description": "Medium Fiend, LawfulEvil"
 }

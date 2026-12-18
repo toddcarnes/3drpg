@@ -1,57 +1,42 @@
 {
-  "Size": "Small",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 22,
-  "HitDice": "5d6 \u002B 5",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 6,
-    "Dexterity": 12,
-    "Constitution": 12,
-    "Intelligence": 2,
-    "Wisdom": 13,
-    "Charisma": 5
+  "size": "Small",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 22,
+  "hitDice": "5d6\u002B5",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 6,
+    "dexterity": 12,
+    "constitution": 12,
+    "intelligence": 2,
+    "wisdom": 13,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "petrifying-bite",
-      "Name": "Petrifying Bite",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Piercing damage. If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 11. First Failure: The target has the Restrained condition. The target repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition, instead of the Restrained condition, for 24 hours. Commoner",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "petrifying-bite",
+      "name": "Petrifying Bite",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Piercing damage. If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 11. First Failure: The target has the Restrained condition. The target repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition, instead of the Restrained condition, for 24 hours. Commoner",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "cockatrice",
-  "Name": "Cockatrice",
-  "Description": "Small Monstrosity, Unaligned",
-  "PageNumber": 275
+  "id": "cockatrice",
+  "name": "Cockatrice",
+  "description": "Small Monstrosity, Unaligned"
 }

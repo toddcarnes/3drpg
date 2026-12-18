@@ -1,64 +1,48 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 13,
-  "HitDice": "2d8 \u002B 4",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 13,
-    "Dexterity": 11,
-    "Constitution": 14,
-    "Intelligence": 2,
-    "Wisdom": 9,
-    "Charisma": 5
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 13,
+  "hitDice": "2d8\u002B4",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 13,
+    "dexterity": 11,
+    "constitution": 14,
+    "intelligence": 2,
+    "wisdom": 9,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 9,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/4",
-  "Traits": [
+  "challengeRating": "1/4",
+  "traits": [
     {
-      "Id": "bloodied-fury",
-      "Name": "Bloodied Fury",
-      "Description": "While Bloodied, the boar has Advantage on attack rolls.",
-      "Type": "Passive"
+      "id": "bloodied-fury",
+      "name": "Bloodied Fury",
+      "description": "While Bloodied, the boar has Advantage on attack rolls.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "gore",
-      "Name": "Gore",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Piercing damage. If the target is a Medium or smaller creature and the boar moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 3 (1d6) Piercing damage and has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "gore",
+      "name": "Gore",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Piercing damage. If the target is a Medium or smaller creature and the boar moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 3 (1d6) Piercing damage and has the Prone condition.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "boar",
-  "Name": "Boar",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 346
+  "id": "boar",
+  "name": "Boar",
+  "description": "Medium Beast, Unaligned"
 }

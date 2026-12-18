@@ -1,30 +1,23 @@
 {
-  "Type": "Weapon",
-  "Weight": 2,
-  "Value": 50,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d6",
-    "DamageType": "piercing",
-    "WeaponProperties": [
-      "Thrown (Range 30/120)",
+  "type": "Weapon",
+  "weight": 2,
+  "value": 50,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d6",
+    "damageType": "Piercing",
+    "weaponProperties": [
+      "Thrown",
       "Slow"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 30
+    "range": {
+      "type": "Feet",
+      "value": 30
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "javelin",
-  "Name": "Javelin",
-  "Description": "Simple Melee Weapons: 1d6 Piercing damage.",
-  "PageNumber": 91
+  "id": "javelin",
+  "name": "Javelin",
+  "description": "Simple Melee Weapons: 1d6 Piercing damage."
 }

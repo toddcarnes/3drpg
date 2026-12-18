@@ -1,0 +1,37 @@
+{
+  "level": 2,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a hot pepper"
+  },
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Sorcerer",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "higherLevels": "The damage increases by 1d6 for each spell slot level above 2.",
+  "id": "dragons-breath",
+  "name": "Dragon\u2019s Breath",
+  "description": "You touch one willing creature, and choose Acid, Cold, Fire, Lightning, or Poison. Until the spell ends, the target can take a Magic action to exhale a 15-foot Cone. Each creature in that area makes a Dexterity saving throw, taking 3d6 damage of the chosen type on a failed save or half as much damage on a successful one."
+}

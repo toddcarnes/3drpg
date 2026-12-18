@@ -1,40 +1,39 @@
 {
-  "Level": 1,
-  "School": "Transmutation",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 1,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a pinch of dirt"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a pinch of dirt"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 1,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Druid",
     "Ranger",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": "You can target one additional creature for each spell slot level above 1.",
-  "Id": "longstrider",
-  "Name": "Longstrider",
-  "Description": "You touch a creature. The target\u2019s Speed increases by 10 feet until the spell ends.",
-  "PageNumber": 145
+  "higherLevels": "You can target one additional creature for each spell slot level above 1.",
+  "id": "longstrider",
+  "name": "Longstrider",
+  "description": "You touch a creature. The target\u2019s Speed increases by 10 feet until the spell ends."
 }

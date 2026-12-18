@@ -1,67 +1,58 @@
 {
-  "Size": "Huge",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 17,
-  "HitPoints": 195,
-  "HitDice": "17d12 \u002B 85",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 24,
-    "Dexterity": 13,
-    "Constitution": 21,
-    "Intelligence": 4,
-    "Wisdom": 10,
-    "Charisma": 5
+  "size": "Huge",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 17,
+  "hitPoints": 195,
+  "hitDice": "17d12\u002B85",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 24,
+    "dexterity": 13,
+    "constitution": 21,
+    "intelligence": 4,
+    "wisdom": 10,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Cold",
+    "Fire"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Cold",
-      "Fire"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "11",
-  "Traits": [
+  "challengeRating": "11",
+  "traits": [
     {
-      "Id": "heat-aura",
-      "Name": "Heat Aura",
-      "Description": "At the end of each of the remorhaz\u2019s turns, each creature in a 5-foot Emanation originating from the remorhaz takes 16 (3d10) Fire damage.",
-      "Type": "Passive"
+      "id": "heat-aura",
+      "name": "Heat Aura",
+      "description": "At the end of each of the remorhaz\u2019s turns, each creature in a 5-foot Emanation originating from the remorhaz takes 16 (3d10) Fire damage.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B11, reach 10 ft. Hit: 18 (2d10 \u002B 7) Piercing damage plus 14 (4d6) Fire damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17), and it has the Restrained condition until the grapple ends.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B11, reach 10 ft. Hit: 18 (2d10 \u002B 7) Piercing damage plus 14 (4d6) Fire damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17), and it has the Restrained condition until the grapple ends.",
+      "type": "Action"
+    },
+    {
+      "id": "swallow",
+      "name": "Swallow",
+      "description": "Strength Saving Throw: DC 19, one Large or smaller creature Grappled by the remorhaz (it can have up to two creatures swallowed at a time). Failure: The target is swallowed by the remorhaz, and the Grappled condition ends. A swallowed creature has the Blinded and Restrained conditions, it has Total Cover against attacks and other effects outside the remorhaz, and it takes 10 (3d6) Acid damage plus 10 (3d6) Fire damage at the start of each of the remorhaz\u2019s turns. If the remorhaz takes 30 damage or more on a single turn from a creature inside it, the remorhaz must succeed on a DC 15 Constitution saving throw at the end of that turn or regurgitate all swallowed creatures, each of which falls in a space within 5 feet of the remorhaz and has the Prone condition. If the remorhaz dies, any swallowed creature no longer has the Restrained condition and can escape from the corpse by using 15 feet of movement, exiting Prone. Roc",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "remorhaz",
-  "Name": "Remorhaz",
-  "Description": "Huge Monstrosity, Unaligned",
-  "PageNumber": 319
+  "id": "remorhaz",
+  "name": "Remorhaz",
+  "description": "Huge Monstrosity, Unaligned"
 }

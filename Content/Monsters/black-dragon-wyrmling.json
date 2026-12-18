@@ -1,45 +1,67 @@
 {
-  "Size": "Medium",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 17,
-  "HitPoints": 33,
-  "HitDice": "6d8 \u002B 6",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Medium",
+  "type": "Dragon",
+  "alignment": "ChaoticEvil",
+  "armorClass": 17,
+  "hitPoints": 33,
+  "hitDice": "6d8\u002B6",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 14,
+    "constitution": 13,
+    "intelligence": 10,
+    "wisdom": 11,
+    "charisma": 13
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [
+    "Acid"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "black-dragon-wyrmling",
-  "Name": "Black Dragon Wyrmling",
-  "Description": "Medium Dragon, Chaotic Evil",
-  "PageNumber": 263
+  "languages": [
+    "Draconic"
+  ],
+  "challengeRating": "2",
+  "traits": [
+    {
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The dragon can breathe air and water.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes two Rend attacks.",
+      "type": "Action"
+    },
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Slashing damage plus 2 (1d4) Acid damage.",
+      "type": "Action"
+    },
+    {
+      "id": "acid-breath",
+      "name": "Acid Breath",
+      "description": "Dexterity Saving Throw: DC 11, each creature in a 15-foot-long, 5-footwide Line. Failure: 22 (5d8) Acid damage. Success: Half damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "black-dragon-wyrmling",
+  "name": "Black Dragon Wyrmling",
+  "description": "Medium Dragon, ChaoticEvil"
 }

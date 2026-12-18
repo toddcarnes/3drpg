@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 4,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "costume",
-  "Name": "Costume",
-  "Description": "While wearing a Costume, you have Advantage on any ability check you make to impersonate the person or type of person it represents.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 4,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "costume",
+  "name": "Costume",
+  "description": "While wearing a Costume, you have Advantage on any ability check you make to impersonate the person or type of person it represents."
 }

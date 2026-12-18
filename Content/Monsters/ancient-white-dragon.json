@@ -1,91 +1,94 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 20,
-  "HitPoints": 333,
-  "HitDice": "18d20 \u002B 144",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 26,
-    "Dexterity": 10,
-    "Constitution": 26,
-    "Intelligence": 10,
-    "Wisdom": 13,
-    "Charisma": 18
+  "size": "Gargantuan",
+  "type": "Dragon",
+  "alignment": "ChaoticEvil",
+  "armorClass": 20,
+  "hitPoints": 333,
+  "hitDice": "18d20\u002B144",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 26,
+    "dexterity": 10,
+    "constitution": 26,
+    "intelligence": 10,
+    "wisdom": 13,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 13,
+    "Stealth": 6
   },
-  "Immunities": {
-    "Types": [
-      "Cold"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Cold"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 23,
+    "darkvision": 120,
+    "blindsight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 23,
-    "Darkvision": 120,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "20",
-  "Traits": [
+  "challengeRating": "20",
+  "traits": [
     {
-      "Id": "ice-walk",
-      "Name": "Ice Walk",
-      "Description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
-      "Type": "Passive"
+      "id": "ice-walk",
+      "name": "Ice Walk",
+      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
+      "type": "Passive"
     },
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B14, reach 15 ft. Hit: 17 (2d8 \u002B 8) Slashing damage plus 7 (2d6) Cold damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B14, reach 15 ft. Hit: 17 (2d8 \u002B 8) Slashing damage plus 7 (2d6) Cold damage.",
+      "type": "Action"
     },
     {
-      "Id": "cold-breath",
-      "Name": "Cold Breath",
-      "Description": "Constitution Saving Throw: DC 22, each creature in a 90-foot Cone. Failure: 63 (14d8) Cold damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "cold-breath",
+      "name": "Cold Breath",
+      "description": "Constitution Saving Throw: DC 22, each creature in a 90-foot Cone. Failure: 63 (14d8) Cold damage. Success: Half damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ancient-white-dragon",
-  "Name": "Ancient White Dragon",
-  "Description": "Gargantuan Dragon, Chaotic Evil",
-  "PageNumber": 341
+  "legendaryActions": [
+    {
+      "id": "freezing-burst",
+      "name": "Freezing Burst",
+      "description": "Constitution Saving Throw: DC 20, each creature in a 30-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 14 (4d6) Cold damage, and the target\u2019s Speed is 0 until the end of the target\u2019s next turn. Failure or Success: The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "frightful-presence",
+      "name": "Frightful Presence",
+      "description": "The dragon casts Fear, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18). The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "pounce",
+      "name": "Pounce",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Wight",
+      "type": "Special"
+    }
+  ],
+  "id": "ancient-white-dragon",
+  "name": "Ancient White Dragon",
+  "description": "Gargantuan Dragon, ChaoticEvil"
 }

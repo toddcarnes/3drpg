@@ -1,27 +1,19 @@
 {
-  "Type": "Weapon",
-  "Weight": 4,
-  "Value": 20,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d6",
-    "DamageType": "bludgeoning",
-    "WeaponProperties": [
-      "Versatile (1d8)",
+  "type": "Weapon",
+  "weight": 4,
+  "value": 20,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d6",
+    "damageType": "Bludgeoning",
+    "weaponProperties": [
+      "Versatile",
       "Topple"
     ],
-    "Range": null,
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "quarterstaff",
-  "Name": "Quarterstaff",
-  "Description": "Simple Melee Weapons: 1d6 Bludgeoning damage.",
-  "PageNumber": 91
+  "id": "quarterstaff",
+  "name": "Quarterstaff",
+  "description": "Simple Melee Weapons: 1d6 Bludgeoning damage."
 }

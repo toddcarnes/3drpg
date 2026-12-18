@@ -1,41 +1,39 @@
 {
-  "Level": 1,
-  "School": "Enchantment",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 1,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 30
+  "range": {
+    "type": "Feet",
+    "value": 30
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "a morsel of food"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a morsel of food"
   },
-  "Duration": {
-    "Type": "Hour",
-    "Value": 24,
-    "Concentration": false
+  "duration": {
+    "type": "Hour",
+    "value": 24,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Druid",
     "Ranger"
   ],
-  "Effect": {
-    "Type": "Condition",
-    "Data": {
+  "effect": {
+    "type": "Condition",
+    "data": {
       "Condition": "charmed"
     }
   },
-  "HigherLevels": null,
-  "Id": "animal-friendship",
-  "Name": "Animal Friendship",
-  "Description": "Target a Beast that you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. If you",
-  "PageNumber": 107
+  "id": "animal-friendship",
+  "name": "Animal Friendship",
+  "description": "Target a Beast that you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. If you"
 }

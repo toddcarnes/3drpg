@@ -75,16 +75,30 @@ public class MonsterExtractor : BaseExtractor
 
     /// <summary>
     /// Extracts all monsters from the monster section (pages 254-364).
+    /// The whole section is processed as one continuous line stream so stat
+    /// blocks that span page boundaries are captured whole.
     /// </summary>
     /// <returns>List of extracted monsters.</returns>
     public List<ExtractedMonster> ExtractAll()
     {
-        var monsters = new List<ExtractedMonster>();
-
+        var allLines = new List<PdfLine>();
         for (int p = 254; p <= this.Document.NumberOfPages; p++)
         {
-            var pageMonsters = this.ExtractMonstersFromPage(p);
-            monsters.AddRange(pageMonsters);
+            allLines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
+        }
+
+        var starts = FindMonsterStarts(allLines);
+        var monsters = new List<ExtractedMonster>();
+
+        for (int i = 0; i < starts.Count; i++)
+        {
+            int start = starts[i];
+            int end = (i + 1 < starts.Count) ? starts[i + 1] : allLines.Count;
+            var monster = this.ParseMonster(allLines, start, end, allLines[start].PageNumber);
+            if (monster != null)
+            {
+                monsters.Add(monster);
+            }
         }
 
         Console.WriteLine($"Extracted {monsters.Count} monsters");
@@ -161,12 +175,14 @@ public class MonsterExtractor : BaseExtractor
         var size = sizeMatch.Success ? sizeMatch.Groups["size"].Value : ExtractSize(firstLine);
         var typeLine = sizeMatch.Success ? sizeMatch.Groups["rest"].Value : firstLine;
         var type = ExtractType(typeLine);
-        var alignment = ExtractAlignment(typeLine);
+        var alignment = NormalizeAlignment(ExtractAlignment(typeLine));
 
         var armorClass = ExtractArmorClass(body);
         var (hitPoints, hitDice) = ExtractHP(body);
         var speed = ExtractSpeed(body);
         var abilityScores = ExtractAbilityScores(body);
+        var savingThrows = ExtractSavingThrows(body);
+        var skills = ExtractSkills(body);
         var senses = ExtractSenses(body);
         var languages = ExtractLanguages(body);
         var challengeRating = ExtractCR(body);
@@ -174,7 +190,7 @@ public class MonsterExtractor : BaseExtractor
         var immunities = ExtractFieldTypes(body, @"(?:Damage )?Immunities");
         var conditionImmunities = ExtractFieldTypes(body, @"Condition Immunities");
         var traits = ExtractTraits(bodyLines);
-        var actions = ExtractActions(bodyLines);
+        var (actions, reactions, legendaryActions) = ExtractActionSections(bodyLines);
 
         var description = $"{size} {type}, {alignment}";
 
@@ -188,22 +204,37 @@ public class MonsterExtractor : BaseExtractor
             Alignment: alignment,
             ArmorClass: armorClass,
             HitPoints: hitPoints,
-            HitDice: hitDice,
+            HitDice: hitDice.Replace(" ", string.Empty).Replace("\u2212", "-").Replace("\u2013", "-"),
             Speed: speed,
             AbilityScores: abilityScores,
-            SavingThrows: new Dictionary<string, int>(),
-            Skills: new Dictionary<string, int>(),
-            Resistances: new ExtractedDamageResistances(resistances),
-            Immunities: new ExtractedDamageImmunities(immunities),
-            ConditionImmunities: new ExtractedConditionImmunities(conditionImmunities),
+            SavingThrows: savingThrows,
+            Skills: skills,
+            Resistances: resistances,
+            Immunities: immunities,
+            ConditionImmunities: conditionImmunities,
             Senses: senses,
             Languages: languages,
             ChallengeRating: challengeRating,
             Traits: traits,
             Actions: actions,
-            Reactions: null,
-            LegendaryActions: null,
+            Reactions: reactions.Count > 0 ? reactions : null,
+            LegendaryActions: legendaryActions.Count > 0 ? legendaryActions : null,
             Spellcasting: null);
+    }
+
+    /// <summary>
+    /// Normalizes alignment text to the schema format ("Chaotic Neutral" → "ChaoticNeutral").
+    /// </summary>
+    private static string NormalizeAlignment(string alignment)
+    {
+        if (string.IsNullOrWhiteSpace(alignment))
+        {
+            return "Unaligned";
+        }
+
+        // Remove spaces between alignment words: "Chaotic Neutral" → "ChaoticNeutral"
+        var compact = Regex.Replace(alignment.Trim(), @"\s+", string.Empty);
+        return compact.Length > 0 ? char.ToUpper(compact[0]) + compact[1..] : "Unaligned";
     }
 
     private static string ExtractSize(string text)
@@ -313,6 +344,67 @@ public class MonsterExtractor : BaseExtractor
             Intelligence: abilities.GetValueOrDefault("int", 10),
             Wisdom: abilities.GetValueOrDefault("wis", 10),
             Charisma: abilities.GetValueOrDefault("cha", 10));
+    }
+
+    /// <summary>
+    /// Parses "Saving Throws" stat lines, mapping abbreviated ability names to
+    /// the schema's full capitalized names.
+    /// </summary>
+    private static Dictionary<string, int> ExtractSavingThrows(string body)
+    {
+        var saves = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        var match = Regex.Match(body, @"Saving Throws\s+([^\n]+)", RegexOptions.IgnoreCase);
+        if (!match.Success)
+        {
+            return saves;
+        }
+
+        foreach (Match entry in Regex.Matches(match.Groups[1].Value, @"([A-Za-z]+)\s*([+-]\d+)"))
+        {
+            var key = entry.Groups[1].Value.ToLowerInvariant() switch
+            {
+                "str" or "strength" => "Strength",
+                "dex" or "dexterity" => "Dexterity",
+                "con" or "constitution" => "Constitution",
+                "int" or "intelligence" => "Intelligence",
+                "wis" or "wisdom" => "Wisdom",
+                "cha" or "charisma" => "Charisma",
+                _ => string.Empty
+            };
+
+            if (!string.IsNullOrEmpty(key) && int.TryParse(entry.Groups[2].Value, out var mod))
+            {
+                saves[key] = mod;
+            }
+        }
+
+        return saves;
+    }
+
+    /// <summary>
+    /// Parses "Skills" stat lines like "Skills Acrobatics +7, Perception +6, Stealth +10".
+    /// </summary>
+    private static Dictionary<string, int> ExtractSkills(string body)
+    {
+        var skills = new Dictionary<string, int>(StringComparer.Ordinal);
+
+        var match = Regex.Match(body, @"^Skills\s+([^\n]+)", RegexOptions.Multiline);
+        if (!match.Success)
+        {
+            return skills;
+        }
+
+        foreach (Match entry in Regex.Matches(match.Groups[1].Value, @"([A-Za-z]+)\s*([+-]\d+)"))
+        {
+            var key = entry.Groups[1].Value;
+            if (Regex.IsMatch(key, @"^[a-zA-Z]+$") && int.TryParse(entry.Groups[2].Value, out var mod))
+            {
+                skills[key] = mod;
+            }
+        }
+
+        return skills;
     }
 
     private ExtractedSenses ExtractSenses(string body)
@@ -469,39 +561,69 @@ public class MonsterExtractor : BaseExtractor
         return traits;
     }
 
-    private static List<ExtractedAction> ExtractActions(List<string> bodyLines)
+    /// <summary>
+    /// Extracts the Actions, Bonus Actions, Reactions, and Legendary Actions
+    /// sections from a stat block body.
+    /// </summary>
+    private static (List<ExtractedAction> Actions, List<ExtractedAction> Reactions, List<ExtractedAction> LegendaryActions) ExtractActionSections(List<string> bodyLines)
     {
         var actions = new List<ExtractedAction>();
-        bool inActions = false;
+        var reactions = new List<ExtractedAction>();
+        var legendaryActions = new List<ExtractedAction>();
+
+        string section = string.Empty; // "", "Actions", "Bonus Actions", "Reactions", "Legendary Actions"
         ExtractedAction? current = null;
+
+        void Flush()
+        {
+            if (current == null)
+            {
+                return;
+            }
+
+            switch (section)
+            {
+                case "Reactions":
+                    reactions.Add(current);
+                    break;
+                case "Legendary Actions":
+                    legendaryActions.Add(current);
+                    break;
+                default:
+                    actions.Add(current);
+                    break;
+            }
+
+            current = null;
+        }
 
         foreach (var line in bodyLines)
         {
-            if (line.Trim().Equals("Actions", StringComparison.OrdinalIgnoreCase))
-            {
-                if (current != null)
-                {
-                    actions.Add(current);
-                    current = null;
-                }
+            var trimmed = line.Trim();
 
-                inActions = true;
+            if (trimmed.Length < 25 && SectionHeaders.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
+            {
+                Flush();
+                section = trimmed switch
+                {
+                    _ when trimmed.Equals("Actions", StringComparison.OrdinalIgnoreCase) => "Actions",
+                    _ when trimmed.Equals("Bonus Actions", StringComparison.OrdinalIgnoreCase) => "Bonus Actions",
+                    _ when trimmed.Equals("Reactions", StringComparison.OrdinalIgnoreCase) => "Reactions",
+                    _ when trimmed.Equals("Legendary Actions", StringComparison.OrdinalIgnoreCase) => "Legendary Actions",
+                    _ => string.Empty
+                };
                 continue;
             }
 
-            if (SectionHeaders.Contains(line.Trim(), StringComparer.OrdinalIgnoreCase) && line.Trim().Length < 25)
+            // Traits and other non-action sections end action collection
+            if (trimmed.Length < 25 && (trimmed.Equals("Traits", StringComparison.OrdinalIgnoreCase) || trimmed.Equals("Spellcasting", StringComparison.OrdinalIgnoreCase)))
             {
-                if (current != null)
-                {
-                    actions.Add(current);
-                    current = null;
-                }
-
-                inActions = false;
+                Flush();
+                section = string.Empty;
                 continue;
             }
 
-            if (!inActions)
+            if (section is "" or "Traits" or "Spellcasting")
             {
                 continue;
             }
@@ -509,17 +631,22 @@ public class MonsterExtractor : BaseExtractor
             var match = EntryNameRegex.Match(line);
             if (match.Success)
             {
-                if (current != null)
-                {
-                    actions.Add(current);
-                }
+                Flush();
 
                 var actionName = match.Groups["name"].Value.Trim();
+                var actionType = section switch
+                {
+                    "Bonus Actions" => "BonusAction",
+                    "Reactions" => "Reaction",
+                    "Legendary Actions" => "Special",
+                    _ => "Action"
+                };
+
                 current = new ExtractedAction(
                     Id: NormalizeId(actionName),
                     Name: actionName,
                     Description: match.Groups["desc"].Value.Trim(),
-                    Type: "Action",
+                    Type: actionType,
                     Recharge: null,
                     Attack: null,
                     Effect: null);
@@ -534,11 +661,7 @@ public class MonsterExtractor : BaseExtractor
             }
         }
 
-        if (current != null)
-        {
-            actions.Add(current);
-        }
-
-        return actions;
+        Flush();
+        return (actions, reactions, legendaryActions);
     }
 }

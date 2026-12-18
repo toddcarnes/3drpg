@@ -1,12 +1,10 @@
 {
-  "Type": "Tool",
-  "Weight": 0,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "cobblers-tools",
-  "Name": "Cobbler\u2019s Tools",
-  "Description": "Tool: Cobbler\u2019s Tools.",
-  "PageNumber": 93
+  "type": "Tool",
+  "weight": 0,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "cobblers-tools",
+  "name": "Cobbler\u2019s Tools",
+  "description": "Tool: Cobbler\u2019s Tools."
 }

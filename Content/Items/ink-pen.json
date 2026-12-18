@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 0,
-  "Value": 2,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "ink-pen",
-  "Name": "Ink Pen",
-  "Description": "Using Ink, an Ink Pen is used to write or draw.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 2,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "ink-pen",
+  "name": "Ink Pen",
+  "description": "Using Ink, an Ink Pen is used to write or draw."
 }

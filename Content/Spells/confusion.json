@@ -1,40 +1,39 @@
 {
-  "Level": 4,
-  "School": "Enchantment",
-  "CastingTime": {
-    "Type": "Action",
-    "Value": 1
+  "level": 4,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 90
+  "range": {
+    "type": "Feet",
+    "value": 90
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": "three nut shells"
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "three nut shells"
   },
-  "Duration": {
-    "Type": "Minute",
-    "Value": 1,
-    "Concentration": true
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
   },
-  "Concentration": true,
-  "Ritual": false,
-  "Classes": [
+  "concentration": true,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Druid",
     "Sorcerer",
     "Wizard"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": "The Sphere\u2019s radius increases by 5 feet for each spell slot level above 4.",
-  "Id": "confusion",
-  "Name": "Confusion",
-  "Description": "Each creature in a 10-foot-radius Sphere centered on a point you choose within range must succeed on a Wisdom saving throw, or that target can\u2019t take Bonus Actions or Reactions and must roll 1d10 at the start of each of its turns to determine its behavior for that turn, consulting the table below. 1d10 Behavior for the Turn 1 The target doesn\u2019t take an action, and it uses all its movement to move. Roll 1d4 for the direction: 1, north; 2, east; 3, south; or 4, west. 2\u20136 The target doesn\u2019t move or take actions. 7\u20138 The target doesn\u2019t move, and it takes the Attack action to make one melee attack against a random creature within reach. If none are within reach, the target takes no action. 9\u201310 The target chooses its behavior. At the end of each of its turns, an affected target repeats the save, ending the spell on itself on a success.",
-  "PageNumber": 117
+  "higherLevels": "The Sphere\u2019s radius increases by 5 feet for each spell slot level above 4.",
+  "id": "confusion",
+  "name": "Confusion",
+  "description": "Each creature in a 10-foot-radius Sphere centered on a point you choose within range must succeed on a Wisdom saving throw, or that target can\u2019t take Bonus Actions or Reactions and must roll 1d10 at the start of each of its turns to determine its behavior for that turn, consulting the table below. 1d10 Behavior for the Turn 1 The target doesn\u2019t take an action, and it uses all its movement to move. Roll 1d4 for the direction: 1, north; 2, east; 3, south; or 4, west. 2\u20136 The target doesn\u2019t move or take actions. 7\u20138 The target doesn\u2019t move, and it takes the Attack action to make one melee attack against a random creature within reach. If none are within reach, the target takes no action. 9\u201310 The target chooses its behavior. At the end of each of its turns, an affected target repeats the save, ending the spell on itself on a success."
 }

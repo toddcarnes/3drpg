@@ -1,23 +1,24 @@
 {
-  "SkillProficiencies": [
+  "skillProficiencies": [
     "Athletics",
     "Intimidation"
   ],
-  "ToolProficiencies": [],
-  "Languages": [],
-  "Feature": {
-    "Id": "soldier-feature",
-    "Name": "Soldier Feature",
-    "Description": "Background feature: Soldier",
-    "Type": "Passive"
+  "toolProficiencies": [
+    "Choose one kind of Gaming Set (see"
+  ],
+  "languages": [],
+  "feature": {
+    "id": "soldier-feature",
+    "name": "Soldier Feature",
+    "description": "Background feature: Soldier",
+    "type": "Passive"
   },
-  "StartingEquipment": [
+  "startingEquipment": [
     "Choose A or B: (A) Spear",
     "Shortbow",
     "20"
   ],
-  "Id": "soldier",
-  "Name": "Soldier",
-  "Description": "Ability Scores: Strength, Dexterity, Constitution Feat: Savage Attacker (see \u201CFeats\u201D) Skill Proficiencies: Athletics and Intimidation Tool Proficiency: Choose one kind of Gaming Set (see \u201CEquipment\u201D) Equipment: Choose A or B: (A) Spear, Shortbow, 20",
-  "PageNumber": 83
+  "id": "soldier",
+  "name": "Soldier",
+  "description": "Ability Scores: Strength, Dexterity, Constitution Feat: Savage Attacker (see \u201CFeats\u201D) Skill Proficiencies: Athletics and Intimidation Tool Proficiency: Choose one kind of Gaming Set (see \u201CEquipment\u201D) Equipment: Choose A or B: (A) Spear, Shortbow, 20"
 }

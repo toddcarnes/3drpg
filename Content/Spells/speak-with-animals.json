@@ -1,0 +1,37 @@
+{
+  "level": 1,
+  "school": "Divination",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Self",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Minute",
+    "value": 10,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": true,
+  "classes": [
+    "Bard",
+    "Druid",
+    "Ranger",
+    "Warlock"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "speak-with-animals",
+  "name": "Speak with Animals",
+  "description": "For the duration, you can comprehend and verbally communicate with Beasts, and you can use any of the Influence action\u2019s skill options with them. Most Beasts have little to say about topics that don\u2019t pertain to survival or companionship, but at minimum, a Beast can give you information about nearby locations and monsters, including whatever it has perceived within the past day."
+}

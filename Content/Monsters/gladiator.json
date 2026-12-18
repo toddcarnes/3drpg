@@ -1,75 +1,64 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 16,
-  "HitPoints": 112,
-  "HitDice": "15d8 \u002B 45",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 15,
-    "Constitution": 16,
-    "Intelligence": 10,
-    "Wisdom": 12,
-    "Charisma": 15
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 16,
+  "hitPoints": 112,
+  "hitDice": "15d8\u002B45",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 15,
+    "constitution": 16,
+    "intelligence": 10,
+    "wisdom": 12,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Athletics": 10,
+    "Performance": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "5",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "5",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The gladiator makes three Spear attacks. It can replace one attack with a use of Shield Bash.",
+      "type": "Action"
     },
     {
-      "Id": "spear",
-      "Name": "Spear",
-      "Description": "Melee or Ranged Attack Roll: \u002B7, reach 5 ft. or range 20/60 ft. Hit: 11 (2d6 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spear",
+      "name": "Spear",
+      "description": "Melee or Ranged Attack Roll: \u002B7, reach 5 ft. or range 20/60 ft. Hit: 11 (2d6 \u002B 4) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "shield-bash",
-      "Name": "Shield Bash",
-      "Description": "Strength Saving Throw: DC 15, one creature within 5 feet that the gladiator can see. Failure: 9 (2d4 \u002B 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "shield-bash",
+      "name": "Shield Bash",
+      "description": "Strength Saving Throw: DC 15, one creature within 5 feet that the gladiator can see. Failure: 9 (2d4 \u002B 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "gladiator",
-  "Name": "Gladiator",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 289
+  "reactions": [
+    {
+      "id": "parry",
+      "name": "Parry",
+      "description": "Trigger: The gladiator is hit by a melee attack roll while holding a weapon. Response: The gladiator adds 3 to its AC against that attack, possibly causing it to miss. Gnoll",
+      "type": "Reaction"
+    }
+  ],
+  "id": "gladiator",
+  "name": "Gladiator",
+  "description": "Medium Humanoid, Neutral"
 }

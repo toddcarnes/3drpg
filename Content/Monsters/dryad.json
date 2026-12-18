@@ -1,101 +1,83 @@
 {
-  "Size": "Medium",
-  "Type": "Fey",
-  "Alignment": "Neutral",
-  "ArmorClass": 16,
-  "HitPoints": 22,
-  "HitDice": "5d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 12,
-    "Constitution": 11,
-    "Intelligence": 14,
-    "Wisdom": 15,
-    "Charisma": 18
+  "size": "Medium",
+  "type": "Fey",
+  "alignment": "Neutral",
+  "armorClass": 16,
+  "hitPoints": 22,
+  "hitDice": "5d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 10,
+    "dexterity": 12,
+    "constitution": 11,
+    "intelligence": 14,
+    "wisdom": 15,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Elvish",
     "Sylvan"
   ],
-  "ChallengeRating": "1",
-  "Traits": [
+  "challengeRating": "1",
+  "traits": [
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The dryad has Advantage on saving throws against spells and other magical effects. Speak with Beasts and Plants. The dryad can communicate with Beasts and Plants as if they shared a language.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The dryad has Advantage on saving throws against spells and other magical effects. Speak with Beasts and Plants. The dryad can communicate with Beasts and Plants as if they shared a language.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast",
+      "type": "Action"
     },
     {
-      "Id": "charm-monster",
-      "Name": "Charm Monster",
-      "Description": "",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "charm-monster",
+      "name": "Charm Monster",
+      "description": "",
+      "type": "Action"
     },
     {
-      "Id": "vine-lash",
-      "Name": "Vine Lash",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 8 (1d8 \u002B 4) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "vine-lash",
+      "name": "Vine Lash",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 8 (1d8 \u002B 4) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "thorn-burst",
-      "Name": "Thorn Burst",
-      "Description": "Ranged Attack Roll: \u002B6, range 60 ft. Hit: 7 (1d6 \u002B 4) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "thorn-burst",
+      "name": "Thorn Burst",
+      "description": "Ranged Attack Roll: \u002B6, range 60 ft. Hit: 7 (1d6 \u002B 4) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The dryad casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Animal Friendship, Charm Monster (lasts 24 hours; ends early if the dryad casts the spell again), Druidcraft 1/Day Each: Entangle, Pass without Trace",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The dryad casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Animal Friendship, Charm Monster (lasts 24 hours; ends early if the dryad casts the spell again), Druidcraft 1/Day Each: Entangle, Pass without Trace",
+      "type": "Action"
+    },
+    {
+      "id": "tree-stride",
+      "name": "Tree Stride",
+      "description": "If within 5 feet of a Large or bigger tree, the dryad teleports to an unoccupied space within 5 feet of a second Large or bigger tree that is within 60 feet of the previous tree. Earth Elemental",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "dryad",
-  "Name": "Dryad",
-  "Description": "Medium Fey, Neutral",
-  "PageNumber": 282
+  "id": "dryad",
+  "name": "Dryad",
+  "description": "Medium Fey, Neutral"
 }

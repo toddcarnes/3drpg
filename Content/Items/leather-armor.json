@@ -1,24 +1,16 @@
 {
-  "Type": "Armor",
-  "Weight": 10,
-  "Value": 1000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 11,
-    "ArmorType": "Light",
-    "StrengthRequirement": null,
-    "StealthDisadvantage": false,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 10,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 11,
+    "armorType": "Light",
+    "stealthDisadvantage": false,
+    "consumedOnUse": false
   },
-  "Id": "leather-armor",
-  "Name": "Leather Armor",
-  "Description": "Light Armor: base Armor Class 11.",
-  "PageNumber": 92
+  "id": "leather-armor",
+  "name": "Leather Armor",
+  "description": "Light Armor: base Armor Class 11."
 }

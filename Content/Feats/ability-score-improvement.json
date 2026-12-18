@@ -1,15 +1,14 @@
 {
-  "Prerequisites": {},
-  "Benefits": [
+  "prerequisites": {},
+  "benefits": [
     {
-      "Id": "ability-score-improvement-benefit",
-      "Name": "Ability Score Improvement",
-      "Description": "General Feat (Prerequisite: Level 4\u002B) Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can\u2019t increase an ability score above 20. Repeatable. You can take this feat more than once.",
-      "Type": "Passive"
+      "id": "ability-score-improvement-benefit",
+      "name": "Ability Score Improvement",
+      "description": "General Feat (Prerequisite: Level 4\u002B) Increase one ability score of your choice by 2, or increase two ability scores of your choice by 1. This feat can\u2019t increase an ability score above 20. Repeatable. You can take this feat more than once.",
+      "type": "Passive"
     }
   ],
-  "Id": "ability-score-improvement",
-  "Name": "Ability Score Improvement",
-  "Description": "Feat: Ability Score Improvement",
-  "PageNumber": 87
+  "id": "ability-score-improvement",
+  "name": "Ability Score Improvement",
+  "description": "Feat: Ability Score Improvement"
 }

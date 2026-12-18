@@ -1,32 +1,25 @@
 {
-  "Type": "Weapon",
-  "Weight": 3,
-  "Value": 7500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": "1d6",
-    "DamageType": "piercing",
-    "WeaponProperties": [
-      "Ammunition (Range 30/120; Bolt)",
+  "type": "Weapon",
+  "weight": 3,
+  "value": 7500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "damage": "1d6",
+    "damageType": "Piercing",
+    "weaponProperties": [
+      "Ammunition",
       "Light",
       "Loading",
       "Vex"
     ],
-    "Range": {
-      "Type": "Feet",
-      "Value": 30
+    "range": {
+      "type": "Feet",
+      "value": 30
     },
-    "ArmorClass": null,
-    "ArmorType": null,
-    "StrengthRequirement": null,
-    "StealthDisadvantage": null,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+    "consumedOnUse": false
   },
-  "Id": "hand-crossbow",
-  "Name": "Hand Crossbow",
-  "Description": "Martial Ranged Weapons: 1d6 Piercing damage.",
-  "PageNumber": 91
+  "id": "hand-crossbow",
+  "name": "Hand Crossbow",
+  "description": "Martial Ranged Weapons: 1d6 Piercing damage."
 }

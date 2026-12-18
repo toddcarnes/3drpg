@@ -1,47 +1,58 @@
 {
-  "Size": "Tiny",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 1,
-  "HitDice": "1d4 \u2212 1",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 1,
-    "Dexterity": 13,
-    "Constitution": 8,
-    "Intelligence": 1,
-    "Wisdom": 8,
-    "Charisma": 3
+  "size": "Tiny",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 1,
+  "hitDice": "1d4-1",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 1,
+    "dexterity": 13,
+    "constitution": 8,
+    "intelligence": 1,
+    "wisdom": 8,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 1,
+    "Stealth": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 30,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "frog",
-  "Name": "Frog",
-  "Description": "Tiny Beast, Unaligned",
-  "PageNumber": 348
+  "challengeRating": "0",
+  "traits": [
+    {
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The frog can breathe air and water.",
+      "type": "Passive"
+    },
+    {
+      "id": "standing-leap",
+      "name": "Standing Leap",
+      "description": "The frog\u2019s Long Jump is up to 10 feet and its High Jump is up to 5 feet with or without a running start.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "frog",
+  "name": "Frog",
+  "description": "Tiny Beast, Unaligned"
 }

@@ -1,39 +1,37 @@
 {
-  "Level": 1,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "BonusAction",
-    "Value": 1
+  "level": 1,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
   },
-  "Range": {
-    "Type": "Feet",
-    "Value": 60
+  "range": {
+    "type": "Feet",
+    "value": 60
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": false,
-    "Material": false,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material": false
   },
-  "Duration": {
-    "Type": "Instantaneous",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Bard",
     "Cleric",
     "Druid"
   ],
-  "Effect": {
-    "Type": "Utility",
-    "Data": {}
+  "effect": {
+    "type": "Utility",
+    "data": {}
   },
-  "HigherLevels": "The healing increases by 2d4 for each spell slot level above 1.",
-  "Id": "healing-word",
-  "Name": "Healing Word",
-  "Description": "A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier.",
-  "PageNumber": 139
+  "higherLevels": "The healing increases by 2d4 for each spell slot level above 1.",
+  "id": "healing-word",
+  "name": "Healing Word",
+  "description": "A creature of your choice that you can see within range regains Hit Points equal to 2d4 plus your spellcasting ability modifier."
 }

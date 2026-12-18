@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "circlet-of-blasting",
+  "name": "Circlet of Blasting",
+  "description": "While wearing this circlet, you can cast Scorching Ray with it (\u002B5 to hit). The circlet can\u2019t cast this spell again until the next dawn."
+}

@@ -1,68 +1,53 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 42,
-  "HitDice": "5d10 \u002B 15",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 20,
-    "Dexterity": 14,
-    "Constitution": 16,
-    "Intelligence": 2,
-    "Wisdom": 13,
-    "Charisma": 7
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 42,
+  "hitDice": "5d10\u002B15",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 20,
+    "dexterity": 14,
+    "constitution": 16,
+    "intelligence": 2,
+    "wisdom": 13,
+    "charisma": 7
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 5,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 15,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 15,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The bear makes two Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The bear makes two Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 9 (1d8 \u002B 5) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 9 (1d8 \u002B 5) Slashing damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "polar-bear",
-  "Name": "Polar Bear",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 359
+  "id": "polar-bear",
+  "name": "Polar Bear",
+  "description": "Large Beast, Unaligned"
 }

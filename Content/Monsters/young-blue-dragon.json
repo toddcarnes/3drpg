@@ -1,78 +1,61 @@
 {
-  "Size": "Large",
-  "Type": "Dragon",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 18,
-  "HitPoints": 152,
-  "HitDice": "16d10 \u002B 64",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 21,
-    "Dexterity": 10,
-    "Constitution": 19,
-    "Intelligence": 14,
-    "Wisdom": 13,
-    "Charisma": 17
+  "size": "Large",
+  "type": "Dragon",
+  "alignment": "LawfulEvil",
+  "armorClass": 18,
+  "hitPoints": 152,
+  "hitDice": "16d10\u002B64",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 21,
+    "dexterity": 10,
+    "constitution": 19,
+    "intelligence": 14,
+    "wisdom": 13,
+    "charisma": 17
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 9,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": [
-      "Lightning"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Lightning"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 19,
+    "darkvision": 120,
+    "blindsight": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 19,
-    "Darkvision": 120,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "9",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "9",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B9, reach 10 ft. Hit: 12 (2d6 \u002B 5) Slashing damage plus 5 (1d10) Lightning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B9, reach 10 ft. Hit: 12 (2d6 \u002B 5) Slashing damage plus 5 (1d10) Lightning damage.",
+      "type": "Action"
     },
     {
-      "Id": "lightning-breath",
-      "Name": "Lightning Breath",
-      "Description": "Dexterity Saving Throw: DC 16, each creature in a 60-foot-long, 5-footwide Line. Failure: 55 (10d10) Lightning damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "lightning-breath",
+      "name": "Lightning Breath",
+      "description": "Dexterity Saving Throw: DC 16, each creature in a 60-foot-long, 5-footwide Line. Failure: 55 (10d10) Lightning damage. Success: Half damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "young-blue-dragon",
-  "Name": "Young Blue Dragon",
-  "Description": "Large Dragon, Lawful Evil",
-  "PageNumber": 266
+  "id": "young-blue-dragon",
+  "name": "Young Blue Dragon",
+  "description": "Large Dragon, LawfulEvil"
 }

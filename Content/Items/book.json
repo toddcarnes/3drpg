@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 5,
-  "Value": 2500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "book",
-  "Name": "Book",
-  "Description": "A Book contains fiction or nonfiction. If you consult an accurate nonfiction Book about its topic, you gain a \u002B5 bonus to Intelligence (Arcana, History, Nature,",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 5,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "book",
+  "name": "Book",
+  "description": "A Book contains fiction or nonfiction. If you consult an accurate nonfiction Book about its topic, you gain a \u002B5 bonus to Intelligence (Arcana, History, Nature,"
 }

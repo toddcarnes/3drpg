@@ -1,39 +1,36 @@
 {
-  "Level": 5,
-  "School": "Abjuration",
-  "CastingTime": {
-    "Type": "Hour",
-    "Value": 24
+  "level": 5,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Hour",
+    "value": 24
   },
-  "Range": {
-    "Type": "Touch",
-    "Value": 0
+  "range": {
+    "type": "Touch",
+    "value": 0
   },
-  "Components": {
-    "Verbal": true,
-    "Somatic": true,
-    "Material": true,
-    "MaterialDescription": null
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
   },
-  "Duration": {
-    "Type": "Special",
-    "Value": 0,
-    "Concentration": false
+  "duration": {
+    "type": "Special",
+    "value": 0,
+    "concentration": false
   },
-  "Concentration": false,
-  "Ritual": false,
-  "Classes": [
+  "concentration": false,
+  "ritual": false,
+  "classes": [
     "Cleric"
   ],
-  "Effect": {
-    "Type": "Condition",
-    "Data": {
+  "effect": {
+    "type": "Condition",
+    "data": {
       "Condition": "charmed"
     }
   },
-  "HigherLevels": null,
-  "Id": "hallow",
-  "Name": "Hallow",
-  "Description": "the spell consumes) You touch a point and infuse an area around it with holy or unholy power. The area can have a radius up to 60 feet, and the spell fails if the radius includes an area already under the effect of Hallow. The affected area has the following effects. Hallowed Ward. Choose any of these creature types: Aberration, Celestial, Elemental, Fey, Fiend, or Undead. Creatures of the chosen types can\u2019t willingly enter the area, and any creature that is possessed by or that has the Charmed or Frightened condition from such creatures isn\u2019t possessed, Charmed, or Frightened by them while in the area. Extra Effect. You bind an extra effect to the area from the list below: Courage. Creatures of any types you choose can\u2019t gain the Frightened condition while in the area. Darkness. Darkness fills the area. Normal light, as well as magical light created by spells of a level lower than this spell, can\u2019t illuminate the area.",
-  "PageNumber": 138
+  "id": "hallow",
+  "name": "Hallow",
+  "description": "the spell consumes) You touch a point and infuse an area around it with holy or unholy power. The area can have a radius up to 60 feet, and the spell fails if the radius includes an area already under the effect of Hallow. The affected area has the following effects. Hallowed Ward. Choose any of these creature types: Aberration, Celestial, Elemental, Fey, Fiend, or Undead. Creatures of the chosen types can\u2019t willingly enter the area, and any creature that is possessed by or that has the Charmed or Frightened condition from such creatures isn\u2019t possessed, Charmed, or Frightened by them while in the area. Extra Effect. You bind an extra effect to the area from the list below: Courage. Creatures of any types you choose can\u2019t gain the Frightened condition while in the area. Darkness. Darkness fills the area. Normal light, as well as magical light created by spells of a level lower than this spell, can\u2019t illuminate the area."
 }

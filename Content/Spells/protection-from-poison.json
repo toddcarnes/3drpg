@@ -1,0 +1,39 @@
+{
+  "level": 2,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Cleric",
+    "Druid",
+    "Paladin",
+    "Ranger"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "poisoned"
+    }
+  },
+  "id": "protection-from-poison",
+  "name": "Protection from Poison",
+  "description": "You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage."
+}

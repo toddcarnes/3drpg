@@ -1,93 +1,69 @@
 {
-  "Size": "Large",
-  "Type": "Elemental",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 15,
-  "HitPoints": 90,
-  "HitDice": "12d10 \u002B 24",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 14,
-    "Constitution": 15,
-    "Intelligence": 11,
-    "Wisdom": 10,
-    "Charisma": 12
+  "size": "Large",
+  "type": "Elemental",
+  "alignment": "NeutralEvil",
+  "armorClass": 15,
+  "hitPoints": 90,
+  "hitDice": "12d10\u002B24",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 14,
+    "constitution": 15,
+    "intelligence": 11,
+    "wisdom": 10,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [
+    "Fire"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Fire"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "fire-aura",
-      "Name": "Fire Aura",
-      "Description": "At the end of each of the salamander\u2019s turns, each creature of the salamander\u2019s choice in a 5-foot Emanation originating from the salamander takes 7 (2d6) Fire damage.",
-      "Type": "Passive"
+      "id": "fire-aura",
+      "name": "Fire Aura",
+      "description": "At the end of each of the salamander\u2019s turns, each creature of the salamander\u2019s choice in a 5-foot Emanation originating from the salamander takes 7 (2d6) Fire damage.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of",
+      "type": "Action"
     },
     {
-      "Id": "constrict",
-      "Name": "Constrict",
-      "Description": "",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "constrict",
+      "name": "Constrict",
+      "description": "",
+      "type": "Action"
     },
     {
-      "Id": "flame-spear",
-      "Name": "Flame Spear",
-      "Description": "Melee or Ranged Attack Roll: \u002B7, reach 5 ft. or range 20/60 ft. Hit: 13 (2d8 \u002B 4) Piercing damage plus 7 (2d6) Fire damage. Hit or Miss: The spear magically returns to the salamander\u2019s hand immediately after a ranged attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "flame-spear",
+      "name": "Flame Spear",
+      "description": "Melee or Ranged Attack Roll: \u002B7, reach 5 ft. or range 20/60 ft. Hit: 13 (2d8 \u002B 4) Piercing damage plus 7 (2d6) Fire damage. Hit or Miss: The spear magically returns to the salamander\u2019s hand immediately after a ranged attack.",
+      "type": "Action"
     },
     {
-      "Id": "constrict",
-      "Name": "Constrict",
-      "Description": "Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see within 10 feet. Failure: 11 (2d6 \u002B 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends. Satyr",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "constrict",
+      "name": "Constrict",
+      "description": "Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see within 10 feet. Failure: 11 (2d6 \u002B 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends. Satyr",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "salamander",
-  "Name": "Salamander",
-  "Description": "Large Elemental, Neutral Evil",
-  "PageNumber": 321
+  "id": "salamander",
+  "name": "Salamander",
+  "description": "Large Elemental, NeutralEvil"
 }

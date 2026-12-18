@@ -1,81 +1,69 @@
 {
-  "Size": "Large",
-  "Type": "Elemental",
-  "Alignment": "Neutral",
-  "ArmorClass": 15,
-  "HitPoints": 90,
-  "HitDice": "12d10 \u002B 24",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 14,
-    "Dexterity": 20,
-    "Constitution": 14,
-    "Intelligence": 6,
-    "Wisdom": 10,
-    "Charisma": 6
+  "size": "Large",
+  "type": "Elemental",
+  "alignment": "Neutral",
+  "armorClass": 15,
+  "hitPoints": 90,
+  "hitDice": "12d10\u002B24",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 20,
+    "constitution": 14,
+    "intelligence": 6,
+    "wisdom": 10,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Lightning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Lightning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [
+    "Poison",
+    "Thunder"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": [
-      "Poison",
-      "Thunder"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Primordial"
   ],
-  "ChallengeRating": "5",
-  "Traits": [
+  "challengeRating": "5",
+  "traits": [
     {
-      "Id": "air-form",
-      "Name": "Air Form",
-      "Description": "The elemental can enter a creature\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "Type": "Passive"
+      "id": "air-form",
+      "name": "Air Form",
+      "description": "The elemental can enter a creature\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The elemental makes two Thunderous Slam attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The elemental makes two Thunderous Slam attacks.",
+      "type": "Action"
     },
     {
-      "Id": "thunderous-slam",
-      "Name": "Thunderous Slam",
-      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 14 (2d8 \u002B 5) Thunder damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "thunderous-slam",
+      "name": "Thunderous Slam",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 14 (2d8 \u002B 5) Thunder damage.",
+      "type": "Action"
+    },
+    {
+      "id": "whirlwind",
+      "name": "Whirlwind",
+      "description": "Strength Saving Throw: DC 13, one Medium or smaller creature in the elemental\u2019s space. Failure: 24 (4d10 \u002B 2) Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. Success: Half damage only. Animated Objects",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "air-elemental",
-  "Name": "Air Elemental",
-  "Description": "Large Elemental, Neutral",
-  "PageNumber": 258
+  "id": "air-elemental",
+  "name": "Air Elemental",
+  "description": "Large Elemental, Neutral"
 }

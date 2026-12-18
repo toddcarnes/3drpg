@@ -1,49 +1,60 @@
 {
-  "Size": "Medium",
-  "Type": "Fey",
-  "Alignment": "Chaotic Neutral",
-  "ArmorClass": 13,
-  "HitPoints": 31,
-  "HitDice": "7d8",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 12,
-    "Dexterity": 16,
-    "Constitution": 11,
-    "Intelligence": 12,
-    "Wisdom": 10,
-    "Charisma": 14
+  "size": "Medium",
+  "type": "Fey",
+  "alignment": "ChaoticNeutral",
+  "armorClass": 13,
+  "hitPoints": 31,
+  "hitDice": "7d8",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 12,
+    "dexterity": 16,
+    "constitution": 11,
+    "intelligence": 12,
+    "wisdom": 10,
+    "charisma": 14
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 2,
+    "Performance": 6,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Elvish",
     "Sylvan"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "satyr",
-  "Name": "Satyr",
-  "Description": "Medium Fey, Chaotic Neutral",
-  "PageNumber": 321
+  "challengeRating": "1/2",
+  "traits": [
+    {
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The satyr has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "hooves",
+      "name": "Hooves",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Bludgeoning damage. If the target is a Medium or smaller creature, the satyr pushes the target up to 10 feet straight away from itself.",
+      "type": "Action"
+    },
+    {
+      "id": "mockery",
+      "name": "Mockery",
+      "description": "Wisdom Saving Throw: DC 12, one creature the satyr can see within 90 feet. Failure: 5 (1d6 \u002B 2) Psychic damage. Scout",
+      "type": "Action"
+    }
+  ],
+  "id": "satyr",
+  "name": "Satyr",
+  "description": "Medium Fey, ChaoticNeutral"
 }

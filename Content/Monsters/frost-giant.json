@@ -1,45 +1,64 @@
 {
-  "Size": "Huge",
-  "Type": "Giant",
-  "Alignment": "Neutral Evil",
-  "ArmorClass": 15,
-  "HitPoints": 149,
-  "HitDice": "13d12 \u002B 65",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Huge",
+  "type": "Giant",
+  "alignment": "NeutralEvil",
+  "armorClass": 15,
+  "hitPoints": 149,
+  "hitDice": "13d12\u002B65",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 23,
+    "dexterity": 9,
+    "constitution": 21,
+    "intelligence": 9,
+    "wisdom": 10,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Athletics": 9,
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [
+    "Cold"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "frost-giant",
-  "Name": "Frost Giant",
-  "Description": "Huge Giant, Neutral Evil",
-  "PageNumber": 285
+  "languages": [
+    "Giant"
+  ],
+  "challengeRating": "8",
+  "traits": [],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The giant makes two attacks, using Frost Axe or Great Bow in any combination.",
+      "type": "Action"
+    },
+    {
+      "id": "frost-axe",
+      "name": "Frost Axe",
+      "description": "Melee Attack Roll: \u002B9, reach 10 ft. Hit: 19 (2d12 \u002B 6) Slashing damage plus 9 (2d8) Cold damage.",
+      "type": "Action"
+    },
+    {
+      "id": "great-bow",
+      "name": "Great Bow",
+      "description": "Ranged Attack Roll: \u002B9, range 150/600 ft. Hit: 17 (2d10 \u002B 6) Piercing damage plus 7 (2d6) Cold damage, and the target\u2019s Speed decreases by 10 feet until the end of its next turn.",
+      "type": "Action"
+    },
+    {
+      "id": "war-cry",
+      "name": "War Cry",
+      "description": "The giant or one creature of its choice that can see or hear it gains 16 (2d10 \u002B 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant\u2019s next turn. Fungi",
+      "type": "BonusAction"
+    }
+  ],
+  "id": "frost-giant",
+  "name": "Frost Giant",
+  "description": "Huge Giant, NeutralEvil"
 }

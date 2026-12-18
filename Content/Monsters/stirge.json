@@ -1,45 +1,42 @@
 {
-  "Size": "Tiny",
-  "Type": "Monstrosity",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 5,
-  "HitDice": "2d4",
-  "Speed": 10,
-  "AbilityScores": {
-    "Strength": 10,
-    "Dexterity": 10,
-    "Constitution": 10,
-    "Intelligence": 10,
-    "Wisdom": 10,
-    "Charisma": 10
+  "size": "Tiny",
+  "type": "Monstrosity",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 5,
+  "hitDice": "2d4",
+  "speed": 10,
+  "abilityScores": {
+    "strength": 4,
+    "dexterity": 16,
+    "constitution": 11,
+    "intelligence": 2,
+    "wisdom": 8,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 9,
+    "darkvision": 60
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "0",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "stirge",
-  "Name": "Stirge",
-  "Description": "Tiny Monstrosity, Unaligned",
-  "PageNumber": 329
+  "languages": [
+    "None"
+  ],
+  "challengeRating": "1/8",
+  "traits": [],
+  "actions": [
+    {
+      "id": "proboscis",
+      "name": "Proboscis",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Piercing damage, and the stirge attaches to the target. While attached, the stirge can\u2019t make Proboscis attacks, and the target takes 5 (2d4) Necrotic damage at the start of each of the stirge\u2019s turns. The stirge can detach itself by spending 5 feet of its movement. The target or a creature within 5 feet of it can detach the stirge as an action. Stone Giant",
+      "type": "Action"
+    }
+  ],
+  "id": "stirge",
+  "name": "Stirge",
+  "description": "Tiny Monstrosity, Unaligned"
 }

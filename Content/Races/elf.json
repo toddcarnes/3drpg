@@ -1,43 +1,64 @@
 {
-  "AbilityScoreIncreases": {},
-  "Speed": 30,
-  "Size": "Medium",
-  "Languages": [],
-  "Traits": [
+  "abilityScoreIncreases": {},
+  "speed": 30,
+  "size": "Medium",
+  "languages": [],
+  "traits": [
     {
-      "Id": "darkvision",
-      "Name": "Darkvision",
-      "Description": "You have Darkvision with a range of",
-      "Type": "Passive"
+      "id": "darkvision",
+      "name": "Darkvision",
+      "description": "You have Darkvision with a range of 60 feet.",
+      "type": "Passive"
     },
     {
-      "Id": "elven-lineage",
-      "Name": "Elven Lineage",
-      "Description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. learn a higher-level spell, as shown on the table. once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. have of the appropriate level. a Long Rest, you can replace that cantrip with cantrip from the Wizard spell list. casting ability for the spells you cast with this trait",
-      "Type": "Passive"
+      "id": "elven-lineage",
+      "name": "Elven Lineage",
+      "description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table.",
+      "type": "Passive"
     },
     {
-      "Id": "fey-ancestry",
-      "Name": "Fey Ancestry",
-      "Description": "You have Advantage on saving throws you make to avoid or end the Charmed condition.",
-      "Type": "Passive"
+      "id": "fey-ancestry",
+      "name": "Fey Ancestry",
+      "description": "You have Advantage on saving throws you make to avoid or end the Charmed condition.",
+      "type": "Passive"
     },
     {
-      "Id": "keen-senses",
-      "Name": "Keen Senses",
-      "Description": "You have proficiency in the Insight,",
-      "Type": "Passive"
+      "id": "keen-senses",
+      "name": "Keen Senses",
+      "description": "You have proficiency in the Insight, Perception, or Survival skill.",
+      "type": "Passive"
     },
     {
-      "Id": "trance",
-      "Name": "Trance",
-      "Description": "You don\u2019t need to sleep, and magic can\u2019t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.",
-      "Type": "Passive"
+      "id": "trance",
+      "name": "Trance",
+      "description": "You don\u2019t need to sleep, and magic can\u2019t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.",
+      "type": "Passive"
     }
   ],
-  "Subraces": [],
-  "Id": "elf",
-  "Name": "Elf",
-  "Description": "As an Elf, you have these special traits.",
-  "PageNumber": 84
+  "subraces": [
+    {
+      "id": "elf-drow",
+      "name": "Drow",
+      "description": "The range of your Darkvision increases to 120",
+      "abilityScoreIncreases": {},
+      "traits": []
+    },
+    {
+      "id": "elf-highelf",
+      "name": "High Elf",
+      "description": "You know the Prestidigitation cantrip. Whenever a Long Rest, you can replace that cantrip with cantrip from the Wizard spell list.",
+      "abilityScoreIncreases": {},
+      "traits": []
+    },
+    {
+      "id": "elf-woodelf",
+      "name": "Wood Elf",
+      "description": "Your Speed increases to 35 feet. You also know",
+      "abilityScoreIncreases": {},
+      "traits": []
+    }
+  ],
+  "id": "elf",
+  "name": "Elf",
+  "description": "As an Elf, you have these special traits."
 }

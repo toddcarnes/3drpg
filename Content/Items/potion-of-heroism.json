@@ -1,0 +1,10 @@
+{
+  "type": "Potion",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Rare",
+  "requiresAttunement": false,
+  "id": "potion-of-heroism",
+  "name": "Potion of Heroism",
+  "description": "When you drink this potion, you gain 10 Temporary Hit Points that last for 1 hour. For the same duration, you are under the effect of the Bless spell (no Concentration required). This potion\u2019s blue liquid bubbles and steams as if boiling."
+}

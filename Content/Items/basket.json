@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 2,
-  "Value": 40,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "basket",
-  "Name": "Basket",
-  "Description": "A Basket holds up to 40 pounds within 2 cubic feet.",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 2,
+  "value": 40,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "basket",
+  "name": "Basket",
+  "description": "A Basket holds up to 40 pounds within 2 cubic feet."
 }

@@ -1,84 +1,67 @@
 {
-  "Size": "Medium",
-  "Type": "Dragon",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 17,
-  "HitPoints": 38,
-  "HitDice": "7d8 \u002B 7",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 12,
-    "Constitution": 13,
-    "Intelligence": 14,
-    "Wisdom": 11,
-    "Charisma": 13
+  "size": "Medium",
+  "type": "Dragon",
+  "alignment": "LawfulEvil",
+  "armorClass": 17,
+  "hitPoints": 38,
+  "hitDice": "7d8\u002B7",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 12,
+    "constitution": 13,
+    "intelligence": 14,
+    "wisdom": 11,
+    "charisma": 13
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 3
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Draconic"
   ],
-  "ChallengeRating": "2",
-  "Traits": [
+  "challengeRating": "2",
+  "traits": [
     {
-      "Id": "amphibious",
-      "Name": "Amphibious",
-      "Description": "The dragon can breathe air and water.",
-      "Type": "Passive"
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The dragon can breathe air and water.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes two Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes two Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage plus 3 (1d6) Poison damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage plus 3 (1d6) Poison damage.",
+      "type": "Action"
     },
     {
-      "Id": "poison-breath",
-      "Name": "Poison Breath",
-      "Description": "Constitution Saving Throw: DC 11, each creature in a 15-foot Cone. Failure: 21 (6d6) Poison damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "poison-breath",
+      "name": "Poison Breath",
+      "description": "Constitution Saving Throw: DC 11, each creature in a 15-foot Cone. Failure: 21 (6d6) Poison damage. Success: Half damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "green-dragon-wyrmling",
-  "Name": "Green Dragon Wyrmling",
-  "Description": "Medium Dragon, Lawful Evil",
-  "PageNumber": 293
+  "id": "green-dragon-wyrmling",
+  "name": "Green Dragon Wyrmling",
+  "description": "Medium Dragon, LawfulEvil"
 }

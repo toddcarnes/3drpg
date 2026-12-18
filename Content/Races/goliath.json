@@ -1,91 +1,109 @@
 {
-  "AbilityScoreIncreases": {},
-  "Speed": 35,
-  "Size": "Medium",
-  "Languages": [],
-  "Traits": [
+  "abilityScoreIncreases": {},
+  "speed": 35,
+  "size": "Medium",
+  "languages": [],
+  "traits": [
     {
-      "Id": "giant-ancestry",
-      "Name": "Giant Ancestry",
-      "Description": "You are descended from Giants. ral boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency finish a Long Rest:",
-      "Type": "Passive"
+      "id": "giant-ancestry",
+      "name": "Giant Ancestry",
+      "description": "You are descended from Giants.",
+      "type": "Passive"
     },
     {
-      "Id": "clouds-jaunt",
-      "Name": "Cloud\u2019s Jaunt",
-      "Description": "As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.",
-      "Type": "Passive"
+      "id": "clouds-jaunt",
+      "name": "Cloud\u2019s Jaunt",
+      "description": "As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.",
+      "type": "Passive"
     },
     {
-      "Id": "fires-burn",
-      "Name": "Fire\u2019s Burn",
-      "Description": "When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.",
-      "Type": "Passive"
+      "id": "fires-burn",
+      "name": "Fire\u2019s Burn",
+      "description": "When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.",
+      "type": "Passive"
     },
     {
-      "Id": "frosts-chill",
-      "Name": "Frost\u2019s Chill",
-      "Description": "When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.",
-      "Type": "Passive"
+      "id": "frosts-chill",
+      "name": "Frost\u2019s Chill",
+      "description": "When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.",
+      "type": "Passive"
     },
     {
-      "Id": "hills-tumble",
-      "Name": "Hill\u2019s Tumble",
-      "Description": "When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.",
-      "Type": "Passive"
+      "id": "hills-tumble",
+      "name": "Hill\u2019s Tumble",
+      "description": "When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.",
+      "type": "Passive"
     },
     {
-      "Id": "stones-endurance",
-      "Name": "Stone\u2019s Endurance",
-      "Description": "When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.",
-      "Type": "Passive"
+      "id": "stones-endurance",
+      "name": "Stone\u2019s Endurance",
+      "description": "When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.",
+      "type": "Passive"
     },
     {
-      "Id": "storms-thunder",
-      "Name": "Storm\u2019s Thunder",
-      "Description": "When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature.",
-      "Type": "Passive"
+      "id": "storms-thunder",
+      "name": "Storm\u2019s Thunder",
+      "description": "When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature.",
+      "type": "Passive"
     },
     {
-      "Id": "large-form",
-      "Name": "Large Form",
-      "Description": "Starting at character level 5, you can change your size to Large as a Bonus Action if you\u2019re in a big enough space. This transformation lasts for checks, and your Speed increases by 10 feet. Once you use this trait, you can\u2019t use it again until you finish a Long Rest.",
-      "Type": "Passive"
+      "id": "large-form",
+      "name": "Large Form",
+      "description": "Starting at character level 5, you can change your size to Large as a Bonus Action if you\u2019re in a big enough space. This transformation lasts for 10 minutes or until you end it (no action required). For that duration, you have Advantage on Strength checks, and your Speed increases by 10 feet. Once you use this trait, you can\u2019t use it again until you finish a Long Rest.",
+      "type": "Passive"
     },
     {
-      "Id": "powerful-build",
-      "Name": "Powerful Build",
-      "Description": "You have Advantage on any ability check you make to end the Grappled condition. your carrying capacity.",
-      "Type": "Passive"
-    },
-    {
-      "Id": "brave",
-      "Name": "Brave",
-      "Description": "You have Advantage on saving throws you make to avoid or end the Frightened condition.",
-      "Type": "Passive"
-    },
-    {
-      "Id": "halfling-nimbleness",
-      "Name": "Halfling Nimbleness",
-      "Description": "You can move through the space of any creature that is a size larger than you, but you can\u2019t stop in the same space.",
-      "Type": "Passive"
-    },
-    {
-      "Id": "luck",
-      "Name": "Luck",
-      "Description": "When you roll a 1 on the d20 of a D20 Test, you can reroll the die, and you must use the new roll.",
-      "Type": "Passive"
-    },
-    {
-      "Id": "naturally-stealthy",
-      "Name": "Naturally Stealthy",
-      "Description": "You can take the Hide action even when you are obscured only by a creature that is at least one size larger than you.",
-      "Type": "Passive"
+      "id": "powerful-build",
+      "name": "Powerful Build",
+      "description": "You have Advantage on any ability check you make to end the Grappled condition.",
+      "type": "Passive"
     }
   ],
-  "Subraces": [],
-  "Id": "goliath",
-  "Name": "Goliath",
-  "Description": "As a Goliath, you have these special traits. As a Halfling, you have these special traits.",
-  "PageNumber": 85
+  "subraces": [
+    {
+      "id": "goliath-cloudgiant",
+      "name": "Cloud Giant",
+      "description": "Cloud\u2019s Jaunt. As a Bonus Action, you",
+      "abilityScoreIncreases": {},
+      "traits": []
+    },
+    {
+      "id": "goliath-firegiant",
+      "name": "Fire Giant",
+      "description": "Fire\u2019s Burn. When you hit a target",
+      "abilityScoreIncreases": {},
+      "traits": []
+    },
+    {
+      "id": "goliath-frostgiant",
+      "name": "Frost Giant",
+      "description": "Frost\u2019s Chill. When you hit a target",
+      "abilityScoreIncreases": {},
+      "traits": []
+    },
+    {
+      "id": "goliath-hillgiant",
+      "name": "Hill Giant",
+      "description": "Hill\u2019s Tumble. When you hit a Large",
+      "abilityScoreIncreases": {},
+      "traits": []
+    },
+    {
+      "id": "goliath-stonegiant",
+      "name": "Stone Giant",
+      "description": "Stone\u2019s Endurance. When you take",
+      "abilityScoreIncreases": {},
+      "traits": []
+    },
+    {
+      "id": "goliath-stormgiant",
+      "name": "Storm Giant",
+      "description": "Storm\u2019s Thunder. When you take",
+      "abilityScoreIncreases": {},
+      "traits": []
+    }
+  ],
+  "id": "goliath",
+  "name": "Goliath",
+  "description": "As a Goliath, you have these special traits."
 }

@@ -1,49 +1,60 @@
 {
-  "Size": "Medium",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Good",
-  "ArmorClass": 16,
-  "HitPoints": 22,
-  "HitDice": "4d8 \u002B 4",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 15,
-    "Dexterity": 12,
-    "Constitution": 13,
-    "Intelligence": 14,
-    "Wisdom": 11,
-    "Charisma": 13
+  "size": "Medium",
+  "type": "Dragon",
+  "alignment": "ChaoticGood",
+  "armorClass": 16,
+  "hitPoints": 22,
+  "hitDice": "4d8\u002B4",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 15,
+    "dexterity": 12,
+    "constitution": 13,
+    "intelligence": 14,
+    "wisdom": 11,
+    "charisma": 13
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 4,
+    "Stealth": 3
   },
-  "Immunities": {
-    "Types": [
-      "Acid"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Acid"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14,
+    "darkvision": 60,
+    "blindsight": 10
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": 60,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Draconic"
   ],
-  "ChallengeRating": "1",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "copper-dragon-wyrmling",
-  "Name": "Copper Dragon Wyrmling",
-  "Description": "Medium Dragon, Chaotic Good",
-  "PageNumber": 275
+  "challengeRating": "1",
+  "traits": [],
+  "actions": [
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "acid-breath",
+      "name": "Acid Breath",
+      "description": "Dexterity Saving Throw: DC 11, each creature in a 20-foot-long, 5-footwide Line. Failure: 18 (4d8) Acid damage. Success: Half damage.",
+      "type": "Action"
+    },
+    {
+      "id": "slowing-breath",
+      "name": "Slowing Breath",
+      "description": "Constitution Saving Throw: DC 11, each creature in a 15-foot Cone. Failure: The target can\u2019t take Reactions; its Speed is halved; and it can take either an action or a Bonus Action on its turn, not both. This effect lasts until the end of its next turn.",
+      "type": "Action"
+    }
+  ],
+  "id": "copper-dragon-wyrmling",
+  "name": "Copper Dragon Wyrmling",
+  "description": "Medium Dragon, ChaoticGood"
 }

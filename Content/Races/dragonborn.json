@@ -1,49 +1,189 @@
 {
-  "AbilityScoreIncreases": {},
-  "Speed": 30,
-  "Size": "Medium",
-  "Languages": [],
-  "Traits": [
+  "abilityScoreIncreases": {},
+  "speed": 30,
+  "size": "Medium",
+  "languages": [],
+  "traits": [
     {
-      "Id": "draconic-ancestry",
-      "Name": "Draconic Ancestry",
-      "Description": "Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.",
-      "Type": "Passive"
+      "id": "draconic-ancestry",
+      "name": "Draconic Ancestry",
+      "description": "Your lineage stems from a dragon progenitor. Choose the kind of dragon from the Draconic Ancestors table. Your choice affects your Breath Weapon and Damage Resistance traits as well as your appearance.",
+      "type": "Passive"
     },
     {
-      "Id": "breath-weapon",
-      "Name": "Breath Weapon",
-      "Description": "When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a area must make a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus). the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.",
-      "Type": "Passive"
+      "id": "breath-weapon",
+      "name": "Breath Weapon",
+      "description": "When you take the Attack action on your turn, you can replace one of your attacks with an exhalation of magical energy in either a 15-foot Cone or a 30-foot Line that is 5 feet wide (choose the shape each time). Each creature in that area must make a Dexterity saving throw (DC 8 plus your Constitution modifier and Proficiency Bonus). On a failed save, a creature takes 1d10 damage of the type determined by your Draconic Ancestry trait. On a successful save, a creature takes half as much damage. This damage increases by 1d10 when you reach character levels 5 (2d10), 11 (3d10), and 17 (4d10).",
+      "type": "Passive"
     },
     {
-      "Id": "damage-resistance",
-      "Name": "Damage Resistance",
-      "Description": "You have Resistance to the damage type determined by your Draconic Ancestry trait.",
-      "Type": "Passive"
+      "id": "damage-resistance",
+      "name": "Damage Resistance",
+      "description": "You have Resistance to the damage type determined by your Draconic Ancestry trait.",
+      "type": "Passive"
     },
     {
-      "Id": "darkvision",
-      "Name": "Darkvision",
-      "Description": "You have Darkvision with a range of",
-      "Type": "Passive"
+      "id": "darkvision",
+      "name": "Darkvision",
+      "description": "You have Darkvision with a range of 60 feet.",
+      "type": "Passive"
     },
     {
-      "Id": "draconic-flight",
-      "Name": "Draconic Flight",
-      "Description": "When you reach character level temporary flight. As a Bonus Action, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the Incapacitated condition. During that time, you have a Fly Speed equal to your Speed. Your wings appear to be made of the same energy as your",
-      "Type": "Passive"
+      "id": "draconic-flight",
+      "name": "Draconic Flight",
+      "description": "When you reach character level 5, you can channel draconic magic to give yourself temporary flight. As a Bonus Action, you sprout spectral wings on your back that last for 10 minutes or until you retract the wings (no action required) or have the Incapacitated condition. During that time, you have a Fly Speed equal to your Speed. Your wings appear to be made of the same energy as your",
+      "type": "Passive"
     },
     {
-      "Id": "breath-weapon",
-      "Name": "Breath Weapon",
-      "Description": "Once you use this trait, you can\u2019t use it again until you finish a Long Rest.",
-      "Type": "Passive"
+      "id": "breath-weapon",
+      "name": "Breath Weapon",
+      "description": "Once you use this trait, you can\u2019t use it again until you finish a Long Rest.",
+      "type": "Passive"
     }
   ],
-  "Subraces": [],
-  "Id": "dragonborn",
-  "Name": "Dragonborn",
-  "Description": "As a Dragonborn, you have these special traits.",
-  "PageNumber": 84
+  "subraces": [
+    {
+      "id": "dragonborn-black",
+      "name": "Black",
+      "description": "Draconic ancestry of Black dragons: Acid damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-black",
+          "name": "Draconic Ancestry",
+          "description": "Acid damage. Breath weapon deals Acid damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-gold",
+      "name": "Gold",
+      "description": "Draconic ancestry of Gold dragons: Fire damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-gold",
+          "name": "Draconic Ancestry",
+          "description": "Fire damage. Breath weapon deals Fire damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-blue",
+      "name": "Blue",
+      "description": "Draconic ancestry of Blue dragons: Lightning damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-blue",
+          "name": "Draconic Ancestry",
+          "description": "Lightning damage. Breath weapon deals Lightning damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-green",
+      "name": "Green",
+      "description": "Draconic ancestry of Green dragons: Poison damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-green",
+          "name": "Draconic Ancestry",
+          "description": "Poison damage. Breath weapon deals Poison damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-brass",
+      "name": "Brass",
+      "description": "Draconic ancestry of Brass dragons: Fire damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-brass",
+          "name": "Draconic Ancestry",
+          "description": "Fire damage. Breath weapon deals Fire damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-red",
+      "name": "Red",
+      "description": "Draconic ancestry of Red dragons: Fire damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-red",
+          "name": "Draconic Ancestry",
+          "description": "Fire damage. Breath weapon deals Fire damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-bronze",
+      "name": "Bronze",
+      "description": "Draconic ancestry of Bronze dragons: Lightning damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-bronze",
+          "name": "Draconic Ancestry",
+          "description": "Lightning damage. Breath weapon deals Lightning damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-silver",
+      "name": "Silver",
+      "description": "Draconic ancestry of Silver dragons: Cold damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-silver",
+          "name": "Draconic Ancestry",
+          "description": "Cold damage. Breath weapon deals Cold damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-copper",
+      "name": "Copper",
+      "description": "Draconic ancestry of Copper dragons: Acid damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-copper",
+          "name": "Draconic Ancestry",
+          "description": "Acid damage. Breath weapon deals Acid damage.",
+          "type": "Passive"
+        }
+      ]
+    },
+    {
+      "id": "dragonborn-white",
+      "name": "White",
+      "description": "Draconic ancestry of White dragons: Cold damage resistance and breath weapon.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "draconic-ancestry-white",
+          "name": "Draconic Ancestry",
+          "description": "Cold damage. Breath weapon deals Cold damage.",
+          "type": "Passive"
+        }
+      ]
+    }
+  ],
+  "id": "dragonborn",
+  "name": "Dragonborn",
+  "description": "As a Dragonborn, you have these special traits."
 }

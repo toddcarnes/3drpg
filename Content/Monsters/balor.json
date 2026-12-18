@@ -1,104 +1,91 @@
 {
-  "Size": "Huge",
-  "Type": "Fiend",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 19,
-  "HitPoints": 287,
-  "HitDice": "23d12 \u002B 138",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 26,
-    "Dexterity": 15,
-    "Constitution": 22,
-    "Intelligence": 20,
-    "Wisdom": 16,
-    "Charisma": 22
+  "size": "Huge",
+  "type": "Fiend",
+  "alignment": "ChaoticEvil",
+  "armorClass": 19,
+  "hitPoints": 287,
+  "hitDice": "23d12\u002B138",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 26,
+    "dexterity": 15,
+    "constitution": 22,
+    "intelligence": 20,
+    "wisdom": 16,
+    "charisma": 22
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold",
-      "Lightning"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 9
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
+  "resistances": [
+    "Cold",
+    "Lightning"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 19,
+    "truesight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 19,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 120
-  },
-  "Languages": [],
-  "ChallengeRating": "19",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "19",
+  "traits": [
     {
-      "Id": "death-throes",
-      "Name": "Death Throes",
-      "Description": "The balor explodes when it dies. Dexterity Saving Throw: DC 20, each creature in a 30-foot Emanation originating from the balor. Failure: 31 (9d6) Fire damage plus 31 (9d6) Force damage. Success: Half damage. Failure or Success: If the balor dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "Type": "Passive"
+      "id": "death-throes",
+      "name": "Death Throes",
+      "description": "The balor explodes when it dies. Dexterity Saving Throw: DC 20, each creature in a 30-foot Emanation originating from the balor. Failure: 31 (9d6) Fire damage plus 31 (9d6) Force damage. Success: Half damage. Failure or Success: If the balor dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
+      "type": "Passive"
     },
     {
-      "Id": "fire-aura",
-      "Name": "Fire Aura",
-      "Description": "At the end of each of the balor\u2019s turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Fire damage.",
-      "Type": "Passive"
+      "id": "fire-aura",
+      "name": "Fire Aura",
+      "description": "At the end of each of the balor\u2019s turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Fire damage.",
+      "type": "Passive"
     },
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the balor fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the balor fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The balor has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The balor has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The balor makes one Flame Whip attack and one Lightning Blade attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The balor makes one Flame Whip attack and one Lightning Blade attack.",
+      "type": "Action"
     },
     {
-      "Id": "flame-whip",
-      "Name": "Flame Whip",
-      "Description": "Melee Attack Roll: \u002B14, reach 30 ft. Hit: 18 (3d6 \u002B 8) Force damage plus 17 (5d6) Fire damage. If the target is a Huge or smaller creature, the balor pulls the target up to 25 feet straight toward itself, and the target has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "flame-whip",
+      "name": "Flame Whip",
+      "description": "Melee Attack Roll: \u002B14, reach 30 ft. Hit: 18 (3d6 \u002B 8) Force damage plus 17 (5d6) Fire damage. If the target is a Huge or smaller creature, the balor pulls the target up to 25 feet straight toward itself, and the target has the Prone condition.",
+      "type": "Action"
     },
     {
-      "Id": "lightning-blade",
-      "Name": "Lightning Blade",
-      "Description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 21 (3d8 \u002B 8) Force damage plus 22 (4d10) Lightning damage, and the target can\u2019t take Reactions until the start of the balor\u2019s next turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "lightning-blade",
+      "name": "Lightning Blade",
+      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 21 (3d8 \u002B 8) Force damage plus 22 (4d10) Lightning damage, and the target can\u2019t take Reactions until the start of the balor\u2019s next turn.",
+      "type": "Action"
+    },
+    {
+      "id": "teleport",
+      "name": "Teleport",
+      "description": "The balor teleports itself or a willing demon within 10 feet of itself up to 60 feet to an unoccupied space the balor can see. Bandits",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "balor",
-  "Name": "Balor",
-  "Description": "Huge Fiend, Chaotic Evil",
-  "PageNumber": 261
+  "id": "balor",
+  "name": "Balor",
+  "description": "Huge Fiend, ChaoticEvil"
 }

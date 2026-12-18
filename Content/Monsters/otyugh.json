@@ -1,85 +1,61 @@
 {
-  "Size": "Large",
-  "Type": "Aberration",
-  "Alignment": "Neutral",
-  "ArmorClass": 14,
-  "HitPoints": 104,
-  "HitDice": "11d10 \u002B 44",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 16,
-    "Dexterity": 11,
-    "Constitution": 19,
-    "Intelligence": 6,
-    "Wisdom": 13,
-    "Charisma": 6
+  "size": "Large",
+  "type": "Aberration",
+  "alignment": "Neutral",
+  "armorClass": 14,
+  "hitPoints": 104,
+  "hitDice": "11d10\u002B44",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 16,
+    "dexterity": 11,
+    "constitution": 19,
+    "intelligence": 6,
+    "wisdom": 13,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "darkvision": 120
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Otyugh; telepathy 120 ft.",
     "receiving creature to respond telepathically)"
   ],
-  "ChallengeRating": "5",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "5",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The otyugh makes one Bite attack and two Tentacle attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The otyugh makes one Bite attack and two Tentacle attacks.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 12 (2d8 \u002B 3) Piercing damage, and the target has the Poisoned condition. Whenever the Poisoned target finishes a Long Rest, it is subjected to the following effect. Constitution Saving Throw: DC 15. Failure: The target\u2019s Hit Point maximum decreases by 5 (1d10) and doesn\u2019t return to normal until the Poisoned condition ends on the target. Success: The Poisoned condition ends.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 12 (2d8 \u002B 3) Piercing damage, and the target has the Poisoned condition. Whenever the Poisoned target finishes a Long Rest, it is subjected to the following effect. Constitution Saving Throw: DC 15. Failure: The target\u2019s Hit Point maximum decreases by 5 (1d10) and doesn\u2019t return to normal until the Poisoned condition ends on the target. Success: The Poisoned condition ends.",
+      "type": "Action"
     },
     {
-      "Id": "tentacle",
-      "Name": "Tentacle",
-      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 12 (2d8 \u002B 3) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from one of two tentacles.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tentacle",
+      "name": "Tentacle",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 12 (2d8 \u002B 3) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from one of two tentacles.",
+      "type": "Action"
     },
     {
-      "Id": "tentacle-slam",
-      "Name": "Tentacle Slam",
-      "Description": "Constitution Saving Throw: DC 14, each creature Grappled by the otyugh. Failure: 16 (3d8 \u002B 3) Bludgeoning damage, and the target has the Stunned condition until the start of the otyugh\u2019s next turn. Success: Half damage only. Owlbear",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tentacle-slam",
+      "name": "Tentacle Slam",
+      "description": "Constitution Saving Throw: DC 14, each creature Grappled by the otyugh. Failure: 16 (3d8 \u002B 3) Bludgeoning damage, and the target has the Stunned condition until the start of the otyugh\u2019s next turn. Success: Half damage only. Owlbear",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "otyugh",
-  "Name": "Otyugh",
-  "Description": "Large Aberration, Neutral",
-  "PageNumber": 313
+  "id": "otyugh",
+  "name": "Otyugh",
+  "description": "Large Aberration, Neutral"
 }

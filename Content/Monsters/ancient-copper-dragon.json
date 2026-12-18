@@ -1,103 +1,107 @@
 {
-  "Size": "Gargantuan",
-  "Type": "Dragon",
-  "Alignment": "Chaotic Good",
-  "ArmorClass": 21,
-  "HitPoints": 367,
-  "HitDice": "21d20 \u002B 147",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 27,
-    "Dexterity": 12,
-    "Constitution": 25,
-    "Intelligence": 20,
-    "Wisdom": 17,
-    "Charisma": 22
+  "size": "Gargantuan",
+  "type": "Dragon",
+  "alignment": "ChaoticGood",
+  "armorClass": 21,
+  "hitPoints": 367,
+  "hitDice": "21d20\u002B147",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 27,
+    "dexterity": 12,
+    "constitution": 25,
+    "intelligence": 20,
+    "wisdom": 17,
+    "charisma": 22
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Deception": 13,
+    "Perception": 17,
+    "Stealth": 8
   },
-  "Immunities": {
-    "Types": [
-      "Acid"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Acid"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 27,
+    "darkvision": 120,
+    "blindsight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 27,
-    "Darkvision": 120,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "21",
-  "Traits": [
+  "challengeRating": "21",
+  "traits": [
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version).",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of (A) Slowing Breath or (B) Spellcasting to cast Mind Spike (level 5 version).",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B15, reach 15 ft. Hit: 19 (2d10 \u002B 8) Slashing damage plus 9 (2d8) Acid damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B15, reach 15 ft. Hit: 19 (2d10 \u002B 8) Slashing damage plus 9 (2d8) Acid damage.",
+      "type": "Action"
     },
     {
-      "Id": "acid-breath",
-      "Name": "Acid Breath",
-      "Description": "Dexterity Saving Throw: DC 22, each creature in an 90-foot-long, 10-footwide Line. Failure: 63 (14d8) Acid damage. Success: Half damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "acid-breath",
+      "name": "Acid Breath",
+      "description": "Dexterity Saving Throw: DC 22, each creature in an 90-foot-long, 10-footwide Line. Failure: 63 (14d8) Acid damage. Success: Half damage.",
+      "type": "Action"
     },
     {
-      "Id": "slowing-breath",
-      "Name": "Slowing Breath",
-      "Description": "Constitution Saving Throw: DC 22, each creature in a 90-foot Cone. Failure: The target can\u2019t take Reactions; its Speed is halved; and it can take either an action or a Bonus Action on its turn, not both. This effect lasts until the end of its next turn.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "slowing-breath",
+      "name": "Slowing Breath",
+      "description": "Constitution Saving Throw: DC 22, each creature in a 90-foot Cone. Failure: The target can\u2019t take Reactions; its Speed is halved; and it can take either an action or a Bonus Action on its turn, not both. This effect lasts until the end of its next turn.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21): At Will: Detect Magic, Mind Spike (level 5 version), Minor Illusion, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Greater Restoration, Major Image, Project Image",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21): At Will: Detect Magic, Mind Spike (level 5 version), Minor Illusion, Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Greater Restoration, Major Image, Project Image",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "ancient-copper-dragon",
-  "Name": "Ancient Copper Dragon",
-  "Description": "Gargantuan Dragon, Chaotic Good",
-  "PageNumber": 277
+  "legendaryActions": [
+    {
+      "id": "giggling-magic",
+      "name": "Giggling Magic",
+      "description": "Charisma Saving Throw: DC 21, one creature the dragon can see within 120 feet. Failure: 31 (9d6) Psychic damage. Until the end of its next turn, the target rolls 1d8 whenever it makes an ability check or attack roll and subtracts the number rolled from the D20 Test. Failure or Success: The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "mind-jolt",
+      "name": "Mind Jolt",
+      "description": "The dragon uses Spellcasting to cast Mind",
+      "type": "Special"
+    },
+    {
+      "id": "spike",
+      "name": "Spike",
+      "description": "The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "pounce",
+      "name": "Pounce",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Couatl",
+      "type": "Special"
+    }
+  ],
+  "id": "ancient-copper-dragon",
+  "name": "Ancient Copper Dragon",
+  "description": "Gargantuan Dragon, ChaoticGood"
 }

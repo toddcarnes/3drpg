@@ -1,66 +1,47 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 11,
-  "HitPoints": 38,
-  "HitDice": "7d8 \u002B 7",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 12,
-    "Dexterity": 13,
-    "Constitution": 12,
-    "Intelligence": 7,
-    "Wisdom": 10,
-    "Charisma": 13
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "ChaoticEvil",
+  "armorClass": 11,
+  "hitPoints": 38,
+  "hitDice": "7d8\u002B7",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 12,
+    "dexterity": 13,
+    "constitution": 12,
+    "intelligence": 7,
+    "wisdom": 10,
+    "charisma": 13
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common"
   ],
-  "ChallengeRating": "1",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1",
+  "traits": [],
+  "actions": [
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 6 (2d4 \u002B 1) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 6 (2d4 \u002B 1) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "luring-song",
-      "Name": "Luring Song",
-      "Description": "The harpy sings a magical melody, which lasts until the harpy\u2019s Concentration ends on it. Wisdom Saving Throw: DC 11, each Humanoid and Giant in a 300-foot Emanation originating from the harpy when the song starts. Failure: The target has the Charmed condition until the song ends and repeats the save at the end of each of its turns. While Charmed, the target has the Incapacitated condition and ignores the Luring Song of other harpies. If the target is more than 5 feet from the harpy, the target moves on its turn toward the harpy by the most direct route, trying to get within 5 feet of the harpy. It doesn\u2019t avoid Opportunity Attacks; however, before moving into damaging terrain (such as lava or a pit) and whenever it takes damage from a source other than the harpy, the target repeats the save. Success: The target is immune to this harpy\u2019s Luring Song for 24 hours. Hell Hound",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "luring-song",
+      "name": "Luring Song",
+      "description": "The harpy sings a magical melody, which lasts until the harpy\u2019s Concentration ends on it. Wisdom Saving Throw: DC 11, each Humanoid and Giant in a 300-foot Emanation originating from the harpy when the song starts. Failure: The target has the Charmed condition until the song ends and repeats the save at the end of each of its turns. While Charmed, the target has the Incapacitated condition and ignores the Luring Song of other harpies. If the target is more than 5 feet from the harpy, the target moves on its turn toward the harpy by the most direct route, trying to get within 5 feet of the harpy. It doesn\u2019t avoid Opportunity Attacks; however, before moving into damaging terrain (such as lava or a pit) and whenever it takes damage from a source other than the harpy, the target repeats the save. Success: The target is immune to this harpy\u2019s Luring Song for 24 hours. Hell Hound",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "harpy",
-  "Name": "Harpy",
-  "Description": "Medium Monstrosity, Chaotic Evil",
-  "PageNumber": 297
+  "id": "harpy",
+  "name": "Harpy",
+  "description": "Medium Monstrosity, ChaoticEvil"
 }

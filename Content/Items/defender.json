@@ -1,0 +1,10 @@
+{
+  "type": "Weapon",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": true,
+  "id": "defender",
+  "name": "Defender",
+  "description": "Attunement) You gain a \u002B3 bonus to attack rolls and damage rolls made with this magic weapon. The first time you attack with the weapon on each of your turns, you can transfer some or all of the weapon\u2019s bonus to your Armor Class. For example, you could reduce the bonus to your attack rolls and damage rolls to \u002B1 and gain a \u002B2 bonus to Armor Class. The adjusted bonuses remain in effect until the start of your next turn, although you must hold the weapon to gain a bonus to AC from it."
+}

@@ -1,0 +1,10 @@
+{
+  "type": "Ammunition",
+  "weight": 2,
+  "value": 300,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "bullets-firearm",
+  "name": "Bullets, Firearm",
+  "description": "Ammunition: Bullets, Firearm. Sold in packs of 10; stored in a pouch."
+}

@@ -1,24 +1,16 @@
 {
-  "Type": "Armor",
-  "Weight": 8,
-  "Value": 500,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 11,
-    "ArmorType": "Light",
-    "StrengthRequirement": null,
-    "StealthDisadvantage": true,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 8,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 11,
+    "armorType": "Light",
+    "stealthDisadvantage": true,
+    "consumedOnUse": false
   },
-  "Id": "padded-armor",
-  "Name": "Padded Armor",
-  "Description": "Light Armor: base Armor Class 11.",
-  "PageNumber": 92
+  "id": "padded-armor",
+  "name": "Padded Armor",
+  "description": "Light Armor: base Armor Class 11."
 }

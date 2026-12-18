@@ -1,98 +1,93 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 16,
-  "HitPoints": 220,
-  "HitDice": "21d10 \u002B 105",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 20,
-    "Constitution": 20,
-    "Intelligence": 18,
-    "Wisdom": 16,
-    "Charisma": 20
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "ChaoticEvil",
+  "armorClass": 16,
+  "hitPoints": 220,
+  "hitDice": "21d10\u002B105",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 20,
+    "constitution": 20,
+    "intelligence": 18,
+    "wisdom": 16,
+    "charisma": 20
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold",
-      "Fire",
-      "Lightning"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Perception": 8
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
+  "resistances": [
+    "Cold",
+    "Fire",
+    "Lightning"
+  ],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 18,
+    "truesight": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 18,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 120
-  },
-  "Languages": [],
-  "ChallengeRating": "16",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "16",
+  "traits": [
     {
-      "Id": "demonic-restoration",
-      "Name": "Demonic Restoration",
-      "Description": "If the marilith dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "Type": "Passive"
+      "id": "demonic-restoration",
+      "name": "Demonic Restoration",
+      "description": "If the marilith dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The marilith has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The marilith has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     },
     {
-      "Id": "reactive",
-      "Name": "Reactive",
-      "Description": "The marilith can take one Reaction on every turn of combat.",
-      "Type": "Passive"
+      "id": "reactive",
+      "name": "Reactive",
+      "description": "The marilith can take one Reaction on every turn of combat.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The marilith makes six Pact Blade attacks and uses Constrict.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The marilith makes six Pact Blade attacks and uses Constrict.",
+      "type": "Action"
     },
     {
-      "Id": "pact-blade",
-      "Name": "Pact Blade",
-      "Description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 10 (1d10 \u002B 5) Slashing damage plus 7 (2d6) Necrotic damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "pact-blade",
+      "name": "Pact Blade",
+      "description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 10 (1d10 \u002B 5) Slashing damage plus 7 (2d6) Necrotic damage.",
+      "type": "Action"
     },
     {
-      "Id": "constrict",
-      "Name": "Constrict",
-      "Description": "Strength Saving Throw: DC 17, one Medium or smaller creature the marilith can see within 5 feet. Failure: 15 (2d10 \u002B 4) Bludgeoning damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "constrict",
+      "name": "Constrict",
+      "description": "Strength Saving Throw: DC 17, one Medium or smaller creature the marilith can see within 5 feet. Failure: 15 (2d10 \u002B 4) Bludgeoning damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends.",
+      "type": "Action"
+    },
+    {
+      "id": "teleport",
+      "name": "Teleport",
+      "description": "The marilith teleports up to 120 feet to an unoccupied space it can see.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "marilith",
-  "Name": "Marilith",
-  "Description": "Large Fiend, Chaotic Evil",
-  "PageNumber": 306
+  "reactions": [
+    {
+      "id": "parry",
+      "name": "Parry",
+      "description": "Trigger: The marilith is hit by a melee attack roll while holding a weapon. Response: The marilith adds 5 to its AC against that attack, possibly causing it to miss. Medusa",
+      "type": "Reaction"
+    }
+  ],
+  "id": "marilith",
+  "name": "Marilith",
+  "description": "Large Fiend, ChaoticEvil"
 }

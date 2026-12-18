@@ -1,24 +1,16 @@
 {
-  "Type": "Armor",
-  "Weight": 40,
-  "Value": 3000,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": {
-    "Damage": null,
-    "DamageType": null,
-    "WeaponProperties": null,
-    "Range": null,
-    "ArmorClass": 14,
-    "ArmorType": "Heavy",
-    "StrengthRequirement": null,
-    "StealthDisadvantage": true,
-    "Spell": null,
-    "Charges": null,
-    "ConsumedOnUse": false
+  "type": "Armor",
+  "weight": 40,
+  "value": 3000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "armorClass": 14,
+    "armorType": "Heavy",
+    "stealthDisadvantage": true,
+    "consumedOnUse": false
   },
-  "Id": "ring-mail",
-  "Name": "Ring Mail",
-  "Description": "Heavy Armor: base Armor Class 14.",
-  "PageNumber": 92
+  "id": "ring-mail",
+  "name": "Ring Mail",
+  "description": "Heavy Armor: base Armor Class 14."
 }

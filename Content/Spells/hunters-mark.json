@@ -1,0 +1,38 @@
+{
+  "level": 1,
+  "school": "Divination",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 90
+  },
+  "components": {
+    "verbal": true,
+    "somatic": false,
+    "material": false
+  },
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Ranger"
+  ],
+  "effect": {
+    "type": "Damage",
+    "data": {
+      "Dice": "1d6",
+      "Type": "force"
+    }
+  },
+  "higherLevels": "Your Concentration can last longer with a spell slot of level 3\u20134 (up to 8 hours) or 5\u002B (up to 24 hours).",
+  "id": "hunters-mark",
+  "name": "Hunter\u2019s Mark",
+  "description": "You magically mark one creature you can see within range as your quarry. Until the spell ends, you deal an extra 1d6 Force damage to the target whenever you hit it with an attack roll. You also have Advantage on any Wisdom (Perception or Survival) check you make to find it. If the target drops to 0 Hit Points before this spell ends, you can take a Bonus Action to move the mark to a new creature you can see within range."
+}

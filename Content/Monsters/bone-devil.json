@@ -1,91 +1,73 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 16,
-  "HitPoints": 161,
-  "HitDice": "17d10 \u002B 68",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 18,
-    "Dexterity": 16,
-    "Constitution": 18,
-    "Intelligence": 13,
-    "Wisdom": 14,
-    "Charisma": 16
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "LawfulEvil",
+  "armorClass": 16,
+  "hitPoints": 161,
+  "hitDice": "17d10\u002B68",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 18,
+    "dexterity": 16,
+    "constitution": 18,
+    "intelligence": 13,
+    "wisdom": 14,
+    "charisma": 16
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Deception": 7,
+    "Insight": 6
   },
-  "Immunities": {
-    "Types": [
-      "Fire",
-      "Poison"
-    ]
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Fire",
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "darkvision": 120
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "9",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "9",
+  "traits": [
     {
-      "Id": "diabolical-restoration",
-      "Name": "Diabolical Restoration",
-      "Description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "Type": "Passive"
+      "id": "diabolical-restoration",
+      "name": "Diabolical Restoration",
+      "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The devil makes two Claw attacks and one Infernal Sting attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The devil makes two Claw attacks and one Infernal Sting attack.",
+      "type": "Action"
     },
     {
-      "Id": "claw",
-      "Name": "Claw",
-      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 13 (2d8 \u002B 4) Slashing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "claw",
+      "name": "Claw",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 13 (2d8 \u002B 4) Slashing damage.",
+      "type": "Action"
     },
     {
-      "Id": "infernal-sting",
-      "Name": "Infernal Sting",
-      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 15 (2d10 \u002B 4) Piercing damage plus 18 (4d8) Poison",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "infernal-sting",
+      "name": "Infernal Sting",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 15 (2d10 \u002B 4) Piercing damage plus 18 (4d8) Poison damage, and the target has the Poisoned condition until the start of the devil\u2019s next turn. While Poisoned, the target can\u2019t regain Hit Points. Brass Dragons",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "bone-devil",
-  "Name": "Bone Devil",
-  "Description": "Large Fiend, Lawful Evil",
-  "PageNumber": 267
+  "id": "bone-devil",
+  "name": "Bone Devil",
+  "description": "Large Fiend, LawfulEvil"
 }

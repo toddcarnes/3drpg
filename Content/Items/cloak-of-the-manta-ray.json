@@ -1,0 +1,10 @@
+{
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": true,
+  "id": "cloak-of-the-manta-ray",
+  "name": "Cloak of the Manta Ray",
+  "description": "While wearing this cloak, you can breathe underwater, and you have a Swim Speed of 60 feet."
+}

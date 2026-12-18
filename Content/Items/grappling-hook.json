@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 4,
-  "Value": 200,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "grappling-hook",
-  "Name": "Grappling Hook",
-  "Description": "As a Utilize action, you can throw the Grappling Hook at a railing, a ledge, or another catch within 50 feet of yourself, and the hook catches on if you suc-",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 4,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "grappling-hook",
+  "name": "Grappling Hook",
+  "description": "As a Utilize action, you can throw the Grappling Hook at a railing, a ledge, or another catch within 50 feet of yourself, and the hook catches on if you suc-"
 }

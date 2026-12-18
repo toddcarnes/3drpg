@@ -1,12 +1,10 @@
 {
-  "Type": "Gear",
-  "Weight": 7,
-  "Value": 5,
-  "Rarity": "Common",
-  "RequiresAttunement": false,
-  "Properties": null,
-  "Id": "pole",
-  "Name": "Pole",
-  "Description": "A Pole is 10 feet long. You can use it to touch something up to 10 feet away. If you must make a Strength (Athletics) check as part of a High or Long",
-  "PageNumber": 95
+  "type": "AdventuringGear",
+  "weight": 7,
+  "value": 5,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "pole",
+  "name": "Pole",
+  "description": "A Pole is 10 feet long. You can use it to touch something up to 10 feet away. If you must make a Strength (Athletics) check as part of a High or Long"
 }

@@ -1,64 +1,66 @@
 {
-  "Size": "Medium",
-  "Type": "Monstrosity",
-  "Alignment": "Neutral Good",
-  "ArmorClass": 15,
-  "HitPoints": 135,
-  "HitDice": "18d8 \u002B 54",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 19,
-    "Dexterity": 10,
-    "Constitution": 17,
-    "Intelligence": 11,
-    "Wisdom": 12,
-    "Charisma": 12
+  "size": "Medium",
+  "type": "Monstrosity",
+  "alignment": "NeutralGood",
+  "armorClass": 15,
+  "hitPoints": 135,
+  "hitDice": "18d8\u002B54",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 19,
+    "dexterity": 10,
+    "constitution": 17,
+    "intelligence": 11,
+    "wisdom": 12,
+    "charisma": 12
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 7
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 17,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 17,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [],
-  "ChallengeRating": "5",
-  "Traits": [],
-  "Actions": [
+  "languages": [],
+  "challengeRating": "5",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The werebear makes two attacks, using Handaxe or Rend in any combination. It can replace one attack with a Bite attack.",
+      "type": "Action"
     },
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 17 (2d12 \u002B 4) Piercing damage. If the target is a Humanoid, it is subjected to the following effect. Constitution Saving Throw: DC 14. Failure: The target is cursed. If the cursed target drops to 0 Hit Points, it instead becomes a Werebear under the GM\u2019s",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 17 (2d12 \u002B 4) Piercing damage. If the target is a Humanoid, it is subjected to the following effect. Constitution Saving Throw: DC 14. Failure: The target is cursed. If the cursed target drops to 0 Hit Points, it instead becomes a Werebear under the GM\u2019s control and has 10 Hit Points. Success: The target is immune to this werebear\u2019s curse for 24 hours.",
+      "type": "Action"
+    },
+    {
+      "id": "handaxe",
+      "name": "Handaxe",
+      "description": "Melee or Ranged Attack Roll: \u002B7, reach 5 ft or range 20/60 ft. Hit: 14 (3d6 \u002B 4) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "shape-shift",
+      "name": "Shape-Shift",
+      "description": "The werebear shape-shifts into a Large bear-humanoid hybrid form or a Large bear, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. Wereboar",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "werebear",
-  "Name": "Werebear",
-  "Description": "Medium Monstrosity, Neutral Good",
-  "PageNumber": 337
+  "id": "werebear",
+  "name": "Werebear",
+  "description": "Medium Monstrosity, NeutralGood"
 }

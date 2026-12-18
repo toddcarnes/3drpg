@@ -1,92 +1,85 @@
 {
-  "Size": "Large",
-  "Type": "Fiend",
-  "Alignment": "Chaotic Evil",
-  "ArmorClass": 18,
-  "HitPoints": 184,
-  "HitDice": "16d10 \u002B 96",
-  "Speed": 20,
-  "AbilityScores": {
-    "Strength": 21,
-    "Dexterity": 10,
-    "Constitution": 22,
-    "Intelligence": 19,
-    "Wisdom": 12,
-    "Charisma": 15
+  "size": "Large",
+  "type": "Fiend",
+  "alignment": "ChaoticEvil",
+  "armorClass": 18,
+  "hitPoints": 184,
+  "hitDice": "16d10\u002B96",
+  "speed": 20,
+  "abilityScores": {
+    "strength": 21,
+    "dexterity": 10,
+    "constitution": 22,
+    "intelligence": 19,
+    "wisdom": 12,
+    "charisma": 15
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold",
-      "Fire",
-      "Lightning"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Cold",
+    "Fire",
+    "Lightning"
+  ],
+  "immunities": [
+    "Poison"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 11,
+    "truesight": 120
   },
-  "Immunities": {
-    "Types": [
-      "Poison"
-    ]
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 11,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": 120
-  },
-  "Languages": [],
-  "ChallengeRating": "13",
-  "Traits": [
+  "languages": [],
+  "challengeRating": "13",
+  "traits": [
     {
-      "Id": "demonic-restoration",
-      "Name": "Demonic Restoration",
-      "Description": "If the nalfeshnee dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "Type": "Passive"
+      "id": "demonic-restoration",
+      "name": "Demonic Restoration",
+      "description": "If the nalfeshnee dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
+      "type": "Passive"
     },
     {
-      "Id": "magic-resistance",
-      "Name": "Magic Resistance",
-      "Description": "The nalfeshnee has Advantage on saving throws against spells and other magical effects.",
-      "Type": "Passive"
+      "id": "magic-resistance",
+      "name": "Magic Resistance",
+      "description": "The nalfeshnee has Advantage on saving throws against spells and other magical effects.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The nalfeshnee makes three Rend attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The nalfeshnee makes three Rend attacks.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 16 (2d10 \u002B 5) Slashing damage plus 11 (2d10) Force damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 16 (2d10 \u002B 5) Slashing damage plus 11 (2d10) Force damage.",
+      "type": "Action"
     },
     {
-      "Id": "teleport",
-      "Name": "Teleport",
-      "Description": "The nalfeshnee teleports up to 120 feet to an unoccupied space it can see.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "teleport",
+      "name": "Teleport",
+      "description": "The nalfeshnee teleports up to 120 feet to an unoccupied space it can see.",
+      "type": "Action"
+    },
+    {
+      "id": "horror-nimbus",
+      "name": "Horror Nimbus",
+      "description": "Wisdom Saving Throw: DC 15, each creature in a 15-foot Emanation originating from the nalfeshnee. Failure: 28 (8d6) Psychic damage, and the target has the Frightened condition for 1 minute, until it takes damage, or until it ends its turn with the nalfeshnee out of line of sight. Success: The target is immune to this nalfeshnee\u2019s Horror Nimbus for 24 hours.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "nalfeshnee",
-  "Name": "Nalfeshnee",
-  "Description": "Large Fiend, Chaotic Evil",
-  "PageNumber": 310
+  "reactions": [
+    {
+      "id": "pursuit",
+      "name": "Pursuit",
+      "description": "Trigger: Another creature the nalfeshnee can see ends its move within 120 feet of the nalfeshnee. Response: The nalfeshnee uses Teleport, but its destination space must be within 10 feet of the triggering creature. Night Hag",
+      "type": "Reaction"
+    }
+  ],
+  "id": "nalfeshnee",
+  "name": "Nalfeshnee",
+  "description": "Large Fiend, ChaoticEvil"
 }

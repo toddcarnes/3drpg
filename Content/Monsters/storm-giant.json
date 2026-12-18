@@ -1,53 +1,85 @@
 {
-  "Size": "Huge",
-  "Type": "Giant",
-  "Alignment": "Chaotic Good",
-  "ArmorClass": 16,
-  "HitPoints": 230,
-  "HitDice": "20d12 \u002B 100",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 29,
-    "Dexterity": 14,
-    "Constitution": 20,
-    "Intelligence": 16,
-    "Wisdom": 20,
-    "Charisma": 18
+  "size": "Huge",
+  "type": "Giant",
+  "alignment": "ChaoticGood",
+  "armorClass": 16,
+  "hitPoints": 230,
+  "hitDice": "20d12\u002B100",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 29,
+    "dexterity": 14,
+    "constitution": 20,
+    "intelligence": 16,
+    "wisdom": 20,
+    "charisma": 18
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Cold"
-    ]
+  "savingThrows": {},
+  "skills": {
+    "Arcana": 8,
+    "Athletics": 14,
+    "History": 8,
+    "Perception": 10
   },
-  "Immunities": {
-    "Types": [
-      "Lightning",
-      "Thunder"
-    ]
+  "resistances": [
+    "Cold"
+  ],
+  "immunities": [
+    "Lightning",
+    "Thunder"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 20,
+    "darkvision": 120,
+    "truesight": 30
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 20,
-    "Darkvision": 120,
-    "Blindsight": null,
-    "Truesight": 30
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Giant"
   ],
-  "ChallengeRating": "13",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "storm-giant",
-  "Name": "Storm Giant",
-  "Description": "Huge Giant, Chaotic Good",
-  "PageNumber": 330
+  "challengeRating": "13",
+  "traits": [
+    {
+      "id": "amphibious",
+      "name": "Amphibious",
+      "description": "The giant can breathe air and water.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The giant makes two attacks, using Storm Sword or Thunderbolt in any combination.",
+      "type": "Action"
+    },
+    {
+      "id": "storm-sword",
+      "name": "Storm Sword",
+      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 23 (4d6 \u002B 9) Slashing damage plus 13 (3d8) Lightning damage.",
+      "type": "Action"
+    },
+    {
+      "id": "thunderbolt",
+      "name": "Thunderbolt",
+      "description": "Ranged Attack Roll: \u002B14, range 500 ft. Hit: 22 (2d12 \u002B 9) Lightning damage, and the target has the Blinded and Deafened conditions until the start of the giant\u2019s next turn.",
+      "type": "Action"
+    },
+    {
+      "id": "lightning-storm",
+      "name": "Lightning Storm",
+      "description": "Dexterity Saving Throw: DC 18, each creature in a 10-foot-radius, 40-foot-high Cylinder originating from a point the giant can see within 500 feet. Failure: 55 (10d10) Lightning damage. Success: Half damage.",
+      "type": "Action"
+    },
+    {
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The giant casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Light 1/Day: Control Weather Succubus",
+      "type": "Action"
+    }
+  ],
+  "id": "storm-giant",
+  "name": "Storm Giant",
+  "description": "Huge Giant, ChaoticGood"
 }

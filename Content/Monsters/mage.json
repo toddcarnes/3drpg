@@ -1,75 +1,71 @@
 {
-  "Size": "Medium",
-  "Type": "Humanoid",
-  "Alignment": "Neutral",
-  "ArmorClass": 15,
-  "HitPoints": 81,
-  "HitDice": "18d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 9,
-    "Dexterity": 14,
-    "Constitution": 11,
-    "Intelligence": 17,
-    "Wisdom": 12,
-    "Charisma": 11
+  "size": "Medium",
+  "type": "Humanoid",
+  "alignment": "Neutral",
+  "armorClass": 15,
+  "hitPoints": 81,
+  "hitDice": "18d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 9,
+    "dexterity": 14,
+    "constitution": 11,
+    "intelligence": 17,
+    "wisdom": 12,
+    "charisma": 11
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Arcana": 6,
+    "History": 6,
+    "Perception": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 14
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 14,
-    "Darkvision": null,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common plus three other languages"
   ],
-  "ChallengeRating": "6",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "6",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The mage makes three Arcane Burst attacks.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The mage makes three Arcane Burst attacks.",
+      "type": "Action"
     },
     {
-      "Id": "arcane-burst",
-      "Name": "Arcane Burst",
-      "Description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 120 ft. Hit: 16 (3d8 \u002B 3) Force damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "arcane-burst",
+      "name": "Arcane Burst",
+      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 120 ft. Hit: 16 (3d8 \u002B 3) Force damage.",
+      "type": "Action"
     },
     {
-      "Id": "spellcasting",
-      "Name": "Spellcasting",
-      "Description": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation 2/Day Each: Fireball (level 4 version), Invisibility 1/Day Each: Cone of Cold, Fly",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation 2/Day Each: Fireball (level 4 version), Invisibility 1/Day Each: Cone of Cold, Fly",
+      "type": "Action"
+    },
+    {
+      "id": "misty-step",
+      "name": "Misty Step",
+      "description": "The mage casts Misty Step, using the same spellcasting ability as Spellcasting.",
+      "type": "BonusAction"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "mage",
-  "Name": "Mage",
-  "Description": "Medium Humanoid, Neutral",
-  "PageNumber": 305
+  "reactions": [
+    {
+      "id": "protective-magic",
+      "name": "Protective Magic",
+      "description": "The mage casts Counterspell or Shield in response to the spell\u2019s trigger, using the same spellcasting ability as Spellcasting.",
+      "type": "Reaction"
+    }
+  ],
+  "id": "mage",
+  "name": "Mage",
+  "description": "Medium Humanoid, Neutral"
 }

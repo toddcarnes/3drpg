@@ -1,0 +1,10 @@
+{
+  "type": "Ring",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Uncommon",
+  "requiresAttunement": false,
+  "id": "ring-of-water-walking",
+  "name": "Ring of Water Walking",
+  "description": "While wearing this ring, you cast Water Walk from it, targeting only yourself."
+}

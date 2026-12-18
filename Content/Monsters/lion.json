@@ -1,47 +1,70 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 12,
-  "HitPoints": 22,
-  "HitDice": "4d10",
-  "Speed": 50,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 15,
-    "Constitution": 11,
-    "Intelligence": 3,
-    "Wisdom": 12,
-    "Charisma": 8
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 12,
+  "hitPoints": 22,
+  "hitDice": "4d10",
+  "speed": 50,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 15,
+    "constitution": 11,
+    "intelligence": 3,
+    "wisdom": 12,
+    "charisma": 8
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3,
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "lion",
-  "Name": "Lion",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 356
+  "challengeRating": "1",
+  "traits": [
+    {
+      "id": "pack-tactics",
+      "name": "Pack Tactics",
+      "description": "The lion has Advantage on an attack roll against a creature if at least one of the lion\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "type": "Passive"
+    },
+    {
+      "id": "running-leap",
+      "name": "Running Leap",
+      "description": "With a 10-foot running start, the lion can Long Jump up to 25 feet.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The lion makes two Rend attacks. It can replace one attack with a use of Roar.",
+      "type": "Action"
+    },
+    {
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Slashing damage.",
+      "type": "Action"
+    },
+    {
+      "id": "roar",
+      "name": "Roar",
+      "description": "Wisdom Saving Throw: DC 11, one creature within 15 feet. Failure: The target has the Frightened condition until the start of the lion\u2019s next turn.",
+      "type": "Action"
+    }
+  ],
+  "id": "lion",
+  "name": "Lion",
+  "description": "Large Beast, Unaligned"
 }

@@ -1,51 +1,53 @@
 {
-  "Size": "Medium",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 36,
-  "HitDice": "8d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 8,
-    "Dexterity": 18,
-    "Constitution": 11,
-    "Intelligence": 1,
-    "Wisdom": 10,
-    "Charisma": 3
+  "size": "Medium",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 36,
+  "hitDice": "8d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 8,
+    "dexterity": 18,
+    "constitution": 11,
+    "intelligence": 1,
+    "wisdom": 10,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Bludgeoning",
-      "Piercing",
-      "Slashing"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Bludgeoning",
+    "Piercing",
+    "Slashing"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 10,
+    "blindsight": 10
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 10,
-    "Darkvision": null,
-    "Blindsight": 10,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "swarm-of-venomous-snakes",
-  "Name": "Swarm of Venomous Snakes",
-  "Description": "Medium Beast, Unaligned",
-  "PageNumber": 362
+  "challengeRating": "2",
+  "traits": [
+    {
+      "id": "swarm",
+      "name": "Swarm",
+      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny snake. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
+      "type": "Passive"
+    }
+  ],
+  "actions": [
+    {
+      "id": "bites",
+      "name": "Bites",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 8 (1d8 \u002B 4) Piercing damage\u2014or 6 (1d4 \u002B 4) Piercing damage if the swarm is Bloodied\u2014plus 10 (3d6) Poison damage.",
+      "type": "Action"
+    }
+  ],
+  "id": "swarm-of-venomous-snakes",
+  "name": "Swarm of Venomous Snakes",
+  "description": "Medium Beast, Unaligned"
 }

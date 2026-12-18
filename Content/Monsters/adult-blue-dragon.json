@@ -1,85 +1,94 @@
 {
-  "Size": "Huge",
-  "Type": "Dragon",
-  "Alignment": "Lawful Evil",
-  "ArmorClass": 19,
-  "HitPoints": 212,
-  "HitDice": "17d12 \u002B 102",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 25,
-    "Dexterity": 10,
-    "Constitution": 23,
-    "Intelligence": 16,
-    "Wisdom": 15,
-    "Charisma": 20
+  "size": "Huge",
+  "type": "Dragon",
+  "alignment": "LawfulEvil",
+  "armorClass": 19,
+  "hitPoints": 212,
+  "hitDice": "17d12\u002B102",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 25,
+    "dexterity": 10,
+    "constitution": 23,
+    "intelligence": 16,
+    "wisdom": 15,
+    "charisma": 20
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 12,
+    "Stealth": 5
   },
-  "Immunities": {
-    "Types": [
-      "Lightning"
-    ]
+  "resistances": [],
+  "immunities": [
+    "Lightning"
+  ],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 22,
+    "darkvision": 120,
+    "blindsight": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 22,
-    "Darkvision": 120,
-    "Blindsight": 60,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "Common",
     "Draconic"
   ],
-  "ChallengeRating": "16",
-  "Traits": [
+  "challengeRating": "16",
+  "traits": [
     {
-      "Id": "legendary-resistance",
-      "Name": "Legendary Resistance",
-      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "Type": "Passive"
+      "id": "legendary-resistance",
+      "name": "Legendary Resistance",
+      "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.",
+      "type": "Action"
     },
     {
-      "Id": "rend",
-      "Name": "Rend",
-      "Description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 16 (2d8 \u002B 7) Slashing damage plus 5 (1d10) Lightning damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "rend",
+      "name": "Rend",
+      "description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 16 (2d8 \u002B 7) Slashing damage plus 5 (1d10) Lightning damage.",
+      "type": "Action"
     },
     {
-      "Id": "lightning-breath",
-      "Name": "Lightning Breath",
-      "Description": "Dexterity Saving Throw: DC 19, each creature in a 90-foot-long, 5-foot-",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "lightning-breath",
+      "name": "Lightning Breath",
+      "description": "Dexterity Saving Throw: DC 19, each creature in a 90-foot-long, 5-footwide Line. Failure: 60 (11d10) Lightning damage. Success: Half damage.",
+      "type": "Action"
+    },
+    {
+      "id": "spellcasting",
+      "name": "Spellcasting",
+      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Invisibility, Mage Hand, Shatter 1/Day Each: Scrying, Sending",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "adult-blue-dragon",
-  "Name": "Adult Blue Dragon",
-  "Description": "Huge Dragon, Lawful Evil",
-  "PageNumber": 266
+  "legendaryActions": [
+    {
+      "id": "cloaked-flight",
+      "name": "Cloaked Flight",
+      "description": "The dragon uses Spellcasting to cast Invisibility on itself, and it can fly up to half its Fly Speed. The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "sonic-boom",
+      "name": "Sonic Boom",
+      "description": "The dragon uses Spellcasting to cast Shatter. The dragon can\u2019t take this action again until the start of its next turn.",
+      "type": "Special"
+    },
+    {
+      "id": "tail-swipe",
+      "name": "Tail Swipe",
+      "description": "The dragon makes one Rend attack.",
+      "type": "Special"
+    }
+  ],
+  "id": "adult-blue-dragon",
+  "name": "Adult Blue Dragon",
+  "description": "Huge Dragon, LawfulEvil"
 }

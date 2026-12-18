@@ -1,75 +1,56 @@
 {
-  "Size": "Medium",
-  "Type": "Aberration",
-  "Alignment": "Unaligned",
-  "ArmorClass": 14,
-  "HitPoints": 54,
-  "HitDice": "12d8",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 14,
-    "Dexterity": 14,
-    "Constitution": 11,
-    "Intelligence": 3,
-    "Wisdom": 14,
-    "Charisma": 5
+  "size": "Medium",
+  "type": "Aberration",
+  "alignment": "Unaligned",
+  "armorClass": 14,
+  "hitPoints": 54,
+  "hitDice": "12d8",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 14,
+    "dexterity": 14,
+    "constitution": 11,
+    "intelligence": 3,
+    "wisdom": 14,
+    "charisma": 5
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Stealth": 4
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 12,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 12,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "multiattack",
-      "Name": "Multiattack",
-      "Description": "The grick makes one Beak attack and one Tentacles attack.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "multiattack",
+      "name": "Multiattack",
+      "description": "The grick makes one Beak attack and one Tentacles attack.",
+      "type": "Action"
     },
     {
-      "Id": "beak",
-      "Name": "Beak",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Piercing damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "beak",
+      "name": "Beak",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Piercing damage.",
+      "type": "Action"
     },
     {
-      "Id": "tentacles",
-      "Name": "Tentacles",
-      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12) from all four tentacles. Griffon",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "tentacles",
+      "name": "Tentacles",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12) from all four tentacles. Griffon",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "grick",
-  "Name": "Grick",
-  "Description": "Medium Aberration, Unaligned",
-  "PageNumber": 295
+  "id": "grick",
+  "name": "Grick",
+  "description": "Medium Aberration, Unaligned"
 }

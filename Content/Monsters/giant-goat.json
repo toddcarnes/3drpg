@@ -1,57 +1,44 @@
 {
-  "Size": "Large",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 11,
-  "HitPoints": 19,
-  "HitDice": "3d10 \u002B 3",
-  "Speed": 40,
-  "AbilityScores": {
-    "Strength": 17,
-    "Dexterity": 13,
-    "Constitution": 12,
-    "Intelligence": 3,
-    "Wisdom": 12,
-    "Charisma": 6
+  "size": "Large",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 11,
+  "hitPoints": 19,
+  "hitDice": "3d10\u002B3",
+  "speed": 40,
+  "abilityScores": {
+    "strength": 17,
+    "dexterity": 13,
+    "constitution": 12,
+    "intelligence": 3,
+    "wisdom": 12,
+    "charisma": 6
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": []
+  "savingThrows": {},
+  "skills": {
+    "Perception": 3
   },
-  "Immunities": {
-    "Types": []
+  "resistances": [],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 13,
+    "darkvision": 60
   },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 13,
-    "Darkvision": 60,
-    "Blindsight": null,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "1/2",
-  "Traits": [],
-  "Actions": [
+  "challengeRating": "1/2",
+  "traits": [],
+  "actions": [
     {
-      "Id": "ram",
-      "Name": "Ram",
-      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Bludgeoning damage. If the target is a Large or smaller creature and the goat moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "ram",
+      "name": "Ram",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Bludgeoning damage. If the target is a Large or smaller creature and the goat moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-goat",
-  "Name": "Giant Goat",
-  "Description": "Large Beast, Unaligned",
-  "PageNumber": 351
+  "id": "giant-goat",
+  "name": "Giant Goat",
+  "description": "Large Beast, Unaligned"
 }

@@ -1,66 +1,51 @@
 {
-  "Size": "Small",
-  "Type": "Beast",
-  "Alignment": "Unaligned",
-  "ArmorClass": 13,
-  "HitPoints": 4,
-  "HitDice": "1d6 \u002B 1",
-  "Speed": 30,
-  "AbilityScores": {
-    "Strength": 8,
-    "Dexterity": 10,
-    "Constitution": 12,
-    "Intelligence": 1,
-    "Wisdom": 7,
-    "Charisma": 3
+  "size": "Small",
+  "type": "Beast",
+  "alignment": "Unaligned",
+  "armorClass": 13,
+  "hitPoints": 4,
+  "hitDice": "1d6\u002B1",
+  "speed": 30,
+  "abilityScores": {
+    "strength": 8,
+    "dexterity": 10,
+    "constitution": 12,
+    "intelligence": 1,
+    "wisdom": 7,
+    "charisma": 3
   },
-  "SavingThrows": {},
-  "Skills": {},
-  "Resistances": {
-    "Types": [
-      "Fire"
-    ]
+  "savingThrows": {},
+  "skills": {},
+  "resistances": [
+    "Fire"
+  ],
+  "immunities": [],
+  "conditionImmunities": [],
+  "senses": {
+    "passivePerception": 8,
+    "blindsight": 30
   },
-  "Immunities": {
-    "Types": []
-  },
-  "ConditionImmunities": {
-    "Types": []
-  },
-  "Senses": {
-    "PassivePerception": 8,
-    "Darkvision": null,
-    "Blindsight": 30,
-    "Truesight": null
-  },
-  "Languages": [
+  "languages": [
     "None"
   ],
-  "ChallengeRating": "0",
-  "Traits": [
+  "challengeRating": "0",
+  "traits": [
     {
-      "Id": "illumination",
-      "Name": "Illumination",
-      "Description": "The beetle sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
-      "Type": "Passive"
+      "id": "illumination",
+      "name": "Illumination",
+      "description": "The beetle sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
+      "type": "Passive"
     }
   ],
-  "Actions": [
+  "actions": [
     {
-      "Id": "bite",
-      "Name": "Bite",
-      "Description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 Fire damage.",
-      "Type": "Action",
-      "Recharge": null,
-      "Attack": null,
-      "Effect": null
+      "id": "bite",
+      "name": "Bite",
+      "description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 Fire damage.",
+      "type": "Action"
     }
   ],
-  "Reactions": null,
-  "LegendaryActions": null,
-  "Spellcasting": null,
-  "Id": "giant-fire-beetle",
-  "Name": "Giant Fire Beetle",
-  "Description": "Small Beast, Unaligned",
-  "PageNumber": 351
+  "id": "giant-fire-beetle",
+  "name": "Giant Fire Beetle",
+  "description": "Small Beast, Unaligned"
 }
