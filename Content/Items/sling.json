@@ -13,8 +13,10 @@
     ],
     "range": {
       "type": "Feet",
-      "value": 30
+      "value": 30,
+      "longValue": 120
     },
+    "ammunitionType": "Bullet",
     "consumedOnUse": false
   },
   "id": "sling",

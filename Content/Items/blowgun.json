@@ -14,8 +14,10 @@
     ],
     "range": {
       "type": "Feet",
-      "value": 25
+      "value": 25,
+      "longValue": 100
     },
+    "ammunitionType": "Needle",
     "consumedOnUse": false
   },
   "id": "blowgun",

@@ -20,6 +20,8 @@
         "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] },
         "weaponProperties": { "type": "array", "items": { "type": "string", "enum": ["Light", "Heavy", "Finesse", "Reach", "Thrown", "TwoHanded", "Versatile", "Loading", "Ammunition", "Special", "Slow", "Nick", "Push", "Vex", "Sap", "Topple", "Graze", "Cleave"] } },
         "range": { "type": "object" },
+        "versatileDamage": { "type": "string", "pattern": "^\\d+d\\d+$" },
+        "ammunitionType": { "type": "string" },
         "armorClass": { "type": "integer", "minimum": 10, "maximum": 20 },
         "armorType": { "type": "string", "enum": ["Light", "Medium", "Heavy", "Shield"] },
         "strengthRequirement": { "type": "integer", "minimum": 0, "maximum": 20 },

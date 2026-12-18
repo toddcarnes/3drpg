@@ -14,8 +14,10 @@
     ],
     "range": {
       "type": "Feet",
-      "value": 80
+      "value": 80,
+      "longValue": 320
     },
+    "ammunitionType": "Arrow",
     "consumedOnUse": false
   },
   "id": "shortbow",

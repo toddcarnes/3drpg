@@ -15,8 +15,10 @@
     ],
     "range": {
       "type": "Feet",
-      "value": 150
+      "value": 150,
+      "longValue": 600
     },
+    "ammunitionType": "Arrow",
     "consumedOnUse": false
   },
   "id": "longbow",

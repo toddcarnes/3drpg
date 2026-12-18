@@ -14,8 +14,10 @@
     ],
     "range": {
       "type": "Feet",
-      "value": 30
+      "value": 30,
+      "longValue": 90
     },
+    "ammunitionType": "Bullet",
     "consumedOnUse": false
   },
   "id": "pistol",

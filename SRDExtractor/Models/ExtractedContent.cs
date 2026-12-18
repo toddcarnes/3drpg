@@ -166,9 +166,10 @@ public sealed record ExtractedSpell(
 public sealed record ExtractedCastingTime(string Type, int Value);
 
 /// <summary>
-/// Spell range.
+/// Spell range. LongValue carries the long range of "Range 30/120" style
+/// entries (thrown/ammunition weapons); null for single-value ranges.
 /// </summary>
-public sealed record ExtractedRange(string Type, int Value);
+public sealed record ExtractedRange(string Type, int Value, int? LongValue = null);
 
 /// <summary>
 /// Spell components.
@@ -209,6 +210,8 @@ public sealed record ExtractedItemProperties(
     string? DamageType,
     List<string>? WeaponProperties,
     ExtractedRange? Range,
+    string? VersatileDamage,
+    string? AmmunitionType,
     int? ArmorClass,
     string? ArmorType,
     int? StrengthRequirement,

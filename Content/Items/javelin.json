@@ -13,7 +13,8 @@
     ],
     "range": {
       "type": "Feet",
-      "value": 30
+      "value": 30,
+      "longValue": 120
     },
     "consumedOnUse": false
   },

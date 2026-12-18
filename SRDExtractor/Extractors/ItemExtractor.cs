@@ -224,20 +224,50 @@ public class ItemExtractor : BaseExtractor
         var propsText = weightMatch.Success ? rest[..weightMatch.Index] : rest;
 
         var properties = new List<string>();
+        string? versatileDamage = null;
+        string? ammunitionType = null;
         foreach (Match propMatch in PropertyRegex.Matches(propsText))
         {
-            // Parenthetical notes (range, versatile die) are stripped: the range is
-            // captured in the Range field and the schema enum holds clean property names
-            properties.Add(NormalizeWeaponProperty(propMatch.Groups["prop"].Value));
+            // The schema enum holds clean property names; the parenthetical notes
+            // carry data that becomes structured fields instead: "Versatile (1d10)"
+            // → versatileDamage, "Ammunition (Range 80/320; Bolt)" → range plus
+            // ammunitionType, "Thrown (Range 20/60)" → normal/long range
+            var prop = NormalizeWeaponProperty(propMatch.Groups["prop"].Value);
+            properties.Add(prop);
+
+            var note = propMatch.Groups["note"].Success ? propMatch.Groups["note"].Value : string.Empty;
+            if (prop == "Versatile" && Regex.IsMatch(note, @"^\d+d\d+$"))
+            {
+                versatileDamage = note;
+            }
+
+            if (prop == "Ammunition")
+            {
+                var ammoMatch = Regex.Match(note, @";\s*(?<t>[A-Za-z]+)");
+                if (ammoMatch.Success)
+                {
+                    ammunitionType = ammoMatch.Groups["t"].Value;
+                }
+            }
         }
         properties.AddRange(pending.Properties.Select(NormalizeWeaponProperty));
         properties = properties.Distinct(StringComparer.Ordinal).ToList();
 
         ExtractedRange? range = null;
-        var rangeMatch = RangeRegex.Match(propsText);
+        var rangeMatch = Regex.Match(propsText, @"Range\s+(?<n>\d+)\s*/\s*(?<l>\d+)");
+        if (!rangeMatch.Success)
+        {
+            rangeMatch = RangeRegex.Match(propsText);
+        }
+
         if (rangeMatch.Success)
         {
-            range = new ExtractedRange("Feet", int.Parse(rangeMatch.Groups["r"].Value));
+            var normalText = rangeMatch.Groups["n"].Success
+                ? rangeMatch.Groups["n"].Value
+                : rangeMatch.Groups["r"].Value;
+            range = rangeMatch.Groups["l"].Success
+                ? new ExtractedRange("Feet", int.Parse(normalText), int.Parse(rangeMatch.Groups["l"].Value))
+                : new ExtractedRange("Feet", int.Parse(normalText));
         }
 
         var weight = weightMatch.Success ? ParseWeight(weightMatch.Groups["w"].Value) : 0;
@@ -258,6 +288,8 @@ public class ItemExtractor : BaseExtractor
                 DamageType: pending.DamageType,
                 WeaponProperties: properties.Count > 0 ? properties : null,
                 Range: range,
+                VersatileDamage: versatileDamage,
+                AmmunitionType: ammunitionType,
                 ArmorClass: null,
                 ArmorType: null,
                 StrengthRequirement: null,
@@ -356,6 +388,8 @@ public class ItemExtractor : BaseExtractor
                     DamageType: null,
                     WeaponProperties: null,
                     Range: null,
+                    VersatileDamage: null,
+                    AmmunitionType: null,
                     // Shields grant a bonus, not a base AC; the schema's armorClass
                     // range (10-20) applies to base armor only
                     ArmorClass: isBonusAc ? null : ac,

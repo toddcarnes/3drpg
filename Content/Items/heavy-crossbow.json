@@ -16,8 +16,10 @@
     ],
     "range": {
       "type": "Feet",
-      "value": 100
+      "value": 100,
+      "longValue": 400
     },
+    "ammunitionType": "Bolt",
     "consumedOnUse": false
   },
   "id": "heavy-crossbow",

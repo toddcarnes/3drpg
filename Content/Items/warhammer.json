@@ -11,6 +11,7 @@
       "Versatile",
       "Push"
     ],
+    "versatileDamage": "1d10",
     "consumedOnUse": false
   },
   "id": "warhammer",
