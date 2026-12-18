@@ -45,13 +45,13 @@
     {
       "id": "dragonborn-black",
       "name": "Black",
-      "description": "Draconic ancestry of Black dragons: Acid damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Black dragons. You have Resistance to Acid damage, and your Breath Weapon deals Acid damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-black",
           "name": "Draconic Ancestry",
-          "description": "Acid damage. Breath weapon deals Acid damage.",
+          "description": "Acid damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -59,13 +59,13 @@
     {
       "id": "dragonborn-gold",
       "name": "Gold",
-      "description": "Draconic ancestry of Gold dragons: Fire damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Gold dragons. You have Resistance to Fire damage, and your Breath Weapon deals Fire damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-gold",
           "name": "Draconic Ancestry",
-          "description": "Fire damage. Breath weapon deals Fire damage.",
+          "description": "Fire damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -73,13 +73,13 @@
     {
       "id": "dragonborn-blue",
       "name": "Blue",
-      "description": "Draconic ancestry of Blue dragons: Lightning damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Blue dragons. You have Resistance to Lightning damage, and your Breath Weapon deals Lightning damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-blue",
           "name": "Draconic Ancestry",
-          "description": "Lightning damage. Breath weapon deals Lightning damage.",
+          "description": "Lightning damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -87,13 +87,13 @@
     {
       "id": "dragonborn-green",
       "name": "Green",
-      "description": "Draconic ancestry of Green dragons: Poison damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Green dragons. You have Resistance to Poison damage, and your Breath Weapon deals Poison damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-green",
           "name": "Draconic Ancestry",
-          "description": "Poison damage. Breath weapon deals Poison damage.",
+          "description": "Poison damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -101,13 +101,13 @@
     {
       "id": "dragonborn-brass",
       "name": "Brass",
-      "description": "Draconic ancestry of Brass dragons: Fire damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Brass dragons. You have Resistance to Fire damage, and your Breath Weapon deals Fire damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-brass",
           "name": "Draconic Ancestry",
-          "description": "Fire damage. Breath weapon deals Fire damage.",
+          "description": "Fire damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -115,13 +115,13 @@
     {
       "id": "dragonborn-red",
       "name": "Red",
-      "description": "Draconic ancestry of Red dragons: Fire damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Red dragons. You have Resistance to Fire damage, and your Breath Weapon deals Fire damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-red",
           "name": "Draconic Ancestry",
-          "description": "Fire damage. Breath weapon deals Fire damage.",
+          "description": "Fire damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -129,13 +129,13 @@
     {
       "id": "dragonborn-bronze",
       "name": "Bronze",
-      "description": "Draconic ancestry of Bronze dragons: Lightning damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Bronze dragons. You have Resistance to Lightning damage, and your Breath Weapon deals Lightning damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-bronze",
           "name": "Draconic Ancestry",
-          "description": "Lightning damage. Breath weapon deals Lightning damage.",
+          "description": "Lightning damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -143,13 +143,13 @@
     {
       "id": "dragonborn-silver",
       "name": "Silver",
-      "description": "Draconic ancestry of Silver dragons: Cold damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Silver dragons. You have Resistance to Cold damage, and your Breath Weapon deals Cold damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-silver",
           "name": "Draconic Ancestry",
-          "description": "Cold damage. Breath weapon deals Cold damage.",
+          "description": "Cold damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -157,13 +157,13 @@
     {
       "id": "dragonborn-copper",
       "name": "Copper",
-      "description": "Draconic ancestry of Copper dragons: Acid damage resistance and breath weapon.",
+      "description": "Draconic ancestry of Copper dragons. You have Resistance to Acid damage, and your Breath Weapon deals Acid damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-copper",
           "name": "Draconic Ancestry",
-          "description": "Acid damage. Breath weapon deals Acid damage.",
+          "description": "Acid damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]
@@ -171,13 +171,13 @@
     {
       "id": "dragonborn-white",
       "name": "White",
-      "description": "Draconic ancestry of White dragons: Cold damage resistance and breath weapon.",
+      "description": "Draconic ancestry of White dragons. You have Resistance to Cold damage, and your Breath Weapon deals Cold damage.",
       "abilityScoreIncreases": {},
       "traits": [
         {
           "id": "draconic-ancestry-white",
           "name": "Draconic Ancestry",
-          "description": "Cold damage. Breath weapon deals Cold damage.",
+          "description": "Cold damage resistance and breath weapon.",
           "type": "Passive"
         }
       ]

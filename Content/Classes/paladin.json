@@ -30,14 +30,15 @@
           "name": "Spellcasting",
           "description": "Spellcasting",
           "type": "Spellcasting"
-        },
-        {
-          "id": "2-2-1",
-          "name": "\u2014 2 2 \u2014 \u2014 \u2014 \u2014",
-          "description": "\u2014 2 2 \u2014 \u2014 \u2014 \u2014",
-          "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "2": {
       "level": 2,
@@ -50,12 +51,19 @@
           "type": "Passive"
         },
         {
-          "id": "paladins-smite-3-2-2",
-          "name": "Paladin\u2019s Smite \u2014 3 2 \u2014 \u2014 \u2014 \u2014",
-          "description": "Paladin\u2019s Smite \u2014 3 2 \u2014 \u2014 \u2014 \u2014",
+          "id": "paladins-smite-2",
+          "name": "Paladin\u2019s Smite",
+          "description": "Paladin\u2019s Smite",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "3": {
       "level": 3,
@@ -68,24 +76,38 @@
           "type": "Passive"
         },
         {
-          "id": "paladin-subclass-2-4-3-3",
-          "name": "Paladin Subclass 2 4 3 \u2014 \u2014 \u2014 \u2014",
-          "description": "Paladin Subclass 2 4 3 \u2014 \u2014 \u2014 \u2014",
+          "id": "paladin-subclass-3",
+          "name": "Paladin Subclass",
+          "description": "Paladin Subclass",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "4": {
       "level": 4,
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "ability-score-improvement-2-5-3-4",
-          "name": "Ability Score Improvement 2 5 3 \u2014 \u2014 \u2014 \u2014",
-          "description": "Ability Score Improvement 2 5 3 \u2014 \u2014 \u2014 \u2014",
+          "id": "ability-score-improvement-4",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "5": {
       "level": 5,
@@ -98,156 +120,209 @@
           "type": "Active"
         },
         {
-          "id": "faithful-steed-2-6-4-2-5",
-          "name": "Faithful Steed 2 6 4 2 \u2014 \u2014 \u2014",
-          "description": "Faithful Steed 2 6 4 2 \u2014 \u2014 \u2014",
+          "id": "faithful-steed-5",
+          "name": "Faithful Steed",
+          "description": "Faithful Steed",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "6": {
       "level": 6,
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "aura-of-protection-2-6-4-2-6",
-          "name": "Aura of Protection 2 6 4 2 \u2014 \u2014 \u2014",
-          "description": "Aura of Protection 2 6 4 2 \u2014 \u2014 \u2014",
+          "id": "aura-of-protection-6",
+          "name": "Aura of Protection",
+          "description": "Aura of Protection",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "7": {
       "level": 7,
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "subclass-feature-2-7-4-3-7",
-          "name": "Subclass feature 2 7 4 3 \u2014 \u2014 \u2014",
-          "description": "Subclass feature 2 7 4 3 \u2014 \u2014 \u2014",
+          "id": "subclass-feature-7",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "8": {
       "level": 8,
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "ability-score-improvement-2-7-4-3-8",
-          "name": "Ability Score Improvement 2 7 4 3 \u2014 \u2014 \u2014",
-          "description": "Ability Score Improvement 2 7 4 3 \u2014 \u2014 \u2014",
+          "id": "ability-score-improvement-8",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      }
     },
     "9": {
       "level": 9,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "abjure-foes-2-9-4-3-2-9",
-          "name": "Abjure Foes 2 9 4 3 2 \u2014 \u2014",
-          "description": "Abjure Foes 2 9 4 3 2 \u2014 \u2014",
+          "id": "abjure-foes-9",
+          "name": "Abjure Foes",
+          "description": "Abjure Foes",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0
+      }
     },
     "10": {
       "level": 10,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "aura-of-courage-2-9-4-3-2-10",
-          "name": "Aura of Courage 2 9 4 3 2 \u2014 \u2014",
-          "description": "Aura of Courage 2 9 4 3 2 \u2014 \u2014",
+          "id": "aura-of-courage-10",
+          "name": "Aura of Courage",
+          "description": "Aura of Courage",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0
+      }
     },
     "11": {
       "level": 11,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "radiant-strikes-3-10-4-3-3-11",
-          "name": "Radiant Strikes 3 10 4 3 3 \u2014 \u2014",
-          "description": "Radiant Strikes 3 10 4 3 3 \u2014 \u2014",
+          "id": "radiant-strikes-11",
+          "name": "Radiant Strikes",
+          "description": "Radiant Strikes",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0
+      }
     },
     "12": {
       "level": 12,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "ability-score-improvement-3-10-4-3-3-12",
-          "name": "Ability Score Improvement 3 10 4 3 3 \u2014 \u2014",
-          "description": "Ability Score Improvement 3 10 4 3 3 \u2014 \u2014",
+          "id": "ability-score-improvement-12",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
-    },
-    "13": {
-      "level": 13,
-      "proficiencyBonus": 5,
-      "features": [
-        {
-          "id": "3-11-4-3-3-1-13",
-          "name": "\u2014 3 11 4 3 3 1 \u2014",
-          "description": "\u2014 3 11 4 3 3 1 \u2014",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0
+      }
     },
     "14": {
       "level": 14,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "restoring-touch-3-11-4-3-3-1-14",
-          "name": "Restoring Touch 3 11 4 3 3 1 \u2014",
-          "description": "Restoring Touch 3 11 4 3 3 1 \u2014",
+          "id": "restoring-touch-14",
+          "name": "Restoring Touch",
+          "description": "Restoring Touch",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 1,
+        "5": 0
+      }
     },
     "15": {
       "level": 15,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "subclass-feature-3-12-4-3-3-2-15",
-          "name": "Subclass feature 3 12 4 3 3 2 \u2014",
-          "description": "Subclass feature 3 12 4 3 3 2 \u2014",
+          "id": "subclass-feature-15",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0
+      }
     },
     "16": {
       "level": 16,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "ability-score-improvement-3-12-4-3-3-2-16",
-          "name": "Ability Score Improvement 3 12 4 3 3 2 \u2014",
-          "description": "Ability Score Improvement 3 12 4 3 3 2 \u2014",
+          "id": "ability-score-improvement-16",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
-    },
-    "17": {
-      "level": 17,
-      "proficiencyBonus": 6,
-      "features": [
-        {
-          "id": "17",
-          "name": "\u2014",
-          "description": "\u2014",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0
+      }
     },
     "18": {
       "level": 18,
@@ -259,7 +334,14 @@
           "description": "Aura Expansion",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 1
+      }
     },
     "19": {
       "level": 19,
@@ -271,7 +353,14 @@
           "description": "Epic Boon",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2
+      }
     },
     "20": {
       "level": 20,
@@ -283,30 +372,259 @@
           "description": "Subclass feature",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2
+      }
+    },
+    "13": {
+      "level": 13,
+      "proficiencyBonus": 5,
+      "features": []
+    },
+    "17": {
+      "level": 17,
+      "proficiencyBonus": 6,
+      "features": []
+    }
+  },
+  "spellcasting": {
+    "spellcastingAbility": "Charisma",
+    "preparesSpells": true,
+    "cantripsKnownAtLevel1": 0,
+    "cantripsKnownByLevel": {},
+    "spellsKnownByLevel": {
+      "1": 2,
+      "2": 3,
+      "3": 4,
+      "4": 5,
+      "5": 6,
+      "6": 6,
+      "7": 7,
+      "8": 7,
+      "9": 9,
+      "10": 9,
+      "11": 10,
+      "12": 10,
+      "13": 11,
+      "14": 11,
+      "15": 12,
+      "16": 12,
+      "17": 14,
+      "18": 14,
+      "19": 15,
+      "20": 15
+    },
+    "invocationsKnownByLevel": {},
+    "spellSlotsByLevel": {
+      "1": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "2": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "3": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "4": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "5": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "6": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "7": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "8": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0
+      },
+      "9": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0
+      },
+      "10": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0
+      },
+      "11": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0
+      },
+      "12": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0
+      },
+      "13": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 1,
+        "5": 0
+      },
+      "14": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 1,
+        "5": 0
+      },
+      "15": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0
+      },
+      "16": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0
+      },
+      "17": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 1
+      },
+      "18": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 1
+      },
+      "19": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2
+      },
+      "20": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2
+      }
     }
   },
   "subclasses": [
     {
       "id": "oath-of-devotion",
       "name": "Oath of Devotion",
-      "description": "Subclass for Paladin",
+      "description": "\u2014 Uphold the Ideals of Justice and Order \u2014 The Oath of Devotion binds Paladins to the ideals C of justice and order. These Paladins meet the archetype of the knight in shining armor. They hold C, M themselves to the highest standards of conduct, and R some\u2014for better or worse\u2014hold the rest of the \u2014 world to the same standards. C Many who swear this oath are devoted to gods of law and good and use their gods\u2019 tenets as the measure of personal devotion. Others hold angels as their ideals and incorporate images of angelic wings Special into their helmets of or coats arms. \u2014 These paladins share the following tenets: \u2014 \u2022 Let your word be your promise. R, M \u2022 Protect the weak and never fear to act. \u2022 Let your honorable deeds be an example.",
       "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "oath-of-the-ancients",
-      "name": "Oath of the Ancients",
-      "description": "Subclass for Paladin",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "oath-of-vengeance",
-      "name": "Oath of Vengeance",
-      "description": "Subclass for Paladin",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "oath-of-devotion-spells",
+              "name": "Oath of Devotion Spells",
+              "description": "\u2014 The magic of your oath ensures you always have certain spells ready; when you reach a Paladin level \u2014 specified the Oath of Devotion Spells table, in you \u2014 thereafter always have the listed spells prepared. C M Oath of Devotion Spells 3 Protection from Evil and Good, Shield of Faith Special 5 Aid, Zone of Truth \u2014 9 Beacon of Hope, Dispel Magic \u2014 13 Freedom of Movement , Guardian of Faith M 17 Commune, Flame Strike",
+              "type": "Passive"
+            },
+            {
+              "id": "sacred-weapon",
+              "name": "Sacred Weapon",
+              "description": "M When take the Attack action, expend you you can one use of your Channel Divinity to imbue one Melee weapon that you are holding with positive Special energy. For 10 minutes or until you use this feature C again, you add your Charisma modifier to attack rolls you make with that weapon (minimum bonus C of \u002B1), and each time you hit with it, you cause it to \u2014 deal its normal damage type or Radiant damage. C The weapon also emits Bright Light in a 20-foot radius and Dim Light 20 feet beyond that. You can end this effect early (no action required). Special This effect also ends if you aren\u2019t carrying the C weapon.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "7": {
+          "level": 7,
+          "proficiencyBonus": 3,
+          "features": [
+            {
+              "id": "aura-of-devotion",
+              "name": "Aura of Devotion",
+              "description": "You and your allies have Immunity to the Charmed M condition while in your Aura of Protection. If a M Charmed ally enters the that condition has aura, no effect on that ally while there.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "15": {
+          "level": 15,
+          "proficiencyBonus": 5,
+          "features": [
+            {
+              "id": "smite-of-protection",
+              "name": "Smite of Protection",
+              "description": "Your magical smite now radiates protective energy. Whenever you cast Divine Smite, you and your allies have Half Cover while in your Aura of Protection. The aura has this benefit until the start of your next turn.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "20": {
+          "level": 20,
+          "proficiencyBonus": 6,
+          "features": [
+            {
+              "id": "holy-nimbus",
+              "name": "Holy Nimbus",
+              "description": "As a Bonus Action, you can imbue your Aura of Protection with holy power, granting the benefits below for 10 minutes or until you end them (no action required). Once you use this feature, you can\u2019t use it again until you finish a Long Rest. You can also restore your use of it by expending a level 5 spell slot (no action required). Holy Ward. You have Advantage on any saving throw you are forced to make by a Fiend or an Undead. Radiant Damage. Whenever an enemy starts its turn in the aura, that creature takes Radiant damage equal to your Charisma modifier plus your Proficiency Bonus. Sunlight. The aura is filled with Bright Light that is sunlight.",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "paladin",

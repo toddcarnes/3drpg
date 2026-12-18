@@ -29,20 +29,23 @@ public class ClassExtractor : BaseExtractor
         "Warlock", "Wizard"
     };
 
+    // Section start pages verified against the PDF ("Core {Class} Traits" headers).
+    // Shared transition pages (49, 57, 61, 64, 70) belong to both adjacent classes but
+    // contain no level-feature tables, so caster-table scans never bleed across classes.
     private static readonly Dictionary<string, (int StartPage, int EndPage)> ClassPageRanges = new()
     {
         ["Barbarian"] = (28, 30),
-        ["Bard"] = (30, 35),
+        ["Bard"] = (31, 35),
         ["Cleric"] = (36, 40),
-        ["Druid"] = (40, 45),
-        ["Fighter"] = (46, 50),
-        ["Monk"] = (50, 52),
-        ["Paladin"] = (53, 55),
-        ["Ranger"] = (55, 60),
-        ["Rogue"] = (61, 65),
-        ["Sorcerer"] = (65, 67),
-        ["Warlock"] = (68, 70),
-        ["Wizard"] = (70, 76)
+        ["Druid"] = (41, 46),
+        ["Fighter"] = (47, 49),
+        ["Monk"] = (49, 52),
+        ["Paladin"] = (53, 57),
+        ["Ranger"] = (57, 61),
+        ["Rogue"] = (61, 64),
+        ["Sorcerer"] = (64, 70),
+        ["Warlock"] = (70, 76),
+        ["Wizard"] = (77, 82)
     };
 
     /// <summary>
@@ -101,11 +104,14 @@ public class ClassExtractor : BaseExtractor
         // Extract skill options and choices
         var (skillOptions, skillChoices) = this.ExtractSkills(className, startPage);
 
-        // Extract level features table (the big table)
-        var levelFeatures = this.ExtractLevelFeatures(startPage, endPage);
+        // Extract caster table data (spell slots, cantrips, prepared spells) — casters only
+        var casterData = this.ExtractCasterTableData(startPage, endPage);
 
-        // Extract subclasses
-        var subclasses = this.ExtractSubclasses(className);
+        // Extract level features table (the big table)
+        var levelFeatures = this.ExtractLevelFeatures(startPage, endPage, casterData);
+
+        // Extract subclasses ("{Class} Subclass: {Name}" sections with Level N features)
+        var subclasses = this.ExtractSubclasses(className, startPage, endPage);
 
         // Synthesize a clean description from the structured fields (the raw page
         // text interleaves columns and tables, so it is not usable as prose)
@@ -114,6 +120,19 @@ public class ClassExtractor : BaseExtractor
             $"Hit Point Die: d{hitDie} per {className} level. " +
             $"Saving Throw Proficiencies: {string.Join(" and ", savingThrows)}. " +
             $"Skill Proficiencies: choose {skillChoices}.";
+
+        ExtractedSpellcasting? spellcasting = null;
+        if (casterData != null)
+        {
+            spellcasting = new ExtractedSpellcasting(
+                SpellcastingAbility: this.ExtractSpellcastingAbility(className, startPage, endPage, primaryAbility),
+                PreparesSpells: casterData.PreparesSpells,
+                CantripsKnownAtLevel1: casterData.Cantrips.GetValueOrDefault(1),
+                CantripsKnownByLevel: casterData.Cantrips,
+                SpellsKnownByLevel: casterData.Spells,
+                InvocationsKnownByLevel: casterData.Invocations,
+                SpellSlotsByLevel: casterData.SpellSlots);
+        }
 
         return new ExtractedClass(
             Id: id,
@@ -126,9 +145,48 @@ public class ClassExtractor : BaseExtractor
             SkillOptions: skillOptions,
             SkillChoices: skillChoices,
             LevelFeatures: levelFeatures,
-            Spellcasting: null, // Will be filled from ExtractedSpellcasting
+            Spellcasting: spellcasting,
             Subclasses: subclasses
         );
+    }
+
+    private static readonly HashSet<string> KnownAbilities = new(StringComparer.Ordinal)
+    {
+        "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"
+    };
+
+    private static readonly Dictionary<string, string> SpellcastingAbilityByClass = new(StringComparer.Ordinal)
+    {
+        ["Bard"] = "Charisma",
+        ["Cleric"] = "Wisdom",
+        ["Druid"] = "Wisdom",
+        ["Paladin"] = "Charisma",
+        ["Ranger"] = "Wisdom",
+        ["Sorcerer"] = "Charisma",
+        ["Warlock"] = "Charisma",
+        ["Wizard"] = "Intelligence"
+    };
+
+    /// <summary>
+    /// Finds "{Ability} is your spellcasting ability" in the class's opening pages;
+    /// falls back to the per-class map, then to the primary ability.
+    /// </summary>
+    private string ExtractSpellcastingAbility(string className, int startPage, int endPage, string fallback)
+    {
+        int lastPage = Math.Min(startPage + 2, endPage);
+        for (int p = startPage; p <= lastPage && p <= this.Document.NumberOfPages; p++)
+        {
+            var match = Regex.Match(
+                this.Document.GetPage(p).Text,
+                @"(\w+) is your spellcasting ability",
+                RegexOptions.IgnoreCase);
+            if (match.Success && KnownAbilities.Contains(match.Groups[1].Value))
+            {
+                return match.Groups[1].Value;
+            }
+        }
+
+        return SpellcastingAbilityByClass.TryGetValue(className, out var mapped) ? mapped : fallback;
     }
 
     private int ExtractHitDie(string className, int startPage)
@@ -248,7 +306,7 @@ public class ClassExtractor : BaseExtractor
         @"^(?<level>\d+)\s+\+(?<prof>\d+)\s+(?<rest>.+)$",
         RegexOptions.Compiled);
 
-    private Dictionary<int, ExtractedClassLevel> ExtractLevelFeatures(int startPage, int endPage)
+    private Dictionary<int, ExtractedClassLevel> ExtractLevelFeatures(int startPage, int endPage, CasterTableData? casterData)
     {
         var levelFeatures = new Dictionary<int, ExtractedClassLevel>();
 
@@ -283,11 +341,10 @@ public class ClassExtractor : BaseExtractor
             }
         }
 
-        // Attach spell slots via X-position column mapping (casters only)
-        var spellSlots = this.ExtractSpellSlots(startPage, endPage);
-        if (spellSlots != null)
+        // Attach spell slots from the caster table (casters only)
+        if (casterData != null)
         {
-            foreach (var kvp in spellSlots)
+            foreach (var kvp in casterData.SpellSlots)
             {
                 if (levelFeatures.TryGetValue(kvp.Key, out var levelFeature))
                 {
@@ -309,27 +366,49 @@ public class ClassExtractor : BaseExtractor
     }
 
     /// <summary>
-    /// Extracts spell slots per character level from caster class feature tables.
-    /// Finds the "1 2 3 4 5 6 7 8 9" slot-column subheader, records each column's
-    /// X position, then maps value words in data rows to the nearest slot column.
-    /// Returns null for non-caster classes (no slot columns found).
+    /// Per-level caster table data extracted via X-position column mapping.
     /// </summary>
-    private Dictionary<int, Dictionary<int, int>>? ExtractSpellSlots(int startPage, int endPage)
+    private sealed class CasterTableData
     {
-        Dictionary<int, Dictionary<int, int>>? slotsByLevel = null;
+        public Dictionary<int, Dictionary<int, int>> SpellSlots { get; } = new();
+
+        public Dictionary<int, int> Cantrips { get; } = new();
+
+        public Dictionary<int, int> Spells { get; } = new();
+
+        public Dictionary<int, int> Invocations { get; } = new();
+
+        public bool PreparesSpells { get; set; }
+    }
+
+    /// <summary>
+    /// Extracts spell slots, cantrips, prepared/known spells, and (Warlock) eldritch
+    /// invocations per character level from caster class feature tables. The table
+    /// header row carries column anchors ("Cantrips"/"Spells"/"Invocations" between
+    /// "Features" and the spell-slot columns) plus the spell-slot subheader (a
+    /// trailing run of "1" "2" ... "N"); value words in data rows map to the nearest
+    /// anchor, with non-value header words acting as blockers so adjacent resource
+    /// columns (Wild Shape, Channel Divinity, Sorcery Points, Favored Enemies) can
+    /// never bleed into the cantrip/spell counts. Warlock uses a special two-column
+    /// layout ("Spell Slots" count + "Slot Level") instead of per-level slot columns.
+    /// Returns null for non-caster classes (no table found).
+    /// </summary>
+    private CasterTableData? ExtractCasterTableData(int startPage, int endPage)
+    {
+        CasterTableData? data = null;
 
         for (int p = startPage; p <= endPage; p++)
         {
             var words = PdfUtils.GetWordInfos(this.Document.GetPage(p));
-            var rows = ClusterWordRows(words);
+            var rows = PdfUtils.ClusterWordRows(words);
 
-            var slotColumns = FindSlotColumnPositions(rows);
-            if (slotColumns == null)
+            var header = FindCasterTableHeader(rows);
+            if (header == null)
             {
                 continue;
             }
 
-            slotsByLevel ??= new Dictionary<int, Dictionary<int, int>>();
+            data ??= new CasterTableData { PreparesSpells = header.PreparesSpells };
 
             foreach (var row in rows)
             {
@@ -346,93 +425,328 @@ public class ClassExtractor : BaseExtractor
                 }
 
                 var level = int.Parse(sorted[0].Text);
-                if (level < 1 || level > 20 || slotsByLevel.ContainsKey(level))
+                if (level < 1 || level > 20)
                 {
                     continue;
                 }
 
                 var slots = new Dictionary<int, int>();
+                int? slotCount = null;
+                int? slotLevel = null;
+
                 foreach (var word in sorted)
                 {
-                    for (int s = 0; s < slotColumns.Length; s++)
+                    // Warlock-style "Spell Slots" count + "Slot Level" columns
+                    if (header.WarlockSlotsX > 0)
                     {
-                        if (Math.Abs(word.CenterX - slotColumns[s]) <= 7)
+                        if (Math.Abs(word.CenterX - header.WarlockSlotsX) <= 10 && int.TryParse(word.Text, out var countValue))
+                        {
+                            slotCount = countValue;
+                            continue;
+                        }
+
+                        if (Math.Abs(word.CenterX - header.WarlockSlotLevelX) <= 10 && int.TryParse(word.Text, out var levelValue))
+                        {
+                            slotLevel = levelValue;
+                            continue;
+                        }
+                    }
+
+                    // Per-level spell slot columns
+                    bool inSlotColumn = false;
+                    for (int s = 0; s < header.SlotColumns.Length; s++)
+                    {
+                        if (Math.Abs(word.CenterX - header.SlotColumns[s]) <= 7)
                         {
                             if (word.Text == "—" || word.Text == "-")
                             {
                                 slots[s + 1] = 0;
                             }
-                            else if (int.TryParse(word.Text, out var value) && value >= 0)
+                            else if (int.TryParse(word.Text, out var slotValue) && slotValue >= 0)
                             {
-                                slots[s + 1] = value;
+                                slots[s + 1] = slotValue;
                             }
 
+                            inSlotColumn = true;
                             break;
                         }
                     }
+
+                    if (inSlotColumn)
+                    {
+                        continue;
+                    }
+
+                    // Intermediate numeric columns (Cantrips, Spells, Invocations); skip
+                    // the slot zone and non-numeric values like the Bardic Inspiration die
+                    if ((header.SlotColumns.Length > 0 && word.CenterX >= header.FirstSlotX - 8)
+                        || !int.TryParse(word.Text, out var value))
+                    {
+                        continue;
+                    }
+
+                    var anchor = header.FindNearestAnchor(word.CenterX);
+                    if (anchor == null || anchor.Kind == CasterColumnKind.Blocker)
+                    {
+                        continue;
+                    }
+
+                    switch (anchor.Kind)
+                    {
+                        case CasterColumnKind.Cantrips when !data.Cantrips.ContainsKey(level):
+                            data.Cantrips[level] = value;
+                            break;
+                        case CasterColumnKind.Spells when !data.Spells.ContainsKey(level):
+                            data.Spells[level] = value;
+                            break;
+                        case CasterColumnKind.Invocations when !data.Invocations.ContainsKey(level):
+                            data.Invocations[level] = value;
+                            break;
+                    }
                 }
 
-                if (slots.Count > 0)
+                if (slotCount is > 0 && slotLevel is > 0)
                 {
-                    slotsByLevel[level] = slots;
+                    data.SpellSlots.TryAdd(level, new Dictionary<int, int> { [slotLevel.Value] = slotCount.Value });
+                }
+                else if (slots.Count > 0)
+                {
+                    data.SpellSlots.TryAdd(level, slots);
                 }
             }
         }
 
-        return slotsByLevel;
+        return data;
     }
 
-    private static List<List<PdfWordInfo>> ClusterWordRows(List<PdfWordInfo> words)
+    private enum CasterColumnKind
     {
-        var rows = new List<List<PdfWordInfo>>();
+        /// <summary>Header word for an unrelated resource column; blocks value assignment.</summary>
+        Blocker,
+        Cantrips,
+        Spells,
+        Invocations
+    }
 
-        foreach (var word in words.OrderByDescending(w => w.Top).ThenBy(w => w.CenterX))
+    private sealed class CasterColumnAnchor
+    {
+        public CasterColumnAnchor(double centerX, CasterColumnKind kind)
         {
-            var row = rows.LastOrDefault(r => Math.Abs(r[0].Top - word.Top) < 5);
-            if (row == null)
-            {
-                row = new List<PdfWordInfo>();
-                rows.Add(row);
-            }
-
-            row.Add(word);
+            CenterX = centerX;
+            Kind = kind;
         }
 
-        return rows;
+        public double CenterX { get; }
+
+        public CasterColumnKind Kind { get; }
+    }
+
+    private sealed class CasterTableHeader
+    {
+        public CasterTableHeader(double[] slotColumns, List<CasterColumnAnchor> anchors, bool preparesSpells)
+        {
+            SlotColumns = slotColumns;
+            Anchors = anchors;
+            PreparesSpells = preparesSpells;
+            FirstSlotX = slotColumns.Length > 0 ? slotColumns[0] : double.MaxValue;
+        }
+
+        public double[] SlotColumns { get; }
+
+        public double FirstSlotX { get; }
+
+        public List<CasterColumnAnchor> Anchors { get; }
+
+        public bool PreparesSpells { get; }
+
+        /// <summary>X of the Warlock "Spell Slots" count column, or -1 when absent.</summary>
+        public double WarlockSlotsX { get; set; } = -1;
+
+        /// <summary>X of the Warlock "Slot Level" column, or -1 when absent.</summary>
+        public double WarlockSlotLevelX { get; set; } = -1;
+
+        public CasterColumnAnchor? FindNearestAnchor(double x)
+        {
+            // Nearest anchor wins within 25pt; Blocker anchors (other table column
+            // headers like "Wild Shape" or "Channel Divinity") prevent values in
+            // adjacent resource columns from bleeding into Cantrips/Spells counts.
+            CasterColumnAnchor? best = null;
+            var bestDistance = double.MaxValue;
+
+            foreach (var anchor in Anchors)
+            {
+                var distance = Math.Abs(anchor.CenterX - x);
+                if (distance <= 25 && distance < bestDistance)
+                {
+                    best = anchor;
+                    bestDistance = distance;
+                }
+            }
+
+            return best;
+        }
     }
 
     /// <summary>
-    /// Finds the X positions of the nine spell-slot columns by locating a row
-    /// whose words include the consecutive sequence "1" "2" ... "9".
+    /// Finds the caster feature table header row: slot-column subheader (a trailing
+    /// run of 3-9 consecutive integers starting at "1") plus the intermediate column
+    /// anchors between "Features" and the first slot column. Falls back to the
+    /// Warlock layout ("Invocations Cantrips Spells Slots Level" with no integer run).
     /// </summary>
-    private static double[]? FindSlotColumnPositions(List<List<PdfWordInfo>> rows)
+    private static CasterTableHeader? FindCasterTableHeader(List<List<PdfWordInfo>> rows)
     {
         foreach (var row in rows)
         {
             var sorted = row.OrderBy(w => w.CenterX).ToList();
-            for (int i = 0; i + 8 < sorted.Count; i++)
+
+            // Find the trailing run of consecutive integers "1" "2" ... "N" (N = 3..9)
+            int runStart = -1;
+            int runLength = 0;
+            for (int i = 0; i < sorted.Count; i++)
             {
-                bool consecutive = true;
-                for (int s = 0; s < 9; s++)
+                if (sorted[i].Text == "1")
                 {
-                    if (sorted[i + s].Text != (s + 1).ToString(CultureInfo.InvariantCulture))
+                    // Try to grow a consecutive run from position i
+                    int length = 1;
+                    while (i + length < sorted.Count
+                        && sorted[i + length].Text == (length + 1).ToString(CultureInfo.InvariantCulture)
+                        && sorted[i + length].CenterX - sorted[i + length - 1].CenterX is >= 4 and <= 35)
                     {
-                        consecutive = false;
-                        break;
+                        length++;
                     }
 
-                    if (s > 0 && (sorted[i + s].CenterX - sorted[i + s - 1].CenterX) is < 4 or > 30)
+                    if (length is >= 3 and <= 9 && (runStart < 0 || length > runLength))
                     {
-                        consecutive = false;
-                        break;
+                        runStart = i;
+                        runLength = length;
                     }
-                }
-
-                if (consecutive)
-                {
-                    return Enumerable.Range(0, 9).Select(s => sorted[i + s].CenterX).ToArray();
                 }
             }
+
+            if (runStart < 0)
+            {
+                continue;
+            }
+
+            // Require a "Features" column header before the slot columns
+            var featuresIndex = sorted.FindIndex(w => w.Text.Equals("Features", StringComparison.OrdinalIgnoreCase));
+            if (featuresIndex < 0 || featuresIndex >= runStart)
+            {
+                continue;
+            }
+
+            var slotColumns = Enumerable.Range(0, runLength).Select(s => sorted[runStart + s].CenterX).ToArray();
+            var anchors = new List<CasterColumnAnchor>();
+
+            // Intermediate anchors: words strictly between "Features" and the slot run.
+            // Value words (Cantrips/Spells/Prepared/Invocations) anchor data values;
+            // every other word (Die, Divinity, Shape, Points, Enemy, ...) is a blocker.
+            for (int i = featuresIndex + 1; i < runStart; i++)
+            {
+                var word = sorted[i];
+                var kind = word.Text switch
+                {
+                    _ when word.Text.Equals("Cantrips", StringComparison.OrdinalIgnoreCase) => CasterColumnKind.Cantrips,
+                    _ when word.Text.Equals("Spells", StringComparison.OrdinalIgnoreCase)
+                        || word.Text.Equals("Prepared", StringComparison.OrdinalIgnoreCase) => CasterColumnKind.Spells,
+                    _ when word.Text.Equals("Invocations", StringComparison.OrdinalIgnoreCase) => CasterColumnKind.Invocations,
+                    _ => CasterColumnKind.Blocker
+                };
+
+                anchors.Add(new CasterColumnAnchor(word.CenterX, kind));
+            }
+
+            if (anchors.Any(a => a.Kind != CasterColumnKind.Blocker))
+            {
+                var prepares = HasPreparedColumnAbove(rows, row, sorted[featuresIndex].CenterX, slotColumns[0]);
+                return new CasterTableHeader(slotColumns, anchors, prepares);
+            }
+        }
+
+        return FindWarlockTableHeader(rows);
+    }
+
+    /// <summary>
+    /// Detects the stacked "Prepared" header word one row above the main header row
+    /// (all SRD caster tables label their spell-count column "Prepared Spells").
+    /// </summary>
+    private static bool HasPreparedColumnAbove(List<List<PdfWordInfo>> rows, List<PdfWordInfo> headerRow, double featuresX, double firstSlotX)
+    {
+        var headerTop = headerRow.Max(w => w.Top);
+
+        foreach (var row in rows)
+        {
+            if (ReferenceEquals(row, headerRow))
+            {
+                continue;
+            }
+
+            var rowTop = row.Max(w => w.Top);
+            if (rowTop - headerTop is > 0 and <= 16
+                && row.Any(w => w.Text.Equals("Prepared", StringComparison.OrdinalIgnoreCase)
+                    && w.CenterX > featuresX - 10 && w.CenterX < firstSlotX + 10))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Warlock feature table: "Invocations Cantrips Spells" value columns plus the
+    /// "Spell Slots" count and "Slot Level" columns (no per-level slot run).
+    /// </summary>
+    private static CasterTableHeader? FindWarlockTableHeader(List<List<PdfWordInfo>> rows)
+    {
+        foreach (var row in rows)
+        {
+            var sorted = row.OrderBy(w => w.CenterX).ToList();
+
+            var featuresIndex = sorted.FindIndex(w => w.Text.Equals("Features", StringComparison.OrdinalIgnoreCase));
+            var cantripsIndex = sorted.FindIndex(w => w.Text.Equals("Cantrips", StringComparison.OrdinalIgnoreCase));
+            var spellsIndex = sorted.FindIndex(w => w.Text.Equals("Spells", StringComparison.OrdinalIgnoreCase));
+            var slotsIndex = sorted.FindIndex(w => w.Text.Equals("Slots", StringComparison.OrdinalIgnoreCase));
+            if (featuresIndex < 0 || cantripsIndex < 0 || spellsIndex < 0 || slotsIndex < 0 || cantripsIndex < featuresIndex)
+            {
+                continue;
+            }
+
+            // The "Slot Level" column: the "Level" header word right of "Slots"
+            var slotLevelIndex = -1;
+            for (int i = slotsIndex + 1; i < sorted.Count; i++)
+            {
+                if (sorted[i].Text.Equals("Level", StringComparison.OrdinalIgnoreCase))
+                {
+                    slotLevelIndex = i;
+                    break;
+                }
+            }
+
+            if (slotLevelIndex < 0)
+            {
+                continue;
+            }
+
+            var anchors = new List<CasterColumnAnchor>
+            {
+                new(sorted[cantripsIndex].CenterX, CasterColumnKind.Cantrips),
+                new(sorted[spellsIndex].CenterX, CasterColumnKind.Spells),
+            };
+
+            var invocationsIndex = sorted.FindIndex(w => w.Text.Equals("Invocations", StringComparison.OrdinalIgnoreCase));
+            if (invocationsIndex >= 0 && invocationsIndex < cantripsIndex)
+            {
+                anchors.Add(new CasterColumnAnchor(sorted[invocationsIndex].CenterX, CasterColumnKind.Invocations));
+            }
+
+            var header = new CasterTableHeader(Array.Empty<double>(), anchors, HasPreparedColumnAbove(rows, row, sorted[featuresIndex].CenterX, sorted[slotsIndex].CenterX))
+            {
+                WarlockSlotsX = sorted[slotsIndex].CenterX,
+                WarlockSlotLevelX = sorted[slotLevelIndex].CenterX
+            };
+
+            return header;
         }
 
         return null;
@@ -444,8 +758,11 @@ public class ClassExtractor : BaseExtractor
     /// </summary>
     private static string StripTrailingNumbers(string text)
     {
+        // Trailing tokens that are table data rather than feature names: numbers,
+        // rule dashes, Inspiration dice ("D6"), dice notation ("1d6"), and unit
+        // fragments ("ft."). Caster tables render empty slots as "—".
         var tokens = text.Split(' ').ToList();
-        while (tokens.Count > 0 && Regex.IsMatch(tokens[tokens.Count - 1], @"^[+-]?\d+$"))
+        while (tokens.Count > 0 && Regex.IsMatch(tokens[tokens.Count - 1], @"^(?:[+-]?\d+|[-–—]|D\d+|\d+d\d+|ft\.?)$"))
         {
             tokens.RemoveAt(tokens.Count - 1);
         }
@@ -513,42 +830,270 @@ public class ClassExtractor : BaseExtractor
         return "Passive";
     }
 
-    private List<ExtractedSubclass> ExtractSubclasses(string className)
+    /// <summary>
+    /// Extracts subclass sections: "{Class} Subclass: {Name}" header lines followed by
+    /// "Level N: {Feature}" headers with body prose. The name may wrap onto following
+    /// header lines ("Monk Subclass: Warrior of the" + "Open Hand") or carry bullet
+    /// glyph artifacts ("C Sorcerer Subclass: Draconic" + "M Sorcery"). The SRD 5.2.1
+    /// includes exactly one subclass per class.
+    /// </summary>
+    private List<ExtractedSubclass> ExtractSubclasses(string className, int startPage, int endPage)
     {
-        // Subclasses are in pages 77-85
-        var subclasses = new List<ExtractedSubclass>();
-        var subclassNames = this.GetSubclassNames(className);
-
-        foreach (var subName in subclassNames)
+        var lines = new List<PdfLine>();
+        for (int p = startPage; p <= endPage && p <= this.Document.NumberOfPages; p++)
         {
-            subclasses.Add(new ExtractedSubclass(
-                Id: NormalizeId(subName),
-                Name: subName,
-                Description: $"Subclass for {className}",
-                AvailableAtLevel: className is "Cleric" or "Sorcerer" or "Warlock" ? 1 : 3,
-                LevelFeatures: new Dictionary<int, ExtractedClassLevel>()
-            ));
+            lines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
+        }
+
+        var marker = className + " Subclass:";
+        var levelFeatureRegex = new Regex(@"^Level (?<level>\d+): (?<name>.+)$", RegexOptions.Compiled);
+        var subclasses = new List<ExtractedSubclass>();
+
+        for (int i = 0; i < lines.Count; i++)
+        {
+            var markerIndex = lines[i].Text.IndexOf(marker, StringComparison.Ordinal);
+            if (markerIndex < 0)
+            {
+                continue;
+            }
+
+            var name = lines[i].Text[(markerIndex + marker.Length)..].Trim();
+
+            // Absorb at most one name continuation line: either the name is empty
+            // ("Barbarian Subclass:" + "Path of the Berserker"), dangling on a
+            // preposition ("Monk Subclass: Warrior of the" + "Open Hand"), or the
+            // continuation is a short title-case fragment ("Sorcerer Subclass:
+            // Draconic" + "M Sorcery"). Longer header lines are taglines
+            // ("Evoker" + "Create Explosive Elemental Effects") and must not absorb.
+            int cursor = i + 1;
+            while (cursor < lines.Count && cursor <= i + 1)
+            {
+                var rawNext = lines[cursor].Text.Trim();
+                var nextText = lines[cursor].IsHeaderLine ? rawNext : StripBulletPrefix(rawNext);
+                if (nextText.Length == 0
+                    || levelFeatureRegex.IsMatch(nextText)
+                    || IsTableOrSectionMarker(nextText)
+                    || IsNextSectionStart(nextText, lines[cursor].IsHeaderLine, lines, cursor))
+                {
+                    break;
+                }
+
+                if (!lines[cursor].IsHeaderLine && !IsShortTitleLine(nextText))
+                {
+                    break;
+                }
+
+                var nextWordCount = nextText.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length;
+                var lastWord = name.Length > 0
+                    ? name.Split(' ').Last()
+                    : string.Empty;
+                var completesName = name.Length == 0
+                    || DanglingNameWords.Contains(lastWord, StringComparer.OrdinalIgnoreCase)
+                    || nextWordCount <= 2;
+
+                if (!completesName)
+                {
+                    break;
+                }
+
+                name = name.Length > 0 ? name + " " + nextText : nextText;
+                cursor++;
+            }
+
+            if (name.Length > 0)
+            {
+                subclasses.Add(ParseSubclassSection(name, lines, cursor, levelFeatureRegex));
+            }
+
+            i = cursor - 1;
         }
 
         return subclasses;
     }
 
-    private List<string> GetSubclassNames(string className) => className switch
+    /// <summary>
+    /// Collects the subclass intro prose and "Level N: Feature" entries following the
+    /// subclass header line, stopping at the next section or class boundary.
+    /// </summary>
+    private static ExtractedSubclass ParseSubclassSection(
+        string name,
+        List<PdfLine> lines,
+        int startIndex,
+        Regex levelFeatureRegex)
     {
-        "Barbarian" => new List<string> { "Path of the Berserker", "Path of the Totem Warrior" },
-        "Bard" => new List<string> { "College of Lore", "College of Valor" },
-        "Cleric" => new List<string> { "Knowledge Domain", "Life Domain", "Light Domain", "Nature Domain", "Tempest Domain", "Trickery Domain", "War Domain" },
-        "Druid" => new List<string> { "Circle of the Land", "Circle of the Moon" },
-        "Fighter" => new List<string> { "Champion", "Battle Master", "Eldritch Knight" },
-        "Monk" => new List<string> { "Way of the Open Hand", "Way of Shadow", "Way of the Four Elements" },
-        "Paladin" => new List<string> { "Oath of Devotion", "Oath of the Ancients", "Oath of Vengeance" },
-        "Ranger" => new List<string> { "Hunter", "Beast Master" },
-        "Rogue" => new List<string> { "Thief", "Assassin", "Arcane Trickster" },
-        "Sorcerer" => new List<string> { "Draconic Bloodline", "Wild Magic" },
-        "Warlock" => new List<string> { "The Archfey", "The Fiend", "The Great Old One" },
-        "Wizard" => new List<string> { "School of Abjuration", "School of Conjuration", "School of Divination", "School of Enchantment", "School of Evocation", "School of Illusion", "School of Necromancy", "School of Transmutation" },
-        _ => new List<string>()
+        var intro = new List<string>();
+        var features = new List<(int Level, ExtractedFeature Feature)>();
+        ExtractedFeature? current = null;
+        var currentLevel = 0;
+        var currentBody = new List<string>();
+
+        void Flush()
+        {
+            if (current != null)
+            {
+                features.Add((currentLevel, current with { Description = PdfUtils.JoinLines(currentBody) }));
+                current = null;
+                currentBody = new List<string>();
+            }
+        }
+
+        for (int j = startIndex; j < lines.Count; j++)
+        {
+            var raw = lines[j].Text.Trim();
+
+            if (IsNextSectionStart(raw, lines[j].IsHeaderLine, lines, j))
+            {
+                break;
+            }
+
+            var stripped = StripBulletPrefix(raw);
+            var match = levelFeatureRegex.Match(stripped);
+            if (match.Success && (lines[j].IsHeaderLine || IsBulletFeatureLine(raw)))
+            {
+                Flush();
+                var featureName = match.Groups["name"].Value.Trim();
+                currentLevel = int.Parse(match.Groups["level"].Value);
+                current = new ExtractedFeature(
+                    Id: NormalizeId(featureName),
+                    Name: featureName,
+                    Description: string.Empty,
+                    Type: "Passive");
+                continue;
+            }
+
+            if (lines[j].IsHeaderLine || stripped.Length == 0 || stripped is "—" or "-")
+            {
+                // Orphan headers (spell-table titles like "Life Domain Spells") and
+                // table rule fragments: skip
+                continue;
+            }
+
+            if (current != null)
+            {
+                currentBody.Add(raw);
+            }
+            else if (currentLevel == 0)
+            {
+                intro.Add(raw);
+            }
+        }
+
+        Flush();
+
+        var levelFeatures = new Dictionary<int, ExtractedClassLevel>();
+        foreach (var (level, feature) in features)
+        {
+            if (!levelFeatures.TryGetValue(level, out var entry))
+            {
+                entry = new ExtractedClassLevel(level, ProficiencyBonus(level), new List<ExtractedFeature>(), null);
+                levelFeatures[level] = entry;
+            }
+
+            entry.Features.Add(feature);
+        }
+
+        return new ExtractedSubclass(
+            Id: NormalizeId(name),
+            Name: name,
+            Description: intro.Count > 0 ? PdfUtils.JoinLines(intro) : $"The {name} subclass.",
+            AvailableAtLevel: features.Count > 0 ? features.Min(f => f.Level) : 3,
+            LevelFeatures: levelFeatures);
+    }
+
+    /// <summary>
+    /// Prepositions/articles that indicate a subclass name wrapped to the next line
+    /// ("Warrior of the" + "Open Hand").
+    /// </summary>
+    private static readonly HashSet<string> DanglingNameWords = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "the", "of", "a", "an", "and", "to", "in"
     };
+
+    /// <summary>
+    /// Strips leading bullet/icon glyph artifacts ("C ", "M ", "— ") that the PDF's
+    /// list markers render as stray single-letter words on some section lines.
+    /// </summary>
+    private static string StripBulletPrefix(string text)
+    {
+        return Regex.Replace(text.Trim(), @"^(?:[A-Z]|—)\s+", string.Empty);
+    }
+
+    /// <summary>
+    /// True for short title-case lines with no sentence punctuation (subclass name
+    /// continuations like "Open Hand" or "Sorcery").
+    /// </summary>
+    private static bool IsShortTitleLine(string text)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0 || words.Length > 4)
+        {
+            return false;
+        }
+
+        if (text.IndexOfAny(new[] { '.', ',', ':', ';', '?', '!' }) >= 0)
+        {
+            return false;
+        }
+
+        return words.All(w => char.IsUpper(w[0]));
+    }
+
+    /// <summary>
+    /// True for table/section header fragments that never continue a subclass name
+    /// ("Paladin Level Spells", "Level", "Spell School ...").
+    /// </summary>
+    private static bool IsTableOrSectionMarker(string text)
+    {
+        return text.EndsWith("Spells", StringComparison.Ordinal)
+            || text.EndsWith("Spell List", StringComparison.Ordinal)
+            || text.Equals("Level", StringComparison.Ordinal)
+            || text.StartsWith("Spell School", StringComparison.Ordinal)
+            || text.Contains("Class Traits", StringComparison.Ordinal)
+            || text.Contains(" Subclass", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// True when the line starts the next major section (another class's Core Traits
+    /// block or a class-level header) and must end the current subclass scan. A bare
+    /// class name only counts when followed by its "Core {Class} Traits" header, so
+    /// table column headers ("Sorcerer / Level Spells") do not false-positive.
+    /// </summary>
+    private static bool IsNextSectionStart(string text, bool isHeaderLine, List<PdfLine> lines, int index)
+    {
+        if (!isHeaderLine)
+        {
+            return false;
+        }
+
+        if ((text.Contains("Core ", StringComparison.Ordinal) && text.Contains(" Traits", StringComparison.Ordinal))
+            || text.StartsWith("Becoming ", StringComparison.Ordinal)
+            || text.EndsWith(" Class Features", StringComparison.Ordinal)
+            || text.Equals("Proficiencies", StringComparison.Ordinal)
+            || text.EndsWith(" Spell List", StringComparison.Ordinal))
+        {
+            return true;
+        }
+
+        if (CoreClasses.Contains(text, StringComparer.Ordinal))
+        {
+            return index + 1 < lines.Count
+                && lines[index + 1].IsHeaderLine
+                && lines[index + 1].Text.Contains(" Traits", StringComparison.Ordinal);
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// True for bullet-contaminated feature headers ("C Level 3: Draconic Resilience")
+    /// that line clustering failed to flag as header lines.
+    /// </summary>
+    private static bool IsBulletFeatureLine(string text)
+    {
+        var trimmed = text.Trim();
+        var stripped = StripBulletPrefix(trimmed);
+        return stripped != trimmed && Regex.IsMatch(stripped, @"^Level \d+: ");
+    }
 
     private static int ProficiencyBonus(int level) => level switch
     {

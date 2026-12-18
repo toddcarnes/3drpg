@@ -1,4 +1,10 @@
 {
+  "abilityScores": [
+    "Strength",
+    "Dexterity",
+    "Constitution"
+  ],
+  "feat": "Savage Attacker",
   "skillProficiencies": [
     "Athletics",
     "Intimidation"

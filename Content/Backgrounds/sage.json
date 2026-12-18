@@ -1,4 +1,10 @@
 {
+  "abilityScores": [
+    "Constitution",
+    "Intelligence",
+    "Wisdom"
+  ],
+  "feat": "Magic Initiate (Wizard)",
   "skillProficiencies": [
     "Arcana",
     "History"

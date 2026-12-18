@@ -27,21 +27,21 @@
     {
       "id": "tiefling-abyssal",
       "name": "Abyssal",
-      "description": "You have Resistance to Poison damage.",
+      "description": "You have Resistance to Poison damage. You also know the Poison Spray cantrip. At level 3, you learn Ray of Sickness. At level 5, you learn Hold Person.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "tiefling-chthonic",
       "name": "Chthonic",
-      "description": "You have Resistance to Necrotic damage.",
+      "description": "You have Resistance to Necrotic damage. You also know the Chill Touch cantrip. At level 3, you learn False Life. At level 5, you learn Ray of Enfeeblement.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "tiefling-infernal",
       "name": "Infernal",
-      "description": "You have Resistance to Fire damage.",
+      "description": "You have Resistance to Fire damage. You also know the Fire Bolt cantrip. At level 3, you learn Hellish Rebuke. At level 5, you learn Darkness.",
       "abilityScoreIncreases": {},
       "traits": []
     }

@@ -20,42 +20,75 @@
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "eldritch-invocations-1",
-          "name": "Eldritch Invocations",
-          "description": "Eldritch Invocations",
-          "type": "Passive"
+          "id": "spellcasting-1",
+          "name": "Spellcasting",
+          "description": "Spellcasting",
+          "type": "Spellcasting"
         },
         {
-          "id": "pact-magic-1",
-          "name": "Pact Magic",
-          "description": "Pact Magic",
+          "id": "ritual-adept-1",
+          "name": "Ritual Adept",
+          "description": "Ritual Adept",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "2": {
       "level": 2,
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "magical-cunning-2",
-          "name": "Magical Cunning",
-          "description": "Magical Cunning",
+          "id": "scholar-2",
+          "name": "Scholar",
+          "description": "Scholar",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "3": {
       "level": 3,
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "warlock-subclass-3",
-          "name": "Warlock Subclass",
-          "description": "Warlock Subclass",
+          "id": "wizard-subclass-3",
+          "name": "Wizard Subclass",
+          "description": "Wizard Subclass",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "4": {
       "level": 4,
@@ -67,19 +100,41 @@
           "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "5": {
       "level": 5,
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "5",
-          "name": "\u2014",
-          "description": "\u2014",
+          "id": "memorize-spell-5",
+          "name": "Memorize Spell",
+          "description": "Memorize Spell",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "6": {
       "level": 6,
@@ -91,19 +146,18 @@
           "description": "Subclass feature",
           "type": "Passive"
         }
-      ]
-    },
-    "7": {
-      "level": 7,
-      "proficiencyBonus": 3,
-      "features": [
-        {
-          "id": "7",
-          "name": "\u2014",
-          "description": "\u2014",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "8": {
       "level": 8,
@@ -115,19 +169,18 @@
           "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
-    },
-    "9": {
-      "level": 9,
-      "proficiencyBonus": 4,
-      "features": [
-        {
-          "id": "contact-patron-9",
-          "name": "Contact Patron",
-          "description": "Contact Patron",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "10": {
       "level": 10,
@@ -139,19 +192,18 @@
           "description": "Subclass feature",
           "type": "Passive"
         }
-      ]
-    },
-    "11": {
-      "level": 11,
-      "proficiencyBonus": 4,
-      "features": [
-        {
-          "id": "mystic-arcanum-level-6-spell-11",
-          "name": "Mystic Arcanum (level 6 spell)",
-          "description": "Mystic Arcanum (level 6 spell)",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "12": {
       "level": 12,
@@ -163,19 +215,18 @@
           "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
-    },
-    "13": {
-      "level": 13,
-      "proficiencyBonus": 5,
-      "features": [
-        {
-          "id": "mystic-arcanum-level-7-spell-13",
-          "name": "Mystic Arcanum (level 7 spell)",
-          "description": "Mystic Arcanum (level 7 spell)",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      }
     },
     "14": {
       "level": 14,
@@ -187,19 +238,18 @@
           "description": "Subclass feature",
           "type": "Passive"
         }
-      ]
-    },
-    "15": {
-      "level": 15,
-      "proficiencyBonus": 5,
-      "features": [
-        {
-          "id": "mystic-arcanum-level-8-spell-15",
-          "name": "Mystic Arcanum (level 8 spell)",
-          "description": "Mystic Arcanum (level 8 spell)",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      }
     },
     "16": {
       "level": 16,
@@ -211,31 +261,41 @@
           "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ]
-    },
-    "17": {
-      "level": 17,
-      "proficiencyBonus": 6,
-      "features": [
-        {
-          "id": "mystic-arcanum-level-9-spell-17",
-          "name": "Mystic Arcanum (level 9 spell)",
-          "description": "Mystic Arcanum (level 9 spell)",
-          "type": "Passive"
-        }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      }
     },
     "18": {
       "level": 18,
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "18",
-          "name": "\u2014",
-          "description": "\u2014",
+          "id": "spell-mastery-18",
+          "name": "Spell Mastery",
+          "description": "Spell Mastery",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      }
     },
     "19": {
       "level": 19,
@@ -247,77 +307,407 @@
           "description": "Epic Boon",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      }
     },
     "20": {
       "level": 20,
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "eldritch-master-20",
-          "name": "Eldritch Master",
-          "description": "Eldritch Master",
+          "id": "signature-spells-20",
+          "name": "Signature Spells",
+          "description": "Signature Spells",
           "type": "Passive"
         }
-      ]
+      ],
+      "spellSlots": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 2,
+        "8": 1,
+        "9": 1
+      }
+    },
+    "7": {
+      "level": 7,
+      "proficiencyBonus": 3,
+      "features": []
+    },
+    "9": {
+      "level": 9,
+      "proficiencyBonus": 4,
+      "features": []
+    },
+    "11": {
+      "level": 11,
+      "proficiencyBonus": 4,
+      "features": []
+    },
+    "13": {
+      "level": 13,
+      "proficiencyBonus": 5,
+      "features": []
+    },
+    "15": {
+      "level": 15,
+      "proficiencyBonus": 5,
+      "features": []
+    },
+    "17": {
+      "level": 17,
+      "proficiencyBonus": 6,
+      "features": []
+    }
+  },
+  "spellcasting": {
+    "spellcastingAbility": "Intelligence",
+    "preparesSpells": true,
+    "cantripsKnownAtLevel1": 3,
+    "cantripsKnownByLevel": {
+      "1": 3,
+      "2": 3,
+      "3": 3,
+      "4": 4,
+      "5": 4,
+      "6": 4,
+      "7": 4,
+      "8": 4,
+      "9": 4,
+      "10": 5,
+      "11": 5,
+      "12": 5,
+      "13": 5,
+      "14": 5,
+      "15": 5,
+      "16": 5,
+      "17": 5,
+      "18": 5,
+      "19": 5,
+      "20": 5
+    },
+    "spellsKnownByLevel": {
+      "1": 4,
+      "2": 5,
+      "3": 6,
+      "4": 7,
+      "5": 9,
+      "6": 10,
+      "7": 11,
+      "8": 12,
+      "9": 14,
+      "10": 15,
+      "11": 16,
+      "12": 16,
+      "13": 17,
+      "14": 18,
+      "15": 19,
+      "16": 21,
+      "17": 22,
+      "18": 23,
+      "19": 24,
+      "20": 25
+    },
+    "invocationsKnownByLevel": {},
+    "spellSlotsByLevel": {
+      "1": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "2": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "3": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "4": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "5": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "6": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "7": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 1,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "8": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "9": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 1,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "10": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "11": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "12": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "13": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      },
+      "14": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      },
+      "15": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      },
+      "16": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      },
+      "17": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "18": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "19": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "20": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 2,
+        "8": 1,
+        "9": 1
+      }
     }
   },
   "subclasses": [
     {
-      "id": "school-of-abjuration",
-      "name": "School of Abjuration",
-      "description": "Subclass for Wizard",
+      "id": "evoker",
+      "name": "Evoker",
+      "description": "Create Explosive Elemental Effects Your studies focus on magic that creates powerful elemental effects such as bitter cold, searing flame, rolling thunder, crackling lightning, and burning acid. Some Evokers find employment in military forces, serving as artillery to blast armies from afar. Others use their power to protect others, while some seek their own gain.",
       "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "school-of-conjuration",
-      "name": "School of Conjuration",
-      "description": "Subclass for Wizard",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "school-of-divination",
-      "name": "School of Divination",
-      "description": "Subclass for Wizard",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "school-of-enchantment",
-      "name": "School of Enchantment",
-      "description": "Subclass for Wizard",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "school-of-evocation",
-      "name": "School of Evocation",
-      "description": "Subclass for Wizard",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "school-of-illusion",
-      "name": "School of Illusion",
-      "description": "Subclass for Wizard",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "school-of-necromancy",
-      "name": "School of Necromancy",
-      "description": "Subclass for Wizard",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "school-of-transmutation",
-      "name": "School of Transmutation",
-      "description": "Subclass for Wizard",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "evocation-savant",
+              "name": "Evocation Savant",
+              "description": "Choose two Wizard spells from the Evocation school, each of which must be no higher than level 2, and add them to your spellbook for free. In addition, whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Evocation school to your spellbook for free. The chosen spell must be of a level for which you have spell slots.",
+              "type": "Passive"
+            },
+            {
+              "id": "potent-cantrip",
+              "name": "Potent Cantrip",
+              "description": "Your damaging cantrips affect even creatures that avoid the brunt of the effect. When you cast a cantrip at a creature and you miss with the attack roll or the target succeeds on a saving throw against the cantrip, the target takes half the cantrip\u2019s damage (if any) but suffers no additional effect from the cantrip.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "6": {
+          "level": 6,
+          "proficiencyBonus": 3,
+          "features": [
+            {
+              "id": "sculpt-spells",
+              "name": "Sculpt Spells",
+              "description": "You can create pockets of relative safety within the effects of your evocations. When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus the spell\u2019s level. The chosen creatures automatically succeed on their saving throws against the spell, and they take no damage if they would normally take half damage on a successful save.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "10": {
+          "level": 10,
+          "proficiencyBonus": 4,
+          "features": [
+            {
+              "id": "empowered-evocation",
+              "name": "Empowered Evocation",
+              "description": "Whenever you cast a Wizard spell from the Evocation school, you can add your Intelligence modifier to one damage roll of that spell.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "14": {
+          "level": 14,
+          "proficiencyBonus": 5,
+          "features": [
+            {
+              "id": "overchannel",
+              "name": "Overchannel",
+              "description": "You can increase the power of your spells. When you cast a Wizard spell with a spell slot of levels 1\u20135 that deals damage, you can deal maximum damage with that spell on the turn you cast it. The first time you do so, you suffer no adverse effect. If you use this feature again before you finish a Long Rest, you take 2d12 Necrotic damage for each level of the spell slot immediately after you cast it. This damage ignores Resistance and Immunity. Each time you use this feature again before finishing a Long Rest, the Necrotic damage per spell level increases by 1d12.",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "wizard",

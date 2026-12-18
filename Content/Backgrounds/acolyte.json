@@ -1,4 +1,10 @@
 {
+  "abilityScores": [
+    "Intelligence",
+    "Wisdom",
+    "Charisma"
+  ],
+  "feat": "Magic Initiate (Cleric)",
   "skillProficiencies": [
     "Insight",
     "Religion"

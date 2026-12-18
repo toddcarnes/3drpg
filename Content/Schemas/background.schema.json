@@ -3,11 +3,19 @@
   "$id": "https://3drpg.dev/schemas/background.schema.json",
   "title": "Background Definition",
   "type": "object",
-  "required": ["id", "name", "description", "skillProficiencies", "toolProficiencies", "languages", "feature", "startingEquipment"],
+  "required": ["id", "name", "description", "abilityScores", "feat", "skillProficiencies", "toolProficiencies", "languages", "feature", "startingEquipment"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "name": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
+    "abilityScores": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+      "minItems": 3,
+      "maxItems": 3,
+      "description": "The three ability scores that increase by 1 (SRD 5.2.1)"
+    },
+    "feat": { "type": "string", "description": "Origin feat granted by the background" },
     "skillProficiencies": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
     "toolProficiencies": { "type": "array", "items": { "type": "string" } },
     "languages": { "type": "array", "items": { "type": "string" } },

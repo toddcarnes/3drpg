@@ -60,7 +60,9 @@ public sealed record ExtractedSpellcasting(
     string SpellcastingAbility,
     bool PreparesSpells,
     int CantripsKnownAtLevel1,
-    Dictionary<int, int> SpellsKnownByLevel, // class level -> known
+    Dictionary<int, int> CantripsKnownByLevel,
+    Dictionary<int, int> SpellsKnownByLevel, // class level -> prepared (or known) spell count
+    Dictionary<int, int> InvocationsKnownByLevel, // class level -> eldritch invocation count (Warlock only)
     Dictionary<int, Dictionary<int, int>> SpellSlotsByLevel); // class level -> spell level -> slots
 
 /// <summary>
@@ -97,6 +99,8 @@ public sealed record ExtractedBackground(
     string Name,
     string Description,
     int PageNumber,
+    List<string> AbilityScores,
+    string Feat,
     List<string> SkillProficiencies,
     List<string> ToolProficiencies,
     List<string> Languages,

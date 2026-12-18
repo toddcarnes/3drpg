@@ -304,23 +304,76 @@
     {
       "id": "champion",
       "name": "Champion",
-      "description": "Subclass for Fighter",
+      "description": "Pursue Physical Excellence in Combat A Champion focuses on the development of martial prowess in a relentless pursuit of victory. Champions combine rigorous training with physical excellence to deal devastating blows, withstand peril, and garner glory. Whether in athletic contests or bloody battle, Champions strive for the crown of the victor.",
       "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "battle-master",
-      "name": "Battle Master",
-      "description": "Subclass for Fighter",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "eldritch-knight",
-      "name": "Eldritch Knight",
-      "description": "Subclass for Fighter",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "improved-critical",
+              "name": "Improved Critical",
+              "description": "Your attack rolls with weapons and Unarmed Strikes can score a Critical Hit on a roll of 19 or 20 on the d20.",
+              "type": "Passive"
+            },
+            {
+              "id": "remarkable-athlete",
+              "name": "Remarkable Athlete",
+              "description": "Thanks to your athleticism, you have Advantage on Initiative rolls and Strength (Athletics) checks. In addition, immediately after you score a Critical Hit, you can move up to half your Speed without provoking Opportunity Attacks.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "7": {
+          "level": 7,
+          "proficiencyBonus": 3,
+          "features": [
+            {
+              "id": "additional-fighting-style",
+              "name": "Additional Fighting Style",
+              "description": "You gain another Fighting Style feat of your choice.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "10": {
+          "level": 10,
+          "proficiencyBonus": 4,
+          "features": [
+            {
+              "id": "heroic-warrior",
+              "name": "Heroic Warrior",
+              "description": "The thrill of battle drives you toward victory. During combat, you can give yourself Heroic Inspiration whenever you start your turn without it.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "15": {
+          "level": 15,
+          "proficiencyBonus": 5,
+          "features": [
+            {
+              "id": "superior-critical",
+              "name": "Superior Critical",
+              "description": "Your attack rolls with weapons and Unarmed Strikes can now score a Critical Hit on a roll of 18\u201320 on the d20.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "18": {
+          "level": 18,
+          "proficiencyBonus": 6,
+          "features": [
+            {
+              "id": "survivor",
+              "name": "Survivor",
+              "description": "You attain the pinnacle of resilience in battle, giving you these benefits. Defy Death. You have Advantage on Death Saving Throws. Moreover, when you roll 18\u201320 on a Death Saving Throw, you gain the benefit of rolling a 20 on it. Heroic Rally. At the start of each of your turns, you regain Hit Points equal to 5 plus your Constitution modifier if you are Bloodied and have at least 1 Hit Point.",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "fighter",

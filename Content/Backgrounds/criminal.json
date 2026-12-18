@@ -1,4 +1,10 @@
 {
+  "abilityScores": [
+    "Dexterity",
+    "Constitution",
+    "Intelligence"
+  ],
+  "feat": "Alert",
   "skillProficiencies": [
     "Sleight of Hand",
     "Stealth"

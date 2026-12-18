@@ -24,12 +24,6 @@
           "name": "Spellcasting",
           "description": "Spellcasting",
           "type": "Spellcasting"
-        },
-        {
-          "id": "4-2-2-1",
-          "name": "\u2014 4 2 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "\u2014 4 2 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "type": "Passive"
         }
       ],
       "spellSlots": {
@@ -53,12 +47,6 @@
           "name": "Font of Magic",
           "description": "Font of Magic",
           "type": "Passive"
-        },
-        {
-          "id": "2-4-4-3-2",
-          "name": "2 4 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "2 4 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "type": "Passive"
         }
       ],
       "spellSlots": {
@@ -78,9 +66,9 @@
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "sorcerer-subclass-3-4-6-4-2-3",
-          "name": "Sorcerer Subclass 3 4 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Sorcerer Subclass 3 4 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "sorcerer-subclass-3",
+          "name": "Sorcerer Subclass",
+          "description": "Sorcerer Subclass",
           "type": "Passive"
         }
       ],
@@ -101,9 +89,9 @@
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "ability-score-4-5-7-4-3-4",
-          "name": "Ability Score 4 5 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Ability Score 4 5 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "ability-score-4",
+          "name": "Ability Score",
+          "description": "Ability Score",
           "type": "Passive"
         }
       ],
@@ -124,9 +112,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "sorcerous-5-5-9-4-3-2-5",
-          "name": "Sorcerous 5 5 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Sorcerous 5 5 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "sorcerous-5",
+          "name": "Sorcerous",
+          "description": "Sorcerous",
           "type": "Passive"
         }
       ],
@@ -147,9 +135,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "subclass-feature-6-5-10-4-3-3-6",
-          "name": "Subclass feature 6 5 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Subclass feature 6 5 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "subclass-feature-6",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
       ],
@@ -170,9 +158,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "sorcery-incarnate-7-5-11-4-3-3-1-7",
-          "name": "Sorcery Incarnate 7 5 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Sorcery Incarnate 7 5 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "sorcery-incarnate-7",
+          "name": "Sorcery Incarnate",
+          "description": "Sorcery Incarnate",
           "type": "Passive"
         }
       ],
@@ -193,9 +181,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "ability-score-8-5-12-4-3-3-2-8",
-          "name": "Ability Score 8 5 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Ability Score 8 5 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "ability-score-8",
+          "name": "Ability Score",
+          "description": "Ability Score",
           "type": "Passive"
         }
       ],
@@ -211,37 +199,14 @@
         "9": 0
       }
     },
-    "9": {
-      "level": 9,
-      "proficiencyBonus": 4,
-      "features": [
-        {
-          "id": "9-5-14-4-3-3-3-1-9",
-          "name": "\u2014 9 5 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
-          "description": "\u2014 9 5 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 1,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
-    },
     "10": {
       "level": 10,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "metamagic-10-6-15-4-3-3-3-2-10",
-          "name": "Metamagic 10 6 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
-          "description": "Metamagic 10 6 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "id": "metamagic-10",
+          "name": "Metamagic",
+          "description": "Metamagic",
           "type": "Passive"
         }
       ],
@@ -252,29 +217,6 @@
         "4": 3,
         "5": 2,
         "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
-    },
-    "11": {
-      "level": 11,
-      "proficiencyBonus": 4,
-      "features": [
-        {
-          "id": "11-6-16-4-3-3-3-2-1-11",
-          "name": "\u2014 11 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "description": "\u2014 11 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
         "7": 0,
         "8": 0,
         "9": 0
@@ -285,9 +227,9 @@
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "ability-score-12-6-16-4-3-3-3-2-1-12",
-          "name": "Ability Score 12 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "description": "Ability Score 12 6 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "id": "ability-score-12",
+          "name": "Ability Score",
+          "description": "Ability Score",
           "type": "Passive"
         }
       ],
@@ -303,37 +245,14 @@
         "9": 0
       }
     },
-    "13": {
-      "level": 13,
-      "proficiencyBonus": 5,
-      "features": [
-        {
-          "id": "13-6-17-4-3-3-3-2-1-1-13",
-          "name": "\u2014 13 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "description": "\u2014 13 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 0,
-        "9": 0
-      }
-    },
     "14": {
       "level": 14,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "subclass-feature-14-6-17-4-3-3-3-2-1-1-14",
-          "name": "Subclass feature 14 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "description": "Subclass feature 14 6 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "id": "subclass-feature-14",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
       ],
@@ -346,29 +265,6 @@
         "6": 1,
         "7": 1,
         "8": 0,
-        "9": 0
-      }
-    },
-    "15": {
-      "level": 15,
-      "proficiencyBonus": 5,
-      "features": [
-        {
-          "id": "15-6-18-4-3-3-3-2-1-1-1-15",
-          "name": "\u2014 15 6 18 4 3 3 3 2 1 1 1 \u2014",
-          "description": "\u2014 15 6 18 4 3 3 3 2 1 1 1 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 1,
         "9": 0
       }
     },
@@ -377,9 +273,9 @@
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "ability-score-16-6-18-4-3-3-3-2-1-1-1-16",
-          "name": "Ability Score 16 6 18 4 3 3 3 2 1 1 1 \u2014",
-          "description": "Ability Score 16 6 18 4 3 3 3 2 1 1 1 \u2014",
+          "id": "ability-score-16",
+          "name": "Ability Score",
+          "description": "Ability Score",
           "type": "Passive"
         }
       ],
@@ -486,22 +382,362 @@
         "8": 1,
         "9": 1
       }
+    },
+    "9": {
+      "level": 9,
+      "proficiencyBonus": 4,
+      "features": []
+    },
+    "11": {
+      "level": 11,
+      "proficiencyBonus": 4,
+      "features": []
+    },
+    "13": {
+      "level": 13,
+      "proficiencyBonus": 5,
+      "features": []
+    },
+    "15": {
+      "level": 15,
+      "proficiencyBonus": 5,
+      "features": []
+    }
+  },
+  "spellcasting": {
+    "spellcastingAbility": "Charisma",
+    "preparesSpells": true,
+    "cantripsKnownAtLevel1": 4,
+    "cantripsKnownByLevel": {
+      "1": 4,
+      "2": 4,
+      "3": 4,
+      "4": 5,
+      "5": 5,
+      "6": 5,
+      "7": 5,
+      "8": 5,
+      "9": 5,
+      "10": 6,
+      "11": 6,
+      "12": 6,
+      "13": 6,
+      "14": 6,
+      "15": 6,
+      "16": 6,
+      "17": 6,
+      "18": 6,
+      "19": 6,
+      "20": 6
+    },
+    "spellsKnownByLevel": {
+      "1": 2,
+      "2": 4,
+      "3": 6,
+      "4": 7,
+      "5": 9,
+      "6": 10,
+      "7": 11,
+      "8": 12,
+      "9": 14,
+      "10": 15,
+      "11": 16,
+      "12": 16,
+      "13": 17,
+      "14": 17,
+      "15": 18,
+      "16": 18,
+      "17": 19,
+      "18": 20,
+      "19": 21,
+      "20": 22
+    },
+    "invocationsKnownByLevel": {},
+    "spellSlotsByLevel": {
+      "1": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "2": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "3": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "4": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "5": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "6": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "7": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 1,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "8": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "9": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 1,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "10": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "11": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "12": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "13": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      },
+      "14": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      },
+      "15": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      },
+      "16": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      },
+      "17": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "18": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "19": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "20": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 2,
+        "8": 1,
+        "9": 1
+      }
     }
   },
   "subclasses": [
     {
-      "id": "draconic-bloodline",
-      "name": "Draconic Bloodline",
-      "description": "Subclass for Sorcerer",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "wild-magic",
-      "name": "Wild Magic",
-      "description": "Subclass for Sorcerer",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
+      "id": "draconic-sorcery",
+      "name": "Draconic Sorcery",
+      "description": "C Breathe the Magic of Dragons Your innate magic comes from the gift of a dragon. Perhaps an ancient dragon facing death bequeathed Special some of its magical power to you or your ancestor. You might have absorbed magic from a site infused M with dragons\u2019 power. Or perhaps you handled a treasure taken from a dragon\u2019s hoard that was \u2014 steeped in draconic power. Or you might have a C dragon for an ancestor.",
+      "availableAtLevel": 3,
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "draconic-resilience",
+              "name": "Draconic Resilience",
+              "description": "\u2014 The magic in your body manifests physical traits C of your draconic gift. Your Hit Point maximum increases by 3, and it increases by 1 whenever you \u2014 another level. gain Sorcerer C Parts of you are also covered by dragon-like C scales. While you aren\u2019t wearing armor, your base M Armor Class equals 10 plus your Dexterity and Charisma modifiers.",
+              "type": "Passive"
+            },
+            {
+              "id": "draconic-spells",
+              "name": "Draconic Spells",
+              "description": "When you reach a Sorcerer level specified in the Draconic Spells table, you thereafter always have the listed spells prepared. 3 Alter Self, Chromatic Orb, Command, Dragon\u2019s Breath 5 Fear, Fly 7 Arcane Eye, Charm Monster 9 Legend Lore, Summon Dragon",
+              "type": "Passive"
+            }
+          ]
+        },
+        "6": {
+          "level": 6,
+          "proficiencyBonus": 3,
+          "features": [
+            {
+              "id": "elemental-affinity",
+              "name": "Elemental Affinity",
+              "description": "Your draconic magic has an affinity with a damage type associated with dragons. Choose one of those types: Acid, Cold, Fire, Lightning, or Poison. You have Resistance to that damage type, and when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "14": {
+          "level": 14,
+          "proficiencyBonus": 5,
+          "features": [
+            {
+              "id": "dragon-wings",
+              "name": "Dragon Wings",
+              "description": "As a Bonus Action, you can cause draconic wings to appear on your back. The wings last for 1 hour or until you dismiss them (no action required). For the duration, you have a Fly Speed of 60 feet. Once you use this feature, you can\u2019t use it again until you finish a Long Rest unless you spend 3 Sorcery Points (no action required) to restore your use of it.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "18": {
+          "level": 18,
+          "proficiencyBonus": 6,
+          "features": [
+            {
+              "id": "dragon-companion",
+              "name": "Dragon Companion",
+              "description": "You can cast Summon Dragon without a Material component. You can also cast it once without a spell slot, and you regain the ability to cast it in this way when you finish a Long Rest. Whenever you start casting the spell, you can modify it so that it doesn\u2019t require Concentration. If you do so, the spell\u2019s duration becomes 1 minute for that casting.",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "sorcerer",

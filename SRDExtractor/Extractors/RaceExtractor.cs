@@ -8,6 +8,7 @@ namespace SRDExtractor.Extractors;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 using SRDExtractor.Models;
@@ -145,7 +146,7 @@ public class RaceExtractor : BaseExtractor
 
         var description = ExtractSpeciesDescription(section);
         var traits = ExtractSpeciesTraits(section, speciesName);
-        var subraces = ExtractSubraces(speciesName, section, allLines);
+        var subraces = ExtractSubraces(speciesName, section);
 
         return new ExtractedRace(
             Id: NormalizeId(speciesName),
@@ -267,62 +268,102 @@ public class RaceExtractor : BaseExtractor
         @"^(?<benefit>[A-Za-z'\u2019\s]+?)\s*\((?<giant>[A-Z][a-z]+ Giant)\)\.\s*(?<desc>.*)$",
         RegexOptions.Compiled);
 
-    private List<ExtractedSubrace> ExtractSubraces(string speciesName, List<PdfLine> section, List<PdfLine> allLines)
+    private List<ExtractedSubrace> ExtractSubraces(string speciesName, List<PdfLine> section)
     {
-        var subraces = new List<ExtractedSubrace>();
-
         switch (speciesName)
         {
             case "Dragonborn":
-                subraces.AddRange(ExtractDraconicAncestries(section));
-                break;
+                return this.ExtractDraconicAncestorsTable();
             case "Elf":
             case "Tiefling":
+                // "Elven Lineages" / "Fiendish Legacies" tables: word-level parse
+                // (wrapped cells + Level 3/5 spell columns survive column splits)
+                return this.ExtractLevelLineageTable(speciesName);
             case "Gnome":
-                // Lineage tables can sit in an adjacent column outside the section's
-                // line range (reading order is column-major), so scan all species pages
-                subraces.AddRange(ExtractKnownLineages(speciesName, allLines));
-                break;
             case "Goliath":
-                subraces.AddRange(ExtractGiantAncestries(section));
-                break;
+                // Prose lineage entries ("Forest Gnome. ...", "Cloud's Jaunt (Cloud Giant). ...")
+                return ExtractProseLineages(speciesName, section);
+            default:
+                return new List<ExtractedSubrace>();
         }
-
-        return subraces;
     }
 
     /// <summary>
     /// Dragonborn: the Draconic Ancestors table lists dragon/damage-type pairs
-    /// two per row ("Black Acid Gold Fire").
+    /// two per row ("Black Acid Gold Fire") in the left column of the page.
     /// </summary>
-    private static List<ExtractedSubrace> ExtractDraconicAncestries(List<PdfLine> section)
+    private List<ExtractedSubrace> ExtractDraconicAncestorsTable()
     {
         var subraces = new List<ExtractedSubrace>();
 
-        foreach (var line in section)
+        for (int p = SpeciesSectionStartPage; p <= SpeciesSectionEndPage && p <= this.Document.NumberOfPages; p++)
         {
-            var tokens = line.Text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            for (int i = 0; i + 1 < tokens.Length; i++)
+            var words = PdfUtils.GetWordInfos(this.Document.GetPage(p))
+                .Where(w => w.Top > 60)
+                .ToList();
+            var rows = PdfUtils.ClusterWordRows(words);
+
+            // Header row: "Dragon Damage Type Dragon Damage Type"
+            int headerIdx = -1;
+            var colX = new double[4];
+            for (int r = 0; r < rows.Count; r++)
             {
-                if (DragonNames.Contains(tokens[i], StringComparer.Ordinal)
-                    && DamageTypeNames.Contains(tokens[i + 1], StringComparer.Ordinal))
+                var sorted = rows[r].OrderBy(w => w.CenterX).ToList();
+                var dragons = sorted.Where(w => w.IsHeaderFont && w.Text.Equals("Dragon", StringComparison.Ordinal)).ToList();
+                var damages = sorted.Where(w => w.IsHeaderFont && w.Text.StartsWith("Damage", StringComparison.Ordinal)).ToList();
+                if (dragons.Count >= 2 && damages.Count >= 2)
                 {
-                    var dragon = tokens[i];
-                    var damageType = tokens[i + 1];
-                    subraces.Add(new ExtractedSubrace(
-                        Id: $"dragonborn-{NormalizeName(dragon)}",
-                        Name: dragon,
-                        Description: $"Draconic ancestry of {dragon} dragons: {damageType} damage resistance and breath weapon.",
-                        AbilityScoreIncreases: new Dictionary<string, int>(),
-                        Traits: new List<ExtractedTrait>
-                        {
-                            new(
-                                Id: $"draconic-ancestry-{NormalizeName(dragon)}",
-                                Name: "Draconic Ancestry",
-                                Description: $"{damageType} damage. Breath weapon deals {damageType} damage.",
-                                Type: "Passive")
-                        }));
-                    i++; // skip the damage type token
+                    headerIdx = r;
+                    colX[0] = dragons[0].CenterX;
+                    colX[1] = damages[0].CenterX;
+                    colX[2] = dragons[1].CenterX;
+                    colX[3] = damages[1].CenterX;
+                    break;
+                }
+            }
+
+            if (headerIdx < 0)
+            {
+                continue;
+            }
+
+            for (int r = headerIdx + 1; r < rows.Count; r++)
+            {
+                if (rows[r].Any(w => w.IsHeaderFont))
+                {
+                    break; // a section header ends the table
+                }
+
+                if (subraces.Count >= DragonNames.Length)
+                {
+                    break; // all ten ancestries collected
+                }
+
+                // The table occupies the left columns only; same-row prose from the
+                // adjacent column (x >= 313) is filtered out by the X bound
+                var tableRow = rows[r].Where(w => w.CenterX < colX[3] + 50).ToList();
+                if (tableRow.Count == 0)
+                {
+                    continue;
+                }
+
+                var dragon1 = NearestWord(tableRow, colX[0]);
+                var damage1 = NearestWord(tableRow, colX[1]);
+                var dragon2 = NearestWord(tableRow, colX[2]);
+                var damage2 = NearestWord(tableRow, colX[3]);
+
+                if (dragon1 != null && damage1 != null
+                    && DragonNames.Contains(dragon1.Text, StringComparer.Ordinal)
+                    && DamageTypeNames.Contains(damage1.Text, StringComparer.Ordinal))
+                {
+                    AddAncestry(subraces, dragon1.Text, damage1.Text);
+                }
+
+                if (dragon2 != null && damage2 != null
+                    && DragonNames.Contains(dragon2.Text, StringComparer.Ordinal)
+                    && DamageTypeNames.Contains(damage2.Text, StringComparer.Ordinal))
+                {
+                    AddAncestry(subraces, dragon2.Text, damage2.Text);
                 }
             }
         }
@@ -330,22 +371,299 @@ public class RaceExtractor : BaseExtractor
         return subraces;
     }
 
+    private static void AddAncestry(List<ExtractedSubrace> subraces, string dragon, string damage)
+    {
+        if (subraces.Any(s => s.Name.Equals(dragon, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        subraces.Add(new ExtractedSubrace(
+            Id: $"dragonborn-{NormalizeName(dragon)}",
+            Name: dragon,
+            Description:
+                $"Draconic ancestry of {dragon} dragons. You have Resistance to {damage} damage, " +
+                $"and your Breath Weapon deals {damage} damage.",
+            AbilityScoreIncreases: new Dictionary<string, int>(),
+            Traits: new List<ExtractedTrait>
+            {
+                new(
+                    Id: $"draconic-ancestry-{NormalizeName(dragon)}",
+                    Name: "Draconic Ancestry",
+                    Description: $"{damage} damage resistance and breath weapon.",
+                    Type: "Passive")
+            }));
+    }
+
+    private static PdfWordInfo? NearestWord(List<PdfWordInfo> row, double x)
+    {
+        PdfWordInfo? best = null;
+        var bestDistance = double.MaxValue;
+        foreach (var word in row)
+        {
+            var distance = Math.Abs(word.CenterX - x);
+            if (distance <= 15 && distance < bestDistance)
+            {
+                best = word;
+                bestDistance = distance;
+            }
+        }
+
+        return best;
+    }
+
     /// <summary>
-    /// Elf/Tiefling/Gnome: lineage tables and prose entries keyed by known names.
-    /// Table rows look like "Drow The range of your Darkvision increases to 120 feet. Faerie Fire Darkness";
-    /// prose entries look like "Forest Gnome. You know the Minor Illusion cantrip...".
+    /// Elf/Tiefling: word-level parse of the "Elven Lineages" / "Fiendish Legacies"
+    /// tables. The column header row gives the name column and the Level 1/3/5
+    /// columns; each entry spans its name row plus wrapped continuation rows down
+    /// to the next name row (or the first non-table row for the last entry). Cell
+    /// text is assembled from words ordered top-to-bottom, left-to-right, with
+    /// hyphenation repaired. The table zone ends where GillSans table words stop
+    /// (prose uses Cambria; footers sit below y=60).
     /// </summary>
-    private static List<ExtractedSubrace> ExtractKnownLineages(string speciesName, List<PdfLine> section)
+    private List<ExtractedSubrace> ExtractLevelLineageTable(string speciesName)
     {
         var subraces = new List<ExtractedSubrace>();
-        if (!SpeciesLineageNames.TryGetValue(speciesName, out var lineageNames))
+        var nameWord = speciesName == "Elf" ? "Lineage" : "Legacy";
+
+        for (int p = SpeciesSectionStartPage; p <= SpeciesSectionEndPage && p <= this.Document.NumberOfPages; p++)
         {
-            return subraces;
+            var words = PdfUtils.GetWordInfos(this.Document.GetPage(p))
+                .Where(w => w.Top > 60)
+                .ToList();
+            var rows = PdfUtils.ClusterWordRows(words);
+
+            // Find the column header row: name-column word + at least two "Level N" pairs
+            int headerIdx = -1;
+            var levelCols = new List<(int Level, double X)>();
+            for (int r = 0; r < rows.Count; r++)
+            {
+                var sorted = rows[r].OrderBy(w => w.CenterX).ToList();
+                var hasNameCol = sorted.Any(w => w.IsHeaderFont && w.Text.StartsWith(nameWord, StringComparison.Ordinal));
+                if (!hasNameCol)
+                {
+                    continue;
+                }
+
+                var levels = new List<(int Level, double X)>();
+                for (int i = 0; i < sorted.Count - 1; i++)
+                {
+                    if (sorted[i].IsHeaderFont && sorted[i].Text.Equals("Level", StringComparison.Ordinal)
+                        && sorted[i + 1].IsHeaderFont && int.TryParse(sorted[i + 1].Text, out var lvl))
+                    {
+                        levels.Add((lvl, sorted[i].CenterX));
+                    }
+                }
+
+                if (levels.Count >= 2)
+                {
+                    headerIdx = r;
+                    levelCols = levels.OrderBy(c => c.X).ToList();
+                    break;
+                }
+            }
+
+            if (headerIdx < 0)
+            {
+                continue;
+            }
+
+            // Column zones: name (x < first boundary), then one zone per level column
+            // (boundary = 12pt left of each Level header word; last zone runs to page edge)
+            var bounds = levelCols.Select(c => c.X - 12).ToArray();
+
+            // Table zone: the contiguous chain of table rows below the column header
+            // (GillSans content words, rows within 20pt of each other). Prose below
+            // the table uses Cambria and/or sits farther away, ending the chain.
+            var tableRows = new List<int> { headerIdx };
+            for (int r = headerIdx + 1; r < rows.Count; r++)
+            {
+                var prevTop = rows[r - 1].Max(w => w.Top);
+                var rowTop = rows[r].Max(w => w.Top);
+                if (!IsTableRow(rows[r]) || prevTop - rowTop > 20)
+                {
+                    break;
+                }
+
+                tableRows.Add(r);
+            }
+
+            // Name rows: table rows with a non-header word in the name zone
+            var nameRows = tableRows
+                .Skip(1)
+                .Where(r => rows[r].Any(w => w.CenterX < bounds[0] && !w.IsHeaderFont))
+                .ToList();
+
+            if (nameRows.Count == 0)
+            {
+                continue;
+            }
+
+            for (int k = 0; k < nameRows.Count; k++)
+            {
+                int startR = nameRows[k];
+                int endR = k + 1 < nameRows.Count
+                    ? nameRows[k + 1] - 1
+                    : tableRows[tableRows.Count - 1];
+
+                var name = JoinCell(rows, startR, endR, w => w.CenterX < bounds[0] && !w.IsHeaderFont);
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    continue;
+                }
+
+                var description = new StringBuilder(JoinCell(rows, startR, endR, w => w.CenterX >= bounds[0] && w.CenterX < bounds[1]));
+                for (int c = 1; c < levelCols.Count; c++)
+                {
+                    var cell = JoinCell(rows, startR, endR, w => w.CenterX >= bounds[c] && (c == levelCols.Count - 1 || w.CenterX < bounds[c + 1]));
+                    if (!string.IsNullOrWhiteSpace(cell))
+                    {
+                        description.Append($" At level {levelCols[c].Level}, you learn {cell}.");
+                    }
+                }
+
+                subraces.Add(new ExtractedSubrace(
+                    Id: $"{NormalizeName(speciesName)}-{NormalizeName(name)}",
+                    Name: name,
+                    Description: PdfUtils.NormalizeText(description.ToString()),
+                    AbilityScoreIncreases: new Dictionary<string, int>(),
+                    Traits: new List<ExtractedTrait>()));
+            }
         }
+
+        return subraces;
+    }
+
+    /// <summary>
+    /// True when a row belongs to the lineage table (has GillSans content words;
+    /// prose uses Cambria and section headers use the GillSans-SemiBold header font).
+    /// </summary>
+    private static bool IsTableRow(List<PdfWordInfo> row)
+    {
+        return row.Any(w => w.IsGillSans && !w.IsHeaderFont);
+    }
+
+    /// <summary>
+    /// Assembles the cell text for one entry band: words matching the zone predicate,
+    /// clustered into rows top-to-bottom and joined with hyphenation repair.
+    /// </summary>
+    private static string JoinCell(List<List<PdfWordInfo>> rows, int startR, int endR, Func<PdfWordInfo, bool> zone)
+    {
+        var cellWords = new List<PdfWordInfo>();
+        for (int r = startR; r <= endR && r < rows.Count; r++)
+        {
+            cellWords.AddRange(rows[r].Where(zone));
+        }
+
+        if (cellWords.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var rowTexts = PdfUtils.ClusterWordRows(cellWords)
+            .Select(row => string.Join(" ", row.OrderBy(w => w.CenterX).Select(w => w.Text)));
+
+        return PdfUtils.JoinLines(rowTexts);
+    }
+
+    /// <summary>
+    /// Locates the lineage table zones ("Elven Lineages" / "Fiendish Legacies") on the
+    /// species pages: each zone is the Y band of the table (lowest row to column
+    /// header). Prose extractors skip lines inside these zones so table fragments
+    /// (which reading order places before the column's own prose) cannot bleed into
+    /// entries.
+    /// </summary>
+    private List<(int Page, double MinTop, double MaxTop)> FindLineageTableZones()
+    {
+        var zones = new List<(int, double, double)>();
+
+        foreach (var nameWord in new[] { "Lineage", "Legacy" })
+        {
+            for (int p = SpeciesSectionStartPage; p <= SpeciesSectionEndPage && p <= this.Document.NumberOfPages; p++)
+            {
+                var words = PdfUtils.GetWordInfos(this.Document.GetPage(p))
+                    .Where(w => w.Top > 60)
+                    .ToList();
+                var rows = PdfUtils.ClusterWordRows(words);
+
+                int headerIdx = -1;
+                double headerTop = 0;
+                for (int r = 0; r < rows.Count; r++)
+                {
+                    var sorted = rows[r].OrderBy(w => w.CenterX).ToList();
+                    if (!sorted.Any(w => w.IsHeaderFont && w.Text.StartsWith(nameWord, StringComparison.Ordinal)))
+                    {
+                        continue;
+                    }
+
+                    var levelCount = 0;
+                    for (int i = 0; i < sorted.Count - 1; i++)
+                    {
+                        if (sorted[i].IsHeaderFont && sorted[i].Text.Equals("Level", StringComparison.Ordinal)
+                            && sorted[i + 1].IsHeaderFont && int.TryParse(sorted[i + 1].Text, out _))
+                        {
+                            levelCount++;
+                        }
+                    }
+
+                    if (levelCount >= 2)
+                    {
+                        headerIdx = r;
+                        headerTop = rows[r].Max(w => w.Top);
+                        break;
+                    }
+                }
+
+                if (headerIdx < 0)
+                {
+                    continue;
+                }
+
+                // Walk the contiguous table chain to find its lowest row
+                double lastTop = headerTop;
+                for (int r = headerIdx + 1; r < rows.Count; r++)
+                {
+                    var prevTop = rows[r - 1].Max(w => w.Top);
+                    var rowTop = rows[r].Max(w => w.Top);
+                    if (!IsTableRow(rows[r]) || prevTop - rowTop > 20)
+                    {
+                        break;
+                    }
+
+                    lastTop = rowTop;
+                }
+
+                zones.Add((p, lastTop - 6, headerTop + 6));
+            }
+        }
+
+        return zones;
+    }
+
+    /// <summary>
+    /// Gnome/Goliath: prose lineage entries. An entry starts at a line beginning with
+    /// a known lineage name ("Forest Gnome.") or a "(X Giant)" marker, and continues
+    /// through visually adjacent lines (same page, ≤16pt below) until the next entry,
+    /// a run-in trait header ("Large Form. ..."), or a section header. Unlike the old
+    /// line filter, uppercase-starting continuations ("You also always have ...") are
+    /// joined — only entry/trait/section boundaries stop an entry. Entries may cross
+    /// the column break (the line Y jumps upward into the next column): lines inside
+    /// lineage-table zones are skipped first so table fragments cannot bleed in.
+    /// </summary>
+    private List<ExtractedSubrace> ExtractProseLineages(string speciesName, List<PdfLine> section)
+    {
+        var subraces = new List<ExtractedSubrace>();
+        var lineageNames = SpeciesLineageNames.TryGetValue(speciesName, out var names)
+            ? names
+            : Array.Empty<string>();
+
+        var zones = this.FindLineageTableZones();
+        var lines = section
+            .Where(l => !zones.Any(z => z.Page == l.PageNumber && l.Top >= z.MinTop && l.Top <= z.MaxTop))
+            .ToList();
 
         // Match longest names first so "High Elf" wins over "High"
         var ordered = lineageNames.OrderByDescending(n => n.Length).ToList();
-        var found = new HashSet<string>(StringComparer.Ordinal);
         ExtractedSubrace? current = null;
         var lastTop = 0.0;
         var lastPage = 0;
@@ -359,43 +677,58 @@ public class RaceExtractor : BaseExtractor
             }
         }
 
-        foreach (var line in section)
+        foreach (var line in lines)
         {
             var text = line.Text.Trim();
 
+            // Entry start: known lineage name, or a giant ancestry marker
+            string? entryName = null;
+            string remainder = text;
+
             foreach (var lineageName in ordered)
             {
-                if (found.Contains(lineageName) || !text.StartsWith(lineageName, StringComparison.Ordinal))
+                if ((text.StartsWith(lineageName + ".", StringComparison.Ordinal)
+                        || text.StartsWith(lineageName + " ", StringComparison.Ordinal))
+                    && text.Length > lineageName.Length)
                 {
-                    continue;
+                    entryName = lineageName;
+                    remainder = text[lineageName.Length..].TrimStart('.', ' ', '\t');
+                    break;
                 }
+            }
 
-                var remainder = text[lineageName.Length..].TrimStart('.', ' ', '\t');
-
-                // Skip references inside trait prose (e.g., "choose a lineage from the Elven Lineages table")
-                if (string.IsNullOrWhiteSpace(remainder) || !char.IsUpper(remainder[0]))
+            if (entryName == null && speciesName == "Goliath")
+            {
+                var giantMatch = GiantAncestryRegex.Match(text);
+                if (giantMatch.Success)
                 {
-                    continue;
+                    entryName = giantMatch.Groups["giant"].Value;
+                    remainder = text;
                 }
+            }
 
+            if (entryName != null)
+            {
                 Flush();
-                found.Add(lineageName);
                 current = new ExtractedSubrace(
-                    Id: $"{NormalizeName(speciesName)}-{NormalizeName(lineageName)}",
-                    Name: lineageName,
+                    Id: $"{NormalizeName(speciesName)}-{NormalizeName(entryName)}",
+                    Name: entryName,
                     Description: PdfUtils.NormalizeText(remainder),
                     AbilityScoreIncreases: new Dictionary<string, int>(),
                     Traits: new List<ExtractedTrait>());
                 lastTop = line.Top;
                 lastPage = line.PageNumber;
-                break;
+                continue;
             }
 
-            // Wrapped continuation lines: only when visually adjacent (same page,
-            // directly below) so the next column's text cannot bleed in
+            // Wrapped continuation: same page, either directly below (descending) or
+            // jumped up into the next column (ascending), and not a boundary line
+            var dy = lastTop - line.Top;
             if (current != null && text.Length > 0
-                && (!char.IsUpper(text[0]) || text.Contains(',', StringComparison.Ordinal))
-                && line.PageNumber == lastPage && lastTop - line.Top is > 0 and <= 16)
+                && line.PageNumber == lastPage
+                && (dy is > 0 and <= 16 or < -16)
+                && !line.IsHeaderLine
+                && !TraitEntryRegex.IsMatch(text))
             {
                 current = current with
                 {
@@ -404,44 +737,9 @@ public class RaceExtractor : BaseExtractor
 
                 lastTop = line.Top;
             }
-            else if (current != null && text.StartsWith("Level ", StringComparison.Ordinal))
-            {
-                // Table column headers ("Level 3 Level 5") end the entry
-                Flush();
-            }
         }
 
         Flush();
-        return subraces;
-    }
-
-    /// <summary>
-    /// Goliath: giant ancestry benefits are prose entries naming the giant in parentheses.
-    /// </summary>
-    private static List<ExtractedSubrace> ExtractGiantAncestries(List<PdfLine> section)
-    {
-        var subraces = new List<ExtractedSubrace>();
-
-        foreach (var line in section)
-        {
-            var match = GiantAncestryRegex.Match(line.Text.Trim());
-            if (!match.Success)
-            {
-                continue;
-            }
-
-            var giant = match.Groups["giant"].Value;
-            var benefit = match.Groups["benefit"].Value.Trim();
-            var desc = match.Groups["desc"].Value.Trim();
-
-            subraces.Add(new ExtractedSubrace(
-                Id: $"goliath-{NormalizeName(giant)}",
-                Name: giant,
-                Description: $"{benefit}. {desc}".Trim(),
-                AbilityScoreIncreases: new Dictionary<string, int>(),
-                Traits: new List<ExtractedTrait>()));
-        }
-
         return subraces;
     }
 }

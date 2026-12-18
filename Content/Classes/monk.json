@@ -26,9 +26,9 @@
           "type": "Passive"
         },
         {
-          "id": "unarmored-defense-1d6-1",
-          "name": "Unarmored Defense 1d6 \u2014 \u2014",
-          "description": "Unarmored Defense 1d6 \u2014 \u2014",
+          "id": "unarmored-defense-1",
+          "name": "Unarmored Defense",
+          "description": "Unarmored Defense",
           "type": "Passive"
         }
       ]
@@ -48,12 +48,6 @@
           "name": "Unarmored Movement",
           "description": "Unarmored Movement",
           "type": "Passive"
-        },
-        {
-          "id": "1d6-2-10-ft-2",
-          "name": "1d6 2 \u002B10 ft.",
-          "description": "1d6 2 \u002B10 ft.",
-          "type": "Passive"
         }
       ]
     },
@@ -68,9 +62,9 @@
           "type": "Active"
         },
         {
-          "id": "monk-subclass-1d6-3-10-ft-3",
-          "name": "Monk Subclass 1d6 3 \u002B10 ft.",
-          "description": "Monk Subclass 1d6 3 \u002B10 ft.",
+          "id": "monk-subclass-3",
+          "name": "Monk Subclass",
+          "description": "Monk Subclass",
           "type": "Passive"
         }
       ]
@@ -86,9 +80,9 @@
           "type": "Passive"
         },
         {
-          "id": "slow-fall-1d6-4-10-ft-4",
-          "name": "Slow Fall 1d6 4 \u002B10 ft.",
-          "description": "Slow Fall 1d6 4 \u002B10 ft.",
+          "id": "slow-fall-4",
+          "name": "Slow Fall",
+          "description": "Slow Fall",
           "type": "Passive"
         }
       ]
@@ -104,9 +98,9 @@
           "type": "Active"
         },
         {
-          "id": "stunning-strike-1d8-5-10-ft-5",
-          "name": "Stunning Strike 1d8 5 \u002B10 ft.",
-          "description": "Stunning Strike 1d8 5 \u002B10 ft.",
+          "id": "stunning-strike-5",
+          "name": "Stunning Strike",
+          "description": "Stunning Strike",
           "type": "Passive"
         }
       ]
@@ -122,9 +116,9 @@
           "type": "Passive"
         },
         {
-          "id": "subclass-feature-1d8-6-15-ft-6",
-          "name": "Subclass feature 1d8 6 \u002B15 ft.",
-          "description": "Subclass feature 1d8 6 \u002B15 ft.",
+          "id": "subclass-feature-6",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
       ]
@@ -134,9 +128,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "evasion-1d8-7-15-ft-7",
-          "name": "Evasion 1d8 7 \u002B15 ft.",
-          "description": "Evasion 1d8 7 \u002B15 ft.",
+          "id": "evasion-7",
+          "name": "Evasion",
+          "description": "Evasion",
           "type": "Passive"
         }
       ]
@@ -146,9 +140,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "ability-score-improvement-1d8-8-15-ft-8",
-          "name": "Ability Score Improvement 1d8 8 \u002B15 ft.",
-          "description": "Ability Score Improvement 1d8 8 \u002B15 ft.",
+          "id": "ability-score-improvement-8",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
       ]
@@ -158,9 +152,9 @@
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "acrobatic-movement-1d8-9-15-ft-9",
-          "name": "Acrobatic Movement 1d8 9 \u002B15 ft.",
-          "description": "Acrobatic Movement 1d8 9 \u002B15 ft.",
+          "id": "acrobatic-movement-9",
+          "name": "Acrobatic Movement",
+          "description": "Acrobatic Movement",
           "type": "Passive"
         }
       ]
@@ -176,9 +170,9 @@
           "type": "Passive"
         },
         {
-          "id": "self-restoration-1d8-10-20-ft-10",
-          "name": "Self-Restoration 1d8 10 \u002B20 ft.",
-          "description": "Self-Restoration 1d8 10 \u002B20 ft.",
+          "id": "self-restoration-10",
+          "name": "Self-Restoration",
+          "description": "Self-Restoration",
           "type": "Passive"
         }
       ]
@@ -188,9 +182,9 @@
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "subclass-feature-1d10-11-20-ft-11",
-          "name": "Subclass feature 1d10 11 \u002B20 ft.",
-          "description": "Subclass feature 1d10 11 \u002B20 ft.",
+          "id": "subclass-feature-11",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
       ]
@@ -200,9 +194,9 @@
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "ability-score-improvement-1d10-12-20-ft-12",
-          "name": "Ability Score Improvement 1d10 12 \u002B20 ft.",
-          "description": "Ability Score Improvement 1d10 12 \u002B20 ft.",
+          "id": "ability-score-improvement-12",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
       ]
@@ -212,9 +206,9 @@
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "deflect-energy-1d10-13-20-ft-13",
-          "name": "Deflect Energy 1d10 13 \u002B20 ft.",
-          "description": "Deflect Energy 1d10 13 \u002B20 ft.",
+          "id": "deflect-energy-13",
+          "name": "Deflect Energy",
+          "description": "Deflect Energy",
           "type": "Passive"
         }
       ]
@@ -224,9 +218,9 @@
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "disciplined-survivor-1d10-14-25-ft-14",
-          "name": "Disciplined Survivor 1d10 14 \u002B25 ft.",
-          "description": "Disciplined Survivor 1d10 14 \u002B25 ft.",
+          "id": "disciplined-survivor-14",
+          "name": "Disciplined Survivor",
+          "description": "Disciplined Survivor",
           "type": "Passive"
         }
       ]
@@ -236,9 +230,9 @@
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "perfect-focus-1d10-15-25-ft-15",
-          "name": "Perfect Focus 1d10 15 \u002B25 ft.",
-          "description": "Perfect Focus 1d10 15 \u002B25 ft.",
+          "id": "perfect-focus-15",
+          "name": "Perfect Focus",
+          "description": "Perfect Focus",
           "type": "Passive"
         }
       ]
@@ -248,9 +242,9 @@
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "ability-score-improvement-1d10-16-25-ft-16",
-          "name": "Ability Score Improvement 1d10 16 \u002B25 ft.",
-          "description": "Ability Score Improvement 1d10 16 \u002B25 ft.",
+          "id": "ability-score-improvement-16",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
       ]
@@ -260,9 +254,9 @@
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "subclass-feature-1d12-17-25-ft-17",
-          "name": "Subclass feature 1d12 17 \u002B25 ft.",
-          "description": "Subclass feature 1d12 17 \u002B25 ft.",
+          "id": "subclass-feature-17",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
       ]
@@ -272,9 +266,9 @@
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "superior-defense-1d12-18-30-ft-18",
-          "name": "Superior Defense 1d12 18 \u002B30 ft.",
-          "description": "Superior Defense 1d12 18 \u002B30 ft.",
+          "id": "superior-defense-18",
+          "name": "Superior Defense",
+          "description": "Superior Defense",
           "type": "Passive"
         }
       ]
@@ -284,9 +278,9 @@
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "epic-boon-1d12-19-30-ft-19",
-          "name": "Epic Boon 1d12 19 \u002B30 ft.",
-          "description": "Epic Boon 1d12 19 \u002B30 ft.",
+          "id": "epic-boon-19",
+          "name": "Epic Boon",
+          "description": "Epic Boon",
           "type": "Passive"
         }
       ]
@@ -296,9 +290,9 @@
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "body-and-mind-1d12-20-30-ft-20",
-          "name": "Body and Mind 1d12 20 \u002B30 ft.",
-          "description": "Body and Mind 1d12 20 \u002B30 ft.",
+          "id": "body-and-mind-20",
+          "name": "Body and Mind",
+          "description": "Body and Mind",
           "type": "Passive"
         }
       ]
@@ -306,25 +300,60 @@
   },
   "subclasses": [
     {
-      "id": "way-of-the-open-hand",
-      "name": "Way of the Open Hand",
-      "description": "Subclass for Monk",
+      "id": "warrior-of-the-open-hand",
+      "name": "Warrior of the Open Hand",
+      "description": "Master Unarmed Combat Techniques Warriors of the Open Hand are masters of unarmed combat. They learn techniques to push and trip their opponents and manipulate their own energy to protect themselves from harm.",
       "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "way-of-shadow",
-      "name": "Way of Shadow",
-      "description": "Subclass for Monk",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "way-of-the-four-elements",
-      "name": "Way of the Four Elements",
-      "description": "Subclass for Monk",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "open-hand-technique",
+              "name": "Open Hand Technique",
+              "description": "Whenever you hit a creature with an attack granted by your Flurry of Blows, you can impose one of the following effects on that target. Addle. The target can\u2019t make Opportunity Attacks until the start of its next turn. Push. The target must succeed on a Strength saving throw or be pushed up to 15 feet away from you. Topple. The target must succeed on a Dexterity saving throw or have the Prone condition.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "6": {
+          "level": 6,
+          "proficiencyBonus": 3,
+          "features": [
+            {
+              "id": "wholeness-of-body",
+              "name": "Wholeness of Body",
+              "description": "You gain the ability to heal yourself. As a Bonus Action, you can roll your Martial Arts die. You regain a number of Hit Points equal to the number rolled plus your Wisdom modifier (minimum of 1 Hit Point regained). You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "11": {
+          "level": 11,
+          "proficiencyBonus": 4,
+          "features": [
+            {
+              "id": "fleet-step",
+              "name": "Fleet Step",
+              "description": "When you take a Bonus Action other than Step of the Wind, you can also use Step of the Wind immediately after that Bonus Action.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "17": {
+          "level": 17,
+          "proficiencyBonus": 6,
+          "features": [
+            {
+              "id": "quivering-palm",
+              "name": "Quivering Palm",
+              "description": "You gain the ability to set up lethal vibrations in someone\u2019s body. When you hit a creature with an Unarmed Strike, you can expend 4 Focus Points to start these imperceptible vibrations, which last for a number of days equal to your Monk level. The vibrations are harmless unless you take an action to end them. Alternatively, when you take the Attack action on your turn, you can forgo one of the attacks to end the vibrations. To end them, you and the target must be on the same plane of existence. When you end them, the target must make a Constitution saving throw, taking 10d12 Force damage on a failed save or half as much damage on a successful one. You can have only one creature under the effect of this feature at a time. You can end the vibrations harmlessly (no action required).",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "monk",

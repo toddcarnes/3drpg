@@ -172,17 +172,56 @@ public static class PdfUtils
     }
 
     /// <summary>
-    /// Gets words with their X/Y positions for column-aware table parsing.
+    /// Gets words with their X/Y positions and font flags for column-aware table parsing.
     /// </summary>
     /// <param name="page">PDF page.</param>
-    /// <returns>Word positions.</returns>
+    /// <returns>Word positions with font characteristics.</returns>
     public static List<PdfWordInfo> GetWordInfos(Page page)
     {
         return page.GetWords()
             .Where(w => !string.IsNullOrWhiteSpace(w.Text))
             .Where(w => w.Letters.Count > 0)
-            .Select(w => new PdfWordInfo(w.Text, (w.BoundingBox.Left + w.BoundingBox.Right) / 2.0, w.BoundingBox.Top))
+            .Select(w =>
+            {
+                var letter = w.Letters.FirstOrDefault();
+                var fontDetails = letter?.FontDetails;
+                var fontName = w.FontName ?? string.Empty;
+                var isGillSans = fontName.Contains("GillSans", StringComparison.OrdinalIgnoreCase);
+                return new PdfWordInfo(
+                    w.Text,
+                    (w.BoundingBox.Left + w.BoundingBox.Right) / 2.0,
+                    w.BoundingBox.Top,
+                    fontDetails?.IsItalic ?? false,
+                    fontDetails?.IsBold ?? false,
+                    isGillSans,
+                    isGillSans
+                        && (fontName.Contains("SemiBold", StringComparison.OrdinalIgnoreCase) || (fontDetails?.IsBold ?? false)));
+            })
             .ToList();
+    }
+
+    /// <summary>
+    /// Clusters words into visual rows by Y position (tolerance 5pt), ordered top-to-bottom.
+    /// </summary>
+    /// <param name="words">Words to cluster.</param>
+    /// <returns>Rows of words, each ordered left-to-right.</returns>
+    public static List<List<PdfWordInfo>> ClusterWordRows(List<PdfWordInfo> words)
+    {
+        var rows = new List<List<PdfWordInfo>>();
+
+        foreach (var word in words.OrderByDescending(w => w.Top).ThenBy(w => w.CenterX))
+        {
+            var row = rows.LastOrDefault(r => Math.Abs(r[0].Top - word.Top) < 5);
+            if (row == null)
+            {
+                row = new List<PdfWordInfo>();
+                rows.Add(row);
+            }
+
+            row.Add(word);
+        }
+
+        return rows;
     }
 
     private static double CenterX(Word word)
@@ -538,12 +577,16 @@ public static class PdfUtils
 }
 
 /// <summary>
-/// A word with its position, for column-aware table parsing.
+/// A word with its position and font characteristics, for column-aware table parsing.
 /// </summary>
 /// <param name="Text">Word text.</param>
 /// <param name="CenterX">Horizontal center of the word.</param>
 /// <param name="Top">Y position of the word.</param>
-public sealed record PdfWordInfo(string Text, double CenterX, double Top);
+/// <param name="IsItalic">True if the word's font is italic.</param>
+/// <param name="IsBold">True if the word's font is bold.</param>
+/// <param name="IsGillSans">True if the word uses the GillSans family (table cells and labels).</param>
+/// <param name="IsHeaderFont">True if the word uses the GillSans semi-bold header font.</param>
+public sealed record PdfWordInfo(string Text, double CenterX, double Top, bool IsItalic, bool IsBold, bool IsGillSans, bool IsHeaderFont);
 
 /// <summary>
 /// A visual text line clustered from PDF words.

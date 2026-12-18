@@ -39,21 +39,21 @@
     {
       "id": "elf-drow",
       "name": "Drow",
-      "description": "The range of your Darkvision increases to 120",
+      "description": "The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip. At level 3, you learn Faerie Fire. At level 5, you learn Darkness.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "elf-highelf",
       "name": "High Elf",
-      "description": "You know the Prestidigitation cantrip. Whenever a Long Rest, you can replace that cantrip with cantrip from the Wizard spell list.",
+      "description": "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list. At level 3, you learn Detect Magic. At level 5, you learn Misty Step.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "elf-woodelf",
       "name": "Wood Elf",
-      "description": "Your Speed increases to 35 feet. You also know",
+      "description": "Your Speed increases to 35 feet. You also know the Druidcraft cantrip. At level 3, you learn Longstrider. At level 5, you learn Pass without Trace.",
       "abilityScoreIncreases": {},
       "traits": []
     }

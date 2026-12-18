@@ -43,46 +43,24 @@
           "type": "Passive"
         },
         {
-          "id": "weapon-mastery-1d6-1",
-          "name": "Weapon Mastery 1d6",
-          "description": "Weapon Mastery 1d6",
+          "id": "weapon-mastery-1",
+          "name": "Weapon Mastery",
+          "description": "Weapon Mastery",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 2,
-        "2": 0,
-        "3": 0,
-        "4": 0,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "2": {
       "level": 2,
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "cunning-action-1d6-2",
-          "name": "Cunning Action 1d6",
-          "description": "Cunning Action 1d6",
+          "id": "cunning-action-2",
+          "name": "Cunning Action",
+          "description": "Cunning Action",
           "type": "Active"
         }
-      ],
-      "spellSlots": {
-        "1": 3,
-        "2": 0,
-        "3": 0,
-        "4": 0,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "3": {
       "level": 3,
@@ -95,46 +73,24 @@
           "type": "Passive"
         },
         {
-          "id": "steady-aim-2d6-3",
-          "name": "Steady Aim 2d6",
-          "description": "Steady Aim 2d6",
+          "id": "steady-aim-3",
+          "name": "Steady Aim",
+          "description": "Steady Aim",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 2,
-        "3": 0,
-        "4": 0,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "4": {
       "level": 4,
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "ability-score-improvement-2d6-4",
-          "name": "Ability Score Improvement 2d6",
-          "description": "Ability Score Improvement 2d6",
+          "id": "ability-score-improvement-4",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 0,
-        "4": 0,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "5": {
       "level": 5,
@@ -147,46 +103,24 @@
           "type": "Passive"
         },
         {
-          "id": "uncanny-dodge-3d6-5",
-          "name": "Uncanny Dodge 3d6",
-          "description": "Uncanny Dodge 3d6",
+          "id": "uncanny-dodge-5",
+          "name": "Uncanny Dodge",
+          "description": "Uncanny Dodge",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 2,
-        "4": 0,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "6": {
       "level": 6,
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "expertise-3d6-6",
-          "name": "Expertise 3d6",
-          "description": "Expertise 3d6",
+          "id": "expertise-6",
+          "name": "Expertise",
+          "description": "Expertise",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 0,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "7": {
       "level": 7,
@@ -199,345 +133,232 @@
           "type": "Passive"
         },
         {
-          "id": "reliable-talent-4d6-7",
-          "name": "Reliable Talent 4d6",
-          "description": "Reliable Talent 4d6",
+          "id": "reliable-talent-7",
+          "name": "Reliable Talent",
+          "description": "Reliable Talent",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 1,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "8": {
       "level": 8,
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "ability-score-improvement-4d6-8",
-          "name": "Ability Score Improvement 4d6",
-          "description": "Ability Score Improvement 4d6",
+          "id": "ability-score-improvement-8",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 2,
-        "5": 0,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "9": {
       "level": 9,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "subclass-feature-5d6-9",
-          "name": "Subclass feature 5d6",
-          "description": "Subclass feature 5d6",
+          "id": "subclass-feature-9",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 1,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "10": {
       "level": 10,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "ability-score-improvement-5d6-10",
-          "name": "Ability Score Improvement 5d6",
-          "description": "Ability Score Improvement 5d6",
+          "id": "ability-score-improvement-10",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "11": {
       "level": 11,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "improved-cunning-strike-6d6-11",
-          "name": "Improved Cunning Strike 6d6",
-          "description": "Improved Cunning Strike 6d6",
+          "id": "improved-cunning-strike-11",
+          "name": "Improved Cunning Strike",
+          "description": "Improved Cunning Strike",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "12": {
       "level": 12,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "ability-score-improvement-6d6-12",
-          "name": "Ability Score Improvement 6d6",
-          "description": "Ability Score Improvement 6d6",
+          "id": "ability-score-improvement-12",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "13": {
       "level": 13,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "subclass-feature-7d6-13",
-          "name": "Subclass feature 7d6",
-          "description": "Subclass feature 7d6",
+          "id": "subclass-feature-13",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "14": {
       "level": 14,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "devious-strikes-7d6-14",
-          "name": "Devious Strikes 7d6",
-          "description": "Devious Strikes 7d6",
+          "id": "devious-strikes-14",
+          "name": "Devious Strikes",
+          "description": "Devious Strikes",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 0,
-        "9": 0
-      }
+      ]
     },
     "15": {
       "level": 15,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "slippery-mind-8d6-15",
-          "name": "Slippery Mind 8d6",
-          "description": "Slippery Mind 8d6",
+          "id": "slippery-mind-15",
+          "name": "Slippery Mind",
+          "description": "Slippery Mind",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 1,
-        "9": 0
-      }
+      ]
     },
     "16": {
       "level": 16,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "ability-score-improvement-8d6-16",
-          "name": "Ability Score Improvement 8d6",
-          "description": "Ability Score Improvement 8d6",
+          "id": "ability-score-improvement-16",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 1,
-        "9": 0
-      }
+      ]
     },
     "17": {
       "level": 17,
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "subclass-feature-9d6-17",
-          "name": "Subclass feature 9d6",
-          "description": "Subclass feature 9d6",
+          "id": "subclass-feature-17",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 1,
-        "9": 1
-      }
+      ]
     },
     "18": {
       "level": 18,
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "elusive-9d6-18",
-          "name": "Elusive 9d6",
-          "description": "Elusive 9d6",
+          "id": "elusive-18",
+          "name": "Elusive",
+          "description": "Elusive",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 3,
-        "6": 1,
-        "7": 1,
-        "8": 1,
-        "9": 1
-      }
+      ]
     },
     "19": {
       "level": 19,
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "epic-boon-10d6-19",
-          "name": "Epic Boon 10d6",
-          "description": "Epic Boon 10d6",
+          "id": "epic-boon-19",
+          "name": "Epic Boon",
+          "description": "Epic Boon",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 3,
-        "6": 2,
-        "7": 1,
-        "8": 1,
-        "9": 1
-      }
+      ]
     },
     "20": {
       "level": 20,
       "proficiencyBonus": 6,
       "features": [
         {
-          "id": "stroke-of-luck-10d6-20",
-          "name": "Stroke of Luck 10d6",
-          "description": "Stroke of Luck 10d6",
+          "id": "stroke-of-luck-20",
+          "name": "Stroke of Luck",
+          "description": "Stroke of Luck",
           "type": "Passive"
         }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 3,
-        "6": 2,
-        "7": 2,
-        "8": 1,
-        "9": 1
-      }
+      ]
     }
   },
   "subclasses": [
     {
       "id": "thief",
       "name": "Thief",
-      "description": "Subclass for Rogue",
+      "description": "Hunt for Treasure as a Classic Adventurer A mix of burglar, treasure hunter, and explorer, you are the epitome of an adventurer. In addition to improving your agility and stealth, you gain abilities useful for delving into ruins and getting maximum benefit from the magic items you find there.",
       "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "assassin",
-      "name": "Assassin",
-      "description": "Subclass for Rogue",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
-    },
-    {
-      "id": "arcane-trickster",
-      "name": "Arcane Trickster",
-      "description": "Subclass for Rogue",
-      "availableAtLevel": 3,
-      "levelFeatures": {}
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "fast-hands",
+              "name": "Fast Hands",
+              "description": "As a Bonus Action, you can do one of the following. Sleight of Hand. Make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves\u2019 Tools or to pick a pocket. Use an Object. Take the Utilize action, or take the Magic action to use a magic item that requires that action.",
+              "type": "Passive"
+            },
+            {
+              "id": "second-story-work",
+              "name": "Second-Story Work",
+              "description": "You\u2019ve trained to get into especially hard-to-reach places, granting you these benefits. Climber. You gain a Climb Speed equal to your Speed. Jumper. You can determine your jump distance using your Dexterity rather than your Strength.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "9": {
+          "level": 9,
+          "proficiencyBonus": 4,
+          "features": [
+            {
+              "id": "supreme-sneak",
+              "name": "Supreme Sneak",
+              "description": "You gain the following Cunning Strike option. Stealth Attack (Cost: 1d6). If you have the Hide action\u2019s Invisible condition, this attack doesn\u2019t end that condition on you if you end the turn behind Three-Quarters Cover or Total Cover.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "13": {
+          "level": 13,
+          "proficiencyBonus": 5,
+          "features": [
+            {
+              "id": "use-magic-device",
+              "name": "Use Magic Device",
+              "description": "You\u2019ve learned how to maximize use of magic items, granting you the following benefits. Attunement. You can attune to up to four magic items at once. Charges. Whenever you use a magic item property that expends charges, roll 1d6. On a roll of 6, you use the property without expending the charges. Scrolls. You can use any Spell Scroll, using Intelligence as your spellcasting ability for the spell. If the spell is a cantrip or a level 1 spell, you can cast it reliably. If the scroll contains a higher-level spell, you must first succeed on an Intelligence (Arcana) check (DC 10 plus the spell\u2019s level). On a successful check, you cast the spell from the scroll. On a failed check, the scroll disintegrates.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "17": {
+          "level": 17,
+          "proficiencyBonus": 6,
+          "features": [
+            {
+              "id": "thiefs-reflexes",
+              "name": "Thief\u2019s Reflexes",
+              "description": "You are adept at laying ambushes and quickly escaping danger. You can take two turns during the first round of any combat. You take your first turn at your normal Initiative and your second turn at your Initiative minus 10.",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "rogue",

@@ -58,12 +58,24 @@
     },
     "spellcasting": {
       "type": "object",
-      "required": ["spellcastingAbility", "preparesSpells", "cantripsKnownAtLevel1", "spellsKnownByLevel", "spellSlotsByLevel"],
+      "required": ["spellcastingAbility", "preparesSpells", "cantripsKnownAtLevel1", "cantripsKnownByLevel", "spellsKnownByLevel", "invocationsKnownByLevel", "spellSlotsByLevel"],
       "properties": {
         "spellcastingAbility": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
         "preparesSpells": { "type": "boolean" },
         "cantripsKnownAtLevel1": { "type": "integer", "minimum": 0 },
+        "cantripsKnownByLevel": {
+          "type": "object",
+          "patternProperties": {
+            "^[1-9]|1[0-9]|20$": { "type": "integer", "minimum": 0 }
+          }
+        },
         "spellsKnownByLevel": {
+          "type": "object",
+          "patternProperties": {
+            "^[1-9]|1[0-9]|20$": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "invocationsKnownByLevel": {
           "type": "object",
           "patternProperties": {
             "^[1-9]|1[0-9]|20$": { "type": "integer", "minimum": 0 }

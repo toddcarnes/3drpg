@@ -25,9 +25,9 @@
           "type": "Spellcasting"
         },
         {
-          "id": "divine-order-3-4-2-1",
-          "name": "Divine Order \u2014 3 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Divine Order \u2014 3 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "divine-order-1",
+          "name": "Divine Order",
+          "description": "Divine Order",
           "type": "Passive"
         }
       ],
@@ -48,9 +48,9 @@
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "channel-divinity-2-3-5-3-2",
-          "name": "Channel Divinity 2 3 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Channel Divinity 2 3 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "channel-divinity-2",
+          "name": "Channel Divinity",
+          "description": "Channel Divinity",
           "type": "Passive"
         }
       ],
@@ -71,9 +71,9 @@
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "cleric-subclass-2-3-6-4-2-3",
-          "name": "Cleric Subclass 2 3 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Cleric Subclass 2 3 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "cleric-subclass-3",
+          "name": "Cleric Subclass",
+          "description": "Cleric Subclass",
           "type": "Passive"
         }
       ],
@@ -94,9 +94,9 @@
       "proficiencyBonus": 2,
       "features": [
         {
-          "id": "ability-score-improvement-2-4-7-4-3-4",
-          "name": "Ability Score Improvement 2 4 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Ability Score Improvement 2 4 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "ability-score-improvement-4",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
       ],
@@ -117,9 +117,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "sear-undead-2-4-9-4-3-2-5",
-          "name": "Sear Undead 2 4 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Sear Undead 2 4 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "sear-undead-5",
+          "name": "Sear Undead",
+          "description": "Sear Undead",
           "type": "Passive"
         }
       ],
@@ -140,9 +140,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "subclass-feature-3-4-10-4-3-3-6",
-          "name": "Subclass feature 3 4 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Subclass feature 3 4 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "subclass-feature-6",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
           "type": "Passive"
         }
       ],
@@ -163,9 +163,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "blessed-strikes-3-4-11-4-3-3-1-7",
-          "name": "Blessed Strikes 3 4 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Blessed Strikes 3 4 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "blessed-strikes-7",
+          "name": "Blessed Strikes",
+          "description": "Blessed Strikes",
           "type": "Passive"
         }
       ],
@@ -186,9 +186,9 @@
       "proficiencyBonus": 3,
       "features": [
         {
-          "id": "ability-score-improvement-3-4-12-4-3-3-2-8",
-          "name": "Ability Score Improvement 3 4 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
-          "description": "Ability Score Improvement 3 4 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "id": "ability-score-improvement-8",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
       ],
@@ -204,37 +204,14 @@
         "9": 0
       }
     },
-    "9": {
-      "level": 9,
-      "proficiencyBonus": 4,
-      "features": [
-        {
-          "id": "3-4-14-4-3-3-3-1-9",
-          "name": "\u2014 3 4 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
-          "description": "\u2014 3 4 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 1,
-        "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
-    },
     "10": {
       "level": 10,
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "divine-intervention-3-5-15-4-3-3-3-2-10",
-          "name": "Divine Intervention 3 5 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
-          "description": "Divine Intervention 3 5 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "id": "divine-intervention-10",
+          "name": "Divine Intervention",
+          "description": "Divine Intervention",
           "type": "Passive"
         }
       ],
@@ -245,29 +222,6 @@
         "4": 3,
         "5": 2,
         "6": 0,
-        "7": 0,
-        "8": 0,
-        "9": 0
-      }
-    },
-    "11": {
-      "level": 11,
-      "proficiencyBonus": 4,
-      "features": [
-        {
-          "id": "3-5-16-4-3-3-3-2-1-11",
-          "name": "\u2014 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "description": "\u2014 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
         "7": 0,
         "8": 0,
         "9": 0
@@ -278,9 +232,9 @@
       "proficiencyBonus": 4,
       "features": [
         {
-          "id": "ability-score-improvement-3-5-16-4-3-3-3-2-1-12",
-          "name": "Ability Score Improvement 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
-          "description": "Ability Score Improvement 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "id": "ability-score-improvement-12",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
       ],
@@ -296,37 +250,14 @@
         "9": 0
       }
     },
-    "13": {
-      "level": 13,
-      "proficiencyBonus": 5,
-      "features": [
-        {
-          "id": "3-5-17-4-3-3-3-2-1-1-13",
-          "name": "\u2014 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "description": "\u2014 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 0,
-        "9": 0
-      }
-    },
     "14": {
       "level": 14,
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "improved-blessed-strikes-3-5-17-4-3-3-3-2-1-1-14",
-          "name": "Improved Blessed Strikes 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
-          "description": "Improved Blessed Strikes 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "id": "improved-blessed-strikes-14",
+          "name": "Improved Blessed Strikes",
+          "description": "Improved Blessed Strikes",
           "type": "Passive"
         }
       ],
@@ -339,29 +270,6 @@
         "6": 1,
         "7": 1,
         "8": 0,
-        "9": 0
-      }
-    },
-    "15": {
-      "level": 15,
-      "proficiencyBonus": 5,
-      "features": [
-        {
-          "id": "3-5-18-4-3-3-3-2-1-1-1-15",
-          "name": "\u2014 3 5 18 4 3 3 3 2 1 1 1 \u2014",
-          "description": "\u2014 3 5 18 4 3 3 3 2 1 1 1 \u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 1,
         "9": 0
       }
     },
@@ -370,9 +278,9 @@
       "proficiencyBonus": 5,
       "features": [
         {
-          "id": "ability-score-improvement-3-5-18-4-3-3-3-2-1-1-1-16",
-          "name": "Ability Score Improvement 3 5 18 4 3 3 3 2 1 1 1 \u2014",
-          "description": "Ability Score Improvement 3 5 18 4 3 3 3 2 1 1 1 \u2014",
+          "id": "ability-score-improvement-16",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
           "type": "Passive"
         }
       ],
@@ -405,29 +313,6 @@
         "3": 3,
         "4": 3,
         "5": 2,
-        "6": 1,
-        "7": 1,
-        "8": 1,
-        "9": 1
-      }
-    },
-    "18": {
-      "level": 18,
-      "proficiencyBonus": 6,
-      "features": [
-        {
-          "id": "18",
-          "name": "\u2014",
-          "description": "\u2014",
-          "type": "Passive"
-        }
-      ],
-      "spellSlots": {
-        "1": 4,
-        "2": 3,
-        "3": 3,
-        "4": 3,
-        "5": 3,
         "6": 1,
         "7": 1,
         "8": 1,
@@ -479,57 +364,361 @@
         "8": 1,
         "9": 1
       }
+    },
+    "9": {
+      "level": 9,
+      "proficiencyBonus": 4,
+      "features": []
+    },
+    "11": {
+      "level": 11,
+      "proficiencyBonus": 4,
+      "features": []
+    },
+    "13": {
+      "level": 13,
+      "proficiencyBonus": 5,
+      "features": []
+    },
+    "15": {
+      "level": 15,
+      "proficiencyBonus": 5,
+      "features": []
+    },
+    "18": {
+      "level": 18,
+      "proficiencyBonus": 6,
+      "features": []
+    }
+  },
+  "spellcasting": {
+    "spellcastingAbility": "Wisdom",
+    "preparesSpells": true,
+    "cantripsKnownAtLevel1": 3,
+    "cantripsKnownByLevel": {
+      "1": 3,
+      "2": 3,
+      "3": 3,
+      "4": 4,
+      "5": 4,
+      "6": 4,
+      "7": 4,
+      "8": 4,
+      "9": 4,
+      "10": 5,
+      "11": 5,
+      "12": 5,
+      "13": 5,
+      "14": 5,
+      "15": 5,
+      "16": 5,
+      "17": 5,
+      "18": 5,
+      "19": 5,
+      "20": 5
+    },
+    "spellsKnownByLevel": {
+      "1": 4,
+      "2": 5,
+      "3": 6,
+      "4": 7,
+      "5": 9,
+      "6": 10,
+      "7": 11,
+      "8": 12,
+      "9": 14,
+      "10": 15,
+      "11": 16,
+      "12": 16,
+      "13": 17,
+      "14": 17,
+      "15": 18,
+      "16": 18,
+      "17": 19,
+      "18": 20,
+      "19": 21,
+      "20": 22
+    },
+    "invocationsKnownByLevel": {},
+    "spellSlotsByLevel": {
+      "1": {
+        "1": 2,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "2": {
+        "1": 3,
+        "2": 0,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "3": {
+        "1": 4,
+        "2": 2,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "4": {
+        "1": 4,
+        "2": 3,
+        "3": 0,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "5": {
+        "1": 4,
+        "2": 3,
+        "3": 2,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "6": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 0,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "7": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 1,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "8": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 2,
+        "5": 0,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "9": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 1,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "10": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 0,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "11": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "12": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 0,
+        "8": 0,
+        "9": 0
+      },
+      "13": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      },
+      "14": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 0,
+        "9": 0
+      },
+      "15": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      },
+      "16": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 0
+      },
+      "17": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 2,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "18": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 1,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "19": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 1,
+        "8": 1,
+        "9": 1
+      },
+      "20": {
+        "1": 4,
+        "2": 3,
+        "3": 3,
+        "4": 3,
+        "5": 3,
+        "6": 2,
+        "7": 2,
+        "8": 1,
+        "9": 1
+      }
     }
   },
   "subclasses": [
     {
-      "id": "knowledge-domain",
-      "name": "Knowledge Domain",
-      "description": "Subclass for Cleric",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
       "id": "life-domain",
       "name": "Life Domain",
-      "description": "Subclass for Cleric",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "light-domain",
-      "name": "Light Domain",
-      "description": "Subclass for Cleric",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "nature-domain",
-      "name": "Nature Domain",
-      "description": "Subclass for Cleric",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "tempest-domain",
-      "name": "Tempest Domain",
-      "description": "Subclass for Cleric",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "trickery-domain",
-      "name": "Trickery Domain",
-      "description": "Subclass for Cleric",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "war-domain",
-      "name": "War Domain",
-      "description": "Subclass for Cleric",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
+      "description": "Soothe the Hurts of the World The Life Domain focuses on the positive energy that helps sustain all life in the multiverse. Clerics who tap into this domain are masters of healing, using that life force to cure many hurts. Existence itself relies on the positive energy associated with this domain, so a Cleric of almost any religious tradition might choose it. This domain is particularly associated with agricultural deities, gods of healing or endurance, and gods of home and community. Religious orders of healing also seek the magic of this domain.",
+      "availableAtLevel": 3,
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "disciple-of-life",
+              "name": "Disciple of Life",
+              "description": "When a spell you cast with a spell slot restores Hit Points to a creature, that creature regains additional Hit Points on the turn you cast the spell. The additional Hit Points equal 2 plus the spell slot\u2019s level.",
+              "type": "Passive"
+            },
+            {
+              "id": "life-domain-spells",
+              "name": "Life Domain Spells",
+              "description": "Your connection to this divine domain ensures you always have certain spells ready. When you reach a Cleric level specified in the Life Domain Spells table, you thereafter always have the listed spells prepared. 3 Aid, Bless, Cure Wounds, Lesser Restoration 5 Mass Healing Word, Revivify 7 Aura of Life, Death Ward 9 Greater Restoration, Mass Cure Wounds",
+              "type": "Passive"
+            },
+            {
+              "id": "preserve-life",
+              "name": "Preserve Life",
+              "description": "As a Magic action, you present your Holy Symbol and expend a use of your Channel Divinity to evoke healing energy that can restore a number of Hit Points equal to five times your Cleric level. Choose Bloodied creatures within 30 feet of yourself (which can include you), and divide those Hit Points among them. This feature can restore a creature to no more than half its Hit Point maximum.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "6": {
+          "level": 6,
+          "proficiencyBonus": 3,
+          "features": [
+            {
+              "id": "blessed-healer",
+              "name": "Blessed Healer",
+              "description": "The healing spells you cast on others heal you as well. Immediately after you cast a spell with a spell slot that restores Hit Points to one or more creatures other than yourself, you regain Hit Points equal to 2 plus the spell slot\u2019s level.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "17": {
+          "level": 17,
+          "proficiencyBonus": 6,
+          "features": [
+            {
+              "id": "supreme-healing",
+              "name": "Supreme Healing",
+              "description": "When you would normally roll one or more dice to restore Hit Points to a creature with a spell or Channel Divinity, don\u2019t roll those dice for the healing; instead use the highest number possible for each die. For example, instead of restoring 2d6 Hit Points to a creature with a spell, you restore 12.",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "cleric",

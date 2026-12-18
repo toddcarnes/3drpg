@@ -152,6 +152,9 @@ public class BackgroundFeatExtractor : BaseExtractor
     {
         var text = string.Join("\n", bodyLines);
 
+        // 5.2.1 backgrounds grant +1 to three ability scores and one origin feat
+        var abilityScores = ExtractColonField(text, "Ability Scores");
+        var feat = ExtractBackgroundFeat(text);
         var skillProficiencies = ExtractListField(text, "Skill Proficiencies");
 
         // SRD 5.2.1 backgrounds use the singular label "Tool Proficiency:"
@@ -171,11 +174,48 @@ public class BackgroundFeatExtractor : BaseExtractor
             Name: name,
             Description: description ?? $"Background: {name}",
             PageNumber: pageNumber,
+            AbilityScores: abilityScores,
+            Feat: feat,
             SkillProficiencies: skillProficiencies,
             ToolProficiencies: toolProficiencies,
             Languages: languages,
             Feature: feature,
             StartingEquipment: equipment);
+    }
+
+    /// <summary>
+    /// Extracts a colon-delimited list field ("Ability Scores: Constitution,
+    /// Intelligence, Wisdom"). The colon is required so sidebar prose listing the
+    /// same part names without a colon cannot match.
+    /// </summary>
+    private static List<string> ExtractColonField(string text, string fieldLabel)
+    {
+        var match = Regex.Match(text, $"{fieldLabel}:\\s*([^\\n]+)");
+        if (!match.Success)
+        {
+            return new List<string>();
+        }
+
+        return match.Groups[1].Value
+            .Split(new[] { ",", " and " }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim())
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Extracts the background's origin feat ("Feat: Magic Initiate (Cleric)
+    /// (see "Feats")" → "Magic Initiate (Cleric)"), dropping the cross-reference.
+    /// </summary>
+    private static string ExtractBackgroundFeat(string text)
+    {
+        var match = Regex.Match(text, @"Feat:\s*([^\n]+)");
+        if (!match.Success)
+        {
+            return string.Empty;
+        }
+
+        return Regex.Replace(match.Groups[1].Value, @"\s*\(see[^)]*\)\s*$", string.Empty).Trim();
     }
 
     private ExtractedFeat? ParseFeat(string name, int pageNumber, List<string> bodyLines)

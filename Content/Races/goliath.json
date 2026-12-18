@@ -63,42 +63,42 @@
     {
       "id": "goliath-cloudgiant",
       "name": "Cloud Giant",
-      "description": "Cloud\u2019s Jaunt. As a Bonus Action, you",
+      "description": "Cloud\u2019s Jaunt (Cloud Giant). As a Bonus Action, you magically teleport up to 30 feet to an unoccupied space you can see.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "goliath-firegiant",
       "name": "Fire Giant",
-      "description": "Fire\u2019s Burn. When you hit a target",
+      "description": "Fire\u2019s Burn (Fire Giant). When you hit a target with an attack roll and deal damage to it, you can also deal 1d10 Fire damage to that target.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "goliath-frostgiant",
       "name": "Frost Giant",
-      "description": "Frost\u2019s Chill. When you hit a target",
+      "description": "Frost\u2019s Chill (Frost Giant). When you hit a target with an attack roll and deal damage to it, you can also deal 1d6 Cold damage to that target and reduce its Speed by 10 feet until the start of your next turn.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "goliath-hillgiant",
       "name": "Hill Giant",
-      "description": "Hill\u2019s Tumble. When you hit a Large",
+      "description": "Hill\u2019s Tumble (Hill Giant). When you hit a Large or smaller creature with an attack roll and deal damage to it, you can give that target the Prone condition.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "goliath-stonegiant",
       "name": "Stone Giant",
-      "description": "Stone\u2019s Endurance. When you take",
+      "description": "Stone\u2019s Endurance (Stone Giant). When you take damage, you can take a Reaction to roll 1d12. Add your Constitution modifier to the number rolled and reduce the damage by that total.",
       "abilityScoreIncreases": {},
       "traits": []
     },
     {
       "id": "goliath-stormgiant",
       "name": "Storm Giant",
-      "description": "Storm\u2019s Thunder. When you take",
+      "description": "Storm\u2019s Thunder (Storm Giant). When you take damage from a creature within 60 feet of you, you can take a Reaction to deal 1d8 Thunder damage to that creature.",
       "abilityScoreIncreases": {},
       "traits": []
     }

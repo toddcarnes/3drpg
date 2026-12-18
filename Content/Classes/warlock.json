@@ -19,30 +19,266 @@
     "1": {
       "level": 1,
       "proficiencyBonus": 2,
-      "features": []
+      "features": [
+        {
+          "id": "eldritch-invocations-1",
+          "name": "Eldritch Invocations",
+          "description": "Eldritch Invocations",
+          "type": "Passive"
+        },
+        {
+          "id": "pact-magic-1",
+          "name": "Pact Magic",
+          "description": "Pact Magic",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "1": 1
+      }
     },
     "2": {
       "level": 2,
       "proficiencyBonus": 2,
-      "features": []
+      "features": [
+        {
+          "id": "magical-cunning-2",
+          "name": "Magical Cunning",
+          "description": "Magical Cunning",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "1": 2
+      }
     },
     "3": {
       "level": 3,
       "proficiencyBonus": 2,
-      "features": []
+      "features": [
+        {
+          "id": "warlock-subclass-3",
+          "name": "Warlock Subclass",
+          "description": "Warlock Subclass",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "2": 2
+      }
     },
     "4": {
       "level": 4,
       "proficiencyBonus": 2,
-      "features": []
-    },
-    "5": {
-      "level": 5,
-      "proficiencyBonus": 3,
-      "features": []
+      "features": [
+        {
+          "id": "ability-score-improvement-4",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "2": 2
+      }
     },
     "6": {
       "level": 6,
+      "proficiencyBonus": 3,
+      "features": [
+        {
+          "id": "subclass-feature-6",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "3": 2
+      }
+    },
+    "8": {
+      "level": 8,
+      "proficiencyBonus": 3,
+      "features": [
+        {
+          "id": "ability-score-improvement-8",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "4": 2
+      }
+    },
+    "9": {
+      "level": 9,
+      "proficiencyBonus": 4,
+      "features": [
+        {
+          "id": "contact-patron-9",
+          "name": "Contact Patron",
+          "description": "Contact Patron",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 2
+      }
+    },
+    "10": {
+      "level": 10,
+      "proficiencyBonus": 4,
+      "features": [
+        {
+          "id": "subclass-feature-10",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 2
+      }
+    },
+    "11": {
+      "level": 11,
+      "proficiencyBonus": 4,
+      "features": [
+        {
+          "id": "mystic-arcanum-level-6-spell-11",
+          "name": "Mystic Arcanum (level 6 spell)",
+          "description": "Mystic Arcanum (level 6 spell)",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 3
+      }
+    },
+    "12": {
+      "level": 12,
+      "proficiencyBonus": 4,
+      "features": [
+        {
+          "id": "ability-score-improvement-12",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 3
+      }
+    },
+    "13": {
+      "level": 13,
+      "proficiencyBonus": 5,
+      "features": [
+        {
+          "id": "mystic-arcanum-level-7-spell-13",
+          "name": "Mystic Arcanum (level 7 spell)",
+          "description": "Mystic Arcanum (level 7 spell)",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 3
+      }
+    },
+    "14": {
+      "level": 14,
+      "proficiencyBonus": 5,
+      "features": [
+        {
+          "id": "subclass-feature-14",
+          "name": "Subclass feature",
+          "description": "Subclass feature",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 3
+      }
+    },
+    "15": {
+      "level": 15,
+      "proficiencyBonus": 5,
+      "features": [
+        {
+          "id": "mystic-arcanum-level-8-spell-15",
+          "name": "Mystic Arcanum (level 8 spell)",
+          "description": "Mystic Arcanum (level 8 spell)",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 3
+      }
+    },
+    "16": {
+      "level": 16,
+      "proficiencyBonus": 5,
+      "features": [
+        {
+          "id": "ability-score-improvement-16",
+          "name": "Ability Score Improvement",
+          "description": "Ability Score Improvement",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 3
+      }
+    },
+    "17": {
+      "level": 17,
+      "proficiencyBonus": 6,
+      "features": [
+        {
+          "id": "mystic-arcanum-level-9-spell-17",
+          "name": "Mystic Arcanum (level 9 spell)",
+          "description": "Mystic Arcanum (level 9 spell)",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 4
+      }
+    },
+    "19": {
+      "level": 19,
+      "proficiencyBonus": 6,
+      "features": [
+        {
+          "id": "epic-boon-19",
+          "name": "Epic Boon",
+          "description": "Epic Boon",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 4
+      }
+    },
+    "20": {
+      "level": 20,
+      "proficiencyBonus": 6,
+      "features": [
+        {
+          "id": "eldritch-master-20",
+          "name": "Eldritch Master",
+          "description": "Eldritch Master",
+          "type": "Passive"
+        }
+      ],
+      "spellSlots": {
+        "5": 4
+      }
+    },
+    "5": {
+      "level": 5,
       "proficiencyBonus": 3,
       "features": []
     },
@@ -51,93 +287,207 @@
       "proficiencyBonus": 3,
       "features": []
     },
-    "8": {
-      "level": 8,
-      "proficiencyBonus": 3,
-      "features": []
-    },
-    "9": {
-      "level": 9,
-      "proficiencyBonus": 4,
-      "features": []
-    },
-    "10": {
-      "level": 10,
-      "proficiencyBonus": 4,
-      "features": []
-    },
-    "11": {
-      "level": 11,
-      "proficiencyBonus": 4,
-      "features": []
-    },
-    "12": {
-      "level": 12,
-      "proficiencyBonus": 4,
-      "features": []
-    },
-    "13": {
-      "level": 13,
-      "proficiencyBonus": 5,
-      "features": []
-    },
-    "14": {
-      "level": 14,
-      "proficiencyBonus": 5,
-      "features": []
-    },
-    "15": {
-      "level": 15,
-      "proficiencyBonus": 5,
-      "features": []
-    },
-    "16": {
-      "level": 16,
-      "proficiencyBonus": 5,
-      "features": []
-    },
-    "17": {
-      "level": 17,
-      "proficiencyBonus": 6,
-      "features": []
-    },
     "18": {
       "level": 18,
       "proficiencyBonus": 6,
       "features": []
+    }
+  },
+  "spellcasting": {
+    "spellcastingAbility": "Charisma",
+    "preparesSpells": true,
+    "cantripsKnownAtLevel1": 2,
+    "cantripsKnownByLevel": {
+      "1": 2,
+      "2": 2,
+      "3": 2,
+      "4": 3,
+      "5": 3,
+      "6": 3,
+      "7": 3,
+      "8": 3,
+      "9": 3,
+      "10": 4,
+      "11": 4,
+      "12": 4,
+      "13": 4,
+      "14": 4,
+      "15": 4,
+      "16": 4,
+      "17": 4,
+      "18": 4,
+      "19": 4,
+      "20": 4
     },
-    "19": {
-      "level": 19,
-      "proficiencyBonus": 6,
-      "features": []
+    "spellsKnownByLevel": {
+      "1": 2,
+      "2": 3,
+      "3": 4,
+      "4": 5,
+      "5": 6,
+      "6": 7,
+      "7": 8,
+      "8": 9,
+      "9": 10,
+      "10": 10,
+      "11": 11,
+      "12": 11,
+      "13": 12,
+      "14": 12,
+      "15": 13,
+      "16": 13,
+      "17": 14,
+      "18": 14,
+      "19": 15,
+      "20": 15
     },
-    "20": {
-      "level": 20,
-      "proficiencyBonus": 6,
-      "features": []
+    "invocationsKnownByLevel": {
+      "1": 1,
+      "2": 3,
+      "3": 3,
+      "4": 3,
+      "5": 5,
+      "6": 5,
+      "7": 6,
+      "8": 6,
+      "9": 7,
+      "10": 7,
+      "11": 7,
+      "12": 8,
+      "13": 8,
+      "14": 8,
+      "15": 9,
+      "16": 9,
+      "17": 9,
+      "18": 10,
+      "19": 10,
+      "20": 10
+    },
+    "spellSlotsByLevel": {
+      "1": {
+        "1": 1
+      },
+      "2": {
+        "1": 2
+      },
+      "3": {
+        "2": 2
+      },
+      "4": {
+        "2": 2
+      },
+      "5": {
+        "3": 2
+      },
+      "6": {
+        "3": 2
+      },
+      "7": {
+        "4": 2
+      },
+      "8": {
+        "4": 2
+      },
+      "9": {
+        "5": 2
+      },
+      "10": {
+        "5": 2
+      },
+      "11": {
+        "5": 3
+      },
+      "12": {
+        "5": 3
+      },
+      "13": {
+        "5": 3
+      },
+      "14": {
+        "5": 3
+      },
+      "15": {
+        "5": 3
+      },
+      "16": {
+        "5": 3
+      },
+      "17": {
+        "5": 4
+      },
+      "18": {
+        "5": 4
+      },
+      "19": {
+        "5": 4
+      },
+      "20": {
+        "5": 4
+      }
     }
   },
   "subclasses": [
     {
-      "id": "the-archfey",
-      "name": "The Archfey",
-      "description": "Subclass for Warlock",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "the-fiend",
-      "name": "The Fiend",
-      "description": "Subclass for Warlock",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
-    },
-    {
-      "id": "the-great-old-one",
-      "name": "The Great Old One",
-      "description": "Subclass for Warlock",
-      "availableAtLevel": 1,
-      "levelFeatures": {}
+      "id": "fiend-patron",
+      "name": "Fiend Patron",
+      "description": "Make a Deal with the Lower Planes Your pact draws on the Lower Planes, the realms of perdition. You might forge a bargain with a demon lord, an archdevil, or another fiend that is especially mighty. That patron\u2019s aims are evil\u2014the corruption or destruction of all things, ultimately including you\u2014and your path is defined by the extent to which you strive against those aims.",
+      "availableAtLevel": 3,
+      "levelFeatures": {
+        "3": {
+          "level": 3,
+          "proficiencyBonus": 2,
+          "features": [
+            {
+              "id": "dark-ones-blessing",
+              "name": "Dark One\u2019s Blessing",
+              "description": "When you reduce an enemy to 0 Hit Points, you gain Temporary Hit Points equal to your Charisma modifier plus your Warlock level (minimum of 1 Temporary Hit Point). You also gain this benefit if someone else reduces an enemy within 10 feet of you to 0 Hit Points.",
+              "type": "Passive"
+            },
+            {
+              "id": "fiend-spells",
+              "name": "Fiend Spells",
+              "description": "The magic of your patron ensures you always have certain spells ready; when you reach a Warlock level specified in the Fiend Spells table, you thereafter always have the listed spells prepared. 3 Burning Hands, Command, Scorching Ray, Suggestion 5 Fireball, Stinking Cloud 7 Fire Shield, Wall of Fire 9 Geas, Insect Plague",
+              "type": "Passive"
+            }
+          ]
+        },
+        "6": {
+          "level": 6,
+          "proficiencyBonus": 3,
+          "features": [
+            {
+              "id": "dark-ones-own-luck",
+              "name": "Dark One\u2019s Own Luck",
+              "description": "You can call on your fiendish patron to alter fate in your favor. When you make an ability check or a saving throw, you can use this feature to add 1d10 to your roll. You can do so after seeing the roll but before any of the roll\u2019s effects occur. You can use this feature a number of times equal to your Charisma modifier (minimum of once), but you can use it no more than once per roll. You regain all expended uses when you finish a Long Rest.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "10": {
+          "level": 10,
+          "proficiencyBonus": 4,
+          "features": [
+            {
+              "id": "fiendish-resilience",
+              "name": "Fiendish Resilience",
+              "description": "Choose one damage type, other than Force, whenever you finish a Short or Long Rest. You have Resistance to that damage type until you choose a different one with this feature.",
+              "type": "Passive"
+            }
+          ]
+        },
+        "14": {
+          "level": 14,
+          "proficiencyBonus": 5,
+          "features": [
+            {
+              "id": "hurl-through-hell",
+              "name": "Hurl Through Hell",
+              "description": "Once per turn when you hit a creature with an attack roll, you can try to instantly transport the target through the Lower Planes. The target must succeed on a Charisma saving throw against your spell save DC, or the target disappears and hurtles through a nightmare landscape. The target takes 8d10 Psychic damage if it isn\u2019t a Fiend, and it has the Incapacitated condition until the end of your next turn, when it returns to the space it previously occupied or the nearest unoccupied space. Once you use this feature, you can\u2019t use it again until you finish a Long Rest unless you expend a Pact Magic spell slot (no action required) to restore your use of it.",
+              "type": "Passive"
+            }
+          ]
+        }
+      }
     }
   ],
   "id": "warlock",
