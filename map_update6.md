@@ -26,6 +26,8 @@ A shipped, cross-platform (Windows/macOS/Linux) RPG game implementing SRD 5.2.1 
 - [Rules Engine Core Architecture](https://github.com/toddcarnes/3drpg/issues/3): Pure functional core with GameState/CombatState separation; IAction discriminated union; composable damage pipeline; data-driven conditions; SpellEffect hierarchy; centralized advantage calculation; reaction queue; explicit TurnState; SpellcastingState on Character.
 - [Network Protocol Schema](https://github.com/toddcarnes/3drpg/issues/4): MessagePack/TCP with length-prefixed framing; per-session HMAC-SHA256 on state messages; 5 message categories (Connection, State Sync, Player Actions, Server Events, Mod Tool Admin); server-authoritative anti-cheat; ModTool as admin client with elevated permissions.
 - [Engine.Server Lifecycle](https://github.com/toddcarnes/3drpg/issues/5): Generic Host with BackgroundService; dual-phase 20Hz loop (network I/O + simulation); in-memory multi-game sessions; Pipelines+Socket networking; graceful shutdown with auto-save; player freeze-on-disconnect with reconnection support.
+- [Project Structure & Solution Setup](https://github.com/toddcarnes/3drpg/issues/6): Solution with 6 projects (Engine.Core, Engine.Protocol, Engine.Server, UI.TUI, UI.Godot2D, Tools.ModTool); all dependencies installed; `dotnet build` succeeds.
+- [Content Pipeline](https://github.com/toddcarnes/3drpg/issues/13): JSON→MessagePack compilation with NJsonSchema validation; 7 JSON schemas; dev-mode hot reload; manifest generation; cross-reference validation; documentation (README, DEPENDENCIES, CONTRIBUTING).
 
 ## Not yet specified
 
@@ -40,7 +42,6 @@ A shipped, cross-platform (Windows/macOS/Linux) RPG game implementing SRD 5.2.1 
 - **Mod tool (Avalonia) architecture**: Data grid/tree editors for classes, races, spells, items, monsters; validation; export to JSON
 - **Save/load system**: SQLite schema, versioning, migration, serialization of game state
 - **Multiplayer authority**: Server-authoritative vs client-predicted, reconnection, latency compensation
-- **Content pipeline tooling**: Build-time JSON→MessagePack compilation, dev-mode hot reload, schema validation
 - **Testing infrastructure**: xUnit projects, property-based testing (FsCheck), combat scenario fixtures
 - **CI/CD**: GitHub Actions for build, test, publish (cross-platform), release automation
 - **Documentation**: Architecture decision records (ADRs), API docs, modding guide, contributor guide

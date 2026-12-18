@@ -28,4 +28,6 @@ Single-context layout (GLOSSARY.md + docs/adr/ at repo root). See `docs/agents/d
 
 **Permission required**: Never proceed to the next ticket without explicit user permission. Always wait for confirmation after the status report.
 
+**Commit after each ticket**: Always commit changes after completing a ticket. Use descriptive commit messages referencing the ticket number.
+
 Today's date: Thu Dec 17 2026
