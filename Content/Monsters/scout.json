@@ -48,7 +48,7 @@
     {
       "id": "longbow",
       "name": "Longbow",
-      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage. Sea Hag",
+      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
       "type": "Action"
     }
   ],

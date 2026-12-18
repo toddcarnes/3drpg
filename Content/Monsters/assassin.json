@@ -63,7 +63,7 @@
     {
       "id": "cunning-action",
       "name": "Cunning Action",
-      "description": "The assassin takes the Dash, Disengage, or Hide action. Awakened Plants",
+      "description": "The assassin takes the Dash, Disengage, or Hide action.",
       "type": "BonusAction"
     }
   ],

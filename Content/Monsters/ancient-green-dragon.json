@@ -53,13 +53,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "mind-spike",
-      "name": "Mind Spike",
-      "description": "",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Mind Spike (level 5 version).",
       "type": "Action"
     },
     {
@@ -85,13 +79,7 @@
     {
       "id": "mind-invasion",
       "name": "Mind Invasion",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "mind-spike",
-      "name": "Mind Spike",
-      "description": "",
+      "description": "The dragon uses Spellcasting to cast Mind Spike (level 5 version).",
       "type": "Special"
     },
     {
@@ -103,11 +91,11 @@
     {
       "id": "pounce",
       "name": "Pounce",
-      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Green Hag",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-green-dragon",
   "name": "Ancient Green Dragon",
-  "description": "Gargantuan Dragon, LawfulEvil"
+  "description": "Gargantuan Dragon, Lawful Evil"
 }

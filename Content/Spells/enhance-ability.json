@@ -1,0 +1,41 @@
+{
+  "level": 2,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "fur or a feather"
+  },
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Cleric",
+    "Druid",
+    "Ranger",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "higherLevels": "You can target one additional creature for each spell slot level above 2. You can choose a different ability for each target.",
+  "id": "enhance-ability",
+  "name": "Enhance Ability",
+  "description": "You touch a creature and choose Strength, Dexterity, Intelligence, Wisdom, or Charisma. For the duration, the target has Advantage on ability checks using the chosen ability."
+}

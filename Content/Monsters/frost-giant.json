@@ -54,11 +54,11 @@
     {
       "id": "war-cry",
       "name": "War Cry",
-      "description": "The giant or one creature of its choice that can see or hear it gains 16 (2d10 \u002B 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant\u2019s next turn. Fungi",
+      "description": "The giant or one creature of its choice that can see or hear it gains 16 (2d10 \u002B 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant\u2019s next turn.",
       "type": "BonusAction"
     }
   ],
   "id": "frost-giant",
   "name": "Frost Giant",
-  "description": "Huge Giant, NeutralEvil"
+  "description": "Huge Giant, Neutral Evil"
 }

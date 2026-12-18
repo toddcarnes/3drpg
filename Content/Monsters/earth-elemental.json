@@ -59,7 +59,7 @@
     {
       "id": "rock-launch",
       "name": "Rock Launch",
-      "description": "Ranged Attack Roll: \u002B8, range 60 ft. Hit: 8 (1d6 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition. Efreeti",
+      "description": "Ranged Attack Roll: \u002B8, range 60 ft. Hit: 8 (1d6 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
       "type": "Action"
     }
   ],

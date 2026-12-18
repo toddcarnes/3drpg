@@ -66,11 +66,11 @@
     {
       "id": "infernal-tail",
       "name": "Infernal Tail",
-      "description": "Dexterity Saving Throw: DC 17, one creature the devil can see within 10 feet. Failure: 10 (1d8 \u002B 6) Necrotic damage, and the target receives an infernal wound if it doesn\u2019t have one. While wounded, the target loses 10 (3d6) Hit Points at the start of each of its turns. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 17 Wisdom (Medicine) check. Hydra",
+      "description": "Dexterity Saving Throw: DC 17, one creature the devil can see within 10 feet. Failure: 10 (1d8 \u002B 6) Necrotic damage, and the target receives an infernal wound if it doesn\u2019t have one. While wounded, the target loses 10 (3d6) Hit Points at the start of each of its turns. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 17 Wisdom (Medicine) check.",
       "type": "Action"
     }
   ],
   "id": "horned-devil",
   "name": "Horned Devil",
-  "description": "Large Fiend, LawfulEvil"
+  "description": "Large Fiend, Lawful Evil"
 }

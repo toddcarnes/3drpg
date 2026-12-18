@@ -57,11 +57,11 @@
     {
       "id": "steam-breath",
       "name": "Steam Breath",
-      "description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 5 (2d4) Fire damage, and the target\u2019s Speed decreases by 10 feet until the end of the mephit\u2019s next turn. Success: Half damage only. Failure or Success: Being underwater doesn\u2019t grant Resistance to this Fire damage. Merfolk",
+      "description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 5 (2d4) Fire damage, and the target\u2019s Speed decreases by 10 feet until the end of the mephit\u2019s next turn. Success: Half damage only. Failure or Success: Being underwater doesn\u2019t grant Resistance to this Fire damage.",
       "type": "Action"
     }
   ],
   "id": "steam-mephit",
   "name": "Steam Mephit",
-  "description": "Small Elemental, NeutralEvil"
+  "description": "Small Elemental, Neutral Evil"
 }

@@ -70,11 +70,11 @@
     {
       "id": "spellcasting",
       "name": "Spellcasting",
-      "description": "The glabrezu casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Darkness, Detect Magic, Dispel Magic 1/Day Each: Confusion, Fly, Power Word Stun Gladiator",
+      "description": "The glabrezu casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Darkness, Detect Magic, Dispel Magic 1/Day Each: Confusion, Fly, Power Word Stun",
       "type": "Action"
     }
   ],
   "id": "glabrezu",
   "name": "Glabrezu",
-  "description": "Large Fiend, ChaoticEvil"
+  "description": "Large Fiend, Chaotic Evil"
 }

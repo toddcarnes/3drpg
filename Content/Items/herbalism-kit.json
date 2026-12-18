@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 3,
   "value": 500,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "herbalism-kit",
   "name": "Herbalism Kit",
-  "description": "Tool: Herbalism Kit."
+  "description": "Ability: Intelligence Weight: 3 lb. Utilize: Identify a plant (DC 10) Craft: Antitoxin, Candle, Healer\u2019s Kit, Potion of Healing"
 }

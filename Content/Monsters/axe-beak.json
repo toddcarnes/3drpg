@@ -31,7 +31,7 @@
     {
       "id": "beak",
       "name": "Beak",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage. Azer",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage.",
       "type": "Action"
     }
   ],

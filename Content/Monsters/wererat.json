@@ -57,11 +57,11 @@
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The wererat shape-shifts into a Medium rat-humanoid hybrid or a Small rat, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. Weretiger",
+      "description": "The wererat shape-shifts into a Medium rat-humanoid hybrid or a Small rat, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed.",
       "type": "BonusAction"
     }
   ],
   "id": "wererat",
   "name": "Wererat",
-  "description": "Medium Monstrosity, LawfulEvil"
+  "description": "Medium Monstrosity, Lawful Evil"
 }

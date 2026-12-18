@@ -77,7 +77,7 @@
     {
       "id": "hasten",
       "name": "Hasten",
-      "description": "The golem takes the Dash and Disengage actions. Cloaker",
+      "description": "The golem takes the Dash and Disengage actions.",
       "type": "BonusAction"
     }
   ],

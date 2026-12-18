@@ -44,11 +44,11 @@
     {
       "id": "vile-slime",
       "name": "Vile Slime",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Poison damage. Lich",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Poison damage.",
       "type": "Action"
     }
   ],
   "id": "lemure",
   "name": "Lemure",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

@@ -39,13 +39,7 @@
     {
       "id": "exalted-restoration",
       "name": "Exalted Restoration",
-      "description": "If the planetar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in",
-      "type": "Passive"
-    },
-    {
-      "id": "mount-celestia",
-      "name": "Mount Celestia",
-      "description": "",
+      "description": "If the planetar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.",
       "type": "Passive"
     },
     {
@@ -83,11 +77,11 @@
     {
       "id": "divine-aid",
       "name": "Divine Aid",
-      "description": "The planetar casts Cure Wounds, Invisibility, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting. Priests",
+      "description": "The planetar casts Cure Wounds, Invisibility, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting.",
       "type": "BonusAction"
     }
   ],
   "id": "planetar",
   "name": "Planetar",
-  "description": "Large Celestial, LawfulGood"
+  "description": "Large Celestial, Lawful Good"
 }

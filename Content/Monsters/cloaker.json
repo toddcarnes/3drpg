@@ -66,11 +66,11 @@
     {
       "id": "phantasms",
       "name": "Phantasms",
-      "description": "The cloaker casts the Mirror Image spell, requiring no spell components and using Wisdom as the spellcasting ability. The spell ends early if the cloaker starts or ends its turn in Bright Light. Cloud Giant",
+      "description": "The cloaker casts the Mirror Image spell, requiring no spell components and using Wisdom as the spellcasting ability. The spell ends early if the cloaker starts or ends its turn in Bright Light.",
       "type": "BonusAction"
     }
   ],
   "id": "cloaker",
   "name": "Cloaker",
-  "description": "Large Aberration, ChaoticNeutral"
+  "description": "Large Aberration, Chaotic Neutral"
 }

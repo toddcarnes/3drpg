@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 5,
   "value": 100,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "weavers-tools",
   "name": "Weaver\u2019s Tools",
-  "description": "Tool: Weaver\u2019s Tools."
+  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Mend a tear in clothing (DC 10), or sew a Tiny design (DC 10) Craft: Padded Armor, Basket, Bedroll, Blanket, Fine Clothes, Net, Robe, Rope, Sack, String, Tent, Traveler\u2019s Clothes"
 }

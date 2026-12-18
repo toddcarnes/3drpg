@@ -55,7 +55,7 @@
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The mimic shape-shifts to resemble a Medium or Small object while retaining its game statistics, or it returns to its true blob form. Any equipment it is wearing or carrying isn\u2019t transformed. Minotaur of Baphomet",
+      "description": "The mimic shape-shifts to resemble a Medium or Small object while retaining its game statistics, or it returns to its true blob form. Any equipment it is wearing or carrying isn\u2019t transformed.",
       "type": "BonusAction"
     }
   ],

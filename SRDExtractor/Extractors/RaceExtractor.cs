@@ -197,6 +197,23 @@ public class RaceExtractor : BaseExtractor
             var match = TraitEntryRegex.Match(text);
             if (match.Success)
             {
+                // A run-in-pattern line while the current description ends
+                // mid-sentence continues it — even when it carries description
+                // text ("...made of the same energy as your" + "Breath Weapon.
+                // Once you use this trait, ..." finishes Draconic Flight)
+                var dy = current != null ? lastTop - line.Top : 0;
+                if (current != null && EndsMidSentence(current.Description)
+                    && line.PageNumber == lastPage && (dy is > 0 and <= 16 or < -16))
+                {
+                    current = current with
+                    {
+                        Description = PdfUtils.JoinLines(new[] { current.Description, text })
+                    };
+
+                    lastTop = line.Top;
+                    continue;
+                }
+
                 if (current != null)
                 {
                     traits.Add(current);
@@ -219,12 +236,19 @@ public class RaceExtractor : BaseExtractor
                 continue;
             }
 
-            // Wrapped continuation lines: lowercase-start or comma-containing prose
-            // lines that are visually adjacent (same page, directly below). The
-            // adjacency guard prevents the next column's text from bleeding in;
-            // uppercase table rows (no comma) are still excluded.
+            // Section/table header lines end the current trait (so table rows like
+            // "Black Acid Gold Fire" can never bleed into a trait description)
+            if (line.IsHeaderLine)
+            {
+                current = null;
+                continue;
+            }
+
+            // Wrapped continuation lines: any visually adjacent line joins, unless
+            // it started a new trait above. Uppercase starts are valid continuations
+            // ("Poison damage. You also have Advantage...") — the old uppercase ban
+            // truncated traits at wrapped lines.
             if (current != null && text.Length > 0
-                && (!char.IsUpper(text[0]) || text.Contains(',', StringComparison.Ordinal))
                 && line.PageNumber == lastPage && lastTop - line.Top is > 0 and <= 16)
             {
                 current = current with
@@ -722,13 +746,15 @@ public class RaceExtractor : BaseExtractor
             }
 
             // Wrapped continuation: same page, either directly below (descending) or
-            // jumped up into the next column (ascending), and not a boundary line
+            // jumped up into the next column (ascending), and not a boundary line.
+            // A bare "Name." fragment finishing the current entry mid-sentence
+            // ("...equal to your Proficiency" + "Bonus.") still joins.
             var dy = lastTop - line.Top;
             if (current != null && text.Length > 0
                 && line.PageNumber == lastPage
                 && (dy is > 0 and <= 16 or < -16)
                 && !line.IsHeaderLine
-                && !TraitEntryRegex.IsMatch(text))
+                && (!TraitEntryRegex.IsMatch(text) || IsRunInFragment(text, current.Description)))
             {
                 current = current with
                 {
@@ -741,5 +767,30 @@ public class RaceExtractor : BaseExtractor
 
         Flush();
         return subraces;
+    }
+
+    /// <summary>
+    /// True when a line matches the run-in entry pattern but continues the
+    /// previous entry's sentence (its description ends mid-sentence), so it
+    /// belongs to the current entry rather than starting a new one.
+    /// </summary>
+    private static bool IsRunInFragment(string text, string? currentDescription)
+    {
+        return TraitEntryRegex.IsMatch(text) && EndsMidSentence(currentDescription);
+    }
+
+    /// <summary>
+    /// True when text ends mid-sentence (letter, digit, or hyphen instead of
+    /// terminal punctuation), meaning a following entry-like line continues it.
+    /// </summary>
+    private static bool EndsMidSentence(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var last = text[text.Length - 1];
+        return char.IsLetterOrDigit(last) || last == '-';
     }
 }

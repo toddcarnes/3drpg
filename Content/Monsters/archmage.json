@@ -70,7 +70,7 @@
     {
       "id": "protective-magic",
       "name": "Protective Magic",
-      "description": "The archmage casts Counterspell or Shield in response to the spell\u2019s trigger, using the same spellcasting ability as Spellcasting. Magmin",
+      "description": "The archmage casts Counterspell or Shield in response to the spell\u2019s trigger, using the same spellcasting ability as Spellcasting.",
       "type": "Reaction"
     }
   ],

@@ -59,7 +59,7 @@
     {
       "id": "divine-aid",
       "name": "Divine Aid",
-      "description": "The priest casts Bless, Dispel Magic, Healing Word, or Lesser Restoration, using the same spellcasting ability as Spellcasting. Pseudodragon",
+      "description": "The priest casts Bless, Dispel Magic, Healing Word, or Lesser Restoration, using the same spellcasting ability as Spellcasting.",
       "type": "BonusAction"
     }
   ],

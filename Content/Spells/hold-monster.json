@@ -1,0 +1,41 @@
+{
+  "level": 5,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 90
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a straight piece of iron"
+  },
+  "duration": {
+    "type": "Minute",
+    "value": 1,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Sorcerer",
+    "Warlock",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "paralyzed"
+    }
+  },
+  "higherLevels": "You can target one additional creature for each spell slot level above 5.",
+  "id": "hold-monster",
+  "name": "Hold Monster",
+  "description": "Choose a creature that you can see within range. The target must succeed on a Wisdom saving throw or have the Paralyzed condition for the duration. At the end of each of its turns, the target repeats the save, ending the spell on itself on a success."
+}

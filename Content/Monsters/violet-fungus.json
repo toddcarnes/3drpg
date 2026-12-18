@@ -38,7 +38,7 @@
     {
       "id": "rotting-touch",
       "name": "Rotting Touch",
-      "description": "Melee Attack Roll: \u002B2, reach 10 ft. Hit: 4 (1d8) Necrotic damage. Gargoyle",
+      "description": "Melee Attack Roll: \u002B2, reach 10 ft. Hit: 4 (1d8) Necrotic damage.",
       "type": "Action"
     }
   ],

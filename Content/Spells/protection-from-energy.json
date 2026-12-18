@@ -1,0 +1,38 @@
+{
+  "level": 3,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Cleric",
+    "Druid",
+    "Ranger",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "protection-from-energy",
+  "name": "Protection from Energy",
+  "description": "For the duration, the willing creature you touch has Resistance to one damage type of your choice: Acid, Cold, Fire, Lightning, or Thunder."
+}

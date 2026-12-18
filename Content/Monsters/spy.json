@@ -47,7 +47,7 @@
     {
       "id": "cunning-action",
       "name": "Cunning Action",
-      "description": "The spy takes the Dash, Disengage, or Hide action. Stirge",
+      "description": "The spy takes the Dash, Disengage, or Hide action.",
       "type": "BonusAction"
     }
   ],

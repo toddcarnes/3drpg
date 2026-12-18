@@ -75,11 +75,11 @@
     {
       "id": "spellcasting",
       "name": "Spellcasting",
-      "description": "The giant casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Light 1/Day: Control Weather Succubus",
+      "description": "The giant casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Light 1/Day: Control Weather",
       "type": "Action"
     }
   ],
   "id": "storm-giant",
   "name": "Storm Giant",
-  "description": "Huge Giant, ChaoticGood"
+  "description": "Huge Giant, Chaotic Good"
 }

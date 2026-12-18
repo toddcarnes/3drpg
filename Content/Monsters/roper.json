@@ -60,11 +60,11 @@
     {
       "id": "reel",
       "name": "Reel",
-      "description": "The roper pulls each creature Grappled by it up to 30 feet straight toward it. Rust Monster",
+      "description": "The roper pulls each creature Grappled by it up to 30 feet straight toward it.",
       "type": "Action"
     }
   ],
   "id": "roper",
   "name": "Roper",
-  "description": "Large Aberration, NeutralEvil"
+  "description": "Large Aberration, Neutral Evil"
 }

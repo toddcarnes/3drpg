@@ -85,23 +85,17 @@
     {
       "id": "mind-jolt",
       "name": "Mind Jolt",
-      "description": "The dragon uses Spellcasting to cast Mind",
-      "type": "Special"
-    },
-    {
-      "id": "spike",
-      "name": "Spike",
-      "description": "The dragon can\u2019t take this action again until the start of its next turn.",
+      "description": "The dragon uses Spellcasting to cast Mind Spike (level 5 version). The dragon can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     },
     {
       "id": "pounce",
       "name": "Pounce",
-      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Couatl",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-copper-dragon",
   "name": "Ancient Copper Dragon",
-  "description": "Gargantuan Dragon, ChaoticGood"
+  "description": "Gargantuan Dragon, Chaotic Good"
 }

@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "gaming-set",
+  "name": "Gaming Set",
+  "description": "Ability: Wisdom Weight: \u2014 Utilize: Discern whether someone is cheating (DC 10), or win the game (DC 20) Variants: Dice (1 SP), dragonchess (1 GP), playing cards (5 SP), three-dragon ante (1 GP)"
+}

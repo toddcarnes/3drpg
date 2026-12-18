@@ -24,13 +24,19 @@
         {
           "id": "spellcasting-1",
           "name": "Spellcasting",
-          "description": "Spellcasting",
+          "description": "You have learned to channel the magical essence of nature to cast spells. See \u201CSpells\u201D for the rules on spellcasting. The information below details how you use those rules with Ranger spells, which appear in the Ranger spell list later in the class\u2019s description. Spell Slots. The Ranger Features table shows how many spell slots you have to cast your level 1\u002B spells. You regain all expended slots when you finish a Long Rest.",
           "type": "Spellcasting"
         },
         {
           "id": "favored-enemy-1",
           "name": "Favored Enemy",
-          "description": "Favored Enemy",
+          "description": "You always have the Hunter\u2019s Mark spell prepared. You can cast it twice without expending a spell slot, and you regain all expended uses of this ability when you finish a Long Rest. The number of times you can cast the spell without a spell slot increases when you reach certain Ranger levels, as shown in the Favored Enemy column of the Ranger Features table.",
+          "type": "Passive"
+        },
+        {
+          "id": "weapon-mastery-1",
+          "name": "Weapon Mastery",
+          "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longbows and Shortswords. Whenever you finish a Long Rest, you can change the kinds of weapons you chose. For example, you could switch to using the mastery properties of Scimitars and Longswords.",
           "type": "Passive"
         }
       ],
@@ -49,13 +55,13 @@
         {
           "id": "deft-explorer-2",
           "name": "Deft Explorer",
-          "description": "Deft Explorer",
+          "description": "Thanks to your travels, you gain the following benefits. Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of your choice from the language tables in \u201CCharacter Creation.\u201D",
           "type": "Passive"
         },
         {
           "id": "fighting-style-2",
           "name": "Fighting Style",
-          "description": "Fighting Style",
+          "description": "You gain a Fighting Style feat of your choice (see \u201CFeats\u201D). Instead of choosing one of those feats, you can choose the option below. Druidic Warrior. You learn two Druid cantrips of your choice (see the Druid class\u2019s section for a list of Druid spells). Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip.",
           "type": "Passive"
         }
       ],
@@ -74,7 +80,7 @@
         {
           "id": "ranger-subclass-3",
           "name": "Ranger Subclass",
-          "description": "Ranger Subclass",
+          "description": "You gain a Ranger subclass of your choice. The Hunter subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Ranger levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Ranger level or lower.",
           "type": "Passive"
         }
       ],
@@ -93,7 +99,7 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "Ability Score Improvement",
+          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Ranger levels 8, 12, and 16.",
           "type": "Passive"
         }
       ],
@@ -112,7 +118,7 @@
         {
           "id": "extra-attack-5",
           "name": "Extra Attack",
-          "description": "Extra Attack",
+          "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
           "type": "Active"
         }
       ],
@@ -131,7 +137,7 @@
         {
           "id": "roving-6",
           "name": "Roving",
-          "description": "Roving",
+          "description": "Your Speed increases by 10 feet while you aren\u2019t wearing Heavy armor. You also have a Climb Speed and a Swim Speed equal to your Speed.",
           "type": "Passive"
         }
       ],
@@ -188,7 +194,7 @@
         {
           "id": "expertise-9",
           "name": "Expertise",
-          "description": "Expertise",
+          "description": "Choose two of your skill proficiencies with which you lack Expertise. You gain Expertise in those skills.",
           "type": "Passive"
         }
       ],
@@ -207,7 +213,7 @@
         {
           "id": "tireless-10",
           "name": "Tireless",
-          "description": "Tireless",
+          "description": "Primal forces now help fuel you on your journeys, granting you the following benefits. Temporary Hit Points. As a Magic action, you can give yourself a number of Temporary Hit Points equal to 1d8 plus your Wisdom modifier (minimum of 1). You can use this action a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. Decrease Exhaustion. Whenever you finish a Short Rest, your Exhaustion level, if any, decreases by 1.",
           "type": "Passive"
         }
       ],
@@ -264,7 +270,7 @@
         {
           "id": "relentless-hunter-13",
           "name": "Relentless Hunter",
-          "description": "Relentless Hunter",
+          "description": "Taking damage can\u2019t break your Concentration on Hunter\u2019s Mark.",
           "type": "Passive"
         }
       ],
@@ -283,7 +289,7 @@
         {
           "id": "natures-veil-14",
           "name": "Nature\u2019s Veil",
-          "description": "Nature\u2019s Veil",
+          "description": "You invoke spirits of nature to magically hide yourself. As a Bonus Action, you can give yourself the Invisible condition until the end of your next turn. You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest.",
           "type": "Passive"
         }
       ],
@@ -340,7 +346,7 @@
         {
           "id": "precise-hunter-17",
           "name": "Precise Hunter",
-          "description": "Precise Hunter",
+          "description": "You have Advantage on attack rolls against the creature currently marked by your Hunter\u2019s Mark.",
           "type": "Passive"
         }
       ],
@@ -359,7 +365,7 @@
         {
           "id": "feral-senses-18",
           "name": "Feral Senses",
-          "description": "Feral Senses",
+          "description": "Your connection to the forces of nature grants you Blindsight with a range of 30 feet.",
           "type": "Passive"
         }
       ],
@@ -378,7 +384,7 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "Epic Boon",
+          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of Dimensional Travel is recommended.",
           "type": "Passive"
         }
       ],
@@ -397,7 +403,7 @@
         {
           "id": "foe-slayer-20",
           "name": "Foe Slayer",
-          "description": "Foe Slayer",
+          "description": "The damage die of your Hunter\u2019s Mark is a d10 rather than a d6.",
           "type": "Passive"
         }
       ],

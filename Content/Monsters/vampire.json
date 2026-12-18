@@ -118,11 +118,11 @@
     {
       "id": "deathless-strike",
       "name": "Deathless Strike",
-      "description": "The vampire moves up to half its Speed, and it makes one Grave Strike attack. Vrock",
+      "description": "The vampire moves up to half its Speed, and it makes one Grave Strike attack.",
       "type": "Special"
     }
   ],
   "id": "vampire",
   "name": "Vampire",
-  "description": "Medium Undead, LawfulEvil"
+  "description": "Medium Undead, Lawful Evil"
 }

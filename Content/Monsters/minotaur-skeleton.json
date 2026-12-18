@@ -40,11 +40,11 @@
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Bludgeoning damage. Solar",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Bludgeoning damage.",
       "type": "Action"
     }
   ],
   "id": "minotaur-skeleton",
   "name": "Minotaur Skeleton",
-  "description": "Large Undead, LawfulEvil"
+  "description": "Large Undead, Lawful Evil"
 }

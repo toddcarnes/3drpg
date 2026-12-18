@@ -27,25 +27,25 @@
         {
           "id": "expertise-1",
           "name": "Expertise",
-          "description": "Expertise",
+          "description": "You gain Expertise in two of your skill proficiencies of your choice. Sleight of Hand and Stealth are recommended if you have proficiency in them. At Rogue level 6, you gain Expertise in two more of your skill proficiencies of your choice.",
           "type": "Passive"
         },
         {
           "id": "sneak-attack-1",
           "name": "Sneak Attack",
-          "description": "Sneak Attack",
+          "description": "You know how to strike subtly and exploit a foe\u2019s distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack",
           "type": "Active"
         },
         {
           "id": "thieves-cant-1",
           "name": "Thieves\u2019 Cant",
-          "description": "Thieves\u2019 Cant",
+          "description": "You picked up various languages in the communities where you plied your roguish talents. You know Thieves\u2019 Cant and one other language of your choice, which you choose from the language tables in \u201CCharacter Creation.\u201D",
           "type": "Passive"
         },
         {
           "id": "weapon-mastery-1",
           "name": "Weapon Mastery",
-          "description": "Weapon Mastery",
+          "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows.",
           "type": "Passive"
         }
       ]
@@ -57,7 +57,7 @@
         {
           "id": "cunning-action-2",
           "name": "Cunning Action",
-          "description": "Cunning Action",
+          "description": "Your quick thinking and agility allow you to move and act quickly. On your turn, you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide.",
           "type": "Active"
         }
       ]
@@ -69,13 +69,13 @@
         {
           "id": "rogue-subclass-3",
           "name": "Rogue Subclass",
-          "description": "Rogue Subclass",
+          "description": "You gain a Rogue subclass of your choice. The Thief subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Rogue levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Rogue level or lower.",
           "type": "Passive"
         },
         {
           "id": "steady-aim-3",
           "name": "Steady Aim",
-          "description": "Steady Aim",
+          "description": "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this feature only if you haven\u2019t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn.",
           "type": "Passive"
         }
       ]
@@ -87,7 +87,7 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "Ability Score Improvement",
+          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.",
           "type": "Passive"
         }
       ]
@@ -99,13 +99,13 @@
         {
           "id": "cunning-strike-5",
           "name": "Cunning Strike",
-          "description": "Cunning Strike",
+          "description": "You\u2019ve developed cunning ways to use your Sneak Attack. When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects. Each effect has a die cost, which is the number of Sneak Attack damage dice you must forgo to add the effect. You remove the die before rolling, and the effect occurs immediately after the attack\u2019s damage is dealt. For example, if you add the Poison effect, remove 1d6 from the Sneak Attack\u2019s damage before rolling. If a Cunning Strike effect requires a saving throw, the DC equals 8 plus your Dexterity modifier and Proficiency Bonus. Poison (Cost: 1d6). You add a toxin to your strike, forcing the target to make a Constitution saving throw. On a failed save, the target has the Poisoned condition for 1 minute. At the end of each of its turns, the Poisoned target repeats the save, ending the effect on itself on a success. To use this effect, you must have a Poisoner\u2019s Kit on your person. Trip (Cost: 1d6). If the target is Large or smaller, it must succeed on a Dexterity saving throw or have the Prone condition. Withdraw (Cost: 1d6). Immediately after the attack, you move up to half your Speed without provoking Opportunity Attacks.",
           "type": "Passive"
         },
         {
           "id": "uncanny-dodge-5",
           "name": "Uncanny Dodge",
-          "description": "Uncanny Dodge",
+          "description": "When an attacker that you can see hits you with an attack roll, you can take a Reaction to halve the attack\u2019s damage against you (round down).",
           "type": "Passive"
         }
       ]
@@ -129,13 +129,13 @@
         {
           "id": "evasion-7",
           "name": "Evasion",
-          "description": "Evasion",
+          "description": "You can nimbly dodge out of the way of certain dangers. When you\u2019re subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw and only half damage if you fail. You can\u2019t use this feature if you have the Incapacitated condition.",
           "type": "Passive"
         },
         {
           "id": "reliable-talent-7",
           "name": "Reliable Talent",
-          "description": "Reliable Talent",
+          "description": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as a 10.",
           "type": "Passive"
         }
       ]
@@ -183,7 +183,7 @@
         {
           "id": "improved-cunning-strike-11",
           "name": "Improved Cunning Strike",
-          "description": "Improved Cunning Strike",
+          "description": "You can use up to two Cunning Strike effects when you deal Sneak Attack damage, paying the die cost for each effect.",
           "type": "Passive"
         }
       ]
@@ -219,7 +219,7 @@
         {
           "id": "devious-strikes-14",
           "name": "Devious Strikes",
-          "description": "Devious Strikes",
+          "description": "You\u2019ve practiced new ways to use your Sneak Attack deviously. The following effects are now among your Cunning Strike options. Daze (Cost: 2d6). The target must succeed on a Constitution saving throw, or on its next turn, it can do only one of the following: move or take an action or a Bonus Action. Knock Out (Cost: 6d6). The target must succeed on a Constitution saving throw, or it has the Unconscious condition for 1 minute or until it takes any damage. The Unconscious target repeats the save at the end of each of its turns, ending the effect on itself on a success. Obscure (Cost: 3d6). The target must succeed on a Dexterity saving throw, or it has the Blinded condition until the end of its next turn.",
           "type": "Passive"
         }
       ]
@@ -231,7 +231,7 @@
         {
           "id": "slippery-mind-15",
           "name": "Slippery Mind",
-          "description": "Slippery Mind",
+          "description": "Your cunning mind is exceptionally difficult to control. You gain proficiency in Wisdom and Charisma saving throws.",
           "type": "Passive"
         }
       ]
@@ -267,7 +267,7 @@
         {
           "id": "elusive-18",
           "name": "Elusive",
-          "description": "Elusive",
+          "description": "You\u2019re so evasive that attackers rarely gain the upper hand against you. No attack roll can have Advantage against you unless you have the Incapacitated condition.",
           "type": "Passive"
         }
       ]
@@ -279,7 +279,7 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "Epic Boon",
+          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of the Night Spirit is recommended.",
           "type": "Passive"
         }
       ]
@@ -291,7 +291,7 @@
         {
           "id": "stroke-of-luck-20",
           "name": "Stroke of Luck",
-          "description": "Stroke of Luck",
+          "description": "You have a marvelous knack for succeeding when you need to. If you fail a D20 Test, you can turn the roll into a 20. Once you use this feature, you can\u2019t use it again until you finish a Short or Long Rest.",
           "type": "Passive"
         }
       ]

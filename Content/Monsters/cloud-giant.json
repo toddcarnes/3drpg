@@ -35,13 +35,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "fog-cloud",
-      "name": "Fog Cloud",
-      "description": "",
+      "description": "The giant makes two attacks, using Thunderous Mace or Thundercloud in any combination. It can replace one attack with a use of Spellcasting to cast Fog Cloud.",
       "type": "Action"
     },
     {
@@ -65,7 +59,7 @@
     {
       "id": "misty-step",
       "name": "Misty Step",
-      "description": "The giant casts the Misty Step spell, using the same spellcasting ability as Spellcasting. Cockatrice",
+      "description": "The giant casts the Misty Step spell, using the same spellcasting ability as Spellcasting.",
       "type": "BonusAction"
     }
   ],

@@ -47,11 +47,11 @@
     {
       "id": "ignited-illumination",
       "name": "Ignited Illumination",
-      "description": "The magmin sets itself ablaze or extinguishes its flames. While ablaze, the magmin sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet. Manticore",
+      "description": "The magmin sets itself ablaze or extinguishes its flames. While ablaze, the magmin sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
       "type": "BonusAction"
     }
   ],
   "id": "magmin",
   "name": "Magmin",
-  "description": "Small Elemental, ChaoticNeutral"
+  "description": "Small Elemental, Chaotic Neutral"
 }

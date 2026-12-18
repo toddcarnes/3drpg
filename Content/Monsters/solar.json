@@ -40,13 +40,7 @@
     {
       "id": "exalted-restoration",
       "name": "Exalted Restoration",
-      "description": "If the solar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in",
-      "type": "Passive"
-    },
-    {
-      "id": "mount-celestia",
-      "name": "Mount Celestia",
-      "description": "",
+      "description": "If the solar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.",
       "type": "Passive"
     },
     {
@@ -104,11 +98,11 @@
     {
       "id": "radiant-teleport",
       "name": "Radiant Teleport",
-      "description": "The solar teleports up to 60 feet to an unoccupied space it can see. Dexterity Saving Throw: DC 25, each creature in a 10-foot Emanation originating from the solar at its destination space. Failure: 11 (2d10) Radiant damage. Success: Half damage. Specter",
+      "description": "The solar teleports up to 60 feet to an unoccupied space it can see. Dexterity Saving Throw: DC 25, each creature in a 10-foot Emanation originating from the solar at its destination space. Failure: 11 (2d10) Radiant damage. Success: Half damage.",
       "type": "Special"
     }
   ],
   "id": "solar",
   "name": "Solar",
-  "description": "Large Celestial, LawfulGood"
+  "description": "Large Celestial, Lawful Good"
 }

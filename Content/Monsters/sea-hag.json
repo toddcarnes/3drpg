@@ -65,11 +65,11 @@
     {
       "id": "illusory-appearance",
       "name": "Illusory Appearance",
-      "description": "The hag casts Disguise Self, using Constitution as the spellcasting ability (spell save DC 13). The spell\u2019s duration is 24 hours. Shadow",
+      "description": "The hag casts Disguise Self, using Constitution as the spellcasting ability (spell save DC 13). The spell\u2019s duration is 24 hours.",
       "type": "Action"
     }
   ],
   "id": "sea-hag",
   "name": "Sea Hag",
-  "description": "Medium Fey, ChaoticEvil"
+  "description": "Medium Fey, Chaotic Evil"
 }

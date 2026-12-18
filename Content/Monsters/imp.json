@@ -61,11 +61,11 @@
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The imp shape-shifts to resemble a rat (Speed 20 ft.), a raven (20 ft., Fly 60 ft.), or a spider (20 ft., Climb 20 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn\u2019t transformed. Incubus",
+      "description": "The imp shape-shifts to resemble a rat (Speed 20 ft.), a raven (20 ft., Fly 60 ft.), or a spider (20 ft., Climb 20 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn\u2019t transformed.",
       "type": "Action"
     }
   ],
   "id": "imp",
   "name": "Imp",
-  "description": "Tiny Fiend, LawfulEvil"
+  "description": "Tiny Fiend, Lawful Evil"
 }

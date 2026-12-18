@@ -46,7 +46,7 @@
     {
       "id": "dagger",
       "name": "Dagger",
-      "description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage. Kraken",
+      "description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
       "type": "Action"
     }
   ],

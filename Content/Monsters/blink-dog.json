@@ -42,11 +42,11 @@
     {
       "id": "teleport",
       "name": "Teleport",
-      "description": "The dog teleports up to 40 feet to an unoccupied space it can see. Blue Dragons",
+      "description": "The dog teleports up to 40 feet to an unoccupied space it can see.",
       "type": "BonusAction"
     }
   ],
   "id": "blink-dog",
   "name": "Blink Dog",
-  "description": "Medium Fey, LawfulGood"
+  "description": "Medium Fey, Lawful Good"
 }

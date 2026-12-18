@@ -71,13 +71,7 @@
     {
       "id": "spellcasting",
       "name": "Spellcasting",
-      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 24, \u002B16 to hit with spell attacks): At Will: Detect Magic, Guiding Bolt (level 4 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Flame Strike (level 6 version), Word of Recall, Zone of Truth",
-      "type": "Action"
-    },
-    {
-      "id": "weakening-breath",
-      "name": "Weakening Breath",
-      "description": "Strength Saving Throw: DC 24, each creature that isn\u2019t currently affected by this breath in a 90-foot Cone. Failure: The target has Disadvantage on Strength-based D20 Tests and subtracts 5 (1d10) from its damage rolls. It repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 24, \u002B16 to hit with spell attacks): At Will: Detect Magic, Guiding Bolt (level 4 version), Shapechange (Beast or Humanoid form only, no Temporary Hit Points gained from the spell, and no Concentration or Temporary Hit Points required to maintain the spell) 1/Day Each: Flame Strike (level 6 version), Word of Recall, Zone of Truth Weakening Breath. Strength Saving Throw: DC 24, each creature that isn\u2019t currently affected by this breath in a 90-foot Cone. Failure: The target has Disadvantage on Strength-based D20 Tests and subtracts 5 (1d10) from its damage rolls. It repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
       "type": "Action"
     }
   ],
@@ -91,23 +85,17 @@
     {
       "id": "guiding-light",
       "name": "Guiding Light",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "guiding-bolt",
-      "name": "Guiding Bolt",
-      "description": "",
+      "description": "The dragon uses Spellcasting to cast Guiding Bolt (level 4 version).",
       "type": "Special"
     },
     {
       "id": "pounce",
       "name": "Pounce",
-      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Gorgon",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-gold-dragon",
   "name": "Ancient Gold Dragon",
-  "description": "Gargantuan Dragon, LawfulGood"
+  "description": "Gargantuan Dragon, Lawful Good"
 }

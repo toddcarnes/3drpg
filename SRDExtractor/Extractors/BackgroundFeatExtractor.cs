@@ -106,38 +106,44 @@ public class BackgroundFeatExtractor : BaseExtractor
 
     private (int PageNumber, List<string> Lines)? FindSection(string name, int startPage, int endPage)
     {
-        var normalizedTarget = NormalizeName(name);
-
+        // Build one continuous line stream across the page range so sections that
+        // cross page boundaries (feats run pp87-89) are captured whole
+        var allLines = new List<(int Page, PdfLine Line)>();
         for (int p = startPage; p <= endPage && p <= this.Document.NumberOfPages; p++)
         {
-            var lines = PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p));
-
-            for (int i = 0; i < lines.Count; i++)
+            foreach (var line in PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)))
             {
-                if (!lines[i].IsHeaderLine)
-                {
-                    continue;
-                }
-
-                if (!NormalizeName(lines[i].Text).Equals(normalizedTarget, StringComparison.Ordinal))
-                {
-                    continue;
-                }
-
-                // Collect body lines until the next header line
-                var body = new List<string>();
-                for (int j = i + 1; j < lines.Count; j++)
-                {
-                    if (lines[j].IsHeaderLine)
-                    {
-                        break;
-                    }
-
-                    body.Add(lines[j].Text);
-                }
-
-                return (p, body);
+                allLines.Add((p, line));
             }
+        }
+
+        var normalizedTarget = NormalizeName(name);
+
+        for (int i = 0; i < allLines.Count; i++)
+        {
+            if (!allLines[i].Line.IsHeaderLine)
+            {
+                continue;
+            }
+
+            if (!NormalizeName(allLines[i].Line.Text).Equals(normalizedTarget, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            // Collect body lines until the next header line
+            var body = new List<string>();
+            for (int j = i + 1; j < allLines.Count; j++)
+            {
+                if (allLines[j].Line.IsHeaderLine)
+                {
+                    break;
+                }
+
+                body.Add(allLines[j].Line.Text);
+            }
+
+            return (allLines[i].Page, body);
         }
 
         return null;
@@ -160,8 +166,8 @@ public class BackgroundFeatExtractor : BaseExtractor
         // SRD 5.2.1 backgrounds use the singular label "Tool Proficiency:"
         var toolProficiencies = ExtractListField(text, @"Tool Proficienc(?:y|ies)");
         var languages = ExtractListField(text, "Languages");
-        var equipment = ExtractEquipment(text);
-        var feature = ExtractBackgroundFeature(name, bodyLines);
+        var equipment = ExtractEquipmentField(bodyLines);
+        var feature = ExtractBackgroundFeature(name, feat);
         var description = ExtractDescription(bodyLines);
 
         if (description is null && skillProficiencies.Count == 0 && equipment.Count == 0)
@@ -181,6 +187,92 @@ public class BackgroundFeatExtractor : BaseExtractor
             Languages: languages,
             Feature: feature,
             StartingEquipment: equipment);
+    }
+
+    /// <summary>
+    /// Captures the multi-line Equipment field (the list wraps across lines, e.g.
+    /// "Equipment: Choose A or B: (A) Calligrapher's Supplies, / Book (prayers),
+    /// Holy Symbol, … Robe, 8 GP; or (B) 50 GP") and returns one entry per choice.
+    /// </summary>
+    private static List<string> ExtractEquipmentField(List<string> bodyLines)
+    {
+        var captured = new List<string>();
+        var nextFieldRegex = new Regex(@"^(Ability Scores|Feat|Skill Proficienc|Tool Proficienc|Languages|Suggested)", RegexOptions.IgnoreCase);
+        var capturing = false;
+
+        foreach (var raw in bodyLines)
+        {
+            var line = raw.Trim();
+
+            if (!capturing && Regex.IsMatch(line, @"^(Other )?Equipment\s*:"))
+            {
+                capturing = true;
+                var rest = Regex.Replace(line, @"^(Other )?Equipment\s*:\s*", string.Empty);
+                if (rest.Length > 0)
+                {
+                    captured.Add(rest);
+                }
+
+                continue;
+            }
+
+            if (capturing)
+            {
+                if (line.Length == 0 || nextFieldRegex.IsMatch(line))
+                {
+                    break;
+                }
+
+                captured.Add(line);
+            }
+        }
+
+        if (captured.Count == 0)
+        {
+            return new List<string>();
+        }
+
+        var full = PdfUtils.JoinLines(captured);
+
+        // "(A) …, Robe, 8 GP; or (B) 50 GP" → one entry per choice
+        return full
+            .Split(';')
+            .Select(c => c.Trim().TrimStart(',').Trim())
+            .Select(c => Regex.Replace(c, @"^or\s+", string.Empty))
+            .Where(c => c.Length > 0)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The background's feature IS its origin feat in 5.2.1; reference it so the
+    /// field is meaningful instead of a placeholder.
+    /// </summary>
+    private static ExtractedFeature ExtractBackgroundFeature(string name, string feat)
+    {
+        if (!string.IsNullOrWhiteSpace(feat))
+        {
+            return new ExtractedFeature(
+                Id: $"{NormalizeId(name)}-origin-feat",
+                Name: feat,
+                Description: $"Origin feat: {feat}. See the feat entry for its full benefits.",
+                Type: "Passive");
+        }
+
+        return new ExtractedFeature(
+            Id: NormalizeId($"{name}-feature"),
+            Name: $"{name} Feature",
+            Description: $"Background feature: {name}",
+            Type: "Passive");
+    }
+
+    private static string? ExtractDescription(List<string> bodyLines)
+    {
+        var desc = bodyLines
+            .Select(l => l.Trim())
+            .Where(l => !string.IsNullOrWhiteSpace(l))
+            .ToList();
+
+        return desc.Count > 0 ? PdfUtils.JoinLines(desc) : null;
     }
 
     /// <summary>
@@ -240,7 +332,7 @@ public class BackgroundFeatExtractor : BaseExtractor
         return new ExtractedFeat(
             Id: NormalizeId(name),
             Name: name,
-            Description: $"Feat: {name}",
+            Description: CleanDescription(text),
             PageNumber: pageNumber,
             Prerequisites: prereqs,
             Benefits: benefits);
@@ -259,69 +351,6 @@ public class BackgroundFeatExtractor : BaseExtractor
             .Select(s => s.Trim())
             .Where(s => !string.IsNullOrWhiteSpace(s))
             .ToList();
-    }
-
-    private static List<string> ExtractEquipment(string text)
-    {
-        var match = Regex.Match(text, @"(?:Starting )?Equipment[:\s]+([^\n]+)", RegexOptions.IgnoreCase);
-        if (!match.Success)
-        {
-            return new List<string>();
-        }
-
-        return match.Groups[1].Value
-            .Split(new[] { ',', ';' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(e => e.Trim())
-            .Where(e => !string.IsNullOrWhiteSpace(e))
-            .ToList();
-    }
-
-    private static ExtractedFeature ExtractBackgroundFeature(string name, List<string> bodyLines)
-    {
-        // Feature name is typically a line right after "Feature" label, or first bold-ish phrase
-        for (int i = 0; i < bodyLines.Count; i++)
-        {
-            var line = bodyLines[i];
-            if (line.Contains("Feature", StringComparison.OrdinalIgnoreCase) && line.Length < 60)
-            {
-                var afterLabel = Regex.Replace(line, @"^.*?Feature[:\s]*", string.Empty, RegexOptions.IgnoreCase).Trim();
-                var featureName = !string.IsNullOrWhiteSpace(afterLabel) ? afterLabel : (i + 1 < bodyLines.Count ? bodyLines[i + 1].Trim() : $"{name} Feature");
-
-                var descLines = new List<string>();
-                for (int j = i + 1; j < bodyLines.Count && descLines.Count < 5; j++)
-                {
-                    if (Regex.IsMatch(bodyLines[j], @"^(Skill|Tool|Languages|Equipment|Suggested)", RegexOptions.IgnoreCase))
-                    {
-                        break;
-                    }
-
-                    descLines.Add(bodyLines[j]);
-                }
-
-                return new ExtractedFeature(
-                    Id: NormalizeId(featureName),
-                    Name: featureName.TrimEnd('.'),
-                    Description: PdfUtils.JoinLines(descLines),
-                    Type: "Passive");
-            }
-        }
-
-        return new ExtractedFeature(
-            Id: NormalizeId($"{name}-feature"),
-            Name: $"{name} Feature",
-            Description: $"Background feature: {name}",
-            Type: "Passive");
-    }
-
-    private static string? ExtractDescription(List<string> bodyLines)
-    {
-        var desc = bodyLines
-            .Take(6)
-            .Select(l => l.Trim())
-            .Where(l => !string.IsNullOrWhiteSpace(l))
-            .ToList();
-
-        return desc.Count > 0 ? PdfUtils.JoinLines(desc) : null;
     }
 
     private static string CleanDescription(string text)

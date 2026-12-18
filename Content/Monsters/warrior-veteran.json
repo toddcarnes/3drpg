@@ -54,7 +54,7 @@
     {
       "id": "parry",
       "name": "Parry",
-      "description": "Trigger: The warrior is hit by a melee attack roll while holding a weapon. Response: The warrior adds 2 to its AC against that attack, possibly causing it to miss. Water Elemental",
+      "description": "Trigger: The warrior is hit by a melee attack roll while holding a weapon. Response: The warrior adds 2 to its AC against that attack, possibly causing it to miss.",
       "type": "Reaction"
     }
   ],

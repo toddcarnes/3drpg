@@ -22,13 +22,19 @@
         {
           "id": "spellcasting-1",
           "name": "Spellcasting",
-          "description": "Spellcasting",
+          "description": "As a student of arcane magic, you have learned to cast spells. See \u201CSpells\u201D for the rules on spellcasting. The information below details how you use those rules with Wizard spells, which appear in the Wizard spell list later in the class\u2019s description. Cantrips. You know three Wizard cantrips of your choice. Light Mage Hand, and Ray of Frost are rec-, ommended. Whenever you finish a Long Rest, you can replace one of your cantrips from this feature with another Wizard cantrip of your choice.",
           "type": "Spellcasting"
         },
         {
           "id": "ritual-adept-1",
           "name": "Ritual Adept",
-          "description": "Ritual Adept",
+          "description": "You can cast any spell as a Ritual if that spell has the Ritual tag and the spell is in your spellbook. You needn\u2019t have the spell prepared, but you must read from the book to cast a spell in this way.",
+          "type": "Passive"
+        },
+        {
+          "id": "arcane-recovery-1",
+          "name": "Arcane Recovery",
+          "description": "You can regain some of your magical energy by studying your spellbook. When you finish a Short Rest, you can choose expended spell slots to recover. The spell slots can have a combined level equal to no more than half your Wizard level (round up), and none of the slots can be level 6 or higher. For example, if you\u2019re a level 4 Wizard, you can recover up to two levels\u2019 worth of spell slots, regaining either one level 2 spell slot or two level 1 spell slots. Once you use this feature, you can\u2019t do so again until you finish a Long Rest.",
           "type": "Passive"
         }
       ],
@@ -51,7 +57,7 @@
         {
           "id": "scholar-2",
           "name": "Scholar",
-          "description": "Scholar",
+          "description": "While studying magic, you also specialized in another field of study. Choose one of the following skills in which you have proficiency: Arcana, History, Investigation, Medicine, Nature, or Religion. You have Expertise in the chosen skill.",
           "type": "Passive"
         }
       ],
@@ -74,7 +80,7 @@
         {
           "id": "wizard-subclass-3",
           "name": "Wizard Subclass",
-          "description": "Wizard Subclass",
+          "description": "You gain a Wizard subclass of your choice. The Evoker subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Wizard levels. For the rest",
           "type": "Passive"
         }
       ],
@@ -97,7 +103,7 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "Ability Score Improvement",
+          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Wizard levels 8, 12, and 16.",
           "type": "Passive"
         }
       ],
@@ -120,7 +126,7 @@
         {
           "id": "memorize-spell-5",
           "name": "Memorize Spell",
-          "description": "Memorize Spell",
+          "description": "Whenever you finish a Short Rest, you can study your spellbook and replace one of the level 1\u002B Wizard spells you have prepared for your Spellcasting feature with another level 1\u002B spell from the book.",
           "type": "Passive"
         }
       ],
@@ -281,7 +287,7 @@
         {
           "id": "spell-mastery-18",
           "name": "Spell Mastery",
-          "description": "Spell Mastery",
+          "description": "You have achieved such mastery over certain spells that you can cast them at will. Choose a level 1 and a level 2 spell in your spellbook that have a casting time of an action. You always have those spells prepared, and you can cast them at their lowest level without expending a spell slot. To cast either spell at a higher level, you must expend a spell slot. Whenever you finish a Long Rest, you can study your spellbook and replace one of those spells with an eligible spell of the same level from the book.",
           "type": "Passive"
         }
       ],
@@ -304,7 +310,7 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "Epic Boon",
+          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of Spell Recall is recommended.",
           "type": "Passive"
         }
       ],
@@ -327,7 +333,7 @@
         {
           "id": "signature-spells-20",
           "name": "Signature Spells",
-          "description": "Signature Spells",
+          "description": "Choose two level 3 spells in your spellbook as your signature spells. You always have these spells prepared, and you can cast each of them once at level 3 without expending a spell slot. When you do so, you can\u2019t cast them in this way again until you finish a Short or Long Rest. To cast either spell at a higher level, you must expend a spell slot.",
           "type": "Passive"
         }
       ],

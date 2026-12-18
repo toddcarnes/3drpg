@@ -80,11 +80,11 @@
     {
       "id": "shimmering-shield",
       "name": "Shimmering Shield",
-      "description": "The unicorn targets itself or one creature it can see within 60 feet of itself. The target gains 10 (3d6) Temporary Hit Points, and its AC increases by 2 until the end of the unicorn\u2019s next turn. The unicorn can\u2019t take this action again until the start of its next turn. Vampires",
+      "description": "The unicorn targets itself or one creature it can see within 60 feet of itself. The target gains 10 (3d6) Temporary Hit Points, and its AC increases by 2 until the end of the unicorn\u2019s next turn. The unicorn can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     }
   ],
   "id": "unicorn",
   "name": "Unicorn",
-  "description": "Large Celestial, LawfulGood"
+  "description": "Large Celestial, Lawful Good"
 }

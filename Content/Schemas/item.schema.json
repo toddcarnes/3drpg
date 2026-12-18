@@ -11,7 +11,7 @@
     "type": { "type": "string", "enum": ["Weapon", "Armor", "Shield", "Potion", "Scroll", "Wand", "Staff", "Ring", "Rod", "WondrousItem", "Ammunition", "AdventuringGear", "Tool", "Gem", "ArtObject", "Currency", "Container"] },
     "weight": { "type": "integer", "minimum": 0 },
     "value": { "type": "integer", "minimum": 0 },
-    "rarity": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "VeryRare", "Legendary", "Artifact"] },
+    "rarity": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "VeryRare", "Legendary", "Artifact", "Varies"] },
     "requiresAttunement": { "type": "boolean" },
     "properties": {
       "type": "object",

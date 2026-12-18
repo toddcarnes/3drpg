@@ -58,11 +58,11 @@
     {
       "id": "harpoon",
       "name": "Harpoon",
-      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 20/60 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature, the merrow pulls the target up to 15 feet straight toward itself. Mimic",
+      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 20/60 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature, the merrow pulls the target up to 15 feet straight toward itself.",
       "type": "Action"
     }
   ],
   "id": "merrow",
   "name": "Merrow",
-  "description": "Large Monstrosity, ChaoticEvil"
+  "description": "Large Monstrosity, Chaotic Evil"
 }

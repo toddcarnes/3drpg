@@ -306,6 +306,26 @@ public class ClassExtractor : BaseExtractor
         @"^(?<level>\d+)\s+\+(?<prof>\d+)\s+(?<rest>.+)$",
         RegexOptions.Compiled);
 
+    /// <summary>
+    /// True for wrapped feature-cell fragments: one to three capitalized words
+    /// with no digits, dashes, or punctuation ("Improvement", "Restoration").
+    /// </summary>
+    private static bool IsWrappedFeatureContinuation(string text)
+    {
+        if (text.Length == 0 || text.Length > 40)
+        {
+            return false;
+        }
+
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (words.Length == 0 || words.Length > 3)
+        {
+            return false;
+        }
+
+        return words.All(w => Regex.IsMatch(w, @"^[A-Z][A-Za-z'\u2019\-]*$"));
+    }
+
     private Dictionary<int, ExtractedClassLevel> ExtractLevelFeatures(int startPage, int endPage, CasterTableData? casterData)
     {
         var levelFeatures = new Dictionary<int, ExtractedClassLevel>();
@@ -315,29 +335,52 @@ public class ClassExtractor : BaseExtractor
         for (int p = startPage; p <= endPage; p++)
         {
             var lines = PdfUtils.GetFullWidthLines(this.Document.GetPage(p));
+
+            // Wrapped feature-cell text ("Ability Score" + "Improvement") arrives
+            // as its own line after the level row; track the last row to rejoin it
+            int? lastLevel = null;
+            var lastFeaturesText = string.Empty;
+
             foreach (var line in lines)
             {
-                var match = LevelFeatureRowRegex.Match(line.Text.Trim());
-                if (!match.Success)
+                var text = line.Text.Trim();
+                var match = LevelFeatureRowRegex.Match(text);
+                if (match.Success)
                 {
+                    var level = int.Parse(match.Groups["level"].Value);
+                    if (level < 1 || level > 20 || levelFeatures.ContainsKey(level))
+                    {
+                        lastLevel = null;
+                        continue;
+                    }
+
+                    var prof = int.Parse(match.Groups["prof"].Value);
+                    var featuresText = StripTrailingNumbers(match.Groups["rest"].Value);
+                    if (string.IsNullOrWhiteSpace(featuresText))
+                    {
+                        lastLevel = null;
+                        continue;
+                    }
+
+                    lastLevel = level;
+                    lastFeaturesText = featuresText;
+                    levelFeatures[level] = new ExtractedClassLevel(level, prof, this.ParseFeatureText(featuresText, level), null);
                     continue;
                 }
 
-                var level = int.Parse(match.Groups["level"].Value);
-                if (level < 1 || level > 20 || levelFeatures.ContainsKey(level))
+                if (lastLevel is int wrappedLevel && levelFeatures.TryGetValue(wrappedLevel, out var lastEntry)
+                    && !line.IsHeaderLine && IsWrappedFeatureContinuation(text))
                 {
-                    continue;
+                    lastFeaturesText += " " + text;
+                    levelFeatures[wrappedLevel] = lastEntry with
+                    {
+                        Features = this.ParseFeatureText(lastFeaturesText, wrappedLevel)
+                    };
                 }
-
-                var prof = int.Parse(match.Groups["prof"].Value);
-                var featuresText = StripTrailingNumbers(match.Groups["rest"].Value);
-                if (string.IsNullOrWhiteSpace(featuresText))
+                else
                 {
-                    continue;
+                    lastLevel = null;
                 }
-
-                var features = this.ParseFeatureText(featuresText, level);
-                levelFeatures[level] = new ExtractedClassLevel(level, prof, features, null);
             }
         }
 
@@ -353,6 +396,45 @@ public class ClassExtractor : BaseExtractor
             }
         }
 
+        // Fill feature descriptions from the class's prose sections: the level
+        // table lists feature names only, the prose lives in "Level N: Feature"
+        // sections elsewhere in the class description
+        var prose = this.ExtractFeatureProse(startPage, endPage);
+        foreach (var levelFeature in levelFeatures.Values)
+        {
+            for (int f = 0; f < levelFeature.Features.Count; f++)
+            {
+                var feature = levelFeature.Features[f];
+
+                // Only replace placeholder descriptions (table rows without a
+                // colon split already carry real text)
+                if (feature.Description != feature.Name)
+                {
+                    continue;
+                }
+
+                if (prose.TryGetValue((levelFeature.Level, feature.Name), out var proseDesc)
+                    && !string.IsNullOrWhiteSpace(proseDesc))
+                {
+                    levelFeature.Features[f] = feature with { Description = proseDesc };
+                    continue;
+                }
+
+                // Table names may carry parentheticals the prose header omits
+                // ("Action Surge (one use)" vs "Level 2: Action Surge")
+                var parenIdx = feature.Name.IndexOf('(');
+                if (parenIdx > 0)
+                {
+                    var bare = feature.Name[..parenIdx].Trim();
+                    if (prose.TryGetValue((levelFeature.Level, bare), out var bareDesc)
+                        && !string.IsNullOrWhiteSpace(bareDesc))
+                    {
+                        levelFeature.Features[f] = feature with { Description = bareDesc };
+                    }
+                }
+            }
+        }
+
         // Ensure all 20 levels present
         for (int level = 1; level <= 20; level++)
         {
@@ -363,6 +445,70 @@ public class ClassExtractor : BaseExtractor
         }
 
         return levelFeatures;
+    }
+
+    /// <summary>
+    /// Maps (level, feature name) to prose descriptions from the class's main
+    /// feature sections ("Level N: Feature" header lines with body text). The
+    /// level table lists feature names only; the prose lives in these sections.
+    /// Orphan header lines close the current feature so spell-list tables and
+    /// other furniture cannot bleed into descriptions.
+    /// </summary>
+    private Dictionary<(int Level, string Name), string> ExtractFeatureProse(int startPage, int endPage)
+    {
+        var prose = new Dictionary<(int, string), string>();
+
+        var lines = new List<PdfLine>();
+        for (int p = startPage; p <= endPage && p <= this.Document.NumberOfPages; p++)
+        {
+            lines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
+        }
+
+        var levelFeatureRegex = new Regex(@"^Level (?<level>\d+): (?<name>.+)$", RegexOptions.Compiled);
+
+        int? currentLevel = null;
+        string? currentName = null;
+        var body = new List<string>();
+
+        void Flush()
+        {
+            if (currentLevel is int level && currentName != null && body.Count > 0)
+            {
+                prose[(level, currentName)] = PdfUtils.JoinLines(body);
+            }
+
+            currentLevel = null;
+            currentName = null;
+            body = new List<string>();
+        }
+
+        foreach (var line in lines)
+        {
+            if (line.IsHeaderLine)
+            {
+                var match = levelFeatureRegex.Match(line.Text.Trim());
+                if (match.Success)
+                {
+                    Flush();
+                    currentLevel = int.Parse(match.Groups["level"].Value);
+                    currentName = match.Groups["name"].Value.Trim();
+                }
+                else
+                {
+                    Flush();
+                }
+
+                continue;
+            }
+
+            if (currentName != null)
+            {
+                body.Add(line.Text);
+            }
+        }
+
+        Flush();
+        return prose;
     }
 
     /// <summary>

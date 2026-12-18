@@ -39,11 +39,11 @@
     {
       "id": "javelin",
       "name": "Javelin",
-      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 30/120 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. Oni",
+      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 30/120 ft. Hit: 11 (2d6 \u002B 4) Piercing damage.",
       "type": "Action"
     }
   ],
   "id": "ogre",
   "name": "Ogre",
-  "description": "Large Giant, ChaoticEvil"
+  "description": "Large Giant, Chaotic Evil"
 }

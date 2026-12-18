@@ -74,7 +74,7 @@
     {
       "id": "poison-breath",
       "name": "Poison Breath",
-      "description": "Constitution Saving Throw: DC 18, each creature in a 60-foot Cone. Failure: 55 (10d10) Poison damage. Success: Half damage. Knight",
+      "description": "Constitution Saving Throw: DC 18, each creature in a 60-foot Cone. Failure: 55 (10d10) Poison damage. Success: Half damage.",
       "type": "Action"
     }
   ],

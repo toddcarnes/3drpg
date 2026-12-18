@@ -51,7 +51,7 @@
     {
       "id": "parry",
       "name": "Parry",
-      "description": "Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds 2 to its AC against that attack, possibly causing it to miss. Kobold",
+      "description": "Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds 2 to its AC against that attack, possibly causing it to miss.",
       "type": "Reaction"
     }
   ],

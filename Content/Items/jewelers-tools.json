@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 2,
   "value": 2500,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "jewelers-tools",
   "name": "Jeweler\u2019s Tools",
-  "description": "Tool: Jeweler\u2019s Tools."
+  "description": "Ability: Intelligence Weight: 2 lb. Utilize: Discern a gem\u2019s value (DC 15) Craft: Arcane Focus, Holy Symbol"
 }

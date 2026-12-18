@@ -1,0 +1,38 @@
+{
+  "level": 3,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 30
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true,
+    "materialDescription": "a short reed"
+  },
+  "duration": {
+    "type": "Hour",
+    "value": 24,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": true,
+  "classes": [
+    "Druid",
+    "Ranger",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "water-breathing",
+  "name": "Water Breathing",
+  "description": "This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration."
+}

@@ -67,7 +67,7 @@
     {
       "id": "slow",
       "name": "Slow",
-      "description": "The golem casts the Slow spell, requiring no spell components and using Constitution as the spellcasting ability (spell save DC 17). Storm Giant",
+      "description": "The golem casts the Slow spell, requiring no spell components and using Constitution as the spellcasting ability (spell save DC 17).",
       "type": "BonusAction"
     }
   ],

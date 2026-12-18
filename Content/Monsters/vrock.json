@@ -67,11 +67,11 @@
     {
       "id": "stunning-screech",
       "name": "Stunning Screech",
-      "description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target has the Stunned condition until the end of the vrock\u2019s next turn. Warriors",
+      "description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target has the Stunned condition until the end of the vrock\u2019s next turn.",
       "type": "Action"
     }
   ],
   "id": "vrock",
   "name": "Vrock",
-  "description": "Large Fiend, ChaoticEvil"
+  "description": "Large Fiend, Chaotic Evil"
 }

@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 5,
   "value": 1000,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "calligraphers-supplies",
   "name": "Calligrapher\u2019s Supplies",
-  "description": "Tool: Calligrapher\u2019s Supplies."
+  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Write text with impressive flourishes that guard against forgery (DC 15) Craft: Ink, Spell Scroll"
 }

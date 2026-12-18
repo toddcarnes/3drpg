@@ -1,0 +1,37 @@
+{
+  "level": 4,
+  "school": "Transmutation",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
+  },
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Druid",
+    "Ranger",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Utility",
+    "data": {}
+  },
+  "id": "stoneskin",
+  "name": "Stoneskin",
+  "description": "which the spell consumes) Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage."
+}

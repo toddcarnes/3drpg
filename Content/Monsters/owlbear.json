@@ -40,7 +40,7 @@
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Slashing damage. Pegasus",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Slashing damage.",
       "type": "Action"
     }
   ],

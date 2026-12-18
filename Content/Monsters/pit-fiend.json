@@ -87,11 +87,11 @@
     {
       "id": "hellfire-spellcasting",
       "name": "Hellfire Spellcasting",
-      "description": "The pit fiend casts Fireball (level 5 version) twice, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21). It can replace one Fireball with Hold Monster (level 7 version) or Wall of Fire. Planetar",
+      "description": "The pit fiend casts Fireball (level 5 version) twice, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 21). It can replace one Fireball with Hold Monster (level 7 version) or Wall of Fire.",
       "type": "Action"
     }
   ],
   "id": "pit-fiend",
   "name": "Pit Fiend",
-  "description": "Large Fiend, LawfulEvil"
+  "description": "Large Fiend, Lawful Evil"
 }

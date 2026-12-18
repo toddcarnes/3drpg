@@ -51,11 +51,11 @@
     {
       "id": "blinding-spittle",
       "name": "Blinding Spittle",
-      "description": "Dexterity Saving Throw: DC 10, each creature in a 10-foot-radius Sphere centered on a point within 30 feet. Failure: 7 (2d6) Radiant damage, and the target has the Blinded condition until the end of the mouther\u2019s next turn. Glabrezu",
+      "description": "Dexterity Saving Throw: DC 10, each creature in a 10-foot-radius Sphere centered on a point within 30 feet. Failure: 7 (2d6) Radiant damage, and the target has the Blinded condition until the end of the mouther\u2019s next turn.",
       "type": "Action"
     }
   ],
   "id": "gibbering-mouther",
   "name": "Gibbering Mouther",
-  "description": "Medium Aberration, ChaoticNeutral"
+  "description": "Medium Aberration, Chaotic Neutral"
 }

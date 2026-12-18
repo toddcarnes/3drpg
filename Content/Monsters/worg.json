@@ -35,17 +35,11 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage, and the next attack roll made against the target before the start of the worg\u2019s next turn has",
-      "type": "Action"
-    },
-    {
-      "id": "advantage",
-      "name": "Advantage",
-      "description": "Wraith",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage, and the next attack roll made against the target before the start of the worg\u2019s next turn has Advantage.",
       "type": "Action"
     }
   ],
   "id": "worg",
   "name": "Worg",
-  "description": "Large Fey, NeutralEvil"
+  "description": "Large Fey, Neutral Evil"
 }

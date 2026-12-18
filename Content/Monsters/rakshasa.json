@@ -68,11 +68,11 @@
     {
       "id": "spellcasting",
       "name": "Spellcasting",
-      "description": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion 1/Day Each: Fly, Invisibility, Major Image, Plane Shift Red Dragons",
+      "description": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion 1/Day Each: Fly, Invisibility, Major Image, Plane Shift",
       "type": "Action"
     }
   ],
   "id": "rakshasa",
   "name": "Rakshasa",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

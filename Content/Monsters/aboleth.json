@@ -96,11 +96,11 @@
     {
       "id": "psychic-drain",
       "name": "Psychic Drain",
-      "description": "If the aboleth has at least one creature Charmed or Grappled, it uses Consume Memories and regains 5 (1d10) Hit Points. Air Elemental",
+      "description": "If the aboleth has at least one creature Charmed or Grappled, it uses Consume Memories and regains 5 (1d10) Hit Points.",
       "type": "Special"
     }
   ],
   "id": "aboleth",
   "name": "Aboleth",
-  "description": "Large Aberration, LawfulEvil"
+  "description": "Large Aberration, Lawful Evil"
 }

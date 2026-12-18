@@ -45,13 +45,7 @@
     {
       "id": "reactive-heads",
       "name": "Reactive Heads",
-      "description": "For each head the hydra has beyond one, it gets an extra Reaction that can be used only for",
-      "type": "Passive"
-    },
-    {
-      "id": "opportunity-attacks",
-      "name": "Opportunity Attacks",
-      "description": "",
+      "description": "For each head the hydra has beyond one, it gets an extra Reaction that can be used only for Opportunity Attacks.",
       "type": "Passive"
     }
   ],
@@ -65,7 +59,7 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 10 (1d10 \u002B 5) Piercing damage. Ice Devil",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 10 (1d10 \u002B 5) Piercing damage.",
       "type": "Action"
     }
   ],

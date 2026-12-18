@@ -37,6 +37,12 @@ public class MonsterExtractor : BaseExtractor
         @"^(?<size>Tiny|Small|Medium|Large|Huge|Gargantuan)\s+(?<rest>.+)$",
         RegexOptions.Compiled);
 
+    // Stat-block size lines always carry an alignment after a comma; table rows
+    // ("Tiny d4 ...") do not
+    private static readonly Regex AlignmentMarkerRegex = new(
+        @",\s*(Lawful|Neutral|Chaotic|Evil|Good|Unaligned|Any Alignment)\b",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
     private static readonly Regex ArmorClassRegex = new(@"(?:Armor Class|AC)\s+(?<ac>\d+)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private static readonly Regex HitPointsRegex = new(@"(?:Hit Points|HP)\s+(?<hp>\d+)\s*\((?<dice>[^)]+)\)", RegexOptions.IgnoreCase | RegexOptions.Compiled);
@@ -148,8 +154,12 @@ public class MonsterExtractor : BaseExtractor
                 continue;
             }
 
-            // A monster name is followed by "Size type, alignment"
-            if (i + 1 < lines.Count && SizeTypeLineRegex.IsMatch(lines[i + 1].Text))
+            // A monster name is followed by "Size type, alignment" — the alignment
+            // requirement rejects table rows like the "Hit Dice by Size" table's
+            // "Tiny d4 ..." data row, which otherwise looks like a size line
+            if (i + 1 < lines.Count
+                && SizeTypeLineRegex.IsMatch(lines[i + 1].Text)
+                && AlignmentMarkerRegex.IsMatch(lines[i + 1].Text))
             {
                 starts.Add(i);
             }
@@ -166,7 +176,8 @@ public class MonsterExtractor : BaseExtractor
             return null;
         }
 
-        var bodyLines = lines.Skip(start + 1).Take(end - start - 1).Select(l => l.Text).ToList();
+        var bodyLineList = lines.Skip(start + 1).Take(end - start - 1).ToList();
+        var bodyLines = bodyLineList.Select(l => l.Text).ToList();
         var body = string.Join("\n", bodyLines);
 
         // First line: "Size type, alignment"
@@ -175,7 +186,8 @@ public class MonsterExtractor : BaseExtractor
         var size = sizeMatch.Success ? sizeMatch.Groups["size"].Value : ExtractSize(firstLine);
         var typeLine = sizeMatch.Success ? sizeMatch.Groups["rest"].Value : firstLine;
         var type = ExtractType(typeLine);
-        var alignment = NormalizeAlignment(ExtractAlignment(typeLine));
+        var rawAlignment = ExtractAlignment(typeLine);
+        var alignment = NormalizeAlignment(rawAlignment);
 
         var armorClass = ExtractArmorClass(body);
         var (hitPoints, hitDice) = ExtractHP(body);
@@ -189,10 +201,10 @@ public class MonsterExtractor : BaseExtractor
         var resistances = ExtractFieldTypes(body, @"(?:Damage )?Resistances");
         var immunities = ExtractFieldTypes(body, @"(?:Damage )?Immunities");
         var conditionImmunities = ExtractFieldTypes(body, @"Condition Immunities");
-        var traits = ExtractTraits(bodyLines);
-        var (actions, reactions, legendaryActions) = ExtractActionSections(bodyLines);
+        var traits = ExtractTraits(bodyLineList);
+        var (actions, reactions, legendaryActions) = ExtractActionSections(bodyLineList);
 
-        var description = $"{size} {type}, {alignment}";
+        var description = $"{size} {type}, {rawAlignment}";
 
         return new ExtractedMonster(
             Id: NormalizeId(name),
@@ -502,14 +514,23 @@ public class MonsterExtractor : BaseExtractor
         return candidates.Where(t => Regex.IsMatch(fieldText, $@"\b{t}\b", RegexOptions.IgnoreCase)).ToList();
     }
 
-    private static List<ExtractedTrait> ExtractTraits(List<string> bodyLines)
+    private static List<ExtractedTrait> ExtractTraits(List<PdfLine> bodyLineList)
     {
         var traits = new List<ExtractedTrait>();
         bool inTraits = false;
         ExtractedTrait? current = null;
 
-        foreach (var line in bodyLines)
+        foreach (var pdfLine in bodyLineList)
         {
+            // Header-font lines are stat-block furniture (next monster's name,
+            // ability-table fragments); never trait content
+            if (pdfLine.IsHeaderLine)
+            {
+                continue;
+            }
+
+            var line = pdfLine.Text;
+
             if (SectionHeaders.Contains(line.Trim(), StringComparer.OrdinalIgnoreCase) && line.Trim().Length < 25)
             {
                 if (current != null)
@@ -527,9 +548,12 @@ public class MonsterExtractor : BaseExtractor
                 continue;
             }
 
-            // Trait entries start with a title-case name ending in a period
+            // Trait entries start with a title-case name ending in a period. A match
+            // while the current description ends mid-sentence is a continuation line
+            // that happens to look like an entry (e.g. "Acid Arrow (level 3
+            // version)." finishing Multiattack's sentence), not a new trait.
             var match = EntryNameRegex.Match(line);
-            if (match.Success)
+            if (match.Success && !(current != null && EndsMidSentence(current.Description)))
             {
                 if (current != null)
                 {
@@ -562,10 +586,25 @@ public class MonsterExtractor : BaseExtractor
     }
 
     /// <summary>
+    /// True when text ends mid-sentence (letter, digit, or hyphen instead of
+    /// terminal punctuation), meaning a following entry-like line continues it.
+    /// </summary>
+    private static bool EndsMidSentence(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var last = text[text.Length - 1];
+        return char.IsLetterOrDigit(last) || last == '-';
+    }
+
+    /// <summary>
     /// Extracts the Actions, Bonus Actions, Reactions, and Legendary Actions
     /// sections from a stat block body.
     /// </summary>
-    private static (List<ExtractedAction> Actions, List<ExtractedAction> Reactions, List<ExtractedAction> LegendaryActions) ExtractActionSections(List<string> bodyLines)
+    private static (List<ExtractedAction> Actions, List<ExtractedAction> Reactions, List<ExtractedAction> LegendaryActions) ExtractActionSections(List<PdfLine> bodyLineList)
     {
         var actions = new List<ExtractedAction>();
         var reactions = new List<ExtractedAction>();
@@ -597,8 +636,16 @@ public class MonsterExtractor : BaseExtractor
             current = null;
         }
 
-        foreach (var line in bodyLines)
+        foreach (var pdfLine in bodyLineList)
         {
+            // Header-font lines are stat-block furniture (next monster's name,
+            // ability-table fragments); never action content
+            if (pdfLine.IsHeaderLine)
+            {
+                continue;
+            }
+
+            var line = pdfLine.Text;
             var trimmed = line.Trim();
 
             if (trimmed.Length < 25 && SectionHeaders.Contains(trimmed, StringComparer.OrdinalIgnoreCase))
@@ -628,8 +675,11 @@ public class MonsterExtractor : BaseExtractor
                 continue;
             }
 
+            // An entry-name match while the current description ends mid-sentence is
+            // a continuation line that looks like an entry (e.g. "Acid Arrow (level 3
+            // version)." finishing Multiattack's sentence), not a new action
             var match = EntryNameRegex.Match(line);
-            if (match.Success)
+            if (match.Success && !(current != null && EndsMidSentence(current.Description)))
             {
                 Flush();
 

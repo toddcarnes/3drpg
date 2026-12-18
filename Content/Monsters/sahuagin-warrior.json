@@ -36,13 +36,7 @@
     {
       "id": "blood-frenzy",
       "name": "Blood Frenzy",
-      "description": "The sahuagin has Advantage on attack rolls against any creature that doesn\u2019t have all its",
-      "type": "Passive"
-    },
-    {
-      "id": "hit-points",
-      "name": "Hit Points",
-      "description": "",
+      "description": "The sahuagin has Advantage on attack rolls against any creature that doesn\u2019t have all its Hit Points.",
       "type": "Passive"
     },
     {
@@ -74,11 +68,11 @@
     {
       "id": "aquatic-charge",
       "name": "Aquatic Charge",
-      "description": "The sahuagin swims up to its Swim Speed straight toward an enemy it can see. Salamander",
+      "description": "The sahuagin swims up to its Swim Speed straight toward an enemy it can see.",
       "type": "BonusAction"
     }
   ],
   "id": "sahuagin-warrior",
   "name": "Sahuagin Warrior",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

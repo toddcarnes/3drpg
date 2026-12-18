@@ -50,11 +50,11 @@
     {
       "id": "cold-breath",
       "name": "Cold Breath",
-      "description": "Constitution Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 18 (4d8) Cold damage. Success: Half damage. Worg",
+      "description": "Constitution Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 18 (4d8) Cold damage. Success: Half damage.",
       "type": "Action"
     }
   ],
   "id": "winter-wolf",
   "name": "Winter Wolf",
-  "description": "Large Monstrosity, NeutralEvil"
+  "description": "Large Monstrosity, Neutral Evil"
 }

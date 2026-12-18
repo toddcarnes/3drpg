@@ -46,11 +46,11 @@
     {
       "id": "morningstar",
       "name": "Morningstar",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Piercing damage, and the target has Disadvantage on the next attack roll it makes before the end of its next turn. Fire Elemental",
+      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Piercing damage, and the target has Disadvantage on the next attack roll it makes before the end of its next turn.",
       "type": "Action"
     }
   ],
   "id": "ettin",
   "name": "Ettin",
-  "description": "Large Giant, ChaoticEvil"
+  "description": "Large Giant, Chaotic Evil"
 }

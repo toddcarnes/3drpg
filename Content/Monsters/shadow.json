@@ -62,11 +62,11 @@
     {
       "id": "shadow-stealth",
       "name": "Shadow Stealth",
-      "description": "While in Dim Light or Darkness, the shadow takes the Hide action. Shambling Mound",
+      "description": "While in Dim Light or Darkness, the shadow takes the Hide action.",
       "type": "BonusAction"
     }
   ],
   "id": "shadow",
   "name": "Shadow",
-  "description": "Medium Undead, ChaoticEvil"
+  "description": "Medium Undead, Chaotic Evil"
 }

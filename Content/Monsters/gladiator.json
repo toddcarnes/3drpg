@@ -54,7 +54,7 @@
     {
       "id": "parry",
       "name": "Parry",
-      "description": "Trigger: The gladiator is hit by a melee attack roll while holding a weapon. Response: The gladiator adds 3 to its AC against that attack, possibly causing it to miss. Gnoll",
+      "description": "Trigger: The gladiator is hit by a melee attack roll while holding a weapon. Response: The gladiator adds 3 to its AC against that attack, possibly causing it to miss.",
       "type": "Reaction"
     }
   ],

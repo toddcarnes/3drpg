@@ -84,11 +84,11 @@
     {
       "id": "pounce",
       "name": "Pounce",
-      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Wight",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-white-dragon",
   "name": "Ancient White Dragon",
-  "description": "Gargantuan Dragon, ChaoticEvil"
+  "description": "Gargantuan Dragon, Chaotic Evil"
 }

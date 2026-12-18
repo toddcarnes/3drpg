@@ -79,13 +79,7 @@
     {
       "id": "blazing-light",
       "name": "Blazing Light",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "scorching-ray",
-      "name": "Scorching Ray",
-      "description": "",
+      "description": "The dragon uses Spellcasting to cast Scorching Ray (level 3 version).",
       "type": "Special"
     },
     {
@@ -97,11 +91,11 @@
     {
       "id": "scorching-sands",
       "name": "Scorching Sands",
-      "description": "Dexterity Saving Throw: DC 20, one creature the dragon can see within 120 feet. Failure: 36 (8d8) Fire damage, and the target\u2019s Speed is halved until the end of its next turn. Failure or Success: The dragon can\u2019t take this action again until the start of its next turn. Bronze Dragons",
+      "description": "Dexterity Saving Throw: DC 20, one creature the dragon can see within 120 feet. Failure: 36 (8d8) Fire damage, and the target\u2019s Speed is halved until the end of its next turn. Failure or Success: The dragon can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     }
   ],
   "id": "ancient-brass-dragon",
   "name": "Ancient Brass Dragon",
-  "description": "Gargantuan Dragon, ChaoticGood"
+  "description": "Gargantuan Dragon, Chaotic Good"
 }

@@ -63,11 +63,11 @@
     {
       "id": "infernal-sting",
       "name": "Infernal Sting",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 15 (2d10 \u002B 4) Piercing damage plus 18 (4d8) Poison damage, and the target has the Poisoned condition until the start of the devil\u2019s next turn. While Poisoned, the target can\u2019t regain Hit Points. Brass Dragons",
+      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 15 (2d10 \u002B 4) Piercing damage plus 18 (4d8) Poison damage, and the target has the Poisoned condition until the start of the devil\u2019s next turn. While Poisoned, the target can\u2019t regain Hit Points.",
       "type": "Action"
     }
   ],
   "id": "bone-devil",
   "name": "Bone Devil",
-  "description": "Large Fiend, LawfulEvil"
+  "description": "Large Fiend, Lawful Evil"
 }

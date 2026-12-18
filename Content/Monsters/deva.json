@@ -34,13 +34,7 @@
     {
       "id": "exalted-restoration",
       "name": "Exalted Restoration",
-      "description": "If the deva dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in",
-      "type": "Passive"
-    },
-    {
-      "id": "mount-celestia",
-      "name": "Mount Celestia",
-      "description": "",
+      "description": "If the deva dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.",
       "type": "Passive"
     },
     {
@@ -72,11 +66,11 @@
     {
       "id": "divine-aid",
       "name": "Divine Aid",
-      "description": "The deva casts Cure Wounds, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting. Djinni",
+      "description": "The deva casts Cure Wounds, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting.",
       "type": "BonusAction"
     }
   ],
   "id": "deva",
   "name": "Deva",
-  "description": "Medium Celestial, LawfulGood"
+  "description": "Medium Celestial, Lawful Good"
 }

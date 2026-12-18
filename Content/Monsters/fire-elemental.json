@@ -70,7 +70,7 @@
     {
       "id": "burn",
       "name": "Burn",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Fire damage. If the target is a creature or a flammable object, it starts burning. Fire Giant",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Fire damage. If the target is a creature or a flammable object, it starts burning.",
       "type": "Action"
     }
   ],

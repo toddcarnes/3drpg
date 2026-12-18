@@ -91,11 +91,11 @@
     {
       "id": "pounce",
       "name": "Pounce",
-      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Skeletons",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-silver-dragon",
   "name": "Ancient Silver Dragon",
-  "description": "Gargantuan Dragon, LawfulGood"
+  "description": "Gargantuan Dragon, Lawful Good"
 }

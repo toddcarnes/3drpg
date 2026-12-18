@@ -6,5 +6,5 @@
   "requiresAttunement": false,
   "id": "string",
   "name": "String",
-  "description": "Adventuring gear: String."
+  "description": "String is 10 feet long. You can tie a knot in it as a Utilize action."
 }

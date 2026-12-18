@@ -34,13 +34,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The snake makes one Bite attack and uses",
-      "type": "Action"
-    },
-    {
-      "id": "constrict",
-      "name": "Constrict",
-      "description": "",
+      "description": "The snake makes one Bite attack and uses Constrict.",
       "type": "Action"
     },
     {

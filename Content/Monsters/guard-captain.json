@@ -46,7 +46,7 @@
     {
       "id": "longsword",
       "name": "Longsword",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Slashing damage. Half-Dragon",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Slashing damage.",
       "type": "Action"
     }
   ],

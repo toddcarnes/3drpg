@@ -49,11 +49,11 @@
     {
       "id": "light-hammer",
       "name": "Light Hammer",
-      "description": "Melee or Ranged Attack Roll: \u002B4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 \u002B 2) Bludgeoning damage. Bulette",
+      "description": "Melee or Ranged Attack Roll: \u002B4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 \u002B 2) Bludgeoning damage.",
       "type": "Action"
     }
   ],
   "id": "bugbear-warrior",
   "name": "Bugbear Warrior",
-  "description": "Medium Fey, ChaoticEvil"
+  "description": "Medium Fey, Chaotic Evil"
 }

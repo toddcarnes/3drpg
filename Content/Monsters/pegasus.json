@@ -37,11 +37,11 @@
     {
       "id": "hooves",
       "name": "Hooves",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage plus 5 (2d4) Radiant damage. Phase Spider",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage plus 5 (2d4) Radiant damage.",
       "type": "Action"
     }
   ],
   "id": "pegasus",
   "name": "Pegasus",
-  "description": "Large Celestial, ChaoticGood"
+  "description": "Large Celestial, Chaotic Good"
 }

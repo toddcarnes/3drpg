@@ -37,13 +37,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The behir makes one Bite attack and uses",
-      "type": "Action"
-    },
-    {
-      "id": "constrict",
-      "name": "Constrict",
-      "description": "",
+      "description": "The behir makes one Bite attack and uses Constrict.",
       "type": "Action"
     },
     {
@@ -67,11 +61,11 @@
     {
       "id": "swallow",
       "name": "Swallow",
-      "description": "Dexterity Saving Throw: DC 18, one Large or smaller creature Grappled by the behir (the behir can have only one creature swallowed at a time). Failure: The behir swallows the target, which is no longer Grappled. While swallowed, a creature has the Blinded and Restrained conditions, has Total Cover against attacks and other effects outside the behir, and takes 21 (6d6) Acid damage at the start of each of the behir\u2019s turns. If the behir takes 30 damage or more on a single turn from the swallowed creature, the behir must succeed on a DC 14 Constitution saving throw at the end of that turn or regurgitate the creature, which falls in a space within 10 feet of the behir and has the Prone condition. If the behir dies, a swallowed creature is no longer Restrained and can escape from the corpse by using 15 feet of movement, exiting Prone. Berserker",
+      "description": "Dexterity Saving Throw: DC 18, one Large or smaller creature Grappled by the behir (the behir can have only one creature swallowed at a time). Failure: The behir swallows the target, which is no longer Grappled. While swallowed, a creature has the Blinded and Restrained conditions, has Total Cover against attacks and other effects outside the behir, and takes 21 (6d6) Acid damage at the start of each of the behir\u2019s turns. If the behir takes 30 damage or more on a single turn from the swallowed creature, the behir must succeed on a DC 14 Constitution saving throw at the end of that turn or regurgitate the creature, which falls in a space within 10 feet of the behir and has the Prone condition. If the behir dies, a swallowed creature is no longer Restrained and can escape from the corpse by using 15 feet of movement, exiting Prone.",
       "type": "BonusAction"
     }
   ],
   "id": "behir",
   "name": "Behir",
-  "description": "Huge Monstrosity, NeutralEvil"
+  "description": "Huge Monstrosity, Neutral Evil"
 }

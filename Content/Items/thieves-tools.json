@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 1,
   "value": 2500,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "thieves-tools",
   "name": "Thieves\u2019 Tools",
-  "description": "Tool: Thieves\u2019 Tools."
+  "description": "Ability: Dexterity Weight: 1 lb. Utilize: Pick a lock (DC 15), or disarm a trap (DC 15)"
 }

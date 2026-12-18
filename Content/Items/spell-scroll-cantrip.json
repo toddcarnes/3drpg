@@ -1,0 +1,10 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 3000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "spell-scroll-cantrip",
+  "name": "Spell Scroll (Cantrip)",
+  "description": "Adventuring gear: Spell Scroll (Cantrip)."
+}

@@ -55,11 +55,11 @@
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The wereboar shape-shifts into a Medium boar-humanoid hybrid or a Small boar, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. Wererat",
+      "description": "The wereboar shape-shifts into a Medium boar-humanoid hybrid or a Small boar, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed.",
       "type": "BonusAction"
     }
   ],
   "id": "wereboar",
   "name": "Wereboar",
-  "description": "Medium Monstrosity, NeutralEvil"
+  "description": "Medium Monstrosity, Neutral Evil"
 }

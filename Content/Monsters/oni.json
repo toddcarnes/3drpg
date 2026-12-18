@@ -46,13 +46,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of",
-      "type": "Action"
-    },
-    {
-      "id": "spellcasting",
-      "name": "Spellcasting",
-      "description": "",
+      "description": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting.",
       "type": "Action"
     },
     {
@@ -82,11 +76,11 @@
     {
       "id": "invisibility",
       "name": "Invisibility",
-      "description": "The oni casts Invisibility on itself, requiring no spell components and using the same spellcasting ability as Spellcasting. Otyugh",
+      "description": "The oni casts Invisibility on itself, requiring no spell components and using the same spellcasting ability as Spellcasting.",
       "type": "BonusAction"
     }
   ],
   "id": "oni",
   "name": "Oni",
-  "description": "Large Fiend, LawfulEvil"
+  "description": "Large Fiend, Lawful Evil"
 }

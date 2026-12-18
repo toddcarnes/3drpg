@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 5,
   "value": 1000,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "painters-supplies",
   "name": "Painter\u2019s Supplies",
-  "description": "Tool: Painter\u2019s Supplies."
+  "description": "Ability: Wisdom Weight: 5 lb. Utilize: Paint a recognizable image of something you\u2019ve seen (DC 10) Craft: Druidic Focus, Holy Symbol"
 }

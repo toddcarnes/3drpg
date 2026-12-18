@@ -1,0 +1,40 @@
+{
+  "level": 5,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
+  },
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Cleric",
+    "Druid",
+    "Paladin",
+    "Ranger"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "charmed"
+    }
+  },
+  "id": "greater-restoration",
+  "name": "Greater Restoration",
+  "description": "which the spell consumes) You touch a creature and magically remove one of the following effects from it: \u2022 1 Exhaustion level \u2022 The Charmed or Petrified condition \u2022 A curse, including the target\u2019s Attunement to a cursed magic item \u2022 Any reduction to one of the target\u2019s ability scores \u2022 Any reduction to the target\u2019s Hit Point maximum"
+}

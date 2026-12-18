@@ -44,11 +44,11 @@
     {
       "id": "tail-spike",
       "name": "Tail Spike",
-      "description": "Ranged Attack Roll: \u002B5, range 100/200 ft. Hit: 7 (1d8 \u002B 3) Piercing damage. Marilith",
+      "description": "Ranged Attack Roll: \u002B5, range 100/200 ft. Hit: 7 (1d8 \u002B 3) Piercing damage.",
       "type": "Action"
     }
   ],
   "id": "manticore",
   "name": "Manticore",
-  "description": "Large Monstrosity, LawfulEvil"
+  "description": "Large Monstrosity, Lawful Evil"
 }

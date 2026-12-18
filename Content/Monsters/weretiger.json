@@ -57,19 +57,13 @@
     {
       "id": "prowl",
       "name": "Prowl",
-      "description": "The weretiger moves up to its Speed without provoking Opportunity",
-      "type": "BonusAction"
-    },
-    {
-      "id": "attacks",
-      "name": "Attacks",
-      "description": "At the end of this movement, the weretiger can take the Hide action.",
+      "description": "The weretiger moves up to its Speed without provoking Opportunity Attacks. At the end of this movement, the weretiger can take the Hide action.",
       "type": "BonusAction"
     },
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The weretiger shape-shifts into a Large tiger-humanoid hybrid or a Large tiger, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. Werewolf",
+      "description": "The weretiger shape-shifts into a Large tiger-humanoid hybrid or a Large tiger, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed.",
       "type": "BonusAction"
     }
   ],

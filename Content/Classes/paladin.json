@@ -22,14 +22,20 @@
         {
           "id": "lay-on-hands-1",
           "name": "Lay On Hands",
-          "description": "Lay On Hands",
+          "description": "Your blessed touch can heal wounds. You have a pool of healing power that replenishes when you finish a Long Rest. With that pool, you can restore a total number of Hit Points equal to five times your Paladin level.",
           "type": "Passive"
         },
         {
           "id": "spellcasting-1",
           "name": "Spellcasting",
-          "description": "Spellcasting",
+          "description": "You have learned to channel the magical essence of nature to cast spells. See \u201CSpells\u201D for the rules on spellcasting. The information below details how you use those rules with Ranger spells, which appear in the Ranger spell list later in the class\u2019s description. Spell Slots. The Ranger Features table shows how many spell slots you have to cast your level 1\u002B spells. You regain all expended slots when you finish a Long Rest.",
           "type": "Spellcasting"
+        },
+        {
+          "id": "weapon-mastery-1",
+          "name": "Weapon Mastery",
+          "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longswords and Javelins. Whenever you finish a Long Rest, you can change the kinds of weapons you chose. For example, you could switch to using the mastery properties of Halberds and Flails.",
+          "type": "Passive"
         }
       ],
       "spellSlots": {
@@ -47,13 +53,13 @@
         {
           "id": "fighting-style-2",
           "name": "Fighting Style",
-          "description": "Fighting Style",
+          "description": "You gain a Fighting Style feat of your choice (see \u201CFeats\u201D for feats). Instead of choosing one of those feats, you can choose the option below. Blessed Warrior. You learn two Cleric cantrips of your choice (see the Cleric class\u2019s section for a list of Cleric spells). Guidance and Sacred Flame are recommended. The chosen cantrips count as Paladin spells for you, and Charisma is your spellcasting ability for them. Whenever you gain a Paladin level, you can replace one of these cantrips with another Cleric cantrip.",
           "type": "Passive"
         },
         {
           "id": "paladins-smite-2",
           "name": "Paladin\u2019s Smite",
-          "description": "Paladin\u2019s Smite",
+          "description": "You always have the Divine Smite spell prepared. In addition, you can cast it without expending a spell slot, but you must finish a Long Rest before you can cast it in this way again.",
           "type": "Passive"
         }
       ],
@@ -72,13 +78,13 @@
         {
           "id": "channel-divinity-3",
           "name": "Channel Divinity",
-          "description": "Channel Divinity",
+          "description": "You can channel divine energy directly from the Outer Planes, using it to fuel magical effects. You start with one such effect: Divine Sense, which is described below. Other Paladin features give additional Channel Divinity effect options. Each time you use this class\u2019s Channel Divinity, you choose which effect from this class to create. You can use this class\u2019s Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain an additional use when you reach Paladin level 11.",
           "type": "Passive"
         },
         {
           "id": "paladin-subclass-3",
           "name": "Paladin Subclass",
-          "description": "Paladin Subclass",
+          "description": "You gain a Paladin subclass of your choice. The Oath of Devotion subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Paladin levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Paladin level or lower.",
           "type": "Passive"
         }
       ],
@@ -97,7 +103,7 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "Ability Score Improvement",
+          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Paladin levels 8, 12, and 16.",
           "type": "Passive"
         }
       ],
@@ -116,13 +122,13 @@
         {
           "id": "extra-attack-5",
           "name": "Extra Attack",
-          "description": "Extra Attack",
+          "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
           "type": "Active"
         },
         {
           "id": "faithful-steed-5",
           "name": "Faithful Steed",
-          "description": "Faithful Steed",
+          "description": "You can call on the aid of an otherworldly steed. You always have the Find Steed spell prepared. You can also cast the spell once without expending a spell slot, and you regain the ability to do so when you finish a Long Rest.",
           "type": "Passive"
         }
       ],
@@ -141,7 +147,7 @@
         {
           "id": "aura-of-protection-6",
           "name": "Aura of Protection",
-          "description": "Aura of Protection",
+          "description": "You radiate a protective, unseeable aura in a 10-foot Emanation that originates from you. The aura is inactive while you have the Incapacitated condition. You and your allies in the aura gain a bonus to saving throws equal to your Charisma modifier (minimum bonus of \u002B1). If another Paladin is present, a creature can benefit from only one Aura of Protection at a time; the creature chooses which aura while in them.",
           "type": "Passive"
         }
       ],
@@ -198,7 +204,7 @@
         {
           "id": "abjure-foes-9",
           "name": "Abjure Foes",
-          "description": "Abjure Foes",
+          "description": "As a Magic action, you can expend one use of this class\u2019s Channel Divinity to overwhelm foes with awe. As you present your Holy Symbol or weapon, you can target a number of creatures equal to your Charisma modifier (minimum of one creature) that you can see within 60 feet of yourself. Each target must succeed on a Wisdom saving throw or have the Frightened condition for 1 minute or until it takes any damage. While Frightened in this way, a target can do only one of the following on its turns: move, take an action, or take a Bonus Action.",
           "type": "Passive"
         }
       ],
@@ -217,7 +223,7 @@
         {
           "id": "aura-of-courage-10",
           "name": "Aura of Courage",
-          "description": "Aura of Courage",
+          "description": "You and your allies have Immunity to the Frightened condition while in your Aura of Protection. If a Frightened ally enters the aura, that condition has no effect on that ally while there.",
           "type": "Passive"
         }
       ],
@@ -236,7 +242,7 @@
         {
           "id": "radiant-strikes-11",
           "name": "Radiant Strikes",
-          "description": "Radiant Strikes",
+          "description": "Your strikes now carry supernatural power. When you hit a target with an attack roll using a Melee weapon or an Unarmed Strike, the target takes an extra 1d8 Radiant damage.",
           "type": "Passive"
         }
       ],
@@ -274,7 +280,7 @@
         {
           "id": "restoring-touch-14",
           "name": "Restoring Touch",
-          "description": "Restoring Touch",
+          "description": "When you use Lay On Hands on a creature, you can also remove one or more of the following conditions from the creature: Blinded, Charmed, Deafened, Frightened, Paralyzed, or Stunned. You must expend 5 Hit Points from the healing pool of Lay On Hands for each of these conditions you remove; those points don\u2019t also restore Hit Points to the creature.",
           "type": "Passive"
         }
       ],
@@ -331,7 +337,7 @@
         {
           "id": "aura-expansion-18",
           "name": "Aura Expansion",
-          "description": "Aura Expansion",
+          "description": "Your Aura of Protection is now a 30-foot Emanation.",
           "type": "Passive"
         }
       ],
@@ -350,7 +356,7 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "Epic Boon",
+          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of Truesight is recommended.",
           "type": "Passive"
         }
       ],

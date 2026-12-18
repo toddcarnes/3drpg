@@ -59,7 +59,7 @@
     {
       "id": "whirlwind",
       "name": "Whirlwind",
-      "description": "Strength Saving Throw: DC 13, one Medium or smaller creature in the elemental\u2019s space. Failure: 24 (4d10 \u002B 2) Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. Success: Half damage only. Animated Objects",
+      "description": "Strength Saving Throw: DC 13, one Medium or smaller creature in the elemental\u2019s space. Failure: 24 (4d10 \u002B 2) Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. Success: Half damage only.",
       "type": "Action"
     }
   ],

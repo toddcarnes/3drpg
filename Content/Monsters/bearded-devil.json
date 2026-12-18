@@ -54,11 +54,11 @@
     {
       "id": "infernal-glaive",
       "name": "Infernal Glaive",
-      "description": "Melee Attack Roll: \u002B5, reach 10 ft. Hit: 8 (1d10 \u002B 3) Slashing damage. If the target is a creature and doesn\u2019t already have an infernal wound, it is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target receives an infernal wound. While wounded, the target loses 5 (1d10) Hit Points at the start of each of its turns. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 12 Wisdom (Medicine) check. Behir",
+      "description": "Melee Attack Roll: \u002B5, reach 10 ft. Hit: 8 (1d10 \u002B 3) Slashing damage. If the target is a creature and doesn\u2019t already have an infernal wound, it is subjected to the following effect. Constitution Saving Throw: DC 12. Failure: The target receives an infernal wound. While wounded, the target loses 5 (1d10) Hit Points at the start of each of its turns. The wound closes after 1 minute, after a spell restores Hit Points to the target, or after the target or a creature within 5 feet of it takes an action to stanch the wound, doing so by succeeding on a DC 12 Wisdom (Medicine) check.",
       "type": "Action"
     }
   ],
   "id": "bearded-devil",
   "name": "Bearded Devil",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

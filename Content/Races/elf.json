@@ -11,12 +11,6 @@
       "type": "Passive"
     },
     {
-      "id": "elven-lineage",
-      "name": "Elven Lineage",
-      "description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table.",
-      "type": "Passive"
-    },
-    {
       "id": "fey-ancestry",
       "name": "Fey Ancestry",
       "description": "You have Advantage on saving throws you make to avoid or end the Charmed condition.",

@@ -45,11 +45,11 @@
     {
       "id": "longbow",
       "name": "Longbow",
-      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage plus 5 (2d4) Poison damage. Homunculus",
+      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage plus 5 (2d4) Poison damage.",
       "type": "Action"
     }
   ],
   "id": "hobgoblin-captain",
   "name": "Hobgoblin Captain",
-  "description": "Medium Fey, LawfulEvil"
+  "description": "Medium Fey, Lawful Evil"
 }

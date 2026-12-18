@@ -50,11 +50,11 @@
     {
       "id": "mockery",
       "name": "Mockery",
-      "description": "Wisdom Saving Throw: DC 12, one creature the satyr can see within 90 feet. Failure: 5 (1d6 \u002B 2) Psychic damage. Scout",
+      "description": "Wisdom Saving Throw: DC 12, one creature the satyr can see within 90 feet. Failure: 5 (1d6 \u002B 2) Psychic damage.",
       "type": "Action"
     }
   ],
   "id": "satyr",
   "name": "Satyr",
-  "description": "Medium Fey, ChaoticNeutral"
+  "description": "Medium Fey, Chaotic Neutral"
 }

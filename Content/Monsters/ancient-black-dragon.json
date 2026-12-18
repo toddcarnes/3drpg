@@ -52,13 +52,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "acid-arrow",
-      "name": "Acid Arrow",
-      "description": "",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 4 version).",
       "type": "Action"
     },
     {
@@ -84,23 +78,17 @@
     {
       "id": "frightful-presence",
       "name": "Frightful Presence",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "fear",
-      "name": "Fear",
-      "description": "The dragon can\u2019t take this action again until the start of its next turn.",
+      "description": "The dragon uses Spellcasting to cast Fear. The dragon can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     },
     {
       "id": "pounce",
       "name": "Pounce",
-      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Black Pudding",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-black-dragon",
   "name": "Ancient Black Dragon",
-  "description": "Gargantuan Dragon, ChaoticEvil"
+  "description": "Gargantuan Dragon, Chaotic Evil"
 }

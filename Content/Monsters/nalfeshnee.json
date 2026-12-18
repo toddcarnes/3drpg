@@ -75,11 +75,11 @@
     {
       "id": "pursuit",
       "name": "Pursuit",
-      "description": "Trigger: Another creature the nalfeshnee can see ends its move within 120 feet of the nalfeshnee. Response: The nalfeshnee uses Teleport, but its destination space must be within 10 feet of the triggering creature. Night Hag",
+      "description": "Trigger: Another creature the nalfeshnee can see ends its move within 120 feet of the nalfeshnee. Response: The nalfeshnee uses Teleport, but its destination space must be within 10 feet of the triggering creature.",
       "type": "Reaction"
     }
   ],
   "id": "nalfeshnee",
   "name": "Nalfeshnee",
-  "description": "Large Fiend, ChaoticEvil"
+  "description": "Large Fiend, Chaotic Evil"
 }

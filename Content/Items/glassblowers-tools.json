@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 5,
   "value": 3000,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "glassblowers-tools",
   "name": "Glassblower\u2019s Tools",
-  "description": "Tool: Glassblower\u2019s Tools."
+  "description": "Ability: Intelligence Weight: 5 lb. Utilize: Discern what a glass object held in the past 24 hours (DC 15) Craft: Glass Bottle, Magnifying Glass, Spyglass, Vial"
 }

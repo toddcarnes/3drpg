@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 2,
   "value": 5000,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "poisoners-kit",
   "name": "Poisoner\u2019s Kit",
-  "description": "Tool: Poisoner\u2019s Kit."
+  "description": "Ability: Intelligence Weight: 2 lb. Utilize: Detect a poisoned object (DC 10) Craft: Basic Poison"
 }

@@ -55,11 +55,11 @@
     {
       "id": "fire-breath",
       "name": "Fire Breath",
-      "description": "Dexterity Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 17 (5d6) Fire damage. Success: Half damage. Hezrou",
+      "description": "Dexterity Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 17 (5d6) Fire damage. Success: Half damage.",
       "type": "Action"
     }
   ],
   "id": "hell-hound",
   "name": "Hell Hound",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

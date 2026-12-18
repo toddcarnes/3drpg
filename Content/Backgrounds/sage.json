@@ -14,16 +14,16 @@
   ],
   "languages": [],
   "feature": {
-    "id": "sage-feature",
-    "name": "Sage Feature",
-    "description": "Background feature: Sage",
+    "id": "sage-origin-feat",
+    "name": "Magic Initiate (Wizard)",
+    "description": "Origin feat: Magic Initiate (Wizard). See the feat entry for its full benefits.",
     "type": "Passive"
   },
   "startingEquipment": [
-    "Choose A or B: (A) Quarterstaff",
-    "Callig-"
+    "Choose A or B: (A) Quarterstaff, Calligrapher\u2019s Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP",
+    "(B) 50 GP"
   ],
   "id": "sage",
   "name": "Sage",
-  "description": "Ability Scores: Constitution, Intelligence, Wisdom Feat: Magic Initiate (Wizard) (see \u201CFeats\u201D) Skill Proficiencies: Arcana and History Tool Proficiency: Calligrapher\u2019s Supplies Equipment: Choose A or B: (A) Quarterstaff, Calligrapher\u2019s Supplies, Book (history), Parchment (8"
+  "description": "Ability Scores: Constitution, Intelligence, Wisdom Feat: Magic Initiate (Wizard) (see \u201CFeats\u201D) Skill Proficiencies: Arcana and History Tool Proficiency: Calligrapher\u2019s Supplies Equipment: Choose A or B: (A) Quarterstaff, Calligrapher\u2019s Supplies, Book (history), Parchment (8 sheets), Robe, 8 GP; or (B) 50 GP"
 }

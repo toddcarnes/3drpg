@@ -55,11 +55,11 @@
     {
       "id": "ethereal-stride",
       "name": "Ethereal Stride",
-      "description": "The nightmare and up to three willing creatures within 5 feet of it teleport to the Ethereal Plane from the Material Plane or vice versa. Noble",
+      "description": "The nightmare and up to three willing creatures within 5 feet of it teleport to the Ethereal Plane from the Material Plane or vice versa.",
       "type": "Action"
     }
   ],
   "id": "nightmare",
   "name": "Nightmare",
-  "description": "Large Fiend, NeutralEvil"
+  "description": "Large Fiend, Neutral Evil"
 }

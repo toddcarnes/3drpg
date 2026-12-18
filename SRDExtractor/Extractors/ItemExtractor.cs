@@ -25,8 +25,8 @@ public class ItemExtractor : BaseExtractor
     private const int ToolSectionStartPage = 93;
     private const int ToolSectionEndPage = 94;
     private const int GearTablePage = 95;
-    private const int GearDetailStartPage = 96;
-    private const int GearDetailEndPage = 99;
+    private const int GearDetailStartPage = 94;   // first details sit on p94, after the "Adventuring Gear" header
+    private const int GearDetailEndPage = 100;    // details run through p100 (p95 is the price table)
     private const int AmmunitionPage = 96;
     private const int MagicItemsStartPage = 209;
     private const int MagicItemsEndPage = 253;
@@ -56,8 +56,17 @@ public class ItemExtractor : BaseExtractor
         @"^(?<name>[A-Z][A-Za-z'\u2019\- ]{2,45}?)\s*\((?<cost>\d[\d,]*)\s*(?<unit>CP|SP|GP|PP)\)$",
         RegexOptions.Compiled);
 
+    // Gear price rows: "Abacus 1 GP", "Entertainer's Pack 58½ lb. 40 GP",
+    // "Waterskin 5 lb. (full) 2 SP", "Spell Scroll (Cantrip) — 30 GP" (empty
+    // weight cells render as an em dash)
     private static readonly Regex GearRowRegex = new(
-        @"^(?<name>[A-Za-z][A-Za-z',\u2019\- ]{2,45}?)\s+(?:(?<weight>\d+(?:/\d+)?\s*lb\.?|—)\s+)?(?<cost>\d[\d,]*\s*(?:CP|SP|GP|PP))$",
+        @"^(?<name>[A-Za-z][A-Za-z',\u2019\- ]{2,45}?(?:\s*\([^)]*\))?)\s+(?:(?<weight>\d+[½¼¾]?(?:/\d+)?\s*lb\.?|[-–—])\s*(?:\([^)]*\))?\s*)?(?<cost>\d[\d,]*\s*(?:CP|SP|GP|PP))$",
+        RegexOptions.Compiled);
+
+    // "(Varies)"-costed entries (Gaming Set, Musical Instrument): real tools whose
+    // price varies by variant, listed in their "Variants:" detail lines
+    private static readonly Regex VariesCostedEntryRegex = new(
+        @"^(?<name>[A-Z][A-Za-z'\u2019\- ]{2,45}?)\s*\(Varies\)$",
         RegexOptions.Compiled);
 
     /// <summary>
@@ -408,34 +417,79 @@ public class ItemExtractor : BaseExtractor
     {
         var items = new List<ExtractedItem>();
 
-        for (int p = ToolSectionStartPage; p <= ToolSectionEndPage; p++)
+        // One continuous stream across the tool pages; collection stops at the
+        // "Adventuring Gear" header (p94) where the gear-detail section begins —
+        // its first entries (Acid, Alchemist's Fire) would otherwise be misfiled
+        // as tools.
+        var allLines = new List<PdfLine>();
+        for (int p = ToolSectionStartPage; p <= ToolSectionEndPage && p <= this.Document.NumberOfPages; p++)
         {
-            var lines = PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p));
-            foreach (var line in lines)
+            allLines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
+        }
+
+        for (int i = 0; i < allLines.Count; i++)
+        {
+            var line = allLines[i];
+            var text = line.Text.Trim();
+
+            if (line.IsHeaderLine && text.Equals("Adventuring Gear", StringComparison.Ordinal))
             {
-                // Tool entries are rendered as header lines; the "(N unit)" suffix
-                // requirement keeps page furniture out
-                var match = CostedEntryRegex.Match(line.Text.Trim());
-                if (!match.Success)
+                break;
+            }
+
+            // Tool entries are rendered as header lines; the "(N unit)" suffix
+            // requirement keeps page furniture out
+            var match = CostedEntryRegex.Match(text);
+            var isVaries = !match.Success && VariesCostedEntryRegex.IsMatch(text);
+            if (!match.Success && !isVaries)
+            {
+                continue;
+            }
+
+            var name = (match.Success ? match.Groups["name"].Value : VariesCostedEntryRegex.Match(text).Groups["name"].Value).Trim();
+            var value = match.Success
+                ? ParseCostValue(match.Groups["cost"].Value, match.Groups["unit"].Value)
+                : 0;
+
+            // Collect the Ability/Utilize/Craft/Variants detail lines up to the
+            // next entry, and pick up the item's weight
+            var descLines = new List<string>();
+            var weight = 0;
+            for (int j = i + 1; j < allLines.Count; j++)
+            {
+                var nextText = allLines[j].Text.Trim();
+                if (allLines[j].IsHeaderLine
+                    || CostedEntryRegex.IsMatch(nextText)
+                    || VariesCostedEntryRegex.IsMatch(nextText))
+                {
+                    break;
+                }
+
+                if (nextText.Length == 0)
                 {
                     continue;
                 }
 
-                var name = match.Groups["name"].Value.Trim();
-                var value = ParseCostValue(match.Groups["cost"].Value, match.Groups["unit"].Value);
+                var weightMatch = Regex.Match(nextText, @"Weight:\s*(?<w>\d+(?:/\d+)?)\s*lb\.?");
+                if (weightMatch.Success)
+                {
+                    weight = ParseWeight(weightMatch.Groups["w"].Value);
+                }
 
-                items.Add(new ExtractedItem(
-                    Id: NormalizeId(name),
-                    Name: name,
-                    Description: string.Empty,
-                    PageNumber: p,
-                    Type: "Tool",
-                    Weight: 0,
-                    Value: value,
-                    Rarity: "Common",
-                    RequiresAttunement: false,
-                    Properties: null));
+                descLines.Add(nextText);
             }
+
+            items.Add(new ExtractedItem(
+                Id: NormalizeId(name),
+                Name: name,
+                Description: PdfUtils.JoinLines(descLines),
+                PageNumber: line.PageNumber,
+                Type: "Tool",
+                Weight: weight,
+                Value: value,
+                Rarity: "Common",
+                RequiresAttunement: false,
+                Properties: null));
         }
 
         return items;
@@ -489,47 +543,72 @@ public class ItemExtractor : BaseExtractor
     {
         var items = new List<ExtractedItem>();
 
-        for (int p = GearDetailStartPage; p <= GearDetailEndPage; p++)
+        // Detail entries span pp94-100 (p94 counts only after the "Adventuring
+        // Gear" header; p95 is the price table). One continuous stream keeps
+        // entries whole across page and column breaks; descriptions run until
+        // the next entry or section header.
+        var allLines = new List<PdfLine>();
+        for (int p = GearDetailStartPage; p <= GearDetailEndPage && p <= this.Document.NumberOfPages; p++)
         {
-            var lines = PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p));
-
-            for (int i = 0; i < lines.Count; i++)
+            if (p == GearTablePage)
             {
-                // Detail entries are rendered as header lines; the "(N unit)" suffix
-                // requirement keeps page furniture out
-                var match = CostedEntryRegex.Match(lines[i].Text.Trim());
-                if (!match.Success)
-                {
-                    continue;
-                }
-
-                var name = match.Groups["name"].Value.Trim();
-                var value = ParseCostValue(match.Groups["cost"].Value, match.Groups["unit"].Value);
-
-                // Collect up to 3 wrapped description lines
-                var descLines = new List<string>();
-                for (int j = i + 1; j < lines.Count && descLines.Count < 3; j++)
-                {
-                    if (lines[j].IsHeaderLine || CostedEntryRegex.IsMatch(lines[j].Text.Trim()))
-                    {
-                        break;
-                    }
-
-                    descLines.Add(lines[j].Text);
-                }
-
-                items.Add(new ExtractedItem(
-                    Id: NormalizeId(name),
-                    Name: name,
-                    Description: PdfUtils.JoinLines(descLines),
-                    PageNumber: p,
-                    Type: "AdventuringGear",
-                    Weight: 0,
-                    Value: value,
-                    Rarity: "Common",
-                    RequiresAttunement: false,
-                    Properties: null));
+                continue;
             }
+
+            allLines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
+        }
+
+        var inGearSection = false;
+
+        for (int i = 0; i < allLines.Count; i++)
+        {
+            var line = allLines[i];
+
+            if (line.IsHeaderLine && line.Text.Trim().Equals("Adventuring Gear", StringComparison.Ordinal))
+            {
+                inGearSection = true;
+                continue;
+            }
+
+            if (!inGearSection)
+            {
+                continue;
+            }
+
+            // Detail entries are rendered as header lines; the "(N unit)" suffix
+            // requirement keeps page furniture out
+            var match = CostedEntryRegex.Match(line.Text.Trim());
+            if (!match.Success)
+            {
+                continue;
+            }
+
+            var name = match.Groups["name"].Value.Trim();
+            var value = ParseCostValue(match.Groups["cost"].Value, match.Groups["unit"].Value);
+
+            // Collect wrapped description lines until the next entry or header
+            var descLines = new List<string>();
+            for (int j = i + 1; j < allLines.Count; j++)
+            {
+                if (allLines[j].IsHeaderLine || CostedEntryRegex.IsMatch(allLines[j].Text.Trim()))
+                {
+                    break;
+                }
+
+                descLines.Add(allLines[j].Text);
+            }
+
+            items.Add(new ExtractedItem(
+                Id: NormalizeId(name),
+                Name: name,
+                Description: PdfUtils.JoinLines(descLines),
+                PageNumber: line.PageNumber,
+                Type: "AdventuringGear",
+                Weight: 0,
+                Value: value,
+                Rarity: "Common",
+                RequiresAttunement: false,
+                Properties: null));
         }
 
         return items;
@@ -582,14 +661,13 @@ public class ItemExtractor : BaseExtractor
 
     // Magic item "Type, Rarity" line: "Wondrous Item, Rare (Requires Attunement)",
     // "Armor (Any Medium or Heavy, Except Hide Armor), Uncommon",
-    // "Weapon (Any Ammunition), Uncommon (+1), Rare (+2), or Very Rare (+3)"
+    // "Weapon (Any Ammunition), Uncommon (+1), Rare (+2), or Very Rare (+3)",
+    // "Wondrous Item, Rarity Varies", "Wondrous Item, Artifact". The line may wrap
+    // across up to three PDF lines (rarity on the next line, or a parenthetical
+    // wrapping mid-list); ExtractMagicItems assembles it before matching.
     private static readonly Regex MagicItemTypeRegex = new(
-        @"^(?<type>Armor|Weapon|Ammunition|Potion|Ring|Rod|Staff|Wand|Scroll|Wondrous Item)\s*(?:\((?<cat>[^)]*)\))?\s*,\s*(?<rarity>Common|Uncommon|Rare|Very Rare|Legendary|Varies)\b(?<rest>.*)$",
+        @"^(?<type>Armor|Weapon|Ammunition|Potion|Ring|Rod|Staff|Wand|Scroll|Wondrous Item)\s*(?:\((?<cat>[^)]*)\))?\s*,\s*(?:Rarity\s*:?\s*)?(?<rarity>Common|Uncommon|Rare|Very Rare|Legendary|Varies|Artifact)\b(?<rest>.*)$",
         RegexOptions.Compiled);
-
-    private static readonly Regex RarityRegex = new(
-        @"Common|Uncommon|Rare|Very Rare|Legendary",
-        RegexOptions.IgnoreCase);
 
     private List<ExtractedItem> ExtractMagicItems()
     {
@@ -600,24 +678,65 @@ public class ItemExtractor : BaseExtractor
             allLines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
         }
 
-        // Find item starts: a name line immediately followed by a "Type, Rarity" line
-        var starts = new List<int>();
-        for (int i = 0; i < allLines.Count - 1; i++)
+        // Find item starts: a name line (possibly two header lines) immediately
+        // followed by a "Type, Rarity" line, which may wrap across up to three
+        // lines (rarity on the next line, or a parenthetical wrapping mid-list)
+        var starts = new List<MagicItemStart>();
+        for (int t = 1; t < allLines.Count; t++)
         {
-            if (MagicItemTypeRegex.IsMatch(allLines[i + 1].Text.Trim()) && IsValidMagicItemName(allLines[i].Text.Trim()))
+            var typeText = allLines[t].Text.Trim();
+            var bodyStart = t + 1;
+
+            if (!MagicItemTypeRegex.IsMatch(typeText))
             {
-                starts.Add(i);
+                var matched = false;
+                for (int k = t + 1; k < allLines.Count && k <= t + 2; k++)
+                {
+                    typeText += " " + allLines[k].Text.Trim();
+                    bodyStart = k + 1;
+                    if (MagicItemTypeRegex.IsMatch(typeText))
+                    {
+                        matched = true;
+                        break;
+                    }
+                }
+
+                if (!matched)
+                {
+                    continue;
+                }
             }
+
+            var nameLineIndex = t - 1;
+            var name = allLines[nameLineIndex].Text.Trim();
+
+            // Two-line names: the first half is also a header line and the second
+            // half starts lowercase ("Amulet of Proof against Detection" +
+            // "and Location")
+            if (!IsValidMagicItemName(name) && nameLineIndex >= 1 && allLines[nameLineIndex - 1].IsHeaderLine)
+            {
+                var combined = allLines[nameLineIndex - 1].Text.Trim() + " " + name;
+                if (IsValidMagicItemName(combined))
+                {
+                    name = combined;
+                    nameLineIndex--;
+                }
+            }
+
+            if (!IsValidMagicItemName(name))
+            {
+                continue;
+            }
+
+            starts.Add(new MagicItemStart(name, nameLineIndex, typeText, bodyStart));
         }
 
         var items = new List<ExtractedItem>();
 
         for (int s = 0; s < starts.Count; s++)
         {
-            int start = starts[s];
-            int end = (s + 1 < starts.Count) ? starts[s + 1] : allLines.Count;
-
-            var item = this.ParseMagicItem(allLines, start, end);
+            int end = (s + 1 < starts.Count) ? starts[s + 1].NameLineIndex : allLines.Count;
+            var item = this.ParseMagicItem(allLines, starts[s], end);
             if (item != null)
             {
                 items.Add(item);
@@ -645,12 +764,9 @@ public class ItemExtractor : BaseExtractor
         return char.IsUpper(name[0]) || char.IsDigit(name[0]) || name[0] == '+';
     }
 
-    private ExtractedItem? ParseMagicItem(List<PdfLine> lines, int start, int end)
+    private ExtractedItem? ParseMagicItem(List<PdfLine> lines, MagicItemStart start, int end)
     {
-        var name = lines[start].Text.Trim();
-        var typeLine = lines[start + 1].Text.Trim();
-        var typeMatch = MagicItemTypeRegex.Match(typeLine);
-
+        var typeMatch = MagicItemTypeRegex.Match(start.TypeText);
         if (!typeMatch.Success)
         {
             return null;
@@ -662,29 +778,21 @@ public class ItemExtractor : BaseExtractor
             var t => t
         };
 
-        // "Varies" is not a schema rarity; use the first rarity mentioned on the line
-        var rarityText = typeMatch.Groups["rarity"].Value;
-        if (rarityText == "Varies")
-        {
-            var firstRarity = RarityRegex.Match(typeLine);
-            rarityText = firstRarity.Success ? firstRarity.Value : "Common";
-        }
+        var rarity = typeMatch.Groups["rarity"].Value.Replace(" ", string.Empty);
 
-        var rarity = rarityText.Replace(" ", string.Empty);
-
-        // Description: lines after the type line, capped to keep table junk bounded
-        var descLines = lines.Skip(start + 2).Take(end - start - 2).Select(l => l.Text).Take(40).ToList();
+        // Description: every line after the type line, up to the next entry
+        var descLines = lines.Skip(start.BodyStart).Take(Math.Max(0, end - start.BodyStart)).Select(l => l.Text).ToList();
         var description = PdfUtils.JoinLines(descLines);
 
         // Attunement may be noted on the type line or early in the description
-        var attunementScope = typeLine + " " + string.Join(" ", descLines.Take(3));
+        var attunementScope = start.TypeText + " " + string.Join(" ", descLines.Take(3));
         var requiresAttunement = attunementScope.Contains("requires attunement", StringComparison.OrdinalIgnoreCase);
 
         return new ExtractedItem(
-            Id: NormalizeId(name),
-            Name: name,
+            Id: NormalizeId(start.Name),
+            Name: start.Name,
             Description: description,
-            PageNumber: lines[start].PageNumber,
+            PageNumber: lines[start.NameLineIndex].PageNumber,
             Type: itemType,
             Weight: 0,
             Value: 0,
@@ -729,3 +837,13 @@ public class ItemExtractor : BaseExtractor
         };
     }
 }
+
+/// <summary>
+/// A located magic item entry: its (possibly two-line) name, the assembled
+/// "Type, Rarity" line, and the index where its description begins.
+/// </summary>
+/// <param name="Name">Item name.</param>
+/// <param name="NameLineIndex">Line index of the name.</param>
+/// <param name="TypeText">Assembled "Type, Rarity" line text.</param>
+/// <param name="BodyStart">Line index where the description begins.</param>
+internal sealed record MagicItemStart(string Name, int NameLineIndex, string TypeText, int BodyStart);

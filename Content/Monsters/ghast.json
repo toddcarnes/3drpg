@@ -49,11 +49,11 @@
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage. If the target is a non-Undead creature, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn. Ghost",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage. If the target is a non-Undead creature, it is subjected to the following effect. Constitution Saving Throw: DC 10. Failure: The target has the Paralyzed condition until the end of its next turn.",
       "type": "Action"
     }
   ],
   "id": "ghast",
   "name": "Ghast",
-  "description": "Medium Undead, ChaoticEvil"
+  "description": "Medium Undead, Chaotic Evil"
 }

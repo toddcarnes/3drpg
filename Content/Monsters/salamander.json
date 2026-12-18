@@ -41,13 +41,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of",
-      "type": "Action"
-    },
-    {
-      "id": "constrict",
-      "name": "Constrict",
-      "description": "",
+      "description": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict.",
       "type": "Action"
     },
     {
@@ -59,11 +53,11 @@
     {
       "id": "constrict",
       "name": "Constrict",
-      "description": "Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see within 10 feet. Failure: 11 (2d6 \u002B 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends. Satyr",
+      "description": "Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see within 10 feet. Failure: 11 (2d6 \u002B 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends.",
       "type": "Action"
     }
   ],
   "id": "salamander",
   "name": "Salamander",
-  "description": "Large Elemental, NeutralEvil"
+  "description": "Large Elemental, Neutral Evil"
 }

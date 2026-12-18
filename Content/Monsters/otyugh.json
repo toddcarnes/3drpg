@@ -51,7 +51,7 @@
     {
       "id": "tentacle-slam",
       "name": "Tentacle Slam",
-      "description": "Constitution Saving Throw: DC 14, each creature Grappled by the otyugh. Failure: 16 (3d8 \u002B 3) Bludgeoning damage, and the target has the Stunned condition until the start of the otyugh\u2019s next turn. Success: Half damage only. Owlbear",
+      "description": "Constitution Saving Throw: DC 14, each creature Grappled by the otyugh. Failure: 16 (3d8 \u002B 3) Bludgeoning damage, and the target has the Stunned condition until the start of the otyugh\u2019s next turn. Success: Half damage only.",
       "type": "Action"
     }
   ],

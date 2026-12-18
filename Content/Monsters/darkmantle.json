@@ -40,7 +40,7 @@
     {
       "id": "darkness-aura",
       "name": "Darkness Aura",
-      "description": "Magical Darkness fills a 15-foot Emanation originating from the darkmantle. This effect lasts while the darkmantle maintains Concentration on it, up to 10 minutes. Darkvision can\u2019t penetrate this area, and no light can illuminate it. Death Dog",
+      "description": "Magical Darkness fills a 15-foot Emanation originating from the darkmantle. This effect lasts while the darkmantle maintains Concentration on it, up to 10 minutes. Darkvision can\u2019t penetrate this area, and no light can illuminate it.",
       "type": "Action"
     }
   ],

@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 2,
   "value": 2500,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "navigators-tools",
   "name": "Navigator\u2019s Tools",
-  "description": "Tool: Navigator\u2019s Tools."
+  "description": "Ability: Wisdom Weight: 2 lb. Utilize: Plot a course (DC 10), or determine position by stargazing (DC 15)"
 }

@@ -46,7 +46,7 @@
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Slashing damage. Hobgoblins",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Slashing damage.",
       "type": "Action"
     }
   ],

@@ -66,11 +66,11 @@
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn\u2019t transformed. Rakshasa",
+      "description": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn\u2019t transformed.",
       "type": "Action"
     }
   ],
   "id": "quasit",
   "name": "Quasit",
-  "description": "Tiny Fiend, ChaoticEvil"
+  "description": "Tiny Fiend, Chaotic Evil"
 }

@@ -44,11 +44,11 @@
     {
       "id": "rampage",
       "name": "Rampage",
-      "description": "Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and it makes one Rend attack. Goblins",
+      "description": "Immediately after dealing damage to a creature that is already Bloodied, the gnoll moves up to half its Speed, and it makes one Rend attack.",
       "type": "BonusAction"
     }
   ],
   "id": "gnoll-warrior",
   "name": "Gnoll Warrior",
-  "description": "Medium Fiend, ChaoticEvil"
+  "description": "Medium Fiend, Chaotic Evil"
 }

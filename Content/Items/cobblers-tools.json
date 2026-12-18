@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 5,
   "value": 500,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "cobblers-tools",
   "name": "Cobbler\u2019s Tools",
-  "description": "Tool: Cobbler\u2019s Tools."
+  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Modify footwear to give Advantage on the wearer\u2019s next Dexterity (Acrobatics) check (DC 10) Craft: Climber\u2019s Kit"
 }

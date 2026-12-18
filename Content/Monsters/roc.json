@@ -51,7 +51,7 @@
     {
       "id": "swoop",
       "name": "Swoop",
-      "description": "If the roc has a creature Grappled, the roc flies up to half its Fly Speed without provoking Opportunity Attacks and drops that creature. Roper",
+      "description": "If the roc has a creature Grappled, the roc flies up to half its Fly Speed without provoking Opportunity Attacks and drops that creature.",
       "type": "BonusAction"
     }
   ],

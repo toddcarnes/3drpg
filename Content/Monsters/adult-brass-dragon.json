@@ -80,13 +80,7 @@
     {
       "id": "blazing-light",
       "name": "Blazing Light",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "scorching-ray",
-      "name": "Scorching Ray",
-      "description": "",
+      "description": "The dragon uses Spellcasting to cast Scorching Ray.",
       "type": "Special"
     },
     {
@@ -104,5 +98,5 @@
   ],
   "id": "adult-brass-dragon",
   "name": "Adult Brass Dragon",
-  "description": "Huge Dragon, ChaoticGood"
+  "description": "Huge Dragon, Chaotic Good"
 }

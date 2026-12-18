@@ -34,7 +34,7 @@
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (3d6 \u002B 4) Bludgeoning damage. Axe Beak",
+      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (3d6 \u002B 4) Bludgeoning damage.",
       "type": "Action"
     }
   ],

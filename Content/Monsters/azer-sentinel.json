@@ -47,11 +47,11 @@
     {
       "id": "burning-hammer",
       "name": "Burning Hammer",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 3 (1d6) Fire damage. Balor",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 3 (1d6) Fire damage.",
       "type": "Action"
     }
   ],
   "id": "azer-sentinel",
   "name": "Azer Sentinel",
-  "description": "Medium Elemental, LawfulNeutral"
+  "description": "Medium Elemental, Lawful Neutral"
 }

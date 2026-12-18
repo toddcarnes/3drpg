@@ -1,0 +1,40 @@
+{
+  "level": 9,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 60
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Sorcerer",
+    "Warlock",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Damage",
+    "data": {
+      "Dice": "12d12",
+      "Type": "psychic"
+    }
+  },
+  "id": "power-word-kill",
+  "name": "Power Word Kill",
+  "description": "Component: V You compel one creature you can see within range to die. If the target has 100 Hit Points or fewer, it dies. Otherwise, it takes 12d12 Psychic damage."
+}

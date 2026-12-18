@@ -83,11 +83,11 @@
     {
       "id": "parry",
       "name": "Parry",
-      "description": "Trigger: The marilith is hit by a melee attack roll while holding a weapon. Response: The marilith adds 5 to its AC against that attack, possibly causing it to miss. Medusa",
+      "description": "Trigger: The marilith is hit by a melee attack roll while holding a weapon. Response: The marilith adds 5 to its AC against that attack, possibly causing it to miss.",
       "type": "Reaction"
     }
   ],
   "id": "marilith",
   "name": "Marilith",
-  "description": "Large Fiend, ChaoticEvil"
+  "description": "Large Fiend, Chaotic Evil"
 }

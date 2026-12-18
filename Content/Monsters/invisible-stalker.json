@@ -67,7 +67,7 @@
     {
       "id": "vortex",
       "name": "Vortex",
-      "description": "Constitution Saving Throw: DC 14, one Large or smaller creature in the stalker\u2019s space. Failure: 7 (1d8 \u002B 3) Thunder damage, and the target has the Grappled condition (escape DC 13). Until the grapple ends, the target can\u2019t cast spells with a Verbal component and takes 7 (2d6) Thunder damage at the start of each of the stalker\u2019s turns. Iron Golem",
+      "description": "Constitution Saving Throw: DC 14, one Large or smaller creature in the stalker\u2019s space. Failure: 7 (1d8 \u002B 3) Thunder damage, and the target has the Grappled condition (escape DC 13). Until the grapple ends, the target can\u2019t cast spells with a Verbal component and takes 7 (2d6) Thunder damage at the start of each of the stalker\u2019s turns.",
       "type": "Action"
     }
   ],

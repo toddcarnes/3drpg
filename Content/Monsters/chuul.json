@@ -61,11 +61,11 @@
     {
       "id": "paralyzing-tentacles",
       "name": "Paralyzing Tentacles",
-      "description": "Constitution Saving Throw: DC 13, one creature Grappled by the chuul. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically. While Poisoned, the target has the Paralyzed condition. Clay Golem",
+      "description": "Constitution Saving Throw: DC 13, one creature Grappled by the chuul. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically. While Poisoned, the target has the Paralyzed condition.",
       "type": "Action"
     }
   ],
   "id": "chuul",
   "name": "Chuul",
-  "description": "Large Aberration, ChaoticEvil"
+  "description": "Large Aberration, Chaotic Evil"
 }

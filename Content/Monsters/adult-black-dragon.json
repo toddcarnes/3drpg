@@ -52,13 +52,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "acid-arrow",
-      "name": "Acid Arrow",
-      "description": "",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Acid Arrow (level 3 version).",
       "type": "Action"
     },
     {
@@ -84,13 +78,7 @@
     {
       "id": "frightful-presence",
       "name": "Frightful Presence",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "fear",
-      "name": "Fear",
-      "description": "The dragon can\u2019t take this action again until the start of its next turn.",
+      "description": "The dragon uses Spellcasting to cast Fear. The dragon can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     },
     {
@@ -102,5 +90,5 @@
   ],
   "id": "adult-black-dragon",
   "name": "Adult Black Dragon",
-  "description": "Huge Dragon, ChaoticEvil"
+  "description": "Huge Dragon, Chaotic Evil"
 }

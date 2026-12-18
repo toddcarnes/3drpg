@@ -65,7 +65,7 @@
     {
       "id": "reflexive-antennae",
       "name": "Reflexive Antennae",
-      "description": "Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae. Sahuagin",
+      "description": "Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae.",
       "type": "Reaction"
     }
   ],

@@ -64,11 +64,11 @@
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The werewolf shape-shifts into a Large wolf-humanoid hybrid or a Medium wolf, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed. White Dragons",
+      "description": "The werewolf shape-shifts into a Large wolf-humanoid hybrid or a Medium wolf, or it returns to its true humanoid form. Its game statistics, other than its size, are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed.",
       "type": "BonusAction"
     }
   ],
   "id": "werewolf",
   "name": "Werewolf",
-  "description": "Medium Monstrosity, ChaoticEvil"
+  "description": "Medium Monstrosity, Chaotic Evil"
 }

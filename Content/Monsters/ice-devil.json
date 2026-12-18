@@ -69,11 +69,11 @@
     {
       "id": "ice-wall",
       "name": "Ice Wall",
-      "description": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17). Imp",
+      "description": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17).",
       "type": "Action"
     }
   ],
   "id": "ice-devil",
   "name": "Ice Devil",
-  "description": "Large Fiend, LawfulEvil"
+  "description": "Large Fiend, Lawful Evil"
 }

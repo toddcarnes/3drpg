@@ -21,13 +21,13 @@
         {
           "id": "spellcasting-1",
           "name": "Spellcasting",
-          "description": "Spellcasting",
+          "description": "You have learned to cast spells through prayer and meditation. See \u201CSpells\u201D for the rules on spellcasting. The information below details how you use those rules with Cleric spells, which appear on the Cleric spell list later in the class\u2019s description. Cantrips. You know three cantrips of your choice from the Cleric spell list. Guidance, Sacred Flame, and Thaumaturgy are recommended. Whenever you gain a Cleric level, you can replace one of your cantrips with another cantrip of your choice from the Cleric spell list.",
           "type": "Spellcasting"
         },
         {
           "id": "divine-order-1",
           "name": "Divine Order",
-          "description": "Divine Order",
+          "description": "You have dedicated yourself to one of the following sacred roles of your choice. Protector. Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor. Thaumaturge. You know one extra cantrip from the Cleric spell list. In addition, your mystical connection to the divine gives you a bonus to your Intelligence (Arcana or Religion) checks. The bonus equals your Wisdom modifier (minimum of \u002B1).",
           "type": "Passive"
         }
       ],
@@ -50,7 +50,7 @@
         {
           "id": "channel-divinity-2",
           "name": "Channel Divinity",
-          "description": "Channel Divinity",
+          "description": "You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class\u2019s Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels. You can use this class\u2019s Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table. If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class\u2019s Spellcasting feature. Divine Spark. As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down). You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8). Turn Undead. As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.",
           "type": "Passive"
         }
       ],
@@ -73,7 +73,7 @@
         {
           "id": "cleric-subclass-3",
           "name": "Cleric Subclass",
-          "description": "Cleric Subclass",
+          "description": "You gain a Cleric subclass of your choice. The Life Domain subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Cleric levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Cleric level or lower.",
           "type": "Passive"
         }
       ],
@@ -96,7 +96,7 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "Ability Score Improvement",
+          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Cleric levels 8, 12, and 16.",
           "type": "Passive"
         }
       ],
@@ -119,7 +119,7 @@
         {
           "id": "sear-undead-5",
           "name": "Sear Undead",
-          "description": "Sear Undead",
+          "description": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll\u2019s total. This damage doesn\u2019t end the turn effect.",
           "type": "Passive"
         }
       ],
@@ -165,7 +165,7 @@
         {
           "id": "blessed-strikes-7",
           "name": "Blessed Strikes",
-          "description": "Blessed Strikes",
+          "description": "Divine power infuses you in battle. You gain one of the following options of your choice (if you get either option from a Cleric subclass in an older book, use only the option you choose for this feature). Divine Strike. Once on each of your turns when you hit a creature with an attack roll using a weapon, you can cause the target to take an extra 1d8 Necrotic or Radiant damage (your choice). Potent Spellcasting. Add your Wisdom modifier to the damage you deal with any Cleric cantrip.",
           "type": "Passive"
         }
       ],
@@ -211,7 +211,7 @@
         {
           "id": "divine-intervention-10",
           "name": "Divine Intervention",
-          "description": "Divine Intervention",
+          "description": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn\u2019t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can\u2019t use this feature again until you finish a Long Rest.",
           "type": "Passive"
         }
       ],
@@ -257,7 +257,7 @@
         {
           "id": "improved-blessed-strikes-14",
           "name": "Improved Blessed Strikes",
-          "description": "Improved Blessed Strikes",
+          "description": "The option you chose for Blessed Strikes grows more powerful. Divine Strike. The extra damage of your Divine Strike increases to 2d8. Potent Spellcasting. When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of Temporary Hit Points equal to twice your Wisdom modifier.",
           "type": "Passive"
         }
       ],
@@ -326,7 +326,7 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "Epic Boon",
+          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of Fate is recommended.",
           "type": "Passive"
         }
       ],
@@ -349,7 +349,7 @@
         {
           "id": "greater-divine-intervention-20",
           "name": "Greater Divine Intervention",
-          "description": "Greater Divine Intervention",
+          "description": "You can call on even more powerful divine intervention. When you use your Divine Intervention feature, you can choose Wish when you select a spell. If you do so, you can\u2019t use Divine Intervention again until you finish 2d4 Long Rests.",
           "type": "Passive"
         }
       ],

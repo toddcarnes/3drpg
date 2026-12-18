@@ -7,7 +7,7 @@
     {
       "id": "giant-ancestry",
       "name": "Giant Ancestry",
-      "description": "You are descended from Giants.",
+      "description": "You are descended from Giants. Choose one of the following benefits\u2014a supernatural boon from your ancestry; you can use the chosen benefit a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest:",
       "type": "Passive"
     },
     {
@@ -55,7 +55,7 @@
     {
       "id": "powerful-build",
       "name": "Powerful Build",
-      "description": "You have Advantage on any ability check you make to end the Grappled condition.",
+      "description": "You have Advantage on any ability check you make to end the Grappled condition. You also count as one size larger when determining your carrying capacity.",
       "type": "Passive"
     }
   ],

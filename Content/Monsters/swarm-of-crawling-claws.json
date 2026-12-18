@@ -38,18 +38,12 @@
     {
       "id": "swarm",
       "name": "Swarm",
-      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny creature. The swarm can\u2019t regain Hit Points or gain Temporary",
-      "type": "Passive"
-    },
-    {
-      "id": "hit-points",
-      "name": "Hit Points",
-      "description": "",
+      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny creature. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
       "type": "Passive"
     }
   ],
   "actions": [],
   "id": "swarm-of-crawling-claws",
   "name": "Swarm of Crawling Claws",
-  "description": "Medium Undead, NeutralEvil"
+  "description": "Medium Undead, Neutral Evil"
 }

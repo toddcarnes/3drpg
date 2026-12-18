@@ -43,13 +43,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "charm-monster",
-      "name": "Charm Monster",
-      "description": "",
+      "description": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast Charm Monster.",
       "type": "Action"
     },
     {
@@ -73,7 +67,7 @@
     {
       "id": "tree-stride",
       "name": "Tree Stride",
-      "description": "If within 5 feet of a Large or bigger tree, the dryad teleports to an unoccupied space within 5 feet of a second Large or bigger tree that is within 60 feet of the previous tree. Earth Elemental",
+      "description": "If within 5 feet of a Large or bigger tree, the dryad teleports to an unoccupied space within 5 feet of a second Large or bigger tree that is within 60 feet of the previous tree.",
       "type": "BonusAction"
     }
   ],

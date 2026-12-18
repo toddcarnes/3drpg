@@ -50,7 +50,7 @@
     {
       "id": "heavy-crossbow",
       "name": "Heavy Crossbow",
-      "description": "Ranged Attack Roll: \u002B4, range 100/400 ft. Hit: 13 (2d10 \u002B 2) Piercing damage. Treant",
+      "description": "Ranged Attack Roll: \u002B4, range 100/400 ft. Hit: 13 (2d10 \u002B 2) Piercing damage.",
       "type": "Action"
     }
   ],

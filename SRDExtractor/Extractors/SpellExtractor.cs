@@ -23,12 +23,15 @@ public class SpellExtractor : BaseExtractor
 {
     private const string Schools = "Abjuration|Conjuration|Divination|Enchantment|Evocation|Illusion|Necromancy|Transmutation";
 
+    // The class list may wrap to the next line for long lists ("Level 4 Abjuration
+    // (Cleric, Paladin, Sorcerer, Warlock," + "Wizard)"), so the closing parenthesis
+    // is optional here; ParseSpell reassembles the wrapped list
     private static readonly Regex LeveledHeaderRegex = new(
-        $@"^Level\s+(?<level>\d+)\s+(?<school>{Schools})(?:\s*\((?<classes>[^)]*)\))?$",
+        $@"^Level\s+(?<level>\d+)\s+(?<school>{Schools})(?:\s*\((?<classes>[^)]*)\)?)?$",
         RegexOptions.Compiled);
 
     private static readonly Regex CantripHeaderRegex = new(
-        $@"^(?<school>{Schools})\s+Cantrip(?:\s*\((?<classes>[^)]*)\))?$",
+        $@"^(?<school>{Schools})\s+Cantrip(?:\s*\((?<classes>[^)]*)\)?)?$",
         RegexOptions.Compiled);
 
     private static readonly Regex CastingTimeRegex = new(@"^Casting Time:\s*(.+)$", RegexOptions.Multiline | RegexOptions.Compiled);
@@ -51,17 +54,33 @@ public class SpellExtractor : BaseExtractor
     }
 
     /// <summary>
-    /// Extracts all spells from the spell section (pages 107-252).
+    /// Extracts all spells from the spell section (pages 107-252). The lines of all
+    /// pages form one continuous stream so entries that cross page boundaries keep
+    /// their continuation lines (per-page parsing truncated them at the page end and
+    /// orphaned the next page's leading lines).
     /// </summary>
     /// <returns>List of extracted spells.</returns>
     public List<ExtractedSpell> ExtractAll()
     {
         var spells = new List<ExtractedSpell>();
 
-        for (int p = 107; p <= 252; p++)
+        var allLines = new List<PdfLine>();
+        for (int p = 107; p <= 252 && p <= this.Document.NumberOfPages; p++)
         {
-            var pageSpells = this.ExtractSpellsFromPage(p);
-            spells.AddRange(pageSpells);
+            allLines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
+        }
+
+        var spellStarts = FindSpellStarts(allLines);
+
+        for (int i = 0; i < spellStarts.Count; i++)
+        {
+            int start = spellStarts[i];
+            int end = (i + 1 < spellStarts.Count) ? spellStarts[i + 1] : allLines.Count;
+            var spell = this.ParseSpell(allLines, start, end, allLines[start].PageNumber);
+            if (spell != null)
+            {
+                spells.Add(spell);
+            }
         }
 
         Console.WriteLine($"Extracted {spells.Count} spells");
@@ -163,7 +182,21 @@ public class SpellExtractor : BaseExtractor
             return null;
         }
 
-        var bodyLines = lines.Skip(start + 2).Take(end - start - 2).Select(l => l.Text).ToList();
+        // Reassemble a class list that wrapped to the following line(s):
+        // "Level 4 Abjuration (Cleric, Paladin, Sorcerer, Warlock," + "Wizard)".
+        // Wrapping is detected on the header line itself (an open parenthesis with
+        // no closing one) — the captured classes group never contains ")".
+        int bodyOffset = 2;
+        if (headerLine.Contains('(') && !headerLine.Contains(')'))
+        {
+            while (!classesText.Contains(')') && start + bodyOffset < end && bodyOffset < 4)
+            {
+                classesText += " " + lines[start + bodyOffset].Text.Trim();
+                bodyOffset++;
+            }
+        }
+
+        var bodyLines = lines.Skip(start + bodyOffset).Take(end - start - bodyOffset).Select(l => l.Text).ToList();
         var body = string.Join("\n", bodyLines);
 
         // Split off "At Higher Levels" / "Using a Higher-Level Spell Slot" section
@@ -418,7 +451,7 @@ public class SpellExtractor : BaseExtractor
 
         return classesText
             .Split(new[] { ',', '/' }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(c => c.Trim())
+            .Select(c => c.Trim().Trim('(', ')', ' ', '\t'))
             .Where(c => knownClasses.Contains(c))
             .ToList();
     }

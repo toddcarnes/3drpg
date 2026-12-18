@@ -45,11 +45,11 @@
     {
       "id": "fetid-cloud",
       "name": "Fetid Cloud",
-      "description": "Constitution Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the dretch. Failure: The target has the Poisoned condition until the end of its next turn. While Poisoned, the creature can take either an action or a Bonus Action on its turn, not both, and it can\u2019t take Reactions. Drider",
+      "description": "Constitution Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the dretch. Failure: The target has the Poisoned condition until the end of its next turn. While Poisoned, the creature can take either an action or a Bonus Action on its turn, not both, and it can\u2019t take Reactions.",
       "type": "Action"
     }
   ],
   "id": "dretch",
   "name": "Dretch",
-  "description": "Small Fiend, ChaoticEvil"
+  "description": "Small Fiend, Chaotic Evil"
 }

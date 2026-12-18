@@ -7,13 +7,7 @@
     {
       "id": "adrenaline-rush",
       "name": "Adrenaline Rush",
-      "description": "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency",
-      "type": "Passive"
-    },
-    {
-      "id": "bonus",
-      "name": "Bonus",
-      "description": "",
+      "description": "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency Bonus. You can use this trait a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest.",
       "type": "Passive"
     },
     {

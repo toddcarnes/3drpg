@@ -45,11 +45,11 @@
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Slashing damage. Unicorn",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Slashing damage.",
       "type": "Action"
     }
   ],
   "id": "troll-limb",
   "name": "Troll Limb",
-  "description": "Small Giant, ChaoticEvil"
+  "description": "Small Giant, Chaotic Evil"
 }

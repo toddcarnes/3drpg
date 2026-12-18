@@ -1,0 +1,40 @@
+{
+  "level": 2,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "BonusAction",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Instantaneous",
+    "value": 0,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Cleric",
+    "Druid",
+    "Paladin",
+    "Ranger"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "blinded"
+    }
+  },
+  "id": "lesser-restoration",
+  "name": "Lesser Restoration",
+  "description": "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned."
+}

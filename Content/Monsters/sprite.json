@@ -54,11 +54,11 @@
     {
       "id": "invisibility",
       "name": "Invisibility",
-      "description": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability. Spy",
+      "description": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.",
       "type": "Action"
     }
   ],
   "id": "sprite",
   "name": "Sprite",
-  "description": "Tiny Fey, NeutralGood"
+  "description": "Tiny Fey, Neutral Good"
 }

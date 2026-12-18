@@ -51,7 +51,7 @@
     {
       "id": "pseudopod",
       "name": "Pseudopod",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 10 (2d8 \u002B 1) Acid damage. Nonmagical armor worn by the target takes a \u22121 penalty to the AC it offers. The armor is destroyed if the penalty reduces its AC to 10. The penalty can be removed by casting the Mending spell on the armor. Green Dragons",
+      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 10 (2d8 \u002B 1) Acid damage. Nonmagical armor worn by the target takes a \u22121 penalty to the AC it offers. The armor is destroyed if the penalty reduces its AC to 10. The penalty can be removed by casting the Mending spell on the armor.",
       "type": "Action"
     }
   ],

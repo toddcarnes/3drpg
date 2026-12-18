@@ -41,13 +41,7 @@
     {
       "id": "incorporeal-movement",
       "name": "Incorporeal Movement",
-      "description": "The specter can move through other creatures and objects as if they were Difficult",
-      "type": "Passive"
-    },
-    {
-      "id": "terrain",
-      "name": "Terrain",
-      "description": "It takes 5 (1d10) Force damage if it ends its turn inside an object.",
+      "description": "The specter can move through other creatures and objects as if they were Difficult Terrain. It takes 5 (1d10) Force damage if it ends its turn inside an object.",
       "type": "Passive"
     },
     {
@@ -61,11 +55,11 @@
     {
       "id": "life-drain",
       "name": "Life Drain",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d6) Necrotic damage. If the target is a creature, its Hit Point maximum decreases by an amount equal to the damage taken. Sphinxes",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d6) Necrotic damage. If the target is a creature, its Hit Point maximum decreases by an amount equal to the damage taken.",
       "type": "Action"
     }
   ],
   "id": "specter",
   "name": "Specter",
-  "description": "Medium Undead, ChaoticEvil"
+  "description": "Medium Undead, Chaotic Evil"
 }

@@ -64,7 +64,7 @@
     {
       "id": "split",
       "name": "Split",
-      "description": "Trigger: While the pudding is Large or Medium and has 10\u002B Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The pudding splits into two new Black Puddings. Each new pudding is one size smaller than the original pudding and acts on its Initiative. The original pudding\u2019s Hit Points are divided evenly between the new puddings (round down). Blink Dog",
+      "description": "Trigger: While the pudding is Large or Medium and has 10\u002B Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The pudding splits into two new Black Puddings. Each new pudding is one size smaller than the original pudding and acts on its Initiative. The original pudding\u2019s Hit Points are divided evenly between the new puddings (round down).",
       "type": "Reaction"
     }
   ],

@@ -46,13 +46,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "scorching-ray",
-      "name": "Scorching Ray",
-      "description": "",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray (level 3 version).",
       "type": "Action"
     },
     {
@@ -90,11 +84,11 @@
     {
       "id": "pounce",
       "name": "Pounce",
-      "description": "The dragon moves up to half its Speed, and it makes one Rend attack. Remorhaz",
+      "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-red-dragon",
   "name": "Ancient Red Dragon",
-  "description": "Gargantuan Dragon, ChaoticEvil"
+  "description": "Gargantuan Dragon, Chaotic Evil"
 }

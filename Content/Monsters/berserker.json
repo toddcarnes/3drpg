@@ -38,7 +38,7 @@
     {
       "id": "greataxe",
       "name": "Greataxe",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 9 (1d12 \u002B 3) Slashing damage. Black Dragons",
+      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 9 (1d12 \u002B 3) Slashing damage.",
       "type": "Action"
     }
   ],

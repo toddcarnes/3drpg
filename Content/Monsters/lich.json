@@ -102,11 +102,11 @@
     {
       "id": "frightening-gaze",
       "name": "Frightening Gaze",
-      "description": "The lich casts Fear, using the same spellcasting ability as Spellcasting. The lich can\u2019t take this action again until the start of its next turn. Mages",
+      "description": "The lich casts Fear, using the same spellcasting ability as Spellcasting. The lich can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     }
   ],
   "id": "lich",
   "name": "Lich",
-  "description": "Medium Undead, NeutralEvil"
+  "description": "Medium Undead, Neutral Evil"
 }

@@ -71,11 +71,11 @@
     {
       "id": "unnerving-gaze",
       "name": "Unnerving Gaze",
-      "description": "Trigger: A creature the devil can see starts its turn within 30 feet of the devil and can see the devil. Response\u2014Wisdom Saving Throw: DC 15, the triggering creature. Failure: The target has the Frightened condition until the end of its turn. Success: The target is immune to this devil\u2019s Unnerving Gaze for 24 hours. Chimera",
+      "description": "Trigger: A creature the devil can see starts its turn within 30 feet of the devil and can see the devil. Response\u2014Wisdom Saving Throw: DC 15, the triggering creature. Failure: The target has the Frightened condition until the end of its turn. Success: The target is immune to this devil\u2019s Unnerving Gaze for 24 hours.",
       "type": "Reaction"
     }
   ],
   "id": "chain-devil",
   "name": "Chain Devil",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

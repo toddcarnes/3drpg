@@ -73,11 +73,11 @@
     {
       "id": "reel",
       "name": "Reel",
-      "description": "The ettercap pulls one creature within 30 feet of itself that is Restrained by its Web Strand up to 25 feet straight toward itself. Ettin",
+      "description": "The ettercap pulls one creature within 30 feet of itself that is Restrained by its Web Strand up to 25 feet straight toward itself.",
       "type": "BonusAction"
     }
   ],
   "id": "ettercap",
   "name": "Ettercap",
-  "description": "Medium Monstrosity, NeutralEvil"
+  "description": "Medium Monstrosity, Neutral Evil"
 }

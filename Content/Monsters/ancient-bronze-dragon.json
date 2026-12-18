@@ -85,13 +85,7 @@
     {
       "id": "guiding-light",
       "name": "Guiding Light",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "guiding-bolt",
-      "name": "Guiding Bolt",
-      "description": "",
+      "description": "The dragon uses Spellcasting to cast Guiding Bolt (level 2 version).",
       "type": "Special"
     },
     {
@@ -103,11 +97,11 @@
     {
       "id": "thunderclap",
       "name": "Thunderclap",
-      "description": "Constitution Saving Throw: DC 22, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 13 (3d8) Thunder damage, and the target has the Deafened condition until the end of its next turn. Bugbears",
+      "description": "Constitution Saving Throw: DC 22, each creature in a 20-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 13 (3d8) Thunder damage, and the target has the Deafened condition until the end of its next turn.",
       "type": "Special"
     }
   ],
   "id": "ancient-bronze-dragon",
   "name": "Ancient Bronze Dragon",
-  "description": "Gargantuan Dragon, LawfulGood"
+  "description": "Gargantuan Dragon, Lawful Good"
 }

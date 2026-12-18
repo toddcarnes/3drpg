@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 8,
   "value": 5000,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "alchemists-supplies",
   "name": "Alchemist\u2019s Supplies",
-  "description": "Tool: Alchemist\u2019s Supplies."
+  "description": "Ability: Intelligence Weight: 8 lb. Utilize: Identify a substance (DC 15), or start a fire (DC 15) Craft: Acid, Alchemist\u2019s Fire, Component Pouch, Oil, Paper, Perfume"
 }

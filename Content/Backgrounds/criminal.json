@@ -14,16 +14,16 @@
   ],
   "languages": [],
   "feature": {
-    "id": "criminal-feature",
-    "name": "Criminal Feature",
-    "description": "Background feature: Criminal",
+    "id": "criminal-origin-feat",
+    "name": "Alert",
+    "description": "Origin feat: Alert. See the feat entry for its full benefits.",
     "type": "Passive"
   },
   "startingEquipment": [
-    "Choose A or B: (A) 2 Daggers",
-    "Thieves\u2019"
+    "Choose A or B: (A) 2 Daggers, Thieves\u2019 Tools, Crowbar, 2 Pouches, Traveler\u2019s Clothes, 16 GP",
+    "(B) 50 GP"
   ],
   "id": "criminal",
   "name": "Criminal",
-  "description": "Ability Scores: Dexterity, Constitution, Intelligence Feat: Alert (see \u201CFeats\u201D) Skill Proficiencies: Sleight of Hand and Stealth Tool Proficiency: Thieves\u2019 Tools Equipment: Choose A or B: (A) 2 Daggers, Thieves\u2019 Tools, Crowbar, 2 Pouches, Traveler\u2019s Clothes,"
+  "description": "Ability Scores: Dexterity, Constitution, Intelligence Feat: Alert (see \u201CFeats\u201D) Skill Proficiencies: Sleight of Hand and Stealth Tool Proficiency: Thieves\u2019 Tools Equipment: Choose A or B: (A) 2 Daggers, Thieves\u2019 Tools, Crowbar, 2 Pouches, Traveler\u2019s Clothes, 16 GP; or (B) 50 GP"
 }

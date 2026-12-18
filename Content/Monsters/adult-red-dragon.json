@@ -46,13 +46,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "scorching-ray",
-      "name": "Scorching Ray",
-      "description": "",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray.",
       "type": "Action"
     },
     {
@@ -96,5 +90,5 @@
   ],
   "id": "adult-red-dragon",
   "name": "Adult Red Dragon",
-  "description": "Huge Dragon, ChaoticEvil"
+  "description": "Huge Dragon, Chaotic Evil"
 }

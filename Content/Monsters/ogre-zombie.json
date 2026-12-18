@@ -42,11 +42,11 @@
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage. Animals",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage.",
       "type": "Action"
     }
   ],
   "id": "ogre-zombie",
   "name": "Ogre Zombie",
-  "description": "Large Undead, NeutralEvil"
+  "description": "Large Undead, Neutral Evil"
 }

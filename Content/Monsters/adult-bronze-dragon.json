@@ -85,13 +85,7 @@
     {
       "id": "guiding-light",
       "name": "Guiding Light",
-      "description": "The dragon uses Spellcasting to cast",
-      "type": "Special"
-    },
-    {
-      "id": "guiding-bolt",
-      "name": "Guiding Bolt",
-      "description": "",
+      "description": "The dragon uses Spellcasting to cast Guiding Bolt (level 2 version).",
       "type": "Special"
     },
     {
@@ -109,5 +103,5 @@
   ],
   "id": "adult-bronze-dragon",
   "name": "Adult Bronze Dragon",
-  "description": "Huge Dragon, LawfulGood"
+  "description": "Huge Dragon, Lawful Good"
 }

@@ -53,11 +53,11 @@
     {
       "id": "trampling-charge",
       "name": "Trampling Charge",
-      "description": "The centaur moves up to its Speed without provoking Opportunity Attacks and can move through the spaces of Medium or smaller creatures. Each creature whose space the centaur enters is targeted once by the following effect. Strength Saving Throw: DC 14. Failure: 7 (1d6 \u002B 4) Bludgeoning damage, and the target has the Prone condition. Chain Devil",
+      "description": "The centaur moves up to its Speed without provoking Opportunity Attacks and can move through the spaces of Medium or smaller creatures. Each creature whose space the centaur enters is targeted once by the following effect. Strength Saving Throw: DC 14. Failure: 7 (1d6 \u002B 4) Bludgeoning damage, and the target has the Prone condition.",
       "type": "BonusAction"
     }
   ],
   "id": "centaur-trooper",
   "name": "Centaur Trooper",
-  "description": "Large Fey, NeutralGood"
+  "description": "Large Fey, Neutral Good"
 }

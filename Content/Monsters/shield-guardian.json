@@ -69,7 +69,7 @@
     {
       "id": "protection",
       "name": "Protection",
-      "description": "Trigger: An attack roll hits the wearer of the guardian\u2019s amulet while the wearer is within 5 feet of the guardian. Response: The wearer gains a \u002B5 bonus to AC, including against the triggering attack and possibly causing it to miss, until the start of the guardian\u2019s next turn. Silver Dragons",
+      "description": "Trigger: An attack roll hits the wearer of the guardian\u2019s amulet while the wearer is within 5 feet of the guardian. Response: The wearer gains a \u002B5 bonus to AC, including against the triggering attack and possibly causing it to miss, until the start of the guardian\u2019s next turn.",
       "type": "Reaction"
     }
   ],

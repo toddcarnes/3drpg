@@ -65,7 +65,7 @@
     {
       "id": "ethereal-jaunt",
       "name": "Ethereal Jaunt",
-      "description": "The spider teleports from the Material Plane to the Ethereal Plane or vice versa. Pirates",
+      "description": "The spider teleports from the Material Plane to the Ethereal Plane or vice versa.",
       "type": "BonusAction"
     }
   ],

@@ -58,13 +58,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The mummy makes one Rotting Fist or Channel Negative Energy attack, and it uses",
-      "type": "Action"
-    },
-    {
-      "id": "dreadful-glare",
-      "name": "Dreadful Glare",
-      "description": "",
+      "description": "The mummy makes one Rotting Fist or Channel Negative Energy attack, and it uses Dreadful Glare.",
       "type": "Action"
     },
     {
@@ -108,11 +102,11 @@
     {
       "id": "necrotic-strike",
       "name": "Necrotic Strike",
-      "description": "The mummy makes one Rotting Fist or Channel Negative Energy attack. Nalfeshnee",
+      "description": "The mummy makes one Rotting Fist or Channel Negative Energy attack.",
       "type": "Special"
     }
   ],
   "id": "mummy-lord",
   "name": "Mummy Lord",
-  "description": "Medium Undead, LawfulEvil"
+  "description": "Medium Undead, Lawful Evil"
 }

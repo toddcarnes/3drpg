@@ -1,0 +1,10 @@
+{
+  "type": "Weapon",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Legendary",
+  "requiresAttunement": true,
+  "id": "vorpal-sword",
+  "name": "Vorpal Sword",
+  "description": "You gain a \u002B3 bonus to attack rolls and damage rolls made with this magic weapon. In addition, the weapon ignores Resistance to Slashing damage. When you use this weapon to attack a creature that has at least one head and roll a 20 on the d20 for the attack roll, you cut off one of the creature\u2019s heads. The creature dies if it can\u2019t survive without the lost head. A creature is immune to this effect if it has Immunity to Slashing damage, if it doesn\u2019t have or need a head, or if the GM decides that the creature is too big for its head to be cut off with this weapon. Such a creature instead takes an extra 30 Slashing damage from the hit. If the creature has Legendary Resistance, it can expend one daily use of that trait to avoid losing its head, taking the extra damage instead."
+}

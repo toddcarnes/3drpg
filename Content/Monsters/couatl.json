@@ -62,11 +62,11 @@
     {
       "id": "divine-aid",
       "name": "Divine Aid",
-      "description": "The couatl casts Bless, Lesser Restoration, or Sanctuary, requiring no spell components and using the same spellcasting ability as Spellcasting. Crawling Claw",
+      "description": "The couatl casts Bless, Lesser Restoration, or Sanctuary, requiring no spell components and using the same spellcasting ability as Spellcasting.",
       "type": "BonusAction"
     }
   ],
   "id": "couatl",
   "name": "Couatl",
-  "description": "Medium Celestial, LawfulGood"
+  "description": "Medium Celestial, Lawful Good"
 }

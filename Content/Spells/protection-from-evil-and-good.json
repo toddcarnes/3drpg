@@ -1,0 +1,40 @@
+{
+  "level": 1,
+  "school": "Abjuration",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Touch",
+    "value": 0
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": true
+  },
+  "duration": {
+    "type": "Minute",
+    "value": 10,
+    "concentration": true
+  },
+  "concentration": true,
+  "ritual": false,
+  "classes": [
+    "Cleric",
+    "Druid",
+    "Paladin",
+    "Warlock",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "charmed"
+    }
+  },
+  "id": "protection-from-evil-and-good",
+  "name": "Protection from Evil and Good",
+  "description": "GP, which the spell consumes) Until the spell ends, one willing creature you touch is protected against creatures that are Aberrations, Celestials, Elementals, Fey, Fiends, or Undead. The protection grants several benefits. Creatures of those types have Disadvantage on attack rolls against the target. The target also can\u2019t be possessed by or gain the Charmed or Frightened conditions from them. If the target is already possessed, Charmed, or Frightened by such a creature, the target has Advantage on any new saving throw against the relevant effect."
+}

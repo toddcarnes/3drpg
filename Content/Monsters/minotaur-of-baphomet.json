@@ -41,11 +41,11 @@
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 18 (4d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the minotaur moved 10\u002B feet straight toward it immediately before the hit, the target takes an extra 10 (3d6) Piercing damage and has the Prone condition. Mummies",
+      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 18 (4d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the minotaur moved 10\u002B feet straight toward it immediately before the hit, the target takes an extra 10 (3d6) Piercing damage and has the Prone condition.",
       "type": "Action"
     }
   ],
   "id": "minotaur-of-baphomet",
   "name": "Minotaur of Baphomet",
-  "description": "Large Monstrosity, ChaoticEvil"
+  "description": "Large Monstrosity, Chaotic Evil"
 }

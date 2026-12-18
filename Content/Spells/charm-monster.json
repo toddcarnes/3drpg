@@ -1,0 +1,41 @@
+{
+  "level": 4,
+  "school": "Enchantment",
+  "castingTime": {
+    "type": "Action",
+    "value": 1
+  },
+  "range": {
+    "type": "Feet",
+    "value": 30
+  },
+  "components": {
+    "verbal": true,
+    "somatic": true,
+    "material": false
+  },
+  "duration": {
+    "type": "Hour",
+    "value": 1,
+    "concentration": false
+  },
+  "concentration": false,
+  "ritual": false,
+  "classes": [
+    "Bard",
+    "Druid",
+    "Sorcerer",
+    "Warlock",
+    "Wizard"
+  ],
+  "effect": {
+    "type": "Condition",
+    "data": {
+      "Condition": "charmed"
+    }
+  },
+  "higherLevels": "You can target one additional creature for each spell slot level above 4.",
+  "id": "charm-monster",
+  "name": "Charm Monster",
+  "description": "One creature you can see within range makes a Wisdom saving throw. It does so with Advantage if you or your allies are fighting it. On a failed save, the target has the Charmed condition until the spell ends or until you or your allies damage it. The Charmed creature is Friendly to you. When the spell ends, the target knows it was Charmed by you."
+}

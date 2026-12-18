@@ -1,0 +1,10 @@
+{
+  "type": "AdventuringGear",
+  "weight": 5,
+  "value": 20,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "waterskin",
+  "name": "Waterskin",
+  "description": "A Waterskin holds up to 4 pints. If you don\u2019t drink sufficient water, you risk dehydration (see \u201CRules Glossary\u201D)."
+}

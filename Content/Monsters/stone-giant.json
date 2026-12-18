@@ -56,7 +56,7 @@
     {
       "id": "deflect-missile",
       "name": "Deflect Missile",
-      "description": "Trigger: The giant is hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing damage from it. Response: The giant reduces the damage it takes from the attack by 11 (1d10 \u002B 6), and if that damage is reduced to 0, the giant can redirect some of the attack\u2019s force. Dexterity Saving Throw: DC 17, one creature the giant can see within 60 feet. Failure: 11 (1d10 \u002B 6) Force damage. Stone Golem",
+      "description": "Trigger: The giant is hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing damage from it. Response: The giant reduces the damage it takes from the attack by 11 (1d10 \u002B 6), and if that damage is reduced to 0, the giant can redirect some of the attack\u2019s force. Dexterity Saving Throw: DC 17, one creature the giant can see within 60 feet. Failure: 11 (1d10 \u002B 6) Force damage.",
       "type": "Reaction"
     }
   ],

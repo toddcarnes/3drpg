@@ -35,13 +35,7 @@
     {
       "id": "swarm",
       "name": "Swarm",
-      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny piranha. The swarm can\u2019t regain Hit Points or gain Temporary",
-      "type": "Passive"
-    },
-    {
-      "id": "hit-points",
-      "name": "Hit Points",
-      "description": "",
+      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny piranha. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
       "type": "Passive"
     },
     {

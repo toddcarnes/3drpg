@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 8,
   "value": 1000,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "masons-tools",
   "name": "Mason\u2019s Tools",
-  "description": "Tool: Mason\u2019s Tools."
+  "description": "Ability: Strength Weight: 8 lb. Utilize: Chisel a symbol or hole in stone (DC 10) Craft: Block and Tackle"
 }

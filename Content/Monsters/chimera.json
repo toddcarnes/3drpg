@@ -58,11 +58,11 @@
     {
       "id": "fire-breath",
       "name": "Fire Breath",
-      "description": "Dexterity Saving Throw: DC 15, each creature in a 15-foot Cone. Failure: 31 (7d8) Fire damage. Success: Half damage. Chuul",
+      "description": "Dexterity Saving Throw: DC 15, each creature in a 15-foot Cone. Failure: 31 (7d8) Fire damage. Success: Half damage.",
       "type": "Action"
     }
   ],
   "id": "chimera",
   "name": "Chimera",
-  "description": "Large Monstrosity, ChaoticEvil"
+  "description": "Large Monstrosity, Chaotic Evil"
 }

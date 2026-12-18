@@ -47,13 +47,7 @@
     {
       "id": "spiritual-weapon",
       "name": "Spiritual Weapon",
-      "description": "The cultist casts the Spiritual Weapon spell, using the same spellcasting ability as",
-      "type": "BonusAction"
-    },
-    {
-      "id": "spellcasting",
-      "name": "Spellcasting",
-      "description": "Darkmantle",
+      "description": "The cultist casts the Spiritual Weapon spell, using the same spellcasting ability as Spellcasting.",
       "type": "BonusAction"
     }
   ],

@@ -46,7 +46,7 @@
     {
       "id": "trample",
       "name": "Trample",
-      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 16 (2d10 \u002B 5) Bludgeoning damage. Success: Half damage. Gray Ooze",
+      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 16 (2d10 \u002B 5) Bludgeoning damage. Success: Half damage.",
       "type": "BonusAction"
     }
   ],

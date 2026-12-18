@@ -76,11 +76,11 @@
     {
       "id": "hurl-flame",
       "name": "Hurl Flame",
-      "description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 17 (5d6) Fire damage. If the target is a flammable object that isn\u2019t being worn or carried, it starts burning. Basilisk",
+      "description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 17 (5d6) Fire damage. If the target is a flammable object that isn\u2019t being worn or carried, it starts burning.",
       "type": "Action"
     }
   ],
   "id": "barbed-devil",
   "name": "Barbed Devil",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

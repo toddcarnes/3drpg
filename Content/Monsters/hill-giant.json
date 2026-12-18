@@ -45,11 +45,11 @@
     {
       "id": "trash-lob",
       "name": "Trash Lob",
-      "description": "Ranged Attack Roll: \u002B8, range 60/240 ft. Hit: 16 (2d10 \u002B 5) Bludgeoning damage, and the target has the Poisoned condition until the end of its next turn. Hippogriff",
+      "description": "Ranged Attack Roll: \u002B8, range 60/240 ft. Hit: 16 (2d10 \u002B 5) Bludgeoning damage, and the target has the Poisoned condition until the end of its next turn.",
       "type": "Action"
     }
   ],
   "id": "hill-giant",
   "name": "Hill Giant",
-  "description": "Huge Giant, ChaoticEvil"
+  "description": "Huge Giant, Chaotic Evil"
 }

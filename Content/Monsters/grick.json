@@ -46,7 +46,7 @@
     {
       "id": "tentacles",
       "name": "Tentacles",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12) from all four tentacles. Griffon",
+      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12) from all four tentacles.",
       "type": "Action"
     }
   ],

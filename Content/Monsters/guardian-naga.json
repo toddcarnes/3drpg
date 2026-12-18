@@ -64,11 +64,11 @@
     {
       "id": "spellcasting",
       "name": "Spellcasting",
-      "description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Wisdom as the spellcasting ability (spell save DC 16): At Will: Thaumaturgy 1/Day Each: Clairvoyance, Cure Wounds (level 6 version), Flame Strike (level 6 version), Geas, True Seeing Guards",
+      "description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Wisdom as the spellcasting ability (spell save DC 16): At Will: Thaumaturgy 1/Day Each: Clairvoyance, Cure Wounds (level 6 version), Flame Strike (level 6 version), Geas, True Seeing",
       "type": "Action"
     }
   ],
   "id": "guardian-naga",
   "name": "Guardian Naga",
-  "description": "Large Celestial, LawfulGood"
+  "description": "Large Celestial, Lawful Good"
 }

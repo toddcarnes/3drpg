@@ -85,13 +85,7 @@
     {
       "id": "mind-jolt",
       "name": "Mind Jolt",
-      "description": "The dragon uses Spellcasting to cast Mind",
-      "type": "Special"
-    },
-    {
-      "id": "spike",
-      "name": "Spike",
-      "description": "The dragon can\u2019t take this action again until the start of its next turn.",
+      "description": "The dragon uses Spellcasting to cast Mind Spike (level 4 version). The dragon can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     },
     {
@@ -103,5 +97,5 @@
   ],
   "id": "adult-copper-dragon",
   "name": "Adult Copper Dragon",
-  "description": "Huge Dragon, ChaoticGood"
+  "description": "Huge Dragon, Chaotic Good"
 }

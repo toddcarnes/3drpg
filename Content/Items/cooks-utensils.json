@@ -1,10 +1,10 @@
 {
   "type": "Tool",
-  "weight": 0,
+  "weight": 8,
   "value": 100,
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "cooks-utensils",
   "name": "Cook\u2019s Utensils",
-  "description": "Tool: Cook\u2019s Utensils."
+  "description": "Ability: Wisdom Weight: 8 lb. Utilize: Improve food\u2019s flavor (DC 10), or detect spoiled or poisoned food (DC 15) Craft: Rations"
 }

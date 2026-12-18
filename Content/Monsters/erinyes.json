@@ -77,11 +77,11 @@
     {
       "id": "parry",
       "name": "Parry",
-      "description": "Trigger: The erinyes is hit by a melee attack roll while holding a weapon. Response: The erinyes adds 4 to its AC against that attack, possibly causing it to miss. Ettercap",
+      "description": "Trigger: The erinyes is hit by a melee attack roll while holding a weapon. Response: The erinyes adds 4 to its AC against that attack, possibly causing it to miss.",
       "type": "Reaction"
     }
   ],
   "id": "erinyes",
   "name": "Erinyes",
-  "description": "Medium Fiend, LawfulEvil"
+  "description": "Medium Fiend, Lawful Evil"
 }

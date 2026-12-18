@@ -1,0 +1,10 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 5000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "spell-scroll-level-1",
+  "name": "Spell Scroll (Level 1)",
+  "description": "Adventuring gear: Spell Scroll (Level 1)."
+}

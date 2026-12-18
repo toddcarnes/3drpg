@@ -46,13 +46,7 @@
     {
       "id": "multiattack",
       "name": "Multiattack",
-      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
-      "type": "Action"
-    },
-    {
-      "id": "shatter",
-      "name": "Shatter",
-      "description": "",
+      "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter (level 3 version).",
       "type": "Action"
     },
     {
@@ -90,11 +84,11 @@
     {
       "id": "tail-swipe",
       "name": "Tail Swipe",
-      "description": "The dragon makes one Rend attack. Bone Devil",
+      "description": "The dragon makes one Rend attack.",
       "type": "Special"
     }
   ],
   "id": "ancient-blue-dragon",
   "name": "Ancient Blue Dragon",
-  "description": "Gargantuan Dragon, LawfulEvil"
+  "description": "Gargantuan Dragon, Lawful Evil"
 }

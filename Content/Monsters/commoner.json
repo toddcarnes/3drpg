@@ -38,7 +38,7 @@
     {
       "id": "club",
       "name": "Club",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage. Copper Dragons",
+      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage.",
       "type": "Action"
     }
   ],

@@ -98,11 +98,11 @@
     {
       "id": "toxic-ink",
       "name": "Toxic Ink",
-      "description": "Constitution Saving Throw: DC 23, each creature in a 15-foot Emanation originating from the kraken while it is underwater. Failure: The target has the Blinded and Poisoned conditions until the end of the kraken\u2019s next turn. The kraken then moves up to its Speed. Failure or Success: The kraken can\u2019t take this action again until the start of its next turn. Lamia",
+      "description": "Constitution Saving Throw: DC 23, each creature in a 15-foot Emanation originating from the kraken while it is underwater. Failure: The target has the Blinded and Poisoned conditions until the end of the kraken\u2019s next turn. The kraken then moves up to its Speed. Failure or Success: The kraken can\u2019t take this action again until the start of its next turn.",
       "type": "Special"
     }
   ],
   "id": "kraken",
   "name": "Kraken",
-  "description": "Gargantuan Monstrosity, ChaoticEvil"
+  "description": "Gargantuan Monstrosity, Chaotic Evil"
 }

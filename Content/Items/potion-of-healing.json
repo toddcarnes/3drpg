@@ -6,5 +6,5 @@
   "requiresAttunement": false,
   "id": "potion-of-healing",
   "name": "Potion of Healing",
-  "description": "This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks"
+  "description": "This potion is a magic item. As a Bonus Action, you can drink it or administer it to another creature within 5 feet of yourself. The creature that drinks the magical red fluid in this vial regains 2d4 \u002B 2 Hit Points."
 }
