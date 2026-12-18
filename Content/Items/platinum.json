@@ -1,0 +1,10 @@
+{
+  "type": "Currency",
+  "weight": 0,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "platinum",
+  "name": "Platinum (PP)",
+  "description": "Worth 10 of a Gold Piece."
+}

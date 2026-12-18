@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 0,
+  "value": 50,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "playing-cards",
+  "name": "Playing cards",
+  "description": "Tool: Playing cards."
+}

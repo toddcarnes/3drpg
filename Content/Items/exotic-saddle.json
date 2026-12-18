@@ -1,0 +1,10 @@
+{
+  "type": "Saddle",
+  "weight": 40,
+  "value": 6000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "exotic-saddle",
+  "name": "Exotic Saddle",
+  "description": "Saddle: Exotic Saddle."
+}

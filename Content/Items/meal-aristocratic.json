@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 60,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "meal-aristocratic",
+  "name": "Meal, Aristocratic",
+  "description": "Food: Meal, Aristocratic."
+}

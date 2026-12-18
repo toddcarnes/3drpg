@@ -1,0 +1,15 @@
+{
+  "type": "Mount",
+  "weight": 0,
+  "value": 20000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "carryingCapacity": "1,320 lb."
+    }
+  },
+  "id": "elephant",
+  "name": "Elephant",
+  "description": "Carrying capacity: 1,320 lb.."
+}

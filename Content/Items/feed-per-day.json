@@ -1,0 +1,10 @@
+{
+  "type": "Service",
+  "weight": 10,
+  "value": 5,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "feed-per-day",
+  "name": "Feed per day",
+  "description": "Service: Feed per day."
+}

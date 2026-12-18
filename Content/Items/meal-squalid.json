@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 1,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "meal-squalid",
+  "name": "Meal, Squalid",
+  "description": "Food: Meal, Squalid."
+}

@@ -1,0 +1,10 @@
+{
+  "type": "Service",
+  "weight": 0,
+  "value": 20,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "untrained-hireling",
+  "name": "Untrained hireling",
+  "description": "Pay: 2 SP (per day)."
+}

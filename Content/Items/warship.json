@@ -1,0 +1,21 @@
+{
+  "type": "Vehicle",
+  "weight": 0,
+  "value": 2500000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "speed": "2\u00BD mph",
+      "crew": 60,
+      "cargoTons": "200",
+      "ac": 15,
+      "hp": 500,
+      "passengers": 60,
+      "damageThreshold": 20
+    }
+  },
+  "id": "warship",
+  "name": "Warship",
+  "description": "Speed 2\u00BD mph, crew 60."
+}

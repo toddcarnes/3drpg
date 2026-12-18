@@ -1,0 +1,10 @@
+{
+  "type": "Service",
+  "weight": 0,
+  "value": 50,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "stabling-per-day",
+  "name": "Stabling per day",
+  "description": "Service: Stabling per day."
+}

@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 1,
+  "value": 3000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "viol",
+  "name": "Viol",
+  "description": "Tool: Viol."
+}

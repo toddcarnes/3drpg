@@ -1,0 +1,10 @@
+{
+  "type": "Focus",
+  "weight": 4,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "wooden-staff-also-a-quarterstaff",
+  "name": "Wooden staff (also a Quarterstaff)",
+  "description": "Focus: Wooden staff (also a Quarterstaff)."
+}

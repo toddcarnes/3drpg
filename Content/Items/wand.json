@@ -1,0 +1,10 @@
+{
+  "type": "Focus",
+  "weight": 1,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "wand",
+  "name": "Wand",
+  "description": "Focus: Wand."
+}

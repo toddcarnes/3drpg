@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 4,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "ale-mug",
+  "name": "Ale (mug)",
+  "description": "Food: Ale (mug)."
+}

@@ -1,0 +1,10 @@
+{
+  "type": "Focus",
+  "weight": 1,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "yew-wand",
+  "name": "Yew wand",
+  "description": "Focus: Yew wand."
+}

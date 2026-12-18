@@ -1,0 +1,10 @@
+{
+  "type": "Lodging",
+  "weight": 0,
+  "value": 7,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "inn-stay-per-day-squalid",
+  "name": "Inn Stay per Day, Squalid",
+  "description": "Lodging: Inn Stay per Day, Squalid."
+}

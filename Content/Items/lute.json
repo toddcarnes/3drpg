@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 2,
+  "value": 3500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "lute",
+  "name": "Lute",
+  "description": "Tool: Lute."
+}

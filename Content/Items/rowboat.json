@@ -1,0 +1,20 @@
+{
+  "type": "Vehicle",
+  "weight": 0,
+  "value": 5000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "speed": "1\u00BD mph",
+      "crew": 1,
+      "cargoTons": "\u2014",
+      "ac": 11,
+      "hp": 50,
+      "passengers": 3
+    }
+  },
+  "id": "rowboat",
+  "name": "Rowboat",
+  "description": "Speed 1\u00BD mph, crew 1."
+}

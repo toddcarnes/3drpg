@@ -1,0 +1,10 @@
+{
+  "type": "Focus",
+  "weight": 1,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "amulet-worn-or-held",
+  "name": "Amulet (worn or held)",
+  "description": "Focus: Amulet (worn or held)."
+}

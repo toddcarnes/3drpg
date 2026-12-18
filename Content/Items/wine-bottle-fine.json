@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "wine-bottle-fine",
+  "name": "Wine (bottle), Fine",
+  "description": "Food: Wine (bottle), Fine."
+}

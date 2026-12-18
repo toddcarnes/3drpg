@@ -1,0 +1,21 @@
+{
+  "type": "Vehicle",
+  "weight": 0,
+  "value": 1000000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "speed": "3 mph",
+      "crew": 40,
+      "cargoTons": "10",
+      "ac": 15,
+      "hp": 300,
+      "passengers": 150,
+      "damageThreshold": 15
+    }
+  },
+  "id": "longship",
+  "name": "Longship",
+  "description": "Speed 3 mph, crew 40."
+}

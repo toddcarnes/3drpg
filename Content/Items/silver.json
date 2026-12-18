@@ -1,0 +1,10 @@
+{
+  "type": "Currency",
+  "weight": 0,
+  "value": 10,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "silver",
+  "name": "Silver (SP)",
+  "description": "Worth 1/10 of a Gold Piece."
+}

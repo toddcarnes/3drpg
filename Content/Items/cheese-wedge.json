@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 10,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "cheese-wedge",
+  "name": "Cheese (wedge)",
+  "description": "Food: Cheese (wedge)."
+}

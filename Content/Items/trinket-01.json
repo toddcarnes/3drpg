@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-01",
+  "name": "Trinket 01",
+  "description": "A mummified goblin hand"
+}

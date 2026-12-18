@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-12",
+  "name": "Trinket 12",
+  "description": "A small cloth doll skewered with needles"
+}

@@ -1,0 +1,21 @@
+{
+  "type": "Vehicle",
+  "weight": 0,
+  "value": 1000000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "speed": "2 mph",
+      "crew": 20,
+      "cargoTons": "100",
+      "ac": 15,
+      "hp": 300,
+      "passengers": 20,
+      "damageThreshold": 15
+    }
+  },
+  "id": "sailing-ship",
+  "name": "Sailing Ship",
+  "description": "Speed 2 mph, crew 20."
+}

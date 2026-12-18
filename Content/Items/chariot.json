@@ -1,0 +1,10 @@
+{
+  "type": "Vehicle",
+  "weight": 100,
+  "value": 25000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "chariot",
+  "name": "Chariot",
+  "description": "Vehicle: Chariot."
+}

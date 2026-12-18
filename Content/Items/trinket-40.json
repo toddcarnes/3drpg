@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-40",
+  "name": "Trinket 40",
+  "description": "A gemstone that looks like a lump of coal when examined by anyone but you"
+}

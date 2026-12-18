@@ -1,0 +1,10 @@
+{
+  "type": "Service",
+  "weight": 0,
+  "value": 3000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "spellcasting-cantrip",
+  "name": "Spellcasting, Cantrip",
+  "description": "Availability: Village, town, or city."
+}

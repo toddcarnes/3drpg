@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-03",
+  "name": "Trinket 03",
+  "description": "A gold coin minted in an unknown land"
+}

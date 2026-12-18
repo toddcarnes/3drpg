@@ -1,0 +1,10 @@
+{
+  "type": "Service",
+  "weight": 0,
+  "value": 2,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "messenger",
+  "name": "Messenger",
+  "description": "Pay: 2 CP (per mile)."
+}

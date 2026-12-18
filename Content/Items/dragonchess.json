@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 0,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "dragonchess",
+  "name": "Dragonchess",
+  "description": "Tool: Dragonchess."
+}

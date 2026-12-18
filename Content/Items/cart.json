@@ -1,0 +1,10 @@
+{
+  "type": "Vehicle",
+  "weight": 200,
+  "value": 1500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "cart",
+  "name": "Cart",
+  "description": "Vehicle: Cart."
+}

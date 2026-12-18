@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-05",
+  "name": "Trinket 05",
+  "description": "A brass ring that never tarnishes"
+}

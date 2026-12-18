@@ -1,0 +1,15 @@
+{
+  "type": "Mount",
+  "weight": 0,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "carryingCapacity": "195 lb."
+    }
+  },
+  "id": "mastiff",
+  "name": "Mastiff",
+  "description": "Carrying capacity: 195 lb.."
+}

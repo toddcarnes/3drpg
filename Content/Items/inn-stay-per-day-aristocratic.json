@@ -1,0 +1,10 @@
+{
+  "type": "Lodging",
+  "weight": 0,
+  "value": 400,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "inn-stay-per-day-aristocratic",
+  "name": "Inn Stay per Day, Aristocratic",
+  "description": "Lodging: Inn Stay per Day, Aristocratic."
+}

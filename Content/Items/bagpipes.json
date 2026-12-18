@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 6,
+  "value": 3000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "bagpipes",
+  "name": "Bagpipes",
+  "description": "Tool: Bagpipes."
+}

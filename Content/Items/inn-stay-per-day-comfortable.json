@@ -1,0 +1,10 @@
+{
+  "type": "Lodging",
+  "weight": 0,
+  "value": 80,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "inn-stay-per-day-comfortable",
+  "name": "Inn Stay per Day, Comfortable",
+  "description": "Lodging: Inn Stay per Day, Comfortable."
+}

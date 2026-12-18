@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 20,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "meal-comfortable",
+  "name": "Meal, Comfortable",
+  "description": "Food: Meal, Comfortable."
+}

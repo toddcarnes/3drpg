@@ -1,0 +1,10 @@
+{
+  "type": "Lifestyle",
+  "weight": 0,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "comfortable",
+  "name": "Comfortable",
+  "description": "You spend modestly for your necessities and enjoy a few luxuries."
+}

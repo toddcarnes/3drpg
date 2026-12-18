@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-00",
+  "name": "Trinket 00",
+  "description": "A metal urn containing the ashes of a hero"
+}

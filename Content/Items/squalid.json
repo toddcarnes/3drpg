@@ -1,0 +1,10 @@
+{
+  "type": "Lifestyle",
+  "weight": 0,
+  "value": 10,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "squalid",
+  "name": "Squalid",
+  "description": "You spend the bare minimum for your necessities. You might be exposed to unhealthy conditions and opportunistic criminals."
+}

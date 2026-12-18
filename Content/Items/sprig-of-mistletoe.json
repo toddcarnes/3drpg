@@ -1,0 +1,10 @@
+{
+  "type": "Focus",
+  "weight": 0,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "sprig-of-mistletoe",
+  "name": "Sprig of mistletoe",
+  "description": "Focus: Sprig of mistletoe."
+}

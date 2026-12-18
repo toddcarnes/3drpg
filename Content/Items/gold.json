@@ -1,0 +1,10 @@
+{
+  "type": "Currency",
+  "weight": 0,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "gold",
+  "name": "Gold (GP)",
+  "description": "Worth 1 of a Gold Piece."
+}

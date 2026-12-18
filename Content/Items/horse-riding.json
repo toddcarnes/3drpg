@@ -1,0 +1,15 @@
+{
+  "type": "Mount",
+  "weight": 0,
+  "value": 7500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "carryingCapacity": "480 lb."
+    }
+  },
+  "id": "horse-riding",
+  "name": "Horse, Riding",
+  "description": "Carrying capacity: 480 lb.."
+}

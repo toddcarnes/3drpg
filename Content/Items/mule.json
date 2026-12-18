@@ -1,0 +1,15 @@
+{
+  "type": "Mount",
+  "weight": 0,
+  "value": 800,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "carryingCapacity": "420 lb."
+    }
+  },
+  "id": "mule",
+  "name": "Mule",
+  "description": "Carrying capacity: 420 lb.."
+}

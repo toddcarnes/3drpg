@@ -218,7 +218,8 @@ public sealed record ExtractedItemProperties(
     bool? StealthDisadvantage,
     string? Spell,
     int? Charges,
-    bool? ConsumedOnUse);
+    bool? ConsumedOnUse,
+    Dictionary<string, object>? Stats = null);
 
 /// <summary>
 /// Extracted monster data.

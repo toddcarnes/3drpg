@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 0,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "three-dragon-ante",
+  "name": "Three-dragon ante",
+  "description": "Tool: Three-dragon ante."
+}

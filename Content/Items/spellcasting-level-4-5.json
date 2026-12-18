@@ -1,0 +1,10 @@
+{
+  "type": "Service",
+  "weight": 0,
+  "value": 200000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "spellcasting-level-4-5",
+  "name": "Spellcasting, Level 4\u20135",
+  "description": "Availability: Town or city only."
+}

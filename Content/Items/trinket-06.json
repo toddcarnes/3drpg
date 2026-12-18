@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-06",
+  "name": "Trinket 06",
+  "description": "An old chess piece made from glass"
+}

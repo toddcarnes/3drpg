@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-10",
+  "name": "Trinket 10",
+  "description": "The deed for a parcel of land in a realm unknown to you"
+}

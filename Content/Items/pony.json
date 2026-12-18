@@ -1,0 +1,15 @@
+{
+  "type": "Mount",
+  "weight": 0,
+  "value": 3000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "carryingCapacity": "225 lb."
+    }
+  },
+  "id": "pony",
+  "name": "Pony",
+  "description": "Carrying capacity: 225 lb.."
+}

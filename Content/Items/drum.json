@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 3,
+  "value": 600,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "drum",
+  "name": "Drum",
+  "description": "Tool: Drum."
+}

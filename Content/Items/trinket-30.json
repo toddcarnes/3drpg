@@ -1,0 +1,10 @@
+{
+  "type": "Trinket",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "trinket-30",
+  "name": "Trinket 30",
+  "description": "A blank book whose pages refuse to hold ink, chalk, graphite, or any other marking"
+}

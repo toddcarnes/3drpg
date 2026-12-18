@@ -1,0 +1,10 @@
+{
+  "type": "Service",
+  "weight": 0,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "skilled-hireling",
+  "name": "Skilled hireling",
+  "description": "Pay: 2 GP (per day)."
+}

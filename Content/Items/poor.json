@@ -1,0 +1,10 @@
+{
+  "type": "Lifestyle",
+  "weight": 0,
+  "value": 20,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "poor",
+  "name": "Poor",
+  "description": "You spend frugally for your necessities."
+}

@@ -1,0 +1,10 @@
+{
+  "type": "Lifestyle",
+  "weight": 0,
+  "value": 100,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "modest",
+  "name": "Modest",
+  "description": "You support yourself at an average level."
+}

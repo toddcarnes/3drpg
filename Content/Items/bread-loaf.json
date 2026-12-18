@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 2,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "bread-loaf",
+  "name": "Bread (loaf)",
+  "description": "Food: Bread (loaf)."
+}

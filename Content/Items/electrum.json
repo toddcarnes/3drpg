@@ -1,0 +1,10 @@
+{
+  "type": "Currency",
+  "weight": 0,
+  "value": 50,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "electrum",
+  "name": "Electrum (EP)",
+  "description": "Worth 1/2 of a Gold Piece."
+}

@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 10,
+  "value": 2500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "dulcimer",
+  "name": "Dulcimer",
+  "description": "Tool: Dulcimer."
+}

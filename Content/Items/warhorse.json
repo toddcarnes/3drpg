@@ -1,0 +1,15 @@
+{
+  "type": "Mount",
+  "weight": 0,
+  "value": 40000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "carryingCapacity": "540 lb."
+    }
+  },
+  "id": "warhorse",
+  "name": "Warhorse",
+  "description": "Carrying capacity: 540 lb.."
+}

@@ -1,0 +1,15 @@
+{
+  "type": "Mount",
+  "weight": 0,
+  "value": 5000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "properties": {
+    "stats": {
+      "carryingCapacity": "450 lb."
+    }
+  },
+  "id": "camel",
+  "name": "Camel",
+  "description": "Carrying capacity: 450 lb.."
+}

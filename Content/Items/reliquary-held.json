@@ -1,0 +1,10 @@
+{
+  "type": "Focus",
+  "weight": 2,
+  "value": 500,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "reliquary-held",
+  "name": "Reliquary (held)",
+  "description": "Focus: Reliquary (held)."
+}

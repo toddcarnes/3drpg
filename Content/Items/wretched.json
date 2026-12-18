@@ -1,0 +1,10 @@
+{
+  "type": "Lifestyle",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "wretched",
+  "name": "Wretched",
+  "description": "You survive via chance and charity. You\u2019re often exposed to natural dangers as a result of sleeping outside."
+}

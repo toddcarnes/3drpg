@@ -1,0 +1,10 @@
+{
+  "type": "Lifestyle",
+  "weight": 0,
+  "value": 400,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "wealthy",
+  "name": "Wealthy",
+  "description": "You\u2019re accustomed to the finer things in life and might have servants."
+}

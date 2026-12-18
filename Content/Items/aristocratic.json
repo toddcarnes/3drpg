@@ -1,0 +1,10 @@
+{
+  "type": "Lifestyle",
+  "weight": 0,
+  "value": 1000,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "aristocratic",
+  "name": "Aristocratic",
+  "description": "You pay for the best and might have a staff that supports your lifestyle. Others notice your wealth and might encourage you to share it, either legally or otherwise."
+}

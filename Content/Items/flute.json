@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 1,
+  "value": 200,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "flute",
+  "name": "Flute",
+  "description": "Tool: Flute."
+}

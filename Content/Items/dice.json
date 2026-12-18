@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 0,
+  "value": 10,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "dice",
+  "name": "Dice",
+  "description": "Tool: Dice."
+}

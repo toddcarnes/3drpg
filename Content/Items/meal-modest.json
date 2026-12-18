@@ -1,0 +1,10 @@
+{
+  "type": "Food",
+  "weight": 0,
+  "value": 10,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "meal-modest",
+  "name": "Meal, Modest",
+  "description": "Food: Meal, Modest."
+}

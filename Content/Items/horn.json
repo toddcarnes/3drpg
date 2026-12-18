@@ -1,0 +1,10 @@
+{
+  "type": "Tool",
+  "weight": 2,
+  "value": 300,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "horn",
+  "name": "Horn",
+  "description": "Tool: Horn."
+}
