@@ -1,0 +1,73 @@
+{
+  "Size": "Medium",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 14,
+  "HitPoints": 33,
+  "HitDice": "6d8 \u002B 6",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 12,
+    "Constitution": 13,
+    "Intelligence": 2,
+    "Wisdom": 13,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "iron-scent",
+      "Name": "Iron Scent",
+      "Description": "The rust monster can pinpoint the location of ferrous metal within 30 feet of itself.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The rust monster makes one Bite attack and uses Antennae twice.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "rust-monster",
+  "Name": "Rust Monster",
+  "Description": "Medium Monstrosity, Unaligned",
+  "PageNumber": 320
+}

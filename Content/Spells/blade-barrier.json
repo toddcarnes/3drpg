@@ -1,0 +1,40 @@
+{
+  "Level": 6,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 90
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 10,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Cleric"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "6d10",
+      "Type": "force"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "blade-barrier",
+  "Name": "Blade Barrier",
+  "Description": "You create a wall of whirling blades made of magical energy. The wall appears within range and lasts for the duration. You make a straight wall up to 100 feet long, 20 feet high, and 5 feet thick, or a ringed wall up to 60 feet in diameter, 20 feet high, and 5 feet thick. The wall provides Three-Quarters Cover, and its space is Difficult Terrain. Any creature in the wall\u2019s space makes a Dexterity saving throw, taking 6d10 Force damage on a failed save or half as much damage on a successful one. A creature also makes that save if it enters the wall\u2019s space or ends it turn there. A creature makes that save only once per turn.",
+  "PageNumber": 113
+}

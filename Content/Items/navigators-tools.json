@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 2500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "navigators-tools",
+  "Name": "Navigator\u2019s Tools",
+  "Description": "Tool: Navigator\u2019s Tools.",
+  "PageNumber": 94
+}

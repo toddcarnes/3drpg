@@ -1,0 +1,55 @@
+{
+  "AbilityScoreIncreases": {},
+  "Speed": 30,
+  "Size": "Medium",
+  "Languages": [],
+  "Traits": [
+    {
+      "Id": "adrenaline-rush",
+      "Name": "Adrenaline Rush",
+      "Description": "You can take the Dash action as a Bonus Action. When you do so, you gain a number of Temporary Hit Points equal to your Proficiency",
+      "Type": "Passive"
+    },
+    {
+      "Id": "bonus",
+      "Name": "Bonus",
+      "Description": "to your Proficiency Bonus, and you regain all expended uses when you finish a Short or Long Rest.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "darkvision",
+      "Name": "Darkvision",
+      "Description": "You have Darkvision with a range of",
+      "Type": "Passive"
+    },
+    {
+      "Id": "relentless-endurance",
+      "Name": "Relentless Endurance",
+      "Description": "When you are reduced to do so again until you finish a Long Rest. feet tall), chosen when you select this species",
+      "Type": "Passive"
+    },
+    {
+      "Id": "darkvision",
+      "Name": "Darkvision",
+      "Description": "You have Darkvision with a range of",
+      "Type": "Passive"
+    },
+    {
+      "Id": "fiendish-legacy",
+      "Name": "Fiendish Legacy",
+      "Description": "You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy. learn a higher-level spell, as shown on the table. once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. have of the appropriate level. casting ability for the spells you cast with this trait",
+      "Type": "Passive"
+    },
+    {
+      "Id": "otherworldly-presence",
+      "Name": "Otherworldly Presence",
+      "Description": "You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy trait.",
+      "Type": "Passive"
+    }
+  ],
+  "Subraces": [],
+  "Id": "orc",
+  "Name": "Orc",
+  "Description": "As an Orc, you have these special traits. As a Tiefling, you have the following special traits.",
+  "PageNumber": 86
+}

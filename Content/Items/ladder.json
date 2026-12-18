@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 25,
+  "Value": 10,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "ladder",
+  "Name": "Ladder",
+  "Description": "A Ladder is 10 feet tall. You must climb to move up or down it.",
+  "PageNumber": 95
+}

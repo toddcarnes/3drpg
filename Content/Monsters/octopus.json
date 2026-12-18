@@ -1,0 +1,45 @@
+{
+  "Size": "Small",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 3,
+  "HitDice": "1d6",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "octopus",
+  "Name": "Octopus",
+  "Description": "Small Beast, Unaligned",
+  "PageNumber": 357
+}

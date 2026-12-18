@@ -1,0 +1,57 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 1,
+  "HitDice": "1d4 \u2212 1",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 2,
+    "Dexterity": 11,
+    "Constitution": 8,
+    "Intelligence": 1,
+    "Wisdom": 8,
+    "Charisma": 2
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": null,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "sting",
+      "Name": "Sting",
+      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage plus 3 (1d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "scorpion",
+  "Name": "Scorpion",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 360
+}

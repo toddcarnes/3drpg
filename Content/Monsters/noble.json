@@ -1,0 +1,57 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 15,
+  "HitPoints": 9,
+  "HitDice": "2d8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 12,
+    "Constitution": 11,
+    "Intelligence": 12,
+    "Wisdom": 14,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus two other languages"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "rapier",
+      "Name": "Rapier",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "noble",
+  "Name": "Noble",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 312
+}

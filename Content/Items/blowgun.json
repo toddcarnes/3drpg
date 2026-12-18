@@ -1,0 +1,31 @@
+{
+  "Type": "Weapon",
+  "Weight": 1,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Ammunition (Range 25/100; Needle)",
+      "Loading",
+      "Vex"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 25
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "blowgun",
+  "Name": "Blowgun",
+  "Description": "Martial Ranged Weapons: 1 Piercing damage.",
+  "PageNumber": 91
+}

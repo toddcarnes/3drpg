@@ -1,0 +1,41 @@
+{
+  "Level": 2,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 120
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "2d6",
+      "Type": "fire"
+    }
+  },
+  "HigherLevels": "You create one additional ray for each spell slot level above 2.",
+  "Id": "scorching-ray",
+  "Name": "Scorching Ray",
+  "Description": "You hurl three fiery rays. You can hurl them at one target within range or at several. Make a ranged spell attack for each ray. On a hit, the target takes 2d6 Fire damage.",
+  "PageNumber": 159
+}

@@ -1,0 +1,84 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 17,
+  "HitPoints": 170,
+  "HitDice": "31d8 \u002B 31",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 14,
+    "Constitution": 12,
+    "Intelligence": 20,
+    "Wisdom": 15,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Psychic"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 16,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus five other languages"
+  ],
+  "ChallengeRating": "12",
+  "Traits": [
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The archmage has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The archmage makes four Arcane Burst attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "arcane-burst",
+      "Name": "Arcane Burst",
+      "Description": "Melee or Ranged Attack Roll: \u002B9, reach 5 ft. or range 150 ft. Hit: 27 (4d10 \u002B 5) Force damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The archmage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 17): At Will: Detect Magic, Detect Thoughts, Disguise Self, Invisibility, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation 2/Day Each: Fly, Lightning Bolt (level 7 version) 1/Day Each: Cone of Cold (level 9 version), Mind Blank (cast before combat), Scrying, Teleport",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "archmage",
+  "Name": "Archmage",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 305
+}

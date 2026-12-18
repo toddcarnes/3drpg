@@ -1,0 +1,40 @@
+{
+  "Level": 2,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 90
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "powdered rhubarb leaf"
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "4d4",
+      "Type": "acid"
+    }
+  },
+  "HigherLevels": "The damage (both initial and later) increases by 1d4 for each spell slot level above 2. Ac Sp lASh",
+  "Id": "acid-arrow",
+  "Name": "Acid Arrow",
+  "Description": "A shimmering green arrow streaks toward a target within range and bursts in a spray of acid. Make a ranged spell attack against the target. On a hit, the target takes 4d4 Acid damage and 2d4 Acid damage at the end of its next turn. On a miss, the arrow splashes the target with acid for half as much of the initial damage only.",
+  "PageNumber": 107
+}

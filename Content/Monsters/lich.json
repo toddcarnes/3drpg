@@ -1,0 +1,103 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 20,
+  "HitPoints": 315,
+  "HitDice": "42d8 \u002B 126",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 16,
+    "Constitution": 16,
+    "Intelligence": 21,
+    "Wisdom": 14,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold",
+      "Lightning"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Necrotic",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 19,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": 120
+  },
+  "Languages": [
+    "All"
+  ],
+  "ChallengeRating": "21",
+  "Traits": [
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the lich fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "spirit-jar",
+      "Name": "Spirit Jar",
+      "Description": "If destroyed, the lich reforms in 1d10 days if it has a spirit jar, reviving with all its Hit Points. The new body appears in an unoccupied space within the lich\u2019s lair.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The lich makes three attacks, using Eldritch Burst or Paralyzing Touch in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "eldritch-burst",
+      "Name": "Eldritch Burst",
+      "Description": "Melee or Ranged Attack Roll: \u002B12, reach 5 ft. or range 120 ft. Hit: 31 (4d12 \u002B 5) Force damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "paralyzing-touch",
+      "Name": "Paralyzing Touch",
+      "Description": "Melee Attack Roll: \u002B12, reach 5 ft. Hit: 15 (3d6 \u002B 5) Cold damage, and the target has the Paralyzed condition until the start of the lich\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The lich casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 20): At Will: Detect Magic, Detect Thoughts, Dispel Magic, Fireball (level 5 version), Invisibility, Lightning Bolt (level 5 version), Mage Hand, Prestidigitation 2/Day Each: Animate Dead, Dimension Door, Plane Shift 1/Day Each: Chain Lightning, Finger of Death, Power Word Kill, Scrying",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "lich",
+  "Name": "Lich",
+  "Description": "Medium Undead, Neutral Evil",
+  "PageNumber": 304
+}

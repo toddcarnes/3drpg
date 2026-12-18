@@ -1,0 +1,49 @@
+{
+  "Size": "Medium",
+  "Type": "Dragon",
+  "Alignment": "Chaotic Good",
+  "ArmorClass": 16,
+  "HitPoints": 22,
+  "HitDice": "4d8 \u002B 4",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 15,
+    "Dexterity": 12,
+    "Constitution": 13,
+    "Intelligence": 14,
+    "Wisdom": 11,
+    "Charisma": 13
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Acid"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "Draconic"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "copper-dragon-wyrmling",
+  "Name": "Copper Dragon Wyrmling",
+  "Description": "Medium Dragon, Chaotic Good",
+  "PageNumber": 275
+}

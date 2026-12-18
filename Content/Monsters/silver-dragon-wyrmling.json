@@ -1,0 +1,86 @@
+{
+  "Size": "Medium",
+  "Type": "Dragon",
+  "Alignment": "Lawful Good",
+  "ArmorClass": 17,
+  "HitPoints": 45,
+  "HitDice": "6d8 \u002B 18",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 10,
+    "Constitution": 17,
+    "Intelligence": 12,
+    "Wisdom": 11,
+    "Charisma": 15
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Cold"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "Draconic"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes two Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (1d10 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "cold-breath",
+      "Name": "Cold Breath",
+      "Description": "Constitution Saving Throw: DC 13, each creature in a 15-foot Cone. Failure: 18 (4d8) Cold damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "paralyzing-breath",
+      "Name": "Paralyzing Breath",
+      "Description": "Constitution Saving Throw: DC 13, each creature in a 15-foot Cone. First Failure: The target has the Incapacitated condition until the end of its next turn, when it repeats the save. Second Failure: The target has the Paralyzed condition, and it repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "silver-dragon-wyrmling",
+  "Name": "Silver Dragon Wyrmling",
+  "Description": "Medium Dragon, Lawful Good",
+  "PageNumber": 324
+}

@@ -1,0 +1,49 @@
+{
+  "Size": "Medium",
+  "Type": "Monstrosity",
+  "Alignment": "Neutral",
+  "ArmorClass": 12,
+  "HitPoints": 58,
+  "HitDice": "9d8 \u002B 18",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 12,
+    "Constitution": 15,
+    "Intelligence": 5,
+    "Wisdom": 13,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Acid"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "mimic",
+  "Name": "Mimic",
+  "Description": "Medium Monstrosity, Neutral",
+  "PageNumber": 308
+}

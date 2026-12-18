@@ -1,0 +1,103 @@
+{
+  "Size": "Gargantuan",
+  "Type": "Dragon",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 22,
+  "HitPoints": 507,
+  "HitDice": "26d20 \u002B 234",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 30,
+    "Dexterity": 10,
+    "Constitution": 29,
+    "Intelligence": 18,
+    "Wisdom": 15,
+    "Charisma": 27
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 26,
+    "Darkvision": 120,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "24",
+  "Traits": [
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "scorching-ray",
+      "Name": "Scorching Ray",
+      "Description": "",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B17, reach 15 ft. Hit: 19 (2d8 \u002B 10) Slashing damage plus 10 (3d6) Fire damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "fire-breath",
+      "Name": "Fire Breath",
+      "Description": "Dexterity Saving Throw: DC 24, each creature in a 90-foot Cone. Failure: 91 (26d6) Fire damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 23, \u002B15 to hit with spell attacks): At Will: Command (level 2 version), Detect Magic, Scorching Ray (level 3 version) 1/Day Each: Fireball (level 6 version), Scrying",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ancient-red-dragon",
+  "Name": "Ancient Red Dragon",
+  "Description": "Gargantuan Dragon, Chaotic Evil",
+  "PageNumber": 319
+}

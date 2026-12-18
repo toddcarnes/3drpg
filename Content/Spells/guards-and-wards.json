@@ -1,0 +1,38 @@
+{
+  "Level": 6,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "Hour",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a silver rod worth 10\u002B gp"
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 24,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "guards-and-wards",
+  "Name": "Guards and Wards",
+  "Description": "You create a ward that protects up to 2,500 square feet of floor space. The warded area can be up to 20 feet tall, and you shape it as one 50-foot square, one hundred 5-foot squares that are contiguous, or twenty-five 10-foot squares that are contiguous. When you cast this spell, you can specify individuals that are unaffected by the spell\u2019s effects. You can also specify a password that, when spoken aloud within 5 feet of the warded area, makes the speaker immune to its effects.",
+  "PageNumber": 137
+}

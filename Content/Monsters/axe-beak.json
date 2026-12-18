@@ -1,0 +1,57 @@
+{
+  "Size": "Large",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 19,
+  "HitDice": "3d10 \u002B 3",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 12,
+    "Constitution": 12,
+    "Intelligence": 2,
+    "Wisdom": 10,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "beak",
+      "Name": "Beak",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "axe-beak",
+  "Name": "Axe Beak",
+  "Description": "Large Monstrosity, Unaligned",
+  "PageNumber": 260
+}

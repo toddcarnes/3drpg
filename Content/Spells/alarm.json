@@ -1,0 +1,38 @@
+{
+  "Level": 1,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "Minute",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 30
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a bell and silver wire"
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 8,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": true,
+  "Classes": [
+    "Ranger",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "alarm",
+  "Name": "Alarm",
+  "Description": "You set an alarm against intrusion. Choose a door, a window, or an area within range that is no larger than a 20-foot Cube. Until the spell ends, an alarm alerts you whenever a creature touches or enters the warded area. When you cast the spell, you can designate creatures that won\u2019t set off the alarm. You also choose whether the alarm is audible or mental: Audible Alarm. The alarm produces the sound of a handbell for 10 seconds within 60 feet of the warded area. Mental Alarm. You are alerted by a mental ping if you are within 1 mile of the warded area. This ping awakens you if you\u2019re asleep.",
+  "PageNumber": 107
+}

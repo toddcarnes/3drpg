@@ -1,0 +1,75 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 19,
+  "HitDice": "3d8 \u002B 6",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 14,
+    "Constitution": 14,
+    "Intelligence": 6,
+    "Wisdom": 12,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The ape makes two Fist attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "fist",
+      "Name": "Fist",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rock",
+      "Name": "Rock",
+      "Description": "Ranged Attack Roll: \u002B5, range 25/50 ft. Hit: 10 (2d6 \u002B 3) Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ape",
+  "Name": "Ape",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 344
+}

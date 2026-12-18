@@ -1,0 +1,41 @@
+{
+  "Level": 5,
+  "School": "Necromancy",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Day",
+    "Value": 7,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Cleric",
+    "Druid"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "11d8",
+      "Type": "necrotic"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "contagion",
+  "Name": "Contagion",
+  "Description": "Component: V, S Your touch inflicts a magical contagion. The target must succeed on a Constitution saving throw or take 11d8 Necrotic damage and have the Poisoned condition. Also, choose one ability when you cast the spell. While Poisoned, the target has Disadvantage on saving throws made with the chosen ability. The target must repeat the saving throw at the end of each of its turns until it gets three successes or failures. If the target succeeds on three of these saves, the spell ends on the target. If the target fails three of the saves, the spell lasts for 7 days on it. Whenever the Poisoned target receives an effect that would end the Poisoned condition, the target must succeed on a Constitution saving throw, or the Poisoned condition doesn\u2019t end on it.",
+  "PageNumber": 119
+}

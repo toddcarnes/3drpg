@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 1,
+  "Value": 2500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "holy-water",
+  "Name": "Holy Water",
+  "Description": "When you take the Attack action, you can replace one of your attacks with throwing a flask of Holy Water. Target one creature you can see within 20",
+  "PageNumber": 95
+}

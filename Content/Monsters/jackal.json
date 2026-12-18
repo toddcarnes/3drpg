@@ -1,0 +1,57 @@
+{
+  "Size": "Small",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 3,
+  "HitDice": "1d6",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 15,
+    "Constitution": 11,
+    "Intelligence": 3,
+    "Wisdom": 12,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 90,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 (1d4 \u2013 1) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "jackal",
+  "Name": "Jackal",
+  "Description": "Small Beast, Unaligned",
+  "PageNumber": 356
+}

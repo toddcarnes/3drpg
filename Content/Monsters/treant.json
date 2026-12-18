@@ -1,0 +1,88 @@
+{
+  "Size": "Huge",
+  "Type": "Plant",
+  "Alignment": "Chaotic Good",
+  "ArmorClass": 16,
+  "HitPoints": 138,
+  "HitDice": "12d12 \u002B 60",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 23,
+    "Dexterity": 8,
+    "Constitution": 21,
+    "Intelligence": 12,
+    "Wisdom": 16,
+    "Charisma": 12
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Piercing"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Druidic",
+    "Elvish",
+    "Sylvan"
+  ],
+  "ChallengeRating": "9",
+  "Traits": [
+    {
+      "Id": "siege-monster",
+      "Name": "Siege Monster",
+      "Description": "The treant deals double damage to objects and structures.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The treant makes two Slam attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "slam",
+      "Name": "Slam",
+      "Description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 16 (3d6 \u002B 6) Bludgeoning damage. Hail of Bark. Ranged Attack Roll: \u002B10, range 180 ft. Hit: 28 (4d10 \u002B 6) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "animate-trees",
+      "Name": "Animate Trees",
+      "Description": "The treant magically animates up to two trees it can see within 60 feet of itself. Each tree uses the Treant stat block, except it has Intelligence and Charisma scores of 1, it can\u2019t speak, and it lacks this action. The tree takes its turn immediately after the treant on the same Initiative count, and it obeys the treant. A tree remains animate for 1 day or until it dies, the treant dies, or it is more than 120 feet from the treant. The tree then takes root if possible. Troll",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "treant",
+  "Name": "Treant",
+  "Description": "Huge Plant, Chaotic Good",
+  "PageNumber": 333
+}

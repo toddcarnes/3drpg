@@ -1,0 +1,42 @@
+{
+  "Level": 2,
+  "School": "Illusion",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Sorcerer",
+    "Warlock",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "blinded"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "mirror-image",
+  "Name": "Mirror Image",
+  "Description": "Three illusory duplicates of yourself appear in your space. Until the spell ends, the duplicates move with you and mimic your actions, shifting position so it\u2019s impossible to track which image is real. Each time a creature hits you with an attack roll during the spell\u2019s duration, roll a d6 for each of your remaining duplicates. If any of the d6s rolls a 3 or higher, one of the duplicates is hit instead of you, and the duplicate is destroyed. The duplicates otherwise ignore all other damage and effects. The spell ends when all three duplicates are destroyed. A creature is unaffected by this spell if it has the Blinded condition, Blindsight, or Truesight.",
+  "PageNumber": 150
+}

@@ -1,0 +1,76 @@
+{
+  "Size": "Large",
+  "Type": "Fey",
+  "Alignment": "Neutral Good",
+  "ArmorClass": 16,
+  "HitPoints": 45,
+  "HitDice": "6d10 \u002B 12",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 14,
+    "Constitution": 14,
+    "Intelligence": 9,
+    "Wisdom": 13,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Elvish",
+    "Sylvan"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The centaur makes two attacks, using Pike or Longbow in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "pike",
+      "Name": "Pike",
+      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "longbow",
+      "Name": "Longbow",
+      "Description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "centaur-trooper",
+  "Name": "Centaur Trooper",
+  "Description": "Large Fey, Neutral Good",
+  "PageNumber": 272
+}

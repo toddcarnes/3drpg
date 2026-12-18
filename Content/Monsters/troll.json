@@ -1,0 +1,79 @@
+{
+  "Size": "Large",
+  "Type": "Giant",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 15,
+  "HitPoints": 94,
+  "HitDice": "9d10 \u002B 45",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 13,
+    "Constitution": 20,
+    "Intelligence": 7,
+    "Wisdom": 9,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Giant"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [
+    {
+      "Id": "loathsome-limbs",
+      "Name": "Loathsome Limbs",
+      "Description": "If the troll ends any turn Bloodied and took 15\u002B Slashing damage during that turn, one of the troll\u2019s limbs is severed, falls into the troll\u2019s space, and becomes a Troll Limb. The limb acts immediately after the troll\u2019s turn. The troll has 1 Exhaustion level for each missing limb, and it grows replacement limbs the next time it regains Hit Points.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "regeneration",
+      "Name": "Regeneration",
+      "Description": "The troll regains 15 Hit Points at the start of each of its turns. If the troll takes Acid or Fire damage, this trait doesn\u2019t function on the troll\u2019s next turn. The troll dies only if it starts its turn with 0 Hit Points and doesn\u2019t regenerate.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The troll makes three Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "troll",
+  "Name": "Troll",
+  "Description": "Large Giant, Chaotic Evil",
+  "PageNumber": 333
+}

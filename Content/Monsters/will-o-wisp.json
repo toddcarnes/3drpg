@@ -1,0 +1,45 @@
+{
+  "Size": "Tiny",
+  "Type": "Undead",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 19,
+  "HitPoints": 27,
+  "HitDice": "11d4",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "will-o-wisp",
+  "Name": "Will-o\u2019-Wisp",
+  "Description": "Tiny Undead, Chaotic Evil",
+  "PageNumber": 341
+}

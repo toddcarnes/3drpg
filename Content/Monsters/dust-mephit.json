@@ -1,0 +1,85 @@
+{
+  "Size": "Small",
+  "Type": "Elemental",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 12,
+  "HitPoints": 17,
+  "HitDice": "5d6",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 5,
+    "Dexterity": 14,
+    "Constitution": 10,
+    "Intelligence": 9,
+    "Wisdom": 11,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Primordial",
+    "Terran)"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "death-burst",
+      "Name": "Death Burst",
+      "Description": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Bludgeoning damage. Success: Half damage.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "blinding-breath",
+      "Name": "Blinding Breath",
+      "Description": "Dexterity Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: The target has the Blinded condition until the end of the mephit\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "sleep",
+      "Name": "Sleep",
+      "Description": "The mephit casts the Sleep spell, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 10).",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "dust-mephit",
+  "Name": "Dust Mephit",
+  "Description": "Small Elemental, Neutral Evil",
+  "PageNumber": 307
+}

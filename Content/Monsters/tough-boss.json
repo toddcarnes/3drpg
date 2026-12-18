@@ -1,0 +1,82 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 16,
+  "HitPoints": 82,
+  "HitDice": "11d8 \u002B 33",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 14,
+    "Constitution": 16,
+    "Intelligence": 11,
+    "Wisdom": 10,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus one other language"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [
+    {
+      "Id": "pack-tactics",
+      "Name": "Pack Tactics",
+      "Description": "The tough has Advantage on an attack roll against a creature if at least one of the tough\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The tough makes two attacks, using Warhammer or Heavy Crossbow in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "warhammer",
+      "Name": "Warhammer",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 12 (2d8 \u002B 3) Bludgeoning damage. If the target is a Large or smaller creature, the tough pushes the target up to 10 feet straight away from itself.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "heavy-crossbow",
+      "Name": "Heavy Crossbow",
+      "Description": "Ranged Attack Roll: \u002B4, range 100/400 ft. Hit: 13 (2d10 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "tough-boss",
+  "Name": "Tough Boss",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 332
+}

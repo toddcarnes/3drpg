@@ -1,0 +1,320 @@
+{
+  "HitDie": 8,
+  "PrimaryAbility": "Wisdom",
+  "SavingThrowProficiencies": [
+    "Intelligence",
+    "Wisdom"
+  ],
+  "SkillOptions": [
+    "Arcana",
+    "Animal Handling",
+    "Insight",
+    "Medicine",
+    "Nature",
+    "Perception",
+    "Religion",
+    "Survival"
+  ],
+  "SkillChoices": 2,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "spellcasting-1",
+          "Name": "Spellcasting",
+          "Description": "Spellcasting",
+          "Type": "Spellcasting"
+        },
+        {
+          "Id": "druidic-1",
+          "Name": "Druidic",
+          "Description": "Druidic",
+          "Type": "Passive"
+        },
+        {
+          "Id": "--2-4-2-----------------1",
+          "Name": "\u2014 2 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "\u2014 2 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "wild-shape-2",
+          "Name": "Wild Shape",
+          "Description": "Wild Shape",
+          "Type": "Passive"
+        },
+        {
+          "Id": "2-2-5-3-----------------2",
+          "Name": "2 2 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "2 2 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "druid-subclass-2-2-6-4-2---------------3",
+          "Name": "Druid Subclass 2 2 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Druid Subclass 2 2 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-2-3-7-4-3---------------4",
+          "Name": "Ability Score Improvement 2 3 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 2 3 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "wild-resurgence-2-3-9-4-3-2-------------5",
+          "Name": "Wild Resurgence 2 3 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Wild Resurgence 2 3 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "subclass-feature-3-3-10-4-3-3-------------6",
+          "Name": "Subclass feature 3 3 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Subclass feature 3 3 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "elemental-fury-3-3-11-4-3-3-1-----------7",
+          "Name": "Elemental Fury 3 3 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Elemental Fury 3 3 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-3-12-4-3-3-2-----------8",
+          "Name": "Ability Score Improvement 3 3 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 3 3 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "--3-3-14-4-3-3-3-1---------9",
+          "Name": "\u2014 3 3 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "Description": "\u2014 3 3 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "subclass-feature-3-4-15-4-3-3-3-2---------10",
+          "Name": "Subclass feature 3 4 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Subclass feature 3 4 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "--3-4-16-4-3-3-3-2-1-------11",
+          "Name": "\u2014 3 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Description": "\u2014 3 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-4-16-4-3-3-3-2-1-------12",
+          "Name": "Ability Score Improvement 3 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 3 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "--3-4-17-4-3-3-3-2-1-1-----13",
+          "Name": "\u2014 3 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Description": "\u2014 3 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "subclass-feature-3-4-17-4-3-3-3-2-1-1-----14",
+          "Name": "Subclass feature 3 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Description": "Subclass feature 3 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "improved-elemental-fury-3-4-18-4-3-3-3-2-1-1-1---15",
+          "Name": "Improved Elemental Fury 3 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Description": "Improved Elemental Fury 3 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-4-18-4-3-3-3-2-1-1-1---16",
+          "Name": "Ability Score Improvement 3 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Description": "Ability Score Improvement 3 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "--17",
+          "Name": "\u2014",
+          "Description": "\u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "beast-spells-18",
+          "Name": "Beast Spells",
+          "Description": "Beast Spells",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-19",
+          "Name": "Epic Boon",
+          "Description": "Epic Boon",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "archdruid-20",
+          "Name": "Archdruid",
+          "Description": "Archdruid",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "circle-of-the-land",
+      "Name": "Circle of the Land",
+      "Description": "Subclass for Druid",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "circle-of-the-moon",
+      "Name": "Circle of the Moon",
+      "Description": "Subclass for Druid",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "druid",
+  "Name": "Druid",
+  "Description": "The Druid class. Primary Ability: Wisdom. Hit Point Die: d8 per Druid level. Saving Throw Proficiencies: Intelligence and Wisdom. Skill Proficiencies: choose 2.",
+  "PageNumber": 40
+}

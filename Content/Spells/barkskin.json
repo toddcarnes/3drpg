@@ -1,0 +1,38 @@
+{
+  "Level": 2,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "BonusAction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Druid",
+    "Ranger"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "barkskin",
+  "Name": "Barkskin",
+  "Description": "Component: V, S, M (a handful of bark) You touch a willing creature. Until the spell ends, the target\u2019s skin assumes a bark-like appearance, and the target has an Armor Class of 17 if its AC is lower than that.",
+  "PageNumber": 112
+}

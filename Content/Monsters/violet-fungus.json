@@ -1,0 +1,66 @@
+{
+  "Size": "Medium",
+  "Type": "Plant",
+  "Alignment": "Unaligned",
+  "ArmorClass": 5,
+  "HitPoints": 18,
+  "HitDice": "4d8",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 3,
+    "Dexterity": 1,
+    "Constitution": 10,
+    "Intelligence": 1,
+    "Wisdom": 3,
+    "Charisma": 1
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 6,
+    "Darkvision": null,
+    "Blindsight": 30,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The fungus makes two Rotting Touch attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rotting-touch",
+      "Name": "Rotting Touch",
+      "Description": "Melee Attack Roll: \u002B2, reach 10 ft. Hit: 4 (1d8) Necrotic damage. Gargoyle",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "violet-fungus",
+  "Name": "Violet Fungus",
+  "Description": "Medium Plant, Unaligned",
+  "PageNumber": 286
+}

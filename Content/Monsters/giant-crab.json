@@ -1,0 +1,64 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 15,
+  "HitPoints": 13,
+  "HitDice": "3d8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 13,
+    "Constitution": 11,
+    "Intelligence": 1,
+    "Wisdom": 9,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": null,
+    "Blindsight": 30,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [
+    {
+      "Id": "amphibious",
+      "Name": "Amphibious",
+      "Description": "The crab can breathe air and water.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11) from one of two claws.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-crab",
+  "Name": "Giant Crab",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 350
+}

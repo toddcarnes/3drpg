@@ -1,0 +1,40 @@
+{
+  "Level": 6,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Cleric",
+    "Druid"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "blinded"
+    }
+  },
+  "HigherLevels": "The healing increases by 10 for each spell slot level above 6.",
+  "Id": "heal",
+  "Name": "Heal",
+  "Description": "Choose a creature that you can see within range. Positive energy washes through the target, restoring 70 Hit Points. This spell also ends the Blinded, Deafened, and Poisoned conditions on the target.",
+  "PageNumber": 139
+}

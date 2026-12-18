@@ -1,0 +1,70 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 22,
+  "HitDice": "4d8 \u002B 4",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 15,
+    "Constitution": 13,
+    "Intelligence": 1,
+    "Wisdom": 10,
+    "Charisma": 4
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": 30,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "pack-tactics",
+      "Name": "Pack Tactics",
+      "Description": "The shark has Advantage on an attack roll against a creature if at least one of the shark\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "water-breathing",
+      "Name": "Water Breathing",
+      "Description": "The shark can breathe only underwater.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "reef-shark",
+  "Name": "Reef Shark",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 360
+}

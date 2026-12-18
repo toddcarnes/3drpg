@@ -1,0 +1,67 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 12,
+  "HitPoints": 11,
+  "HitDice": "2d8 \u002B 2",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 12,
+    "Constitution": 12,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Thieves\u2019 Cant"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "scimitar",
+      "Name": "Scimitar",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "light-crossbow",
+      "Name": "Light Crossbow",
+      "Description": "Ranged Attack Roll: \u002B3, range 80/320 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "bandit",
+  "Name": "Bandit",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 261
+}

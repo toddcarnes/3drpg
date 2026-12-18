@@ -1,0 +1,39 @@
+{
+  "Level": 5,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 120
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "animate-objects",
+  "Name": "Animate Objects",
+  "Description": "Objects animate at your command. Choose a number of nonmagical objects within range that aren\u2019t being worn or carried, aren\u2019t fixed to a surface, and aren\u2019t Gargantuan. The maximum number of objects is equal to your spellcasting ability modifier; for this number, a Medium or smaller target counts as",
+  "PageNumber": 108
+}

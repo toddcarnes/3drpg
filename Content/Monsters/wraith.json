@@ -1,0 +1,56 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 13,
+  "HitPoints": 67,
+  "HitDice": "9d8 \u002B 27",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 6,
+    "Dexterity": 16,
+    "Constitution": 16,
+    "Intelligence": 12,
+    "Wisdom": 14,
+    "Charisma": 15
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Acid",
+      "Bludgeoning",
+      "Cold",
+      "Fire",
+      "Piercing"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Necrotic",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus two other languages"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "wraith",
+  "Name": "Wraith",
+  "Description": "Medium Undead, Neutral Evil",
+  "PageNumber": 342
+}

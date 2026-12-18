@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 25,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "hunting-trap",
+  "Name": "Hunting Trap",
+  "Description": "As a Utilize action, you can set a Hunting Trap, which is a sawtooth steel ring that snaps shut when a creature steps on a pressure plate in the center.",
+  "PageNumber": 95
+}

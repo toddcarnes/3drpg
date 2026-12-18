@@ -1,0 +1,73 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 52,
+  "HitDice": "7d10 \u002B 14",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 17,
+    "Constitution": 15,
+    "Intelligence": 3,
+    "Wisdom": 12,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [
+    {
+      "Id": "running-leap",
+      "Name": "Running Leap",
+      "Description": "With a 10-foot running start, the tiger can Long Jump up to 25 feet.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The tiger makes two Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 11 (2d6 \u002B 4) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "saber-toothed-tiger",
+  "Name": "Saber-Toothed Tiger",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 360
+}

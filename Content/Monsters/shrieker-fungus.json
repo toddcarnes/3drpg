@@ -1,0 +1,47 @@
+{
+  "Size": "Medium",
+  "Type": "Plant",
+  "Alignment": "Unaligned",
+  "ArmorClass": 5,
+  "HitPoints": 13,
+  "HitDice": "3d8",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 1,
+    "Dexterity": 1,
+    "Constitution": 10,
+    "Intelligence": 1,
+    "Wisdom": 3,
+    "Charisma": 1
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 6,
+    "Darkvision": null,
+    "Blindsight": 30,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "shrieker-fungus",
+  "Name": "Shrieker Fungus",
+  "Description": "Medium Plant, Unaligned",
+  "PageNumber": 286
+}

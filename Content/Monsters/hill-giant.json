@@ -1,0 +1,75 @@
+{
+  "Size": "Huge",
+  "Type": "Giant",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 13,
+  "HitPoints": 105,
+  "HitDice": "10d12 \u002B 40",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 21,
+    "Dexterity": 8,
+    "Constitution": 19,
+    "Intelligence": 5,
+    "Wisdom": 9,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Giant"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The giant makes two attacks, using Tree Club or Trash Lob in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "tree-club",
+      "Name": "Tree Club",
+      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 18 (3d8 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "trash-lob",
+      "Name": "Trash Lob",
+      "Description": "Ranged Attack Roll: \u002B8, range 60/240 ft. Hit: 16 (2d10 \u002B 5) Bludgeoning damage, and the target has the Poisoned condition until the end of its next turn. Hippogriff",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "hill-giant",
+  "Name": "Hill Giant",
+  "Description": "Huge Giant, Chaotic Evil",
+  "PageNumber": 298
+}

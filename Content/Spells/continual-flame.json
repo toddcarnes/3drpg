@@ -1,0 +1,39 @@
+{
+  "Level": 2,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Special",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Cleric",
+    "Druid",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "continual-flame",
+  "Name": "Continual Flame",
+  "Description": "the spell consumes) A flame springs from an object that you touch. The effect casts Bright Light in a 20-foot radius and Dim Light for an additional 20 feet. It looks like a regular flame, but it creates no heat and consumes no fuel. The flame can be covered or hidden but not smothered or quenched.",
+  "PageNumber": 119
+}

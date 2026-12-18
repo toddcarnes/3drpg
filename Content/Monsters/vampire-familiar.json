@@ -1,0 +1,75 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 15,
+  "HitPoints": 65,
+  "HitDice": "10d8 \u002B 20",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 16,
+    "Constitution": 15,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 14
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Necrotic"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus one other language"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [
+    {
+      "Id": "vampiric-connection",
+      "Name": "Vampiric Connection",
+      "Description": "While the familiar and its vampire master are on the same plane of existence, the vampire can communicate with the familiar telepathically, and the vampire can perceive through the familiar\u2019s senses.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The familiar makes two Umbral Dagger attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "umbral-dagger",
+      "Name": "Umbral Dagger",
+      "Description": "Melee or Ranged Attack Roll: \u002B5, reach 5 ft. or range 20/60 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 7 (3d4) Necrotic damage. If the target is reduced to 0 Hit Points by this attack, the target becomes Stable but has the Poisoned condition for 1 hour. While it has the Poisoned condition, the target has the Paralyzed condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "vampire-familiar",
+  "Name": "Vampire Familiar",
+  "Description": "Medium Humanoid, Neutral Evil",
+  "PageNumber": 334
+}

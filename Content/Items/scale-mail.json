@@ -1,0 +1,24 @@
+{
+  "Type": "Armor",
+  "Weight": 45,
+  "Value": 5000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": null,
+    "DamageType": null,
+    "WeaponProperties": null,
+    "Range": null,
+    "ArmorClass": 14,
+    "ArmorType": "Medium",
+    "StrengthRequirement": null,
+    "StealthDisadvantage": true,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "scale-mail",
+  "Name": "Scale Mail",
+  "Description": "Medium Armor: base Armor Class 14.",
+  "PageNumber": 92
+}

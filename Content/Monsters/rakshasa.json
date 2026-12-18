@@ -1,0 +1,48 @@
+{
+  "Size": "Medium",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 17,
+  "HitPoints": 221,
+  "HitDice": "26d8 \u002B 104",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 17,
+    "Constitution": 18,
+    "Intelligence": 13,
+    "Wisdom": 16,
+    "Charisma": 20
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 18,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": 60
+  },
+  "Languages": [
+    "Common",
+    "Infernal"
+  ],
+  "ChallengeRating": "13",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "rakshasa",
+  "Name": "Rakshasa",
+  "Description": "Medium Fiend, Lawful Evil",
+  "PageNumber": 317
+}

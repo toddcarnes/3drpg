@@ -1,0 +1,348 @@
+{
+  "HitDie": 8,
+  "PrimaryAbility": "Dexterity",
+  "SavingThrowProficiencies": [
+    "Dexterity",
+    "Intelligence"
+  ],
+  "SkillOptions": [
+    "Acrobatics",
+    "Athletics",
+    "Deception",
+    "Insight",
+    "Intimidation",
+    "Investigation",
+    "Perception",
+    "Performance",
+    "Persuasion",
+    "Sleight of Hand",
+    "Stealth"
+  ],
+  "SkillChoices": 4,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "expertise-1",
+          "Name": "Expertise",
+          "Description": "Expertise",
+          "Type": "Passive"
+        },
+        {
+          "Id": "sneak-attack-1",
+          "Name": "Sneak Attack",
+          "Description": "Sneak Attack",
+          "Type": "Active"
+        },
+        {
+          "Id": "thieves-cant-1",
+          "Name": "Thieves\u2019 Cant",
+          "Description": "Thieves\u2019 Cant",
+          "Type": "Passive"
+        },
+        {
+          "Id": "weapon-mastery-1d6-1",
+          "Name": "Weapon Mastery 1d6",
+          "Description": "Weapon Mastery 1d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "cunning-action-1d6-2",
+          "Name": "Cunning Action 1d6",
+          "Description": "Cunning Action 1d6",
+          "Type": "Active"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "rogue-subclass-3",
+          "Name": "Rogue Subclass",
+          "Description": "Rogue Subclass",
+          "Type": "Passive"
+        },
+        {
+          "Id": "steady-aim-2d6-3",
+          "Name": "Steady Aim 2d6",
+          "Description": "Steady Aim 2d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-2d6-4",
+          "Name": "Ability Score Improvement 2d6",
+          "Description": "Ability Score Improvement 2d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "cunning-strike-5",
+          "Name": "Cunning Strike",
+          "Description": "Cunning Strike",
+          "Type": "Passive"
+        },
+        {
+          "Id": "uncanny-dodge-3d6-5",
+          "Name": "Uncanny Dodge 3d6",
+          "Description": "Uncanny Dodge 3d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "expertise-3d6-6",
+          "Name": "Expertise 3d6",
+          "Description": "Expertise 3d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "evasion-7",
+          "Name": "Evasion",
+          "Description": "Evasion",
+          "Type": "Passive"
+        },
+        {
+          "Id": "reliable-talent-4d6-7",
+          "Name": "Reliable Talent 4d6",
+          "Description": "Reliable Talent 4d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-4d6-8",
+          "Name": "Ability Score Improvement 4d6",
+          "Description": "Ability Score Improvement 4d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "subclass-feature-5d6-9",
+          "Name": "Subclass feature 5d6",
+          "Description": "Subclass feature 5d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-5d6-10",
+          "Name": "Ability Score Improvement 5d6",
+          "Description": "Ability Score Improvement 5d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "improved-cunning-strike-6d6-11",
+          "Name": "Improved Cunning Strike 6d6",
+          "Description": "Improved Cunning Strike 6d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-6d6-12",
+          "Name": "Ability Score Improvement 6d6",
+          "Description": "Ability Score Improvement 6d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "subclass-feature-7d6-13",
+          "Name": "Subclass feature 7d6",
+          "Description": "Subclass feature 7d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "devious-strikes-7d6-14",
+          "Name": "Devious Strikes 7d6",
+          "Description": "Devious Strikes 7d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "slippery-mind-8d6-15",
+          "Name": "Slippery Mind 8d6",
+          "Description": "Slippery Mind 8d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-8d6-16",
+          "Name": "Ability Score Improvement 8d6",
+          "Description": "Ability Score Improvement 8d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "subclass-feature-9d6-17",
+          "Name": "Subclass feature 9d6",
+          "Description": "Subclass feature 9d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "elusive-9d6-18",
+          "Name": "Elusive 9d6",
+          "Description": "Elusive 9d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-10d6-19",
+          "Name": "Epic Boon 10d6",
+          "Description": "Epic Boon 10d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "stroke-of-luck-10d6-20",
+          "Name": "Stroke of Luck 10d6",
+          "Description": "Stroke of Luck 10d6",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "thief",
+      "Name": "Thief",
+      "Description": "Subclass for Rogue",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "assassin",
+      "Name": "Assassin",
+      "Description": "Subclass for Rogue",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "arcane-trickster",
+      "Name": "Arcane Trickster",
+      "Description": "Subclass for Rogue",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "rogue",
+  "Name": "Rogue",
+  "Description": "The Rogue class. Primary Ability: Dexterity. Hit Point Die: d8 per Rogue level. Saving Throw Proficiencies: Dexterity and Intelligence. Skill Proficiencies: choose 4.",
+  "PageNumber": 61
+}

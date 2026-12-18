@@ -1,0 +1,49 @@
+{
+  "Size": "Medium",
+  "Type": "Fey",
+  "Alignment": "Chaotic Neutral",
+  "ArmorClass": 13,
+  "HitPoints": 31,
+  "HitDice": "7d8",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 12,
+    "Dexterity": 16,
+    "Constitution": 11,
+    "Intelligence": 12,
+    "Wisdom": 10,
+    "Charisma": 14
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Elvish",
+    "Sylvan"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "satyr",
+  "Name": "Satyr",
+  "Description": "Medium Fey, Chaotic Neutral",
+  "PageNumber": 321
+}

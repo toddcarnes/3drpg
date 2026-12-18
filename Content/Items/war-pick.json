@@ -1,0 +1,27 @@
+{
+  "Type": "Weapon",
+  "Weight": 2,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d8",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Versatile (1d10)",
+      "Sap"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "war-pick",
+  "Name": "War Pick",
+  "Description": "Martial Melee Weapons: 1d8 Piercing damage.",
+  "PageNumber": 91
+}

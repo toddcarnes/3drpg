@@ -1,0 +1,43 @@
+{
+  "AbilityScoreIncreases": {},
+  "Speed": 30,
+  "Size": "Small",
+  "Languages": [],
+  "Traits": [
+    {
+      "Id": "darkvision",
+      "Name": "Darkvision",
+      "Description": "You have Darkvision with a range of",
+      "Type": "Passive"
+    },
+    {
+      "Id": "gnomish-cunning",
+      "Name": "Gnomish Cunning",
+      "Description": "You have Advantage on Intelligence, Wisdom, and Charisma saving throws.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "gnomish-lineage",
+      "Name": "Gnomish Lineage",
+      "Description": "You are part of a lineage that grants you supernatural abilities. Choose one of the following options; whichever one you choose, Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage):",
+      "Type": "Passive"
+    },
+    {
+      "Id": "forest-gnome",
+      "Name": "Forest Gnome",
+      "Description": "You know the Minor Illusion cantrip. prepared. You can cast it without a spell slot a number of times equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest. You can also use any spell slots you have to cast the spell.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "rock-gnome",
+      "Name": "Rock Gnome",
+      "Description": "You know the Mending and Prestidigitation cantrips. In addition, you can spend 10 minutes casting Prestidigitation to create a Tiny clockwork device (AC 5, 1 HP), such as a toy, fire starter, or music box. When you create the device, you determine its function by choosing one effect from Prestidigitation; the device produces that feet. Faerie Fire Darkness you finish Detect Magic Misty Step a different the Longstrider Pass without Trace effect whenever you or another creature takes a sen effect has options within it, you choose one of those options for the device when you create it. guish effect, you determine whether the device ignites or extinguishes fire; the device doesn\u2019t do both. You can have three such devices in existence at a time, and each falls apart 8 hours after its creation or when you dismantle it with a touch as a Utilize action.",
+      "Type": "Passive"
+    }
+  ],
+  "Subraces": [],
+  "Id": "gnome",
+  "Name": "Gnome",
+  "Description": "As a Gnome, you have these special traits.",
+  "PageNumber": 85
+}

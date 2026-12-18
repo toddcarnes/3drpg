@@ -1,0 +1,66 @@
+{
+  "Size": "Huge",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 14,
+  "HitPoints": 114,
+  "HitDice": "12d12 \u002B 36",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 22,
+    "Dexterity": 9,
+    "Constitution": 17,
+    "Intelligence": 2,
+    "Wisdom": 11,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The triceratops makes two Gore attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "gore",
+      "Name": "Gore",
+      "Description": "Melee Attack Roll: \u002B9, reach 5 ft. Hit: 19 (2d12 \u002B 6) Piercing damage. If the target is Huge or smaller and the triceratops moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "triceratops",
+  "Name": "Triceratops",
+  "Description": "Huge Beast, Unaligned",
+  "PageNumber": 363
+}

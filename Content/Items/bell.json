@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 100,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "bell",
+  "Name": "Bell",
+  "Description": "When rung as a Utilize action, a Bell produces a sound that can be heard up to 60 feet away.",
+  "PageNumber": 95
+}

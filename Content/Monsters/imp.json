@@ -1,0 +1,45 @@
+{
+  "Size": "Tiny",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 13,
+  "HitPoints": 21,
+  "HitDice": "6d4 \u002B 6",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "imp",
+  "Name": "Imp",
+  "Description": "Tiny Fiend, Lawful Evil",
+  "PageNumber": 300
+}

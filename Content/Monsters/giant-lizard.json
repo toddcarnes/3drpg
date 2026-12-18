@@ -1,0 +1,64 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 19,
+  "HitDice": "3d10 \u002B 3",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 15,
+    "Dexterity": 12,
+    "Constitution": 13,
+    "Intelligence": 2,
+    "Wisdom": 10,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "spider-climb",
+      "Name": "Spider Climb",
+      "Description": "The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-lizard",
+  "Name": "Giant Lizard",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 352
+}

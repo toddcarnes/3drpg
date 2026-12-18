@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 4000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "entertainers-pack",
+  "Name": "Entertainer\u2019s Pack",
+  "Description": "An Entertainer\u2019s Pack contains the following items: Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 flasks of Oil, 9 days of Rations, Tin-",
+  "PageNumber": 97
+}

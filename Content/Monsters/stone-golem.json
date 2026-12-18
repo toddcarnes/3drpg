@@ -1,0 +1,92 @@
+{
+  "Size": "Large",
+  "Type": "Construct",
+  "Alignment": "Unaligned",
+  "ArmorClass": 18,
+  "HitPoints": 220,
+  "HitDice": "21d10 \u002B 105",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 22,
+    "Dexterity": 9,
+    "Constitution": 20,
+    "Intelligence": 3,
+    "Wisdom": 11,
+    "Charisma": 1
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison",
+      "Psychic"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Common plus two other",
+    "languages but can\u2019t speak"
+  ],
+  "ChallengeRating": "10",
+  "Traits": [
+    {
+      "Id": "immutable-form",
+      "Name": "Immutable Form",
+      "Description": "The golem can\u2019t shape-shift.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The golem has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The golem makes two attacks, using Slam or Force Bolt in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "slam",
+      "Name": "Slam",
+      "Description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 15 (2d8 \u002B 6) Bludgeoning damage plus 9 (2d8) Force damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "force-bolt",
+      "Name": "Force Bolt",
+      "Description": "Ranged Attack Roll: \u002B9, range 120 ft. Hit: 22 (4d10) Force damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "stone-golem",
+  "Name": "Stone Golem",
+  "Description": "Large Construct, Unaligned",
+  "PageNumber": 330
+}

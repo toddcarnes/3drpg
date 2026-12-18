@@ -1,0 +1,37 @@
+{
+  "Level": 3,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 30
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Cleric"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "beacon-of-hope",
+  "Name": "Beacon of Hope",
+  "Description": "Choose any number of creatures within range. For the duration, each target has Advantage on Wisdom saving throws and Death Saving Throws and regains the maximum number of Hit Points possible from any healing.",
+  "PageNumber": 112
+}

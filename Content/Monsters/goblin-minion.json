@@ -1,0 +1,58 @@
+{
+  "Size": "Small",
+  "Type": "Fey",
+  "Alignment": "Chaotic Neutral",
+  "ArmorClass": 12,
+  "HitPoints": 7,
+  "HitDice": "2d6",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 15,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 8,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Goblin"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "dagger",
+      "Name": "Dagger",
+      "Description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "goblin-minion",
+  "Name": "Goblin Minion",
+  "Description": "Small Fey, Chaotic Neutral",
+  "PageNumber": 290
+}

@@ -1,0 +1,64 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 1,
+  "HitDice": "1d4 \u2212 1",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 1,
+    "Dexterity": 12,
+    "Constitution": 8,
+    "Intelligence": 1,
+    "Wisdom": 10,
+    "Charisma": 2
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "water-breathing",
+      "Name": "Water Breathing",
+      "Description": "The seahorse can breathe only underwater.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bubble-dash",
+      "Name": "Bubble Dash",
+      "Description": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "seahorse",
+  "Name": "Seahorse",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 361
+}

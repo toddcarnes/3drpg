@@ -1,0 +1,26 @@
+{
+  "Type": "Weapon",
+  "Weight": 2,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d8",
+    "DamageType": "bludgeoning",
+    "WeaponProperties": [
+      "Sap"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "flail",
+  "Name": "Flail",
+  "Description": "Martial Melee Weapons: 1d8 Bludgeoning damage.",
+  "PageNumber": 91
+}

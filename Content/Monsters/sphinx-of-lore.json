@@ -1,0 +1,66 @@
+{
+  "Size": "Large",
+  "Type": "Celestial",
+  "Alignment": "Lawful Neutral",
+  "ArmorClass": 17,
+  "HitPoints": 170,
+  "HitDice": "20d10 \u002B 60",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 15,
+    "Constitution": 16,
+    "Intelligence": 18,
+    "Wisdom": 18,
+    "Charisma": 18
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Necrotic",
+      "Radiant"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Psychic"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 18,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": 120
+  },
+  "Languages": [
+    "Celestial",
+    "Common"
+  ],
+  "ChallengeRating": "11",
+  "Traits": [
+    {
+      "Id": "inscrutable",
+      "Name": "Inscrutable",
+      "Description": "No magic can observe the sphinx remotely or detect its thoughts without its permission. Wisdom (Insight) checks made to ascertain its intentions or sincerity are made with Disadvantage.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the sphinx fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "sphinx-of-lore",
+  "Name": "Sphinx of Lore",
+  "Description": "Large Celestial, Lawful Neutral",
+  "PageNumber": 327
+}

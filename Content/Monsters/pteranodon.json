@@ -1,0 +1,64 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 13,
+  "HitDice": "3d8",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 12,
+    "Dexterity": 15,
+    "Constitution": 10,
+    "Intelligence": 2,
+    "Wisdom": 9,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "flyby",
+      "Name": "Flyby",
+      "Description": "The pteranodon doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "pteranodon",
+  "Name": "Pteranodon",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 359
+}

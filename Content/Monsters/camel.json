@@ -1,0 +1,57 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 10,
+  "HitPoints": 17,
+  "HitDice": "2d10 \u002B 6",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 15,
+    "Dexterity": 8,
+    "Constitution": 17,
+    "Intelligence": 2,
+    "Wisdom": 11,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "camel",
+  "Name": "Camel",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 346
+}

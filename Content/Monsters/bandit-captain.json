@@ -1,0 +1,45 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 15,
+  "HitPoints": 52,
+  "HitDice": "8d8 \u002B 16",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "bandit-captain",
+  "Name": "Bandit Captain",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 261
+}

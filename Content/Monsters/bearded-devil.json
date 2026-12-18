@@ -1,0 +1,50 @@
+{
+  "Size": "Medium",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 13,
+  "HitPoints": 58,
+  "HitDice": "9d8 \u002B 18",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 15,
+    "Constitution": 15,
+    "Intelligence": 9,
+    "Wisdom": 11,
+    "Charisma": 14
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "3",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "bearded-devil",
+  "Name": "Bearded Devil",
+  "Description": "Medium Fiend, Lawful Evil",
+  "PageNumber": 262
+}

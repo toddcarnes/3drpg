@@ -1,0 +1,69 @@
+{
+  "Size": "Medium",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 9,
+  "HitPoints": 9,
+  "HitDice": "2d8",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 5,
+    "Constitution": 11,
+    "Intelligence": 1,
+    "Wisdom": 11,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Infernal but can\u2019t speak"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "hellish-restoration",
+      "Name": "Hellish Restoration",
+      "Description": "If the lemure dies in the Nine Hells, it revives with all its Hit Points in 1d10 days unless it is killed by a creature under the effects of a Bless spell or its remains are sprinkled with Holy Water.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "vile-slime",
+      "Name": "Vile Slime",
+      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Poison damage. Lich",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "lemure",
+  "Name": "Lemure",
+  "Description": "Medium Fiend, Lawful Evil",
+  "PageNumber": 304
+}

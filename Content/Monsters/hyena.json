@@ -1,0 +1,64 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 5,
+  "HitDice": "1d8 \u002B 1",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 13,
+    "Constitution": 12,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "pack-tactics",
+      "Name": "Pack Tactics",
+      "Description": "The hyena has Advantage on an attack roll against a creature if at least one of the hyena\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 3 (1d6) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "hyena",
+  "Name": "Hyena",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 356
+}

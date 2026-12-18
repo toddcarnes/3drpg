@@ -1,0 +1,97 @@
+{
+  "Size": "Medium",
+  "Type": "Fiend",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 15,
+  "HitPoints": 71,
+  "HitDice": "13d8 \u002B 13",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 17,
+    "Constitution": 13,
+    "Intelligence": 15,
+    "Wisdom": 12,
+    "Charisma": 20
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold",
+      "Fire",
+      "Poison",
+      "Psychic"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Abyssal",
+    "Common"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [
+    {
+      "Id": "incubus-form",
+      "Name": "Incubus Form",
+      "Description": "When the succubus finishes a Long Rest, it can shape-shift into an Incubus, using that stat block instead of this one.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The succubus makes one Fiendish Touch attack and uses Charm or Draining Kiss.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "fiendish-touch",
+      "Name": "Fiendish Touch",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 16 (2d10 \u002B 5) Psychic damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "charm",
+      "Name": "Charm",
+      "Description": "The succubus casts Dominate Person (level 8 version), requiring no spell components and using Charisma as the spellcasting ability (spell save DC 15).",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "draining-kiss",
+      "Name": "Draining Kiss",
+      "Description": "Constitution Saving Throw: DC 15, one creature Charmed by the succubus within 5 feet. Failure: 13 (3d8) Psychic damage. Success: Half damage. Failure or Success: The target\u2019s Hit Point maximum decreases by an amount equal to the damage taken.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "succubus",
+  "Name": "Succubus",
+  "Description": "Medium Fiend, Neutral Evil",
+  "PageNumber": 331
+}

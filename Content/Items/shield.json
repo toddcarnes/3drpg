@@ -1,0 +1,24 @@
+{
+  "Type": "Armor",
+  "Weight": 6,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": null,
+    "DamageType": null,
+    "WeaponProperties": null,
+    "Range": null,
+    "ArmorClass": 2,
+    "ArmorType": "Shield",
+    "StrengthRequirement": null,
+    "StealthDisadvantage": false,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "shield",
+  "Name": "Shield",
+  "Description": "Shield: \u002B2 AC bonus when wielded.",
+  "PageNumber": 92
+}

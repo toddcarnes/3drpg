@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 2,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "ink-pen",
+  "Name": "Ink Pen",
+  "Description": "Using Ink, an Ink Pen is used to write or draw.",
+  "PageNumber": 95
+}

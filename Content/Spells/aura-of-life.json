@@ -1,0 +1,38 @@
+{
+  "Level": 4,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": false,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 10,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Cleric",
+    "Paladin"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "aura-of-life",
+  "Name": "Aura of Life",
+  "Description": "An aura radiates from you in a 30-foot Emanation for the duration. While in the aura, you and your allies have Resistance to Necrotic damage, and your Hit Point maximums can\u2019t be reduced. If an ally with 0 Hit Points starts its turn in the aura, that ally regains 1 Hit Point.",
+  "PageNumber": 111
+}

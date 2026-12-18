@@ -1,0 +1,98 @@
+{
+  "Size": "Gargantuan",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 25,
+  "HitPoints": 697,
+  "HitDice": "34d20 \u002B 340",
+  "Speed": 60,
+  "AbilityScores": {
+    "Strength": 30,
+    "Dexterity": 11,
+    "Constitution": 30,
+    "Intelligence": 3,
+    "Wisdom": 11,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Piercing",
+      "Slashing"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 19,
+    "Darkvision": null,
+    "Blindsight": 120,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "30",
+  "Traits": [
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the tarrasque fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The tarrasque has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "reflective-carapace",
+      "Name": "Reflective Carapace",
+      "Description": "If the tarrasque is targeted by a Magic Missile spell or a spell that requires a ranged attack roll, roll 1d6. On a 1\u20135, the tarrasque is unaffected. On a 6, the tarrasque is unaffected and reflects the spell, turning the caster into the target.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "siege-monster",
+      "Name": "Siege Monster",
+      "Description": "The tarrasque deals double damage to objects and structures.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The tarrasque makes one Bite attack and three other attacks, using Claw or Tail in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B19, reach 15 ft. Hit: 36 (4d12 \u002B 10) Piercing damage, and the target has the Grappled",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "tarrasque",
+  "Name": "Tarrasque",
+  "Description": "Gargantuan Monstrosity, Unaligned",
+  "PageNumber": 331
+}

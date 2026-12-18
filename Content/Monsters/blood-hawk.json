@@ -1,0 +1,47 @@
+{
+  "Size": "Small",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 7,
+  "HitDice": "2d6",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 6,
+    "Dexterity": 14,
+    "Constitution": 10,
+    "Intelligence": 3,
+    "Wisdom": 14,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 16,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "blood-hawk",
+  "Name": "Blood Hawk",
+  "Description": "Small Beast, Unaligned",
+  "PageNumber": 345
+}

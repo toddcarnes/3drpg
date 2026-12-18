@@ -1,0 +1,77 @@
+{
+  "Size": "Medium",
+  "Type": "Dragon",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 17,
+  "HitPoints": 65,
+  "HitDice": "10d8 \u002B 20",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 10,
+    "Constitution": 15,
+    "Intelligence": 12,
+    "Wisdom": 11,
+    "Charisma": 15
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Lightning"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "Draconic"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes two Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Slashing damage plus 3 (1d6) Lightning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "lightning-breath",
+      "Name": "Lightning Breath",
+      "Description": "Dexterity Saving Throw: DC 12, each creature in a 30-foot-long, 5-footwide Line. Failure: 21 (6d6) Lightning damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "blue-dragon-wyrmling",
+  "Name": "Blue Dragon Wyrmling",
+  "Description": "Medium Dragon, Lawful Evil",
+  "PageNumber": 266
+}

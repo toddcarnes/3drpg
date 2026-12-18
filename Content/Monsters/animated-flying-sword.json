@@ -1,0 +1,60 @@
+{
+  "Size": "Small",
+  "Type": "Construct",
+  "Alignment": "Unaligned",
+  "ArmorClass": 17,
+  "HitPoints": 14,
+  "HitDice": "4d6",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 12,
+    "Dexterity": 15,
+    "Constitution": 11,
+    "Intelligence": 1,
+    "Wisdom": 5,
+    "Charisma": 1
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison",
+      "Psychic"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 7,
+    "Darkvision": null,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "slash",
+      "Name": "Slash",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "animated-flying-sword",
+  "Name": "Animated Flying Sword",
+  "Description": "Small Construct, Unaligned",
+  "PageNumber": 259
+}

@@ -1,0 +1,66 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 51,
+  "HitDice": "6d10 \u002B 18",
+  "Speed": 60,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 13,
+    "Constitution": 17,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "claws",
+      "Name": "Claws",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 8 (1d8 \u002B 4) Slashing damage. If the target is a Large or smaller creature and the allosaurus moved 30\u002B feet straight toward it immediately before the hit, the target has the Prone condition, and the allosaurus can make one Bite attack against it.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "allosaurus",
+  "Name": "Allosaurus",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 344
+}

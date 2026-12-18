@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 20,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "paper",
+  "Name": "Paper",
+  "Description": "One sheet of Paper can hold about 250 handwritten words.",
+  "PageNumber": 95
+}

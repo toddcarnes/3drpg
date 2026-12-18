@@ -1,0 +1,109 @@
+{
+  "Size": "Huge",
+  "Type": "Dragon",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 19,
+  "HitPoints": 195,
+  "HitDice": "17d12 \u002B 85",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 23,
+    "Dexterity": 14,
+    "Constitution": 21,
+    "Intelligence": 14,
+    "Wisdom": 13,
+    "Charisma": 19
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Acid"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 21,
+    "Darkvision": 120,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "14",
+  "Traits": [
+    {
+      "Id": "amphibious",
+      "Name": "Amphibious",
+      "Description": "The dragon can breathe air and water.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "acid-arrow",
+      "Name": "Acid Arrow",
+      "Description": "",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B11, reach 10 ft. Hit: 13 (2d6 \u002B 6) Slashing damage plus 4 (1d8) Acid damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "acid-breath",
+      "Name": "Acid Breath",
+      "Description": "Dexterity Saving Throw: DC 18, each creature in a 60-foot-long, 5-footwide Line. Failure: 54 (12d8) Acid damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 17, \u002B9 to hit with spell attacks): At Will: Acid Arrow (level 3 version), Detect Magic, Fear 1/Day Each: Speak with Dead, Vitriolic Sphere",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "adult-black-dragon",
+  "Name": "Adult Black Dragon",
+  "Description": "Huge Dragon, Chaotic Evil",
+  "PageNumber": 264
+}

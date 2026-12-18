@@ -1,0 +1,337 @@
+{
+  "HitDie": 10,
+  "PrimaryAbility": "Strength",
+  "SavingThrowProficiencies": [
+    "Wisdom",
+    "Charisma"
+  ],
+  "SkillOptions": [
+    "Athletics",
+    "Insight",
+    "Intimidation",
+    "Medicine",
+    "Persuasion",
+    "Religion"
+  ],
+  "SkillChoices": 2,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "lay-on-hands-1",
+          "Name": "Lay On Hands",
+          "Description": "Lay On Hands",
+          "Type": "Passive"
+        },
+        {
+          "Id": "spellcasting-1",
+          "Name": "Spellcasting",
+          "Description": "Spellcasting",
+          "Type": "Spellcasting"
+        },
+        {
+          "Id": "--2-2---------1",
+          "Name": "\u2014 2 2 \u2014 \u2014 \u2014 \u2014",
+          "Description": "\u2014 2 2 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "fighting-style-2",
+          "Name": "Fighting Style",
+          "Description": "Fighting Style",
+          "Type": "Passive"
+        },
+        {
+          "Id": "paladins-smite---3-2---------2",
+          "Name": "Paladin\u2019s Smite \u2014 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Paladin\u2019s Smite \u2014 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "channel-divinity-3",
+          "Name": "Channel Divinity",
+          "Description": "Channel Divinity",
+          "Type": "Passive"
+        },
+        {
+          "Id": "paladin-subclass-2-4-3---------3",
+          "Name": "Paladin Subclass 2 4 3 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Paladin Subclass 2 4 3 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-2-5-3---------4",
+          "Name": "Ability Score Improvement 2 5 3 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 2 5 3 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "extra-attack-5",
+          "Name": "Extra Attack",
+          "Description": "Extra Attack",
+          "Type": "Active"
+        },
+        {
+          "Id": "faithful-steed-2-6-4-2-------5",
+          "Name": "Faithful Steed 2 6 4 2 \u2014 \u2014 \u2014",
+          "Description": "Faithful Steed 2 6 4 2 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "aura-of-protection-2-6-4-2-------6",
+          "Name": "Aura of Protection 2 6 4 2 \u2014 \u2014 \u2014",
+          "Description": "Aura of Protection 2 6 4 2 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "subclass-feature-2-7-4-3-------7",
+          "Name": "Subclass feature 2 7 4 3 \u2014 \u2014 \u2014",
+          "Description": "Subclass feature 2 7 4 3 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-2-7-4-3-------8",
+          "Name": "Ability Score Improvement 2 7 4 3 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 2 7 4 3 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "abjure-foes-2-9-4-3-2-----9",
+          "Name": "Abjure Foes 2 9 4 3 2 \u2014 \u2014",
+          "Description": "Abjure Foes 2 9 4 3 2 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "aura-of-courage-2-9-4-3-2-----10",
+          "Name": "Aura of Courage 2 9 4 3 2 \u2014 \u2014",
+          "Description": "Aura of Courage 2 9 4 3 2 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "radiant-strikes-3-10-4-3-3-----11",
+          "Name": "Radiant Strikes 3 10 4 3 3 \u2014 \u2014",
+          "Description": "Radiant Strikes 3 10 4 3 3 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-10-4-3-3-----12",
+          "Name": "Ability Score Improvement 3 10 4 3 3 \u2014 \u2014",
+          "Description": "Ability Score Improvement 3 10 4 3 3 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "--3-11-4-3-3-1---13",
+          "Name": "\u2014 3 11 4 3 3 1 \u2014",
+          "Description": "\u2014 3 11 4 3 3 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "restoring-touch-3-11-4-3-3-1---14",
+          "Name": "Restoring Touch 3 11 4 3 3 1 \u2014",
+          "Description": "Restoring Touch 3 11 4 3 3 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "subclass-feature-3-12-4-3-3-2---15",
+          "Name": "Subclass feature 3 12 4 3 3 2 \u2014",
+          "Description": "Subclass feature 3 12 4 3 3 2 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-12-4-3-3-2---16",
+          "Name": "Ability Score Improvement 3 12 4 3 3 2 \u2014",
+          "Description": "Ability Score Improvement 3 12 4 3 3 2 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "--17",
+          "Name": "\u2014",
+          "Description": "\u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "aura-expansion-18",
+          "Name": "Aura Expansion",
+          "Description": "Aura Expansion",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-19",
+          "Name": "Epic Boon",
+          "Description": "Epic Boon",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "subclass-feature-20",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "oath-of-devotion",
+      "Name": "Oath of Devotion",
+      "Description": "Subclass for Paladin",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "oath-of-the-ancients",
+      "Name": "Oath of the Ancients",
+      "Description": "Subclass for Paladin",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "oath-of-vengeance",
+      "Name": "Oath of Vengeance",
+      "Description": "Subclass for Paladin",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "paladin",
+  "Name": "Paladin",
+  "Description": "The Paladin class. Primary Ability: Strength. Hit Point Die: d10 per Paladin level. Saving Throw Proficiencies: Wisdom and Charisma. Skill Proficiencies: choose 2.",
+  "PageNumber": 53
+}

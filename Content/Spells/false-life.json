@@ -1,0 +1,38 @@
+{
+  "Level": 1,
+  "School": "Necromancy",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a drop of alcohol"
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": "You gain 5 additional Temporary Hit Points for each spell slot level above 1.",
+  "Id": "false-life",
+  "Name": "False Life",
+  "Description": "You gain 2d4 \u002B 4 Temporary Hit Points.",
+  "PageNumber": 129
+}

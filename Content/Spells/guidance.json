@@ -1,0 +1,38 @@
+{
+  "Level": 0,
+  "School": "Divination",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Cleric",
+    "Druid"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "guidance",
+  "Name": "Guidance",
+  "Description": "Component: V, S You touch a willing creature and choose a skill. Until the spell ends, the creature adds 1d4 to any ability check using the chosen skill.",
+  "PageNumber": 138
+}

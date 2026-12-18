@@ -1,0 +1,66 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 13,
+  "HitPoints": 44,
+  "HitDice": "8d8 \u002B 8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 14,
+    "Constitution": 12,
+    "Intelligence": 10,
+    "Wisdom": 14,
+    "Charisma": 13
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "pact-blade",
+      "Name": "Pact Blade",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage plus 7 (2d6) Necrotic damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The cultist casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12, \u002B4 to hit with spell attacks): At Will: Light, Thaumaturgy 2/Day: Command 1/Day: Hold Person",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "cultist-fanatic",
+  "Name": "Cultist Fanatic",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 278
+}

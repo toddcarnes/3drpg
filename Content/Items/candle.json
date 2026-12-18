@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 1,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "candle",
+  "Name": "Candle",
+  "Description": "For 1 hour, a lit Candle sheds Bright Light in a 5-foot radius and Dim Light for an additional 5 feet.",
+  "PageNumber": 95
+}

@@ -1,0 +1,103 @@
+{
+  "Size": "Gargantuan",
+  "Type": "Dragon",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 22,
+  "HitPoints": 481,
+  "HitDice": "26d20 \u002B 208",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 29,
+    "Dexterity": 10,
+    "Constitution": 27,
+    "Intelligence": 18,
+    "Wisdom": 17,
+    "Charisma": 25
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Lightning"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 27,
+    "Darkvision": 120,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "23",
+  "Traits": [
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "shatter",
+      "Name": "Shatter",
+      "Description": "",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B16, reach 15 ft. Hit: 18 (2d8 \u002B 9) Slashing damage plus 11 (2d10) Lightning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "lightning-breath",
+      "Name": "Lightning Breath",
+      "Description": "Dexterity Saving Throw: DC 23, each creature in a 120-foot-long, 10-foot-wide Line. Failure: 88 (16d10) Lightning damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 22): At Will: Detect Magic, Invisibility, Mage Hand, Shatter (level 3 version) 1/Day Each: Scrying, Sending",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ancient-blue-dragon",
+  "Name": "Ancient Blue Dragon",
+  "Description": "Gargantuan Dragon, Lawful Evil",
+  "PageNumber": 267
+}

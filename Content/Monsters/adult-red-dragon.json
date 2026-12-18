@@ -1,0 +1,85 @@
+{
+  "Size": "Huge",
+  "Type": "Dragon",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 19,
+  "HitPoints": 256,
+  "HitDice": "19d12 \u002B 133",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 27,
+    "Dexterity": 10,
+    "Constitution": 25,
+    "Intelligence": 16,
+    "Wisdom": 13,
+    "Charisma": 23
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 23,
+    "Darkvision": 120,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "17",
+  "Traits": [
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "scorching-ray",
+      "Name": "Scorching Ray",
+      "Description": "",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 13 (1d10 \u002B 8) Slashing damage plus 5 (2d4) Fire damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "adult-red-dragon",
+  "Name": "Adult Red Dragon",
+  "Description": "Huge Dragon, Chaotic Evil",
+  "PageNumber": 318
+}

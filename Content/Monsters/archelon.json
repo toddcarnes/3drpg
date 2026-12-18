@@ -1,0 +1,45 @@
+{
+  "Size": "Huge",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 17,
+  "HitPoints": 90,
+  "HitDice": "12d12 \u002B 12",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "archelon",
+  "Name": "Archelon",
+  "Description": "Huge Beast, Unaligned",
+  "PageNumber": 344
+}

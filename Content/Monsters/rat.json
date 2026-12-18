@@ -1,0 +1,64 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 10,
+  "HitPoints": 1,
+  "HitDice": "1d4 \u2212 1",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 2,
+    "Dexterity": 11,
+    "Constitution": 9,
+    "Intelligence": 2,
+    "Wisdom": 10,
+    "Charisma": 4
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": 30,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "agile",
+      "Name": "Agile",
+      "Description": "The rat doesn\u2019t provoke an Opportunity Attack when it moves out of an enemy\u2019s reach.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "rat",
+  "Name": "Rat",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 359
+}

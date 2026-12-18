@@ -1,0 +1,86 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 13,
+  "HitPoints": 44,
+  "HitDice": "8d8 \u002B 8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 12,
+    "Constitution": 13,
+    "Intelligence": 12,
+    "Wisdom": 16,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Druidic",
+    "Sylvan"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "vine-staff",
+      "Name": "Vine Staff",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Bludgeoning damage plus 2 (1d4) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "verdant-wisp",
+      "Name": "Verdant Wisp",
+      "Description": "Ranged Attack Roll: \u002B5, range 90 ft. Hit: 10 (3d6) Radiant damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The druid casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Druidcraft, Speak with Animals 2/Day Each: Entangle, Thunderwave 1/Day Each: Animal Messenger, Longstrider, Moonbeam Dryad",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "druid",
+  "Name": "Druid",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 282
+}

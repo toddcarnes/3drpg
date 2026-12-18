@@ -1,0 +1,75 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 18,
+  "HitPoints": 75,
+  "HitDice": "10d8 \u002B 30",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 14,
+    "Constitution": 16,
+    "Intelligence": 12,
+    "Wisdom": 14,
+    "Charisma": 13
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The guard makes two attacks, using Javelin or Longsword in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "javelin",
+      "Name": "Javelin",
+      "Description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 30/120 ft. Hit: 14 (3d6 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "longsword",
+      "Name": "Longsword",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "guard-captain",
+  "Name": "Guard Captain",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 296
+}

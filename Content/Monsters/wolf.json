@@ -1,0 +1,64 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 11,
+  "HitDice": "2d8 \u002B 2",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 15,
+    "Constitution": 12,
+    "Intelligence": 3,
+    "Wisdom": 12,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "pack-tactics",
+      "Name": "Pack Tactics",
+      "Description": "The wolf has Advantage on attack rolls against a creature if at least one of the wolf\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage. If the target is a Medium or smaller creature, it has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "wolf",
+  "Name": "Wolf",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 364
+}

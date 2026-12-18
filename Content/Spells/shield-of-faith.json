@@ -1,0 +1,38 @@
+{
+  "Level": 1,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "BonusAction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a prayer scroll"
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 10,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Cleric",
+    "Paladin"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "shield-of-faith",
+  "Name": "Shield of Faith",
+  "Description": "A shimmering field surrounds a creature of your choice within range, granting it a \u002B2 bonus to AC for the duration.",
+  "PageNumber": 162
+}

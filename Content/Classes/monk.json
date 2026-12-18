@@ -1,0 +1,355 @@
+{
+  "HitDie": 8,
+  "PrimaryAbility": "Dexterity",
+  "SavingThrowProficiencies": [
+    "Strength",
+    "Dexterity"
+  ],
+  "SkillOptions": [
+    "Acrobatics",
+    "Athletics",
+    "History",
+    "Insight",
+    "Religion",
+    "Stealth"
+  ],
+  "SkillChoices": 2,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "martial-arts-1",
+          "Name": "Martial Arts",
+          "Description": "Martial Arts",
+          "Type": "Passive"
+        },
+        {
+          "Id": "unarmored-defense-1d6-----1",
+          "Name": "Unarmored Defense 1d6 \u2014 \u2014",
+          "Description": "Unarmored Defense 1d6 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "monks-focus-2",
+          "Name": "Monk\u2019s Focus",
+          "Description": "Monk\u2019s Focus",
+          "Type": "Passive"
+        },
+        {
+          "Id": "unarmored-movement-2",
+          "Name": "Unarmored Movement",
+          "Description": "Unarmored Movement",
+          "Type": "Passive"
+        },
+        {
+          "Id": "1d6-2-\u002B10-ft-2",
+          "Name": "1d6 2 \u002B10 ft.",
+          "Description": "1d6 2 \u002B10 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "deflect-attacks-3",
+          "Name": "Deflect Attacks",
+          "Description": "Deflect Attacks",
+          "Type": "Active"
+        },
+        {
+          "Id": "monk-subclass-1d6-3-\u002B10-ft-3",
+          "Name": "Monk Subclass 1d6 3 \u002B10 ft.",
+          "Description": "Monk Subclass 1d6 3 \u002B10 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-4",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        },
+        {
+          "Id": "slow-fall-1d6-4-\u002B10-ft-4",
+          "Name": "Slow Fall 1d6 4 \u002B10 ft.",
+          "Description": "Slow Fall 1d6 4 \u002B10 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "extra-attack-5",
+          "Name": "Extra Attack",
+          "Description": "Extra Attack",
+          "Type": "Active"
+        },
+        {
+          "Id": "stunning-strike-1d8-5-\u002B10-ft-5",
+          "Name": "Stunning Strike 1d8 5 \u002B10 ft.",
+          "Description": "Stunning Strike 1d8 5 \u002B10 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "empowered-strikes-6",
+          "Name": "Empowered Strikes",
+          "Description": "Empowered Strikes",
+          "Type": "Passive"
+        },
+        {
+          "Id": "subclass-feature-1d8-6-\u002B15-ft-6",
+          "Name": "Subclass feature 1d8 6 \u002B15 ft.",
+          "Description": "Subclass feature 1d8 6 \u002B15 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "evasion-1d8-7-\u002B15-ft-7",
+          "Name": "Evasion 1d8 7 \u002B15 ft.",
+          "Description": "Evasion 1d8 7 \u002B15 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-1d8-8-\u002B15-ft-8",
+          "Name": "Ability Score Improvement 1d8 8 \u002B15 ft.",
+          "Description": "Ability Score Improvement 1d8 8 \u002B15 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "acrobatic-movement-1d8-9-\u002B15-ft-9",
+          "Name": "Acrobatic Movement 1d8 9 \u002B15 ft.",
+          "Description": "Acrobatic Movement 1d8 9 \u002B15 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "heightened-focus-10",
+          "Name": "Heightened Focus",
+          "Description": "Heightened Focus",
+          "Type": "Passive"
+        },
+        {
+          "Id": "self-restoration-1d8-10-\u002B20-ft-10",
+          "Name": "Self-Restoration 1d8 10 \u002B20 ft.",
+          "Description": "Self-Restoration 1d8 10 \u002B20 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "subclass-feature-1d10-11-\u002B20-ft-11",
+          "Name": "Subclass feature 1d10 11 \u002B20 ft.",
+          "Description": "Subclass feature 1d10 11 \u002B20 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-1d10-12-\u002B20-ft-12",
+          "Name": "Ability Score Improvement 1d10 12 \u002B20 ft.",
+          "Description": "Ability Score Improvement 1d10 12 \u002B20 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "deflect-energy-1d10-13-\u002B20-ft-13",
+          "Name": "Deflect Energy 1d10 13 \u002B20 ft.",
+          "Description": "Deflect Energy 1d10 13 \u002B20 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "disciplined-survivor-1d10-14-\u002B25-ft-14",
+          "Name": "Disciplined Survivor 1d10 14 \u002B25 ft.",
+          "Description": "Disciplined Survivor 1d10 14 \u002B25 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "perfect-focus-1d10-15-\u002B25-ft-15",
+          "Name": "Perfect Focus 1d10 15 \u002B25 ft.",
+          "Description": "Perfect Focus 1d10 15 \u002B25 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-1d10-16-\u002B25-ft-16",
+          "Name": "Ability Score Improvement 1d10 16 \u002B25 ft.",
+          "Description": "Ability Score Improvement 1d10 16 \u002B25 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "subclass-feature-1d12-17-\u002B25-ft-17",
+          "Name": "Subclass feature 1d12 17 \u002B25 ft.",
+          "Description": "Subclass feature 1d12 17 \u002B25 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "superior-defense-1d12-18-\u002B30-ft-18",
+          "Name": "Superior Defense 1d12 18 \u002B30 ft.",
+          "Description": "Superior Defense 1d12 18 \u002B30 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-1d12-19-\u002B30-ft-19",
+          "Name": "Epic Boon 1d12 19 \u002B30 ft.",
+          "Description": "Epic Boon 1d12 19 \u002B30 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "body-and-mind-1d12-20-\u002B30-ft-20",
+          "Name": "Body and Mind 1d12 20 \u002B30 ft.",
+          "Description": "Body and Mind 1d12 20 \u002B30 ft.",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "way-of-the-open-hand",
+      "Name": "Way of the Open Hand",
+      "Description": "Subclass for Monk",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "way-of-shadow",
+      "Name": "Way of Shadow",
+      "Description": "Subclass for Monk",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "way-of-the-four-elements",
+      "Name": "Way of the Four Elements",
+      "Description": "Subclass for Monk",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "monk",
+  "Name": "Monk",
+  "Description": "The Monk class. Primary Ability: Dexterity. Hit Point Die: d8 per Monk level. Saving Throw Proficiencies: Strength and Dexterity. Skill Proficiencies: choose 2.",
+  "PageNumber": 50
+}

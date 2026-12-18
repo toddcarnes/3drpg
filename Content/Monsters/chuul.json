@@ -1,0 +1,81 @@
+{
+  "Size": "Large",
+  "Type": "Aberration",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 16,
+  "HitPoints": 76,
+  "HitDice": "9d10 \u002B 27",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 10,
+    "Constitution": 16,
+    "Intelligence": 5,
+    "Wisdom": 11,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Deep Speech but can\u2019t speak"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [
+    {
+      "Id": "amphibious",
+      "Name": "Amphibious",
+      "Description": "The chuul can breathe air and water.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "sense-magic",
+      "Name": "Sense Magic",
+      "Description": "The chuul senses magic within 120 feet of itself. This trait otherwise works like the Detect Magic spell but isn\u2019t itself magical.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "pincer",
+      "Name": "Pincer",
+      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two pincers.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "chuul",
+  "Name": "Chuul",
+  "Description": "Large Aberration, Chaotic Evil",
+  "PageNumber": 273
+}

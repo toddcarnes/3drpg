@@ -1,0 +1,57 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 45,
+  "HitDice": "6d10 \u002B 12",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 21,
+    "Dexterity": 8,
+    "Constitution": 15,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "gore",
+      "Name": "Gore",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Piercing damage. If target is a Large or smaller creature and the rhinoceros moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "rhinoceros",
+  "Name": "Rhinoceros",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 360
+}

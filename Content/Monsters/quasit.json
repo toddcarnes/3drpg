@@ -1,0 +1,98 @@
+{
+  "Size": "Tiny",
+  "Type": "Fiend",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 13,
+  "HitPoints": 25,
+  "HitDice": "10d4",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 5,
+    "Dexterity": 17,
+    "Constitution": 10,
+    "Intelligence": 7,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold",
+      "Fire",
+      "Lightning"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Abyssal",
+    "Common"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The quasit has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Slashing damage, and the target has the Poisoned condition until the start of the quasit\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "invisibility",
+      "Name": "Invisibility",
+      "Description": "The quasit casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "scare",
+      "Name": "Scare",
+      "Description": "Wisdom Saving Throw: DC 10, one creature within 20 feet. Failure: The target has the Frightened condition. At the end of each of its turns, the target repeats the save, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "shape-shift",
+      "Name": "Shape-Shift",
+      "Description": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn\u2019t transformed. Rakshasa",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "quasit",
+  "Name": "Quasit",
+  "Description": "Tiny Fiend, Chaotic Evil",
+  "PageNumber": 317
+}

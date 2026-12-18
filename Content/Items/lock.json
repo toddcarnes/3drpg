@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 1,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "lock",
+  "Name": "Lock",
+  "Description": "A Lock comes with a key. Without the key, a creature can use Thieves\u2019 Tools to pick this Lock with a successful DC 15 Dexterity (Sleight of Hand) check.",
+  "PageNumber": 95
+}

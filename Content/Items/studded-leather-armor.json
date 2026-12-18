@@ -1,0 +1,24 @@
+{
+  "Type": "Armor",
+  "Weight": 13,
+  "Value": 4500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": null,
+    "DamageType": null,
+    "WeaponProperties": null,
+    "Range": null,
+    "ArmorClass": 12,
+    "ArmorType": "Light",
+    "StrengthRequirement": null,
+    "StealthDisadvantage": false,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "studded-leather-armor",
+  "Name": "Studded Leather Armor",
+  "Description": "Light Armor: base Armor Class 12.",
+  "PageNumber": 92
+}

@@ -1,0 +1,49 @@
+{
+  "Size": "Medium",
+  "Type": "Dragon",
+  "Alignment": "Lawful Good",
+  "ArmorClass": 15,
+  "HitPoints": 39,
+  "HitDice": "6d8 \u002B 12",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 10,
+    "Constitution": 15,
+    "Intelligence": 12,
+    "Wisdom": 11,
+    "Charisma": 15
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Lightning"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "Draconic"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "bronze-dragon-wyrmling",
+  "Name": "Bronze Dragon Wyrmling",
+  "Description": "Medium Dragon, Lawful Good",
+  "PageNumber": 269
+}

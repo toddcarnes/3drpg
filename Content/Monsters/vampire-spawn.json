@@ -1,0 +1,45 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 16,
+  "HitPoints": 90,
+  "HitDice": "12d8 \u002B 36",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "vampire-spawn",
+  "Name": "Vampire Spawn",
+  "Description": "Medium Undead, Neutral Evil",
+  "PageNumber": 334
+}

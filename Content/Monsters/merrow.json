@@ -1,0 +1,92 @@
+{
+  "Size": "Large",
+  "Type": "Monstrosity",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 13,
+  "HitPoints": 45,
+  "HitDice": "6d10 \u002B 12",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 15,
+    "Constitution": 15,
+    "Intelligence": 8,
+    "Wisdom": 10,
+    "Charisma": 9
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Abyssal",
+    "Primordial"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [
+    {
+      "Id": "amphibious",
+      "Name": "Amphibious",
+      "Description": "The merrow can breathe air and water.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The merrow makes two attacks, using Bite, Claw, or Harpoon in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Piercing damage, and the target has the Poisoned condition until the end of the merrow\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "harpoon",
+      "Name": "Harpoon",
+      "Description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 20/60 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature, the merrow pulls the target up to 15 feet straight toward itself. Mimic",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "merrow",
+  "Name": "Merrow",
+  "Description": "Large Monstrosity, Chaotic Evil",
+  "PageNumber": 308
+}

@@ -1,0 +1,97 @@
+{
+  "Size": "Medium",
+  "Type": "Monstrosity",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 13,
+  "HitPoints": 44,
+  "HitDice": "8d8 \u002B 8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 15,
+    "Constitution": 13,
+    "Intelligence": 7,
+    "Wisdom": 12,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [
+    {
+      "Id": "spider-climb",
+      "Name": "Spider Climb",
+      "Description": "The ettercap can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "web-walker",
+      "Name": "Web Walker",
+      "Description": "The ettercap ignores movement restrictions caused by webs, and the ettercap knows the location of any other creature in contact with the same web.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The ettercap makes one Bite attack and one Claw attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 2 (1d4) Poison damage, and the target has the Poisoned condition until the start of the ettercap\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "web-strand",
+      "Name": "Web Strand",
+      "Description": "Dexterity Saving Throw: DC 12, one Large or smaller creature the ettercap can see within 30 feet. Failure: The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Bludgeoning, Poison, and Psychic damage).",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ettercap",
+  "Name": "Ettercap",
+  "Description": "Medium Monstrosity, Neutral Evil",
+  "PageNumber": 284
+}

@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 3,
+  "Value": 50,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "blanket",
+  "Name": "Blanket",
+  "Description": "While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see \u201CGameplay Toolbox\u201D).",
+  "PageNumber": 95
+}

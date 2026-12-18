@@ -1,0 +1,45 @@
+{
+  "Size": "Medium",
+  "Type": "Dragon",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 17,
+  "HitPoints": 33,
+  "HitDice": "6d8 \u002B 6",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "black-dragon-wyrmling",
+  "Name": "Black Dragon Wyrmling",
+  "Description": "Medium Dragon, Chaotic Evil",
+  "PageNumber": 263
+}

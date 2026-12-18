@@ -1,0 +1,40 @@
+{
+  "Level": 3,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 30
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": true,
+  "Classes": [
+    "Cleric",
+    "Druid",
+    "Ranger",
+    "Sorcerer"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "water-walk",
+  "Name": "Water Walk",
+  "Description": "",
+  "PageNumber": 173
+}

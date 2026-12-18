@@ -1,0 +1,320 @@
+{
+  "HitDie": 10,
+  "PrimaryAbility": "Dexterity",
+  "SavingThrowProficiencies": [
+    "Strength",
+    "Dexterity"
+  ],
+  "SkillOptions": [
+    "Animal Handling",
+    "Athletics",
+    "Insight",
+    "Investigation",
+    "Nature",
+    "Perception",
+    "Stealth",
+    "Survival"
+  ],
+  "SkillChoices": 3,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "spellcasting-1",
+          "Name": "Spellcasting",
+          "Description": "Spellcasting",
+          "Type": "Spellcasting"
+        },
+        {
+          "Id": "favored-enemy-1",
+          "Name": "Favored Enemy",
+          "Description": "Favored Enemy",
+          "Type": "Passive"
+        },
+        {
+          "Id": "2-2-2---------1",
+          "Name": "2 2 2 \u2014 \u2014 \u2014 \u2014",
+          "Description": "2 2 2 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "deft-explorer-2",
+          "Name": "Deft Explorer",
+          "Description": "Deft Explorer",
+          "Type": "Passive"
+        },
+        {
+          "Id": "fighting-style-2-3-2---------2",
+          "Name": "Fighting Style 2 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Fighting Style 2 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ranger-subclass-2-4-3---------3",
+          "Name": "Ranger Subclass 2 4 3 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ranger Subclass 2 4 3 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-2-5-3---------4",
+          "Name": "Ability Score Improvement 2 5 3 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 2 5 3 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "extra-attack-3-6-4-2-------5",
+          "Name": "Extra Attack 3 6 4 2 \u2014 \u2014 \u2014",
+          "Description": "Extra Attack 3 6 4 2 \u2014 \u2014 \u2014",
+          "Type": "Active"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "roving-3-6-4-2-------6",
+          "Name": "Roving 3 6 4 2 \u2014 \u2014 \u2014",
+          "Description": "Roving 3 6 4 2 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "subclass-feature-3-7-4-3-------7",
+          "Name": "Subclass feature 3 7 4 3 \u2014 \u2014 \u2014",
+          "Description": "Subclass feature 3 7 4 3 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-7-4-3-------8",
+          "Name": "Ability Score Improvement 3 7 4 3 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 3 7 4 3 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "expertise-4-9-4-3-2-----9",
+          "Name": "Expertise 4 9 4 3 2 \u2014 \u2014",
+          "Description": "Expertise 4 9 4 3 2 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "tireless-4-9-4-3-2-----10",
+          "Name": "Tireless 4 9 4 3 2 \u2014 \u2014",
+          "Description": "Tireless 4 9 4 3 2 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "subclass-feature-4-10-4-3-3-----11",
+          "Name": "Subclass feature 4 10 4 3 3 \u2014 \u2014",
+          "Description": "Subclass feature 4 10 4 3 3 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-4-10-4-3-3-----12",
+          "Name": "Ability Score Improvement 4 10 4 3 3 \u2014 \u2014",
+          "Description": "Ability Score Improvement 4 10 4 3 3 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "relentless-hunter-5-11-4-3-3-1---13",
+          "Name": "Relentless Hunter 5 11 4 3 3 1 \u2014",
+          "Description": "Relentless Hunter 5 11 4 3 3 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "natures-veil-5-11-4-3-3-1---14",
+          "Name": "Nature\u2019s Veil 5 11 4 3 3 1 \u2014",
+          "Description": "Nature\u2019s Veil 5 11 4 3 3 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "subclass-feature-5-12-4-3-3-2---15",
+          "Name": "Subclass feature 5 12 4 3 3 2 \u2014",
+          "Description": "Subclass feature 5 12 4 3 3 2 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-5-12-4-3-3-2---16",
+          "Name": "Ability Score Improvement 5 12 4 3 3 2 \u2014",
+          "Description": "Ability Score Improvement 5 12 4 3 3 2 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "precise-hunter-17",
+          "Name": "Precise Hunter",
+          "Description": "Precise Hunter",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "feral-senses-18",
+          "Name": "Feral Senses",
+          "Description": "Feral Senses",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-19",
+          "Name": "Epic Boon",
+          "Description": "Epic Boon",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "foe-slayer-20",
+          "Name": "Foe Slayer",
+          "Description": "Foe Slayer",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "hunter",
+      "Name": "Hunter",
+      "Description": "Subclass for Ranger",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "beast-master",
+      "Name": "Beast Master",
+      "Description": "Subclass for Ranger",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "ranger",
+  "Name": "Ranger",
+  "Description": "The Ranger class. Primary Ability: Dexterity. Hit Point Die: d10 per Ranger level. Saving Throw Proficiencies: Strength and Dexterity. Skill Proficiencies: choose 3.",
+  "PageNumber": 55
+}

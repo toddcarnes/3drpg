@@ -1,0 +1,323 @@
+{
+  "HitDie": 8,
+  "PrimaryAbility": "Charisma",
+  "SavingThrowProficiencies": [
+    "Dexterity",
+    "Charisma"
+  ],
+  "SkillOptions": [
+    "Acrobatics",
+    "Animal Handling",
+    "Arcana",
+    "Athletics",
+    "Deception",
+    "History",
+    "Insight",
+    "Intimidation",
+    "Investigation",
+    "Medicine",
+    "Nature",
+    "Perception",
+    "Performance",
+    "Persuasion",
+    "Religion",
+    "Sleight of Hand",
+    "Stealth"
+  ],
+  "SkillChoices": 3,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "bardic-inspiration-1",
+          "Name": "Bardic Inspiration",
+          "Description": "Bardic Inspiration",
+          "Type": "Passive"
+        },
+        {
+          "Id": "d6-2-4-2-----------------1",
+          "Name": "D6 2 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "D6 2 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "expertise-2",
+          "Name": "Expertise",
+          "Description": "Expertise",
+          "Type": "Passive"
+        },
+        {
+          "Id": "d6-2-5-3-----------------2",
+          "Name": "D6 2 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "D6 2 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "bard-subclass-d6-2-6-4-2---------------3",
+          "Name": "Bard Subclass D6 2 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Bard Subclass D6 2 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-d6-3-7-4-3---------------4",
+          "Name": "Ability Score Improvement D6 3 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement D6 3 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "font-of-inspiration-d8-3-9-4-3-2-------------5",
+          "Name": "Font of Inspiration D8 3 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Font of Inspiration D8 3 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "subclass-feature-d8-3-10-4-3-3-------------6",
+          "Name": "Subclass feature D8 3 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Subclass feature D8 3 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "countercharm-d8-3-11-4-3-3-1-----------7",
+          "Name": "Countercharm D8 3 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Countercharm D8 3 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-d8-3-12-4-3-3-2-----------8",
+          "Name": "Ability Score Improvement D8 3 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement D8 3 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "expertise-d8-3-14-4-3-3-3-1---------9",
+          "Name": "Expertise D8 3 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Expertise D8 3 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "magical-secrets-d10-4-15-4-3-3-3-2---------10",
+          "Name": "Magical Secrets D10 4 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Magical Secrets D10 4 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "--d10-4-16-4-3-3-3-2-1-------11",
+          "Name": "\u2014 D10 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Description": "\u2014 D10 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-d10-4-16-4-3-3-3-2-1-------12",
+          "Name": "Ability Score Improvement D10 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement D10 4 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "--d10-4-17-4-3-3-3-2-1-1-----13",
+          "Name": "\u2014 D10 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Description": "\u2014 D10 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "subclass-feature-d10-4-17-4-3-3-3-2-1-1-----14",
+          "Name": "Subclass feature D10 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Description": "Subclass feature D10 4 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "--d12-4-18-4-3-3-3-2-1-1-1---15",
+          "Name": "\u2014 D12 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Description": "\u2014 D12 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-d12-4-18-4-3-3-3-2-1-1-1---16",
+          "Name": "Ability Score Improvement D12 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Description": "Ability Score Improvement D12 4 18 4 3 3 3 2 1 1 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "--d12-17",
+          "Name": "\u2014 D12",
+          "Description": "\u2014 D12",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "superior-inspiration-d12-18",
+          "Name": "Superior Inspiration D12",
+          "Description": "Superior Inspiration D12",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-d12-19",
+          "Name": "Epic Boon D12",
+          "Description": "Epic Boon D12",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "words-of-creation-d12-20",
+          "Name": "Words of Creation D12",
+          "Description": "Words of Creation D12",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "college-of-lore",
+      "Name": "College of Lore",
+      "Description": "Subclass for Bard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "college-of-valor",
+      "Name": "College of Valor",
+      "Description": "Subclass for Bard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "bard",
+  "Name": "Bard",
+  "Description": "The Bard class. Primary Ability: Charisma. Hit Point Die: d8 per Bard level. Saving Throw Proficiencies: Dexterity and Charisma. Skill Proficiencies: choose 3.",
+  "PageNumber": 30
+}

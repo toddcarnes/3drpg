@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 5000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "alchemists-supplies",
+  "Name": "Alchemist\u2019s Supplies",
+  "Description": "Tool: Alchemist\u2019s Supplies.",
+  "PageNumber": 93
+}

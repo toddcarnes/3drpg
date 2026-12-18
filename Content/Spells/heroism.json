@@ -1,0 +1,40 @@
+{
+  "Level": 1,
+  "School": "Enchantment",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Paladin"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "frightened"
+    }
+  },
+  "HigherLevels": "You can target one additional creature for each spell slot level above 1.",
+  "Id": "heroism",
+  "Name": "Heroism",
+  "Description": "A willing creature you touch is imbued with bravery. Until the spell ends, the creature is immune to the Frightened condition and gains Temporary Hit Points equal to your spellcasting ability modifier at the start of each of its turns.",
+  "PageNumber": 140
+}

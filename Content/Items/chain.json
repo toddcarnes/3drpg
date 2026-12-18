@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 10,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "chain",
+  "Name": "Chain",
+  "Description": "As a Utilize action, you can wrap a Chain around an unwilling creature within 5 feet of yourself that has the Grappled, Incapacitated, or Restrained condi-",
+  "PageNumber": 95
+}

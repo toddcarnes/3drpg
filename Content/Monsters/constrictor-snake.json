@@ -1,0 +1,47 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 13,
+  "HitDice": "2d10 \u002B 2",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 15,
+    "Dexterity": 14,
+    "Constitution": 12,
+    "Intelligence": 1,
+    "Wisdom": 10,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "constrictor-snake",
+  "Name": "Constrictor Snake",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 346
+}

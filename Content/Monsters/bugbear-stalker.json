@@ -1,0 +1,83 @@
+{
+  "Size": "Medium",
+  "Type": "Fey",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 15,
+  "HitPoints": 65,
+  "HitDice": "10d8 \u002B 20",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 14,
+    "Constitution": 14,
+    "Intelligence": 11,
+    "Wisdom": 12,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Goblin"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [
+    {
+      "Id": "abduct",
+      "Name": "Abduct",
+      "Description": "The bugbear needn\u2019t spend extra movement to move a creature it is grappling.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The bugbear makes two Javelin or Morningstar attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "javelin",
+      "Name": "Javelin",
+      "Description": "Melee or Ranged Attack Roll: \u002B5, reach 10 ft. or range 30/120 ft. Hit: 13 (3d6 \u002B 3) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "morningstar",
+      "Name": "Morningstar",
+      "Description": "Melee Attack Roll: \u002B5 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. Hit: 12 (2d8 \u002B 3) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "bugbear-stalker",
+  "Name": "Bugbear Stalker",
+  "Description": "Medium Fey, Chaotic Evil",
+  "PageNumber": 271
+}

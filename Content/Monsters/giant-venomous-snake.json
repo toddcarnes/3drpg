@@ -1,0 +1,57 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 14,
+  "HitPoints": 11,
+  "HitDice": "2d8 \u002B 2",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 18,
+    "Constitution": 13,
+    "Intelligence": 2,
+    "Wisdom": 10,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 6 (1d4 \u002B 4) Piercing damage plus 4 (1d8) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-venomous-snake",
+  "Name": "Giant Venomous Snake",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 354
+}

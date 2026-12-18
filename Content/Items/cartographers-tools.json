@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 1500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "cartographers-tools",
+  "Name": "Cartographer\u2019s Tools",
+  "Description": "Tool: Cartographer\u2019s Tools.",
+  "PageNumber": 93
+}

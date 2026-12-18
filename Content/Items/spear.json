@@ -1,0 +1,31 @@
+{
+  "Type": "Weapon",
+  "Weight": 3,
+  "Value": 100,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d6",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Thrown (Range 20/60)",
+      "Versatile (1d8)",
+      "Sap"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 20
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "spear",
+  "Name": "Spear",
+  "Description": "Simple Ranged Weapons: 1d6 Piercing damage.",
+  "PageNumber": 91
+}

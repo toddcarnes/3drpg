@@ -1,0 +1,64 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 2,
+  "HitDice": "1d4",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 2,
+    "Dexterity": 14,
+    "Constitution": 10,
+    "Intelligence": 5,
+    "Wisdom": 13,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "mimicry",
+      "Name": "Mimicry",
+      "Description": "The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "beak",
+      "Name": "Beak",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "raven",
+  "Name": "Raven",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 359
+}

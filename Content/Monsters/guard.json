@@ -1,0 +1,57 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 16,
+  "HitPoints": 11,
+  "HitDice": "2d8 \u002B 2",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 12,
+    "Constitution": 12,
+    "Intelligence": 10,
+    "Wisdom": 11,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "spear",
+      "Name": "Spear",
+      "Description": "Melee or Ranged Attack Roll: \u002B3, reach 5 ft. or range 20/60 ft. Hit: 4 (1d6 \u002B 1) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "guard",
+  "Name": "Guard",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 296
+}

@@ -1,0 +1,57 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 1,
+  "HitDice": "1d4 \u2212 1",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 3,
+    "Dexterity": 16,
+    "Constitution": 8,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 1 Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "weasel",
+  "Name": "Weasel",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 364
+}

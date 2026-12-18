@@ -1,0 +1,92 @@
+{
+  "Size": "Large",
+  "Type": "Fiend",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 18,
+  "HitPoints": 184,
+  "HitDice": "16d10 \u002B 96",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 21,
+    "Dexterity": 10,
+    "Constitution": 22,
+    "Intelligence": 19,
+    "Wisdom": 12,
+    "Charisma": 15
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold",
+      "Fire",
+      "Lightning"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": 120
+  },
+  "Languages": [],
+  "ChallengeRating": "13",
+  "Traits": [
+    {
+      "Id": "demonic-restoration",
+      "Name": "Demonic Restoration",
+      "Description": "If the nalfeshnee dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The nalfeshnee has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The nalfeshnee makes three Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 16 (2d10 \u002B 5) Slashing damage plus 11 (2d10) Force damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "teleport",
+      "Name": "Teleport",
+      "Description": "The nalfeshnee teleports up to 120 feet to an unoccupied space it can see.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "nalfeshnee",
+  "Name": "Nalfeshnee",
+  "Description": "Large Fiend, Chaotic Evil",
+  "PageNumber": 310
+}

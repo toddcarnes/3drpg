@@ -1,0 +1,84 @@
+{
+  "Size": "Large",
+  "Type": "Fiend",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 13,
+  "HitPoints": 68,
+  "HitDice": "8d10 \u002B 24",
+  "Speed": 60,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 15,
+    "Constitution": 16,
+    "Intelligence": 10,
+    "Wisdom": 13,
+    "Charisma": 15
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Abyssal",
+    "Common",
+    "and Infernal",
+    "but can\u2019t speak"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [
+    {
+      "Id": "confer-fire-resistance",
+      "Name": "Confer Fire Resistance",
+      "Description": "The nightmare can grant Resistance to Fire damage to a rider while it is on the nightmare.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "illumination",
+      "Name": "Illumination",
+      "Description": "The nightmare sheds Bright Light in a 10foot radius and Dim Light for an additional 10 feet.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "hooves",
+      "Name": "Hooves",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage plus 10 (3d6) Fire damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "ethereal-stride",
+      "Name": "Ethereal Stride",
+      "Description": "The nightmare and up to three willing creatures within 5 feet of it teleport to the Ethereal Plane from the Material Plane or vice versa.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "nightmare",
+  "Name": "Nightmare",
+  "Description": "Large Fiend, Neutral Evil",
+  "PageNumber": 311
+}

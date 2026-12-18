@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "painters-supplies",
+  "Name": "Painter\u2019s Supplies",
+  "Description": "Tool: Painter\u2019s Supplies.",
+  "PageNumber": 93
+}

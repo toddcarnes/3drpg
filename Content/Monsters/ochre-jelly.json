@@ -1,0 +1,75 @@
+{
+  "Size": "Large",
+  "Type": "Ooze",
+  "Alignment": "Unaligned",
+  "ArmorClass": 8,
+  "HitPoints": 52,
+  "HitDice": "7d10 \u002B 14",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 15,
+    "Dexterity": 6,
+    "Constitution": 14,
+    "Intelligence": 2,
+    "Wisdom": 6,
+    "Charisma": 1
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Acid"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Lightning",
+      "Slashing"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 8,
+    "Darkvision": null,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [
+    {
+      "Id": "amorphous",
+      "Name": "Amorphous",
+      "Description": "The jelly can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "spider-climb",
+      "Name": "Spider Climb",
+      "Description": "The jelly can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "pseudopod",
+      "Name": "Pseudopod",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 12 (3d6 \u002B 2) Acid damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ochre-jelly",
+  "Name": "Ochre Jelly",
+  "Description": "Large Ooze, Unaligned",
+  "PageNumber": 312
+}

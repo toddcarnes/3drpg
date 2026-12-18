@@ -1,0 +1,73 @@
+{
+  "Size": "Large",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 14,
+  "HitPoints": 45,
+  "HitDice": "6d10 \u002B 12",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 11,
+    "Constitution": 14,
+    "Intelligence": 1,
+    "Wisdom": 13,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [
+    {
+      "Id": "tunneler",
+      "Name": "Tunneler",
+      "Description": "The ankheg can burrow through solid rock at half its Burrow Speed and leaves a 10-foot-diameter tunnel in its wake.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B5 (with Advantage if the target is Grappled by the ankheg), reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage plus 3 (1d6) Acid damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13).",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "acid-spray",
+      "Name": "Acid Spray",
+      "Description": "Dexterity Saving Throw: DC 12, each creature in a 30-foot-long, 5-foot-wide Line. Failure: 14 (4d6) Acid damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ankheg",
+  "Name": "Ankheg",
+  "Description": "Large Monstrosity, Unaligned",
+  "PageNumber": 259
+}

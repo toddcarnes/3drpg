@@ -1,0 +1,39 @@
+{
+  "Level": 1,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "BonusAction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 10,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Warlock",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "expeditious-retreat",
+  "Name": "Expeditious Retreat",
+  "Description": "You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.",
+  "PageNumber": 129
+}

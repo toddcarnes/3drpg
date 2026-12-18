@@ -1,0 +1,91 @@
+{
+  "Size": "Gargantuan",
+  "Type": "Dragon",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 20,
+  "HitPoints": 333,
+  "HitDice": "18d20 \u002B 144",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 26,
+    "Dexterity": 10,
+    "Constitution": 26,
+    "Intelligence": 10,
+    "Wisdom": 13,
+    "Charisma": 18
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Cold"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 23,
+    "Darkvision": 120,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "20",
+  "Traits": [
+    {
+      "Id": "ice-walk",
+      "Name": "Ice Walk",
+      "Description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes three Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B14, reach 15 ft. Hit: 17 (2d8 \u002B 8) Slashing damage plus 7 (2d6) Cold damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "cold-breath",
+      "Name": "Cold Breath",
+      "Description": "Constitution Saving Throw: DC 22, each creature in a 90-foot Cone. Failure: 63 (14d8) Cold damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ancient-white-dragon",
+  "Name": "Ancient White Dragon",
+  "Description": "Gargantuan Dragon, Chaotic Evil",
+  "PageNumber": 341
+}

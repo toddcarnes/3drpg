@@ -1,0 +1,50 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 14,
+  "HitPoints": 13,
+  "HitDice": "2d8 \u002B 4",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 16,
+    "Constitution": 15,
+    "Intelligence": 6,
+    "Wisdom": 8,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Common plus one other language",
+    "but can\u2019t speak"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "skeleton",
+  "Name": "Skeleton",
+  "Description": "Medium Undead, Lawful Evil",
+  "PageNumber": 325
+}

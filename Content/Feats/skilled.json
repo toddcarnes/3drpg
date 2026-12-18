@@ -1,0 +1,15 @@
+{
+  "Prerequisites": {},
+  "Benefits": [
+    {
+      "Id": "skilled-benefit",
+      "Name": "Skilled",
+      "Description": "You gain proficiency in any combination of three skills or tools of your choice. Repeatable. You can take this feat more than once.",
+      "Type": "Passive"
+    }
+  ],
+  "Id": "skilled",
+  "Name": "Skilled",
+  "Description": "Feat: Skilled",
+  "PageNumber": 87
+}

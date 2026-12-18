@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 2,
+  "Value": 40,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "basket",
+  "Name": "Basket",
+  "Description": "A Basket holds up to 40 pounds within 2 cubic feet.",
+  "PageNumber": 95
+}

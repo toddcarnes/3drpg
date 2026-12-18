@@ -1,0 +1,79 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 18,
+  "HitDice": "4d8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 12,
+    "Dexterity": 13,
+    "Constitution": 11,
+    "Intelligence": 2,
+    "Wisdom": 10,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": 30,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "amphibious",
+      "Name": "Amphibious",
+      "Description": "The frog can breathe air and water.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "standing-leap",
+      "Name": "Standing Leap",
+      "Description": "The frog\u2019s Long Jump is up to 20 feet and its High Jump is up to 10 feet with or without a running start.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11).",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "swallow",
+      "Name": "Swallow",
+      "Description": "The frog swallows a Small or smaller target it is grappling. While swallowed, the target isn\u2019t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the frog. While swallowing the target, the frog can\u2019t use Bite, and if the frog dies, the swallowed target is no longer Restrained and can escape from the corpse using 5 feet of movement, exiting with the Prone condition. At the end of the frog\u2019s next turn, the swallowed target takes 5 (2d4) Acid damage. If that damage doesn\u2019t kill it, the frog disgorges it, causing it to exit Prone.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-frog",
+  "Name": "Giant Frog",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 351
+}

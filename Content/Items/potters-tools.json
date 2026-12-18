@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "potters-tools",
+  "Name": "Potter\u2019s Tools",
+  "Description": "Tool: Potter\u2019s Tools.",
+  "PageNumber": 93
+}

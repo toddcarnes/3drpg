@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 2,
+  "Value": 5,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "bucket",
+  "Name": "Bucket",
+  "Description": "A Bucket holds up to half a cubic foot of contents.",
+  "PageNumber": 95
+}

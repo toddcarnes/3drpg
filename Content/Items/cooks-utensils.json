@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 100,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "cooks-utensils",
+  "Name": "Cook\u2019s Utensils",
+  "Description": "Tool: Cook\u2019s Utensils.",
+  "PageNumber": 93
+}

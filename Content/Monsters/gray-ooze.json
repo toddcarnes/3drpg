@@ -1,0 +1,74 @@
+{
+  "Size": "Medium",
+  "Type": "Ooze",
+  "Alignment": "Unaligned",
+  "ArmorClass": 9,
+  "HitPoints": 22,
+  "HitDice": "3d8 \u002B 9",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 12,
+    "Dexterity": 6,
+    "Constitution": 16,
+    "Intelligence": 1,
+    "Wisdom": 6,
+    "Charisma": 2
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Acid",
+      "Cold",
+      "Fire"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 8,
+    "Darkvision": null,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "amorphous",
+      "Name": "Amorphous",
+      "Description": "The ooze can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "corrosive-form",
+      "Name": "Corrosive Form",
+      "Description": "Nonmagical ammunition is destroyed immediately after hitting the ooze and dealing any damage. Any nonmagical weapon takes a cumulative \u22121 penalty to attack rolls immediately after dealing damage to the ooze and coming into contact with it. The weapon is destroyed if the penalty reaches \u22125. The penalty can be removed by casting the Mending spell on the weapon. The ooze can eat through 2-inch-thick, nonmagical metal or wood in 1 round.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "pseudopod",
+      "Name": "Pseudopod",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 10 (2d8 \u002B 1) Acid damage. Nonmagical armor worn by the target takes a \u22121 penalty to the AC it offers. The armor is destroyed if the penalty reduces its AC to 10. The penalty can be removed by casting the Mending spell on the armor. Green Dragons",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "gray-ooze",
+  "Name": "Gray Ooze",
+  "Description": "Medium Ooze, Unaligned",
+  "PageNumber": 293
+}

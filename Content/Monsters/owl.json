@@ -1,0 +1,64 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 1,
+  "HitDice": "1d4 \u2212 1",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 3,
+    "Dexterity": 13,
+    "Constitution": 8,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "flyby",
+      "Name": "Flyby",
+      "Description": "The owl doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "talons",
+      "Name": "Talons",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 1 Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "owl",
+  "Name": "Owl",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 358
+}

@@ -1,0 +1,64 @@
+{
+  "Size": "Huge",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 90,
+  "HitDice": "12d12 \u002B 12",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 14,
+    "Constitution": 13,
+    "Intelligence": 3,
+    "Wisdom": 12,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": 120,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [
+    {
+      "Id": "hold-breath",
+      "Name": "Hold Breath",
+      "Description": "The whale can hold its breath for 30 minutes.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 21 (5d6 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "killer-whale",
+  "Name": "Killer Whale",
+  "Description": "Huge Beast, Unaligned",
+  "PageNumber": 356
+}

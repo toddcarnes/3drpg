@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 10,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "parchment",
+  "Name": "Parchment",
+  "Description": "One sheet of Parchment can hold about 250 handwritten words.",
+  "PageNumber": 95
+}

@@ -1,0 +1,73 @@
+{
+  "Size": "Large",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 18,
+  "HitPoints": 199,
+  "HitDice": "19d10 \u002B 95",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 22,
+    "Dexterity": 17,
+    "Constitution": 21,
+    "Intelligence": 12,
+    "Wisdom": 16,
+    "Charisma": 18
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": 150,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "11",
+  "Traits": [
+    {
+      "Id": "diabolical-restoration",
+      "Name": "Diabolical Restoration",
+      "Description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The devil makes three attacks, using Searing Fork or Hurl Flame in any combination. It can replace one attack with a use of Infernal Tail.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "horned-devil",
+  "Name": "Horned Devil",
+  "Description": "Large Fiend, Lawful Evil",
+  "PageNumber": 299
+}

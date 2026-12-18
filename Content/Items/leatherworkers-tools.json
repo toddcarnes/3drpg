@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "leatherworkers-tools",
+  "Name": "Leatherworker\u2019s Tools",
+  "Description": "Tool: Leatherworker\u2019s Tools.",
+  "PageNumber": 93
+}

@@ -1,0 +1,38 @@
+{
+  "Level": 2,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "BonusAction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a sumac leaf"
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 10,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Druid",
+    "Sorcerer"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": "The damage increases by 1d6 for each spell slot level above 2.",
+  "Id": "flame-blade",
+  "Name": "Flame Blade",
+  "Description": "You evoke a fiery blade in your free hand. The blade is similar in size and shape to a scimitar, and it lasts for the duration. If you let go of the blade, it disappears, but you can evoke it again as a Bonus Action. As a Magic action, you can make a melee spell attack with the fiery blade. On a hit, the target takes Fire damage equal to 3d6 plus your spellcasting ability modifier. The flaming blade sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
+  "PageNumber": 132
+}

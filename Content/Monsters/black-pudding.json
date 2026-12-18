@@ -1,0 +1,81 @@
+{
+  "Size": "Large",
+  "Type": "Ooze",
+  "Alignment": "Unaligned",
+  "ArmorClass": 7,
+  "HitPoints": 68,
+  "HitDice": "8d10 \u002B 24",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 5,
+    "Constitution": 16,
+    "Intelligence": 1,
+    "Wisdom": 6,
+    "Charisma": 1
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Acid",
+      "Cold",
+      "Lightning",
+      "Slashing"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 8,
+    "Darkvision": null,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [
+    {
+      "Id": "amorphous",
+      "Name": "Amorphous",
+      "Description": "The pudding can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "corrosive-form",
+      "Name": "Corrosive Form",
+      "Description": "A creature that hits the pudding with a melee attack roll takes 4 (1d8) Acid damage. Nonmagical ammunition is destroyed immediately after hitting the pudding and dealing any damage. Any nonmagical weapon takes a cumulative \u22121 penalty to attack rolls immediately after dealing damage to the pudding and coming into contact with it. The weapon is destroyed if the penalty reaches \u22125. The penalty can be removed by casting the Mending spell on the weapon. In 1 minute, the pudding can eat through 2 feet of nonmagical wood or metal.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "spider-climb",
+      "Name": "Spider Climb",
+      "Description": "The pudding can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "dissolving-pseudopod",
+      "Name": "Dissolving Pseudopod",
+      "Description": "Melee Attack Roll: \u002B5, reach 10 ft. Hit: 17 (4d6 \u002B 3) Acid damage. Nonmagical armor worn by the target takes a \u22121 penalty to the AC it offers. The armor is destroyed if the penalty reduces its AC to 10. The penalty can be removed by casting the Mending spell on the armor.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "black-pudding",
+  "Name": "Black Pudding",
+  "Description": "Large Ooze, Unaligned",
+  "PageNumber": 265
+}

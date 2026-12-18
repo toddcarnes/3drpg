@@ -1,0 +1,57 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 8,
+  "HitPoints": 15,
+  "HitDice": "2d8 \u002B 6",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 6,
+    "Constitution": 16,
+    "Intelligence": 3,
+    "Wisdom": 6,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 8,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Common plus one other language",
+    "but can\u2019t speak"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "undead-fortitude",
+      "Name": "Undead Fortitude",
+      "Description": "If damage reduces the zombie to 0 Hit Points, it makes a Constitution saving throw (DC 5 plus the damage taken) unless the damage is Radiant or from a Critical Hit. On a successful save, the zombie drops to 1 Hit Point instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "zombie",
+  "Name": "Zombie",
+  "Description": "Medium Undead, Neutral Evil",
+  "PageNumber": 343
+}

@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 2,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "lantern-bullseye",
+  "Name": "Lantern, Bullseye",
+  "Description": "Adventuring gear: Lantern, Bullseye.",
+  "PageNumber": 95
+}

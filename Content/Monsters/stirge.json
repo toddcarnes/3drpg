@@ -1,0 +1,45 @@
+{
+  "Size": "Tiny",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 5,
+  "HitDice": "2d4",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "stirge",
+  "Name": "Stirge",
+  "Description": "Tiny Monstrosity, Unaligned",
+  "PageNumber": 329
+}

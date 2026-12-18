@@ -1,0 +1,59 @@
+{
+  "Size": "Large",
+  "Type": "Undead",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 13,
+  "HitPoints": 22,
+  "HitDice": "3d10 \u002B 6",
+  "Speed": 60,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 12,
+    "Constitution": 15,
+    "Intelligence": 2,
+    "Wisdom": 8,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "hooves",
+      "Name": "Hooves",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature and the skeleton moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "warhorse-skeleton",
+  "Name": "Warhorse Skeleton",
+  "Description": "Large Undead, Lawful Evil",
+  "PageNumber": 326
+}

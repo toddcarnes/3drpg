@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 100,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "vial",
+  "Name": "Vial",
+  "Description": "Adventuring gear: Vial.",
+  "PageNumber": 95
+}

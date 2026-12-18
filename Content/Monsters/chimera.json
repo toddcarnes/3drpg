@@ -1,0 +1,93 @@
+{
+  "Size": "Large",
+  "Type": "Monstrosity",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 14,
+  "HitPoints": 114,
+  "HitDice": "12d10 \u002B 48",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 11,
+    "Constitution": 19,
+    "Intelligence": 3,
+    "Wisdom": 14,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 18,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Draconic but can\u2019t speak"
+  ],
+  "ChallengeRating": "6",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 11 (2d6 \u002B 4) Piercing damage, or 18 (4d6 \u002B 4) Piercing damage if the chimera had Advantage on the attack roll.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 7 (1d6 \u002B 4) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "ram",
+      "Name": "Ram",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 10 (1d12 \u002B 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "fire-breath",
+      "Name": "Fire Breath",
+      "Description": "Dexterity Saving Throw: DC 15, each creature in a 15-foot Cone. Failure: 31 (7d8) Fire damage. Success: Half damage. Chuul",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "chimera",
+  "Name": "Chimera",
+  "Description": "Large Monstrosity, Chaotic Evil",
+  "PageNumber": 273
+}

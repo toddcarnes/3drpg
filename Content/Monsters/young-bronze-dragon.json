@@ -1,0 +1,94 @@
+{
+  "Size": "Large",
+  "Type": "Dragon",
+  "Alignment": "Lawful Good",
+  "ArmorClass": 17,
+  "HitPoints": 142,
+  "HitDice": "15d10 \u002B 60",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 21,
+    "Dexterity": 10,
+    "Constitution": 19,
+    "Intelligence": 14,
+    "Wisdom": 13,
+    "Charisma": 17
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Lightning"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 17,
+    "Darkvision": 120,
+    "Blindsight": 30,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "8",
+  "Traits": [
+    {
+      "Id": "amphibious",
+      "Name": "Amphibious",
+      "Description": "The dragon can breathe air and water.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 16 (2d10 \u002B 5) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "lightning-breath",
+      "Name": "Lightning Breath",
+      "Description": "Dexterity Saving Throw: DC 15, each creature in a 60-foot-long, 5-footwide Line. Failure: 49 (9d10) Lightning damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "repulsion-breath",
+      "Name": "Repulsion Breath",
+      "Description": "Strength Saving Throw: DC 15, each creature in a 30-foot Cone. Failure: The target is pushed up to 40 feet straight away from the dragon and has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "young-bronze-dragon",
+  "Name": "Young Bronze Dragon",
+  "Description": "Large Dragon, Lawful Good",
+  "PageNumber": 270
+}

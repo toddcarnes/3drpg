@@ -1,0 +1,38 @@
+{
+  "Level": 2,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": true,
+  "Classes": [
+    "Cleric",
+    "Paladin"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "warding-bond",
+  "Name": "Warding Bond",
+  "Description": "50\u002B GP each, which you and the target must wear for the duration) You touch another creature that is willing and create a mystic connection between you and the target until the spell ends. While the target is within 60 feet of you, it gains a \u002B1 bonus to AC and saving throws, and it has Resistance to all damage. Also, each time it takes damage, you take the same amount of damage. The spell ends if you drop to 0 Hit Points or if you and the target become separated by more than 60 feet. It also ends if the spell is cast again on either of the connected creatures. Water Breathing Level 3 Transmutation (Druid, Ranger, Sorcerer, Wizard) This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.",
+  "PageNumber": 173
+}

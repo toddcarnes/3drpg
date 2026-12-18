@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 3,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "healers-kit",
+  "Name": "Healer\u2019s Kit",
+  "Description": "A Healer\u2019s Kit has ten uses. As a Utilize action, you can expend one of its uses to stabilize an Unconscious creature that has 0 Hit Points without need-",
+  "PageNumber": 95
+}

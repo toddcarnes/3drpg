@@ -1,0 +1,85 @@
+{
+  "Size": "Huge",
+  "Type": "Dragon",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 19,
+  "HitPoints": 212,
+  "HitDice": "17d12 \u002B 102",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 25,
+    "Dexterity": 10,
+    "Constitution": 23,
+    "Intelligence": 16,
+    "Wisdom": 15,
+    "Charisma": 20
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Lightning"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 22,
+    "Darkvision": 120,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "16",
+  "Traits": [
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the dragon fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 16 (2d8 \u002B 7) Slashing damage plus 5 (1d10) Lightning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "lightning-breath",
+      "Name": "Lightning Breath",
+      "Description": "Dexterity Saving Throw: DC 19, each creature in a 90-foot-long, 5-foot-",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "adult-blue-dragon",
+  "Name": "Adult Blue Dragon",
+  "Description": "Huge Dragon, Lawful Evil",
+  "PageNumber": 266
+}

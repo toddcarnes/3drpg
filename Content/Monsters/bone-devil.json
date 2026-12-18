@@ -1,0 +1,91 @@
+{
+  "Size": "Large",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 16,
+  "HitPoints": 161,
+  "HitDice": "17d10 \u002B 68",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 16,
+    "Constitution": 18,
+    "Intelligence": 13,
+    "Wisdom": 14,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "9",
+  "Traits": [
+    {
+      "Id": "diabolical-restoration",
+      "Name": "Diabolical Restoration",
+      "Description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The devil makes two Claw attacks and one Infernal Sting attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 13 (2d8 \u002B 4) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "infernal-sting",
+      "Name": "Infernal Sting",
+      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 15 (2d10 \u002B 4) Piercing damage plus 18 (4d8) Poison",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "bone-devil",
+  "Name": "Bone Devil",
+  "Description": "Large Fiend, Lawful Evil",
+  "PageNumber": 267
+}

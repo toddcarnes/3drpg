@@ -1,0 +1,73 @@
+{
+  "Size": "Huge",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 92,
+  "HitDice": "8d12 \u002B 40",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 23,
+    "Dexterity": 11,
+    "Constitution": 21,
+    "Intelligence": 1,
+    "Wisdom": 10,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": 60,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [
+    {
+      "Id": "water-breathing",
+      "Name": "Water Breathing",
+      "Description": "The shark can breathe only underwater.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The shark makes two Bite attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B9 (with Advantage if the target doesn\u2019t have all its Hit Points), reach 5 ft. Hit: 22 (3d10 \u002B 6) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-shark",
+  "Name": "Giant Shark",
+  "Description": "Huge Beast, Unaligned",
+  "PageNumber": 353
+}

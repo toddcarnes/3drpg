@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 1,
+  "Value": 100,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "quiver",
+  "Name": "Quiver",
+  "Description": "A Quiver holds up to 20 Arrows.",
+  "PageNumber": 95
+}

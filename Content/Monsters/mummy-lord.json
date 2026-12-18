@@ -1,0 +1,50 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 17,
+  "HitPoints": 187,
+  "HitDice": "25d8 \u002B 75",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 10,
+    "Constitution": 17,
+    "Intelligence": 11,
+    "Wisdom": 19,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Necrotic",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 19,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": 60
+  },
+  "Languages": [
+    "Common plus three other languages"
+  ],
+  "ChallengeRating": "15",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "mummy-lord",
+  "Name": "Mummy Lord",
+  "Description": "Medium Undead, Lawful Evil",
+  "PageNumber": 309
+}

@@ -1,0 +1,41 @@
+{
+  "Level": 4,
+  "School": "Illusion",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "charmed"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "greater-invisibility",
+  "Name": "Greater Invisibility",
+  "Description": "A creature you touch has the Invisible condition until the spell ends. Greater Restoration Level 5 Abjuration (Bard, Cleric, Druid, Paladin, Ranger) which the spell consumes) You touch a creature and magically remove one of the following effects from it: \u2022 1 Exhaustion level \u2022 The Charmed or Petrified condition \u2022 A curse, including the target\u2019s Attunement to a cursed magic item \u2022 Any reduction to one of the target\u2019s ability scores \u2022 Any reduction to the target\u2019s Hit Point maximum",
+  "PageNumber": 137
+}

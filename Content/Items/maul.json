@@ -1,0 +1,28 @@
+{
+  "Type": "Weapon",
+  "Weight": 10,
+  "Value": 1000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "2d6",
+    "DamageType": "bludgeoning",
+    "WeaponProperties": [
+      "Heavy",
+      "Two-handed",
+      "Topple"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "maul",
+  "Name": "Maul",
+  "Description": "Martial Melee Weapons: 2d6 Bludgeoning damage.",
+  "PageNumber": 91
+}

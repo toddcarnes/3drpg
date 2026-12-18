@@ -1,0 +1,75 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 13,
+  "HitPoints": 11,
+  "HitDice": "2d8 \u002B 2",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 10,
+    "Constitution": 12,
+    "Intelligence": 10,
+    "Wisdom": 14,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "mace",
+      "Name": "Mace",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage plus 2 (1d4) Radiant damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "radiant-flame",
+      "Name": "Radiant Flame",
+      "Description": "Ranged Attack Roll: \u002B4, range 60 ft. Hit: 7 (2d6) Radiant damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The priest casts one of the following spells, using Wisdom as the spellcasting ability: At Will: Light, Thaumaturgy",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "priest-acolyte",
+  "Name": "Priest Acolyte",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 316
+}

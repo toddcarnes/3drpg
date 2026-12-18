@@ -1,0 +1,39 @@
+{
+  "Level": 7,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "Minute",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a prayer wheel"
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Cleric",
+    "Druid"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "regenerate",
+  "Name": "Regenerate",
+  "Description": "A creature you touch regains 4d8 \u002B 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes.",
+  "PageNumber": 158
+}

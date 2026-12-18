@@ -1,0 +1,66 @@
+{
+  "Size": "Medium",
+  "Type": "Fiend",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 15,
+  "HitPoints": 27,
+  "HitDice": "6d8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 12,
+    "Constitution": 11,
+    "Intelligence": 6,
+    "Wisdom": 10,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Gnoll"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bone-bow",
+      "Name": "Bone Bow",
+      "Description": "Ranged Attack Roll: \u002B3, range 150/600 ft. Hit: 6 (1d10 \u002B 1) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "gnoll-warrior",
+  "Name": "Gnoll Warrior",
+  "Description": "Medium Fiend, Chaotic Evil",
+  "PageNumber": 289
+}

@@ -1,0 +1,84 @@
+{
+  "Size": "Huge",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 60,
+  "HitDice": "8d12 \u002B 8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 14,
+    "Constitution": 12,
+    "Intelligence": 1,
+    "Wisdom": 10,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": null,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The snake makes one Bite attack and uses",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "constrict",
+      "Name": "Constrict",
+      "Description": "",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 11 (2d6 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "constrict",
+      "Name": "Constrict",
+      "Description": "Strength Saving Throw: DC 14, one Large or smaller creature the snake can see within 10 feet. Failure: 13 (2d8 \u002B 4) Bludgeoning damage, and the target has the Grappled condition (escape DC 14).",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-constrictor-snake",
+  "Name": "Giant Constrictor Snake",
+  "Description": "Huge Beast, Unaligned",
+  "PageNumber": 350
+}

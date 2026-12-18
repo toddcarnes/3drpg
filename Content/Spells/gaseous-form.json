@@ -1,0 +1,39 @@
+{
+  "Level": 3,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a bit of gauze"
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Warlock",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "gaseous-form",
+  "Name": "Gaseous Form",
+  "Description": "A willing creature you touch shape-shifts, along with everything it\u2019s wearing and carrying, into a misty cloud for the duration. The spell ends on the target if it drops to 0 Hit Points or if it takes a Magic action to end the spell on itself.",
+  "PageNumber": 134
+}

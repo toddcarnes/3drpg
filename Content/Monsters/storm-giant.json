@@ -1,0 +1,53 @@
+{
+  "Size": "Huge",
+  "Type": "Giant",
+  "Alignment": "Chaotic Good",
+  "ArmorClass": 16,
+  "HitPoints": 230,
+  "HitDice": "20d12 \u002B 100",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 29,
+    "Dexterity": 14,
+    "Constitution": 20,
+    "Intelligence": 16,
+    "Wisdom": 20,
+    "Charisma": 18
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Lightning",
+      "Thunder"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 20,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": 30
+  },
+  "Languages": [
+    "Common",
+    "Giant"
+  ],
+  "ChallengeRating": "13",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "storm-giant",
+  "Name": "Storm Giant",
+  "Description": "Huge Giant, Chaotic Good",
+  "PageNumber": 330
+}

@@ -1,0 +1,64 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 2,
+  "HitDice": "1d4",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 3,
+    "Dexterity": 15,
+    "Constitution": 10,
+    "Intelligence": 3,
+    "Wisdom": 12,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "jumper",
+      "Name": "Jumper",
+      "Description": "The cat\u2019s jump distance is determined using its Dexterity rather than its Strength.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "scratch",
+      "Name": "Scratch",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "cat",
+  "Name": "Cat",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 346
+}

@@ -1,0 +1,40 @@
+{
+  "Level": 1,
+  "School": "Conjuration",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a bit of pork rind or butter"
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "prone"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "grease",
+  "Name": "Grease",
+  "Description": "Nonflammable grease covers the ground in a 10foot square centered on a point within range and turns it into Difficult Terrain for the duration. When the grease appears, each creature standing in its area must succeed on a Dexterity saving throw or have the Prone condition. A creature that enters the area or ends its turn there must also succeed on that save or fall Prone.",
+  "PageNumber": 137
+}

@@ -1,0 +1,64 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 3,
+  "HitDice": "1d4 \u002B 1",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 6,
+    "Dexterity": 11,
+    "Constitution": 12,
+    "Intelligence": 1,
+    "Wisdom": 8,
+    "Charisma": 2
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": null,
+    "Blindsight": 30,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "amphibious",
+      "Name": "Amphibious",
+      "Description": "The crab can breathe air and water.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "crab",
+  "Name": "Crab",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 347
+}

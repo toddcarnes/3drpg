@@ -1,0 +1,40 @@
+{
+  "Level": 5,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a pinch of sulfur"
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Cleric"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "5d6",
+      "Type": "fire"
+    }
+  },
+  "HigherLevels": "The Fire damage and the Radiant damage increase by 1d6 for each spell slot level above 5.",
+  "Id": "flame-strike",
+  "Name": "Flame Strike",
+  "Description": "A vertical column of brilliant fire roars down from above. Each creature in a 10-foot-radius, 40-foothigh Cylinder centered on a point within range makes a Dexterity saving throw, taking 5d6 Fire damage and 5d6 Radiant damage on a failed save or half as much damage on a successful one.",
+  "PageNumber": 132
+}

@@ -1,0 +1,95 @@
+{
+  "Size": "Large",
+  "Type": "Monstrosity",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 19,
+  "HitPoints": 123,
+  "HitDice": "13d10 \u002B 52",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 19,
+    "Constitution": 18,
+    "Intelligence": 13,
+    "Wisdom": 16,
+    "Charisma": 12
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 16,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Elvish",
+    "Undercommon"
+  ],
+  "ChallengeRating": "6",
+  "Traits": [
+    {
+      "Id": "spider-climb",
+      "Name": "Spider Climb",
+      "Description": "The drider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "sunlight-sensitivity",
+      "Name": "Sunlight Sensitivity",
+      "Description": "While in sunlight, the drider has Disadvantage on ability checks and attack rolls.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "web-walker",
+      "Name": "Web Walker",
+      "Description": "The drider ignores movement restrictions caused by webs, and the drider knows the location of any other creature in contact with the same web.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "foreleg",
+      "Name": "Foreleg",
+      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 13 (2d8 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "poison-burst",
+      "Name": "Poison Burst",
+      "Description": "Ranged Attack Roll: \u002B6, range 120 ft. Hit: 13 (3d6 \u002B 3) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "drider",
+  "Name": "Drider",
+  "Description": "Large Monstrosity, Chaotic Evil",
+  "PageNumber": 281
+}

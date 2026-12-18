@@ -1,0 +1,68 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 10,
+  "HitPoints": 14,
+  "HitDice": "4d8 \u2212 4",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 9,
+    "Dexterity": 11,
+    "Constitution": 9,
+    "Intelligence": 2,
+    "Wisdom": 10,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Piercing",
+      "Slashing"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 30,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "swarm",
+      "Name": "Swarm",
+      "Description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny rat. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bites",
+      "Name": "Bites",
+      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 5 (2d4) Piercing damage, or 2 (1d4) Piercing damage if the swarm is Bloodied.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "swarm-of-rats",
+  "Name": "Swarm of Rats",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 362
+}

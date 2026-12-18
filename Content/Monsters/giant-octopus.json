@@ -1,0 +1,64 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 45,
+  "HitDice": "7d10 \u002B 7",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 13,
+    "Constitution": 13,
+    "Intelligence": 5,
+    "Wisdom": 10,
+    "Charisma": 4
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [
+    {
+      "Id": "water-breathing",
+      "Name": "Water Breathing",
+      "Description": "The octopus can breathe only underwater. It can hold its breath for 1 hour outside water.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "tentacles",
+      "Name": "Tentacles",
+      "Description": "Melee Attack Roll: \u002B5, reach 10 ft. Hit: 10 (2d6 \u002B 3) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from all eight tentacles. While Grappled, the target has the Restrained condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-octopus",
+  "Name": "Giant Octopus",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 352
+}

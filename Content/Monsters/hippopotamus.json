@@ -1,0 +1,54 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 14,
+  "HitPoints": 82,
+  "HitDice": "11d10 \u002B 22",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 21,
+    "Dexterity": 7,
+    "Constitution": 15,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 4
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [
+    {
+      "Id": "hold-breath",
+      "Name": "Hold Breath",
+      "Description": "The hippopotamus can hold its breath for 10 minutes.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "hippopotamus",
+  "Name": "Hippopotamus",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 355
+}

@@ -1,0 +1,95 @@
+{
+  "Size": "Large",
+  "Type": "Elemental",
+  "Alignment": "Neutral",
+  "ArmorClass": 14,
+  "HitPoints": 97,
+  "HitDice": "13d10 \u002B 26",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 19,
+    "Constitution": 14,
+    "Intelligence": 10,
+    "Wisdom": 15,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Piercing",
+      "Slashing"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 18,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Primordial"
+  ],
+  "ChallengeRating": "6",
+  "Traits": [
+    {
+      "Id": "air-form",
+      "Name": "Air Form",
+      "Description": "The stalker can enter an enemy\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "invisibility",
+      "Name": "Invisibility",
+      "Description": "The stalker has the Invisible condition.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "wind-swipe",
+      "Name": "Wind Swipe",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 11 (2d6 \u002B 4) Force damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "vortex",
+      "Name": "Vortex",
+      "Description": "Constitution Saving Throw: DC 14, one Large or smaller creature in the stalker\u2019s space. Failure: 7 (1d8 \u002B 3) Thunder damage, and the target has the Grappled condition (escape DC 13). Until the grapple ends, the target can\u2019t cast spells with a Verbal component and",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "invisible-stalker",
+  "Name": "Invisible Stalker",
+  "Description": "Large Elemental, Neutral",
+  "PageNumber": 301
+}

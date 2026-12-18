@@ -1,0 +1,41 @@
+{
+  "Level": 1,
+  "School": "Enchantment",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 30
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a morsel of food"
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 24,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Druid",
+    "Ranger"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "charmed"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "animal-friendship",
+  "Name": "Animal Friendship",
+  "Description": "Target a Beast that you can see within range. The target must succeed on a Wisdom saving throw or have the Charmed condition for the duration. If you",
+  "PageNumber": 107
+}

@@ -1,0 +1,73 @@
+{
+  "Size": "Medium",
+  "Type": "Elemental",
+  "Alignment": "Lawful Neutral",
+  "ArmorClass": 17,
+  "HitPoints": 39,
+  "HitDice": "6d8 \u002B 12",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 12,
+    "Constitution": 15,
+    "Intelligence": 12,
+    "Wisdom": 13,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Primordial"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [
+    {
+      "Id": "fire-aura",
+      "Name": "Fire Aura",
+      "Description": "At the end of each of the azer\u2019s turns, each creature of the azer\u2019s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "illumination",
+      "Name": "Illumination",
+      "Description": "The azer sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "burning-hammer",
+      "Name": "Burning Hammer",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 3 (1d6) Fire damage. Balor",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "azer-sentinel",
+  "Name": "Azer Sentinel",
+  "Description": "Medium Elemental, Lawful Neutral",
+  "PageNumber": 261
+}

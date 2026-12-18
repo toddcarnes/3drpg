@@ -1,0 +1,75 @@
+{
+  "Size": "Huge",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 136,
+  "HitDice": "13d12 \u002B 52",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 25,
+    "Dexterity": 10,
+    "Constitution": 19,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 9
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "8",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The tyrannosaurus makes one Bite attack and one Tail attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 33 (4d12 \u002B 7) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17). While Grappled, the target has the Restrained condition and can\u2019t be targeted by the tyrannosaurus\u2019s Tail.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "tail",
+      "Name": "Tail",
+      "Description": "Melee Attack Roll: \u002B10, reach 15 ft. Hit: 25 (4d8 \u002B 7) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "tyrannosaurus-rex",
+  "Name": "Tyrannosaurus Rex",
+  "Description": "Huge Beast, Unaligned",
+  "PageNumber": 363
+}

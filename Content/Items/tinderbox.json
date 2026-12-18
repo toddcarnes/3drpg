@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 1,
+  "Value": 50,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "tinderbox",
+  "Name": "Tinderbox",
+  "Description": "Adventuring gear: Tinderbox.",
+  "PageNumber": 95
+}

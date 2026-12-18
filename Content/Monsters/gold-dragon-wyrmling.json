@@ -1,0 +1,49 @@
+{
+  "Size": "Medium",
+  "Type": "Dragon",
+  "Alignment": "Lawful Good",
+  "ArmorClass": 17,
+  "HitPoints": 60,
+  "HitDice": "8d8 \u002B 24",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 14,
+    "Constitution": 17,
+    "Intelligence": 14,
+    "Wisdom": 11,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "Draconic"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "gold-dragon-wyrmling",
+  "Name": "Gold Dragon Wyrmling",
+  "Description": "Medium Dragon, Lawful Good",
+  "PageNumber": 290
+}

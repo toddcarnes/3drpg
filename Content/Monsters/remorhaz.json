@@ -1,0 +1,67 @@
+{
+  "Size": "Huge",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 17,
+  "HitPoints": 195,
+  "HitDice": "17d12 \u002B 85",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 24,
+    "Dexterity": 13,
+    "Constitution": 21,
+    "Intelligence": 4,
+    "Wisdom": 10,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Cold",
+      "Fire"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "11",
+  "Traits": [
+    {
+      "Id": "heat-aura",
+      "Name": "Heat Aura",
+      "Description": "At the end of each of the remorhaz\u2019s turns, each creature in a 5-foot Emanation originating from the remorhaz takes 16 (3d10) Fire damage.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B11, reach 10 ft. Hit: 18 (2d10 \u002B 7) Piercing damage plus 14 (4d6) Fire damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17), and it has the Restrained condition until the grapple ends.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "remorhaz",
+  "Name": "Remorhaz",
+  "Description": "Huge Monstrosity, Unaligned",
+  "PageNumber": 319
+}

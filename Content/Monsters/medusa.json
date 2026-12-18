@@ -1,0 +1,84 @@
+{
+  "Size": "Medium",
+  "Type": "Monstrosity",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 15,
+  "HitPoints": 127,
+  "HitDice": "17d8 \u002B 51",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 17,
+    "Constitution": 16,
+    "Intelligence": 12,
+    "Wisdom": 13,
+    "Charisma": 15
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 150,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus one other language"
+  ],
+  "ChallengeRating": "6",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The medusa makes two Claw attacks and one Snake Hair attack, or it makes three Poison Ray attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "snake-hair",
+      "Name": "Snake Hair",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 14 (4d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "poison-ray",
+      "Name": "Poison Ray",
+      "Description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 11 (2d8 \u002B 2) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "medusa",
+  "Name": "Medusa",
+  "Description": "Medium Monstrosity, Lawful Evil",
+  "PageNumber": 306
+}

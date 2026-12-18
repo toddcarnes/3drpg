@@ -1,0 +1,81 @@
+{
+  "Size": "Large",
+  "Type": "Elemental",
+  "Alignment": "Neutral",
+  "ArmorClass": 15,
+  "HitPoints": 90,
+  "HitDice": "12d10 \u002B 24",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 14,
+    "Dexterity": 20,
+    "Constitution": 14,
+    "Intelligence": 6,
+    "Wisdom": 10,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Lightning",
+      "Piercing",
+      "Slashing"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Poison",
+      "Thunder"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Primordial"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [
+    {
+      "Id": "air-form",
+      "Name": "Air Form",
+      "Description": "The elemental can enter a creature\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The elemental makes two Thunderous Slam attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "thunderous-slam",
+      "Name": "Thunderous Slam",
+      "Description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 14 (2d8 \u002B 5) Thunder damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "air-elemental",
+  "Name": "Air Elemental",
+  "Description": "Large Elemental, Neutral",
+  "PageNumber": 258
+}

@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 5000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "poisoners-kit",
+  "Name": "Poisoner\u2019s Kit",
+  "Description": "Tool: Poisoner\u2019s Kit.",
+  "PageNumber": 94
+}

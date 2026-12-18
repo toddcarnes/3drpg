@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 4,
+  "Value": 2,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "jug",
+  "Name": "Jug",
+  "Description": "A Jug holds up to 1 gallon.",
+  "PageNumber": 95
+}

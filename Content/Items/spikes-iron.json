@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 5,
+  "Value": 100,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "spikes-iron",
+  "Name": "Spikes, Iron",
+  "Description": "Adventuring gear: Spikes, Iron.",
+  "PageNumber": 95
+}

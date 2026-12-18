@@ -1,0 +1,37 @@
+{
+  "AbilityScoreIncreases": {},
+  "Speed": 30,
+  "Size": "Medium",
+  "Languages": [],
+  "Traits": [
+    {
+      "Id": "darkvision",
+      "Name": "Darkvision",
+      "Description": "You have Darkvision with a range of",
+      "Type": "Passive"
+    },
+    {
+      "Id": "dwarven-resilience",
+      "Name": "Dwarven Resilience",
+      "Description": "You have Resistance to ing throws you make to avoid or end the Poisoned condition.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "dwarven-toughness",
+      "Name": "Dwarven Toughness",
+      "Description": "Your Hit Point maximum increases by 1, and it increases by 1 again whenever you gain a level.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "stonecunning",
+      "Name": "Stonecunning",
+      "Description": "As a Bonus Action, you gain Tremorsense with a range of 60 feet for 10 minutes. You must be on a stone surface or touching a stone surface to use this Tremorsense. The stone can be natural or worked. equal to your Proficiency Bonus, and you regain all expended uses when you finish a Long Rest.",
+      "Type": "Passive"
+    }
+  ],
+  "Subraces": [],
+  "Id": "dwarf",
+  "Name": "Dwarf",
+  "Description": "As a Dwarf, you have these special traits.",
+  "PageNumber": 84
+}

@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 100,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "map",
+  "Name": "Map",
+  "Description": "If you consult an accurate Map, you gain a \u002B5 bonus to Wisdom (Survival) checks you make to find your way in the place represented on it.",
+  "PageNumber": 95
+}

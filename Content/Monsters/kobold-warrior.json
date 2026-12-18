@@ -1,0 +1,71 @@
+{
+  "Size": "Small",
+  "Type": "Dragon",
+  "Alignment": "Neutral",
+  "ArmorClass": 14,
+  "HitPoints": 7,
+  "HitDice": "3d6 \u2212 3",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 7,
+    "Dexterity": 15,
+    "Constitution": 9,
+    "Intelligence": 8,
+    "Wisdom": 7,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 8,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Draconic"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [
+    {
+      "Id": "pack-tactics",
+      "Name": "Pack Tactics",
+      "Description": "The kobold has Advantage on an attack roll against a creature if at least one of the kobold\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "sunlight-sensitivity",
+      "Name": "Sunlight Sensitivity",
+      "Description": "While in sunlight, the kobold has Disadvantage on ability checks and attack rolls.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "dagger",
+      "Name": "Dagger",
+      "Description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "kobold-warrior",
+  "Name": "Kobold Warrior",
+  "Description": "Small Dragon, Neutral",
+  "PageNumber": 302
+}

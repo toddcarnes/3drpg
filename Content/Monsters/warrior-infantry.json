@@ -1,0 +1,47 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 13,
+  "HitPoints": 9,
+  "HitDice": "2d8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 11,
+    "Constitution": 11,
+    "Intelligence": 8,
+    "Wisdom": 11,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common"
+  ],
+  "ChallengeRating": "1/8",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "warrior-infantry",
+  "Name": "Warrior Infantry",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 336
+}

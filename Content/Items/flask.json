@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 1,
+  "Value": 2,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "flask",
+  "Name": "Flask",
+  "Description": "A Flask holds up to 1 pint.",
+  "PageNumber": 95
+}

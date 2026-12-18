@@ -1,0 +1,97 @@
+{
+  "Size": "Medium",
+  "Type": "Fiend",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 15,
+  "HitPoints": 66,
+  "HitDice": "12d8 \u002B 12",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 17,
+    "Constitution": 13,
+    "Intelligence": 15,
+    "Wisdom": 12,
+    "Charisma": 20
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold",
+      "Fire",
+      "Poison",
+      "Psychic"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Abyssal",
+    "Common"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [
+    {
+      "Id": "succubus-form",
+      "Name": "Succubus Form",
+      "Description": "When the incubus finishes a Long Rest, it can shape-shift into a Succubus, using that stat block instead of this one. Any equipment it is wearing or carrying isn\u2019t transformed.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The incubus makes two Restless Touch attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "restless-touch",
+      "Name": "Restless Touch",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 15 (3d6 \u002B 5) Psychic damage, and the target is cursed for 24 hours or until the incubus dies. Until the curse ends, the target gains no benefit from finishing",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "short-rests",
+      "Name": "Short Rests",
+      "Description": "",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The incubus casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 15): At Will: Disguise Self, Etherealness 1/Day Each: Dream, Hypnotic Pattern",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "incubus",
+  "Name": "Incubus",
+  "Description": "Medium Fiend, Neutral Evil",
+  "PageNumber": 301
+}

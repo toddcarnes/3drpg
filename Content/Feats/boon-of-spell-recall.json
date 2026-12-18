@@ -1,0 +1,15 @@
+{
+  "Prerequisites": {},
+  "Benefits": [
+    {
+      "Id": "boon-of-spell-recall-benefit",
+      "Name": "Boon of Spell Recall",
+      "Description": "Epic Boon Feat (Prerequisite: Level 19\u002B, Spellcasting Feature) You gain the following benefits. Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30. Free Casting. Whenever you cast a spell with a level 1\u20134 spell slot, roll 1d4. If the number you roll is the same as the slot\u2019s level, the slot isn\u2019t expended.",
+      "Type": "Passive"
+    }
+  ],
+  "Id": "boon-of-spell-recall",
+  "Name": "Boon of Spell Recall",
+  "Description": "Feat: Boon of Spell Recall",
+  "PageNumber": 88
+}

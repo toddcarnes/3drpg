@@ -1,0 +1,348 @@
+{
+  "HitDie": 6,
+  "PrimaryAbility": "Intelligence",
+  "SavingThrowProficiencies": [
+    "Intelligence",
+    "Wisdom"
+  ],
+  "SkillOptions": [
+    "Arcana",
+    "History",
+    "Insight",
+    "Investigation",
+    "Medicine",
+    "Religion"
+  ],
+  "SkillChoices": 2,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "eldritch-invocations-1",
+          "Name": "Eldritch Invocations",
+          "Description": "Eldritch Invocations",
+          "Type": "Passive"
+        },
+        {
+          "Id": "pact-magic-1",
+          "Name": "Pact Magic",
+          "Description": "Pact Magic",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "magical-cunning-2",
+          "Name": "Magical Cunning",
+          "Description": "Magical Cunning",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "warlock-subclass-3",
+          "Name": "Warlock Subclass",
+          "Description": "Warlock Subclass",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-4",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "--5",
+          "Name": "\u2014",
+          "Description": "\u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "subclass-feature-6",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "--7",
+          "Name": "\u2014",
+          "Description": "\u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-8",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "contact-patron-9",
+          "Name": "Contact Patron",
+          "Description": "Contact Patron",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "subclass-feature-10",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "mystic-arcanum-level-6-spell-11",
+          "Name": "Mystic Arcanum (level 6 spell)",
+          "Description": "Mystic Arcanum (level 6 spell)",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-12",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "mystic-arcanum-level-7-spell-13",
+          "Name": "Mystic Arcanum (level 7 spell)",
+          "Description": "Mystic Arcanum (level 7 spell)",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "subclass-feature-14",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "mystic-arcanum-level-8-spell-15",
+          "Name": "Mystic Arcanum (level 8 spell)",
+          "Description": "Mystic Arcanum (level 8 spell)",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-16",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "mystic-arcanum-level-9-spell-17",
+          "Name": "Mystic Arcanum (level 9 spell)",
+          "Description": "Mystic Arcanum (level 9 spell)",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "--18",
+          "Name": "\u2014",
+          "Description": "\u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-19",
+          "Name": "Epic Boon",
+          "Description": "Epic Boon",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "eldritch-master-20",
+          "Name": "Eldritch Master",
+          "Description": "Eldritch Master",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "school-of-abjuration",
+      "Name": "School of Abjuration",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "school-of-conjuration",
+      "Name": "School of Conjuration",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "school-of-divination",
+      "Name": "School of Divination",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "school-of-enchantment",
+      "Name": "School of Enchantment",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "school-of-evocation",
+      "Name": "School of Evocation",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "school-of-illusion",
+      "Name": "School of Illusion",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "school-of-necromancy",
+      "Name": "School of Necromancy",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "school-of-transmutation",
+      "Name": "School of Transmutation",
+      "Description": "Subclass for Wizard",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "wizard",
+  "Name": "Wizard",
+  "Description": "The Wizard class. Primary Ability: Intelligence. Hit Point Die: d6 per Wizard level. Saving Throw Proficiencies: Intelligence and Wisdom. Skill Proficiencies: choose 2.",
+  "PageNumber": 70
+}

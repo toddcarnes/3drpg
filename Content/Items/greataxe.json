@@ -1,0 +1,28 @@
+{
+  "Type": "Weapon",
+  "Weight": 7,
+  "Value": 3000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d12",
+    "DamageType": "slashing",
+    "WeaponProperties": [
+      "Heavy",
+      "Two-handed",
+      "Cleave"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "greataxe",
+  "Name": "Greataxe",
+  "Description": "Martial Melee Weapons: 1d12 Slashing damage.",
+  "PageNumber": 91
+}

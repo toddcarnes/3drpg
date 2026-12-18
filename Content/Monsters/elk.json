@@ -1,0 +1,57 @@
+{
+  "Size": "Large",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 10,
+  "HitPoints": 11,
+  "HitDice": "2d10",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 10,
+    "Constitution": 11,
+    "Intelligence": 2,
+    "Wisdom": 10,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "ram",
+      "Name": "Ram",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Bludgeoning damage. If the target is a Large or smaller creature and the elk moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 3 (1d6) Bludgeoning damage and has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "elk",
+  "Name": "Elk",
+  "Description": "Large Beast, Unaligned",
+  "PageNumber": 348
+}

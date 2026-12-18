@@ -1,0 +1,38 @@
+{
+  "Level": 5,
+  "School": "Illusion",
+  "CastingTime": {
+    "Type": "Minute",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 30
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a paintbrush"
+  },
+  "Duration": {
+    "Type": "Special",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": "The Cube increases by 5 feet for each spell slot level above 5. Cure Wounds Level 1 Abjuration (Bard, Cleric, Druid, Paladin, Ranger) Casting Time: Action Range: Touch Components: V, S Duration: Instantaneous A creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier. Using a Higher-Level Spell Slot. The healing increases by 2d8 for each spell slot level above 1.",
+  "Id": "creation",
+  "Name": "Creation",
+  "Description": "You pull wisps of shadow material from the Shadowfell to create an object within range. It is either an object of vegetable matter (soft goods, rope, wood, and the like) or mineral matter (stone, crystal, metal, and the like). The object must be no larger than a 5-foot Cube, and the object must be of a form and material that you have seen. The spell\u2019s duration depends on the object\u2019s material, as shown in the Materials table. If the object is composed of multiple materials, use the shortest duration. Using any object created by this spell as another spell\u2019s Material component causes the other spell to fail. Materials Material Duration Vegetable matter 24 hours Stone or crystal 12 hours Precious metals 1 hour Gems 10 minutes Adamantine or mithral 1 minute",
+  "PageNumber": 121
+}

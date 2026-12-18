@@ -1,0 +1,99 @@
+{
+  "Size": "Large",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 18,
+  "HitPoints": 228,
+  "HitDice": "24d10 \u002B 96",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 21,
+    "Dexterity": 14,
+    "Constitution": 18,
+    "Intelligence": 18,
+    "Wisdom": 15,
+    "Charisma": 18
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Cold",
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 17,
+    "Darkvision": null,
+    "Blindsight": 120,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "14",
+  "Traits": [
+    {
+      "Id": "diabolical-restoration",
+      "Name": "Diabolical Restoration",
+      "Description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The devil has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "ice-spear",
+      "Name": "Ice Spear",
+      "Description": "Melee or Ranged Attack Roll: \u002B10, reach 5 ft. or range 30/120 ft. Hit: 14 (2d8 \u002B 5) Piercing damage plus 10 (3d6) Cold damage. Until the end of its next turn, the target can\u2019t take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both. Hit or Miss: The spear magically returns to the devil\u2019s hand immediately after a ranged attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "tail",
+      "Name": "Tail",
+      "Description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 15 (3d6 \u002B 5) Bludgeoning damage plus 18 (4d8) Cold damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "ice-wall",
+      "Name": "Ice Wall",
+      "Description": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17). Imp",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ice-devil",
+  "Name": "Ice Devil",
+  "Description": "Large Fiend, Lawful Evil",
+  "PageNumber": 300
+}

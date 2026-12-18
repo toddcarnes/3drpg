@@ -1,0 +1,22 @@
+{
+  "SkillProficiencies": [
+    "Arcana",
+    "History"
+  ],
+  "ToolProficiencies": [],
+  "Languages": [],
+  "Feature": {
+    "Id": "sage-feature",
+    "Name": "Sage Feature",
+    "Description": "Background feature: Sage",
+    "Type": "Passive"
+  },
+  "StartingEquipment": [
+    "Choose A or B: (A) Quarterstaff",
+    "Callig-"
+  ],
+  "Id": "sage",
+  "Name": "Sage",
+  "Description": "Ability Scores: Constitution, Intelligence, Wisdom Feat: Magic Initiate (Wizard) (see \u201CFeats\u201D) Skill Proficiencies: Arcana and History Tool Proficiency: Calligrapher\u2019s Supplies Equipment: Choose A or B: (A) Quarterstaff, Calligrapher\u2019s Supplies, Book (history), Parchment (8",
+  "PageNumber": 83
+}

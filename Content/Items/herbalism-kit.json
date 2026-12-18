@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "herbalism-kit",
+  "Name": "Herbalism Kit",
+  "Description": "Tool: Herbalism Kit.",
+  "PageNumber": 94
+}

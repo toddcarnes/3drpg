@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 22,
+  "Value": 4000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "scholars-pack",
+  "Name": "Scholar\u2019s Pack",
+  "Description": "A Scholar\u2019s Pack contains the following items: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, and Tinderbox.",
+  "PageNumber": 95
+}

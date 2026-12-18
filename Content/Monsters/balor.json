@@ -1,0 +1,104 @@
+{
+  "Size": "Huge",
+  "Type": "Fiend",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 19,
+  "HitPoints": 287,
+  "HitDice": "23d12 \u002B 138",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 26,
+    "Dexterity": 15,
+    "Constitution": 22,
+    "Intelligence": 20,
+    "Wisdom": 16,
+    "Charisma": 22
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Cold",
+      "Lightning"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 19,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": 120
+  },
+  "Languages": [],
+  "ChallengeRating": "19",
+  "Traits": [
+    {
+      "Id": "death-throes",
+      "Name": "Death Throes",
+      "Description": "The balor explodes when it dies. Dexterity Saving Throw: DC 20, each creature in a 30-foot Emanation originating from the balor. Failure: 31 (9d6) Fire damage plus 31 (9d6) Force damage. Success: Half damage. Failure or Success: If the balor dies outside the Abyss, it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "fire-aura",
+      "Name": "Fire Aura",
+      "Description": "At the end of each of the balor\u2019s turns, each creature in a 5-foot Emanation originating from the balor takes 13 (3d8) Fire damage.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the balor fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The balor has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The balor makes one Flame Whip attack and one Lightning Blade attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "flame-whip",
+      "Name": "Flame Whip",
+      "Description": "Melee Attack Roll: \u002B14, reach 30 ft. Hit: 18 (3d6 \u002B 8) Force damage plus 17 (5d6) Fire damage. If the target is a Huge or smaller creature, the balor pulls the target up to 25 feet straight toward itself, and the target has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "lightning-blade",
+      "Name": "Lightning Blade",
+      "Description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 21 (3d8 \u002B 8) Force damage plus 22 (4d10) Lightning damage, and the target can\u2019t take Reactions until the start of the balor\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "balor",
+  "Name": "Balor",
+  "Description": "Huge Fiend, Chaotic Evil",
+  "PageNumber": 261
+}

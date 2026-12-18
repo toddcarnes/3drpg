@@ -1,0 +1,28 @@
+{
+  "Type": "Weapon",
+  "Weight": 3,
+  "Value": 200,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d4",
+    "DamageType": "slashing",
+    "WeaponProperties": [
+      "Finesse",
+      "Reach",
+      "Slow"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "whip",
+  "Name": "Whip",
+  "Description": "Martial Ranged Weapons: 1d4 Slashing damage.",
+  "PageNumber": 91
+}

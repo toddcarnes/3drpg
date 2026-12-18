@@ -1,0 +1,64 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 13,
+  "HitPoints": 67,
+  "HitDice": "9d8 \u002B 27",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 12,
+    "Constitution": 17,
+    "Intelligence": 9,
+    "Wisdom": 11,
+    "Charisma": 9
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [
+    {
+      "Id": "bloodied-frenzy",
+      "Name": "Bloodied Frenzy",
+      "Description": "While Bloodied, the berserker has Advantage on attack rolls and saving throws.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "greataxe",
+      "Name": "Greataxe",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 9 (1d12 \u002B 3) Slashing damage. Black Dragons",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "berserker",
+  "Name": "Berserker",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 263
+}

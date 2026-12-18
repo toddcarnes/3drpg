@@ -1,0 +1,21 @@
+{
+  "SkillProficiencies": [
+    "Insight",
+    "Religion"
+  ],
+  "ToolProficiencies": [],
+  "Languages": [],
+  "Feature": {
+    "Id": "acolyte-feature",
+    "Name": "Acolyte Feature",
+    "Description": "Background feature: Acolyte",
+    "Type": "Passive"
+  },
+  "StartingEquipment": [
+    "Choose A or B: (A) Calligrapher\u2019s Supplies"
+  ],
+  "Id": "acolyte",
+  "Name": "Acolyte",
+  "Description": "Ability Scores: Intelligence, Wisdom, Charisma Feat: Magic Initiate (Cleric) (see \u201CFeats\u201D) Skill Proficiencies: Insight and Religion Tool Proficiency: Calligrapher\u2019s Supplies Equipment: Choose A or B: (A) Calligrapher\u2019s Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets),",
+  "PageNumber": 83
+}

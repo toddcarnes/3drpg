@@ -1,0 +1,45 @@
+{
+  "Size": "Large",
+  "Type": "Ooze",
+  "Alignment": "Unaligned",
+  "ArmorClass": 6,
+  "HitPoints": 63,
+  "HitDice": "6d10 \u002B 30",
+  "Speed": 15,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "gelatinous-cube",
+  "Name": "Gelatinous Cube",
+  "Description": "Large Ooze, Unaligned",
+  "PageNumber": 286
+}

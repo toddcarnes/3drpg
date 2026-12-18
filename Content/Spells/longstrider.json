@@ -1,0 +1,40 @@
+{
+  "Level": 1,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a pinch of dirt"
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Druid",
+    "Ranger",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": "You can target one additional creature for each spell slot level above 1.",
+  "Id": "longstrider",
+  "Name": "Longstrider",
+  "Description": "You touch a creature. The target\u2019s Speed increases by 10 feet until the spell ends.",
+  "PageNumber": 145
+}

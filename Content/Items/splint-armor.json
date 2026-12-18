@@ -1,0 +1,24 @@
+{
+  "Type": "Armor",
+  "Weight": 60,
+  "Value": 20000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": null,
+    "DamageType": null,
+    "WeaponProperties": null,
+    "Range": null,
+    "ArmorClass": 17,
+    "ArmorType": "Heavy",
+    "StrengthRequirement": 15,
+    "StealthDisadvantage": true,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "splint-armor",
+  "Name": "Splint Armor",
+  "Description": "Heavy Armor: base Armor Class 17.",
+  "PageNumber": 92
+}

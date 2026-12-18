@@ -1,0 +1,41 @@
+{
+  "Level": 1,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "3d6",
+      "Type": "fire"
+    }
+  },
+  "HigherLevels": "The damage increases by 1d6 for each spell slot level above 1.",
+  "Id": "burning-hands",
+  "Name": "Burning Hands",
+  "Description": "A thin sheet of flames shoots forth from you. Each creature in a 15-foot Cone makes a Dexterity saving throw, taking 3d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the Cone that aren\u2019t being worn or carried start burning.",
+  "PageNumber": 114
+}

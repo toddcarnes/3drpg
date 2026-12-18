@@ -1,0 +1,47 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 1,
+  "HitDice": "1d4 \u2212 1",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 1,
+    "Dexterity": 13,
+    "Constitution": 8,
+    "Intelligence": 1,
+    "Wisdom": 8,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 30,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "frog",
+  "Name": "Frog",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 348
+}

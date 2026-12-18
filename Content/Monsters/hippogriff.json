@@ -1,0 +1,73 @@
+{
+  "Size": "Large",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 11,
+  "HitPoints": 26,
+  "HitDice": "4d10 \u002B 4",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 13,
+    "Constitution": 13,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [
+    {
+      "Id": "flyby",
+      "Name": "Flyby",
+      "Description": "The hippogriff doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The hippogriff makes two Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Slashing damage. Hobgoblins",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "hippogriff",
+  "Name": "Hippogriff",
+  "Description": "Large Monstrosity, Unaligned",
+  "PageNumber": 298
+}

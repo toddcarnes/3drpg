@@ -1,0 +1,43 @@
+{
+  "AbilityScoreIncreases": {},
+  "Speed": 30,
+  "Size": "Medium",
+  "Languages": [],
+  "Traits": [
+    {
+      "Id": "darkvision",
+      "Name": "Darkvision",
+      "Description": "You have Darkvision with a range of",
+      "Type": "Passive"
+    },
+    {
+      "Id": "elven-lineage",
+      "Name": "Elven Lineage",
+      "Description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. learn a higher-level spell, as shown on the table. once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. have of the appropriate level. a Long Rest, you can replace that cantrip with cantrip from the Wizard spell list. casting ability for the spells you cast with this trait",
+      "Type": "Passive"
+    },
+    {
+      "Id": "fey-ancestry",
+      "Name": "Fey Ancestry",
+      "Description": "You have Advantage on saving throws you make to avoid or end the Charmed condition.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "keen-senses",
+      "Name": "Keen Senses",
+      "Description": "You have proficiency in the Insight,",
+      "Type": "Passive"
+    },
+    {
+      "Id": "trance",
+      "Name": "Trance",
+      "Description": "You don\u2019t need to sleep, and magic can\u2019t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.",
+      "Type": "Passive"
+    }
+  ],
+  "Subraces": [],
+  "Id": "elf",
+  "Name": "Elf",
+  "Description": "As an Elf, you have these special traits.",
+  "PageNumber": 84
+}

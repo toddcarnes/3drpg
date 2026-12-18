@@ -1,0 +1,66 @@
+{
+  "Size": "Small",
+  "Type": "Elemental",
+  "Alignment": "Chaotic Neutral",
+  "ArmorClass": 14,
+  "HitPoints": 13,
+  "HitDice": "3d6 \u002B 3",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 7,
+    "Dexterity": 15,
+    "Constitution": 12,
+    "Intelligence": 8,
+    "Wisdom": 11,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Primordial"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "death-burst",
+      "Name": "Death Burst",
+      "Description": "The magmin explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 10-foot Emanation originating from the magmin. Failure: 7 (2d6) Fire damage. Success: Half damage.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "touch",
+      "Name": "Touch",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Fire damage. If the target is a creature or a flammable object that isn\u2019t being worn or carried, it starts burning.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "magmin",
+  "Name": "Magmin",
+  "Description": "Small Elemental, Chaotic Neutral",
+  "PageNumber": 305
+}

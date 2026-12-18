@@ -1,0 +1,42 @@
+{
+  "Level": 7,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 150
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Cleric",
+    "Druid",
+    "Sorcerer"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "7d10",
+      "Type": "fire"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "fire-storm",
+  "Name": "Fire Storm",
+  "Description": "A storm of fire appears within range. The area of the storm consists of up to ten 10-foot Cubes, which you arrange as you like. Each Cube must be contiguous with at least one other Cube. Each creature in the area makes a Dexterity saving throw, taking 7d10 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren\u2019t being worn or carried start burning.",
+  "PageNumber": 132
+}

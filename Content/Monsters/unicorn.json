@@ -1,0 +1,100 @@
+{
+  "Size": "Large",
+  "Type": "Celestial",
+  "Alignment": "Lawful Good",
+  "ArmorClass": 12,
+  "HitPoints": 97,
+  "HitDice": "13d10 \u002B 26",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 14,
+    "Constitution": 15,
+    "Intelligence": 11,
+    "Wisdom": 17,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Celestial",
+    "Elvish"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [
+    {
+      "Id": "legendary-resistance",
+      "Name": "Legendary Resistance",
+      "Description": "If the unicorn fails a saving throw, it can choose to succeed instead.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The unicorn has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The unicorn makes one Hooves attack and one Radiant Horn attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "hooves",
+      "Name": "Hooves",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 11 (2d6 \u002B 4) Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "radiant-horn",
+      "Name": "Radiant Horn",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 9 (1d10 \u002B 4) Radiant damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The unicorn casts one of the following spells, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Detect Evil and Good, Druidcraft 1/Day Each: Calm Emotions, Dispel Evil and Good, Entangle, Pass without Trace, Word of Recall",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "unicorn",
+  "Name": "Unicorn",
+  "Description": "Large Celestial, Lawful Good",
+  "PageNumber": 334
+}

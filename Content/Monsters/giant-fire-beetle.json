@@ -1,0 +1,66 @@
+{
+  "Size": "Small",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 4,
+  "HitDice": "1d6 \u002B 1",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 10,
+    "Constitution": 12,
+    "Intelligence": 1,
+    "Wisdom": 7,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Fire"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 8,
+    "Darkvision": null,
+    "Blindsight": 30,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "illumination",
+      "Name": "Illumination",
+      "Description": "The beetle sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 Fire damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-fire-beetle",
+  "Name": "Giant Fire Beetle",
+  "Description": "Small Beast, Unaligned",
+  "PageNumber": 351
+}

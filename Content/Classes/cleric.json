@@ -1,0 +1,340 @@
+{
+  "HitDie": 8,
+  "PrimaryAbility": "Wisdom",
+  "SavingThrowProficiencies": [
+    "Wisdom",
+    "Charisma"
+  ],
+  "SkillOptions": [
+    "History",
+    "Insight",
+    "Medicine",
+    "Persuasion",
+    "Religion"
+  ],
+  "SkillChoices": 2,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "spellcasting-1",
+          "Name": "Spellcasting",
+          "Description": "Spellcasting",
+          "Type": "Spellcasting"
+        },
+        {
+          "Id": "divine-order---3-4-2-----------------1",
+          "Name": "Divine Order \u2014 3 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Divine Order \u2014 3 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "channel-divinity-2-3-5-3-----------------2",
+          "Name": "Channel Divinity 2 3 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Channel Divinity 2 3 5 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "cleric-subclass-2-3-6-4-2---------------3",
+          "Name": "Cleric Subclass 2 3 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Cleric Subclass 2 3 6 4 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-2-4-7-4-3---------------4",
+          "Name": "Ability Score Improvement 2 4 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 2 4 7 4 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "sear-undead-2-4-9-4-3-2-------------5",
+          "Name": "Sear Undead 2 4 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Sear Undead 2 4 9 4 3 2 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "subclass-feature-3-4-10-4-3-3-------------6",
+          "Name": "Subclass feature 3 4 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Subclass feature 3 4 10 4 3 3 \u2014 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "blessed-strikes-3-4-11-4-3-3-1-----------7",
+          "Name": "Blessed Strikes 3 4 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Blessed Strikes 3 4 11 4 3 3 1 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-4-12-4-3-3-2-----------8",
+          "Name": "Ability Score Improvement 3 4 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 3 4 12 4 3 3 2 \u2014 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "--3-4-14-4-3-3-3-1---------9",
+          "Name": "\u2014 3 4 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "Description": "\u2014 3 4 14 4 3 3 3 1 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "divine-intervention-3-5-15-4-3-3-3-2---------10",
+          "Name": "Divine Intervention 3 5 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Description": "Divine Intervention 3 5 15 4 3 3 3 2 \u2014 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "--3-5-16-4-3-3-3-2-1-------11",
+          "Name": "\u2014 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Description": "\u2014 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-5-16-4-3-3-3-2-1-------12",
+          "Name": "Ability Score Improvement 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Description": "Ability Score Improvement 3 5 16 4 3 3 3 2 1 \u2014 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "--3-5-17-4-3-3-3-2-1-1-----13",
+          "Name": "\u2014 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Description": "\u2014 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "improved-blessed-strikes-3-5-17-4-3-3-3-2-1-1-----14",
+          "Name": "Improved Blessed Strikes 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Description": "Improved Blessed Strikes 3 5 17 4 3 3 3 2 1 1 \u2014 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "--3-5-18-4-3-3-3-2-1-1-1---15",
+          "Name": "\u2014 3 5 18 4 3 3 3 2 1 1 1 \u2014",
+          "Description": "\u2014 3 5 18 4 3 3 3 2 1 1 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-3-5-18-4-3-3-3-2-1-1-1---16",
+          "Name": "Ability Score Improvement 3 5 18 4 3 3 3 2 1 1 1 \u2014",
+          "Description": "Ability Score Improvement 3 5 18 4 3 3 3 2 1 1 1 \u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "subclass-feature-17",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "--18",
+          "Name": "\u2014",
+          "Description": "\u2014",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-19",
+          "Name": "Epic Boon",
+          "Description": "Epic Boon",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "greater-divine-intervention-20",
+          "Name": "Greater Divine Intervention",
+          "Description": "Greater Divine Intervention",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "knowledge-domain",
+      "Name": "Knowledge Domain",
+      "Description": "Subclass for Cleric",
+      "AvailableAtLevel": 1,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "life-domain",
+      "Name": "Life Domain",
+      "Description": "Subclass for Cleric",
+      "AvailableAtLevel": 1,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "light-domain",
+      "Name": "Light Domain",
+      "Description": "Subclass for Cleric",
+      "AvailableAtLevel": 1,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "nature-domain",
+      "Name": "Nature Domain",
+      "Description": "Subclass for Cleric",
+      "AvailableAtLevel": 1,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "tempest-domain",
+      "Name": "Tempest Domain",
+      "Description": "Subclass for Cleric",
+      "AvailableAtLevel": 1,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "trickery-domain",
+      "Name": "Trickery Domain",
+      "Description": "Subclass for Cleric",
+      "AvailableAtLevel": 1,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "war-domain",
+      "Name": "War Domain",
+      "Description": "Subclass for Cleric",
+      "AvailableAtLevel": 1,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "cleric",
+  "Name": "Cleric",
+  "Description": "The Cleric class. Primary Ability: Wisdom. Hit Point Die: d8 per Cleric level. Saving Throw Proficiencies: Wisdom and Charisma. Skill Proficiencies: choose 2.",
+  "PageNumber": 36
+}

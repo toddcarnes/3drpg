@@ -1,0 +1,79 @@
+{
+  "Size": "Large",
+  "Type": "Celestial",
+  "Alignment": "Neutral",
+  "ArmorClass": 12,
+  "HitPoints": 19,
+  "HitDice": "3d10 \u002B 3",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 15,
+    "Constitution": 12,
+    "Intelligence": 10,
+    "Wisdom": 14,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Necrotic",
+      "Radiant"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 16,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Celestial; understands Common",
+    "Elvish",
+    "and",
+    "Sylvan but can\u2019t speak them"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "flyby",
+      "Name": "Flyby",
+      "Description": "The owl doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "talons",
+      "Name": "Talons",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (1d10 \u002B 2) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The owl casts one of the following spells, requiring no spell components and using Wisdom as the spellcasting ability: At Will: Detect Evil and Good, Detect Magic 1/Day: Clairvoyance",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-owl",
+  "Name": "Giant Owl",
+  "Description": "Large Celestial, Neutral",
+  "PageNumber": 352
+}

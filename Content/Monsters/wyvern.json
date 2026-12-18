@@ -1,0 +1,75 @@
+{
+  "Size": "Large",
+  "Type": "Dragon",
+  "Alignment": "Unaligned",
+  "ArmorClass": 14,
+  "HitPoints": 127,
+  "HitDice": "15d10 \u002B 45",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 19,
+    "Dexterity": 10,
+    "Constitution": 16,
+    "Intelligence": 5,
+    "Wisdom": 12,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "6",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The wyvern makes one Bite attack and one Sting attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "sting",
+      "Name": "Sting",
+      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Piercing damage plus 24 (7d6) Poison damage, and the target has the Poisoned condition until the start of the wyvern\u2019s next turn. Xorn",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "wyvern",
+  "Name": "Wyvern",
+  "Description": "Large Dragon, Unaligned",
+  "PageNumber": 343
+}

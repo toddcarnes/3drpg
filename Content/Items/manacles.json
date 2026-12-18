@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 6,
+  "Value": 200,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "manacles",
+  "Name": "Manacles",
+  "Description": "As a Utilize action, you can use Manacles to bind an unwilling Small or Medium creature within 5 feet of yourself that has the Grappled, Incapacitated,",
+  "PageNumber": 95
+}

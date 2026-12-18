@@ -1,0 +1,32 @@
+{
+  "Type": "Weapon",
+  "Weight": 5,
+  "Value": 2500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d8",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Ammunition (Range 80/320; Bolt)",
+      "Loading",
+      "Slow",
+      "Two-Handed"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 80
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "light-crossbow",
+  "Name": "Light Crossbow",
+  "Description": "Simple Ranged Weapons: 1d8 Piercing damage.",
+  "PageNumber": 91
+}

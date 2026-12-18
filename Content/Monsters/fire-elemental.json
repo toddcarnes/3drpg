@@ -1,0 +1,73 @@
+{
+  "Size": "Large",
+  "Type": "Elemental",
+  "Alignment": "Neutral",
+  "ArmorClass": 13,
+  "HitPoints": 93,
+  "HitDice": "11d10 \u002B 33",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 17,
+    "Constitution": 16,
+    "Intelligence": 6,
+    "Wisdom": 10,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Piercing",
+      "Slashing"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Primordial"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [
+    {
+      "Id": "fire-aura",
+      "Name": "Fire Aura",
+      "Description": "At the end of each of the elemental\u2019s turns, each creature in a 10-foot Emanation originating from the elemental takes 5 (1d10) Fire damage. Creatures and flammable objects in the Emanation start burning.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "fire-form",
+      "Name": "Fire Form",
+      "Description": "The elemental can move through a space as narrow as 1 inch without expending extra movement to do so, and it can enter a creature\u2019s space and stop there. The first time it enters a creature\u2019s space on a turn, that creature takes 5 (1d10) Fire damage.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "illumination",
+      "Name": "Illumination",
+      "Description": "The elemental sheds Bright Light in a 30foot radius and Dim Light for an additional 30 feet.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "fire-elemental",
+  "Name": "Fire Elemental",
+  "Description": "Large Elemental, Neutral",
+  "PageNumber": 284
+}

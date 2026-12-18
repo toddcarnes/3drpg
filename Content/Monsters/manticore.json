@@ -1,0 +1,75 @@
+{
+  "Size": "Large",
+  "Type": "Monstrosity",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 14,
+  "HitPoints": 68,
+  "HitDice": "8d10 \u002B 24",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 17,
+    "Dexterity": 16,
+    "Constitution": 17,
+    "Intelligence": 7,
+    "Wisdom": 12,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The manticore makes three attacks, using Rend or Tail Spike in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "tail-spike",
+      "Name": "Tail Spike",
+      "Description": "Ranged Attack Roll: \u002B5, range 100/200 ft. Hit: 7 (1d8 \u002B 3) Piercing damage. Marilith",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "manticore",
+  "Name": "Manticore",
+  "Description": "Large Monstrosity, Lawful Evil",
+  "PageNumber": 306
+}

@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 1,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "sack",
+  "Name": "Sack",
+  "Description": "A Sack holds up to 30 pounds within 1 cubic foot.",
+  "PageNumber": 95
+}

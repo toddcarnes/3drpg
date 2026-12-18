@@ -1,0 +1,80 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 28,
+  "HitDice": "8d8 \u2212 8",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 16,
+    "Constitution": 9,
+    "Intelligence": 1,
+    "Wisdom": 7,
+    "Charisma": 2
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Piercing",
+      "Slashing"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 8,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [
+    {
+      "Id": "swarm",
+      "Name": "Swarm",
+      "Description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny piranha. The swarm can\u2019t regain Hit Points or gain Temporary",
+      "Type": "Passive"
+    },
+    {
+      "Id": "hit-points",
+      "Name": "Hit Points",
+      "Description": "",
+      "Type": "Passive"
+    },
+    {
+      "Id": "water-breathing",
+      "Name": "Water Breathing",
+      "Description": "The swarm can breathe only underwater.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bites",
+      "Name": "Bites",
+      "Description": "Melee Attack Roll: \u002B5 (with Advantage if the target doesn\u2019t have all its Hit Points), reach 5 ft. Hit: 8 (2d4 \u002B 3) Piercing damage, or 5 (1d4 \u002B 3) Piercing damage if the swarm is Bloodied.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "swarm-of-piranhas",
+  "Name": "Swarm of Piranhas",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 362
+}

@@ -1,0 +1,12 @@
+{
+  "Type": "Tool",
+  "Weight": 0,
+  "Value": 5000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "tinkers-tools",
+  "Name": "Tinker\u2019s Tools",
+  "Description": "Tool: Tinker\u2019s Tools.",
+  "PageNumber": 94
+}

@@ -1,0 +1,42 @@
+{
+  "Level": 1,
+  "School": "Conjuration",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": false,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a drop of water or a piece of ice"
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Druid",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "1d10",
+      "Type": "piercing"
+    }
+  },
+  "HigherLevels": "The Cold damage increases by 1d6 for each spell slot level above 1.",
+  "Id": "ice-knife",
+  "Name": "Ice Knife",
+  "Description": "You create a shard of ice and fling it at one creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Piercing damage. Hit or miss, the shard then explodes. The target and each creature within 5 feet of it must succeed on a Dexterity saving throw or take 2d6 Cold damage.",
+  "PageNumber": 141
+}

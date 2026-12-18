@@ -1,0 +1,42 @@
+{
+  "Level": 6,
+  "School": "Necromancy",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 150
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Warlock",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "8d8",
+      "Type": "necrotic"
+    }
+  },
+  "HigherLevels": "The damage increases by 2d8 for each spell slot level above 6.",
+  "Id": "circle-of-death",
+  "Name": "Circle of Death",
+  "Description": "pearl worth 500\u002B GP) Negative energy ripples out in a 60-foot-radius Sphere from a point you choose within range. Each creature in that area makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one.",
+  "PageNumber": 115
+}

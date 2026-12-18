@@ -1,0 +1,60 @@
+{
+  "Size": "Large",
+  "Type": "Celestial",
+  "Alignment": "Neutral Good",
+  "ArmorClass": 13,
+  "HitPoints": 26,
+  "HitDice": "4d10 \u002B 4",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 17,
+    "Constitution": 13,
+    "Intelligence": 8,
+    "Wisdom": 14,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Necrotic",
+      "Radiant"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 16,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Celestial; understands Common and Primordial"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The eagle makes two Rend attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-eagle",
+  "Name": "Giant Eagle",
+  "Description": "Large Celestial, Neutral Good",
+  "PageNumber": 350
+}

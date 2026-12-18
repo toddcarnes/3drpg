@@ -1,0 +1,40 @@
+{
+  "Level": 1,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": false,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Druid"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "invisible"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "faerie-fire",
+  "Name": "Faerie Fire",
+  "Description": "Objects in a 20-foot Cube within range are outlined in blue, green, or violet light (your choice). Each creature in the Cube is also outlined if it fails a Dexterity saving throw. For the duration, objects and affected creatures shed Dim Light in a 10-foot radius and can\u2019t benefit from the Invisible condition. Attack rolls against an affected creature or object have Advantage if the attacker can see it.",
+  "PageNumber": 129
+}

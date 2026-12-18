@@ -1,0 +1,66 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 12,
+  "HitPoints": 27,
+  "HitDice": "6d8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 15,
+    "Constitution": 10,
+    "Intelligence": 12,
+    "Wisdom": 14,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 16,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus one other language"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "shortsword",
+      "Name": "Shortsword",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 7 (2d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "hand-crossbow",
+      "Name": "Hand Crossbow",
+      "Description": "Ranged Attack Roll: \u002B4, range 30/120 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 7 (2d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "spy",
+  "Name": "Spy",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 329
+}

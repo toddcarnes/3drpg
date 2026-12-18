@@ -1,0 +1,94 @@
+{
+  "Size": "Large",
+  "Type": "Fiend",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 17,
+  "HitPoints": 135,
+  "HitDice": "18d10 \u002B 36",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 18,
+    "Dexterity": 17,
+    "Constitution": 14,
+    "Intelligence": 16,
+    "Wisdom": 15,
+    "Charisma": 16
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 12,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Abyssal",
+    "Common"
+  ],
+  "ChallengeRating": "8",
+  "Traits": [
+    {
+      "Id": "fiendish-restoration",
+      "Name": "Fiendish Restoration",
+      "Description": "If it dies, the naga returns to life in 1d6 days and regains all its Hit Points. Only a Wish spell can prevent this trait from functioning.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The naga makes three attacks, using Bite or Necrotic Ray in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 7 (1d6 \u002B 4) Piercing damage plus 14 (4d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "necrotic-ray",
+      "Name": "Necrotic Ray",
+      "Description": "Ranged Attack Roll: \u002B6, range 60 ft. Hit: 21 (6d6) Necrotic damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "spellcasting",
+      "Name": "Spellcasting",
+      "Description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version) Sprite",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "spirit-naga",
+  "Name": "Spirit Naga",
+  "Description": "Large Fiend, Chaotic Evil",
+  "PageNumber": 329
+}

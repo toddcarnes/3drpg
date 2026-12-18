@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 0,
+  "Value": 10,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "string",
+  "Name": "String",
+  "Description": "Adventuring gear: String.",
+  "PageNumber": 95
+}

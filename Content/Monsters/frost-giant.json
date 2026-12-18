@@ -1,0 +1,45 @@
+{
+  "Size": "Huge",
+  "Type": "Giant",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 15,
+  "HitPoints": 149,
+  "HitDice": "13d12 \u002B 65",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 10,
+    "Dexterity": 10,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "frost-giant",
+  "Name": "Frost Giant",
+  "Description": "Huge Giant, Neutral Evil",
+  "PageNumber": 285
+}

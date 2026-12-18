@@ -1,0 +1,75 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Neutral",
+  "ArmorClass": 11,
+  "HitPoints": 45,
+  "HitDice": "10d8",
+  "Speed": 5,
+  "AbilityScores": {
+    "Strength": 7,
+    "Dexterity": 13,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 12,
+    "Charisma": 17
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Acid",
+      "Bludgeoning",
+      "Cold",
+      "Fire",
+      "Lightning"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Necrotic",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus one other language"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [
+    {
+      "Id": "ethereal-sight",
+      "Name": "Ethereal Sight",
+      "Description": "The ghost can see 60 feet into the Ethereal Plane when it is on the Material Plane.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "incorporeal-movement",
+      "Name": "Incorporeal Movement",
+      "Description": "The ghost can move through other creatures and objects as if they were Difficult",
+      "Type": "Passive"
+    },
+    {
+      "Id": "terrain",
+      "Name": "Terrain",
+      "Description": "It takes 5 (1d10) Force damage if it ends its turn inside an object.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ghost",
+  "Name": "Ghost",
+  "Description": "Medium Undead, Neutral",
+  "PageNumber": 287
+}

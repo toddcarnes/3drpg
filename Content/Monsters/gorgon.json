@@ -1,0 +1,47 @@
+{
+  "Size": "Large",
+  "Type": "Construct",
+  "Alignment": "Unaligned",
+  "ArmorClass": 19,
+  "HitPoints": 114,
+  "HitDice": "12d10 \u002B 48",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 20,
+    "Dexterity": 11,
+    "Constitution": 18,
+    "Intelligence": 2,
+    "Wisdom": 12,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 17,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "5",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "gorgon",
+  "Name": "Gorgon",
+  "Description": "Large Construct, Unaligned",
+  "PageNumber": 292
+}

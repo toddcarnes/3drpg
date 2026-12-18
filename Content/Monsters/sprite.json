@@ -1,0 +1,86 @@
+{
+  "Size": "Tiny",
+  "Type": "Fey",
+  "Alignment": "Neutral Good",
+  "ArmorClass": 15,
+  "HitPoints": 10,
+  "HitDice": "4d4",
+  "Speed": 10,
+  "AbilityScores": {
+    "Strength": 3,
+    "Dexterity": 18,
+    "Constitution": 10,
+    "Intelligence": 14,
+    "Wisdom": 13,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Elvish",
+    "Sylvan"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "needle-sword",
+      "Name": "Needle Sword",
+      "Description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "enchanting-bow",
+      "Name": "Enchanting Bow",
+      "Description": "Ranged Attack Roll: \u002B6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "heart-sight",
+      "Name": "Heart Sight",
+      "Description": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target\u2019s emotions and alignment.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "invisibility",
+      "Name": "Invisibility",
+      "Description": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability. Spy",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "sprite",
+  "Name": "Sprite",
+  "Description": "Tiny Fey, Neutral Good",
+  "PageNumber": 329
+}

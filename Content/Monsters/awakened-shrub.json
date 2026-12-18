@@ -1,0 +1,59 @@
+{
+  "Size": "Small",
+  "Type": "Plant",
+  "Alignment": "Neutral",
+  "ArmorClass": 9,
+  "HitPoints": 10,
+  "HitDice": "3d6",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 3,
+    "Dexterity": 8,
+    "Constitution": 11,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 6
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Piercing"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus one other language"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "rake",
+      "Name": "Rake",
+      "Description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "awakened-shrub",
+  "Name": "Awakened Shrub",
+  "Description": "Small Plant, Neutral",
+  "PageNumber": 260
+}

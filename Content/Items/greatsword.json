@@ -1,0 +1,28 @@
+{
+  "Type": "Weapon",
+  "Weight": 6,
+  "Value": 5000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "2d6",
+    "DamageType": "slashing",
+    "WeaponProperties": [
+      "Heavy",
+      "Two-handed",
+      "Graze"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "greatsword",
+  "Name": "Greatsword",
+  "Description": "Martial Melee Weapons: 2d6 Slashing damage.",
+  "PageNumber": 91
+}

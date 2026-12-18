@@ -1,0 +1,32 @@
+{
+  "Type": "Weapon",
+  "Weight": 1,
+  "Value": 200,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d4",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Finesse",
+      "Light",
+      "Thrown (Range 20/60)",
+      "Nick"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 20
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "dagger",
+  "Name": "Dagger",
+  "Description": "Simple Melee Weapons: 1d4 Piercing damage.",
+  "PageNumber": 91
+}

@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 35,
+  "Value": 400,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "ram-portable",
+  "Name": "Ram, Portable",
+  "Description": "Adventuring gear: Ram, Portable.",
+  "PageNumber": 95
+}

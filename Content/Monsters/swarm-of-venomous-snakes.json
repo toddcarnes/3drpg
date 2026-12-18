@@ -1,0 +1,51 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 14,
+  "HitPoints": 36,
+  "HitDice": "8d8",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 18,
+    "Constitution": 11,
+    "Intelligence": 1,
+    "Wisdom": 10,
+    "Charisma": 3
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Bludgeoning",
+      "Piercing",
+      "Slashing"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": null,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "2",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "swarm-of-venomous-snakes",
+  "Name": "Swarm of Venomous Snakes",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 362
+}

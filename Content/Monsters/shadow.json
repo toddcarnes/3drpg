@@ -1,0 +1,69 @@
+{
+  "Size": "Medium",
+  "Type": "Undead",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 12,
+  "HitPoints": 27,
+  "HitDice": "5d8 \u002B 5",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 6,
+    "Dexterity": 14,
+    "Constitution": 13,
+    "Intelligence": 6,
+    "Wisdom": 10,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Acid",
+      "Cold",
+      "Fire",
+      "Lightning",
+      "Thunder"
+    ]
+  },
+  "Immunities": {
+    "Types": [
+      "Necrotic",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "amorphous",
+      "Name": "Amorphous",
+      "Description": "The shadow can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "sunlight-weakness",
+      "Name": "Sunlight Weakness",
+      "Description": "While in sunlight, the shadow has Disadvantage on D20 Tests.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "shadow",
+  "Name": "Shadow",
+  "Description": "Medium Undead, Chaotic Evil",
+  "PageNumber": 322
+}

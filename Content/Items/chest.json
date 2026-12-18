@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 25,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "chest",
+  "Name": "Chest",
+  "Description": "A Chest holds up to 12 cubic feet of contents.",
+  "PageNumber": 95
+}

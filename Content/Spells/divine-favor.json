@@ -1,0 +1,40 @@
+{
+  "Level": 1,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "BonusAction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Paladin"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "1d4",
+      "Type": "radiant"
+    }
+  },
+  "HigherLevels": null,
+  "Id": "divine-favor",
+  "Name": "Divine Favor",
+  "Description": "Until the spell ends, your attacks with weapons deal an extra 1d4 Radiant damage on a hit.",
+  "PageNumber": 125
+}

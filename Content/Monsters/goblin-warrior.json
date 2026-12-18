@@ -1,0 +1,67 @@
+{
+  "Size": "Small",
+  "Type": "Fey",
+  "Alignment": "Chaotic Neutral",
+  "ArmorClass": 15,
+  "HitPoints": 10,
+  "HitDice": "3d6",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 15,
+    "Constitution": 10,
+    "Intelligence": 10,
+    "Wisdom": 8,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Goblin"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "scimitar",
+      "Name": "Scimitar",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Slashing damage, plus 2 (1d4) Slashing damage if the attack roll had Advantage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "shortbow",
+      "Name": "Shortbow",
+      "Description": "Ranged Attack Roll: \u002B4, range 80/320 ft. Hit: 5 (1d6 \u002B 2) Piercing damage, plus 2 (1d4) Piercing damage if the attack roll had Advantage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "goblin-warrior",
+  "Name": "Goblin Warrior",
+  "Description": "Small Fey, Chaotic Neutral",
+  "PageNumber": 290
+}

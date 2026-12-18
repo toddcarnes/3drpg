@@ -1,0 +1,31 @@
+{
+  "AbilityScoreIncreases": {},
+  "Speed": 30,
+  "Size": "Medium",
+  "Languages": [],
+  "Traits": [
+    {
+      "Id": "resourceful",
+      "Name": "Resourceful",
+      "Description": "You gain Heroic Inspiration whenever you finish a Long Rest.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "skillful",
+      "Name": "Skillful",
+      "Description": "You gain proficiency in one skill of your choice.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "versatile",
+      "Name": "Versatile",
+      "Description": "You gain an Origin feat of your choice",
+      "Type": "Passive"
+    }
+  ],
+  "Subraces": [],
+  "Id": "human",
+  "Name": "Human",
+  "Description": "As a Human, you have these special traits.",
+  "PageNumber": 86
+}

@@ -1,0 +1,37 @@
+{
+  "Level": 8,
+  "School": "Necromancy",
+  "CastingTime": {
+    "Type": "Hour",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "clone",
+  "Name": "Clone",
+  "Description": "which the spell consumes, and a sealable vessel worth 2,000\u002B GP that is large enough to hold the creature being cloned)",
+  "PageNumber": 115
+}

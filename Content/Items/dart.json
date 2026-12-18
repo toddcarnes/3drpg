@@ -1,0 +1,31 @@
+{
+  "Type": "Weapon",
+  "Weight": 0,
+  "Value": 5,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d4",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Finesse",
+      "Thrown (Range 20/60)",
+      "Vex"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 20
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "dart",
+  "Name": "Dart",
+  "Description": "Simple Ranged Weapons: 1d4 Piercing damage.",
+  "PageNumber": 91
+}

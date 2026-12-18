@@ -1,0 +1,85 @@
+{
+  "Size": "Medium",
+  "Type": "Humanoid",
+  "Alignment": "Neutral",
+  "ArmorClass": 16,
+  "HitPoints": 97,
+  "HitDice": "15d8 \u002B 30",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 18,
+    "Constitution": 14,
+    "Intelligence": 16,
+    "Wisdom": 11,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Poison"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 16,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Thieves\u2019 Cant"
+  ],
+  "ChallengeRating": "8",
+  "Traits": [
+    {
+      "Id": "evasion",
+      "Name": "Evasion",
+      "Description": "If the assassin is subjected to an effect that allows it to make a Dexterity saving throw to take only half damage, the assassin instead takes no damage if it succeeds on the save and only half damage if it fails. It can\u2019t use this trait if it has the Incapacitated condition.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "shortsword",
+      "Name": "Shortsword",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 7 (1d6 \u002B 4) Piercing damage plus 17 (5d6) Poison damage, and the target has the Poisoned condition until the start of the assassin\u2019s next turn.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "light-crossbow",
+      "Name": "Light Crossbow",
+      "Description": "Ranged Attack Roll: \u002B7, range 80/320 ft. Hit: 8 (1d8 \u002B 4) Piercing damage plus 21 (6d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "assassin",
+  "Name": "Assassin",
+  "Description": "Medium Humanoid, Neutral",
+  "PageNumber": 260
+}

@@ -1,0 +1,297 @@
+// <copyright file="ExtractedContent.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+using System.Collections.Generic;
+
+namespace SRDExtractor.Models;
+
+/// <summary>
+/// Base class for all extracted content.
+/// </summary>
+public abstract record ExtractedContent(string Id, string Name, string Description, int PageNumber);
+
+/// <summary>
+/// Extracted class data.
+/// </summary>
+public sealed record ExtractedClass(
+    string Id,
+    string Name,
+    string Description,
+    int PageNumber,
+    int HitDie,
+    string PrimaryAbility,
+    List<string> SavingThrowProficiencies,
+    List<string> SkillOptions,
+    int SkillChoices,
+    Dictionary<int, ExtractedClassLevel> LevelFeatures,
+    ExtractedSpellcasting? Spellcasting,
+    List<ExtractedSubclass> Subclasses)
+    : ExtractedContent(Id, Name, Description, PageNumber);
+
+/// <summary>
+/// Class features at a specific level.
+/// </summary>
+public sealed record ExtractedClassLevel(
+    int Level,
+    int ProficiencyBonus,
+    List<ExtractedFeature> Features,
+    Dictionary<int, int>? SpellSlots); // spell level -> slots
+
+/// <summary>
+/// Class feature.
+/// </summary>
+public sealed record ExtractedFeature(
+    string Id,
+    string Name,
+    string Description,
+    string Type); // Passive, Active, Reaction, Spellcasting, Resource
+
+/// <summary>
+/// Spellcasting info for a class.
+/// </summary>
+public sealed record ExtractedSpellcasting(
+    string SpellcastingAbility,
+    bool PreparesSpells,
+    int CantripsKnownAtLevel1,
+    Dictionary<int, int> SpellsKnownByLevel, // class level -> known
+    Dictionary<int, Dictionary<int, int>> SpellSlotsByLevel); // class level -> spell level -> slots
+
+/// <summary>
+/// Subclass.
+/// </summary>
+public sealed record ExtractedSubclass(
+    string Id,
+    string Name,
+    string Description,
+    int AvailableAtLevel,
+    Dictionary<int, ExtractedClassLevel> LevelFeatures);
+
+/// <summary>
+/// Extracted race data.
+/// </summary>
+public sealed record ExtractedRace(
+    string Id,
+    string Name,
+    string Description,
+    int PageNumber,
+    Dictionary<string, int> AbilityScoreIncreases,
+    int Speed,
+    string Size,
+    List<string> Languages,
+    List<ExtractedTrait> Traits,
+    List<ExtractedSubrace> Subraces)
+    : ExtractedContent(Id, Name, Description, PageNumber);
+
+/// <summary>
+/// Extracted background data.
+/// </summary>
+public sealed record ExtractedBackground(
+    string Id,
+    string Name,
+    string Description,
+    int PageNumber,
+    List<string> SkillProficiencies,
+    List<string> ToolProficiencies,
+    List<string> Languages,
+    ExtractedFeature Feature,
+    List<string> StartingEquipment)
+    : ExtractedContent(Id, Name, Description, PageNumber);
+
+/// <summary>
+/// Extracted feat data.
+/// </summary>
+public sealed record ExtractedFeat(
+    string Id,
+    string Name,
+    string Description,
+    int PageNumber,
+    Dictionary<string, int> Prerequisites,
+    List<ExtractedFeature> Benefits)
+    : ExtractedContent(Id, Name, Description, PageNumber);
+
+/// <summary>
+/// Subrace.
+/// </summary>
+public sealed record ExtractedSubrace(
+    string Id,
+    string Name,
+    string Description,
+    Dictionary<string, int> AbilityScoreIncreases,
+    List<ExtractedTrait> Traits);
+
+/// <summary>
+/// Racial trait.
+/// </summary>
+public sealed record ExtractedTrait(
+    string Id,
+    string Name,
+    string Description,
+    string Type); // Passive, Active, SpellLike, Language, SkillProficiency, etc.
+
+/// <summary>
+/// Extracted spell data.
+/// </summary>
+public sealed record ExtractedSpell(
+    string Id,
+    string Name,
+    string Description,
+    int PageNumber,
+    int Level,
+    string School,
+    ExtractedCastingTime CastingTime,
+    ExtractedRange Range,
+    ExtractedComponents Components,
+    ExtractedDuration Duration,
+    bool Concentration,
+    bool Ritual,
+    List<string> Classes,
+    ExtractedSpellEffect Effect,
+    string? HigherLevels)
+    : ExtractedContent(Id, Name, Description, PageNumber);
+
+/// <summary>
+/// Spell casting time.
+/// </summary>
+public sealed record ExtractedCastingTime(string Type, int Value);
+
+/// <summary>
+/// Spell range.
+/// </summary>
+public sealed record ExtractedRange(string Type, int Value);
+
+/// <summary>
+/// Spell components.
+/// </summary>
+public sealed record ExtractedComponents(bool Verbal, bool Somatic, bool Material, string? MaterialDescription);
+
+/// <summary>
+/// Spell duration.
+/// </summary>
+public sealed record ExtractedDuration(string Type, int Value, bool Concentration);
+
+/// <summary>
+/// Spell effect.
+/// </summary>
+public sealed record ExtractedSpellEffect(string Type, Dictionary<string, object> Data);
+
+/// <summary>
+/// Extracted race data.
+/// </summary>
+public sealed record ExtractedItem(
+    string Id,
+    string Name,
+    string Description,
+    int PageNumber,
+    string Type,
+    int Weight,
+    int Value,
+    string Rarity,
+    bool RequiresAttunement,
+    ExtractedItemProperties? Properties)
+    : ExtractedContent(Id, Name, Description, PageNumber);
+
+/// <summary>
+/// Item properties.
+/// </summary>
+public sealed record ExtractedItemProperties(
+    string? Damage,
+    string? DamageType,
+    List<string>? WeaponProperties,
+    ExtractedRange? Range,
+    int? ArmorClass,
+    string? ArmorType,
+    int? StrengthRequirement,
+    bool? StealthDisadvantage,
+    string? Spell,
+    int? Charges,
+    bool? ConsumedOnUse);
+
+/// <summary>
+/// Extracted monster data.
+/// </summary>
+public sealed record ExtractedMonster(
+    string Id,
+    string Name,
+    string Description,
+    int PageNumber,
+    string Size,
+    string Type,
+    string Alignment,
+    int ArmorClass,
+    int HitPoints,
+    string HitDice,
+    int Speed,
+    ExtractedAbilityScores AbilityScores,
+    Dictionary<string, int> SavingThrows,
+    Dictionary<string, int> Skills,
+    ExtractedDamageResistances Resistances,
+    ExtractedDamageImmunities Immunities,
+    ExtractedConditionImmunities ConditionImmunities,
+    ExtractedSenses Senses,
+    List<string> Languages,
+    string ChallengeRating,
+    List<ExtractedTrait> Traits,
+    List<ExtractedAction> Actions,
+    List<ExtractedAction>? Reactions,
+    List<ExtractedAction>? LegendaryActions,
+    ExtractedSpellcasting? Spellcasting)
+    : ExtractedContent(Id, Name, Description, PageNumber);
+
+/// <summary>
+/// Ability scores.
+/// </summary>
+public sealed record ExtractedAbilityScores(
+    int Strength,
+    int Dexterity,
+    int Constitution,
+    int Intelligence,
+    int Wisdom,
+    int Charisma);
+
+/// <summary>
+/// Damage resistances.
+/// </summary>
+public sealed record ExtractedDamageResistances(List<string> Types);
+
+/// <summary>
+/// Damage immunities.
+/// </summary>
+public sealed record ExtractedDamageImmunities(List<string> Types);
+
+/// <summary>
+/// Condition immunities.
+/// </summary>
+public sealed record ExtractedConditionImmunities(List<string> Types);
+
+/// <summary>
+/// Senses.
+/// </summary>
+public sealed record ExtractedSenses(
+    int PassivePerception,
+    int? Darkvision,
+    int? Blindsight,
+    int? Truesight);
+
+/// <summary>
+/// Monster action.
+/// </summary>
+public sealed record ExtractedAction(
+    string Id,
+    string Name,
+    string Description,
+    string Type,
+    int? Recharge,
+    ExtractedAttack? Attack,
+    ExtractedSpellEffect? Effect);
+
+/// <summary>
+/// Attack info.
+/// </summary>
+public sealed record ExtractedAttack(
+    int Bonus,
+    ExtractedRange Range,
+    string DamageDice,
+    string DamageType,
+    bool IsSpellAttack);

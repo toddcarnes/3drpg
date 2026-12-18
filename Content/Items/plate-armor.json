@@ -1,0 +1,24 @@
+{
+  "Type": "Armor",
+  "Weight": 65,
+  "Value": 150000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": null,
+    "DamageType": null,
+    "WeaponProperties": null,
+    "Range": null,
+    "ArmorClass": 18,
+    "ArmorType": "Heavy",
+    "StrengthRequirement": 15,
+    "StealthDisadvantage": true,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "plate-armor",
+  "Name": "Plate Armor",
+  "Description": "Heavy Armor: base Armor Class 18.",
+  "PageNumber": 92
+}

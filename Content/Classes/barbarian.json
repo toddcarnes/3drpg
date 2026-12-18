@@ -1,0 +1,332 @@
+{
+  "HitDie": 12,
+  "PrimaryAbility": "Strength",
+  "SavingThrowProficiencies": [
+    "Strength",
+    "Constitution"
+  ],
+  "SkillOptions": [
+    "Athletics",
+    "Perception"
+  ],
+  "SkillChoices": 2,
+  "LevelFeatures": {
+    "1": {
+      "Level": 1,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "rage-1",
+          "Name": "Rage",
+          "Description": "Rage",
+          "Type": "Passive"
+        },
+        {
+          "Id": "unarmored-defense-1",
+          "Name": "Unarmored Defense",
+          "Description": "Unarmored Defense",
+          "Type": "Passive"
+        },
+        {
+          "Id": "weapon-mastery-1",
+          "Name": "Weapon Mastery",
+          "Description": "Weapon Mastery",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "2": {
+      "Level": 2,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "danger-sense-2",
+          "Name": "Danger Sense",
+          "Description": "Danger Sense",
+          "Type": "Passive"
+        },
+        {
+          "Id": "reckless-attack-2",
+          "Name": "Reckless Attack",
+          "Description": "Reckless Attack",
+          "Type": "Active"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "3": {
+      "Level": 3,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "barbarian-subclass-3",
+          "Name": "Barbarian Subclass",
+          "Description": "Barbarian Subclass",
+          "Type": "Passive"
+        },
+        {
+          "Id": "primal-knowledge-3",
+          "Name": "Primal Knowledge",
+          "Description": "Primal Knowledge",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "4": {
+      "Level": 4,
+      "ProficiencyBonus": 2,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-4",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "5": {
+      "Level": 5,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "extra-attack-5",
+          "Name": "Extra Attack",
+          "Description": "Extra Attack",
+          "Type": "Active"
+        },
+        {
+          "Id": "fast-movement-5",
+          "Name": "Fast Movement",
+          "Description": "Fast Movement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "6": {
+      "Level": 6,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "subclass-feature-6",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "7": {
+      "Level": 7,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "feral-instinct-7",
+          "Name": "Feral Instinct",
+          "Description": "Feral Instinct",
+          "Type": "Passive"
+        },
+        {
+          "Id": "instinctive-pounce-7",
+          "Name": "Instinctive Pounce",
+          "Description": "Instinctive Pounce",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "8": {
+      "Level": 8,
+      "ProficiencyBonus": 3,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-8",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "9": {
+      "Level": 9,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "brutal-strike-9",
+          "Name": "Brutal Strike",
+          "Description": "Brutal Strike",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "10": {
+      "Level": 10,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "subclass-feature-10",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "11": {
+      "Level": 11,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "relentless-rage-11",
+          "Name": "Relentless Rage",
+          "Description": "Relentless Rage",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "12": {
+      "Level": 12,
+      "ProficiencyBonus": 4,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-12",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "13": {
+      "Level": 13,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "improved-brutal-strike-13",
+          "Name": "Improved Brutal Strike",
+          "Description": "Improved Brutal Strike",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "14": {
+      "Level": 14,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "subclass-feature-14",
+          "Name": "Subclass feature",
+          "Description": "Subclass feature",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "15": {
+      "Level": 15,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "persistent-rage-15",
+          "Name": "Persistent Rage",
+          "Description": "Persistent Rage",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "16": {
+      "Level": 16,
+      "ProficiencyBonus": 5,
+      "Features": [
+        {
+          "Id": "ability-score-improvement-16",
+          "Name": "Ability Score Improvement",
+          "Description": "Ability Score Improvement",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "17": {
+      "Level": 17,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "improved-brutal-strike-17",
+          "Name": "Improved Brutal Strike",
+          "Description": "Improved Brutal Strike",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "18": {
+      "Level": 18,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "indomitable-might-18",
+          "Name": "Indomitable Might",
+          "Description": "Indomitable Might",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "19": {
+      "Level": 19,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "epic-boon-19",
+          "Name": "Epic Boon",
+          "Description": "Epic Boon",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    },
+    "20": {
+      "Level": 20,
+      "ProficiencyBonus": 6,
+      "Features": [
+        {
+          "Id": "primal-champion-20",
+          "Name": "Primal Champion",
+          "Description": "Primal Champion",
+          "Type": "Passive"
+        }
+      ],
+      "SpellSlots": null
+    }
+  },
+  "Spellcasting": null,
+  "Subclasses": [
+    {
+      "Id": "path-of-the-berserker",
+      "Name": "Path of the Berserker",
+      "Description": "Subclass for Barbarian",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    },
+    {
+      "Id": "path-of-the-totem-warrior",
+      "Name": "Path of the Totem Warrior",
+      "Description": "Subclass for Barbarian",
+      "AvailableAtLevel": 3,
+      "LevelFeatures": {}
+    }
+  ],
+  "Id": "barbarian",
+  "Name": "Barbarian",
+  "Description": "The Barbarian class. Primary Ability: Strength. Hit Point Die: d12 per Barbarian level. Saving Throw Proficiencies: Strength and Constitution. Skill Proficiencies: choose 2.",
+  "PageNumber": 28
+}

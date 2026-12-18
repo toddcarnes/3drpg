@@ -1,0 +1,84 @@
+{
+  "Size": "Medium",
+  "Type": "Monstrosity",
+  "Alignment": "Neutral",
+  "ArmorClass": 14,
+  "HitPoints": 52,
+  "HitDice": "8d8 \u002B 16",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 18,
+    "Constitution": 14,
+    "Intelligence": 11,
+    "Wisdom": 12,
+    "Charisma": 14
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common plus three other languages"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The doppelganger makes two Slam attacks and uses Unsettling Visage if available.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "slam",
+      "Name": "Slam",
+      "Description": "Melee Attack Roll: \u002B6 (with Advantage during the first round of each combat), reach 5 ft. Hit: 11 (2d6 \u002B 4) Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "read-thoughts",
+      "Name": "Read Thoughts",
+      "Description": "The doppelganger casts Detect Thoughts, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 12).",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "unsettling-visage",
+      "Name": "Unsettling Visage",
+      "Description": "Wisdom Saving Throw: DC 12, each creature in a 15-foot Emanation originating from the doppelganger that can see the doppelganger. Failure: The target has the Frightened condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "doppelganger",
+  "Name": "Doppelganger",
+  "Description": "Medium Monstrosity, Neutral",
+  "PageNumber": 280
+}

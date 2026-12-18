@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 2,
+  "Value": 50,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "rations",
+  "Name": "Rations",
+  "Description": "Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See \u201CMalnutrition\u201D in \u201CRules Glossary\u201D for the risks of not eating.",
+  "PageNumber": 95
+}

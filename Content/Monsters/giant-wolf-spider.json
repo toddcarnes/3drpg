@@ -1,0 +1,64 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 11,
+  "HitDice": "2d8 \u002B 2",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 12,
+    "Dexterity": 16,
+    "Constitution": 13,
+    "Intelligence": 3,
+    "Wisdom": 12,
+    "Charisma": 4
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 13,
+    "Darkvision": 60,
+    "Blindsight": 10,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "1/4",
+  "Traits": [
+    {
+      "Id": "spider-climb",
+      "Name": "Spider Climb",
+      "Description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 5 (2d4) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "giant-wolf-spider",
+  "Name": "Giant Wolf Spider",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 355
+}

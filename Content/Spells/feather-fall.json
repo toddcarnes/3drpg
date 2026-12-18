@@ -1,0 +1,39 @@
+{
+  "Level": 1,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "Reaction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a small feather or piece of down"
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Bard",
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "feather-fall",
+  "Name": "Feather Fall",
+  "Description": "creature you can see within 60 feet of you falls Choose up to five falling creatures within range. A falling creature\u2019s rate of descent slows to 60 feet per round until the spell ends. If a creature lands before the spell ends, the creature takes no damage from the fall, and the spell ends for that creature.",
+  "PageNumber": 130
+}

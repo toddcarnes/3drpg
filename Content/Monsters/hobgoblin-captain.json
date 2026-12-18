@@ -1,0 +1,76 @@
+{
+  "Size": "Medium",
+  "Type": "Fey",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 17,
+  "HitPoints": 58,
+  "HitDice": "9d8 \u002B 18",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 15,
+    "Dexterity": 14,
+    "Constitution": 14,
+    "Intelligence": 12,
+    "Wisdom": 10,
+    "Charisma": 13
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Goblin"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The hobgoblin makes two attacks, using Greatsword or Longbow in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "greatsword",
+      "Name": "Greatsword",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Slashing damage plus 3 (1d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "longbow",
+      "Name": "Longbow",
+      "Description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage plus 5 (2d4) Poison damage. Homunculus",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "hobgoblin-captain",
+  "Name": "Hobgoblin Captain",
+  "Description": "Medium Fey, Lawful Evil",
+  "PageNumber": 299
+}

@@ -1,0 +1,40 @@
+{
+  "Level": 1,
+  "School": "Evocation",
+  "CastingTime": {
+    "Type": "Reaction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Feet",
+    "Value": 60
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Instantaneous",
+    "Value": 0,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Warlock"
+  ],
+  "Effect": {
+    "Type": "Damage",
+    "Data": {
+      "Dice": "2d10",
+      "Type": "fire"
+    }
+  },
+  "HigherLevels": "The damage increases by 1d10 for each spell slot level above 1.",
+  "Id": "hellish-rebuke",
+  "Name": "Hellish Rebuke",
+  "Description": "taking damage from a creature that you can see within 60 feet of yourself The creature that damaged you is momentarily surrounded by green flames. It makes a Dexterity saving throw, taking 2d10 Fire damage on a failed save or half as much damage on a successful one.",
+  "PageNumber": 140
+}

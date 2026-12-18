@@ -1,0 +1,94 @@
+{
+  "Size": "Medium",
+  "Type": "Fiend",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 12,
+  "HitPoints": 22,
+  "HitDice": "4d8 \u002B 4",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 11,
+    "Constitution": 12,
+    "Intelligence": 12,
+    "Wisdom": 13,
+    "Charisma": 9
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Acid",
+      "Cold"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 15,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Sahuagin"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "blood-frenzy",
+      "Name": "Blood Frenzy",
+      "Description": "The sahuagin has Advantage on attack rolls against any creature that doesn\u2019t have all its",
+      "Type": "Passive"
+    },
+    {
+      "Id": "hit-points",
+      "Name": "Hit Points",
+      "Description": "",
+      "Type": "Passive"
+    },
+    {
+      "Id": "limited-amphibiousness",
+      "Name": "Limited Amphibiousness",
+      "Description": "The sahuagin can breathe air and water, but it must be submerged at least once every 4 hours to avoid suffocating outside water.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "shark-telepathy",
+      "Name": "Shark Telepathy",
+      "Description": "The sahuagin can magically control sharks within 120 feet of itself, using a special telepathy.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The sahuagin makes two Claw attacks.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "sahuagin-warrior",
+  "Name": "Sahuagin Warrior",
+  "Description": "Medium Fiend, Lawful Evil",
+  "PageNumber": 321
+}

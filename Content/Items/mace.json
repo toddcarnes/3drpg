@@ -1,0 +1,26 @@
+{
+  "Type": "Weapon",
+  "Weight": 4,
+  "Value": 500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d6",
+    "DamageType": "bludgeoning",
+    "WeaponProperties": [
+      "Sap"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "mace",
+  "Name": "Mace",
+  "Description": "Simple Melee Weapons: 1d6 Bludgeoning damage.",
+  "PageNumber": 91
+}

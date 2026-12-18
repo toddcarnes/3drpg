@@ -1,0 +1,38 @@
+{
+  "Level": 1,
+  "School": "Abjuration",
+  "CastingTime": {
+    "Type": "Action",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Touch",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": true,
+    "MaterialDescription": "a piece of cured leather"
+  },
+  "Duration": {
+    "Type": "Hour",
+    "Value": 8,
+    "Concentration": false
+  },
+  "Concentration": false,
+  "Ritual": false,
+  "Classes": [
+    "Sorcerer",
+    "Wizard"
+  ],
+  "Effect": {
+    "Type": "Utility",
+    "Data": {}
+  },
+  "HigherLevels": null,
+  "Id": "mage-armor",
+  "Name": "Mage Armor",
+  "Description": "You touch a willing creature who isn\u2019t wearing armor. Until the spell ends, the target\u2019s base AC becomes 13 plus its Dexterity modifier. The spell ends early if the target dons armor.",
+  "PageNumber": 145
+}

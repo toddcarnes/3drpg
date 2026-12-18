@@ -1,0 +1,57 @@
+{
+  "Size": "Medium",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 15,
+  "HitPoints": 52,
+  "HitDice": "8d8 \u002B 16",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 16,
+    "Dexterity": 8,
+    "Constitution": 15,
+    "Intelligence": 2,
+    "Wisdom": 8,
+    "Charisma": 7
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 9,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "3",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage plus 7 (2d6) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "basilisk",
+  "Name": "Basilisk",
+  "Description": "Medium Monstrosity, Unaligned",
+  "PageNumber": 262
+}

@@ -1,0 +1,77 @@
+{
+  "Size": "Small",
+  "Type": "Elemental",
+  "Alignment": "Neutral Evil",
+  "ArmorClass": 11,
+  "HitPoints": 18,
+  "HitDice": "4d6 \u002B 4",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 8,
+    "Dexterity": 12,
+    "Constitution": 12,
+    "Intelligence": 7,
+    "Wisdom": 10,
+    "Charisma": 10
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Primordial",
+    "Terran)"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [
+    {
+      "Id": "death-burst",
+      "Name": "Death Burst",
+      "Description": "The mephit explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 5-foot Emanation originating from the mephit. Failure: 7 (2d6) Fire damage. Success: Half damage.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "claw",
+      "Name": "Claw",
+      "Description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Slashing damage plus 3 (1d6) Fire damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "fire-breath",
+      "Name": "Fire Breath",
+      "Description": "Dexterity Saving Throw: DC 11, each creature in a 15-foot Cone. Failure: 7 (2d6) Fire damage. Success: Half damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "magma-mephit",
+  "Name": "Magma Mephit",
+  "Description": "Small Elemental, Neutral Evil",
+  "PageNumber": 307
+}

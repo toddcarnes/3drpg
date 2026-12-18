@@ -1,0 +1,31 @@
+{
+  "Type": "Weapon",
+  "Weight": 2,
+  "Value": 2500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d6",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Ammunition (Range 80/320; Arrow)",
+      "Two-handed",
+      "Vex"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 80
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "shortbow",
+  "Name": "Shortbow",
+  "Description": "Simple Ranged Weapons: 1d6 Piercing damage.",
+  "PageNumber": 91
+}

@@ -1,0 +1,48 @@
+{
+  "Size": "Medium",
+  "Type": "Fey",
+  "Alignment": "Lawful Evil",
+  "ArmorClass": 18,
+  "HitPoints": 11,
+  "HitDice": "2d8 \u002B 2",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 13,
+    "Dexterity": 12,
+    "Constitution": 12,
+    "Intelligence": 10,
+    "Wisdom": 10,
+    "Charisma": 9
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Common",
+    "Goblin"
+  ],
+  "ChallengeRating": "1/2",
+  "Traits": [],
+  "Actions": [],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "hobgoblin-warrior",
+  "Name": "Hobgoblin Warrior",
+  "Description": "Medium Fey, Lawful Evil",
+  "PageNumber": 298
+}

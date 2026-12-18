@@ -1,0 +1,75 @@
+{
+  "Size": "Huge",
+  "Type": "Giant",
+  "Alignment": "Neutral",
+  "ArmorClass": 17,
+  "HitPoints": 126,
+  "HitDice": "11d12 \u002B 55",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 23,
+    "Dexterity": 15,
+    "Constitution": 20,
+    "Intelligence": 10,
+    "Wisdom": 12,
+    "Charisma": 9
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Giant"
+  ],
+  "ChallengeRating": "7",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The giant makes two attacks, using Stone Club or Boulder in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "stone-club",
+      "Name": "Stone Club",
+      "Description": "Melee Attack Roll: \u002B9, reach 15 ft. Hit: 22 (3d10 \u002B 6) Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "boulder",
+      "Name": "Boulder",
+      "Description": "Ranged Attack Roll: \u002B9, range 60/240 ft. Hit: 15 (2d8 \u002B 6) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "stone-giant",
+  "Name": "Stone Giant",
+  "Description": "Huge Giant, Neutral",
+  "PageNumber": 330
+}

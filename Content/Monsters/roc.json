@@ -1,0 +1,75 @@
+{
+  "Size": "Gargantuan",
+  "Type": "Monstrosity",
+  "Alignment": "Unaligned",
+  "ArmorClass": 15,
+  "HitPoints": 248,
+  "HitDice": "16d20 \u002B 80",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 28,
+    "Dexterity": 10,
+    "Constitution": 20,
+    "Intelligence": 3,
+    "Wisdom": 10,
+    "Charisma": 9
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 18,
+    "Darkvision": null,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "11",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The roc makes two Beak attacks. It can replace one attack with a Talons attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "beak",
+      "Name": "Beak",
+      "Description": "Melee Attack Roll: \u002B13, reach 10 ft. Hit: 28 (3d12 \u002B 9) Piercing damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "talons",
+      "Name": "Talons",
+      "Description": "Melee Attack Roll: \u002B13, reach 5 ft. Hit: 23 (4d6 \u002B 9) Slashing damage. If the target is a Huge or smaller creature, it has the Grappled condition (escape DC 19) from both talons, and it has the Restrained condition until the grapple ends.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "roc",
+  "Name": "Roc",
+  "Description": "Gargantuan Monstrosity, Unaligned",
+  "PageNumber": 320
+}

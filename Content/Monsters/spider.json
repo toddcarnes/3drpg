@@ -1,0 +1,70 @@
+{
+  "Size": "Tiny",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 12,
+  "HitPoints": 1,
+  "HitDice": "1d4 \u2212 1",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 2,
+    "Dexterity": 14,
+    "Constitution": 8,
+    "Intelligence": 1,
+    "Wisdom": 10,
+    "Charisma": 2
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 30,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "spider-climb",
+      "Name": "Spider Climb",
+      "Description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "web-walker",
+      "Name": "Web Walker",
+      "Description": "The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "bite",
+      "Name": "Bite",
+      "Description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage plus 2 (1d4) Poison damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "spider",
+  "Name": "Spider",
+  "Description": "Tiny Beast, Unaligned",
+  "PageNumber": 361
+}

@@ -1,0 +1,32 @@
+{
+  "Type": "Weapon",
+  "Weight": 10,
+  "Value": 50000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d12",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Ammunition (Range 40/120; Bullet)",
+      "Loading",
+      "Slow",
+      "Two-Handed"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 40
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "musket",
+  "Name": "Musket",
+  "Description": "Martial Ranged Weapons: 1d12 Piercing damage.",
+  "PageNumber": 91
+}

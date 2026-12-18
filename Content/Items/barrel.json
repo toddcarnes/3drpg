@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 70,
+  "Value": 200,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "barrel",
+  "Name": "Barrel",
+  "Description": "A Barrel holds up to 40 gallons of liquid or up to 4 cubic feet of dry goods.",
+  "PageNumber": 95
+}

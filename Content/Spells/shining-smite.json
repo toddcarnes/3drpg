@@ -1,0 +1,39 @@
+{
+  "Level": 2,
+  "School": "Transmutation",
+  "CastingTime": {
+    "Type": "BonusAction",
+    "Value": 1
+  },
+  "Range": {
+    "Type": "Self",
+    "Value": 0
+  },
+  "Components": {
+    "Verbal": true,
+    "Somatic": true,
+    "Material": false,
+    "MaterialDescription": null
+  },
+  "Duration": {
+    "Type": "Minute",
+    "Value": 1,
+    "Concentration": true
+  },
+  "Concentration": true,
+  "Ritual": false,
+  "Classes": [
+    "Paladin"
+  ],
+  "Effect": {
+    "Type": "Condition",
+    "Data": {
+      "Condition": "invisible"
+    }
+  },
+  "HigherLevels": "The damage increases by 1d6 for each spell slot level above 2.",
+  "Id": "shining-smite",
+  "Name": "Shining Smite",
+  "Description": "ately after hitting a creature with a Melee weapon or an Unarmed Strike Component: V The target hit by the strike takes an extra 2d6 Radiant damage from the attack. Until the spell ends, the target sheds Bright Light in a 5-foot radius, attack rolls against it have Advantage, and it can\u2019t benefit from the Invisible condition.",
+  "PageNumber": 162
+}

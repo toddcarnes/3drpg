@@ -1,0 +1,33 @@
+{
+  "Type": "Weapon",
+  "Weight": 18,
+  "Value": 5000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d10",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Ammunition (Range 100/400; Bolt)",
+      "Heavy",
+      "Loading",
+      "Push",
+      "Two-Handed"
+    ],
+    "Range": {
+      "Type": "Feet",
+      "Value": 100
+    },
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "heavy-crossbow",
+  "Name": "Heavy Crossbow",
+  "Description": "Martial Ranged Weapons: 1d10 Piercing damage.",
+  "PageNumber": 91
+}

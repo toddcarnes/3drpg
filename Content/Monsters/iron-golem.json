@@ -1,0 +1,108 @@
+{
+  "Size": "Large",
+  "Type": "Construct",
+  "Alignment": "Unaligned",
+  "ArmorClass": 20,
+  "HitPoints": 252,
+  "HitDice": "24d10 \u002B 120",
+  "Speed": 30,
+  "AbilityScores": {
+    "Strength": 24,
+    "Dexterity": 9,
+    "Constitution": 20,
+    "Intelligence": 3,
+    "Wisdom": 11,
+    "Charisma": 1
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": [
+      "Fire",
+      "Poison",
+      "Psychic"
+    ]
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 10,
+    "Darkvision": 120,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Understands Common plus two other",
+    "languages but can\u2019t speak"
+  ],
+  "ChallengeRating": "16",
+  "Traits": [
+    {
+      "Id": "fire-absorption",
+      "Name": "Fire Absorption",
+      "Description": "Whenever the golem is subjected to Fire damage, it regains a number of Hit Points equal to the Fire damage dealt.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "immutable-form",
+      "Name": "Immutable Form",
+      "Description": "The golem can\u2019t shape-shift.",
+      "Type": "Passive"
+    },
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The golem has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The golem makes two attacks, using Bladed Arm or Fiery Bolt in any combination.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "bladed-arm",
+      "Name": "Bladed Arm",
+      "Description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 20 (3d8 \u002B 7) Slashing damage plus 10 (3d6) Fire damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "fiery-bolt",
+      "Name": "Fiery Bolt",
+      "Description": "Ranged Attack Roll: \u002B10, range 120 ft. Hit: 36 (8d8) Fire damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "poison-breath",
+      "Name": "Poison Breath",
+      "Description": "Constitution Saving Throw: DC 18, each creature in a 60-foot Cone. Failure: 55 (10d10) Poison damage. Success: Half damage. Knight",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "iron-golem",
+  "Name": "Iron Golem",
+  "Description": "Large Construct, Unaligned",
+  "PageNumber": 302
+}

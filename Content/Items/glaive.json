@@ -1,0 +1,29 @@
+{
+  "Type": "Weapon",
+  "Weight": 6,
+  "Value": 2000,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d10",
+    "DamageType": "slashing",
+    "WeaponProperties": [
+      "Heavy",
+      "Reach",
+      "Two-handed",
+      "Graze"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "glaive",
+  "Name": "Glaive",
+  "Description": "Martial Melee Weapons: 1d10 Slashing damage.",
+  "PageNumber": 91
+}

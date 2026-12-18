@@ -1,0 +1,27 @@
+{
+  "Type": "Weapon",
+  "Weight": 5,
+  "Value": 1500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d8",
+    "DamageType": "bludgeoning",
+    "WeaponProperties": [
+      "Versatile (1d10)",
+      "Push"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "warhammer",
+  "Name": "Warhammer",
+  "Description": "Martial Melee Weapons: 1d8 Bludgeoning damage.",
+  "PageNumber": 91
+}

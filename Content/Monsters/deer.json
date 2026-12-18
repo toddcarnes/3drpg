@@ -1,0 +1,64 @@
+{
+  "Size": "Medium",
+  "Type": "Beast",
+  "Alignment": "Unaligned",
+  "ArmorClass": 13,
+  "HitPoints": 4,
+  "HitDice": "1d8",
+  "Speed": 50,
+  "AbilityScores": {
+    "Strength": 11,
+    "Dexterity": 16,
+    "Constitution": 11,
+    "Intelligence": 2,
+    "Wisdom": 14,
+    "Charisma": 5
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "None"
+  ],
+  "ChallengeRating": "0",
+  "Traits": [
+    {
+      "Id": "agile",
+      "Name": "Agile",
+      "Description": "The deer doesn\u2019t provoke an Opportunity Attack when it moves out of an enemy\u2019s reach.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "ram",
+      "Name": "Ram",
+      "Description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "deer",
+  "Name": "Deer",
+  "Description": "Medium Beast, Unaligned",
+  "PageNumber": 347
+}

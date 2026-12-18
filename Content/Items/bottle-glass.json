@@ -1,0 +1,12 @@
+{
+  "Type": "Gear",
+  "Weight": 2,
+  "Value": 200,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": null,
+  "Id": "bottle-glass",
+  "Name": "Bottle, Glass",
+  "Description": "Adventuring gear: Bottle, Glass.",
+  "PageNumber": 95
+}

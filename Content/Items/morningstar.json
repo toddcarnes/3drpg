@@ -1,0 +1,26 @@
+{
+  "Type": "Weapon",
+  "Weight": 4,
+  "Value": 1500,
+  "Rarity": "Common",
+  "RequiresAttunement": false,
+  "Properties": {
+    "Damage": "1d8",
+    "DamageType": "piercing",
+    "WeaponProperties": [
+      "Sap"
+    ],
+    "Range": null,
+    "ArmorClass": null,
+    "ArmorType": null,
+    "StrengthRequirement": null,
+    "StealthDisadvantage": null,
+    "Spell": null,
+    "Charges": null,
+    "ConsumedOnUse": false
+  },
+  "Id": "morningstar",
+  "Name": "Morningstar",
+  "Description": "Martial Melee Weapons: 1d8 Piercing damage.",
+  "PageNumber": 91
+}

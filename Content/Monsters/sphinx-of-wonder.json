@@ -1,0 +1,69 @@
+{
+  "Size": "Tiny",
+  "Type": "Celestial",
+  "Alignment": "Lawful Good",
+  "ArmorClass": 13,
+  "HitPoints": 24,
+  "HitDice": "7d4 \u002B 7",
+  "Speed": 20,
+  "AbilityScores": {
+    "Strength": 6,
+    "Dexterity": 17,
+    "Constitution": 13,
+    "Intelligence": 15,
+    "Wisdom": 12,
+    "Charisma": 11
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": [
+      "Necrotic",
+      "Psychic",
+      "Radiant"
+    ]
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 11,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Celestial",
+    "Common"
+  ],
+  "ChallengeRating": "1",
+  "Traits": [
+    {
+      "Id": "magic-resistance",
+      "Name": "Magic Resistance",
+      "Description": "The sphinx has Advantage on saving throws against spells and other magical effects.",
+      "Type": "Passive"
+    }
+  ],
+  "Actions": [
+    {
+      "Id": "rend",
+      "Name": "Rend",
+      "Description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Slashing damage plus 7 (2d6) Radiant damage.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "sphinx-of-wonder",
+  "Name": "Sphinx of Wonder",
+  "Description": "Tiny Celestial, Lawful Good",
+  "PageNumber": 327
+}

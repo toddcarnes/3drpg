@@ -1,0 +1,75 @@
+{
+  "Size": "Large",
+  "Type": "Giant",
+  "Alignment": "Chaotic Evil",
+  "ArmorClass": 12,
+  "HitPoints": 85,
+  "HitDice": "10d10 \u002B 30",
+  "Speed": 40,
+  "AbilityScores": {
+    "Strength": 21,
+    "Dexterity": 8,
+    "Constitution": 17,
+    "Intelligence": 6,
+    "Wisdom": 10,
+    "Charisma": 8
+  },
+  "SavingThrows": {},
+  "Skills": {},
+  "Resistances": {
+    "Types": []
+  },
+  "Immunities": {
+    "Types": []
+  },
+  "ConditionImmunities": {
+    "Types": []
+  },
+  "Senses": {
+    "PassivePerception": 14,
+    "Darkvision": 60,
+    "Blindsight": null,
+    "Truesight": null
+  },
+  "Languages": [
+    "Giant"
+  ],
+  "ChallengeRating": "4",
+  "Traits": [],
+  "Actions": [
+    {
+      "Id": "multiattack",
+      "Name": "Multiattack",
+      "Description": "The ettin makes one Battleaxe attack and one Morningstar attack.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "battleaxe",
+      "Name": "Battleaxe",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Slashing damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    },
+    {
+      "Id": "morningstar",
+      "Name": "Morningstar",
+      "Description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Piercing damage, and the target has Disadvantage on the next attack roll it makes before the end of its next turn. Fire Elemental",
+      "Type": "Action",
+      "Recharge": null,
+      "Attack": null,
+      "Effect": null
+    }
+  ],
+  "Reactions": null,
+  "LegendaryActions": null,
+  "Spellcasting": null,
+  "Id": "ettin",
+  "Name": "Ettin",
+  "Description": "Large Giant, Chaotic Evil",
+  "PageNumber": 284
+}
