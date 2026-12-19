@@ -1,0 +1,219 @@
+// <copyright file="GameSession.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Server;
+
+using Engine.Core.Domain;
+using Engine.Core.Save;
+
+/// <summary>
+/// Authoritative in-memory game session runtime coordinating immutable GameState updates,
+/// manual saves, save restoration, and coalesced autosave triggers.
+/// </summary>
+public sealed class GameSession : IAsyncDisposable
+{
+    private readonly ISaveManager saveManager;
+    private readonly string contentFingerprint;
+    private bool disposed;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GameSession"/> class.
+    /// </summary>
+    /// <param name="sessionId">Runtime session id.</param>
+    /// <param name="initialState">Initial authoritative game state.</param>
+    /// <param name="saveManager">Save manager.</param>
+    /// <param name="saveId">Active save slot id.</param>
+    /// <param name="displayName">Display name for saves.</param>
+    /// <param name="autosaveInterval">Optional periodic autosave interval.</param>
+    /// <param name="contentFingerprint">Optional content fingerprint metadata.</param>
+    public GameSession(
+        Guid sessionId,
+        GameState initialState,
+        ISaveManager saveManager,
+        string saveId,
+        string displayName,
+        TimeSpan? autosaveInterval = null,
+        string contentFingerprint = "")
+    {
+        ArgumentNullException.ThrowIfNull(initialState);
+        ArgumentNullException.ThrowIfNull(saveManager);
+        ArgumentException.ThrowIfNullOrWhiteSpace(saveId);
+        ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
+        this.SessionId = sessionId;
+        this.State = initialState;
+        this.saveManager = saveManager;
+        this.SaveId = saveId;
+        this.DisplayName = displayName;
+        this.contentFingerprint = contentFingerprint ?? string.Empty;
+        this.Autosave = new AutosaveCoordinator(saveManager, autosaveInterval);
+    }
+
+    /// <summary>Gets runtime session id.</summary>
+    public Guid SessionId { get; }
+
+    /// <summary>Gets current authoritative game state.</summary>
+    public GameState State { get; private set; }
+
+    /// <summary>Gets or sets active save slot id.</summary>
+    public string SaveId { get; set; }
+
+    /// <summary>Gets or sets save display name.</summary>
+    public string DisplayName { get; set; }
+
+    /// <summary>Gets autosave coordinator.</summary>
+    public AutosaveCoordinator Autosave { get; }
+
+    /// <summary>Raised whenever the authoritative state is replaced or loaded.</summary>
+    public event Action<GameState>? StateChanged;
+
+    /// <summary>
+    /// Replaces authoritative state and optionally queues a coalesced dirty autosave snapshot.
+    /// </summary>
+    /// <param name="state">New immutable state.</param>
+    /// <param name="markDirty">Whether to notify autosave.</param>
+    public void SetState(GameState state, bool markDirty = true)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        this.ThrowIfDisposed();
+        this.State = state;
+        this.StateChanged?.Invoke(state);
+        if (markDirty)
+        {
+            this.Autosave.NotifyDirty(state, this.BuildMetadata(this.SaveId, this.DisplayName));
+        }
+    }
+
+    /// <summary>
+    /// Queues the current or supplied state for autosave without forcing an immediate flush.
+    /// </summary>
+    /// <param name="state">Optional latest state to adopt first.</param>
+    public void MarkDirty(GameState? state = null)
+    {
+        this.ThrowIfDisposed();
+        if (state is not null)
+        {
+            this.State = state;
+            this.StateChanged?.Invoke(state);
+        }
+
+        this.Autosave.NotifyDirty(this.State, this.BuildMetadata(this.SaveId, this.DisplayName));
+    }
+
+    /// <summary>
+    /// Saves a snapshot manually (host save/save-as).
+    /// </summary>
+    /// <param name="saveId">Optional slot id override.</param>
+    /// <param name="displayName">Optional display name override.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save operation result.</returns>
+    public async Task<SaveOperationResult> SaveAsync(
+        string? saveId = null,
+        string? displayName = null,
+        CancellationToken cancellationToken = default)
+    {
+        this.ThrowIfDisposed();
+        var targetSaveId = string.IsNullOrWhiteSpace(saveId) ? this.SaveId : saveId;
+        var targetDisplayName = string.IsNullOrWhiteSpace(displayName) ? this.DisplayName : displayName;
+        var metadata = this.BuildMetadata(targetSaveId, targetDisplayName);
+        var result = await this.Autosave.TriggerAsync(this.State, metadata, cancellationToken);
+        if (result.Success)
+        {
+            this.SaveId = targetSaveId;
+            this.DisplayName = targetDisplayName;
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Persists the latest queued autosave snapshot immediately (used by explicit triggers and shutdown).
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save operation result, or success when nothing was pending.</returns>
+    public async Task<SaveOperationResult> FlushAutosaveAsync(CancellationToken cancellationToken = default)
+    {
+        this.ThrowIfDisposed();
+        return await this.Autosave.FlushWithResultAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Loads a save slot and replaces the session state.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Load outcome.</returns>
+    public async Task<SaveLoadOutcome> LoadAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        this.ThrowIfDisposed();
+        var outcome = await this.saveManager.LoadAsync(saveId, cancellationToken);
+        if (!outcome.Success || outcome.State is null)
+        {
+            return outcome;
+        }
+
+        this.Autosave.ClearPending();
+        this.State = outcome.State;
+        this.SaveId = saveId;
+        if (!string.IsNullOrWhiteSpace(outcome.Metadata?.DisplayName))
+        {
+            this.DisplayName = outcome.Metadata!.DisplayName;
+        }
+
+        this.StateChanged?.Invoke(this.State);
+        return outcome;
+    }
+
+    /// <summary>
+    /// Flushes pending autosaves and shuts down the session runtime.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing shutdown.</returns>
+    public async Task ShutdownAsync(CancellationToken cancellationToken = default)
+    {
+        if (this.disposed)
+        {
+            return;
+        }
+
+        await this.Autosave.FlushWithResultAsync(cancellationToken);
+        this.disposed = true;
+        await this.Autosave.DisposeAsync();
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        await this.ShutdownAsync();
+    }
+
+    private SaveMetadata BuildMetadata(string saveId, string displayName)
+    {
+        var now = DateTime.UtcNow;
+        var partySummary = string.Join(
+            ", ",
+            this.State.Party.Active
+                .Where(m => this.State.Characters.ContainsKey(m.CharacterId))
+                .Select(m => $"{this.State.Characters[m.CharacterId].Name} (L{this.State.Characters[m.CharacterId].Level} {this.State.Characters[m.CharacterId].ClassId})"));
+        return new SaveMetadata(
+            saveId,
+            displayName,
+            now,
+            now,
+            this.State.Clock.ElapsedSeconds,
+            this.State.GameId,
+            this.State.CurrentSceneId,
+            partySummary,
+            this.contentFingerprint,
+            SaveCodec.CurrentSchemaVersion);
+    }
+
+    private void ThrowIfDisposed()
+    {
+        if (this.disposed)
+        {
+            throw new ObjectDisposedException(nameof(GameSession));
+        }
+    }
+}

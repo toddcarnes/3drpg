@@ -1,0 +1,210 @@
+// <copyright file="SaveMessages.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Protocol;
+
+using MessagePack;
+
+/// <summary>Host request to save the current game to a slot.</summary>
+[MessagePackObject]
+public sealed class SaveGameRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets save slot id.</summary>
+    [Key(1)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(2)]
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+/// <summary>Host request to load a save slot.</summary>
+[MessagePackObject]
+public sealed class LoadGameRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets save slot id.</summary>
+    [Key(1)]
+    public string SaveId { get; set; } = string.Empty;
+}
+
+/// <summary>Host request listing save slots.</summary>
+[MessagePackObject]
+public sealed class ListSavesRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+}
+
+/// <summary>Host request deleting a save slot.</summary>
+[MessagePackObject]
+public sealed class DeleteSaveRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets save slot id.</summary>
+    [Key(1)]
+    public string SaveId { get; set; } = string.Empty;
+}
+
+/// <summary>Queryable save slot metadata message.</summary>
+[MessagePackObject]
+public sealed class SaveSlotMessage
+{
+    /// <summary>Gets or sets save id.</summary>
+    [Key(0)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets creation UTC ticks.</summary>
+    [Key(2)]
+    public long CreatedAtTicks { get; set; }
+
+    /// <summary>Gets or sets update UTC ticks.</summary>
+    [Key(3)]
+    public long UpdatedAtTicks { get; set; }
+
+    /// <summary>Gets or sets elapsed game seconds.</summary>
+    [Key(4)]
+    public long ElapsedSeconds { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(5)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets current scene id.</summary>
+    [Key(6)]
+    public string? SceneId { get; set; }
+
+    /// <summary>Gets or sets party summary.</summary>
+    [Key(7)]
+    public string PartySummary { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets content fingerprint.</summary>
+    [Key(8)]
+    public string ContentFingerprint { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets schema version.</summary>
+    [Key(9)]
+    public int SchemaVersion { get; set; }
+
+    /// <summary>Gets or sets corrupt flag.</summary>
+    [Key(10)]
+    public bool Corrupt { get; set; }
+
+    /// <summary>Gets or sets recovered flag.</summary>
+    [Key(11)]
+    public bool Recovered { get; set; }
+
+    /// <summary>Gets or sets needs-migration flag.</summary>
+    [Key(12)]
+    public bool NeedsMigration { get; set; }
+}
+
+/// <summary>Server response listing save slots.</summary>
+[MessagePackObject]
+public sealed class SaveListResponse
+{
+    /// <summary>Gets or sets save slots.</summary>
+    [Key(0)]
+    public SaveSlotMessage[] Saves { get; set; } = Array.Empty<SaveSlotMessage>();
+}
+
+/// <summary>Server event emitted after a successful save.</summary>
+[MessagePackObject]
+public sealed class SaveCompletedEvent
+{
+    /// <summary>Gets or sets save id.</summary>
+    [Key(0)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets elapsed game seconds.</summary>
+    [Key(2)]
+    public long ElapsedSeconds { get; set; }
+
+    /// <summary>Gets or sets update UTC ticks.</summary>
+    [Key(3)]
+    public long UpdatedAtTicks { get; set; }
+
+    /// <summary>Gets or sets whether this was an autosave.</summary>
+    [Key(4)]
+    public bool AutoSave { get; set; }
+}
+
+/// <summary>Server event emitted when save/load fails.</summary>
+[MessagePackObject]
+public sealed class SaveFailedEvent
+{
+    /// <summary>Gets or sets structured error code.</summary>
+    [Key(0)]
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets error message.</summary>
+    [Key(1)]
+    public string Message { get; set; } = string.Empty;
+}
+
+/// <summary>Server event emitted when a running session is restored from a save slot.</summary>
+[MessagePackObject]
+public sealed class GameRestoredEvent
+{
+    /// <summary>Gets or sets game id.</summary>
+    [Key(0)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets save id.</summary>
+    [Key(1)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets elapsed game seconds.</summary>
+    [Key(2)]
+    public long ElapsedSeconds { get; set; }
+
+    /// <summary>Gets or sets current scene id.</summary>
+    [Key(3)]
+    public string? SceneId { get; set; }
+
+    /// <summary>Gets or sets character count.</summary>
+    [Key(4)]
+    public int CharacterCount { get; set; }
+
+    /// <summary>Gets or sets recovered-from-backup flag.</summary>
+    [Key(5)]
+    public bool Recovered { get; set; }
+
+    /// <summary>Gets or sets recovery/migration warnings.</summary>
+    [Key(6)]
+    public string[] Warnings { get; set; } = Array.Empty<string>();
+}
+
+/// <summary>Server event indicating an autosave completed.</summary>
+[MessagePackObject]
+public sealed class AutoSaveCompletedEvent
+{
+    /// <summary>Gets or sets save id.</summary>
+    [Key(0)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets update UTC ticks.</summary>
+    [Key(1)]
+    public long UpdatedAtTicks { get; set; }
+}
