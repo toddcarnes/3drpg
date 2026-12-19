@@ -54,6 +54,118 @@ public sealed class ExplorationSearchRequest
     public Guid GameId { get; set; }
 }
 
+/// <summary>Request interacting with a scene door.</summary>
+[MessagePackObject]
+public sealed class ExplorationDoorActionRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets door id.</summary>
+    [Key(2)]
+    public string DoorId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets action: pick, bash, open, or close.</summary>
+    [Key(3)]
+    public string Action { get; set; } = string.Empty;
+}
+
+/// <summary>Request attempting to disarm a detected trap.</summary>
+[MessagePackObject]
+public sealed class ExplorationDisarmTrapRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets trap id.</summary>
+    [Key(2)]
+    public string TrapId { get; set; } = string.Empty;
+}
+
+/// <summary>Trap runtime snapshot for game clients.</summary>
+[MessagePackObject]
+public sealed class GameTrapSnapshotMessage
+{
+    /// <summary>Gets or sets trap id.</summary>
+    [Key(0)]
+    public string TrapId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets trap name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether the trap has been detected.</summary>
+    [Key(2)]
+    public bool Detected { get; set; }
+
+    /// <summary>Gets or sets whether the trap has been disarmed.</summary>
+    [Key(3)]
+    public bool Disarmed { get; set; }
+
+    /// <summary>Gets or sets whether the trap has been triggered.</summary>
+    [Key(4)]
+    public bool Triggered { get; set; }
+
+    /// <summary>Gets or sets disarm DC.</summary>
+    [Key(5)]
+    public int DisarmDC { get; set; }
+
+    /// <summary>Gets or sets disarm skill expression.</summary>
+    [Key(6)]
+    public string DisarmSkill { get; set; } = string.Empty;
+}
+
+/// <summary>Door runtime snapshot for game clients.</summary>
+[MessagePackObject]
+public sealed class GameDoorSnapshotMessage
+{
+    /// <summary>Gets or sets door id.</summary>
+    [Key(0)]
+    public string DoorId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets grid x coordinate.</summary>
+    [Key(1)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid y coordinate.</summary>
+    [Key(2)]
+    public int Y { get; set; }
+
+    /// <summary>Gets or sets whether the door is secret.</summary>
+    [Key(3)]
+    public bool Secret { get; set; }
+
+    /// <summary>Gets or sets whether the door starts locked.</summary>
+    [Key(4)]
+    public bool Locked { get; set; }
+
+    /// <summary>Gets or sets whether the door is currently unlocked.</summary>
+    [Key(5)]
+    public bool Unlocked { get; set; }
+
+    /// <summary>Gets or sets whether the door is currently open.</summary>
+    [Key(6)]
+    public bool Open { get; set; }
+
+    /// <summary>Gets or sets whether a secret door has been discovered.</summary>
+    [Key(7)]
+    public bool Discovered { get; set; }
+
+    /// <summary>Gets or sets unlock DC when defined.</summary>
+    [Key(8)]
+    public int UnlockDC { get; set; }
+}
+
 /// <summary>Active party member snapshot for TUI/game clients.</summary>
 [MessagePackObject]
 public sealed class GamePartyMemberSnapshotMessage
@@ -142,6 +254,14 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets whether combat is active.</summary>
     [Key(9)]
     public bool InCombat { get; set; }
+
+    /// <summary>Gets or sets scene doors visible to the party.</summary>
+    [Key(10)]
+    public GameDoorSnapshotMessage[] Doors { get; set; } = Array.Empty<GameDoorSnapshotMessage>();
+
+    /// <summary>Gets or sets scene trap states.</summary>
+    [Key(11)]
+    public GameTrapSnapshotMessage[] Traps { get; set; } = Array.Empty<GameTrapSnapshotMessage>();
 }
 
 /// <summary>Result of an exploration/game action plus refreshed snapshot.</summary>

@@ -134,6 +134,8 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal("collapsed-watchtower", snapshot.SceneId);
         Assert.Equal(6, snapshot.Width);
         Assert.Equal(4, snapshot.Height);
+        Assert.Contains(snapshot.Doors, door => door.DoorId == "entry-door" && door.Locked && !door.Unlocked);
+        Assert.Contains(snapshot.Traps, trap => trap.TrapId == "spike-trap" && trap.DisarmDC == 13);
         var hero = Assert.Single(snapshot.ActiveParty);
         var directions = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
         var step = directions.First(direction =>

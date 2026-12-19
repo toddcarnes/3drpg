@@ -95,6 +95,7 @@ internal static class Program
 /// <summary>Interactive TUI application state machine.</summary>
 internal sealed class TuiApplication
 {
+    private const int GameLogVisibleLines = 8;
     private readonly string host;
     private readonly GameServerClient client = new();
     private readonly LocalGameServerHost? localServer;
@@ -875,10 +876,11 @@ internal sealed class TuiApplication
                 ? "Session started. No active scene."
                 : $"Entered {snapshot.SceneName}: {snapshot.SceneDescription}",
         };
+        var logScroll = 0;
         while (true)
         {
             ClearScreen();
-            this.RenderGameDashboard(snapshot, log);
+            this.RenderGameDashboard(snapshot, log, logScroll);
             var key = Console.ReadKey(intercept: true);
             var dx = 0;
             var dy = 0;
@@ -900,6 +902,34 @@ internal sealed class TuiApplication
                 case ConsoleKey.D:
                     dx = 1;
                     break;
+                case ConsoleKey.PageUp:
+                    logScroll = Math.Min(Math.Max(0, log.Count - GameLogVisibleLines), logScroll + GameLogVisibleLines);
+                    continue;
+                case ConsoleKey.PageDown:
+                    logScroll = Math.Max(0, logScroll - GameLogVisibleLines);
+                    continue;
+                case ConsoleKey.Home:
+                    logScroll = Math.Max(0, log.Count - GameLogVisibleLines);
+                    continue;
+                case ConsoleKey.End:
+                    logScroll = 0;
+                    continue;
+                case ConsoleKey.E:
+                    await this.HandleDoorInteractionAsync(gameId, snapshot, log, updated =>
+                    {
+                        snapshot = updated;
+                        logScroll = 0;
+                    });
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.T:
+                    await this.HandleTrapInteractionAsync(gameId, snapshot, log, updated =>
+                    {
+                        snapshot = updated;
+                        logScroll = 0;
+                    });
+                    TrimGameLog(log);
+                    continue;
                 case ConsoleKey.F:
                     var search = await this.client.SendAsync(new ExplorationSearchRequest { PlayerId = this.playerId.Value, GameId = gameId });
                     if (search is GameActionResponse searchAction)
@@ -912,14 +942,17 @@ internal sealed class TuiApplication
                         log.Add(FormatGameError(search));
                     }
 
+                    logScroll = 0;
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.C:
                     log.Add(string.Join(", ", snapshot.ActiveParty.Select(m => $"{m.Name}: HP {m.CurrentHp}/{m.MaxHp} AC {m.ArmorClass}")));
+                    logScroll = 0;
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.I:
                     log.Add("Inventory view is not wired to the game screen yet.");
+                    logScroll = 0;
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.Q:
@@ -946,7 +979,120 @@ internal sealed class TuiApplication
                 log.Add(FormatGameError(move));
             }
 
+            logScroll = 0;
             TrimGameLog(log);
+        }
+    }
+
+    private async Task HandleDoorInteractionAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        List<string> log,
+        Action<GameSnapshotResponse> onSnapshot)
+    {
+        if (this.playerId is null || snapshot.ActiveParty.Length == 0)
+        {
+            log.Add("No active character to interact with doors.");
+            return;
+        }
+
+        var hero = snapshot.ActiveParty.FirstOrDefault(member => member.OwnerId == this.playerId.Value) ?? snapshot.ActiveParty[0];
+        var adjacent = snapshot.Doors
+            .Where(door => !(door.Secret && !door.Discovered) && Math.Max(Math.Abs(door.X - hero.X), Math.Abs(door.Y - hero.Y)) <= 1)
+            .ToArray();
+        if (adjacent.Length == 0)
+        {
+            log.Add("No door adjacent. Move next to a door first.");
+            return;
+        }
+
+        GameDoorSnapshotMessage door;
+        if (adjacent.Length == 1)
+        {
+            door = adjacent[0];
+        }
+        else
+        {
+            var doorLabels = adjacent.Select(d => $"Door {d.DoorId} at ({d.X},{d.Y})").ToArray();
+            var doorIndex = ChooseIndex("Adjacent doors", doorLabels);
+            door = adjacent[doorIndex];
+        }
+
+        var actionChoices = door.Open
+            ? new[] { "Close door", "Cancel" }
+            : door.Locked && !door.Unlocked
+                ? new[] { "Pick lock", "Bash door", "Cancel" }
+                : new[] { "Open door", "Cancel" };
+        var actionChoice = Choose("Door action", actionChoices);
+        if (actionChoice == "Cancel")
+        {
+            return;
+        }
+
+        var action = actionChoice switch
+        {
+            "Pick lock" => "pick",
+            "Bash door" => "bash",
+            "Open door" => "open",
+            "Close door" => "close",
+            _ => actionChoice,
+        };
+        var response = await this.client.SendAsync(new ExplorationDoorActionRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            DoorId = door.DoorId,
+            Action = action,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
+    }
+
+    private async Task HandleTrapInteractionAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        List<string> log,
+        Action<GameSnapshotResponse> onSnapshot)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var candidates = snapshot.Traps.Where(trap => trap.Detected && !trap.Disarmed && !trap.Triggered).ToArray();
+        if (candidates.Length == 0)
+        {
+            log.Add("No detected traps to disarm. Press F to search the room first.");
+            return;
+        }
+
+        var trap = candidates.Length == 1
+            ? candidates[0]
+            : candidates[ChooseIndex(
+                "Detected traps",
+                candidates.Select(item => $"{item.Name} ({item.TrapId})").ToArray(),
+                candidates.Select(item => $"Disarm DC: {item.DisarmDC}\nSkill: {item.DisarmSkill}").ToArray())];
+        var response = await this.client.SendAsync(new ExplorationDisarmTrapRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            TrapId = trap.TrapId,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
         }
     }
 
@@ -957,13 +1103,13 @@ internal sealed class TuiApplication
 
     private static void TrimGameLog(List<string> log)
     {
-        while (log.Count > 8)
+        while (log.Count > 300)
         {
             log.RemoveAt(0);
         }
     }
 
-    private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log)
+    private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log, int logScroll)
     {
         var sceneTitle = string.IsNullOrWhiteSpace(snapshot.SceneName) ? "No Scene" : snapshot.SceneName;
         var clock = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss");
@@ -976,11 +1122,12 @@ internal sealed class TuiApplication
             new Layout("Party").Size(32),
             new Layout("Center").SplitRows(
                 new Layout("Viewport"),
-                new Layout("Log").Size(8)),
+                new Layout("Log").Size(11)),
             new Layout("Actions").Size(34));
         root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  Scene: {(snapshot.InCombat ? "Combat" : "Exploration")}")
         {
             Border = BoxBorder.Rounded,
+            Expand = true,
         });
 
         var partyLines = new List<string>();
@@ -997,6 +1144,7 @@ internal sealed class TuiApplication
         {
             Header = new PanelHeader("PARTY"),
             Border = BoxBorder.Rounded,
+            Expand = true,
         });
 
         var mapLines = new List<string>();
@@ -1007,6 +1155,19 @@ internal sealed class TuiApplication
         else
         {
             var grid = snapshot.TerrainRows.Select(row => row.ToCharArray()).ToArray();
+            foreach (var door in snapshot.Doors)
+            {
+                if (door.Secret && !door.Discovered)
+                {
+                    continue;
+                }
+
+                if (door.Y >= 0 && door.Y < grid.Length && door.X >= 0 && door.X < grid[door.Y].Length)
+                {
+                    grid[door.Y][door.X] = door.Open ? '\'' : door.Locked && !door.Unlocked ? 'D' : '+';
+                }
+            }
+
             for (var i = 0; i < snapshot.ActiveParty.Length; i++)
             {
                 var member = snapshot.ActiveParty[i];
@@ -1016,46 +1177,126 @@ internal sealed class TuiApplication
                 }
             }
 
-            foreach (var row in grid)
+            for (var y = 0; y < grid.Length; y++)
             {
-                mapLines.Add($"[grey]{Markup.Escape(new string(row))}[/]");
+                var topLine = new System.Text.StringBuilder();
+                var bottomLine = new System.Text.StringBuilder();
+                for (var x = 0; x < grid[y].Length; x++)
+                {
+                    var cell = grid[y][x];
+                    var background = cell == '#' ? "#4b5a68" : "#1b232b";
+                    var foreground = cell switch
+                    {
+                        '@' => "bold yellow",
+                        'D' => "bold red",
+                        '+' => "yellow",
+                        '\'' => "green",
+                        _ when cell is >= 'A' and <= 'Z' => "bold cyan",
+                        _ => "grey",
+                    };
+                    topLine.Append(cell == '#' ? $"[on {background}]        [/]" : $"[{foreground} on {background}]   {Markup.Escape(cell.ToString())}    [/]");
+                    bottomLine.Append($"[on {background}]        [/]");
+                }
+
+                mapLines.Add(topLine.ToString());
+                mapLines.Add(bottomLine.ToString());
             }
         }
 
-        root["Center"]["Viewport"].Update(new Panel(string.Join('\n', mapLines))
+        root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
-            Header = new PanelHeader("MAP"),
+            Header = new PanelHeader("MAP  —  @ you  # wall  . floor  D locked door  + door  ' open door"),
             Border = BoxBorder.Rounded,
+            Expand = true,
         });
 
-        var logLines = log.Count == 0 ? new List<string> { "[grey]No events yet.[/]" } : log.Select(line => Markup.Escape(line)).ToList();
-        root["Center"]["Log"].Update(new Panel(string.Join('\n', logLines))
+        var visibleLines = new List<string>();
+        if (log.Count == 0)
+        {
+            visibleLines.Add("[grey]No events yet.[/]");
+        }
+        else
+        {
+            var maxScroll = Math.Max(0, log.Count - GameLogVisibleLines);
+            var offset = Math.Clamp(logScroll, 0, maxScroll);
+            var start = Math.Max(0, log.Count - GameLogVisibleLines - offset);
+            var slice = log.Skip(start).Take(GameLogVisibleLines).ToList();
+            for (var i = slice.Count; i < GameLogVisibleLines; i++)
+            {
+                visibleLines.Add(string.Empty);
+            }
+
+            visibleLines.AddRange(slice.Select(line => Markup.Escape(line)));
+        }
+
+        var maxScrollValue = Math.Max(0, log.Count - GameLogVisibleLines);
+        var clampedScroll = Math.Clamp(logScroll, 0, maxScrollValue);
+        var firstShown = log.Count == 0 ? 0 : Math.Max(1, log.Count - GameLogVisibleLines - clampedScroll + 1);
+        var lastShown = log.Count == 0 ? 0 : Math.Min(log.Count, firstShown + GameLogVisibleLines - 1);
+        var scrollLabel = clampedScroll > 0 ? $"scrolled up {clampedScroll} line(s)" : "showing newest";
+        visibleLines.Add($"[grey]Log {firstShown}-{lastShown} of {log.Count} • {scrollLabel} • PgUp/PgDn scroll • End newest[/]");
+        root["Center"]["Log"].Update(new Panel(string.Join('\n', visibleLines))
         {
             Header = new PanelHeader("LOG"),
             Border = BoxBorder.Rounded,
+            Expand = true,
         });
 
+        var doorLines = snapshot.Doors
+            .Where(door => !(door.Secret && !door.Discovered))
+            .Select(door =>
+            {
+                var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "unlocked";
+                return $"  Door {door.DoorId} ({door.X},{door.Y}) — {state}";
+            })
+            .ToList();
         var actionLines = new List<string>
         {
             "[bold yellow]EXPLORATION[/]",
             string.Empty,
             "Move: arrows or W/A/S/D",
+            "Interact with door: E",
+            "Disarm detected trap: T",
             "Search: F",
             "Character summary: C",
+            "Scroll log: PgUp/PgDn/Home/End",
             "Leave game: Q / Esc",
             string.Empty,
             $"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]",
         };
+        if (doorLines.Count > 0)
+        {
+            actionLines.Add(string.Empty);
+            actionLines.Add("[bold]DOORS[/]");
+            actionLines.AddRange(doorLines.Select(Markup.Escape));
+        }
+
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))
         {
             Header = new PanelHeader("ACTIONS"),
             Border = BoxBorder.Rounded,
             BorderStyle = new Style(Color.Grey),
+            Expand = true,
         });
 
-        root["CommandBar"].Update(new Panel("[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[F]] Search  [[C]] Character  [[I]] Inventory  [[Q/Esc]] Leave Game")
+        var trapLines = snapshot.Traps
+            .Select(trap =>
+            {
+                var state = trap.Disarmed ? "disarmed" : trap.Triggered ? "triggered" : trap.Detected ? $"detected (DC {trap.DisarmDC})" : "hidden";
+                return $"  {trap.Name} ({trap.TrapId}) — {state}";
+            })
+            .ToList();
+        if (trapLines.Count > 0)
+        {
+            actionLines.Add(string.Empty);
+            actionLines.Add("[bold]TRAPS[/]");
+            actionLines.AddRange(trapLines.Select(Markup.Escape));
+        }
+
+        root["CommandBar"].Update(new Panel("[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[C]] Character  [[PgUp/PgDn]] Log  [[I]] Inventory  [[Q/Esc]] Leave Game")
         {
             Border = BoxBorder.Rounded,
+            Expand = true,
         });
         AnsiConsole.Write(root);
     }

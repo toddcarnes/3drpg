@@ -162,6 +162,8 @@ public sealed class GameServerRuntime
             GetGameSnapshotRequest request => this.HandleGetGameSnapshot(request),
             ExplorationMoveRequest request => this.HandleExplorationMove(request),
             ExplorationSearchRequest request => this.HandleExplorationSearch(request),
+            ExplorationDoorActionRequest request => this.HandleExplorationDoorAction(request),
+            ExplorationDisarmTrapRequest request => this.HandleExplorationDisarmTrap(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
             TransferLobbyHostRequest request => this.HandleTransferHost(request),
             InviteToLobbyRequest request => this.HandleInviteToLobby(request),
@@ -725,6 +727,155 @@ public sealed class GameServerRuntime
         return ActionResult(true, message, this.BuildGameSnapshot(result.State));
     }
 
+    private object HandleExplorationDoorAction(ExplorationDoorActionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.Exploration is null ||
+            string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !this.Content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
+        {
+            return ActionResult(false, "No active scene.", this.BuildGameSnapshot(state));
+        }
+
+        var sceneDoor = scene.Doors.FirstOrDefault(door => string.Equals(door.Id, request.DoorId, StringComparison.OrdinalIgnoreCase));
+        if (sceneDoor is null || !state.Exploration.Doors.TryGetValue(sceneDoor.Id, out var doorState))
+        {
+            return ActionResult(false, "Unknown door.", this.BuildGameSnapshot(state));
+        }
+
+        if (sceneDoor.Secret && !doorState.Discovered)
+        {
+            return ActionResult(false, "You have not discovered that door.", this.BuildGameSnapshot(state));
+        }
+
+        var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId == Guid.Empty ||
+            !state.Exploration.Positions.TryGetValue(characterId, out var position) ||
+            Math.Max(Math.Abs(position.X - sceneDoor.X), Math.Abs(position.Y - sceneDoor.Y)) > 1)
+        {
+            return ActionResult(false, "Move next to the door first.", this.BuildGameSnapshot(state));
+        }
+
+        var action = request.Action.Trim().ToLowerInvariant();
+        var dc = sceneDoor.UnlockDC ?? 12;
+        if (action == "pick")
+        {
+            if (!sceneDoor.Locked || doorState.Unlocked)
+            {
+                return ActionResult(false, "The door is already unlocked.", this.BuildGameSnapshot(state));
+            }
+
+            var character = state.Characters[characterId];
+            var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
+            var context = new CheckContext(character.AbilityScores, character.Level, derived);
+            var check = SkillRules.RollSkillCheck(context, SkillIds.SleightOfHand, dc, null, state.Rng);
+            var advanced = state with { Rng = check.NextRngState };
+            if (!check.Success)
+            {
+                session.SetState(advanced);
+                return ActionResult(false, $"Lockpick failed (Sleight of Hand {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
+            }
+
+            var unlocked = ExplorationRules.UnlockDoor(advanced, this.Content, sceneDoor.Id);
+            if (!unlocked.Success)
+            {
+                return ActionResult(false, unlocked.Error ?? "Could not unlock door.", this.BuildGameSnapshot(advanced));
+            }
+
+            session.SetState(unlocked.State);
+            return ActionResult(true, $"Picked the lock (Sleight of Hand {check.Total} vs DC {dc}).", this.BuildGameSnapshot(unlocked.State));
+        }
+
+        if (action == "bash")
+        {
+            if (!sceneDoor.Locked || doorState.Unlocked)
+            {
+                return ActionResult(false, "The door is already unlocked.", this.BuildGameSnapshot(state));
+            }
+
+            var character = state.Characters[characterId];
+            var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
+            var context = new CheckContext(character.AbilityScores, character.Level, derived);
+            var check = SkillRules.RollAbilityCheck(context, Ability.Strength, dc, null, state.Rng);
+            var advanced = state with { Rng = check.NextRngState };
+            if (!check.Success)
+            {
+                session.SetState(advanced);
+                return ActionResult(false, $"Failed to bash the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
+            }
+
+            var unlocked = ExplorationRules.UnlockDoor(advanced, this.Content, sceneDoor.Id);
+            var opened = unlocked.Success ? ExplorationRules.OpenDoor(unlocked.State, this.Content, sceneDoor.Id) : unlocked;
+            if (!opened.Success)
+            {
+                return ActionResult(false, opened.Error ?? "Could not bash the door open.", this.BuildGameSnapshot(advanced));
+            }
+
+            session.SetState(opened.State);
+            return ActionResult(true, $"Bashed the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(opened.State));
+        }
+
+        if (action == "open")
+        {
+            var opened = ExplorationRules.OpenDoor(state, this.Content, sceneDoor.Id);
+            if (!opened.Success)
+            {
+                return ActionResult(false, opened.Error ?? "Could not open door.", this.BuildGameSnapshot(state));
+            }
+
+            session.SetState(opened.State);
+            return ActionResult(true, "Opened the door.", this.BuildGameSnapshot(opened.State));
+        }
+
+        if (action == "close")
+        {
+            var closed = ExplorationRules.CloseDoor(state, sceneDoor.Id);
+            if (!closed.Success)
+            {
+                return ActionResult(false, closed.Error ?? "Could not close door.", this.BuildGameSnapshot(state));
+            }
+
+            session.SetState(closed.State);
+            return ActionResult(true, "Closed the door.", this.BuildGameSnapshot(closed.State));
+        }
+
+        return ActionResult(false, $"Unsupported door action '{request.Action}'.", this.BuildGameSnapshot(state));
+    }
+
+    private object HandleExplorationDisarmTrap(ExplorationDisarmTrapRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to disarm traps.", this.BuildGameSnapshot(state));
+        }
+
+        var result = ExplorationRules.DisarmTrap(state, this.Content, characterId, request.TrapId);
+        if (!result.Success)
+        {
+            return ActionResult(false, result.Error ?? "Could not disarm trap.", this.BuildGameSnapshot(state));
+        }
+
+        session.SetState(result.State);
+        var events = result.Events ?? Array.Empty<ExplorationEvent>();
+        var disarmed = events.Any(ev => ev.Kind == "trap_disarmed");
+        var message = disarmed ? $"Disarmed {request.TrapId}." : $"Failed to disarm {request.TrapId}.";
+        return ActionResult(disarmed, message, this.BuildGameSnapshot(result.State));
+    }
+
     private GameSession? FindAuthorizedSession(Guid playerId, Guid gameId)
     {
         if (!this.sessionPlayers.TryGetValue(gameId, out var players) || !players.Contains(playerId))
@@ -762,6 +913,42 @@ public sealed class GameServerRuntime
             snapshot.Width = scene.Width;
             snapshot.Height = scene.Height;
             snapshot.TerrainRows = scene.TerrainRows.ToArray();
+            var doorStates = state.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>();
+            snapshot.Doors = scene.Doors.Select(door =>
+            {
+                var runtime = doorStates.TryGetValue(door.Id, out var existing) ? existing : new DoorRuntimeState(door.Id);
+                return new GameDoorSnapshotMessage
+                {
+                    DoorId = door.Id,
+                    X = door.X,
+                    Y = door.Y,
+                    Secret = door.Secret,
+                    Locked = door.Locked,
+                    Unlocked = runtime.Unlocked,
+                    Open = runtime.Open,
+                    Discovered = runtime.Discovered,
+                    UnlockDC = door.UnlockDC ?? 0,
+                };
+            }).ToArray();
+            var trapStates = state.Exploration?.Traps ?? new Dictionary<string, TrapRuntimeState>();
+            snapshot.Traps = scene.TrapIds
+                .Where(id => this.Content.Traps.ContainsKey(id))
+                .Select(id =>
+                {
+                    var definition = this.Content.Traps[id];
+                    var runtime = trapStates.TryGetValue(id, out var existing) ? existing : new TrapRuntimeState(id);
+                    return new GameTrapSnapshotMessage
+                    {
+                        TrapId = id,
+                        Name = definition.Name,
+                        Detected = runtime.Detected,
+                        Disarmed = runtime.Disarmed,
+                        Triggered = runtime.Triggered,
+                        DisarmDC = definition.DisarmDC,
+                        DisarmSkill = definition.DisarmSkill,
+                    };
+                })
+                .ToArray();
         }
 
         var positions = state.Exploration?.Positions ?? new Dictionary<Guid, GridPosition>();

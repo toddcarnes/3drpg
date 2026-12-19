@@ -193,16 +193,48 @@ public sealed class LobbySocialVaultProtocolTests
             },
             ElapsedSeconds = 30,
             InCombat = false,
+            Doors = new[]
+            {
+                new GameDoorSnapshotMessage
+                {
+                    DoorId = "entry-door",
+                    X = 2,
+                    Y = 3,
+                    Locked = true,
+                    Unlocked = false,
+                    Open = false,
+                    UnlockDC = 12,
+                },
+            },
+            Traps = new[]
+            {
+                new GameTrapSnapshotMessage
+                {
+                    TrapId = "spike-trap",
+                    Name = "Spike Trap",
+                    Detected = true,
+                    DisarmDC = 13,
+                    DisarmSkill = "Dexterity (Sleight of Hand)",
+                },
+            },
         };
         var response = RoundTrip(new GameActionResponse { Success = true, Message = "Moved.", Snapshot = snapshot });
         Assert.True(response.Success);
         Assert.Equal(gameId, response.Snapshot.GameId);
         Assert.Equal(characterId, response.Snapshot.ActiveParty[0].CharacterId);
         Assert.Equal(6, response.Snapshot.Width);
+        Assert.Equal("entry-door", response.Snapshot.Doors[0].DoorId);
+        Assert.Equal(12, response.Snapshot.Doors[0].UnlockDC);
+        Assert.Equal("spike-trap", response.Snapshot.Traps[0].TrapId);
+        Assert.Equal(13, response.Snapshot.Traps[0].DisarmDC);
         Assert.Equal(playerId, RoundTrip(new GetGameSnapshotRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
         var move = RoundTrip(new ExplorationMoveRequest { PlayerId = playerId, GameId = gameId, Dx = 1, Dy = 0 });
         Assert.Equal(1, move.Dx);
         Assert.Equal(playerId, RoundTrip(new ExplorationSearchRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
+        var door = RoundTrip(new ExplorationDoorActionRequest { PlayerId = playerId, GameId = gameId, DoorId = "entry-door", Action = "pick" });
+        Assert.Equal("pick", door.Action);
+        var trap = RoundTrip(new ExplorationDisarmTrapRequest { PlayerId = playerId, GameId = gameId, TrapId = "spike-trap" });
+        Assert.Equal("spike-trap", trap.TrapId);
     }
 
     [Fact]
