@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 15,
   "hitPoints": 67,
-  "hitDice": "9d8\u002B27",
+  "hitDice": "9d8+27",
   "speed": 30,
   "abilityScores": {
     "strength": 15,
@@ -35,8 +35,12 @@
     {
       "id": "flyby",
       "name": "Flyby",
-      "description": "The gargoyle doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
-      "type": "Passive"
+      "description": "The gargoyle doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "The gargoyle doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach."
+      }
     }
   ],
   "actions": [
@@ -44,13 +48,29 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The gargoyle makes two Claw attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The gargoyle makes two Claw attacks."
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 7 (2d4 + 2) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+2",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     }
   ],
   "id": "gargoyle",

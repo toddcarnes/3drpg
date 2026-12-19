@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 26,
-  "hitDice": "4d10\u002B4",
+  "hitDice": "4d10+4",
   "speed": 30,
   "abilityScores": {
     "strength": 14,
@@ -35,27 +35,58 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "web-walker",
       "name": "Web Walker",
       "description": "The spider ignores movement restrictions caused by webs, and it knows the location of any other creature in contact with the same web.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage plus 7 (2d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage plus 7 (2d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "web",
       "name": "Web",
       "description": "Dexterity Saving Throw: DC 13, one creature the spider can see within 60 feet. Failure: The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Poison and Psychic damage).",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 13,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "restrained"
+        ]
+      }
     }
   ],
   "id": "giant-spider",

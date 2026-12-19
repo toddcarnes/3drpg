@@ -35,16 +35,38 @@
     {
       "id": "swarm",
       "name": "Swarm",
-      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny bat. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
-      "type": "Passive"
+      "description": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny bat. The swarm can’t regain Hit Points or gain Temporary Hit Points.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "healing"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "bites",
       "name": "Bites",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (2d4) Piercing damage, or 2 (1d4) Piercing damage if the swarm is Bloodied.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (2d4) Piercing damage, or 2 (1d4) Piercing damage if the swarm is Bloodied.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "swarm-of-bats",

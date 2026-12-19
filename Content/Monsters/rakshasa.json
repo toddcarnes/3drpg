@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 17,
   "hitPoints": 221,
-  "hitDice": "26d8\u002B104",
+  "hitDice": "26d8+104",
   "speed": 40,
   "abilityScores": {
     "strength": 14,
@@ -36,14 +36,24 @@
     {
       "id": "greater-magic-resistance",
       "name": "Greater Magic Resistance",
-      "description": "The rakshasa automatically succeeds on saving throws against spells and other magical effects, and the attack rolls of spells automatically miss it. Without the rakshasa\u2019s permission, no spell can observe the rakshasa remotely or detect its thoughts, creature type, or alignment.",
-      "type": "Passive"
+      "description": "The rakshasa automatically succeeds on saving throws against spells and other magical effects, and the attack rolls of spells automatically miss it. Without the rakshasa’s permission, no spell can observe the rakshasa remotely or detect its thoughts, creature type, or alignment.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "save-advantage"
+        ]
+      }
     },
     {
       "id": "fiendish-restoration",
       "name": "Fiendish Restoration",
       "description": "If the rakshasa dies outside the Nine Hells, its body turns to ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the rakshasa dies outside the Nine Hells, its body turns to ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells."
+      }
     }
   ],
   "actions": [
@@ -51,25 +61,68 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The rakshasa makes three Cursed Touch attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The rakshasa makes three Cursed Touch attacks."
+      }
     },
     {
       "id": "cursed-touch",
       "name": "Cursed Touch",
-      "description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 12 (2d6 \u002B 5) Slashing damage plus 19 (3d12) Necrotic damage. If the target is a creature, it is cursed. While cursed, the target gains no benefit from finishing a Short or Long Rest.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 5 ft. Hit: 12 (2d6 + 5) Slashing damage plus 19 (3d12) Necrotic damage. If the target is a creature, it is cursed. While cursed, the target gains no benefit from finishing a Short or Long Rest.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+5",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "3d12",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "baleful-command",
       "name": "Baleful Command",
-      "description": "Wisdom Saving Throw: DC 18, each enemy in a 30-foot Emanation originating from the rakshasa. Failure: 28 (8d6) Psychic damage, and the target has the Frightened and Incapacitated conditions until the start of the rakshasa\u2019s next turn.",
-      "type": "Action"
+      "description": "Wisdom Saving Throw: DC 18, each enemy in a 30-foot Emanation originating from the rakshasa. Failure: 28 (8d6) Psychic damage, and the target has the Frightened and Incapacitated conditions until the start of the rakshasa’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 30,
+        "saveAbility": "Wisdom",
+        "saveDC": 18,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "8d6",
+            "damageType": "Psychic"
+          }
+        ],
+        "conditions": [
+          "frightened",
+          "incapacitated"
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion 1/Day Each: Fly, Invisibility, Major Image, Plane Shift",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 18,
+        "notes": "The rakshasa casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Detect Thoughts, Disguise Self, Mage Hand, Minor Illusion 1/Day Each: Fly, Invisibility, Major Image, Plane Shift"
+      }
     }
   ],
   "id": "rakshasa",

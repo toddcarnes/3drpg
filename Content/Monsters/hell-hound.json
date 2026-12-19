@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 15,
   "hitPoints": 58,
-  "hitDice": "9d8\u002B18",
+  "hitDice": "9d8+18",
   "speed": 50,
   "abilityScores": {
     "strength": 17,
@@ -28,15 +28,22 @@
     "darkvision": 60
   },
   "languages": [
-    "Understands Infernal but can\u2019t speak"
+    "Understands Infernal but can’t speak"
   ],
   "challengeRating": "3",
   "traits": [
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The hound has Advantage on an attack roll against a creature if at least one of the hound\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The hound has Advantage on an attack roll against a creature if at least one of the hound’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -44,19 +51,53 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The hound makes two Bite attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The hound makes two Bite attacks."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage plus 3 (1d6) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage plus 3 (1d6) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "fire-breath",
       "name": "Fire Breath",
       "description": "Dexterity Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 17 (5d6) Fire damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Dexterity",
+        "saveDC": 12,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "5d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "hell-hound",

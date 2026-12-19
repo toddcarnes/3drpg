@@ -39,27 +39,68 @@
       "id": "death-burst",
       "name": "Death Burst",
       "description": "The mephit explodes when it dies. Constitution Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Cold damage. Success: Half damage.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "tags": [
+          "aura"
+        ],
+        "notes": "The mephit explodes when it dies. Constitution Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Cold damage. Success: Half damage."
+      }
     }
   ],
   "actions": [
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Slashing damage plus 2 (1d4) Cold damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 3 (1d4 + 1) Slashing damage plus 2 (1d4) Cold damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+1",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "fog-cloud",
       "name": "Fog Cloud",
       "description": "The mephit casts Fog Cloud, requiring no spell components and using Charisma as the spellcasting ability.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The mephit casts Fog Cloud, requiring no spell components and using Charisma as the spellcasting ability."
+      }
     },
     {
       "id": "frost-breath",
       "name": "Frost Breath",
       "description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 7 (3d4) Cold damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Constitution",
+        "saveDC": 10,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "3d4",
+            "damageType": "Cold"
+          }
+        ]
+      }
     }
   ],
   "id": "ice-mephit",

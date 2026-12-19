@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 17,
   "hitPoints": 123,
-  "hitDice": "13d10\u002B52",
+  "hitDice": "13d10+52",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -38,8 +38,11 @@
     {
       "id": "ice-walk",
       "name": "Ice Walk",
-      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
-      "type": "Passive"
+      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn’t cost it extra movement.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -47,19 +50,53 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 9 (2d4 \u002B 4) Slashing damage plus 2 (1d4) Cold damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 9 (2d4 + 4) Slashing damage plus 2 (1d4) Cold damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d4+4",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "cold-breath",
       "name": "Cold Breath",
       "description": "Constitution Saving Throw: DC 15, each creature in a 30-foot Cone. Failure: 40 (9d8) Cold damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 15,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "9d8",
+            "damageType": "Cold"
+          }
+        ]
+      }
     }
   ],
   "id": "young-white-dragon",

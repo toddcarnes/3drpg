@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 45,
-  "hitDice": "7d10\u002B7",
+  "hitDice": "7d10+7",
   "speed": 10,
   "abilityScores": {
     "strength": 17,
@@ -35,15 +35,37 @@
       "id": "water-breathing",
       "name": "Water Breathing",
       "description": "The octopus can breathe only underwater. It can hold its breath for 1 hour outside water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "tentacles",
       "name": "Tentacles",
-      "description": "Melee Attack Roll: \u002B5, reach 10 ft. Hit: 10 (2d6 \u002B 3) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from all eight tentacles. While Grappled, the target has the Restrained condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 10 ft. Hit: 10 (2d6 + 3) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from all eight tentacles. While Grappled, the target has the Restrained condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     }
   ],
   "reactions": [
@@ -51,7 +73,13 @@
       "id": "ink-cloud",
       "name": "Ink Cloud",
       "description": "Trigger: The octopus takes damage while underwater. Response: The octopus releases ink that fills a 10-foot Cube centered on itself, and the octopus moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "areaShape": "Cube",
+        "areaSizeFeet": 10,
+        "notes": "Trigger: The octopus takes damage while underwater. Response: The octopus releases ink that fills a 10-foot Cube centered on itself, and the octopus moves up to its Swim Speed. The Cube is Heavily Obscured for 1 minute or until a strong current or similar effect disperses the ink."
+      }
     }
   ],
   "id": "giant-octopus",

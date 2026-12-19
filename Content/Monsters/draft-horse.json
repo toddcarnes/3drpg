@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 10,
   "hitPoints": 15,
-  "hitDice": "2d10\u002B4",
+  "hitDice": "2d10+4",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -31,8 +31,20 @@
     {
       "id": "hooves",
       "name": "Hooves",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 6 (1d4 + 4) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+4",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     }
   ],
   "id": "draft-horse",

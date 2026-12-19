@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 5,
-  "hitDice": "1d8\u002B1",
+  "hitDice": "1d8+1",
   "speed": 50,
   "abilityScores": {
     "strength": 11,
@@ -33,16 +33,35 @@
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The hyena has Advantage on an attack roll against a creature if at least one of the hyena\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The hyena has Advantage on an attack roll against a creature if at least one of the hyena’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 3 (1d6) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 5 ft. Hit: 3 (1d6) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "hyena",

@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 13,
   "hitPoints": 45,
-  "hitDice": "6d10\u002B12",
+  "hitDice": "6d10+12",
   "speed": 40,
   "abilityScores": {
     "strength": 21,
@@ -31,8 +31,27 @@
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Piercing damage. If target is a Large or smaller creature and the rhinoceros moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 14 (2d8 + 5) Piercing damage. If target is a Large or smaller creature and the rhinoceros moved 20+ feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "rhinoceros",

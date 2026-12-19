@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 19,
   "hitPoints": 114,
-  "hitDice": "12d10\u002B48",
+  "hitDice": "12d10+48",
   "speed": 40,
   "abilityScores": {
     "strength": 20,
@@ -34,20 +34,62 @@
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 18 (2d12 \u002B 5) Piercing damage. If the target is a Large or smaller creature and the gorgon moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 5 ft. Hit: 18 (2d12 + 5) Piercing damage. If the target is a Large or smaller creature and the gorgon moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d12+5",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "petrifying-breath",
       "name": "Petrifying Breath",
       "description": "Constitution Saving Throw: DC 15, each creature in a 30-foot Cone. First Failure: The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition instead of the Restrained condition.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "petrified",
+          "restrained"
+        ]
+      }
     },
     {
       "id": "trample",
       "name": "Trample",
-      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 16 (2d10 \u002B 5) Bludgeoning damage. Success: Half damage.",
-      "type": "BonusAction"
+      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 16 (2d10 + 5) Bludgeoning damage. Success: Half damage.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 16,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "2d10+5",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "gorgon",

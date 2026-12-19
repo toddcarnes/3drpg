@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 14,
   "hitPoints": 13,
-  "hitDice": "2d8\u002B4",
+  "hitDice": "2d8+4",
   "speed": 30,
   "abilityScores": {
     "strength": 10,
@@ -27,7 +27,7 @@
   },
   "languages": [
     "Understands Common plus one other language",
-    "but can\u2019t speak"
+    "but can’t speak"
   ],
   "challengeRating": "1/4",
   "traits": [],
@@ -35,14 +35,39 @@
     {
       "id": "shortsword",
       "name": "Shortsword",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "shortbow",
       "name": "Shortbow",
-      "description": "Ranged Attack Roll: \u002B5, range 80/320 ft. Hit: 6 (1d6 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 80/320 ft. Hit: 6 (1d6 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 80,
+        "rangeLongFeet": 320,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "skeleton",

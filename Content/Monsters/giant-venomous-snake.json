@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 11,
-  "hitDice": "2d8\u002B2",
+  "hitDice": "2d8+2",
   "speed": 40,
   "abilityScores": {
     "strength": 10,
@@ -34,8 +34,24 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 6 (1d4 \u002B 4) Piercing damage plus 4 (1d8) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 6 (1d4 + 4) Piercing damage plus 4 (1d8) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d4+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d8",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "giant-venomous-snake",

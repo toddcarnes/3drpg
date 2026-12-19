@@ -33,8 +33,14 @@
     {
       "id": "talons",
       "name": "Talons",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 1 Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 1 Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "hawk",

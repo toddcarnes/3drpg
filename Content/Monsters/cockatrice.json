@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 22,
-  "hitDice": "5d6\u002B5",
+  "hitDice": "5d6+5",
   "speed": 20,
   "abilityScores": {
     "strength": 6,
@@ -32,8 +32,24 @@
     {
       "id": "petrifying-bite",
       "name": "Petrifying Bite",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Piercing damage. If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 11. First Failure: The target has the Restrained condition. The target repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition, instead of the Restrained condition, for 24 hours.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 3 (1d4 + 1) Piercing damage. If the target is a creature, it is subjected to the following effect. Constitution Saving Throw: DC 11. First Failure: The target has the Restrained condition. The target repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition, instead of the Restrained condition, for 24 hours.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+1",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "petrified",
+          "restrained"
+        ]
+      }
     }
   ],
   "id": "cockatrice",

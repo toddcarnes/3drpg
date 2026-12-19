@@ -4,7 +4,7 @@
   "alignment": "LawfulGood",
   "armorClass": 18,
   "hitPoints": 168,
-  "hitDice": "16d10\u002B80",
+  "hitDice": "16d10+80",
   "speed": 40,
   "abilityScores": {
     "strength": 23,
@@ -41,25 +41,67 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks. It can replace one attack with a use of Paralyzing Breath."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 15 (2d8 \u002B 6) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 10 ft. Hit: 15 (2d8 + 6) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+6",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "cold-breath",
       "name": "Cold Breath",
       "description": "Constitution Saving Throw: DC 17, each creature in a 30-foot Cone. Failure: 49 (11d8) Cold damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 17,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "11d8",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "paralyzing-breath",
       "name": "Paralyzing Breath",
       "description": "Constitution Saving Throw: DC 17, each creature in a 30-foot Cone. First Failure: The target has the Incapacitated condition until the end of its next turn, when it repeats the save. Second Failure: The target has the Paralyzed condition, and it repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 17,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "incapacitated",
+          "paralyzed"
+        ]
+      }
     }
   ],
   "id": "young-silver-dragon",

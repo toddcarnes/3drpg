@@ -35,14 +35,30 @@
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "nimble-escape",
       "name": "Nimble Escape",
       "description": "The panther takes the Disengage or Hide action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The panther takes the Disengage or Hide action."
+      }
     }
   ],
   "id": "panther",

@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 12,
   "hitPoints": 22,
-  "hitDice": "4d8\u002B4",
+  "hitDice": "4d8+4",
   "speed": 5,
   "abilityScores": {
     "strength": 14,
@@ -33,22 +33,47 @@
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The shark has Advantage on an attack roll against a creature if at least one of the shark\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The shark has Advantage on an attack roll against a creature if at least one of the shark’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     },
     {
       "id": "water-breathing",
       "name": "Water Breathing",
       "description": "The shark can breathe only underwater.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 7 (2d4 + 2) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+2",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "reef-shark",

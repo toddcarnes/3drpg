@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 15,
   "hitPoints": 149,
-  "hitDice": "13d12\u002B65",
+  "hitDice": "13d12+65",
   "speed": 40,
   "abilityScores": {
     "strength": 23,
@@ -37,25 +37,66 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The giant makes two attacks, using Frost Axe or Great Bow in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The giant makes two attacks, using Frost Axe or Great Bow in any combination."
+      }
     },
     {
       "id": "frost-axe",
       "name": "Frost Axe",
-      "description": "Melee Attack Roll: \u002B9, reach 10 ft. Hit: 19 (2d12 \u002B 6) Slashing damage plus 9 (2d8) Cold damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +9, reach 10 ft. Hit: 19 (2d12 + 6) Slashing damage plus 9 (2d8) Cold damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 9,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d12+6",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "great-bow",
       "name": "Great Bow",
-      "description": "Ranged Attack Roll: \u002B9, range 150/600 ft. Hit: 17 (2d10 \u002B 6) Piercing damage plus 7 (2d6) Cold damage, and the target\u2019s Speed decreases by 10 feet until the end of its next turn.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +9, range 150/600 ft. Hit: 17 (2d10 + 6) Piercing damage plus 7 (2d6) Cold damage, and the target’s Speed decreases by 10 feet until the end of its next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 9,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 150,
+        "rangeLongFeet": 600,
+        "damage": [
+          {
+            "dice": "2d10+6",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "war-cry",
       "name": "War Cry",
-      "description": "The giant or one creature of its choice that can see or hear it gains 16 (2d10 \u002B 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant\u2019s next turn.",
-      "type": "BonusAction"
+      "description": "The giant or one creature of its choice that can see or hear it gains 16 (2d10 + 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant’s next turn.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The giant or one creature of its choice that can see or hear it gains 16 (2d10 + 5) Temporary Hit Points and has Advantage on attack rolls until the start of the giant’s next turn."
+      }
     }
   ],
   "id": "frost-giant",

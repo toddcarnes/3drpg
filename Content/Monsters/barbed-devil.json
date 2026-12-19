@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 15,
   "hitPoints": 110,
-  "hitDice": "13d8\u002B52",
+  "hitDice": "13d8+52",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -39,19 +39,33 @@
       "id": "barbed-hide",
       "name": "Barbed Hide",
       "description": "At the start of each of its turns, the devil deals 5 (1d10) Piercing damage to any creature it is grappling or any creature grappling it.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "diabolical-restoration",
       "name": "Diabolical Restoration",
       "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -59,25 +73,68 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The devil makes one Claws attack and one Tail attack, or it makes two Hurl Flame attacks."
+      }
     },
     {
       "id": "claws",
       "name": "Claws",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13) from both claws.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 10 (2d6 + 3) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 13) from both claws.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "tail",
       "name": "Tail",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (2d10 \u002B 3) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 14 (2d10 + 3) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+3",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "hurl-flame",
       "name": "Hurl Flame",
-      "description": "Ranged Attack Roll: \u002B5, range 150 ft. Hit: 17 (5d6) Fire damage. If the target is a flammable object that isn\u2019t being worn or carried, it starts burning.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 150 ft. Hit: 17 (5d6) Fire damage. If the target is a flammable object that isn’t being worn or carried, it starts burning.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 150,
+        "damage": [
+          {
+            "dice": "5d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "barbed-devil",

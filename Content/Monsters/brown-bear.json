@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 22,
-  "hitDice": "3d10\u002B6",
+  "hitDice": "3d10+6",
   "speed": 40,
   "abilityScores": {
     "strength": 17,
@@ -35,19 +35,50 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The bear makes one Bite attack and one Claw attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The bear makes one Bite attack and one Claw attack."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Slashing damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 5 (1d4 + 3) Slashing damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Slashing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "brown-bear",

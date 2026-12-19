@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 18,
   "hitPoints": 33,
-  "hitDice": "6d8\u002B6",
+  "hitDice": "6d8+6",
   "speed": 25,
   "abilityScores": {
     "strength": 14,
@@ -36,13 +36,29 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The armor makes two Slam attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The armor makes two Slam attacks."
+      }
     },
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     }
   ],
   "id": "animated-armor",

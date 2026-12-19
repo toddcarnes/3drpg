@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 15,
   "hitPoints": 90,
-  "hitDice": "12d10\u002B24",
+  "hitDice": "12d10+24",
   "speed": 10,
   "abilityScores": {
     "strength": 14,
@@ -39,8 +39,11 @@
     {
       "id": "air-form",
       "name": "Air Form",
-      "description": "The elemental can enter a creature\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "type": "Passive"
+      "description": "The elemental can enter a creature’s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -48,19 +51,50 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The elemental makes two Thunderous Slam attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The elemental makes two Thunderous Slam attacks."
+      }
     },
     {
       "id": "thunderous-slam",
       "name": "Thunderous Slam",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 14 (2d8 \u002B 5) Thunder damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 10 ft. Hit: 14 (2d8 + 5) Thunder damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "damageType": "Thunder"
+          }
+        ]
+      }
     },
     {
       "id": "whirlwind",
       "name": "Whirlwind",
-      "description": "Strength Saving Throw: DC 13, one Medium or smaller creature in the elemental\u2019s space. Failure: 24 (4d10 \u002B 2) Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. Success: Half damage only.",
-      "type": "Action"
+      "description": "Strength Saving Throw: DC 13, one Medium or smaller creature in the elemental’s space. Failure: 24 (4d10 + 2) Thunder damage, and the target is pushed up to 20 feet straight away from the elemental and has the Prone condition. Success: Half damage only.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Strength",
+        "saveDC": 13,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "4d10+2",
+            "damageType": "Thunder"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "air-elemental",

@@ -4,7 +4,7 @@
   "alignment": "ChaoticGood",
   "armorClass": 17,
   "hitPoints": 110,
-  "hitDice": "13d10\u002B39",
+  "hitDice": "13d10+39",
   "speed": 40,
   "abilityScores": {
     "strength": 19,
@@ -41,25 +41,65 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks. It can replace two attacks with a use of Sleep Breath.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks. It can replace two attacks with a use of Sleep Breath."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 15 (2d10 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 15 (2d10 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "fire-breath",
       "name": "Fire Breath",
       "description": "Dexterity Saving Throw: DC 14, each creature in a 40-foot-long, 5-footwide Line. Failure: 38 (11d6) Fire damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 14,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "11d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "sleep-breath",
       "name": "Sleep Breath",
       "description": "Constitution Saving Throw: DC 14, each creature in a 30-foot Cone. Failure: The target has the Incapacitated condition until the end of its next turn, at which point it repeats the save. Second Failure: The target has the Unconscious condition for 1 minute. This effect ends for the target if it takes damage or a creature within 5 feet of it takes an action to wake it.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 14,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "incapacitated",
+          "unconscious"
+        ]
+      }
     }
   ],
   "id": "young-brass-dragon",

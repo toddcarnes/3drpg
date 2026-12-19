@@ -34,16 +34,25 @@
     {
       "id": "jumper",
       "name": "Jumper",
-      "description": "The cat\u2019s jump distance is determined using its Dexterity rather than its Strength.",
-      "type": "Passive"
+      "description": "The cat’s jump distance is determined using its Dexterity rather than its Strength.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "scratch",
       "name": "Scratch",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 1 Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "cat",

@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 13,
   "hitPoints": 68,
-  "hitDice": "8d10\u002B24",
+  "hitDice": "8d10+24",
   "speed": 60,
   "abilityScores": {
     "strength": 18,
@@ -28,7 +28,7 @@
     "Understands Abyssal",
     "Common",
     "and Infernal",
-    "but can\u2019t speak"
+    "but can’t speak"
   ],
   "challengeRating": "3",
   "traits": [
@@ -36,27 +36,56 @@
       "id": "confer-fire-resistance",
       "name": "Confer Fire Resistance",
       "description": "The nightmare can grant Resistance to Fire damage to a rider while it is on the nightmare.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "resistance"
+        ]
+      }
     },
     {
       "id": "illumination",
       "name": "Illumination",
       "description": "The nightmare sheds Bright Light in a 10foot radius and Dim Light for an additional 10 feet.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "hooves",
       "name": "Hooves",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage plus 10 (3d6) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 13 (2d8 + 4) Bludgeoning damage plus 10 (3d6) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "ethereal-stride",
       "name": "Ethereal Stride",
       "description": "The nightmare and up to three willing creatures within 5 feet of it teleport to the Ethereal Plane from the Material Plane or vice versa.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The nightmare and up to three willing creatures within 5 feet of it teleport to the Ethereal Plane from the Material Plane or vice versa."
+      }
     }
   ],
   "id": "nightmare",

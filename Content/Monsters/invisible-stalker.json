@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 14,
   "hitPoints": 97,
-  "hitDice": "13d10\u002B26",
+  "hitDice": "13d10+26",
   "speed": 50,
   "abilityScores": {
     "strength": 16,
@@ -41,14 +41,20 @@
     {
       "id": "air-form",
       "name": "Air Form",
-      "description": "The stalker can enter an enemy\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "type": "Passive"
+      "description": "The stalker can enter an enemy’s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "invisibility",
       "name": "Invisibility",
       "description": "The stalker has the Invisible condition.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -56,19 +62,54 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The stalker makes three Wind Swipe attacks. It can replace one attack with a use of Vortex."
+      }
     },
     {
       "id": "wind-swipe",
       "name": "Wind Swipe",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 11 (2d6 \u002B 4) Force damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 11 (2d6 + 4) Force damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Force"
+          }
+        ]
+      }
     },
     {
       "id": "vortex",
       "name": "Vortex",
-      "description": "Constitution Saving Throw: DC 14, one Large or smaller creature in the stalker\u2019s space. Failure: 7 (1d8 \u002B 3) Thunder damage, and the target has the Grappled condition (escape DC 13). Until the grapple ends, the target can\u2019t cast spells with a Verbal component and takes 7 (2d6) Thunder damage at the start of each of the stalker\u2019s turns.",
-      "type": "Action"
+      "description": "Constitution Saving Throw: DC 14, one Large or smaller creature in the stalker’s space. Failure: 7 (1d8 + 3) Thunder damage, and the target has the Grappled condition (escape DC 13). Until the grapple ends, the target can’t cast spells with a Verbal component and takes 7 (2d6) Thunder damage at the start of each of the stalker’s turns.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 14,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Thunder"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Thunder"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     }
   ],
   "id": "invisible-stalker",

@@ -34,21 +34,39 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "web-walker",
       "name": "Web Walker",
       "description": "The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage plus 2 (1d4) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 1 Piercing damage plus 2 (1d4) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "spider",

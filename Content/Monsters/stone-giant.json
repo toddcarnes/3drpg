@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 17,
   "hitPoints": 126,
-  "hitDice": "11d12\u002B55",
+  "hitDice": "11d12+55",
   "speed": 40,
   "abilityScores": {
     "strength": 23,
@@ -37,27 +37,71 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The giant makes two attacks, using Stone Club or Boulder in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The giant makes two attacks, using Stone Club or Boulder in any combination."
+      }
     },
     {
       "id": "stone-club",
       "name": "Stone Club",
-      "description": "Melee Attack Roll: \u002B9, reach 15 ft. Hit: 22 (3d10 \u002B 6) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +9, reach 15 ft. Hit: 22 (3d10 + 6) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 9,
+        "isSpellAttack": false,
+        "reachFeet": 15,
+        "damage": [
+          {
+            "dice": "3d10+6",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     },
     {
       "id": "boulder",
       "name": "Boulder",
-      "description": "Ranged Attack Roll: \u002B9, range 60/240 ft. Hit: 15 (2d8 \u002B 6) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +9, range 60/240 ft. Hit: 15 (2d8 + 6) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 9,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "rangeLongFeet": 240,
+        "damage": [
+          {
+            "dice": "2d8+6",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "reactions": [
     {
       "id": "deflect-missile",
       "name": "Deflect Missile",
-      "description": "Trigger: The giant is hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing damage from it. Response: The giant reduces the damage it takes from the attack by 11 (1d10 \u002B 6), and if that damage is reduced to 0, the giant can redirect some of the attack\u2019s force. Dexterity Saving Throw: DC 17, one creature the giant can see within 60 feet. Failure: 11 (1d10 \u002B 6) Force damage.",
-      "type": "Reaction"
+      "description": "Trigger: The giant is hit by a ranged attack roll and takes Bludgeoning, Piercing, or Slashing damage from it. Response: The giant reduces the damage it takes from the attack by 11 (1d10 + 6), and if that damage is reduced to 0, the giant can redirect some of the attack’s force. Dexterity Saving Throw: DC 17, one creature the giant can see within 60 feet. Failure: 11 (1d10 + 6) Force damage.",
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 17,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "1d10+6",
+            "damageType": "Force"
+          }
+        ]
+      }
     }
   ],
   "id": "stone-giant",

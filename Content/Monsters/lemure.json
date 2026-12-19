@@ -29,7 +29,7 @@
     "darkvision": 120
   },
   "languages": [
-    "Understands Infernal but can\u2019t speak"
+    "Understands Infernal but can’t speak"
   ],
   "challengeRating": "0",
   "traits": [
@@ -37,15 +37,31 @@
       "id": "hellish-restoration",
       "name": "Hellish Restoration",
       "description": "If the lemure dies in the Nine Hells, it revives with all its Hit Points in 1d10 days unless it is killed by a creature under the effects of a Bless spell or its remains are sprinkled with Holy Water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the lemure dies in the Nine Hells, it revives with all its Hit Points in 1d10 days unless it is killed by a creature under the effects of a Bless spell or its remains are sprinkled with Holy Water."
+      }
     }
   ],
   "actions": [
     {
       "id": "vile-slime",
       "name": "Vile Slime",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 5 ft. Hit: 2 (1d4) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "lemure",

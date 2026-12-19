@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 15,
   "hitPoints": 52,
-  "hitDice": "8d8\u002B16",
+  "hitDice": "8d8+16",
   "speed": 20,
   "abilityScores": {
     "strength": 16,
@@ -32,14 +32,42 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage plus 7 (2d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 10 (2d6 + 3) Piercing damage plus 7 (2d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "petrifying-gaze",
       "name": "Petrifying Gaze",
       "description": "Constitution Saving Throw: DC 12, each creature in a 30-foot Cone. If the basilisk sees its reflection in the Cone, the basilisk must make this save. First Failure: The target has the Restrained condition and repeats the save at the end of its next turn if it is still Restrained, ending the effect on itself on a success. Second Failure: The target has the Petrified condition instead of the Restrained condition.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 12,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "petrified",
+          "restrained"
+        ]
+      }
     }
   ],
   "id": "basilisk",

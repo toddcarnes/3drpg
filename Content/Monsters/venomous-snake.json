@@ -32,8 +32,24 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage plus 3 (1d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Piercing damage plus 3 (1d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "venomous-snake",

@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 13,
   "hitPoints": 75,
-  "hitDice": "10d10\u002B20",
+  "hitDice": "10d10+20",
   "speed": 50,
   "abilityScores": {
     "strength": 18,
@@ -36,22 +36,58 @@
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The wolf has Advantage on an attack roll against a creature if at least one of the wolf\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The wolf has Advantage on an attack roll against a creature if at least one of the wolf’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 11 (2d6 + 4) Piercing damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "cold-breath",
       "name": "Cold Breath",
       "description": "Constitution Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 18 (4d8) Cold damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Constitution",
+        "saveDC": 12,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "4d8",
+            "damageType": "Cold"
+          }
+        ]
+      }
     }
   ],
   "id": "winter-wolf",

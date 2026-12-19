@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 18,
   "hitPoints": 105,
-  "hitDice": "14d8\u002B42",
+  "hitDice": "14d8+42",
   "speed": 40,
   "abilityScores": {
     "strength": 19,
@@ -37,8 +37,11 @@
     {
       "id": "draconic-origin",
       "name": "Draconic Origin",
-      "description": "The half-dragon is related to a type of dragon associated with one of the following damage types (GM\u2019s choice): Acid, Cold, Fire, Lightning, or Poison. This choice affects other aspects of the stat block.",
-      "type": "Passive"
+      "description": "The half-dragon is related to a type of dragon associated with one of the following damage types (GM’s choice): Acid, Cold, Fire, Lightning, or Poison. This choice affects other aspects of the stat block.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -46,19 +49,43 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The half-dragon makes two Claw attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The half-dragon makes two Claw attacks."
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 6 (1d4 \u002B 4) Slashing damage plus 7 (2d6) damage of the type chosen for the Draconic Origin trait. Dragon\u2019s Breath (Recharge 5\u20136). Dexterity Saving Throw: DC 14, each creature in a 30-foot Cone. Failure: 28 (8d6) damage of the type chosen for the Draconic Origin trait. Success: Half damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 6 (1d4 + 4) Slashing damage plus 7 (2d6) damage of the type chosen for the Draconic Origin trait. Dragon’s Breath (Recharge 5–6). Dexterity Saving Throw: DC 14, each creature in a 30-foot Cone. Failure: 28 (8d6) damage of the type chosen for the Draconic Origin trait. Success: Half damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "rechargeMin": 5,
+        "rechargeMax": 6,
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d4+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "leap",
       "name": "Leap",
       "description": "The half-dragon jumps up to 30 feet by spending 10 feet of movement.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The half-dragon jumps up to 30 feet by spending 10 feet of movement."
+      }
     }
   ],
   "id": "half-dragon",

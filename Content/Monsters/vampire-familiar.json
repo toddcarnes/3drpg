@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 15,
   "hitPoints": 65,
-  "hitDice": "10d8\u002B20",
+  "hitDice": "10d8+20",
   "speed": 30,
   "abilityScores": {
     "strength": 17,
@@ -37,8 +37,11 @@
     {
       "id": "vampiric-connection",
       "name": "Vampiric Connection",
-      "description": "While the familiar and its vampire master are on the same plane of existence, the vampire can communicate with the familiar telepathically, and the vampire can perceive through the familiar\u2019s senses.",
-      "type": "Passive"
+      "description": "While the familiar and its vampire master are on the same plane of existence, the vampire can communicate with the familiar telepathically, and the vampire can perceive through the familiar’s senses.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -46,19 +49,49 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The familiar makes two Umbral Dagger attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The familiar makes two Umbral Dagger attacks."
+      }
     },
     {
       "id": "umbral-dagger",
       "name": "Umbral Dagger",
-      "description": "Melee or Ranged Attack Roll: \u002B5, reach 5 ft. or range 20/60 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 7 (3d4) Necrotic damage. If the target is reduced to 0 Hit Points by this attack, the target becomes Stable but has the Poisoned condition for 1 hour. While it has the Poisoned condition, the target has the Paralyzed condition.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +5, reach 5 ft. or range 20/60 ft. Hit: 5 (1d4 + 3) Piercing damage plus 7 (3d4) Necrotic damage. If the target is reduced to 0 Hit Points by this attack, the target becomes Stable but has the Poisoned condition for 1 hour. While it has the Poisoned condition, the target has the Paralyzed condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 20,
+        "rangeLongFeet": 60,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "3d4",
+            "damageType": "Necrotic"
+          }
+        ],
+        "conditions": [
+          "paralyzed",
+          "poisoned"
+        ]
+      }
     },
     {
       "id": "deathless-agility",
       "name": "Deathless Agility",
       "description": "The familiar takes the Dash or Disengage action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The familiar takes the Dash or Disengage action."
+      }
     }
   ],
   "id": "vampire-familiar",

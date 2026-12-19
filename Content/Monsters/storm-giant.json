@@ -4,7 +4,7 @@
   "alignment": "ChaoticGood",
   "armorClass": 16,
   "hitPoints": 230,
-  "hitDice": "20d12\u002B100",
+  "hitDice": "20d12+100",
   "speed": 50,
   "abilityScores": {
     "strength": 29,
@@ -44,7 +44,13 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The giant can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
@@ -52,31 +58,84 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The giant makes two attacks, using Storm Sword or Thunderbolt in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The giant makes two attacks, using Storm Sword or Thunderbolt in any combination."
+      }
     },
     {
       "id": "storm-sword",
       "name": "Storm Sword",
-      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 23 (4d6 \u002B 9) Slashing damage plus 13 (3d8) Lightning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +14, reach 10 ft. Hit: 23 (4d6 + 9) Slashing damage plus 13 (3d8) Lightning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 14,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "4d6+9",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "3d8",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "thunderbolt",
       "name": "Thunderbolt",
-      "description": "Ranged Attack Roll: \u002B14, range 500 ft. Hit: 22 (2d12 \u002B 9) Lightning damage, and the target has the Blinded and Deafened conditions until the start of the giant\u2019s next turn.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +14, range 500 ft. Hit: 22 (2d12 + 9) Lightning damage, and the target has the Blinded and Deafened conditions until the start of the giant’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 14,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 500,
+        "damage": [
+          {
+            "dice": "2d12+9",
+            "damageType": "Lightning"
+          }
+        ],
+        "conditions": [
+          "blinded",
+          "deafened"
+        ]
+      }
     },
     {
       "id": "lightning-storm",
       "name": "Lightning Storm",
       "description": "Dexterity Saving Throw: DC 18, each creature in a 10-foot-radius, 40-foot-high Cylinder originating from a point the giant can see within 500 feet. Failure: 55 (10d10) Lightning damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 18,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "10d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The giant casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Light 1/Day: Control Weather",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 18,
+        "notes": "The giant casts one of the following spells, requiring no Material components and using Wisdom as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Light 1/Day: Control Weather"
+      }
     }
   ],
   "id": "storm-giant",

@@ -34,8 +34,20 @@
     {
       "id": "ritual-sickle",
       "name": "Ritual Sickle",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Slashing damage plus 1 Necrotic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 3 (1d4 + 1) Slashing damage plus 1 Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+1",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     }
   ],
   "id": "cultist",

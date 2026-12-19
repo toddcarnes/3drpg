@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 13,
   "hitPoints": 38,
-  "hitDice": "7d8\u002B7",
+  "hitDice": "7d8+7",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -36,31 +36,72 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The priest makes two attacks, using Mace or Radiant Flame in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The priest makes two attacks, using Mace or Radiant Flame in any combination."
+      }
     },
     {
       "id": "mace",
       "name": "Mace",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Bludgeoning damage plus 5 (2d4) Radiant damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Bludgeoning damage plus 5 (2d4) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "radiant-flame",
       "name": "Radiant Flame",
-      "description": "Ranged Attack Roll: \u002B5, range 60 ft. Hit: 11 (2d10) Radiant damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 60 ft. Hit: 11 (2d10) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "damage": [
+          {
+            "dice": "2d10",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The priest casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Light, Thaumaturgy 1/Day: Spirit Guardians",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 13,
+        "notes": "The priest casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Light, Thaumaturgy 1/Day: Spirit Guardians"
+      }
     },
     {
       "id": "divine-aid",
       "name": "Divine Aid",
       "description": "The priest casts Bless, Dispel Magic, Healing Word, or Lesser Restoration, using the same spellcasting ability as Spellcasting.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The priest casts Bless, Dispel Magic, Healing Word, or Lesser Restoration, using the same spellcasting ability as Spellcasting."
+      }
     }
   ],
   "id": "priest",

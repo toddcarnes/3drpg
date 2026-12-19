@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 18,
   "hitPoints": 152,
-  "hitDice": "16d10\u002B64",
+  "hitDice": "16d10+64",
   "speed": 40,
   "abilityScores": {
     "strength": 21,
@@ -40,19 +40,51 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B9, reach 10 ft. Hit: 12 (2d6 \u002B 5) Slashing damage plus 5 (1d10) Lightning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +9, reach 10 ft. Hit: 12 (2d6 + 5) Slashing damage plus 5 (1d10) Lightning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 9,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+5",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "lightning-breath",
       "name": "Lightning Breath",
       "description": "Dexterity Saving Throw: DC 16, each creature in a 60-foot-long, 5-footwide Line. Failure: 55 (10d10) Lightning damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 16,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "10d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     }
   ],
   "id": "young-blue-dragon",

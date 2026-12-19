@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 15,
   "hitPoints": 90,
-  "hitDice": "12d10\u002B24",
+  "hitDice": "12d10+24",
   "speed": 30,
   "abilityScores": {
     "strength": 18,
@@ -33,8 +33,14 @@
     {
       "id": "fire-aura",
       "name": "Fire Aura",
-      "description": "At the end of each of the salamander\u2019s turns, each creature of the salamander\u2019s choice in a 5-foot Emanation originating from the salamander takes 7 (2d6) Fire damage.",
-      "type": "Passive"
+      "description": "At the end of each of the salamander’s turns, each creature of the salamander’s choice in a 5-foot Emanation originating from the salamander takes 7 (2d6) Fire damage.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "aura"
+        ]
+      }
     }
   ],
   "actions": [
@@ -42,19 +48,61 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The salamander makes two Flame Spear attacks. It can replace one attack with a use of Constrict."
+      }
     },
     {
       "id": "flame-spear",
       "name": "Flame Spear",
-      "description": "Melee or Ranged Attack Roll: \u002B7, reach 5 ft. or range 20/60 ft. Hit: 13 (2d8 \u002B 4) Piercing damage plus 7 (2d6) Fire damage. Hit or Miss: The spear magically returns to the salamander\u2019s hand immediately after a ranged attack.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +7, reach 5 ft. or range 20/60 ft. Hit: 13 (2d8 + 4) Piercing damage plus 7 (2d6) Fire damage. Hit or Miss: The spear magically returns to the salamander’s hand immediately after a ranged attack.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 20,
+        "rangeLongFeet": 60,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "constrict",
       "name": "Constrict",
-      "description": "Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see within 10 feet. Failure: 11 (2d6 \u002B 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends.",
-      "type": "Action"
+      "description": "Strength Saving Throw: DC 15, one Large or smaller creature the salamander can see within 10 feet. Failure: 11 (2d6 + 4) Bludgeoning damage plus 7 (2d6) Fire damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Strength",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Fire"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     }
   ],
   "id": "salamander",

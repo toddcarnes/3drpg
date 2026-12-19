@@ -41,33 +41,72 @@
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The quasit has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Slashing damage, and the target has the Poisoned condition until the start of the quasit\u2019s next turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 5 (1d4 + 3) Slashing damage, and the target has the Poisoned condition until the start of the quasit’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Slashing"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     },
     {
       "id": "invisibility",
       "name": "Invisibility",
       "description": "The quasit casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The quasit casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability."
+      }
     },
     {
       "id": "scare",
       "name": "Scare",
       "description": "Wisdom Saving Throw: DC 10, one creature within 20 feet. Failure: The target has the Frightened condition. At the end of each of its turns, the target repeats the save, ending the effect on itself on a success. After 1 minute, it succeeds automatically.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Wisdom",
+        "saveDC": 10,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "frightened"
+        ]
+      }
     },
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn\u2019t transformed.",
-      "type": "Action"
+      "description": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn’t transformed.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The quasit shape-shifts to resemble a bat (Speed 10 ft., Fly 40 ft.), a centipede (40 ft., Climb 40 ft.), or a toad (40 ft., Swim 40 ft.), or it returns to its true form. Its game statistics are the same in each form, except for its Speed. Any equipment it is wearing or carrying isn’t transformed."
+      }
     }
   ],
   "id": "quasit",

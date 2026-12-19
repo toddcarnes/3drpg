@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 7,
   "hitPoints": 68,
-  "hitDice": "8d10\u002B24",
+  "hitDice": "8d10+24",
   "speed": 20,
   "abilityScores": {
     "strength": 16,
@@ -37,35 +37,60 @@
       "id": "amorphous",
       "name": "Amorphous",
       "description": "The pudding can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "corrosive-form",
       "name": "Corrosive Form",
-      "description": "A creature that hits the pudding with a melee attack roll takes 4 (1d8) Acid damage. Nonmagical ammunition is destroyed immediately after hitting the pudding and dealing any damage. Any nonmagical weapon takes a cumulative \u22121 penalty to attack rolls immediately after dealing damage to the pudding and coming into contact with it. The weapon is destroyed if the penalty reaches \u22125. The penalty can be removed by casting the Mending spell on the weapon. In 1 minute, the pudding can eat through 2 feet of nonmagical wood or metal.",
-      "type": "Passive"
+      "description": "A creature that hits the pudding with a melee attack roll takes 4 (1d8) Acid damage. Nonmagical ammunition is destroyed immediately after hitting the pudding and dealing any damage. Any nonmagical weapon takes a cumulative −1 penalty to attack rolls immediately after dealing damage to the pudding and coming into contact with it. The weapon is destroyed if the penalty reaches −5. The penalty can be removed by casting the Mending spell on the weapon. In 1 minute, the pudding can eat through 2 feet of nonmagical wood or metal.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The pudding can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "dissolving-pseudopod",
       "name": "Dissolving Pseudopod",
-      "description": "Melee Attack Roll: \u002B5, reach 10 ft. Hit: 17 (4d6 \u002B 3) Acid damage. Nonmagical armor worn by the target takes a \u22121 penalty to the AC it offers. The armor is destroyed if the penalty reduces its AC to 10. The penalty can be removed by casting the Mending spell on the armor.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 10 ft. Hit: 17 (4d6 + 3) Acid damage. Nonmagical armor worn by the target takes a −1 penalty to the AC it offers. The armor is destroyed if the penalty reduces its AC to 10. The penalty can be removed by casting the Mending spell on the armor.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "4d6+3",
+            "damageType": "Acid"
+          }
+        ]
+      }
     }
   ],
   "reactions": [
     {
       "id": "split",
       "name": "Split",
-      "description": "Trigger: While the pudding is Large or Medium and has 10\u002B Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The pudding splits into two new Black Puddings. Each new pudding is one size smaller than the original pudding and acts on its Initiative. The original pudding\u2019s Hit Points are divided evenly between the new puddings (round down).",
-      "type": "Reaction"
+      "description": "Trigger: While the pudding is Large or Medium and has 10+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The pudding splits into two new Black Puddings. Each new pudding is one size smaller than the original pudding and acts on its Initiative. The original pudding’s Hit Points are divided evenly between the new puddings (round down).",
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: While the pudding is Large or Medium and has 10+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The pudding splits into two new Black Puddings. Each new pudding is one size smaller than the original pudding and acts on its Initiative. The original pudding’s Hit Points are divided evenly between the new puddings (round down)."
+      }
     }
   ],
   "id": "black-pudding",

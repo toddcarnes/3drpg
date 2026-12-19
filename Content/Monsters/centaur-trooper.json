@@ -4,7 +4,7 @@
   "alignment": "NeutralGood",
   "armorClass": 16,
   "hitPoints": 45,
-  "hitDice": "6d10\u002B12",
+  "hitDice": "6d10+12",
   "speed": 50,
   "abilityScores": {
     "strength": 18,
@@ -36,25 +36,69 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The centaur makes two attacks, using Pike or Longbow in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The centaur makes two attacks, using Pike or Longbow in any combination."
+      }
     },
     {
       "id": "pike",
       "name": "Pike",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 9 (1d10 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d10+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "longbow",
       "name": "Longbow",
-      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +4, range 150/600 ft. Hit: 6 (1d8 + 2) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 150,
+        "rangeLongFeet": 600,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "trampling-charge",
       "name": "Trampling Charge",
-      "description": "The centaur moves up to its Speed without provoking Opportunity Attacks and can move through the spaces of Medium or smaller creatures. Each creature whose space the centaur enters is targeted once by the following effect. Strength Saving Throw: DC 14. Failure: 7 (1d6 \u002B 4) Bludgeoning damage, and the target has the Prone condition.",
-      "type": "BonusAction"
+      "description": "The centaur moves up to its Speed without provoking Opportunity Attacks and can move through the spaces of Medium or smaller creatures. Each creature whose space the centaur enters is targeted once by the following effect. Strength Saving Throw: DC 14. Failure: 7 (1d6 + 4) Bludgeoning damage, and the target has the Prone condition.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Strength",
+        "saveDC": 14,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "centaur-trooper",

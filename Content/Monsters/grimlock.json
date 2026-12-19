@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 11,
   "hitPoints": 11,
-  "hitDice": "2d8\u002B2",
+  "hitDice": "2d8+2",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -36,8 +36,24 @@
     {
       "id": "bone-cudgel",
       "name": "Bone Cudgel",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Bludgeoning damage plus 2 (1d4) Psychic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Bludgeoning damage plus 2 (1d4) Psychic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Psychic"
+          }
+        ]
+      }
     }
   ],
   "id": "grimlock",

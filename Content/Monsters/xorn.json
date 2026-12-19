@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 19,
   "hitPoints": 84,
-  "hitDice": "8d8\u002B48",
+  "hitDice": "8d8+48",
   "speed": 20,
   "abilityScores": {
     "strength": 17,
@@ -36,14 +36,20 @@
     {
       "id": "earth-glide",
       "name": "Earth Glide",
-      "description": "The xorn can burrow through nonmagical, unworked earth and stone. While doing so, the xorn doesn\u2019t disturb the material it moves through.",
-      "type": "Passive"
+      "description": "The xorn can burrow through nonmagical, unworked earth and stone. While doing so, the xorn doesn’t disturb the material it moves through.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "treasure-sense",
       "name": "Treasure Sense",
       "description": "The xorn can pinpoint the location of precious metals and stones within 60 feet of itself.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -51,25 +57,57 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The xorn makes one Bite attack and three Claw attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The xorn makes one Bite attack and three Claw attacks."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 17 (4d6 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 17 (4d6 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "4d6+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 8 (1d10 \u002B 3) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 8 (1d10 + 3) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d10+3",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "charge",
       "name": "Charge",
       "description": "The xorn moves up to its Speed or Burrow Speed straight toward an enemy it can sense.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The xorn moves up to its Speed or Burrow Speed straight toward an enemy it can sense."
+      }
     }
   ],
   "id": "xorn",

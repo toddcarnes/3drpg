@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 9,
-  "hitDice": "2d6\u002B2",
+  "hitDice": "2d6+2",
   "speed": 30,
   "abilityScores": {
     "strength": 5,
@@ -32,8 +32,23 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage, and the target has the Poisoned condition until the start of the centipede\u2019s next turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Piercing damage, and the target has the Poisoned condition until the start of the centipede’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     }
   ],
   "id": "giant-centipede",

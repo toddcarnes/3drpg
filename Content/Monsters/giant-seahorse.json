@@ -31,21 +31,47 @@
       "id": "water-breathing",
       "name": "Water Breathing",
       "description": "The seahorse can breathe only underwater.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "ram",
       "name": "Ram",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Bludgeoning damage, or 11 (2d8 \u002B 2) Bludgeoning damage if the seahorse moved 20\u002B feet straight toward the target immediately before the hit.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 9 (2d6 + 2) Bludgeoning damage, or 11 (2d8 + 2) Bludgeoning damage if the seahorse moved 20+ feet straight toward the target immediately before the hit.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "2d8+2",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     },
     {
       "id": "bubble-dash",
       "name": "Bubble Dash",
       "description": "While underwater, the seahorse moves up to half its Swim Speed without provoking Opportunity Attacks.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "While underwater, the seahorse moves up to half its Swim Speed without provoking Opportunity Attacks."
+      }
     }
   ],
   "id": "giant-seahorse",

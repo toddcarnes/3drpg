@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 14,
   "hitPoints": 104,
-  "hitDice": "11d10\u002B44",
+  "hitDice": "11d10+44",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -34,25 +34,75 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The otyugh makes one Bite attack and two Tentacle attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The otyugh makes one Bite attack and two Tentacle attacks."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 12 (2d8 \u002B 3) Piercing damage, and the target has the Poisoned condition. Whenever the Poisoned target finishes a Long Rest, it is subjected to the following effect. Constitution Saving Throw: DC 15. Failure: The target\u2019s Hit Point maximum decreases by 5 (1d10) and doesn\u2019t return to normal until the Poisoned condition ends on the target. Success: The Poisoned condition ends.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 12 (2d8 + 3) Piercing damage, and the target has the Poisoned condition. Whenever the Poisoned target finishes a Long Rest, it is subjected to the following effect. Constitution Saving Throw: DC 15. Failure: The target’s Hit Point maximum decreases by 5 (1d10) and doesn’t return to normal until the Poisoned condition ends on the target. Success: The Poisoned condition ends.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+3",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     },
     {
       "id": "tentacle",
       "name": "Tentacle",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 12 (2d8 \u002B 3) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from one of two tentacles.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 12 (2d8 + 3) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from one of two tentacles.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+3",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "tentacle-slam",
       "name": "Tentacle Slam",
-      "description": "Constitution Saving Throw: DC 14, each creature Grappled by the otyugh. Failure: 16 (3d8 \u002B 3) Bludgeoning damage, and the target has the Stunned condition until the start of the otyugh\u2019s next turn. Success: Half damage only.",
-      "type": "Action"
+      "description": "Constitution Saving Throw: DC 14, each creature Grappled by the otyugh. Failure: 16 (3d8 + 3) Bludgeoning damage, and the target has the Stunned condition until the start of the otyugh’s next turn. Success: Half damage only.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 14,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "3d8+3",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "stunned"
+        ]
+      }
     }
   ],
   "id": "otyugh",

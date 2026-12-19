@@ -4,7 +4,7 @@
   "alignment": "ChaoticGood",
   "armorClass": 17,
   "hitPoints": 119,
-  "hitDice": "14d10\u002B42",
+  "hitDice": "14d10+42",
   "speed": 40,
   "abilityScores": {
     "strength": 19,
@@ -41,25 +41,61 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks. It can replace one attack with a use of Slowing Breath."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 15 (2d10 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 15 (2d10 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "acid-breath",
       "name": "Acid Breath",
       "description": "Dexterity Saving Throw: DC 14, each creature in a 40-foot-long, 5-footwide Line. Failure: 40 (9d8) Acid damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 14,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "9d8",
+            "damageType": "Acid"
+          }
+        ]
+      }
     },
     {
       "id": "slowing-breath",
       "name": "Slowing Breath",
-      "description": "Constitution Saving Throw: DC 14, each creature in a 30-foot Cone. Failure: The target can\u2019t take Reactions; its Speed is halved; and it can take either an action or a Bonus Action on its turn, not both. This effect lasts until the end of its next turn.",
-      "type": "Action"
+      "description": "Constitution Saving Throw: DC 14, each creature in a 30-foot Cone. Failure: The target can’t take Reactions; its Speed is halved; and it can take either an action or a Bonus Action on its turn, not both. This effect lasts until the end of its next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 14,
+        "halfDamageOnSuccess": false
+      }
     }
   ],
   "id": "young-copper-dragon",

@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 13,
   "hitPoints": 136,
-  "hitDice": "13d12\u002B52",
+  "hitDice": "13d12+52",
   "speed": 50,
   "abilityScores": {
     "strength": 25,
@@ -34,19 +34,54 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The tyrannosaurus makes one Bite attack and one Tail attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The tyrannosaurus makes one Bite attack and one Tail attack."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 33 (4d12 \u002B 7) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17). While Grappled, the target has the Restrained condition and can\u2019t be targeted by the tyrannosaurus\u2019s Tail.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 10 ft. Hit: 33 (4d12 + 7) Piercing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 17). While Grappled, the target has the Restrained condition and can’t be targeted by the tyrannosaurus’s Tail.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "4d12+7",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     },
     {
       "id": "tail",
       "name": "Tail",
-      "description": "Melee Attack Roll: \u002B10, reach 15 ft. Hit: 25 (4d8 \u002B 7) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 15 ft. Hit: 25 (4d8 + 7) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 15,
+        "damage": [
+          {
+            "dice": "4d8+7",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "tyrannosaurus-rex",

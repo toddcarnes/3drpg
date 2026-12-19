@@ -36,7 +36,14 @@
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The dryad has Advantage on saving throws against spells and other magical effects. Speak with Beasts and Plants. The dryad can communicate with Beasts and Plants as if they shared a language.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -44,31 +51,68 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast Charm Monster.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dryad makes one Vine Lash or Thorn Burst attack, and it can use Spellcasting to cast Charm Monster."
+      }
     },
     {
       "id": "vine-lash",
       "name": "Vine Lash",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 8 (1d8 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 8 (1d8 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d8+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "thorn-burst",
       "name": "Thorn Burst",
-      "description": "Ranged Attack Roll: \u002B6, range 60 ft. Hit: 7 (1d6 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +6, range 60 ft. Hit: 7 (1d6 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The dryad casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Animal Friendship, Charm Monster (lasts 24 hours; ends early if the dryad casts the spell again), Druidcraft 1/Day Each: Entangle, Pass without Trace",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 14,
+        "notes": "The dryad casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Animal Friendship, Charm Monster (lasts 24 hours; ends early if the dryad casts the spell again), Druidcraft 1/Day Each: Entangle, Pass without Trace"
+      }
     },
     {
       "id": "tree-stride",
       "name": "Tree Stride",
       "description": "If within 5 feet of a Large or bigger tree, the dryad teleports to an unoccupied space within 5 feet of a second Large or bigger tree that is within 60 feet of the previous tree.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "If within 5 feet of a Large or bigger tree, the dryad teleports to an unoccupied space within 5 feet of a second Large or bigger tree that is within 60 feet of the previous tree."
+      }
     }
   ],
   "id": "dryad",

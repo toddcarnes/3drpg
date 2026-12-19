@@ -4,7 +4,7 @@
   "alignment": "LawfulGood",
   "armorClass": 17,
   "hitPoints": 142,
-  "hitDice": "15d10\u002B60",
+  "hitDice": "15d10+60",
   "speed": 40,
   "abilityScores": {
     "strength": 21,
@@ -40,7 +40,13 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The dragon can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
@@ -48,25 +54,64 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks. It can replace one attack with a use of Repulsion Breath."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 16 (2d10 \u002B 5) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 10 ft. Hit: 16 (2d10 + 5) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+5",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "lightning-breath",
       "name": "Lightning Breath",
       "description": "Dexterity Saving Throw: DC 15, each creature in a 60-foot-long, 5-footwide Line. Failure: 49 (9d10) Lightning damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 15,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "9d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "repulsion-breath",
       "name": "Repulsion Breath",
       "description": "Strength Saving Throw: DC 15, each creature in a 30-foot Cone. Failure: The target is pushed up to 40 feet straight away from the dragon and has the Prone condition.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 30,
+        "saveAbility": "Strength",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "young-bronze-dragon",

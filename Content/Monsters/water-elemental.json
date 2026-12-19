@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 14,
   "hitPoints": 114,
-  "hitDice": "12d10\u002B48",
+  "hitDice": "12d10+48",
   "speed": 30,
   "abilityScores": {
     "strength": 18,
@@ -37,13 +37,20 @@
       "id": "freeze",
       "name": "Freeze",
       "description": "If the elemental takes Cold damage, its Speed decreases by 20 feet until the end of its next turn.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the elemental takes Cold damage, its Speed decreases by 20 feet until the end of its next turn."
+      }
     },
     {
       "id": "water-form",
       "name": "Water Form",
-      "description": "The elemental can enter an enemy\u2019s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "type": "Passive"
+      "description": "The elemental can enter an enemy’s space and stop there. It can move through a space as narrow as 1 inch without expending extra movement to do so.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -51,19 +58,58 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The elemental makes two Slam attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The elemental makes two Slam attacks."
+      }
     },
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 13 (2d8 + 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "whelm",
       "name": "Whelm",
-      "description": "Strength Saving Throw: DC 15, each creature in the elemental\u2019s space. Failure: 22 (4d8 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Restrained condition, is suffocating unless it can breathe water, and takes 9 (2d8) Bludgeoning damage at the start of each of the elemental\u2019s turns. The elemental can grapple one Large creature or up to two Medium or smaller creatures at a time with Whelm. As an action, a creature within 5 feet of the elemental can pull a creature out of it by succeeding on a DC 14 Strength (Athletics) check. Success: Half damage only.",
-      "type": "Action"
+      "description": "Strength Saving Throw: DC 15, each creature in the elemental’s space. Failure: 22 (4d8 + 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14). Until the grapple ends, the target has the Restrained condition, is suffocating unless it can breathe water, and takes 9 (2d8) Bludgeoning damage at the start of each of the elemental’s turns. The elemental can grapple one Large creature or up to two Medium or smaller creatures at a time with Whelm. As an action, a creature within 5 feet of the elemental can pull a creature out of it by succeeding on a DC 14 Strength (Athletics) check. Success: Half damage only.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Strength",
+        "saveDC": 15,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "4d8+4",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     }
   ],
   "id": "water-elemental",

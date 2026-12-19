@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 17,
   "hitPoints": 135,
-  "hitDice": "18d10\u002B36",
+  "hitDice": "18d10+36",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -35,7 +35,14 @@
       "id": "fiendish-restoration",
       "name": "Fiendish Restoration",
       "description": "If it dies, the naga returns to life in 1d6 days and regains all its Hit Points. Only a Wish spell can prevent this trait from functioning.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "tags": [
+          "healing"
+        ],
+        "notes": "If it dies, the naga returns to life in 1d6 days and regains all its Hit Points. Only a Wish spell can prevent this trait from functioning."
+      }
     }
   ],
   "actions": [
@@ -43,25 +50,62 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The naga makes three attacks, using Bite or Necrotic Ray in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The naga makes three attacks, using Bite or Necrotic Ray in any combination."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 7 (1d6 \u002B 4) Piercing damage plus 14 (4d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 7 (1d6 + 4) Piercing damage plus 14 (4d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "4d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "necrotic-ray",
       "name": "Necrotic Ray",
-      "description": "Ranged Attack Roll: \u002B6, range 60 ft. Hit: 21 (6d6) Necrotic damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +6, range 60 ft. Hit: 21 (6d6) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "damage": [
+          {
+            "dice": "6d6",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version)",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 14,
+        "notes": "The naga casts one of the following spells, requiring no Somatic or Material components and using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Mage Hand, Minor Illusion, Water Breathing 2/Day Each: Detect Thoughts, Dimension Door, Hold Person (level 3 version), Lightning Bolt (level 4 version)"
+      }
     }
   ],
   "id": "spirit-naga",

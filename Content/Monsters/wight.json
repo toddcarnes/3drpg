@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 14,
   "hitPoints": 82,
-  "hitDice": "11d8\u002B33",
+  "hitDice": "11d8+33",
   "speed": 30,
   "abilityScores": {
     "strength": 15,
@@ -39,7 +39,13 @@
       "id": "sunlight-sensitivity",
       "name": "Sunlight Sensitivity",
       "description": "While in sunlight, the wight has Disadvantage on ability checks and attack rolls.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -47,25 +53,74 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The wight makes two attacks, using Necrotic Sword or Necrotic Bow in any combination. It can replace one attack with a use of Life Drain."
+      }
     },
     {
       "id": "necrotic-sword",
       "name": "Necrotic Sword",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage plus 4 (1d8) Necrotic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Slashing damage plus 4 (1d8) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d8",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "necrotic-bow",
       "name": "Necrotic Bow",
-      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage plus 4 (1d8) Necrotic damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +4, range 150/600 ft. Hit: 6 (1d8 + 2) Piercing damage plus 4 (1d8) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 150,
+        "rangeLongFeet": 600,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d8",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "life-drain",
       "name": "Life Drain",
-      "description": "Constitution Saving Throw: DC 13, one creature within 5 feet. Failure: 6 (1d8 \u002B 2) Necrotic damage, and the target\u2019s Hit Point maximum decreases by an amount equal to the damage taken. A Humanoid slain by this attack rises 24 hours later as a Zombie under the wight\u2019s control, unless the Humanoid is restored to life or its body is destroyed. The wight can have no more than twelve zombies under its control at a time.",
-      "type": "Action"
+      "description": "Constitution Saving Throw: DC 13, one creature within 5 feet. Failure: 6 (1d8 + 2) Necrotic damage, and the target’s Hit Point maximum decreases by an amount equal to the damage taken. A Humanoid slain by this attack rises 24 hours later as a Zombie under the wight’s control, unless the Humanoid is restored to life or its body is destroyed. The wight can have no more than twelve zombies under its control at a time.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 13,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     }
   ],
   "id": "wight",

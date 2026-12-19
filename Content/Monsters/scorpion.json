@@ -32,8 +32,20 @@
     {
       "id": "sting",
       "name": "Sting",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage plus 3 (1d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 5 ft. Hit: 1 Piercing damage plus 3 (1d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "scorpion",

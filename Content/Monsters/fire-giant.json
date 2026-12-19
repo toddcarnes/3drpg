@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 18,
   "hitPoints": 162,
-  "hitDice": "13d12\u002B78",
+  "hitDice": "13d12+78",
   "speed": 30,
   "abilityScores": {
     "strength": 25,
@@ -37,19 +37,56 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The giant makes two attacks, using Flame Sword or Hammer Throw in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The giant makes two attacks, using Flame Sword or Hammer Throw in any combination."
+      }
     },
     {
       "id": "flame-sword",
       "name": "Flame Sword",
-      "description": "Melee Attack Roll: \u002B11, reach 10 ft. Hit: 21 (4d6 \u002B 7) Slashing damage plus 10 (3d6) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +11, reach 10 ft. Hit: 21 (4d6 + 7) Slashing damage plus 10 (3d6) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 11,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "4d6+7",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "hammer-throw",
       "name": "Hammer Throw",
-      "description": "Ranged Attack Roll: \u002B11, range 60/240 ft. Hit: 23 (3d10 \u002B 7) Bludgeoning damage plus 4 (1d8) Fire damage, and the target is pushed up to 15 feet straight away from the giant and has Disadvantage on the next attack roll it makes before the end of its next turn.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +11, range 60/240 ft. Hit: 23 (3d10 + 7) Bludgeoning damage plus 4 (1d8) Fire damage, and the target is pushed up to 15 feet straight away from the giant and has Disadvantage on the next attack roll it makes before the end of its next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 11,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "rangeLongFeet": 240,
+        "damage": [
+          {
+            "dice": "3d10+7",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "1d8",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "fire-giant",

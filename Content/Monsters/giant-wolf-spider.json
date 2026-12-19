@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 13,
   "hitPoints": 11,
-  "hitDice": "2d8\u002B2",
+  "hitDice": "2d8+2",
   "speed": 40,
   "abilityScores": {
     "strength": 12,
@@ -36,15 +36,34 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage plus 5 (2d4) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 5 (1d4 + 3) Piercing damage plus 5 (2d4) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "giant-wolf-spider",

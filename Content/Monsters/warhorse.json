@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 19,
-  "hitDice": "3d10\u002B3",
+  "hitDice": "3d10+3",
   "speed": 60,
   "abilityScores": {
     "strength": 18,
@@ -31,8 +31,27 @@
     {
       "id": "hooves",
       "name": "Hooves",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (2d4 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature and the horse moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 9 (2d4 + 4) Bludgeoning damage. If the target is a Large or smaller creature and the horse moved 20+ feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+4",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "warhorse",

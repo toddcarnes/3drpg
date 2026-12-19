@@ -4,7 +4,7 @@
   "alignment": "LawfulGood",
   "armorClass": 13,
   "hitPoints": 24,
-  "hitDice": "7d4\u002B7",
+  "hitDice": "7d4+7",
   "speed": 20,
   "abilityScores": {
     "strength": 6,
@@ -41,15 +41,38 @@
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The sphinx has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Slashing damage plus 7 (2d6) Radiant damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 5 (1d4 + 3) Slashing damage plus 7 (2d6) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     }
   ],
   "id": "sphinx-of-wonder",

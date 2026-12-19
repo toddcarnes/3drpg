@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 16,
   "hitPoints": 161,
-  "hitDice": "17d10\u002B68",
+  "hitDice": "17d10+68",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -38,13 +38,24 @@
       "id": "diabolical-restoration",
       "name": "Diabolical Restoration",
       "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -52,19 +63,54 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The devil makes two Claw attacks and one Infernal Sting attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The devil makes two Claw attacks and one Infernal Sting attack."
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 13 (2d8 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 10 ft. Hit: 13 (2d8 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "infernal-sting",
       "name": "Infernal Sting",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 15 (2d10 \u002B 4) Piercing damage plus 18 (4d8) Poison damage, and the target has the Poisoned condition until the start of the devil\u2019s next turn. While Poisoned, the target can\u2019t regain Hit Points.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 10 ft. Hit: 15 (2d10 + 4) Piercing damage plus 18 (4d8) Poison damage, and the target has the Poisoned condition until the start of the devil’s next turn. While Poisoned, the target can’t regain Hit Points.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "4d8",
+            "damageType": "Poison"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     }
   ],
   "id": "bone-devil",

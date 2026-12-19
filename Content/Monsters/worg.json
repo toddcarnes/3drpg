@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 13,
   "hitPoints": 26,
-  "hitDice": "4d10\u002B4",
+  "hitDice": "4d10+4",
   "speed": 50,
   "abilityScores": {
     "strength": 16,
@@ -35,8 +35,20 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Piercing damage, and the next attack roll made against the target before the start of the worg\u2019s next turn has Advantage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage, and the next attack roll made against the target before the start of the worg’s next turn has Advantage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "worg",

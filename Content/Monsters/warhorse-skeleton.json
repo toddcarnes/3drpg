@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 13,
   "hitPoints": 22,
-  "hitDice": "3d10\u002B6",
+  "hitDice": "3d10+6",
   "speed": 60,
   "abilityScores": {
     "strength": 18,
@@ -34,8 +34,23 @@
     {
       "id": "hooves",
       "name": "Hooves",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature and the skeleton moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 7 (1d6 + 4) Bludgeoning damage. If the target is a Large or smaller creature and the skeleton moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "warhorse-skeleton",

@@ -128,7 +128,14 @@ public sealed record TraitDefinition(
     string Name,
     string Description,
     TraitType Type,
-    object? Data = null);
+    object? Data = null,
+    MonsterTraitMechanics? Mechanics = null);
+
+public sealed record MonsterTraitMechanics(
+    string Kind,
+    IReadOnlyList<string>? Tags = null,
+    string? Trigger = null,
+    string? Notes = null);
 
 public enum TraitType
 {
@@ -579,7 +586,30 @@ public sealed record ActionDefinition(
     ActionType Type,
     int? Recharge = null, // 5-6 for recharge
     AttackInfo? Attack = null,
-    SpellEffect? Effect = null);
+    SpellEffect? Effect = null,
+    MonsterActionMechanics? Mechanics = null);
+
+public sealed record MonsterDamagePart(string Dice, DamageType DamageType);
+
+public sealed record MonsterActionMechanics(
+    string Kind,
+    int? AttackBonus = null,
+    bool IsSpellAttack = false,
+    int? ReachFeet = null,
+    int? RangeNormalFeet = null,
+    int? RangeLongFeet = null,
+    IReadOnlyList<MonsterDamagePart>? Damage = null,
+    Ability? SaveAbility = null,
+    int? SaveDC = null,
+    bool HalfDamageOnSuccess = false,
+    IReadOnlyList<string>? Conditions = null,
+    string? AreaShape = null,
+    int? AreaSizeFeet = null,
+    int? RechargeMin = null,
+    int? RechargeMax = null,
+    int? SpellSaveDC = null,
+    int? SpellAttackBonus = null,
+    string? Notes = null);
 
 public sealed record AttackInfo(
     int Bonus,

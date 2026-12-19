@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 11,
   "hitPoints": 18,
-  "hitDice": "4d6\u002B4",
+  "hitDice": "4d6+4",
   "speed": 30,
   "abilityScores": {
     "strength": 8,
@@ -38,21 +38,58 @@
       "id": "death-burst",
       "name": "Death Burst",
       "description": "The mephit explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 5-foot Emanation originating from the mephit. Failure: 7 (2d6) Fire damage. Success: Half damage.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "tags": [
+          "aura"
+        ],
+        "notes": "The mephit explodes when it dies. Dexterity Saving Throw: DC 11, each creature in a 5-foot Emanation originating from the mephit. Failure: 7 (2d6) Fire damage. Success: Half damage."
+      }
     }
   ],
   "actions": [
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 3 (1d4 \u002B 1) Slashing damage plus 3 (1d6) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 3 (1d4 + 1) Slashing damage plus 3 (1d6) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+1",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "fire-breath",
       "name": "Fire Breath",
       "description": "Dexterity Saving Throw: DC 11, each creature in a 15-foot Cone. Failure: 7 (2d6) Fire damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Dexterity",
+        "saveDC": 11,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "2d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "magma-mephit",

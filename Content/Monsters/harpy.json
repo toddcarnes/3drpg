@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 11,
   "hitPoints": 38,
-  "hitDice": "7d8\u002B7",
+  "hitDice": "7d8+7",
   "speed": 20,
   "abilityScores": {
     "strength": 12,
@@ -31,14 +31,38 @@
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 6 (2d4 \u002B 1) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 6 (2d4 + 1) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+1",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "luring-song",
       "name": "Luring Song",
-      "description": "The harpy sings a magical melody, which lasts until the harpy\u2019s Concentration ends on it. Wisdom Saving Throw: DC 11, each Humanoid and Giant in a 300-foot Emanation originating from the harpy when the song starts. Failure: The target has the Charmed condition until the song ends and repeats the save at the end of each of its turns. While Charmed, the target has the Incapacitated condition and ignores the Luring Song of other harpies. If the target is more than 5 feet from the harpy, the target moves on its turn toward the harpy by the most direct route, trying to get within 5 feet of the harpy. It doesn\u2019t avoid Opportunity Attacks; however, before moving into damaging terrain (such as lava or a pit) and whenever it takes damage from a source other than the harpy, the target repeats the save. Success: The target is immune to this harpy\u2019s Luring Song for 24 hours.",
-      "type": "Action"
+      "description": "The harpy sings a magical melody, which lasts until the harpy’s Concentration ends on it. Wisdom Saving Throw: DC 11, each Humanoid and Giant in a 300-foot Emanation originating from the harpy when the song starts. Failure: The target has the Charmed condition until the song ends and repeats the save at the end of each of its turns. While Charmed, the target has the Incapacitated condition and ignores the Luring Song of other harpies. If the target is more than 5 feet from the harpy, the target moves on its turn toward the harpy by the most direct route, trying to get within 5 feet of the harpy. It doesn’t avoid Opportunity Attacks; however, before moving into damaging terrain (such as lava or a pit) and whenever it takes damage from a source other than the harpy, the target repeats the save. Success: The target is immune to this harpy’s Luring Song for 24 hours.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 300,
+        "saveAbility": "Wisdom",
+        "saveDC": 11,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "charmed",
+          "incapacitated"
+        ]
+      }
     }
   ],
   "id": "harpy",

@@ -4,7 +4,7 @@
   "alignment": "LawfulNeutral",
   "armorClass": 17,
   "hitPoints": 170,
-  "hitDice": "20d10\u002B60",
+  "hitDice": "20d10+60",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -42,13 +42,27 @@
       "id": "inscrutable",
       "name": "Inscrutable",
       "description": "No magic can observe the sphinx remotely or detect its thoughts without its permission. Wisdom (Insight) checks made to ascertain its intentions or sincerity are made with Disadvantage.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     },
     {
       "id": "legendary-resistance",
       "name": "Legendary Resistance",
       "description": "If the sphinx fails a saving throw, it can choose to succeed instead.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "legendary-resistance",
+        "tags": [
+          "limited-use",
+          "save-success"
+        ],
+        "notes": "If the sphinx fails a saving throw, it can choose to succeed instead."
+      }
     }
   ],
   "actions": [
@@ -56,33 +70,80 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The sphinx makes three Claw attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The sphinx makes three Claw attacks."
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 14 (3d6 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 5 ft. Hit: 14 (3d6 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "3d6+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "mind-rending-roar",
       "name": "Mind-Rending Roar",
-      "description": "Wisdom Saving Throw: DC 16, each enemy in a 300-foot Emanation originating from the sphinx. Failure: 35 (10d6) Psychic damage, and the target has the Incapacitated condition until the start of the sphinx\u2019s next turn.",
-      "type": "Action"
+      "description": "Wisdom Saving Throw: DC 16, each enemy in a 300-foot Emanation originating from the sphinx. Failure: 35 (10d6) Psychic damage, and the target has the Incapacitated condition until the start of the sphinx’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 300,
+        "saveAbility": "Wisdom",
+        "saveDC": 16,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "10d6",
+            "damageType": "Psychic"
+          }
+        ],
+        "conditions": [
+          "incapacitated"
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The sphinx casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Detect Magic, Identify, Mage Hand, Minor Illusion, Prestidigitation 1/Day Each: Dispel Magic, Legend Lore, Locate Object, Plane Shift, Remove Curse, Tongues",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 16,
+        "notes": "The sphinx casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Detect Magic, Identify, Mage Hand, Minor Illusion, Prestidigitation 1/Day Each: Dispel Magic, Legend Lore, Locate Object, Plane Shift, Remove Curse, Tongues"
+      }
     }
   ],
   "legendaryActions": [
     {
       "id": "arcane-prowl",
       "name": "Arcane Prowl",
-      "description": "The sphinx can teleport up to 30 feet to an unoccupied space it can see, and it makes one Claw attack. Weight of Years. Constitution Saving Throw: DC 16, one creature the sphinx can see within 120 feet. Failure: The target gains 1 Exhaustion level. While the target has any Exhaustion levels, it appears 3d10 years older. Failure or Success: The sphinx can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "The sphinx can teleport up to 30 feet to an unoccupied space it can see, and it makes one Claw attack. Weight of Years. Constitution Saving Throw: DC 16, one creature the sphinx can see within 120 feet. Failure: The target gains 1 Exhaustion level. While the target has any Exhaustion levels, it appears 3d10 years older. Failure or Success: The sphinx can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 16,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "exhaustion"
+        ]
+      }
     }
   ],
   "id": "sphinx-of-lore",

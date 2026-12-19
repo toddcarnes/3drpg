@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 17,
   "hitPoints": 189,
-  "hitDice": "18d10\u002B90",
+  "hitDice": "18d10+90",
   "speed": 40,
   "abilityScores": {
     "strength": 20,
@@ -39,13 +39,24 @@
       "id": "demonic-restoration",
       "name": "Demonic Restoration",
       "description": "If the glabrezu dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the glabrezu dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The glabrezu has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -53,25 +64,64 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The glabrezu makes two Pincer attacks and uses Pummel or Spellcasting."
+      }
     },
     {
       "id": "pincer",
       "name": "Pincer",
-      "description": "Melee Attack Roll: \u002B9, reach 10 ft. Hit: 16 (2d10 \u002B 5) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 15) from one of two pincers.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +9, reach 10 ft. Hit: 16 (2d10 + 5) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 15) from one of two pincers.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 9,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+5",
+            "damageType": "Slashing"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "pummel",
       "name": "Pummel",
-      "description": "Dexterity Saving Throw: DC 17, one creature Grappled by the glabrezu. Failure: 15 (3d6 \u002B 5) Bludgeoning damage. Success: Half damage.",
-      "type": "Action"
+      "description": "Dexterity Saving Throw: DC 17, one creature Grappled by the glabrezu. Failure: 15 (3d6 + 5) Bludgeoning damage. Success: Half damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 17,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "3d6+5",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The glabrezu casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Darkness, Detect Magic, Dispel Magic 1/Day Each: Confusion, Fly, Power Word Stun",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 16,
+        "notes": "The glabrezu casts one of the following spells, requiring no Material components and using Intelligence as the spellcasting ability (spell save DC 16): At Will: Darkness, Detect Magic, Dispel Magic 1/Day Each: Confusion, Fly, Power Word Stun"
+      }
     }
   ],
   "id": "glabrezu",

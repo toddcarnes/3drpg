@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 12,
   "hitPoints": 19,
-  "hitDice": "3d10\u002B3",
+  "hitDice": "3d10+3",
   "speed": 40,
   "abilityScores": {
     "strength": 15,
@@ -32,15 +32,30 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The lizard can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "giant-lizard",

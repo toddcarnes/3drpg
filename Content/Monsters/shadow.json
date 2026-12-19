@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 12,
   "hitPoints": 27,
-  "hitDice": "5d8\u002B5",
+  "hitDice": "5d8+5",
   "speed": 40,
   "abilityScores": {
     "strength": 6,
@@ -43,27 +43,52 @@
       "id": "amorphous",
       "name": "Amorphous",
       "description": "The shadow can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "sunlight-weakness",
       "name": "Sunlight Weakness",
       "description": "While in sunlight, the shadow has Disadvantage on D20 Tests.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "draining-swipe",
       "name": "Draining Swipe",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Necrotic damage, and the target\u2019s Strength score decreases by 1d4. The target dies if this reduces that score to 0. If a Humanoid is slain by this attack, a Shadow rises from the corpse 1d4 hours later.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Necrotic damage, and the target’s Strength score decreases by 1d4. The target dies if this reduces that score to 0. If a Humanoid is slain by this attack, a Shadow rises from the corpse 1d4 hours later.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "shadow-stealth",
       "name": "Shadow Stealth",
       "description": "While in Dim Light or Darkness, the shadow takes the Hide action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "While in Dim Light or Darkness, the shadow takes the Hide action."
+      }
     }
   ],
   "id": "shadow",

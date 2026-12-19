@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 14,
   "hitPoints": 33,
-  "hitDice": "6d8\u002B6",
+  "hitDice": "6d8+6",
   "speed": 30,
   "abilityScores": {
     "strength": 15,
@@ -35,22 +35,57 @@
     {
       "id": "abduct",
       "name": "Abduct",
-      "description": "The bugbear needn\u2019t spend extra movement to move a creature it is grappling.",
-      "type": "Passive"
+      "description": "The bugbear needn’t spend extra movement to move a creature it is grappling.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "grab",
       "name": "Grab",
-      "description": "Melee Attack Roll: \u002B4, reach 10 ft. Hit: 9 (2d6 \u002B 2) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12).",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 10 ft. Hit: 9 (2d6 + 2) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 12).",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "light-hammer",
       "name": "Light Hammer",
-      "description": "Melee or Ranged Attack Roll: \u002B4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 \u002B 2) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +4 (with Advantage if the target is Grappled by the bugbear), reach 10 ft. or range 20/60 ft. Hit: 9 (3d4 + 2) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "rangeNormalFeet": 20,
+        "rangeLongFeet": 60,
+        "damage": [
+          {
+            "dice": "3d4+2",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     }
   ],
   "id": "bugbear-warrior",

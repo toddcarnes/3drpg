@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 18,
   "hitPoints": 228,
-  "hitDice": "24d10\u002B96",
+  "hitDice": "24d10+96",
   "speed": 40,
   "abilityScores": {
     "strength": 21,
@@ -38,13 +38,24 @@
       "id": "diabolical-restoration",
       "name": "Diabolical Restoration",
       "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -52,25 +63,67 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The devil makes three Ice Spear attacks. It can replace one attack with a Tail attack."
+      }
     },
     {
       "id": "ice-spear",
       "name": "Ice Spear",
-      "description": "Melee or Ranged Attack Roll: \u002B10, reach 5 ft. or range 30/120 ft. Hit: 14 (2d8 \u002B 5) Piercing damage plus 10 (3d6) Cold damage. Until the end of its next turn, the target can\u2019t take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both. Hit or Miss: The spear magically returns to the devil\u2019s hand immediately after a ranged attack.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +10, reach 5 ft. or range 30/120 ft. Hit: 14 (2d8 + 5) Piercing damage plus 10 (3d6) Cold damage. Until the end of its next turn, the target can’t take a Bonus Action or Reaction, its Speed decreases by 10 feet, and it can move or take one action on its turn, not both. Hit or Miss: The spear magically returns to the devil’s hand immediately after a ranged attack.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 30,
+        "rangeLongFeet": 120,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "tail",
       "name": "Tail",
-      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 15 (3d6 \u002B 5) Bludgeoning damage plus 18 (4d8) Cold damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 10 ft. Hit: 15 (3d6 + 5) Bludgeoning damage plus 18 (4d8) Cold damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "3d6+5",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "4d8",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "ice-wall",
       "name": "Ice Wall",
       "description": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17).",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The devil casts Wall of Ice (level 8 version), requiring no spell components and using Intelligence as the spellcasting ability (spell save DC 17)."
+      }
     }
   ],
   "id": "ice-devil",

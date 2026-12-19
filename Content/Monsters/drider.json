@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 19,
   "hitPoints": 123,
-  "hitDice": "13d10\u002B52",
+  "hitDice": "13d10+52",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -36,19 +36,31 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The drider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "sunlight-sensitivity",
       "name": "Sunlight Sensitivity",
       "description": "While in sunlight, the drider has Disadvantage on ability checks and attack rolls.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     },
     {
       "id": "web-walker",
       "name": "Web Walker",
       "description": "The drider ignores movement restrictions caused by webs, and the drider knows the location of any other creature in contact with the same web.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -56,19 +68,47 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The drider makes three attacks, using Foreleg or Poison Burst in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The drider makes three attacks, using Foreleg or Poison Burst in any combination."
+      }
     },
     {
       "id": "foreleg",
       "name": "Foreleg",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 13 (2d8 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 13 (2d8 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "poison-burst",
       "name": "Poison Burst",
-      "description": "Ranged Attack Roll: \u002B6, range 120 ft. Hit: 13 (3d6 \u002B 3) Poison damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +6, range 120 ft. Hit: 13 (3d6 + 3) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 120,
+        "damage": [
+          {
+            "dice": "3d6+3",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "drider",

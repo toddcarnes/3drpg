@@ -4,7 +4,7 @@
   "alignment": "LawfulGood",
   "armorClass": 13,
   "hitPoints": 22,
-  "hitDice": "4d8\u002B4",
+  "hitDice": "4d8+4",
   "speed": 40,
   "abilityScores": {
     "strength": 12,
@@ -28,7 +28,7 @@
   },
   "languages": [
     "Blink Dog; understands Elvish and Sylvan but",
-    "can\u2019t speak them"
+    "can’t speak them"
   ],
   "challengeRating": "1/4",
   "traits": [],
@@ -36,14 +36,30 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 5 (1d4 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "teleport",
       "name": "Teleport",
       "description": "The dog teleports up to 40 feet to an unoccupied space it can see.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The dog teleports up to 40 feet to an unoccupied space it can see."
+      }
     }
   ],
   "id": "blink-dog",

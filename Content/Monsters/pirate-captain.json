@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 17,
   "hitPoints": 84,
-  "hitDice": "13d8\u002B26",
+  "hitDice": "13d8+26",
   "speed": 30,
   "abilityScores": {
     "strength": 10,
@@ -35,19 +35,48 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The pirate makes three attacks, using Rapier or Pistol in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The pirate makes three attacks, using Rapier or Pistol in any combination."
+      }
     },
     {
       "id": "rapier",
       "name": "Rapier",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Piercing damage, and the pirate has Advantage on the next attack roll it makes before the end of this turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 13 (2d8 + 4) Piercing damage, and the pirate has Advantage on the next attack roll it makes before the end of this turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "pistol",
       "name": "Pistol",
-      "description": "Ranged Attack Roll: \u002B7, range 30/90 ft. Hit: 15 (2d10 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +7, range 30/90 ft. Hit: 15 (2d10 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 30,
+        "rangeLongFeet": 90,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "reactions": [
@@ -55,7 +84,11 @@
       "id": "riposte",
       "name": "Riposte",
       "description": "Trigger: The pirate is hit by a melee attack roll while holding a weapon. Response: The pirate adds 3 to its AC against that attack, possibly causing it to miss. On a miss, the pirate makes one Rapier attack against the triggering creature if within range.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "Trigger: The pirate is hit by a melee attack roll while holding a weapon. Response: The pirate adds 3 to its AC against that attack, possibly causing it to miss. On a miss, the pirate makes one Rapier attack against the triggering creature if within range."
+      }
     }
   ],
   "id": "pirate-captain",

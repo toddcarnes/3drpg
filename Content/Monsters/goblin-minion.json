@@ -35,14 +35,32 @@
     {
       "id": "dagger",
       "name": "Dagger",
-      "description": "Melee or Ranged Attack Roll: \u002B4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +4, reach 5 ft. or range 20/60 ft. Hit: 4 (1d4 + 2) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 20,
+        "rangeLongFeet": 60,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "nimble-escape",
       "name": "Nimble Escape",
       "description": "The goblin takes the Disengage or Hide action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The goblin takes the Disengage or Hide action."
+      }
     }
   ],
   "id": "goblin-minion",

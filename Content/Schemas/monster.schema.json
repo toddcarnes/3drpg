@@ -56,35 +56,93 @@
     "challengeRating": { "type": "string", "pattern": "^(0|1/8|1/4|1/2|[1-9]|[1-2][0-9]|30)$" },
     "traits": {
       "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["id", "name", "description"],
-        "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "description": { "type": "string" }
-        }
-      }
+      "items": { "$ref": "#/definitions/trait" }
     },
     "actions": {
       "type": "array",
-      "items": {
-        "type": "object",
-        "required": ["id", "name", "description", "type"],
-        "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "description": { "type": "string" },
-          "type": { "type": "string", "enum": ["Action", "BonusAction", "Reaction", "Minute", "Hour", "Special"] },
-          "recharge": { "type": "integer", "minimum": 2, "maximum": 6 },
-          "attack": { "type": "object" },
-          "effect": { "type": "object" }
-        }
-      }
+      "items": { "$ref": "#/definitions/action" }
     },
-    "reactions": { "type": "array" },
-    "legendaryActions": { "type": "array" },
+    "reactions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/action" }
+    },
+    "legendaryActions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/action" }
+    },
     "spellcasting": { "type": "object" }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "definitions": {
+    "damagePart": {
+      "type": "object",
+      "required": ["dice", "damageType"],
+      "properties": {
+        "dice": { "type": "string", "pattern": "^\\d+d\\d+([+-]\\d+)?$" },
+        "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] }
+      },
+      "additionalProperties": false
+    },
+    "actionMechanics": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["attack", "save", "multiattack", "spellcasting", "utility"] },
+        "attackBonus": { "type": "integer", "minimum": -10, "maximum": 30 },
+        "isSpellAttack": { "type": "boolean" },
+        "reachFeet": { "type": "integer", "minimum": 0 },
+        "rangeNormalFeet": { "type": "integer", "minimum": 0 },
+        "rangeLongFeet": { "type": "integer", "minimum": 0 },
+        "damage": { "type": "array", "items": { "$ref": "#/definitions/damagePart" } },
+        "saveAbility": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+        "saveDC": { "type": "integer", "minimum": 0, "maximum": 40 },
+        "halfDamageOnSuccess": { "type": "boolean" },
+        "conditions": { "type": "array", "items": { "type": "string" } },
+        "areaShape": { "type": "string", "enum": ["Sphere", "Cylinder", "Emanation", "Cone", "Cube", "Line"] },
+        "areaSizeFeet": { "type": "integer", "minimum": 0 },
+        "rechargeMin": { "type": "integer", "minimum": 2, "maximum": 6 },
+        "rechargeMax": { "type": "integer", "minimum": 2, "maximum": 6 },
+        "spellSaveDC": { "type": "integer", "minimum": 0, "maximum": 40 },
+        "spellAttackBonus": { "type": "integer", "minimum": -10, "maximum": 30 },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "traitMechanics": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string", "minLength": 1 },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "trigger": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "trait": {
+      "type": "object",
+      "required": ["id", "name", "description", "type", "mechanics"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["Passive", "Active", "Reaction", "Spellcasting", "Resource"] },
+        "mechanics": { "$ref": "#/definitions/traitMechanics" }
+      },
+      "additionalProperties": false
+    },
+    "action": {
+      "type": "object",
+      "required": ["id", "name", "description", "type", "mechanics"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "type": { "type": "string", "enum": ["Action", "BonusAction", "Reaction", "Minute", "Hour", "Special"] },
+        "recharge": { "type": "integer", "minimum": 2, "maximum": 6 },
+        "mechanics": { "$ref": "#/definitions/actionMechanics" }
+      },
+      "additionalProperties": false
+    }
+  }
 }

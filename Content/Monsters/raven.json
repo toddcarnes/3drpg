@@ -33,15 +33,24 @@
       "id": "mimicry",
       "name": "Mimicry",
       "description": "The raven can mimic simple sounds it has heard, such as a whisper or chitter. A hearer can discern the sounds are imitations with a successful DC 10 Wisdom (Insight) check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "beak",
       "name": "Beak",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 1 Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "raven",

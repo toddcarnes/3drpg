@@ -33,13 +33,29 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The fungus makes two Rotting Touch attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The fungus makes two Rotting Touch attacks."
+      }
     },
     {
       "id": "rotting-touch",
       "name": "Rotting Touch",
-      "description": "Melee Attack Roll: \u002B2, reach 10 ft. Hit: 4 (1d8) Necrotic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 10 ft. Hit: 4 (1d8) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d8",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     }
   ],
   "id": "violet-fungus",

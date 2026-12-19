@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 8,
   "hitPoints": 52,
-  "hitDice": "7d10\u002B14",
+  "hitDice": "7d10+14",
   "speed": 20,
   "abilityScores": {
     "strength": 15,
@@ -37,29 +37,51 @@
       "id": "amorphous",
       "name": "Amorphous",
       "description": "The jelly can move through a space as narrow as 1 inch without expending extra movement to do so.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The jelly can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "pseudopod",
       "name": "Pseudopod",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 12 (3d6 \u002B 2) Acid damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 12 (3d6 + 2) Acid damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "3d6+2",
+            "damageType": "Acid"
+          }
+        ]
+      }
     }
   ],
   "reactions": [
     {
       "id": "split",
       "name": "Split",
-      "description": "Trigger: While the jelly is Large or Medium and has 10\u002B Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The jelly splits into two new Ochre Jellies. Each new jelly is one size smaller than the original jelly and acts on its Initiative. The original jelly\u2019s Hit Points are divided evenly between the new jellies (round down).",
-      "type": "Reaction"
+      "description": "Trigger: While the jelly is Large or Medium and has 10+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The jelly splits into two new Ochre Jellies. Each new jelly is one size smaller than the original jelly and acts on its Initiative. The original jelly’s Hit Points are divided evenly between the new jellies (round down).",
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: While the jelly is Large or Medium and has 10+ Hit Points, it becomes Bloodied or is subjected to Lightning or Slashing damage. Response: The jelly splits into two new Ochre Jellies. Each new jelly is one size smaller than the original jelly and acts on its Initiative. The original jelly’s Hit Points are divided evenly between the new jellies (round down)."
+      }
     }
   ],
   "id": "ochre-jelly",

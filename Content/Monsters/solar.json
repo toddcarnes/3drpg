@@ -4,7 +4,7 @@
   "alignment": "LawfulGood",
   "armorClass": 21,
   "hitPoints": 297,
-  "hitDice": "22d10\u002B176",
+  "hitDice": "22d10+176",
   "speed": 50,
   "abilityScores": {
     "strength": 26,
@@ -35,25 +35,48 @@
       "id": "divine-awareness",
       "name": "Divine Awareness",
       "description": "The solar knows if it hears a lie.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "The solar knows if it hears a lie."
+      }
     },
     {
       "id": "exalted-restoration",
       "name": "Exalted Restoration",
       "description": "If the solar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the solar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia."
+      }
     },
     {
       "id": "legendary-resistance",
       "name": "Legendary Resistance",
       "description": "If the solar fails a saving throw, it can choose to succeed instead.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "legendary-resistance",
+        "tags": [
+          "limited-use",
+          "save-success"
+        ],
+        "notes": "If the solar fails a saving throw, it can choose to succeed instead."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The solar has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -61,45 +84,114 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The solar makes two Flying Sword attacks. It can replace one attack with a use of Slaying Bow."
+      }
     },
     {
       "id": "flying-sword",
       "name": "Flying Sword",
-      "description": "Melee or Ranged Attack Roll: \u002B15, reach 10 ft. or range 120 ft. Hit: 22 (4d6 \u002B 8) Slashing damage plus 36 (8d8) Radiant damage. Hit or Miss: The sword magically returns to the solar\u2019s hand or hovers within 5 feet of the solar immediately after a ranged attack.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +15, reach 10 ft. or range 120 ft. Hit: 22 (4d6 + 8) Slashing damage plus 36 (8d8) Radiant damage. Hit or Miss: The sword magically returns to the solar’s hand or hovers within 5 feet of the solar immediately after a ranged attack.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 15,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "rangeNormalFeet": 120,
+        "damage": [
+          {
+            "dice": "4d6+8",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "8d8",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "slaying-bow",
       "name": "Slaying Bow",
-      "description": "Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 \u002B 6) Piercing damage plus 36 (8d8) Radiant damage.",
-      "type": "Action"
+      "description": "Dexterity Saving Throw: DC 21, one creature the solar can see within 600 feet. Failure: If the creature has 100 Hit Points or fewer, it dies. It otherwise takes 24 (4d8 + 6) Piercing damage plus 36 (8d8) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 21,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "4d8+6",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "8d8",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The solar casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 25): At Will: Detect Evil and Good 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Resurrection",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 25,
+        "notes": "The solar casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 25): At Will: Detect Evil and Good 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Resurrection"
+      }
     },
     {
       "id": "divine-aid",
       "name": "Divine Aid",
       "description": "The solar casts Cure Wounds (level 2 version), Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The solar casts Cure Wounds (level 2 version), Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting."
+      }
     }
   ],
   "legendaryActions": [
     {
       "id": "blinding-gaze",
       "name": "Blinding Gaze",
-      "description": "Constitution Saving Throw: DC 25, one creature the solar can see within 120 feet. Failure: The target has the Blinded condition for 1 minute. Failure or Success: The solar can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "Constitution Saving Throw: DC 25, one creature the solar can see within 120 feet. Failure: The target has the Blinded condition for 1 minute. Failure or Success: The solar can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 25,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "blinded"
+        ]
+      }
     },
     {
       "id": "radiant-teleport",
       "name": "Radiant Teleport",
       "description": "The solar teleports up to 60 feet to an unoccupied space it can see. Dexterity Saving Throw: DC 25, each creature in a 10-foot Emanation originating from the solar at its destination space. Failure: 11 (2d10) Radiant damage. Success: Half damage.",
-      "type": "Special"
+      "type": "Special",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 10,
+        "saveAbility": "Dexterity",
+        "saveDC": 25,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "2d10",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     }
   ],
   "id": "solar",

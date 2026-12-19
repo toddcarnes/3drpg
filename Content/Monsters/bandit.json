@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 12,
   "hitPoints": 11,
-  "hitDice": "2d8\u002B2",
+  "hitDice": "2d8+2",
   "speed": 30,
   "abilityScores": {
     "strength": 11,
@@ -24,7 +24,7 @@
   },
   "languages": [
     "Common",
-    "Thieves\u2019 Cant"
+    "Thieves’ Cant"
   ],
   "challengeRating": "1/8",
   "traits": [],
@@ -32,14 +32,39 @@
     {
       "id": "scimitar",
       "name": "Scimitar",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 4 (1d6 + 1) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "light-crossbow",
       "name": "Light Crossbow",
-      "description": "Ranged Attack Roll: \u002B3, range 80/320 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +3, range 80/320 ft. Hit: 5 (1d8 + 1) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 80,
+        "rangeLongFeet": 320,
+        "damage": [
+          {
+            "dice": "1d8+1",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "bandit",

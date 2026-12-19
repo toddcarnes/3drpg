@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 17,
   "hitPoints": 168,
-  "hitDice": "16d12\u002B64",
+  "hitDice": "16d12+64",
   "speed": 50,
   "abilityScores": {
     "strength": 23,
@@ -38,31 +38,97 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The behir makes one Bite attack and uses Constrict.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The behir makes one Bite attack and uses Constrict."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 19 (2d12 \u002B 6) Piercing damage plus 11 (2d10) Lightning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 10 ft. Hit: 19 (2d12 + 6) Piercing damage plus 11 (2d10) Lightning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d12+6",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "constrict",
       "name": "Constrict",
-      "description": "Strength Saving Throw: DC 18, one Large or smaller creature the behir can see within 5 feet. Failure: 28 (5d8 \u002B 6) Bludgeoning damage. The target has the Grappled condition (escape DC 16), and it has the Restrained condition until the grapple ends.",
-      "type": "Action"
+      "description": "Strength Saving Throw: DC 18, one Large or smaller creature the behir can see within 5 feet. Failure: 28 (5d8 + 6) Bludgeoning damage. The target has the Grappled condition (escape DC 16), and it has the Restrained condition until the grapple ends.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Strength",
+        "saveDC": 18,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "5d8+6",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     },
     {
       "id": "lightning-breath",
       "name": "Lightning Breath",
       "description": "Dexterity Saving Throw: DC 16, each creature in a 90-foot-long, 5-footwide Line. Failure: 66 (12d10) Lightning damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 16,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "12d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "swallow",
       "name": "Swallow",
-      "description": "Dexterity Saving Throw: DC 18, one Large or smaller creature Grappled by the behir (the behir can have only one creature swallowed at a time). Failure: The behir swallows the target, which is no longer Grappled. While swallowed, a creature has the Blinded and Restrained conditions, has Total Cover against attacks and other effects outside the behir, and takes 21 (6d6) Acid damage at the start of each of the behir\u2019s turns. If the behir takes 30 damage or more on a single turn from the swallowed creature, the behir must succeed on a DC 14 Constitution saving throw at the end of that turn or regurgitate the creature, which falls in a space within 10 feet of the behir and has the Prone condition. If the behir dies, a swallowed creature is no longer Restrained and can escape from the corpse by using 15 feet of movement, exiting Prone.",
-      "type": "BonusAction"
+      "description": "Dexterity Saving Throw: DC 18, one Large or smaller creature Grappled by the behir (the behir can have only one creature swallowed at a time). Failure: The behir swallows the target, which is no longer Grappled. While swallowed, a creature has the Blinded and Restrained conditions, has Total Cover against attacks and other effects outside the behir, and takes 21 (6d6) Acid damage at the start of each of the behir’s turns. If the behir takes 30 damage or more on a single turn from the swallowed creature, the behir must succeed on a DC 14 Constitution saving throw at the end of that turn or regurgitate the creature, which falls in a space within 10 feet of the behir and has the Prone condition. If the behir dies, a swallowed creature is no longer Restrained and can escape from the corpse by using 15 feet of movement, exiting Prone.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 18,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "6d6",
+            "damageType": "Acid"
+          }
+        ],
+        "conditions": [
+          "blinded",
+          "grappled",
+          "prone",
+          "restrained"
+        ]
+      }
     }
   ],
   "id": "behir",

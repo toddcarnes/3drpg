@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 114,
-  "hitDice": "12d12\u002B36",
+  "hitDice": "12d12+36",
   "speed": 50,
   "abilityScores": {
     "strength": 22,
@@ -32,13 +32,36 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The triceratops makes two Gore attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The triceratops makes two Gore attacks."
+      }
     },
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B9, reach 5 ft. Hit: 19 (2d12 \u002B 6) Piercing damage. If the target is Huge or smaller and the triceratops moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +9, reach 5 ft. Hit: 19 (2d12 + 6) Piercing damage. If the target is Huge or smaller and the triceratops moved 20+ feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 9,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d12+6",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "triceratops",

@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 12,
   "hitPoints": 59,
-  "hitDice": "7d10\u002B21",
+  "hitDice": "7d10+21",
   "speed": 30,
   "abilityScores": {
     "strength": 18,
@@ -35,13 +35,32 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The griffon makes two Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The griffon makes two Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 8 (1d8 \u002B 4) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 14) from both of the griffon\u2019s front claws.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 8 (1d8 + 4) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 14) from both of the griffon’s front claws.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+4",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     }
   ],
   "id": "griffon",

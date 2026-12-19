@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 18,
   "hitPoints": 11,
-  "hitDice": "2d8\u002B2",
+  "hitDice": "2d8+2",
   "speed": 30,
   "abilityScores": {
     "strength": 13,
@@ -32,22 +32,58 @@
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The hobgoblin has Advantage on an attack roll against a creature if at least one of the hobgoblin\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The hobgoblin has Advantage on an attack roll against a creature if at least one of the hobgoblin’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "longsword",
       "name": "Longsword",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 12 (2d10 \u002B 1) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 12 (2d10 + 1) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d10+1",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "longbow",
       "name": "Longbow",
-      "description": "Ranged Attack Roll: \u002B3, range 150/600 ft. Hit: 5 (1d8 \u002B 1) Piercing damage plus 7 (3d4) Poison damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +3, range 150/600 ft. Hit: 5 (1d8 + 1) Piercing damage plus 7 (3d4) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 150,
+        "rangeLongFeet": 600,
+        "damage": [
+          {
+            "dice": "1d8+1",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "3d4",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "hobgoblin-warrior",

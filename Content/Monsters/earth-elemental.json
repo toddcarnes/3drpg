@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 17,
   "hitPoints": 147,
-  "hitDice": "14d10\u002B70",
+  "hitDice": "14d10+70",
   "speed": 30,
   "abilityScores": {
     "strength": 20,
@@ -33,14 +33,20 @@
     {
       "id": "earth-glide",
       "name": "Earth Glide",
-      "description": "The elemental can burrow through nonmagical, unworked earth and stone. While doing so, the elemental doesn\u2019t disturb the material it moves through.",
-      "type": "Passive"
+      "description": "The elemental can burrow through nonmagical, unworked earth and stone. While doing so, the elemental doesn’t disturb the material it moves through.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "siege-monster",
       "name": "Siege Monster",
       "description": "The elemental deals double damage to objects and structures.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -48,19 +54,50 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The elemental makes two attacks, using Slam or Rock Launch in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The elemental makes two attacks, using Slam or Rock Launch in any combination."
+      }
     },
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 14 (2d8 \u002B 5) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 10 ft. Hit: 14 (2d8 + 5) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     },
     {
       "id": "rock-launch",
       "name": "Rock Launch",
-      "description": "Ranged Attack Roll: \u002B8, range 60 ft. Hit: 8 (1d6 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +8, range 60 ft. Hit: 8 (1d6 + 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "damage": [
+          {
+            "dice": "1d6+5",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "earth-elemental",

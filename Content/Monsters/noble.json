@@ -35,8 +35,20 @@
     {
       "id": "rapier",
       "name": "Rapier",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 5 (1d8 + 1) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+1",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "reactions": [
@@ -44,7 +56,11 @@
       "id": "parry",
       "name": "Parry",
       "description": "Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: The noble is hit by a melee attack roll while holding a weapon. Response: The noble adds 2 to its AC against that attack, possibly causing it to miss."
+      }
     }
   ],
   "id": "noble",

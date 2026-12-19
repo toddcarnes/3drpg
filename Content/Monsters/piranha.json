@@ -32,15 +32,27 @@
       "id": "water-breathing",
       "name": "Water Breathing",
       "description": "The piranha can breathe only underwater.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5 (with Advantage if the target doesn\u2019t have all its Hit Points), reach 5 ft. Hit: 1 Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5 (with Advantage if the target doesn’t have all its Hit Points), reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "piranha",

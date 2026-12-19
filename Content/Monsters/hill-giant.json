@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 13,
   "hitPoints": 105,
-  "hitDice": "10d12\u002B40",
+  "hitDice": "10d12+40",
   "speed": 40,
   "abilityScores": {
     "strength": 21,
@@ -34,19 +34,54 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The giant makes two attacks, using Tree Club or Trash Lob in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The giant makes two attacks, using Tree Club or Trash Lob in any combination."
+      }
     },
     {
       "id": "tree-club",
       "name": "Tree Club",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 18 (3d8 \u002B 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 10 ft. Hit: 18 (3d8 + 5) Bludgeoning damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "3d8+5",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "trash-lob",
       "name": "Trash Lob",
-      "description": "Ranged Attack Roll: \u002B8, range 60/240 ft. Hit: 16 (2d10 \u002B 5) Bludgeoning damage, and the target has the Poisoned condition until the end of its next turn.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +8, range 60/240 ft. Hit: 16 (2d10 + 5) Bludgeoning damage, and the target has the Poisoned condition until the end of its next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "rangeLongFeet": 240,
+        "damage": [
+          {
+            "dice": "2d10+5",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     }
   ],
   "id": "hill-giant",

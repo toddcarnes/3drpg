@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 16,
   "hitPoints": 76,
-  "hitDice": "9d10\u002B27",
+  "hitDice": "9d10+27",
   "speed": 30,
   "abilityScores": {
     "strength": 19,
@@ -28,7 +28,7 @@
     "darkvision": 60
   },
   "languages": [
-    "Understands Deep Speech but can\u2019t speak"
+    "Understands Deep Speech but can’t speak"
   ],
   "challengeRating": "4",
   "traits": [
@@ -36,13 +36,22 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The chuul can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     },
     {
       "id": "sense-magic",
       "name": "Sense Magic",
-      "description": "The chuul senses magic within 120 feet of itself. This trait otherwise works like the Detect Magic spell but isn\u2019t itself magical.",
-      "type": "Passive"
+      "description": "The chuul senses magic within 120 feet of itself. This trait otherwise works like the Detect Magic spell but isn’t itself magical.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -50,19 +59,49 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The chuul makes two Pincer attacks and uses Paralyzing Tentacles."
+      }
     },
     {
       "id": "pincer",
       "name": "Pincer",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two pincers.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 9 (1d10 + 4) Bludgeoning damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two pincers.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d10+4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "paralyzing-tentacles",
       "name": "Paralyzing Tentacles",
       "description": "Constitution Saving Throw: DC 13, one creature Grappled by the chuul. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. After 1 minute, it succeeds automatically. While Poisoned, the target has the Paralyzed condition.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 13,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "grappled",
+          "paralyzed",
+          "poisoned"
+        ]
+      }
     }
   ],
   "id": "chuul",

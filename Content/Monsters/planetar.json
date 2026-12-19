@@ -4,7 +4,7 @@
   "alignment": "LawfulGood",
   "armorClass": 19,
   "hitPoints": 262,
-  "hitDice": "21d10\u002B147",
+  "hitDice": "21d10+147",
   "speed": 40,
   "abilityScores": {
     "strength": 24,
@@ -34,19 +34,33 @@
       "id": "divine-awareness",
       "name": "Divine Awareness",
       "description": "The planetar knows if it hears a lie.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "exalted-restoration",
       "name": "Exalted Restoration",
       "description": "If the planetar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the planetar dies outside Mount Celestia, its body disappears, and it gains a new body instantly, reviving with all its Hit Points somewhere in Mount Celestia."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The planetar has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -54,31 +68,74 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The planetar makes three Radiant Sword attacks or uses Holy Burst twice.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The planetar makes three Radiant Sword attacks or uses Holy Burst twice."
+      }
     },
     {
       "id": "radiant-sword",
       "name": "Radiant Sword",
-      "description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 14 (2d6 \u002B 7) Slashing damage plus 18 (4d8) Radiant damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +12, reach 10 ft. Hit: 14 (2d6 + 7) Slashing damage plus 18 (4d8) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 12,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+7",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "4d8",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "holy-burst",
       "name": "Holy Burst",
       "description": "Dexterity Saving Throw: DC 20, each enemy in a 20-foot-radius Sphere centered on a point the planetar can see within 120 feet. Failure: 24 (7d6) Radiant damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Sphere",
+        "areaSizeFeet": 20,
+        "saveAbility": "Dexterity",
+        "saveDC": 20,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "7d6",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The planetar casts one of the following spells, requiring no Material components and using Charisma as spellcasting ability (spell save DC 20): At Will: Detect Evil and Good 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Raise Dead",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 20,
+        "notes": "The planetar casts one of the following spells, requiring no Material components and using Charisma as spellcasting ability (spell save DC 20): At Will: Detect Evil and Good 1/Day Each: Commune, Control Weather, Dispel Evil and Good, Raise Dead"
+      }
     },
     {
       "id": "divine-aid",
       "name": "Divine Aid",
       "description": "The planetar casts Cure Wounds, Invisibility, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The planetar casts Cure Wounds, Invisibility, Lesser Restoration, or Remove Curse, using the same spellcasting ability as Spellcasting."
+      }
     }
   ],
   "id": "planetar",

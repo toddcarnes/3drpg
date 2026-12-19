@@ -35,27 +35,61 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The frog can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     },
     {
       "id": "standing-leap",
       "name": "Standing Leap",
-      "description": "The frog\u2019s Long Jump is up to 20 feet and its High Jump is up to 10 feet with or without a running start.",
-      "type": "Passive"
+      "description": "The frog’s Long Jump is up to 20 feet and its High Jump is up to 10 feet with or without a running start.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11).",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 11).",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "swallow",
       "name": "Swallow",
-      "description": "The frog swallows a Small or smaller target it is grappling. While swallowed, the target isn\u2019t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the frog. While swallowing the target, the frog can\u2019t use Bite, and if the frog dies, the swallowed target is no longer Restrained and can escape from the corpse using 5 feet of movement, exiting with the Prone condition. At the end of the frog\u2019s next turn, the swallowed target takes 5 (2d4) Acid damage. If that damage doesn\u2019t kill it, the frog disgorges it, causing it to exit Prone.",
-      "type": "Action"
+      "description": "The frog swallows a Small or smaller target it is grappling. While swallowed, the target isn’t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the frog. While swallowing the target, the frog can’t use Bite, and if the frog dies, the swallowed target is no longer Restrained and can escape from the corpse using 5 feet of movement, exiting with the Prone condition. At the end of the frog’s next turn, the swallowed target takes 5 (2d4) Acid damage. If that damage doesn’t kill it, the frog disgorges it, causing it to exit Prone.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "conditions": [
+          "blinded",
+          "grappled",
+          "prone",
+          "restrained"
+        ],
+        "notes": "The frog swallows a Small or smaller target it is grappling. While swallowed, the target isn’t Grappled but has the Blinded and Restrained conditions, and it has Total Cover against attacks and other effects outside the frog. While swallowing the target, the frog can’t use Bite, and if the frog dies, the swallowed target is no longer Restrained and can escape from the corpse using 5 feet of movement, exiting with the Prone condition. At the end of the frog’s next turn, the swallowed target takes 5 (2d4) Acid damage. If that damage doesn’t kill it, the frog disgorges it, causing it to exit Prone."
+      }
     }
   ],
   "id": "giant-frog",

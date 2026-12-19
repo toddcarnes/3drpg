@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 14,
   "hitPoints": 33,
-  "hitDice": "6d8\u002B6",
+  "hitDice": "6d8+6",
   "speed": 30,
   "abilityScores": {
     "strength": 10,
@@ -32,19 +32,46 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The pirate makes two Dagger attacks. It can replace one attack with a use of Enthralling Panache.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The pirate makes two Dagger attacks. It can replace one attack with a use of Enthralling Panache."
+      }
     },
     {
       "id": "dagger",
       "name": "Dagger",
-      "description": "Melee or Ranged Attack Roll: \u002B5, reach 5 ft. or range 20/60 ft. Hit: 5 (1d4 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +5, reach 5 ft. or range 20/60 ft. Hit: 5 (1d4 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 20,
+        "rangeLongFeet": 60,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "enthralling-panache",
       "name": "Enthralling Panache",
-      "description": "Wisdom Saving Throw: DC 12, one creature the pirate can see within 30 feet. Failure: The target has the Charmed condition until the start of the pirate\u2019s next turn.",
-      "type": "Action"
+      "description": "Wisdom Saving Throw: DC 12, one creature the pirate can see within 30 feet. Failure: The target has the Charmed condition until the start of the pirate’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Wisdom",
+        "saveDC": 12,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "charmed"
+        ]
+      }
     }
   ],
   "id": "pirate",

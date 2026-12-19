@@ -33,16 +33,34 @@
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The rat has Advantage on an attack roll against a creature if at least one of the rat\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The rat has Advantage on an attack roll against a creature if at least one of the rat’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 feet. Hit: 5 (1d4 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 feet. Hit: 5 (1d4 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "giant-rat",

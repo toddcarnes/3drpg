@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 12,
   "hitPoints": 22,
-  "hitDice": "4d8\u002B4",
+  "hitDice": "4d8+4",
   "speed": 30,
   "abilityScores": {
     "strength": 13,
@@ -36,20 +36,35 @@
     {
       "id": "blood-frenzy",
       "name": "Blood Frenzy",
-      "description": "The sahuagin has Advantage on attack rolls against any creature that doesn\u2019t have all its Hit Points.",
-      "type": "Passive"
+      "description": "The sahuagin has Advantage on attack rolls against any creature that doesn’t have all its Hit Points.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     },
     {
       "id": "limited-amphibiousness",
       "name": "Limited Amphibiousness",
       "description": "The sahuagin can breathe air and water, but it must be submerged at least once every 4 hours to avoid suffocating outside water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     },
     {
       "id": "shark-telepathy",
       "name": "Shark Telepathy",
       "description": "The sahuagin can magically control sharks within 120 feet of itself, using a special telepathy.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -57,19 +72,39 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The sahuagin makes two Claw attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The sahuagin makes two Claw attacks."
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 4 (1d6 + 1) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "aquatic-charge",
       "name": "Aquatic Charge",
       "description": "The sahuagin swims up to its Swim Speed straight toward an enemy it can see.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The sahuagin swims up to its Swim Speed straight toward an enemy it can see."
+      }
     }
   ],
   "id": "sahuagin-warrior",

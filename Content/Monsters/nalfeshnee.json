@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 18,
   "hitPoints": 184,
-  "hitDice": "16d10\u002B96",
+  "hitDice": "16d10+96",
   "speed": 20,
   "abilityScores": {
     "strength": 21,
@@ -36,13 +36,24 @@
       "id": "demonic-restoration",
       "name": "Demonic Restoration",
       "description": "If the nalfeshnee dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the nalfeshnee dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The nalfeshnee has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -50,25 +61,66 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The nalfeshnee makes three Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The nalfeshnee makes three Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 16 (2d10 \u002B 5) Slashing damage plus 11 (2d10) Force damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 10 ft. Hit: 16 (2d10 + 5) Slashing damage plus 11 (2d10) Force damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+5",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d10",
+            "damageType": "Force"
+          }
+        ]
+      }
     },
     {
       "id": "teleport",
       "name": "Teleport",
       "description": "The nalfeshnee teleports up to 120 feet to an unoccupied space it can see.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The nalfeshnee teleports up to 120 feet to an unoccupied space it can see."
+      }
     },
     {
       "id": "horror-nimbus",
       "name": "Horror Nimbus",
-      "description": "Wisdom Saving Throw: DC 15, each creature in a 15-foot Emanation originating from the nalfeshnee. Failure: 28 (8d6) Psychic damage, and the target has the Frightened condition for 1 minute, until it takes damage, or until it ends its turn with the nalfeshnee out of line of sight. Success: The target is immune to this nalfeshnee\u2019s Horror Nimbus for 24 hours.",
-      "type": "BonusAction"
+      "description": "Wisdom Saving Throw: DC 15, each creature in a 15-foot Emanation originating from the nalfeshnee. Failure: 28 (8d6) Psychic damage, and the target has the Frightened condition for 1 minute, until it takes damage, or until it ends its turn with the nalfeshnee out of line of sight. Success: The target is immune to this nalfeshnee’s Horror Nimbus for 24 hours.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 15,
+        "saveAbility": "Wisdom",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "8d6",
+            "damageType": "Psychic"
+          }
+        ],
+        "conditions": [
+          "frightened"
+        ]
+      }
     }
   ],
   "reactions": [
@@ -76,7 +128,11 @@
       "id": "pursuit",
       "name": "Pursuit",
       "description": "Trigger: Another creature the nalfeshnee can see ends its move within 120 feet of the nalfeshnee. Response: The nalfeshnee uses Teleport, but its destination space must be within 10 feet of the triggering creature.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: Another creature the nalfeshnee can see ends its move within 120 feet of the nalfeshnee. Response: The nalfeshnee uses Teleport, but its destination space must be within 10 feet of the triggering creature."
+      }
     }
   ],
   "id": "nalfeshnee",

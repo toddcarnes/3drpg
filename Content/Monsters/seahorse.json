@@ -34,7 +34,13 @@
       "id": "water-breathing",
       "name": "Water Breathing",
       "description": "The seahorse can breathe only underwater.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
@@ -42,7 +48,11 @@
       "id": "bubble-dash",
       "name": "Bubble Dash",
       "description": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "While underwater, the seahorse moves up to its Swim Speed without provoking Opportunity Attacks."
+      }
     }
   ],
   "id": "seahorse",

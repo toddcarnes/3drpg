@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 16,
   "hitPoints": 82,
-  "hitDice": "11d8\u002B33",
+  "hitDice": "11d8+33",
   "speed": 30,
   "abilityScores": {
     "strength": 17,
@@ -30,8 +30,15 @@
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The tough has Advantage on an attack roll against a creature if at least one of the tough\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The tough has Advantage on an attack roll against a creature if at least one of the tough’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -39,19 +46,48 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The tough makes two attacks, using Warhammer or Heavy Crossbow in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The tough makes two attacks, using Warhammer or Heavy Crossbow in any combination."
+      }
     },
     {
       "id": "warhammer",
       "name": "Warhammer",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 12 (2d8 \u002B 3) Bludgeoning damage. If the target is a Large or smaller creature, the tough pushes the target up to 10 feet straight away from itself.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 12 (2d8 + 3) Bludgeoning damage. If the target is a Large or smaller creature, the tough pushes the target up to 10 feet straight away from itself.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+3",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     },
     {
       "id": "heavy-crossbow",
       "name": "Heavy Crossbow",
-      "description": "Ranged Attack Roll: \u002B4, range 100/400 ft. Hit: 13 (2d10 \u002B 2) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +4, range 100/400 ft. Hit: 13 (2d10 + 2) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 100,
+        "rangeLongFeet": 400,
+        "damage": [
+          {
+            "dice": "2d10+2",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "tough-boss",

@@ -4,7 +4,7 @@
   "alignment": "ChaoticGood",
   "armorClass": 12,
   "hitPoints": 59,
-  "hitDice": "7d10\u002B21",
+  "hitDice": "7d10+21",
   "speed": 60,
   "abilityScores": {
     "strength": 18,
@@ -29,7 +29,7 @@
     "Common",
     "Elvish",
     "and",
-    "Sylvan but can\u2019t speak"
+    "Sylvan but can’t speak"
   ],
   "challengeRating": "2",
   "traits": [],
@@ -37,8 +37,24 @@
     {
       "id": "hooves",
       "name": "Hooves",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 7 (1d6 \u002B 4) Bludgeoning damage plus 5 (2d4) Radiant damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 7 (1d6 + 4) Bludgeoning damage plus 5 (2d4) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     }
   ],
   "id": "pegasus",

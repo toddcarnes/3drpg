@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 12,
   "hitPoints": 42,
-  "hitDice": "5d10\u002B15",
+  "hitDice": "5d10+15",
   "speed": 40,
   "abilityScores": {
     "strength": 20,
@@ -38,13 +38,29 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The bear makes two Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The bear makes two Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 9 (1d8 \u002B 5) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 9 (1d8 + 5) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+5",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     }
   ],
   "id": "polar-bear",

@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 13,
   "hitPoints": 52,
-  "hitDice": "7d10\u002B14",
+  "hitDice": "7d10+14",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -35,7 +35,10 @@
       "id": "running-leap",
       "name": "Running Leap",
       "description": "With a 10-foot running start, the tiger can Long Jump up to 25 feet.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -43,19 +46,39 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The tiger makes two Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The tiger makes two Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 11 (2d6 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 11 (2d6 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "nimble-escape",
       "name": "Nimble Escape",
       "description": "The tiger takes the Disengage or Hide action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The tiger takes the Disengage or Hide action."
+      }
     }
   ],
   "id": "saber-toothed-tiger",

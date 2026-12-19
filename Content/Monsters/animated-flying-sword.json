@@ -35,8 +35,20 @@
     {
       "id": "slash",
       "name": "Slash",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     }
   ],
   "id": "animated-flying-sword",

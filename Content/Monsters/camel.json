@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 10,
   "hitPoints": 17,
-  "hitDice": "2d10\u002B6",
+  "hitDice": "2d10+6",
   "speed": 50,
   "abilityScores": {
     "strength": 15,
@@ -32,8 +32,20 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     }
   ],
   "id": "camel",

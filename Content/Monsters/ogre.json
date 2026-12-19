@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 11,
   "hitPoints": 68,
-  "hitDice": "8d10\u002B24",
+  "hitDice": "8d10+24",
   "speed": 40,
   "abilityScores": {
     "strength": 19,
@@ -33,14 +33,40 @@
     {
       "id": "greatclub",
       "name": "Greatclub",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (2d8 \u002B 4) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 13 (2d8 + 4) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     },
     {
       "id": "javelin",
       "name": "Javelin",
-      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 30/120 ft. Hit: 11 (2d6 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 30/120 ft. Hit: 11 (2d6 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 30,
+        "rangeLongFeet": 120,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "ogre",

@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 14,
   "hitPoints": 68,
-  "hitDice": "8d10\u002B24",
+  "hitDice": "8d10+24",
   "speed": 30,
   "abilityScores": {
     "strength": 17,
@@ -33,19 +33,48 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The manticore makes three attacks, using Rend or Tail Spike in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The manticore makes three attacks, using Rend or Tail Spike in any combination."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "tail-spike",
       "name": "Tail Spike",
-      "description": "Ranged Attack Roll: \u002B5, range 100/200 ft. Hit: 7 (1d8 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 100/200 ft. Hit: 7 (1d8 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 100,
+        "rangeLongFeet": 200,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "manticore",

@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 15,
   "hitPoints": 152,
-  "hitDice": "16d10\u002B64",
+  "hitDice": "16d10+64",
   "speed": 40,
   "abilityScores": {
     "strength": 17,
@@ -36,13 +36,24 @@
       "id": "demonic-restoration",
       "name": "Demonic Restoration",
       "description": "If the vrock dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the vrock dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The vrock has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -50,25 +61,79 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The vrock makes two Shred attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The vrock makes two Shred attacks."
+      }
     },
     {
       "id": "shred",
       "name": "Shred",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 10 (2d6 \u002B 3) Piercing damage plus 10 (3d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 10 (2d6 + 3) Piercing damage plus 10 (3d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "spores",
       "name": "Spores",
       "description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock. Failure: The target has the Poisoned condition and repeats the save at the end of each of its turns, ending the effect on itself on a success. While Poisoned, the target takes 5 (1d10) Poison damage at the start of each of its turns. Emptying a flask of Holy Water on the target ends the effect early.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 20,
+        "saveAbility": "Constitution",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "1d10",
+            "damageType": "Poison"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     },
     {
       "id": "stunning-screech",
       "name": "Stunning Screech",
-      "description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target has the Stunned condition until the end of the vrock\u2019s next turn.",
-      "type": "Action"
+      "description": "Constitution Saving Throw: DC 15, each creature in a 20-foot Emanation originating from the vrock (demons succeed automatically). Failure: 10 (3d6) Thunder damage, and the target has the Stunned condition until the end of the vrock’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 20,
+        "saveAbility": "Constitution",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "3d6",
+            "damageType": "Thunder"
+          }
+        ],
+        "conditions": [
+          "stunned"
+        ]
+      }
     }
   ],
   "id": "vrock",

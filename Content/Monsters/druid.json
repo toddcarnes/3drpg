@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 13,
   "hitPoints": 44,
-  "hitDice": "8d8\u002B8",
+  "hitDice": "8d8+8",
   "speed": 30,
   "abilityScores": {
     "strength": 10,
@@ -38,25 +38,62 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The druid makes two attacks, using Vine Staff or Verdant Wisp in any combination."
+      }
     },
     {
       "id": "vine-staff",
       "name": "Vine Staff",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 7 (1d8 \u002B 3) Bludgeoning damage plus 2 (1d4) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Bludgeoning damage plus 2 (1d4) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+3",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "verdant-wisp",
       "name": "Verdant Wisp",
-      "description": "Ranged Attack Roll: \u002B5, range 90 ft. Hit: 10 (3d6) Radiant damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 90 ft. Hit: 10 (3d6) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 90,
+        "damage": [
+          {
+            "dice": "3d6",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The druid casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Druidcraft, Speak with Animals 2/Day Each: Entangle, Thunderwave 1/Day Each: Animal Messenger, Longstrider, Moonbeam",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 13,
+        "notes": "The druid casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 13): At Will: Druidcraft, Speak with Animals 2/Day Each: Entangle, Thunderwave 1/Day Each: Animal Messenger, Longstrider, Moonbeam"
+      }
     }
   ],
   "id": "druid",

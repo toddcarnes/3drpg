@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 18,
   "hitPoints": 52,
-  "hitDice": "8d8\u002B16",
+  "hitDice": "8d8+16",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -32,19 +32,56 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The knight makes two attacks, using Greatsword or Heavy Crossbow in any combination."
+      }
     },
     {
       "id": "greatsword",
       "name": "Greatsword",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage plus 4 (1d8) Radiant damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 10 (2d6 + 3) Slashing damage plus 4 (1d8) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d8",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "heavy-crossbow",
       "name": "Heavy Crossbow",
-      "description": "Ranged Attack Roll: \u002B2, range 100/400 ft. Hit: 11 (2d10) Piercing damage plus 4 (1d8) Radiant damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +2, range 100/400 ft. Hit: 11 (2d10) Piercing damage plus 4 (1d8) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 100,
+        "rangeLongFeet": 400,
+        "damage": [
+          {
+            "dice": "2d10",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d8",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     }
   ],
   "reactions": [
@@ -52,7 +89,11 @@
       "id": "parry",
       "name": "Parry",
       "description": "Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds 2 to its AC against that attack, possibly causing it to miss.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: The knight is hit by a melee attack roll while holding a weapon. Response: The knight adds 2 to its AC against that attack, possibly causing it to miss."
+      }
     }
   ],
   "id": "knight",

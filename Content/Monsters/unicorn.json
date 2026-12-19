@@ -4,7 +4,7 @@
   "alignment": "LawfulGood",
   "armorClass": 12,
   "hitPoints": 97,
-  "hitDice": "13d10\u002B26",
+  "hitDice": "13d10+26",
   "speed": 50,
   "abilityScores": {
     "strength": 18,
@@ -35,13 +35,28 @@
       "id": "legendary-resistance",
       "name": "Legendary Resistance",
       "description": "If the unicorn fails a saving throw, it can choose to succeed instead.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "legendary-resistance",
+        "tags": [
+          "limited-use",
+          "save-success"
+        ],
+        "notes": "If the unicorn fails a saving throw, it can choose to succeed instead."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The unicorn has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -49,25 +64,58 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The unicorn makes one Hooves attack and one Radiant Horn attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The unicorn makes one Hooves attack and one Radiant Horn attack."
+      }
     },
     {
       "id": "hooves",
       "name": "Hooves",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 11 (2d6 \u002B 4) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 11 (2d6 + 4) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     },
     {
       "id": "radiant-horn",
       "name": "Radiant Horn",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 9 (1d10 \u002B 4) Radiant damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 9 (1d10 + 4) Radiant damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d10+4",
+            "damageType": "Radiant"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The unicorn casts one of the following spells, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Detect Evil and Good, Druidcraft 1/Day Each: Calm Emotions, Dispel Evil and Good, Entangle, Pass without Trace, Word of Recall",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 14,
+        "notes": "The unicorn casts one of the following spells, requiring no spell components and using Charisma as the spellcasting ability (spell save DC 14): At Will: Detect Evil and Good, Druidcraft 1/Day Each: Calm Emotions, Dispel Evil and Good, Entangle, Pass without Trace, Word of Recall"
+      }
     }
   ],
   "legendaryActions": [
@@ -75,13 +123,21 @@
       "id": "charging-horn",
       "name": "Charging Horn",
       "description": "The unicorn moves up to half its Speed without provoking Opportunity Attacks, and it makes one Radiant Horn attack.",
-      "type": "Special"
+      "type": "Special",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The unicorn moves up to half its Speed without provoking Opportunity Attacks, and it makes one Radiant Horn attack."
+      }
     },
     {
       "id": "shimmering-shield",
       "name": "Shimmering Shield",
-      "description": "The unicorn targets itself or one creature it can see within 60 feet of itself. The target gains 10 (3d6) Temporary Hit Points, and its AC increases by 2 until the end of the unicorn\u2019s next turn. The unicorn can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "The unicorn targets itself or one creature it can see within 60 feet of itself. The target gains 10 (3d6) Temporary Hit Points, and its AC increases by 2 until the end of the unicorn’s next turn. The unicorn can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The unicorn targets itself or one creature it can see within 60 feet of itself. The target gains 10 (3d6) Temporary Hit Points, and its AC increases by 2 until the end of the unicorn’s next turn. The unicorn can’t take this action again until the start of its next turn."
+      }
     }
   ],
   "id": "unicorn",

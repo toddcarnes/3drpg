@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 17,
   "hitPoints": 75,
-  "hitDice": "10d8\u002B30",
+  "hitDice": "10d8+30",
   "speed": 30,
   "abilityScores": {
     "strength": 19,
@@ -39,19 +39,53 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes two Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes two Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 9 (1d10 \u002B 4) Slashing damage plus 3 (1d6) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 9 (1d10 + 4) Slashing damage plus 3 (1d6) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d10+4",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "fire-breath",
       "name": "Fire Breath",
       "description": "Dexterity Saving Throw: DC 13, each creature in a 15-foot Cone. Failure: 24 (7d6) Fire damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Dexterity",
+        "saveDC": 13,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "7d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "red-dragon-wyrmling",

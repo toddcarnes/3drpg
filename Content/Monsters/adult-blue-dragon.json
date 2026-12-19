@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 19,
   "hitPoints": 212,
-  "hitDice": "17d12\u002B102",
+  "hitDice": "17d12+102",
   "speed": 40,
   "abilityScores": {
     "strength": 25,
@@ -39,7 +39,15 @@
       "id": "legendary-resistance",
       "name": "Legendary Resistance",
       "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "legendary-resistance",
+        "tags": [
+          "limited-use",
+          "save-success"
+        ],
+        "notes": "If the dragon fails a saving throw, it can choose to succeed instead."
+      }
     }
   ],
   "actions": [
@@ -47,45 +55,94 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Shatter."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 16 (2d8 \u002B 7) Slashing damage plus 5 (1d10) Lightning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +12, reach 10 ft. Hit: 16 (2d8 + 7) Slashing damage plus 5 (1d10) Lightning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 12,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d8+7",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "lightning-breath",
       "name": "Lightning Breath",
       "description": "Dexterity Saving Throw: DC 19, each creature in a 90-foot-long, 5-footwide Line. Failure: 60 (11d10) Lightning damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 19,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "11d10",
+            "damageType": "Lightning"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Invisibility, Mage Hand, Shatter 1/Day Each: Scrying, Sending",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 18,
+        "notes": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18): At Will: Detect Magic, Invisibility, Mage Hand, Shatter 1/Day Each: Scrying, Sending"
+      }
     }
   ],
   "legendaryActions": [
     {
       "id": "cloaked-flight",
       "name": "Cloaked Flight",
-      "description": "The dragon uses Spellcasting to cast Invisibility on itself, and it can fly up to half its Fly Speed. The dragon can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "The dragon uses Spellcasting to cast Invisibility on itself, and it can fly up to half its Fly Speed. The dragon can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The dragon uses Spellcasting to cast Invisibility on itself, and it can fly up to half its Fly Speed. The dragon can’t take this action again until the start of its next turn."
+      }
     },
     {
       "id": "sonic-boom",
       "name": "Sonic Boom",
-      "description": "The dragon uses Spellcasting to cast Shatter. The dragon can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "The dragon uses Spellcasting to cast Shatter. The dragon can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The dragon uses Spellcasting to cast Shatter. The dragon can’t take this action again until the start of its next turn."
+      }
     },
     {
       "id": "tail-swipe",
       "name": "Tail Swipe",
       "description": "The dragon makes one Rend attack.",
-      "type": "Special"
+      "type": "Special",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes one Rend attack."
+      }
     }
   ],
   "id": "adult-blue-dragon",

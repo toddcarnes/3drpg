@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 14,
   "hitPoints": 85,
-  "hitDice": "10d10\u002B30",
+  "hitDice": "10d10+30",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -35,14 +35,49 @@
     {
       "id": "abyssal-glaive",
       "name": "Abyssal Glaive",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 10 (1d12 \u002B 4) Slashing damage plus 10 (3d6) Necrotic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 10 (1d12 + 4) Slashing damage plus 10 (3d6) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d12+4",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 18 (4d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the minotaur moved 10\u002B feet straight toward it immediately before the hit, the target takes an extra 10 (3d6) Piercing damage and has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 18 (4d6 + 4) Piercing damage. If the target is a Large or smaller creature and the minotaur moved 10+ feet straight toward it immediately before the hit, the target takes an extra 10 (3d6) Piercing damage and has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "4d6+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "minotaur-of-baphomet",

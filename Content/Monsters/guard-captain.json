@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 18,
   "hitPoints": 75,
-  "hitDice": "10d8\u002B30",
+  "hitDice": "10d8+30",
   "speed": 30,
   "abilityScores": {
     "strength": 18,
@@ -35,19 +35,49 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The guard makes two attacks, using Javelin or Longsword in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The guard makes two attacks, using Javelin or Longsword in any combination."
+      }
     },
     {
       "id": "javelin",
       "name": "Javelin",
-      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 30/120 ft. Hit: 14 (3d6 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 30/120 ft. Hit: 14 (3d6 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 30,
+        "rangeLongFeet": 120,
+        "damage": [
+          {
+            "dice": "3d6+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "longsword",
       "name": "Longsword",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 15 (2d10 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     }
   ],
   "id": "guard-captain",

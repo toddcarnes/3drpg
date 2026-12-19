@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 10,
   "hitPoints": 25,
-  "hitDice": "3d10\u002B9",
+  "hitDice": "3d10+9",
   "speed": 10,
   "abilityScores": {
     "strength": 15,
@@ -28,23 +28,45 @@
     "darkvision": 60
   },
   "languages": [
-    "Understands Common but can\u2019t speak"
+    "Understands Common but can’t speak"
   ],
   "challengeRating": "1",
   "traits": [
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "gouge",
       "name": "Gouge",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Piercing damage, and the target has the Poisoned condition until the end of its next turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 9 (2d6 + 2) Piercing damage, and the target has the Poisoned condition until the end of its next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     }
   ],
   "id": "giant-vulture",

@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 19,
-  "hitDice": "3d8\u002B6",
+  "hitDice": "3d8+6",
   "speed": 20,
   "abilityScores": {
     "strength": 3,
@@ -36,21 +36,47 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "If the swarm has a Climb Speed, the swarm can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the swarm has a Climb Speed, the swarm can climb difficult surfaces, including along ceilings, without needing to make an ability check."
+      }
     },
     {
       "id": "swarm",
       "name": "Swarm",
-      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
-      "type": "Passive"
+      "description": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny insect. The swarm can’t regain Hit Points or gain Temporary Hit Points.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "healing"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "bites",
       "name": "Bites",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 6 (2d4 \u002B 1) Poison damage, or 3 (1d4 \u002B 1) Poison damage if the swarm is Bloodied.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 6 (2d4 + 1) Poison damage, or 3 (1d4 + 1) Poison damage if the swarm is Bloodied.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+1",
+            "damageType": "Poison"
+          },
+          {
+            "dice": "1d4+1",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "swarm-of-insects",

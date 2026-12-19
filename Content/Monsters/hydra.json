@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 15,
   "hitPoints": 184,
-  "hitDice": "16d12\u002B80",
+  "hitDice": "16d12+80",
   "speed": 40,
   "abilityScores": {
     "strength": 20,
@@ -34,19 +34,32 @@
       "id": "hold-breath",
       "name": "Hold Breath",
       "description": "The hydra can hold its breath for 1 hour.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "multiple-heads",
       "name": "Multiple Heads",
       "description": "The hydra has five heads. Whenever the hydra takes 25 damage or more on a single turn, one of its heads dies. The hydra dies if all its heads are dead. At the end of each of its turns when it has at least one living head, the hydra grows two heads for each of its heads that died since its last turn, unless it has taken Fire damage since its last turn. The hydra regains 20 Hit Points when it grows new heads.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "tags": [
+          "healing"
+        ],
+        "notes": "The hydra has five heads. Whenever the hydra takes 25 damage or more on a single turn, one of its heads dies. The hydra dies if all its heads are dead. At the end of each of its turns when it has at least one living head, the hydra grows two heads for each of its heads that died since its last turn, unless it has taken Fire damage since its last turn. The hydra regains 20 Hit Points when it grows new heads."
+      }
     },
     {
       "id": "reactive-heads",
       "name": "Reactive Heads",
       "description": "For each head the hydra has beyond one, it gets an extra Reaction that can be used only for Opportunity Attacks.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -54,13 +67,29 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The hydra makes as many Bite attacks as it has heads.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The hydra makes as many Bite attacks as it has heads."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B8, reach 10 ft. Hit: 10 (1d10 \u002B 5) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 10 ft. Hit: 10 (1d10 + 5) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d10+5",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "hydra",

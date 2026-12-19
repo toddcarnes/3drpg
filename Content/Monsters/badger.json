@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 5,
-  "hitDice": "1d4\u002B3",
+  "hitDice": "1d4+3",
   "speed": 20,
   "abilityScores": {
     "strength": 10,
@@ -36,8 +36,14 @@
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 1 Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "badger",

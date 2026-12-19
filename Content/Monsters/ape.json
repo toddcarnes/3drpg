@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 12,
   "hitPoints": 19,
-  "hitDice": "3d8\u002B6",
+  "hitDice": "3d8+6",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -35,19 +35,48 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The ape makes two Fist attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The ape makes two Fist attacks."
+      }
     },
     {
       "id": "fist",
       "name": "Fist",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 5 (1d4 \u002B 3) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 5 (1d4 + 3) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     },
     {
       "id": "rock",
       "name": "Rock",
-      "description": "Ranged Attack Roll: \u002B5, range 25/50 ft. Hit: 10 (2d6 \u002B 3) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 25/50 ft. Hit: 10 (2d6 + 3) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 25,
+        "rangeLongFeet": 50,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     }
   ],
   "id": "ape",

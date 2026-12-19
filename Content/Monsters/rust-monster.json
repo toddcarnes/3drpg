@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 33,
-  "hitDice": "6d8\u002B6",
+  "hitDice": "6d8+6",
   "speed": 40,
   "abilityScores": {
     "strength": 13,
@@ -32,7 +32,10 @@
       "id": "iron-scent",
       "name": "Iron Scent",
       "description": "The rust monster can pinpoint the location of ferrous metal within 30 feet of itself.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -40,25 +43,53 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The rust monster makes one Bite attack and uses Antennae twice.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The rust monster makes one Bite attack and uses Antennae twice."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 5 (1d8 \u002B 1) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 5 (1d8 + 1) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+1",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "antennae",
       "name": "Antennae",
-      "description": "The rust monster targets one nonmagical metal object\u2014armor or a weapon\u2014worn or carried by a creature within 5 feet of itself. Dexterity Saving Throw: DC 11, the creature with the object. Failure: The object takes a \u22121 penalty to the AC it offers (armor) or to its attack rolls (weapon). Armor is destroyed if the penalty reduces its AC to 10, and a weapon is destroyed if its penalty reaches \u22125. The penalty can be removed by casting the Mending spell on the armor or weapon.",
-      "type": "Action"
+      "description": "The rust monster targets one nonmagical metal object—armor or a weapon—worn or carried by a creature within 5 feet of itself. Dexterity Saving Throw: DC 11, the creature with the object. Failure: The object takes a −1 penalty to the AC it offers (armor) or to its attack rolls (weapon). Armor is destroyed if the penalty reduces its AC to 10, and a weapon is destroyed if its penalty reaches −5. The penalty can be removed by casting the Mending spell on the armor or weapon.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 11,
+        "halfDamageOnSuccess": false
+      }
     },
     {
       "id": "destroy-metal",
       "name": "Destroy Metal",
-      "description": "The rust monster touches a nonmagical metal object within 5 feet of itself that isn\u2019t being worn or carried. The touch destroys a 1-foot Cube of the object.",
-      "type": "Action"
+      "description": "The rust monster touches a nonmagical metal object within 5 feet of itself that isn’t being worn or carried. The touch destroys a 1-foot Cube of the object.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "areaShape": "Cube",
+        "areaSizeFeet": 1,
+        "notes": "The rust monster touches a nonmagical metal object within 5 feet of itself that isn’t being worn or carried. The touch destroys a 1-foot Cube of the object."
+      }
     }
   ],
   "reactions": [
@@ -66,7 +97,11 @@
       "id": "reflexive-antennae",
       "name": "Reflexive Antennae",
       "description": "Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: An attack roll hits the rust monster. Response: The rust monster uses Antennae."
+      }
     }
   ],
   "id": "rust-monster",

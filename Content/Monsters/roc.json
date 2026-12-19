@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 15,
   "hitPoints": 248,
-  "hitDice": "16d20\u002B80",
+  "hitDice": "16d20+80",
   "speed": 20,
   "abilityScores": {
     "strength": 28,
@@ -34,25 +34,64 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The roc makes two Beak attacks. It can replace one attack with a Talons attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The roc makes two Beak attacks. It can replace one attack with a Talons attack."
+      }
     },
     {
       "id": "beak",
       "name": "Beak",
-      "description": "Melee Attack Roll: \u002B13, reach 10 ft. Hit: 28 (3d12 \u002B 9) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +13, reach 10 ft. Hit: 28 (3d12 + 9) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 13,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "3d12+9",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "talons",
       "name": "Talons",
-      "description": "Melee Attack Roll: \u002B13, reach 5 ft. Hit: 23 (4d6 \u002B 9) Slashing damage. If the target is a Huge or smaller creature, it has the Grappled condition (escape DC 19) from both talons, and it has the Restrained condition until the grapple ends.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +13, reach 5 ft. Hit: 23 (4d6 + 9) Slashing damage. If the target is a Huge or smaller creature, it has the Grappled condition (escape DC 19) from both talons, and it has the Restrained condition until the grapple ends.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 13,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "4d6+9",
+            "damageType": "Slashing"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     },
     {
       "id": "swoop",
       "name": "Swoop",
       "description": "If the roc has a creature Grappled, the roc flies up to half its Fly Speed without provoking Opportunity Attacks and drops that creature.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "conditions": [
+          "grappled"
+        ],
+        "notes": "If the roc has a creature Grappled, the roc flies up to half its Fly Speed without provoking Opportunity Attacks and drops that creature."
+      }
     }
   ],
   "id": "roc",

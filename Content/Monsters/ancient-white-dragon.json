@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 20,
   "hitPoints": 333,
-  "hitDice": "18d20\u002B144",
+  "hitDice": "18d20+144",
   "speed": 40,
   "abilityScores": {
     "strength": 26,
@@ -38,14 +38,25 @@
     {
       "id": "ice-walk",
       "name": "Ice Walk",
-      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
-      "type": "Passive"
+      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn’t cost it extra movement.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "legendary-resistance",
       "name": "Legendary Resistance",
       "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "legendary-resistance",
+        "tags": [
+          "limited-use",
+          "save-success"
+        ],
+        "notes": "If the dragon fails a saving throw, it can choose to succeed instead."
+      }
     }
   ],
   "actions": [
@@ -53,39 +64,95 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B14, reach 15 ft. Hit: 17 (2d8 \u002B 8) Slashing damage plus 7 (2d6) Cold damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +14, reach 15 ft. Hit: 17 (2d8 + 8) Slashing damage plus 7 (2d6) Cold damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 14,
+        "isSpellAttack": false,
+        "reachFeet": 15,
+        "damage": [
+          {
+            "dice": "2d8+8",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "cold-breath",
       "name": "Cold Breath",
       "description": "Constitution Saving Throw: DC 22, each creature in a 90-foot Cone. Failure: 63 (14d8) Cold damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 90,
+        "saveAbility": "Constitution",
+        "saveDC": 22,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "14d8",
+            "damageType": "Cold"
+          }
+        ]
+      }
     }
   ],
   "legendaryActions": [
     {
       "id": "freezing-burst",
       "name": "Freezing Burst",
-      "description": "Constitution Saving Throw: DC 20, each creature in a 30-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 14 (4d6) Cold damage, and the target\u2019s Speed is 0 until the end of the target\u2019s next turn. Failure or Success: The dragon can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "Constitution Saving Throw: DC 20, each creature in a 30-foot-radius Sphere centered on a point the dragon can see within 120 feet. Failure: 14 (4d6) Cold damage, and the target’s Speed is 0 until the end of the target’s next turn. Failure or Success: The dragon can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Sphere",
+        "areaSizeFeet": 30,
+        "saveAbility": "Constitution",
+        "saveDC": 20,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "4d6",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "frightful-presence",
       "name": "Frightful Presence",
-      "description": "The dragon casts Fear, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18). The dragon can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "The dragon casts Fear, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18). The dragon can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The dragon casts Fear, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 18). The dragon can’t take this action again until the start of its next turn."
+      }
     },
     {
       "id": "pounce",
       "name": "Pounce",
       "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
-      "type": "Special"
+      "type": "Special",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon moves up to half its Speed, and it makes one Rend attack."
+      }
     }
   ],
   "id": "ancient-white-dragon",

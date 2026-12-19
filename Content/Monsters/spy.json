@@ -35,20 +35,57 @@
     {
       "id": "shortsword",
       "name": "Shortsword",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 7 (2d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage plus 7 (2d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "hand-crossbow",
       "name": "Hand Crossbow",
-      "description": "Ranged Attack Roll: \u002B4, range 30/120 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 7 (2d6) Poison damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +4, range 30/120 ft. Hit: 5 (1d6 + 2) Piercing damage plus 7 (2d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 30,
+        "rangeLongFeet": 120,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "cunning-action",
       "name": "Cunning Action",
       "description": "The spy takes the Dash, Disengage, or Hide action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The spy takes the Dash, Disengage, or Hide action."
+      }
     }
   ],
   "id": "spy",

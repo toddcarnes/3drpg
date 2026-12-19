@@ -36,33 +36,63 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The mage makes three Arcane Burst attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The mage makes three Arcane Burst attacks."
+      }
     },
     {
       "id": "arcane-burst",
       "name": "Arcane Burst",
-      "description": "Melee or Ranged Attack Roll: \u002B6, reach 5 ft. or range 120 ft. Hit: 16 (3d8 \u002B 3) Force damage.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +6, reach 5 ft. or range 120 ft. Hit: 16 (3d8 + 3) Force damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 120,
+        "damage": [
+          {
+            "dice": "3d8+3",
+            "damageType": "Force"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation 2/Day Each: Fireball (level 4 version), Invisibility 1/Day Each: Cone of Cold, Fly",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 14,
+        "notes": "The mage casts one of the following spells, using Intelligence as the spellcasting ability (spell save DC 14): At Will: Detect Magic, Light, Mage Armor (included in AC), Mage Hand, Prestidigitation 2/Day Each: Fireball (level 4 version), Invisibility 1/Day Each: Cone of Cold, Fly"
+      }
     },
     {
       "id": "misty-step",
       "name": "Misty Step",
       "description": "The mage casts Misty Step, using the same spellcasting ability as Spellcasting.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The mage casts Misty Step, using the same spellcasting ability as Spellcasting."
+      }
     }
   ],
   "reactions": [
     {
       "id": "protective-magic",
       "name": "Protective Magic",
-      "description": "The mage casts Counterspell or Shield in response to the spell\u2019s trigger, using the same spellcasting ability as Spellcasting.",
-      "type": "Reaction"
+      "description": "The mage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting.",
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The mage casts Counterspell or Shield in response to the spell’s trigger, using the same spellcasting ability as Spellcasting."
+      }
     }
   ],
   "id": "mage",

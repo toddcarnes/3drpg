@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 12,
   "hitPoints": 76,
-  "hitDice": "8d12\u002B24",
+  "hitDice": "8d12+24",
   "speed": 40,
   "abilityScores": {
     "strength": 22,
@@ -32,19 +32,53 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The elephant makes two Gore attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The elephant makes two Gore attacks."
+      }
     },
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B8, reach 5 ft. Hit: 15 (2d8 \u002B 6) Piercing damage. If the target is a Huge or smaller creature and the elephant moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +8, reach 5 ft. Hit: 15 (2d8 + 6) Piercing damage. If the target is a Huge or smaller creature and the elephant moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 8,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+6",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "trample",
       "name": "Trample",
-      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 17 (2d10 \u002B 6) Bludgeoning damage. Success: Half damage.",
-      "type": "BonusAction"
+      "description": "Dexterity Saving Throw: DC 16, one creature within 5 feet that has the Prone condition. Failure: 17 (2d10 + 6) Bludgeoning damage. Success: Half damage.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 16,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "2d10+6",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "elephant",

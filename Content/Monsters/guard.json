@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 16,
   "hitPoints": 11,
-  "hitDice": "2d8\u002B2",
+  "hitDice": "2d8+2",
   "speed": 30,
   "abilityScores": {
     "strength": 13,
@@ -33,8 +33,22 @@
     {
       "id": "spear",
       "name": "Spear",
-      "description": "Melee or Ranged Attack Roll: \u002B3, reach 5 ft. or range 20/60 ft. Hit: 4 (1d6 \u002B 1) Piercing damage.",
-      "type": "Action"
+      "description": "Melee or Ranged Attack Roll: +3, reach 5 ft. or range 20/60 ft. Hit: 4 (1d6 + 1) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 20,
+        "rangeLongFeet": 60,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "guard",

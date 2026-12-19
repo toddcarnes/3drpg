@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 18,
   "hitPoints": 127,
-  "hitDice": "15d10\u002B45",
+  "hitDice": "15d10+45",
   "speed": 40,
   "abilityScores": {
     "strength": 19,
@@ -39,7 +39,13 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The dragon can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
@@ -47,19 +53,51 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 9 (2d4 \u002B 4) Slashing damage plus 3 (1d6) Acid damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 9 (2d4 + 4) Slashing damage plus 3 (1d6) Acid damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d4+4",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Acid"
+          }
+        ]
+      }
     },
     {
       "id": "acid-breath",
       "name": "Acid Breath",
       "description": "Dexterity Saving Throw: DC 14, each creature in a 30-foot-long, 5-footwide Line. Failure: 49 (14d6) Acid damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 14,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "14d6",
+            "damageType": "Acid"
+          }
+        ]
+      }
     }
   ],
   "id": "young-black-dragon",

@@ -4,7 +4,7 @@
   "alignment": "ChaoticGood",
   "armorClass": 16,
   "hitPoints": 138,
-  "hitDice": "12d12\u002B60",
+  "hitDice": "12d12+60",
   "speed": 30,
   "abilityScores": {
     "strength": 23,
@@ -37,7 +37,10 @@
       "id": "siege-monster",
       "name": "Siege Monster",
       "description": "The treant deals double damage to objects and structures.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -45,19 +48,44 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The treant makes two Slam attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The treant makes two Slam attacks."
+      }
     },
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 16 (3d6 \u002B 6) Bludgeoning damage. Hail of Bark. Ranged Attack Roll: \u002B10, range 180 ft. Hit: 28 (4d10 \u002B 6) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 5 ft. Hit: 16 (3d6 + 6) Bludgeoning damage. Hail of Bark. Ranged Attack Roll: +10, range 180 ft. Hit: 28 (4d10 + 6) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "rangeNormalFeet": 180,
+        "damage": [
+          {
+            "dice": "3d6+6",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "4d10+6",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "animate-trees",
       "name": "Animate Trees",
-      "description": "The treant magically animates up to two trees it can see within 60 feet of itself. Each tree uses the Treant stat block, except it has Intelligence and Charisma scores of 1, it can\u2019t speak, and it lacks this action. The tree takes its turn immediately after the treant on the same Initiative count, and it obeys the treant. A tree remains animate for 1 day or until it dies, the treant dies, or it is more than 120 feet from the treant. The tree then takes root if possible.",
-      "type": "Action"
+      "description": "The treant magically animates up to two trees it can see within 60 feet of itself. Each tree uses the Treant stat block, except it has Intelligence and Charisma scores of 1, it can’t speak, and it lacks this action. The tree takes its turn immediately after the treant on the same Initiative count, and it obeys the treant. A tree remains animate for 1 day or until it dies, the treant dies, or it is more than 120 feet from the treant. The tree then takes root if possible.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The treant magically animates up to two trees it can see within 60 feet of itself. Each tree uses the Treant stat block, except it has Intelligence and Charisma scores of 1, it can’t speak, and it lacks this action. The tree takes its turn immediately after the treant on the same Initiative count, and it obeys the treant. A tree remains animate for 1 day or until it dies, the treant dies, or it is more than 120 feet from the treant. The tree then takes root if possible."
+      }
     }
   ],
   "id": "treant",

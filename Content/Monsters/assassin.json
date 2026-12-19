@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 16,
   "hitPoints": 97,
-  "hitDice": "15d8\u002B30",
+  "hitDice": "15d8+30",
   "speed": 30,
   "abilityScores": {
     "strength": 11,
@@ -30,15 +30,19 @@
   },
   "languages": [
     "Common",
-    "Thieves\u2019 Cant"
+    "Thieves’ Cant"
   ],
   "challengeRating": "8",
   "traits": [
     {
       "id": "evasion",
       "name": "Evasion",
-      "description": "If the assassin is subjected to an effect that allows it to make a Dexterity saving throw to take only half damage, the assassin instead takes no damage if it succeeds on the save and only half damage if it fails. It can\u2019t use this trait if it has the Incapacitated condition.",
-      "type": "Passive"
+      "description": "If the assassin is subjected to an effect that allows it to make a Dexterity saving throw to take only half damage, the assassin instead takes no damage if it succeeds on the save and only half damage if it fails. It can’t use this trait if it has the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the assassin is subjected to an effect that allows it to make a Dexterity saving throw to take only half damage, the assassin instead takes no damage if it succeeds on the save and only half damage if it fails. It can’t use this trait if it has the Incapacitated condition."
+      }
     }
   ],
   "actions": [
@@ -46,25 +50,69 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The assassin makes three attacks, using Shortsword or Light Crossbow in any combination."
+      }
     },
     {
       "id": "shortsword",
       "name": "Shortsword",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 7 (1d6 \u002B 4) Piercing damage plus 17 (5d6) Poison damage, and the target has the Poisoned condition until the start of the assassin\u2019s next turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 7 (1d6 + 4) Piercing damage plus 17 (5d6) Poison damage, and the target has the Poisoned condition until the start of the assassin’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "5d6",
+            "damageType": "Poison"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     },
     {
       "id": "light-crossbow",
       "name": "Light Crossbow",
-      "description": "Ranged Attack Roll: \u002B7, range 80/320 ft. Hit: 8 (1d8 \u002B 4) Piercing damage plus 21 (6d6) Poison damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +7, range 80/320 ft. Hit: 8 (1d8 + 4) Piercing damage plus 21 (6d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 80,
+        "rangeLongFeet": 320,
+        "damage": [
+          {
+            "dice": "1d8+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "6d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "cunning-action",
       "name": "Cunning Action",
       "description": "The assassin takes the Dash, Disengage, or Hide action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The assassin takes the Dash, Disengage, or Hide action."
+      }
     }
   ],
   "id": "assassin",

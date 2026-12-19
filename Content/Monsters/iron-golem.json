@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 20,
   "hitPoints": 252,
-  "hitDice": "24d10\u002B120",
+  "hitDice": "24d10+120",
   "speed": 30,
   "abilityScores": {
     "strength": 24,
@@ -29,7 +29,7 @@
   },
   "languages": [
     "Understands Common plus two other",
-    "languages but can\u2019t speak"
+    "languages but can’t speak"
   ],
   "challengeRating": "16",
   "traits": [
@@ -37,19 +37,35 @@
       "id": "fire-absorption",
       "name": "Fire Absorption",
       "description": "Whenever the golem is subjected to Fire damage, it regains a number of Hit Points equal to the Fire damage dealt.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "healing"
+        ]
+      }
     },
     {
       "id": "immutable-form",
       "name": "Immutable Form",
-      "description": "The golem can\u2019t shape-shift.",
-      "type": "Passive"
+      "description": "The golem can’t shape-shift.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The golem has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -57,25 +73,71 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The golem makes two attacks, using Bladed Arm or Fiery Bolt in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The golem makes two attacks, using Bladed Arm or Fiery Bolt in any combination."
+      }
     },
     {
       "id": "bladed-arm",
       "name": "Bladed Arm",
-      "description": "Melee Attack Roll: \u002B12, reach 10 ft. Hit: 20 (3d8 \u002B 7) Slashing damage plus 10 (3d6) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +12, reach 10 ft. Hit: 20 (3d8 + 7) Slashing damage plus 10 (3d6) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 12,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "3d8+7",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "fiery-bolt",
       "name": "Fiery Bolt",
-      "description": "Ranged Attack Roll: \u002B10, range 120 ft. Hit: 36 (8d8) Fire damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +10, range 120 ft. Hit: 36 (8d8) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 120,
+        "damage": [
+          {
+            "dice": "8d8",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "poison-breath",
       "name": "Poison Breath",
       "description": "Constitution Saving Throw: DC 18, each creature in a 60-foot Cone. Failure: 55 (10d10) Poison damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 60,
+        "saveAbility": "Constitution",
+        "saveDC": 18,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "10d10",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "iron-golem",

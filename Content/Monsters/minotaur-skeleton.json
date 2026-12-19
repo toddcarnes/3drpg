@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 12,
   "hitPoints": 45,
-  "hitDice": "6d10\u002B12",
+  "hitDice": "6d10+12",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -26,7 +26,7 @@
     "darkvision": 60
   },
   "languages": [
-    "Understands Abyssal but can\u2019t speak"
+    "Understands Abyssal but can’t speak"
   ],
   "challengeRating": "2",
   "traits": [],
@@ -34,14 +34,45 @@
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 11 (2d6 \u002B 4) Piercing damage. If the target is a Large or smaller creature and the skeleton moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 11 (2d6 + 4) Piercing damage. If the target is a Large or smaller creature and the skeleton moved 20+ feet straight toward it immediately before the hit, the target takes an extra 9 (2d8) Piercing damage and has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 15 (2d10 \u002B 4) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 15 (2d10 + 4) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     }
   ],
   "id": "minotaur-skeleton",

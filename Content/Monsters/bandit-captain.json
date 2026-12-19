@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 15,
   "hitPoints": 52,
-  "hitDice": "8d8\u002B16",
+  "hitDice": "8d8+16",
   "speed": 30,
   "abilityScores": {
     "strength": 15,
@@ -27,7 +27,7 @@
   },
   "languages": [
     "Common",
-    "Thieves\u2019 Cant"
+    "Thieves’ Cant"
   ],
   "challengeRating": "2",
   "traits": [],
@@ -36,19 +36,48 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The bandit makes two attacks, using Scimitar and Pistol in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The bandit makes two attacks, using Scimitar and Pistol in any combination."
+      }
     },
     {
       "id": "scimitar",
       "name": "Scimitar",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 6 (1d6 \u002B 3) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 6 (1d6 + 3) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+3",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "pistol",
       "name": "Pistol",
-      "description": "Ranged Attack Roll: \u002B5, range 30/90 ft. Hit: 8 (1d10 \u002B 3) Piercing damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 30/90 ft. Hit: 8 (1d10 + 3) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 30,
+        "rangeLongFeet": 90,
+        "damage": [
+          {
+            "dice": "1d10+3",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "reactions": [
@@ -56,7 +85,11 @@
       "id": "parry",
       "name": "Parry",
       "description": "Trigger: The bandit is hit by a melee attack roll while holding a weapon. Response: The bandit adds 2 to its AC against that attack, possibly causing it to miss.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: The bandit is hit by a melee attack roll while holding a weapon. Response: The bandit adds 2 to its AC against that attack, possibly causing it to miss."
+      }
     }
   ],
   "id": "bandit-captain",

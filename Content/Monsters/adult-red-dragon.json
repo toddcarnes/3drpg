@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 19,
   "hitPoints": 256,
-  "hitDice": "19d12\u002B133",
+  "hitDice": "19d12+133",
   "speed": 40,
   "abilityScores": {
     "strength": 27,
@@ -39,7 +39,15 @@
       "id": "legendary-resistance",
       "name": "Legendary Resistance",
       "description": "If the dragon fails a saving throw, it can choose to succeed instead.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "legendary-resistance",
+        "tags": [
+          "limited-use",
+          "save-success"
+        ],
+        "notes": "If the dragon fails a saving throw, it can choose to succeed instead."
+      }
     }
   ],
   "actions": [
@@ -47,45 +55,97 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes three Rend attacks. It can replace one attack with a use of Spellcasting to cast Scorching Ray."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B14, reach 10 ft. Hit: 13 (1d10 \u002B 8) Slashing damage plus 5 (2d4) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +14, reach 10 ft. Hit: 13 (1d10 + 8) Slashing damage plus 5 (2d4) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 14,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d10+8",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "fire-breath",
       "name": "Fire Breath",
       "description": "Dexterity Saving Throw: DC 21, each creature in a 60-foot Cone. Failure: 59 (17d6) Fire damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 60,
+        "saveAbility": "Dexterity",
+        "saveDC": 21,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "17d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
-      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20, \u002B12 to hit with spell attacks): At Will: Command (level 2 version), Detect Magic, Scorching Ray 1/Day: Fireball",
-      "type": "Action"
+      "description": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20, +12 to hit with spell attacks): At Will: Command (level 2 version), Detect Magic, Scorching Ray 1/Day: Fireball",
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 20,
+        "spellAttackBonus": 12,
+        "notes": "The dragon casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 20, +12 to hit with spell attacks): At Will: Command (level 2 version), Detect Magic, Scorching Ray 1/Day: Fireball"
+      }
     }
   ],
   "legendaryActions": [
     {
       "id": "commanding-presence",
       "name": "Commanding Presence",
-      "description": "The dragon uses Spellcasting to cast Command (level 2 version). The dragon can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "The dragon uses Spellcasting to cast Command (level 2 version). The dragon can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The dragon uses Spellcasting to cast Command (level 2 version). The dragon can’t take this action again until the start of its next turn."
+      }
     },
     {
       "id": "fiery-rays",
       "name": "Fiery Rays",
-      "description": "The dragon uses Spellcasting to cast Scorching Ray. The dragon can\u2019t take this action again until the start of its next turn.",
-      "type": "Special"
+      "description": "The dragon uses Spellcasting to cast Scorching Ray. The dragon can’t take this action again until the start of its next turn.",
+      "type": "Special",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The dragon uses Spellcasting to cast Scorching Ray. The dragon can’t take this action again until the start of its next turn."
+      }
     },
     {
       "id": "pounce",
       "name": "Pounce",
       "description": "The dragon moves up to half its Speed, and it makes one Rend attack.",
-      "type": "Special"
+      "type": "Special",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon moves up to half its Speed, and it makes one Rend attack."
+      }
     }
   ],
   "id": "adult-red-dragon",

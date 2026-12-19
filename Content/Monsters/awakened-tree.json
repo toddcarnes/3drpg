@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 13,
   "hitPoints": 59,
-  "hitDice": "7d12\u002B14",
+  "hitDice": "7d12+14",
   "speed": 20,
   "abilityScores": {
     "strength": 19,
@@ -34,8 +34,20 @@
     {
       "id": "slam",
       "name": "Slam",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 14 (3d6 \u002B 4) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 14 (3d6 + 4) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "3d6+4",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     }
   ],
   "id": "awakened-tree",

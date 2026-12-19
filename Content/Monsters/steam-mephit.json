@@ -38,27 +38,70 @@
       "id": "blurred-form",
       "name": "Blurred Form",
       "description": "Attack rolls against the mephit are made with Disadvantage unless the mephit has the Incapacitated condition.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     },
     {
       "id": "death-burst",
       "name": "Death Burst",
       "description": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "tags": [
+          "aura"
+        ],
+        "notes": "The mephit explodes when it dies. Dexterity Saving Throw: DC 10, each creature in a 5-foot Emanation originating from the mephit. Failure: 5 (2d4) Fire damage. Success: Half damage."
+      }
     }
   ],
   "actions": [
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Slashing damage plus 2 (1d4) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 5 ft. Hit: 2 (1d4) Slashing damage plus 2 (1d4) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Fire"
+          }
+        ]
+      }
     },
     {
       "id": "steam-breath",
       "name": "Steam Breath",
-      "description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 5 (2d4) Fire damage, and the target\u2019s Speed decreases by 10 feet until the end of the mephit\u2019s next turn. Success: Half damage only. Failure or Success: Being underwater doesn\u2019t grant Resistance to this Fire damage.",
-      "type": "Action"
+      "description": "Constitution Saving Throw: DC 10, each creature in a 15-foot Cone. Failure: 5 (2d4) Fire damage, and the target’s Speed decreases by 10 feet until the end of the mephit’s next turn. Success: Half damage only. Failure or Success: Being underwater doesn’t grant Resistance to this Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Constitution",
+        "saveDC": 10,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "2d4",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "steam-mephit",

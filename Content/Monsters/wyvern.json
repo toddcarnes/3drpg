@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 127,
-  "hitDice": "15d10\u002B45",
+  "hitDice": "15d10+45",
   "speed": 30,
   "abilityScores": {
     "strength": 19,
@@ -35,19 +35,54 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The wyvern makes one Bite attack and one Sting attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The wyvern makes one Bite attack and one Sting attack."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 13 (2d8 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 13 (2d8 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "sting",
       "name": "Sting",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Piercing damage plus 24 (7d6) Poison damage, and the target has the Poisoned condition until the start of the wyvern\u2019s next turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 11 (2d6 + 4) Piercing damage plus 24 (7d6) Poison damage, and the target has the Poisoned condition until the start of the wyvern’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "7d6",
+            "damageType": "Poison"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     }
   ],
   "id": "wyvern",

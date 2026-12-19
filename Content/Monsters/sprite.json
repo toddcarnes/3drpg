@@ -36,26 +36,58 @@
     {
       "id": "needle-sword",
       "name": "Needle Sword",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 6 (1d4 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 6 (1d4 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "enchanting-bow",
       "name": "Enchanting Bow",
-      "description": "Ranged Attack Roll: \u002B6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite\u2019s next turn.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +6, range 40/160 ft. Hit: 1 Piercing damage, and the target has the Charmed condition until the start of the sprite’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 40,
+        "rangeLongFeet": 160,
+        "conditions": [
+          "charmed"
+        ]
+      }
     },
     {
       "id": "heart-sight",
       "name": "Heart Sight",
-      "description": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target\u2019s emotions and alignment.",
-      "type": "Action"
+      "description": "Charisma Saving Throw: DC 10, one creature within 5 feet the sprite can see (Celestials, Fiends, and Undead automatically fail the save). Failure: The sprite knows the target’s emotions and alignment.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Charisma",
+        "saveDC": 10,
+        "halfDamageOnSuccess": false
+      }
     },
     {
       "id": "invisibility",
       "name": "Invisibility",
       "description": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The sprite casts Invisibility on itself, requiring no spell components and using Charisma as the spellcasting ability."
+      }
     }
   ],
   "id": "sprite",

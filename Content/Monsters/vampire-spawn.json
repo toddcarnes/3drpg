@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 16,
   "hitPoints": 90,
-  "hitDice": "12d8\u002B36",
+  "hitDice": "12d8+36",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -37,31 +37,49 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The vampire can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "vampire-weakness",
       "name": "Vampire Weakness",
       "description": "The vampire has these weaknesses:",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "forbiddance",
       "name": "Forbiddance",
-      "description": "The vampire can\u2019t enter a residence without an invitation from an occupant.",
-      "type": "Passive"
+      "description": "The vampire can’t enter a residence without an invitation from an occupant.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "running-water",
       "name": "Running Water",
-      "description": "The vampire takes 20 Acid damage if it ends its turn in running water. Stake to the Heart. The vampire is destroyed if a weapon that deals Piercing damage is driven into the vampire\u2019s heart while the vampire has the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The vampire takes 20 Acid damage if it ends its turn in running water. Stake to the Heart. The vampire is destroyed if a weapon that deals Piercing damage is driven into the vampire’s heart while the vampire has the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "sunlight",
       "name": "Sunlight",
       "description": "The vampire takes 20 Radiant damage if it starts its turn in sunlight. While in sunlight, it has Disadvantage on attack rolls and ability checks.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -69,25 +87,69 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The vampire makes two Claw attacks and uses Bite.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The vampire makes two Claw attacks and uses Bite."
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 8 (2d4 \u002B 3) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from one of two claws.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 8 (2d4 + 3) Slashing damage. If the target is a Medium or smaller creature, it has the Grappled condition (escape DC 13) from one of two claws.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+3",
+            "damageType": "Slashing"
+          }
+        ],
+        "conditions": [
+          "grappled"
+        ]
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Constitution Saving Throw: DC 14, one creature within 5 feet that is willing or that has the Grappled, Incapacitated, or Restrained condition. Failure: 5 (1d4 \u002B 3) Piercing damage plus 10 (3d6) Necrotic damage. The target\u2019s Hit Point maximum decreases by an amount equal to the Necrotic damage taken, and the vampire regains Hit Points equal to that amount.",
-      "type": "Action"
+      "description": "Constitution Saving Throw: DC 14, one creature within 5 feet that is willing or that has the Grappled, Incapacitated, or Restrained condition. Failure: 5 (1d4 + 3) Piercing damage plus 10 (3d6) Necrotic damage. The target’s Hit Point maximum decreases by an amount equal to the Necrotic damage taken, and the vampire regains Hit Points equal to that amount.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 14,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "1d4+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "3d6",
+            "damageType": "Necrotic"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "incapacitated",
+          "restrained"
+        ]
+      }
     },
     {
       "id": "deathless-agility",
       "name": "Deathless Agility",
       "description": "The vampire takes the Dash or Disengage action.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The vampire takes the Dash or Disengage action."
+      }
     }
   ],
   "id": "vampire-spawn",

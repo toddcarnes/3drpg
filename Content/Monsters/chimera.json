@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 14,
   "hitPoints": 114,
-  "hitDice": "12d10\u002B48",
+  "hitDice": "12d10+48",
   "speed": 30,
   "abilityScores": {
     "strength": 19,
@@ -26,7 +26,7 @@
     "darkvision": 60
   },
   "languages": [
-    "Understands Draconic but can\u2019t speak"
+    "Understands Draconic but can’t speak"
   ],
   "challengeRating": "6",
   "traits": [],
@@ -35,31 +35,92 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The chimera makes one Ram attack, one Bite attack, and one Claw attack. It can replace the Claw attack with a use of Fire Breath if available."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 11 (2d6 \u002B 4) Piercing damage, or 18 (4d6 \u002B 4) Piercing damage if the chimera had Advantage on the attack roll.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 11 (2d6 + 4) Piercing damage, or 18 (4d6 + 4) Piercing damage if the chimera had Advantage on the attack roll.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "4d6+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 7 (1d6 \u002B 4) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 7 (1d6 + 4) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+4",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "ram",
       "name": "Ram",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 10 (1d12 \u002B 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 10 (1d12 + 4) Bludgeoning damage. If the target is a Medium or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d12+4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "fire-breath",
       "name": "Fire Breath",
       "description": "Dexterity Saving Throw: DC 15, each creature in a 15-foot Cone. Failure: 31 (7d8) Fire damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Dexterity",
+        "saveDC": 15,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "7d8",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "chimera",

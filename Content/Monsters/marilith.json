@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 16,
   "hitPoints": 220,
-  "hitDice": "21d10\u002B105",
+  "hitDice": "21d10+105",
   "speed": 40,
   "abilityScores": {
     "strength": 18,
@@ -38,19 +38,33 @@
       "id": "demonic-restoration",
       "name": "Demonic Restoration",
       "description": "If the marilith dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the marilith dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The marilith has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     },
     {
       "id": "reactive",
       "name": "Reactive",
       "description": "The marilith can take one Reaction on every turn of combat.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -58,25 +72,65 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The marilith makes six Pact Blade attacks and uses Constrict.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The marilith makes six Pact Blade attacks and uses Constrict."
+      }
     },
     {
       "id": "pact-blade",
       "name": "Pact Blade",
-      "description": "Melee Attack Roll: \u002B10, reach 5 ft. Hit: 10 (1d10 \u002B 5) Slashing damage plus 7 (2d6) Necrotic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 5 ft. Hit: 10 (1d10 + 5) Slashing damage plus 7 (2d6) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d10+5",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "constrict",
       "name": "Constrict",
-      "description": "Strength Saving Throw: DC 17, one Medium or smaller creature the marilith can see within 5 feet. Failure: 15 (2d10 \u002B 4) Bludgeoning damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends.",
-      "type": "Action"
+      "description": "Strength Saving Throw: DC 17, one Medium or smaller creature the marilith can see within 5 feet. Failure: 15 (2d10 + 4) Bludgeoning damage. The target has the Grappled condition (escape DC 14), and it has the Restrained condition until the grapple ends.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Strength",
+        "saveDC": 17,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "2d10+4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     },
     {
       "id": "teleport",
       "name": "Teleport",
       "description": "The marilith teleports up to 120 feet to an unoccupied space it can see.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The marilith teleports up to 120 feet to an unoccupied space it can see."
+      }
     }
   ],
   "reactions": [
@@ -84,7 +138,11 @@
       "id": "parry",
       "name": "Parry",
       "description": "Trigger: The marilith is hit by a melee attack roll while holding a weapon. Response: The marilith adds 5 to its AC against that attack, possibly causing it to miss.",
-      "type": "Reaction"
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "Trigger: The marilith is hit by a melee attack roll while holding a weapon. Response: The marilith adds 5 to its AC against that attack, possibly causing it to miss."
+      }
     }
   ],
   "id": "marilith",

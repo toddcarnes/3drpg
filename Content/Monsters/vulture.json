@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 10,
   "hitPoints": 5,
-  "hitDice": "1d8\u002B1",
+  "hitDice": "1d8+1",
   "speed": 10,
   "abilityScores": {
     "strength": 7,
@@ -32,16 +32,35 @@
     {
       "id": "pack-tactics",
       "name": "Pack Tactics",
-      "description": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture\u2019s allies is within 5 feet of the creature and the ally doesn\u2019t have the Incapacitated condition.",
-      "type": "Passive"
+      "description": "The vulture has Advantage on an attack roll against a creature if at least one of the vulture’s allies is within 5 feet of the creature and the ally doesn’t have the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "pack-tactics",
+        "tags": [
+          "advantage",
+          "attack-advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "beak",
       "name": "Beak",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 5 ft. Hit: 2 (1d4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "vulture",

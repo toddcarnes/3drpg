@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 16,
   "hitPoints": 32,
-  "hitDice": "5d8\u002B10",
+  "hitDice": "5d8+10",
   "speed": 30,
   "abilityScores": {
     "strength": 14,
@@ -37,8 +37,11 @@
     {
       "id": "ice-walk",
       "name": "Ice Walk",
-      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn\u2019t cost it extra movement.",
-      "type": "Passive"
+      "description": "The dragon can move across and climb icy surfaces without needing to make an ability check. Additionally, Difficult Terrain composed of ice or snow doesn’t cost it extra movement.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -46,19 +49,53 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The dragon makes two Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The dragon makes two Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage plus 2 (1d4) Cold damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Slashing damage plus 2 (1d4) Cold damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Cold"
+          }
+        ]
+      }
     },
     {
       "id": "cold-breath",
       "name": "Cold Breath",
       "description": "Constitution Saving Throw: DC 12, each creature in a 15-foot Cone. Failure: 22 (5d8) Cold damage. Success: Half damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Cone",
+        "areaSizeFeet": 15,
+        "saveAbility": "Constitution",
+        "saveDC": 12,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "5d8",
+            "damageType": "Cold"
+          }
+        ]
+      }
     }
   ],
   "id": "white-dragon-wyrmling",

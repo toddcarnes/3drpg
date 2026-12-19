@@ -34,16 +34,26 @@
     {
       "id": "flyby",
       "name": "Flyby",
-      "description": "The owl doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
-      "type": "Passive"
+      "description": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "The owl doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach."
+      }
     }
   ],
   "actions": [
     {
       "id": "talons",
       "name": "Talons",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 1 Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 1 Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "owl",

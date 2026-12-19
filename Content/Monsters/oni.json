@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 17,
   "hitPoints": 119,
-  "hitDice": "14d10\u002B42",
+  "hitDice": "14d10+42",
   "speed": 30,
   "abilityScores": {
     "strength": 19,
@@ -39,7 +39,14 @@
       "id": "regeneration",
       "name": "Regeneration",
       "description": "The oni regains 10 Hit Points at the start of each of its turns if it has at least 1 Hit Point.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "regeneration",
+        "tags": [
+          "healing"
+        ],
+        "notes": "The oni regains 10 Hit Points at the start of each of its turns if it has at least 1 Hit Point."
+      }
     }
   ],
   "actions": [
@@ -47,37 +54,85 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The oni makes two Claw or Nightmare Ray attacks. It can replace one attack with a use of Spellcasting."
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 10 (1d12 \u002B 4) Slashing damage plus 9 (2d8) Necrotic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 10 (1d12 + 4) Slashing damage plus 9 (2d8) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d12+4",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "nightmare-ray",
       "name": "Nightmare Ray",
-      "description": "Ranged Attack Roll: \u002B5, range 60 ft. Hit: 9 (2d6 \u002B 2) Psychic damage, and the target has the Frightened condition until the start of the oni\u2019s next turn.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +5, range 60 ft. Hit: 9 (2d6 + 2) Psychic damage, and the target has the Frightened condition until the start of the oni’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 60,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "damageType": "Psychic"
+          }
+        ],
+        "conditions": [
+          "frightened"
+        ]
+      }
     },
     {
       "id": "shape-shift",
       "name": "Shape-Shift",
-      "description": "The oni shape-shifts into a Small or Medium Humanoid or a Large Giant, or it returns to its true form. Other than its size, its game statistics are the same in each form. Any equipment it is wearing or carrying isn\u2019t transformed.",
-      "type": "Action"
+      "description": "The oni shape-shifts into a Small or Medium Humanoid or a Large Giant, or it returns to its true form. Other than its size, its game statistics are the same in each form. Any equipment it is wearing or carrying isn’t transformed.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The oni shape-shifts into a Small or Medium Humanoid or a Large Giant, or it returns to its true form. Other than its size, its game statistics are the same in each form. Any equipment it is wearing or carrying isn’t transformed."
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
       "description": "The oni casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 13): 1/Day Each: Charm Person (level 2 version), Darkness, Gaseous Form, Sleep",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 13,
+        "notes": "The oni casts one of the following spells, requiring no Material components and using Charisma as the spellcasting ability (spell save DC 13): 1/Day Each: Charm Person (level 2 version), Darkness, Gaseous Form, Sleep"
+      }
     },
     {
       "id": "invisibility",
       "name": "Invisibility",
       "description": "The oni casts Invisibility on itself, requiring no spell components and using the same spellcasting ability as Spellcasting.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The oni casts Invisibility on itself, requiring no spell components and using the same spellcasting ability as Spellcasting."
+      }
     }
   ],
   "id": "oni",

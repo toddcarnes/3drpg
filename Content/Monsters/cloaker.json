@@ -4,7 +4,7 @@
   "alignment": "ChaoticNeutral",
   "armorClass": 14,
   "hitPoints": 91,
-  "hitDice": "14d10\u002B14",
+  "hitDice": "14d10+14",
   "speed": 10,
   "abilityScores": {
     "strength": 17,
@@ -35,7 +35,13 @@
       "id": "light-sensitivity",
       "name": "Light Sensitivity",
       "description": "While in Bright Light, the cloaker has Disadvantage on attack rolls.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -43,31 +49,77 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The cloaker makes one Attach attack and two Tail attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The cloaker makes one Attach attack and two Tail attacks."
+      }
     },
     {
       "id": "attach",
       "name": "Attach",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 13 (3d6 \u002B 3) Piercing damage. If the target is a Large or smaller creature, the cloaker attaches to it. While the cloaker is attached, the target has the Blinded condition, and the cloaker can\u2019t make Attach attacks against other targets. In addition, the cloaker halves the damage it takes (round down), and the target takes the same amount of damage. The cloaker can detach itself by spending 5 feet of movement. The target or a creature within 5 feet of it can take an action to try to detach the cloaker, doing so by succeeding on a DC 14 Strength (Athletics) check.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 13 (3d6 + 3) Piercing damage. If the target is a Large or smaller creature, the cloaker attaches to it. While the cloaker is attached, the target has the Blinded condition, and the cloaker can’t make Attach attacks against other targets. In addition, the cloaker halves the damage it takes (round down), and the target takes the same amount of damage. The cloaker can detach itself by spending 5 feet of movement. The target or a creature within 5 feet of it can take an action to try to detach the cloaker, doing so by succeeding on a DC 14 Strength (Athletics) check.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "3d6+3",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "blinded"
+        ]
+      }
     },
     {
       "id": "tail",
       "name": "Tail",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 8 (1d10 \u002B 3) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 8 (1d10 + 3) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d10+3",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "moan",
       "name": "Moan",
-      "description": "Wisdom Saving Throw: DC 13, each creature in a 60-foot Emanation originating from the cloaker. Failure: The target has the Frightened condition until the end of the cloaker\u2019s next turn. Success: The target is immune to this cloaker\u2019s Moan for the next 24 hours.",
-      "type": "BonusAction"
+      "description": "Wisdom Saving Throw: DC 13, each creature in a 60-foot Emanation originating from the cloaker. Failure: The target has the Frightened condition until the end of the cloaker’s next turn. Success: The target is immune to this cloaker’s Moan for the next 24 hours.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "areaShape": "Emanation",
+        "areaSizeFeet": 60,
+        "saveAbility": "Wisdom",
+        "saveDC": 13,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "frightened"
+        ]
+      }
     },
     {
       "id": "phantasms",
       "name": "Phantasms",
       "description": "The cloaker casts the Mirror Image spell, requiring no spell components and using Wisdom as the spellcasting ability. The spell ends early if the cloaker starts or ends its turn in Bright Light.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The cloaker casts the Mirror Image spell, requiring no spell components and using Wisdom as the spellcasting ability. The spell ends early if the cloaker starts or ends its turn in Bright Light."
+      }
     }
   ],
   "id": "cloaker",

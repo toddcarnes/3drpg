@@ -30,16 +30,34 @@
     {
       "id": "training",
       "name": "Training",
-      "description": "The commoner has proficiency in one skill of the GM\u2019s choice and has Advantage whenever it makes an ability check using that skill.",
-      "type": "Passive"
+      "description": "The commoner has proficiency in one skill of the GM’s choice and has Advantage whenever it makes an ability check using that skill.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "club",
       "name": "Club",
-      "description": "Melee Attack Roll: \u002B2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +2, reach 5 ft. Hit: 2 (1d4) Bludgeoning damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 2,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4",
+            "damageType": "Bludgeoning"
+          }
+        ]
+      }
     }
   ],
   "id": "commoner",

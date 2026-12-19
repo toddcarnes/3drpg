@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 13,
   "hitPoints": 126,
-  "hitDice": "11d12\u002B55",
+  "hitDice": "11d12+55",
   "speed": 50,
   "abilityScores": {
     "strength": 24,
@@ -32,19 +32,53 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The mammoth makes two Gore attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The mammoth makes two Gore attacks."
+      }
     },
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B10, reach 10 ft. Hit: 18 (2d10 \u002B 7) Piercing damage. If the target is a Huge or smaller creature and the mammoth moved 20\u002B feet straight toward it immediately before the hit, the target has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +10, reach 10 ft. Hit: 18 (2d10 + 7) Piercing damage. If the target is a Huge or smaller creature and the mammoth moved 20+ feet straight toward it immediately before the hit, the target has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 10,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d10+7",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "trample",
       "name": "Trample",
-      "description": "Dexterity Saving Throw: DC 18, one creature within 5 feet that has the Prone condition. Failure: 29 (4d10 \u002B 7) Bludgeoning damage. Success: Half damage.",
-      "type": "BonusAction"
+      "description": "Dexterity Saving Throw: DC 18, one creature within 5 feet that has the Prone condition. Failure: 29 (4d10 + 7) Bludgeoning damage. Success: Half damage.",
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 18,
+        "halfDamageOnSuccess": true,
+        "damage": [
+          {
+            "dice": "4d10+7",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "mammoth",

@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 17,
   "hitPoints": 90,
-  "hitDice": "12d12\u002B12",
+  "hitDice": "12d12+12",
   "speed": 20,
   "abilityScores": {
     "strength": 18,
@@ -33,7 +33,13 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The archelon can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     }
   ],
   "actions": [
@@ -41,13 +47,29 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The archelon makes two Bite attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The archelon makes two Bite attacks."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B6, reach 5 ft. Hit: 14 (3d6 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 5 ft. Hit: 14 (3d6 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "3d6+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "archelon",

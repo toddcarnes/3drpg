@@ -4,7 +4,7 @@
   "alignment": "Neutral",
   "armorClass": 13,
   "hitPoints": 44,
-  "hitDice": "8d8\u002B8",
+  "hitDice": "8d8+8",
   "speed": 30,
   "abilityScores": {
     "strength": 11,
@@ -35,20 +35,46 @@
     {
       "id": "pact-blade",
       "name": "Pact Blade",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 6 (1d8 \u002B 2) Slashing damage plus 7 (2d6) Necrotic damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d8 + 2) Slashing damage plus 7 (2d6) Necrotic damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d6",
+            "damageType": "Necrotic"
+          }
+        ]
+      }
     },
     {
       "id": "spellcasting",
       "name": "Spellcasting",
-      "description": "The cultist casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12, \u002B4 to hit with spell attacks): At Will: Light, Thaumaturgy 2/Day: Command 1/Day: Hold Person",
-      "type": "Action"
+      "description": "The cultist casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12, +4 to hit with spell attacks): At Will: Light, Thaumaturgy 2/Day: Command 1/Day: Hold Person",
+      "type": "Action",
+      "mechanics": {
+        "kind": "spellcasting",
+        "spellSaveDC": 12,
+        "spellAttackBonus": 4,
+        "notes": "The cultist casts one of the following spells, using Wisdom as the spellcasting ability (spell save DC 12, +4 to hit with spell attacks): At Will: Light, Thaumaturgy 2/Day: Command 1/Day: Hold Person"
+      }
     },
     {
       "id": "spiritual-weapon",
       "name": "Spiritual Weapon",
       "description": "The cultist casts the Spiritual Weapon spell, using the same spellcasting ability as Spellcasting.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The cultist casts the Spiritual Weapon spell, using the same spellcasting ability as Spellcasting."
+      }
     }
   ],
   "id": "cultist-fanatic",

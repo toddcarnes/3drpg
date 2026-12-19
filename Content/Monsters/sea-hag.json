@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 14,
   "hitPoints": 52,
-  "hitDice": "7d8\u002B21",
+  "hitDice": "7d8+21",
   "speed": 30,
   "abilityScores": {
     "strength": 16,
@@ -34,39 +34,85 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The hag can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     },
     {
       "id": "coven-magic",
       "name": "Coven Magic",
-      "description": "While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no Material components, using the spell\u2019s normal casting time, and using Intelligence as the spellcasting ability (spell save DC 11): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. The hag must finish a Long Rest before using this trait to cast that spell again.",
-      "type": "Passive"
+      "description": "While within 30 feet of at least two hag allies, the hag can cast one of the following spells, requiring no Material components, using the spell’s normal casting time, and using Intelligence as the spellcasting ability (spell save DC 11): Augury, Find Familiar, Identify, Locate Object, Scrying, or Unseen Servant. The hag must finish a Long Rest before using this trait to cast that spell again.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "vile-appearance",
       "name": "Vile Appearance",
-      "description": "Wisdom Saving Throw: DC 11, any Beast or Humanoid that starts its turn within 30 feet of the hag and can see the hag\u2019s true form. Failure: The target has the Frightened condition until the start of its next turn. Success: The target is immune to this hag\u2019s Vile Appearance for 24 hours.",
-      "type": "Passive"
+      "description": "Wisdom Saving Throw: DC 11, any Beast or Humanoid that starts its turn within 30 feet of the hag and can see the hag’s true form. Failure: The target has the Frightened condition until the start of its next turn. Success: The target is immune to this hag’s Vile Appearance for 24 hours.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "immunity"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 10 (2d6 \u002B 3) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 10 (2d6 + 3) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+3",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "death-glare",
       "name": "Death Glare",
       "description": "Wisdom Saving Throw: DC 11, one Frightened creature the hag can see within 30 feet. Failure: If the target has 20 Hit Points or fewer, it drops to 0 Hit Points. Otherwise, the target takes 13 (3d8) Psychic damage.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Wisdom",
+        "saveDC": 11,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "3d8",
+            "damageType": "Psychic"
+          }
+        ],
+        "conditions": [
+          "frightened"
+        ]
+      }
     },
     {
       "id": "illusory-appearance",
       "name": "Illusory Appearance",
-      "description": "The hag casts Disguise Self, using Constitution as the spellcasting ability (spell save DC 13). The spell\u2019s duration is 24 hours.",
-      "type": "Action"
+      "description": "The hag casts Disguise Self, using Constitution as the spellcasting ability (spell save DC 13). The spell’s duration is 24 hours.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The hag casts Disguise Self, using Constitution as the spellcasting ability (spell save DC 13). The spell’s duration is 24 hours."
+      }
     }
   ],
   "id": "sea-hag",

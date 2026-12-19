@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 15,
   "hitPoints": 85,
-  "hitDice": "10d8\u002B40",
+  "hitDice": "10d8+40",
   "speed": 30,
   "abilityScores": {
     "strength": 18,
@@ -38,13 +38,24 @@
       "id": "diabolical-restoration",
       "name": "Diabolical Restoration",
       "description": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the devil dies outside the Nine Hells, its body disappears in sulfurous smoke, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Nine Hells."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The devil has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -52,27 +63,71 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The devil makes two Chain attacks and uses Conjure Infernal Chain.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The devil makes two Chain attacks and uses Conjure Infernal Chain."
+      }
     },
     {
       "id": "chain",
       "name": "Chain",
-      "description": "Melee Attack Roll: \u002B7, reach 10 ft. Hit: 11 (2d6 \u002B 4) Slashing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two chains, and it has the Restrained condition until the grapple ends.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 10 ft. Hit: 11 (2d6 + 4) Slashing damage. If the target is a Large or smaller creature, it has the Grappled condition (escape DC 14) from one of two chains, and it has the Restrained condition until the grapple ends.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Slashing"
+          }
+        ],
+        "conditions": [
+          "grappled",
+          "restrained"
+        ]
+      }
     },
     {
       "id": "conjure-infernal-chain",
       "name": "Conjure Infernal Chain",
-      "description": "The devil conjures a fiery chain to bind a creature. Dexterity Saving Throw: DC 15, one creature the devil can see within 60 feet. Failure: 9 (2d4 \u002B 4) Fire damage, and the target has the Restrained condition until the end of the devil\u2019s next turn, at which point the chain disappears. If the target is Large or smaller, the devil moves the target up to 30 feet straight toward itself. Success: The chain disappears.",
-      "type": "Action"
+      "description": "The devil conjures a fiery chain to bind a creature. Dexterity Saving Throw: DC 15, one creature the devil can see within 60 feet. Failure: 9 (2d4 + 4) Fire damage, and the target has the Restrained condition until the end of the devil’s next turn, at which point the chain disappears. If the target is Large or smaller, the devil moves the target up to 30 feet straight toward itself. Success: The chain disappears.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "2d4+4",
+            "damageType": "Fire"
+          }
+        ],
+        "conditions": [
+          "restrained"
+        ]
+      }
     }
   ],
   "reactions": [
     {
       "id": "unnerving-gaze",
       "name": "Unnerving Gaze",
-      "description": "Trigger: A creature the devil can see starts its turn within 30 feet of the devil and can see the devil. Response\u2014Wisdom Saving Throw: DC 15, the triggering creature. Failure: The target has the Frightened condition until the end of its turn. Success: The target is immune to this devil\u2019s Unnerving Gaze for 24 hours.",
-      "type": "Reaction"
+      "description": "Trigger: A creature the devil can see starts its turn within 30 feet of the devil and can see the devil. Response—Wisdom Saving Throw: DC 15, the triggering creature. Failure: The target has the Frightened condition until the end of its turn. Success: The target is immune to this devil’s Unnerving Gaze for 24 hours.",
+      "type": "Reaction",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Wisdom",
+        "saveDC": 15,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "frightened"
+        ]
+      }
     }
   ],
   "id": "chain-devil",

@@ -30,16 +30,36 @@
     {
       "id": "flyby",
       "name": "Flyby",
-      "description": "The wasp doesn\u2019t provoke an Opportunity Attack when it flies out of an enemy\u2019s reach.",
-      "type": "Passive"
+      "description": "The wasp doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "The wasp doesn’t provoke an Opportunity Attack when it flies out of an enemy’s reach."
+      }
     }
   ],
   "actions": [
     {
       "id": "sting",
       "name": "Sting",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 5 (2d4) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage plus 5 (2d4) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "giant-wasp",

@@ -4,7 +4,7 @@
   "alignment": "LawfulNeutral",
   "armorClass": 17,
   "hitPoints": 39,
-  "hitDice": "6d8\u002B12",
+  "hitDice": "6d8+12",
   "speed": 30,
   "abilityScores": {
     "strength": 17,
@@ -33,22 +33,47 @@
     {
       "id": "fire-aura",
       "name": "Fire Aura",
-      "description": "At the end of each of the azer\u2019s turns, each creature of the azer\u2019s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.",
-      "type": "Passive"
+      "description": "At the end of each of the azer’s turns, each creature of the azer’s choice in a 5-foot Emanation originating from the azer takes 5 (1d10) Fire damage unless the azer has the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "aura"
+        ]
+      }
     },
     {
       "id": "illumination",
       "name": "Illumination",
       "description": "The azer sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "burning-hammer",
       "name": "Burning Hammer",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Bludgeoning damage plus 3 (1d6) Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 8 (1d10 + 3) Bludgeoning damage plus 3 (1d6) Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d10+3",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Fire"
+          }
+        ]
+      }
     }
   ],
   "id": "azer-sentinel",

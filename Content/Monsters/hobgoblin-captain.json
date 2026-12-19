@@ -4,7 +4,7 @@
   "alignment": "LawfulEvil",
   "armorClass": 17,
   "hitPoints": 58,
-  "hitDice": "9d8\u002B18",
+  "hitDice": "9d8+18",
   "speed": 30,
   "abilityScores": {
     "strength": 15,
@@ -34,19 +34,56 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The hobgoblin makes two attacks, using Greatsword or Longbow in any combination.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The hobgoblin makes two attacks, using Greatsword or Longbow in any combination."
+      }
     },
     {
       "id": "greatsword",
       "name": "Greatsword",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 9 (2d6 \u002B 2) Slashing damage plus 3 (1d6) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 9 (2d6 + 2) Slashing damage plus 3 (1d6) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d6+2",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "longbow",
       "name": "Longbow",
-      "description": "Ranged Attack Roll: \u002B4, range 150/600 ft. Hit: 6 (1d8 \u002B 2) Piercing damage plus 5 (2d4) Poison damage.",
-      "type": "Action"
+      "description": "Ranged Attack Roll: +4, range 150/600 ft. Hit: 6 (1d8 + 2) Piercing damage plus 5 (2d4) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "rangeNormalFeet": 150,
+        "rangeLongFeet": 600,
+        "damage": [
+          {
+            "dice": "1d8+2",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Poison"
+          }
+        ]
+      }
     }
   ],
   "id": "hobgoblin-captain",

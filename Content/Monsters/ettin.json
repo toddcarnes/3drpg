@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 12,
   "hitPoints": 85,
-  "hitDice": "10d10\u002B30",
+  "hitDice": "10d10+30",
   "speed": 40,
   "abilityScores": {
     "strength": 21,
@@ -35,19 +35,50 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The ettin makes one Battleaxe attack and one Morningstar attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The ettin makes one Battleaxe attack and one Morningstar attack."
+      }
     },
     {
       "id": "battleaxe",
       "name": "Battleaxe",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Slashing damage. If the target is a Large or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 14 (2d8 + 5) Slashing damage. If the target is a Large or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "damageType": "Slashing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     },
     {
       "id": "morningstar",
       "name": "Morningstar",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 14 (2d8 \u002B 5) Piercing damage, and the target has Disadvantage on the next attack roll it makes before the end of its next turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 14 (2d8 + 5) Piercing damage, and the target has Disadvantage on the next attack roll it makes before the end of its next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d8+5",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "ettin",

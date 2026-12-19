@@ -31,15 +31,21 @@
     "blindsight": 30
   },
   "languages": [
-    "Understands Common but can\u2019t speak"
+    "Understands Common but can’t speak"
   ],
   "challengeRating": "3",
   "traits": [
     {
       "id": "swarm",
       "name": "Swarm",
-      "description": "The swarm can occupy another creature\u2019s space and vice versa, and the swarm can move through any opening large enough for a Tiny creature. The swarm can\u2019t regain Hit Points or gain Temporary Hit Points.",
-      "type": "Passive"
+      "description": "The swarm can occupy another creature’s space and vice versa, and the swarm can move through any opening large enough for a Tiny creature. The swarm can’t regain Hit Points or gain Temporary Hit Points.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "healing"
+        ]
+      }
     }
   ],
   "actions": [],

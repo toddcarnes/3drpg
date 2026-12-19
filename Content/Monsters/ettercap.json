@@ -4,7 +4,7 @@
   "alignment": "NeutralEvil",
   "armorClass": 13,
   "hitPoints": 44,
-  "hitDice": "8d8\u002B8",
+  "hitDice": "8d8+8",
   "speed": 30,
   "abilityScores": {
     "strength": 14,
@@ -36,13 +36,19 @@
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The ettercap can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "web-walker",
       "name": "Web Walker",
       "description": "The ettercap ignores movement restrictions caused by webs, and the ettercap knows the location of any other creature in contact with the same web.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -50,31 +56,82 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The ettercap makes one Bite attack and one Claw attack.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The ettercap makes one Bite attack and one Claw attack."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 5 (1d6 \u002B 2) Piercing damage plus 2 (1d4) Poison damage, and the target has the Poisoned condition until the start of the ettercap\u2019s next turn.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 5 (1d6 + 2) Piercing damage plus 2 (1d4) Poison damage, and the target has the Poisoned condition until the start of the ettercap’s next turn.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+2",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d4",
+            "damageType": "Poison"
+          }
+        ],
+        "conditions": [
+          "poisoned"
+        ]
+      }
     },
     {
       "id": "claw",
       "name": "Claw",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 7 (2d4 \u002B 2) Slashing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 7 (2d4 + 2) Slashing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d4+2",
+            "damageType": "Slashing"
+          }
+        ]
+      }
     },
     {
       "id": "web-strand",
       "name": "Web Strand",
       "description": "Dexterity Saving Throw: DC 12, one Large or smaller creature the ettercap can see within 30 feet. Failure: The target has the Restrained condition until the web is destroyed (AC 10; HP 5; Vulnerability to Fire damage; Immunity to Bludgeoning, Poison, and Psychic damage).",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Dexterity",
+        "saveDC": 12,
+        "halfDamageOnSuccess": false,
+        "conditions": [
+          "restrained"
+        ]
+      }
     },
     {
       "id": "reel",
       "name": "Reel",
       "description": "The ettercap pulls one creature within 30 feet of itself that is Restrained by its Web Strand up to 25 feet straight toward itself.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "conditions": [
+          "restrained"
+        ],
+        "notes": "The ettercap pulls one creature within 30 feet of itself that is Restrained by its Web Strand up to 25 feet straight toward itself."
+      }
     }
   ],
   "id": "ettercap",

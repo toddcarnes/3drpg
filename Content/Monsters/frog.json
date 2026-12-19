@@ -35,21 +35,36 @@
       "id": "amphibious",
       "name": "Amphibious",
       "description": "The frog can breathe air and water.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "amphibious",
+        "tags": [
+          "water-breathing"
+        ]
+      }
     },
     {
       "id": "standing-leap",
       "name": "Standing Leap",
-      "description": "The frog\u2019s Long Jump is up to 10 feet and its High Jump is up to 5 feet with or without a running start.",
-      "type": "Passive"
+      "description": "The frog’s Long Jump is up to 10 feet and its High Jump is up to 5 feet with or without a running start.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 1 Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 1 Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "frog",

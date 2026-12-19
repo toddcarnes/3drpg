@@ -4,7 +4,7 @@
   "alignment": "NeutralGood",
   "armorClass": 14,
   "hitPoints": 42,
-  "hitDice": "5d12\u002B10",
+  "hitDice": "5d12+10",
   "speed": 60,
   "abilityScores": {
     "strength": 19,
@@ -32,7 +32,7 @@
     "Celestial; understands Common",
     "Elvish",
     "and",
-    "Sylvan but can\u2019t speak them"
+    "Sylvan but can’t speak them"
   ],
   "challengeRating": "2",
   "traits": [],
@@ -40,8 +40,31 @@
     {
       "id": "ram",
       "name": "Ram",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 11 (2d6 \u002B 4) Bludgeoning damage plus 5 (2d4) Radiant damage. If the target is a Huge or smaller creature and the elk moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 11 (2d6 + 4) Bludgeoning damage plus 5 (2d4) Radiant damage. If the target is a Huge or smaller creature and the elk moved 20+ feet straight toward it immediately before the hit, the target takes an extra 5 (2d4) Bludgeoning damage and has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Bludgeoning"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Radiant"
+          },
+          {
+            "dice": "2d4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "giant-elk",

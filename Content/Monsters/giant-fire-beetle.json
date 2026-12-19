@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 13,
   "hitPoints": 4,
-  "hitDice": "1d6\u002B1",
+  "hitDice": "1d6+1",
   "speed": 30,
   "abilityScores": {
     "strength": 8,
@@ -34,15 +34,24 @@
       "id": "illumination",
       "name": "Illumination",
       "description": "The beetle sheds Bright Light in a 10-foot radius and Dim Light for an additional 10 feet.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B1, reach 5 ft. Hit: 1 Fire damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +1, reach 5 ft. Hit: 1 Fire damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 1,
+        "isSpellAttack": false,
+        "reachFeet": 5
+      }
     }
   ],
   "id": "giant-fire-beetle",

@@ -4,7 +4,7 @@
   "alignment": "ChaoticEvil",
   "armorClass": 18,
   "hitPoints": 157,
-  "hitDice": "15d10\u002B75",
+  "hitDice": "15d10+75",
   "speed": 30,
   "abilityScores": {
     "strength": 19,
@@ -36,19 +36,36 @@
       "id": "demonic-restoration",
       "name": "Demonic Restoration",
       "description": "If the hezrou dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "triggered",
+        "notes": "If the hezrou dies outside the Abyss, its body dissolves into ichor, and it gains a new body instantly, reviving with all its Hit Points somewhere in the Abyss."
+      }
     },
     {
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The hezrou has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     },
     {
       "id": "stench",
       "name": "Stench",
       "description": "Constitution Saving Throw: DC 16, any creature that starts its turn in a 10-foot Emanation originating from the hezrou. Failure: The target has the Poisoned condition until the start of its next turn.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "aura"
+        ]
+      }
     }
   ],
   "actions": [
@@ -56,19 +73,43 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The hezrou makes three Rend attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The hezrou makes three Rend attacks."
+      }
     },
     {
       "id": "rend",
       "name": "Rend",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 6 (1d4 \u002B 4) Slashing damage plus 9 (2d8) Poison damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 6 (1d4 + 4) Slashing damage plus 9 (2d8) Poison damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+4",
+            "damageType": "Slashing"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Poison"
+          }
+        ]
+      }
     },
     {
       "id": "leap",
       "name": "Leap",
       "description": "The hezrou jumps up to 30 feet by spending 10 feet of movement.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The hezrou jumps up to 30 feet by spending 10 feet of movement."
+      }
     }
   ],
   "id": "hezrou",

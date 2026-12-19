@@ -4,7 +4,7 @@
   "alignment": "NeutralGood",
   "armorClass": 14,
   "hitPoints": 10,
-  "hitDice": "3d4\u002B3",
+  "hitDice": "3d4+3",
   "speed": 15,
   "abilityScores": {
     "strength": 6,
@@ -28,7 +28,7 @@
     "blindsight": 10
   },
   "languages": [
-    "Understands Common and Draconic but can\u2019t",
+    "Understands Common and Draconic but can’t",
     "speak"
   ],
   "challengeRating": "1/4",
@@ -37,7 +37,14 @@
       "id": "magic-resistance",
       "name": "Magic Resistance",
       "description": "The pseudodragon has Advantage on saving throws against spells and other magical effects.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "magic-resistance",
+        "tags": [
+          "advantage",
+          "save-advantage"
+        ]
+      }
     }
   ],
   "actions": [
@@ -45,19 +52,51 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The pseudodragon makes two Bite attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The pseudodragon makes two Bite attacks."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B4, reach 5 ft. Hit: 4 (1d4 \u002B 2) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +4, reach 5 ft. Hit: 4 (1d4 + 2) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 4,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d4+2",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     },
     {
       "id": "sting",
       "name": "Sting",
       "description": "Constitution Saving Throw: DC 12, one creature the pseudodragon can see within 5 feet. Failure: 5 (2d4) Poison damage, and the target has the Poisoned condition for 1 hour. Failure by 5 or More: While Poisoned, the target also has the Unconscious condition, which ends early if the target takes damage or a creature within 5 feet of it takes an action to wake it.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "save",
+        "saveAbility": "Constitution",
+        "saveDC": 12,
+        "halfDamageOnSuccess": false,
+        "damage": [
+          {
+            "dice": "2d4",
+            "damageType": "Poison"
+          }
+        ],
+        "conditions": [
+          "poisoned",
+          "unconscious"
+        ]
+      }
     }
   ],
   "id": "pseudodragon",

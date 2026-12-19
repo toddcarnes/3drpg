@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 13,
   "hitPoints": 68,
-  "hitDice": "8d10\u002B24",
+  "hitDice": "8d10+24",
   "speed": 20,
   "abilityScores": {
     "strength": 18,
@@ -34,15 +34,30 @@
       "id": "hold-breath",
       "name": "Hold Breath",
       "description": "The plesiosaurus can hold its breath for 1 hour.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 11 (2d6 \u002B 4) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 11 (2d6 + 4) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "2d6+4",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "plesiosaurus",

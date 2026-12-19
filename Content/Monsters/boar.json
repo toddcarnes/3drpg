@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 11,
   "hitPoints": 13,
-  "hitDice": "2d8\u002B4",
+  "hitDice": "2d8+4",
   "speed": 40,
   "abilityScores": {
     "strength": 13,
@@ -31,15 +31,40 @@
       "id": "bloodied-fury",
       "name": "Bloodied Fury",
       "description": "While Bloodied, the boar has Advantage on attack rolls.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "tags": [
+          "advantage"
+        ]
+      }
     }
   ],
   "actions": [
     {
       "id": "gore",
       "name": "Gore",
-      "description": "Melee Attack Roll: \u002B3, reach 5 ft. Hit: 4 (1d6 \u002B 1) Piercing damage. If the target is a Medium or smaller creature and the boar moved 20\u002B feet straight toward it immediately before the hit, the target takes an extra 3 (1d6) Piercing damage and has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +3, reach 5 ft. Hit: 4 (1d6 + 1) Piercing damage. If the target is a Medium or smaller creature and the boar moved 20+ feet straight toward it immediately before the hit, the target takes an extra 3 (1d6) Piercing damage and has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 3,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d6+1",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "1d6",
+            "damageType": "Piercing"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "boar",

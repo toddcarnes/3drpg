@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 45,
-  "hitDice": "7d10\u002B7",
+  "hitDice": "7d10+7",
   "speed": 30,
   "abilityScores": {
     "strength": 15,
@@ -34,19 +34,31 @@
       "id": "ethereal-sight",
       "name": "Ethereal Sight",
       "description": "The spider can see 60 feet into the Ethereal Plane while on the Material Plane and vice versa.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "movement",
+        "tags": [
+          "teleport"
+        ]
+      }
     },
     {
       "id": "spider-climb",
       "name": "Spider Climb",
       "description": "The spider can climb difficult surfaces, including along ceilings, without needing to make an ability check.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     },
     {
       "id": "web-walker",
       "name": "Web Walker",
       "description": "The spider ignores movement restrictions caused by webs, and the spider knows the location of any other creature in contact with the same web.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -54,19 +66,47 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The spider makes two Bite attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The spider makes two Bite attacks."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B5, reach 5 ft. Hit: 8 (1d10 \u002B 3) Piercing damage plus 9 (2d8) Poison damage. If this damage reduces the target to 0 Hit Points, the target becomes Stable, and it has the Poisoned condition for 1 hour. While Poisoned, the target also has the Paralyzed condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +5, reach 5 ft. Hit: 8 (1d10 + 3) Piercing damage plus 9 (2d8) Poison damage. If this damage reduces the target to 0 Hit Points, the target becomes Stable, and it has the Poisoned condition for 1 hour. While Poisoned, the target also has the Paralyzed condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 5,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "1d10+3",
+            "damageType": "Piercing"
+          },
+          {
+            "dice": "2d8",
+            "damageType": "Poison"
+          }
+        ],
+        "conditions": [
+          "paralyzed",
+          "poisoned"
+        ]
+      }
     },
     {
       "id": "ethereal-jaunt",
       "name": "Ethereal Jaunt",
       "description": "The spider teleports from the Material Plane to the Ethereal Plane or vice versa.",
-      "type": "BonusAction"
+      "type": "BonusAction",
+      "mechanics": {
+        "kind": "utility",
+        "notes": "The spider teleports from the Material Plane to the Ethereal Plane or vice versa."
+      }
     }
   ],
   "id": "phase-spider",

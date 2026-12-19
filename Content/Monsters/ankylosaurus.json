@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 15,
   "hitPoints": 68,
-  "hitDice": "8d12\u002B16",
+  "hitDice": "8d12+16",
   "speed": 30,
   "abilityScores": {
     "strength": 19,
@@ -32,13 +32,32 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The ankylosaurus makes two Tail attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The ankylosaurus makes two Tail attacks."
+      }
     },
     {
       "id": "tail",
       "name": "Tail",
-      "description": "Melee Attack Roll: \u002B6, reach 10 ft. Hit: 9 (1d10 \u002B 4) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +6, reach 10 ft. Hit: 9 (1d10 + 4) Bludgeoning damage. If the target is a Huge or smaller creature, it has the Prone condition.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 6,
+        "isSpellAttack": false,
+        "reachFeet": 10,
+        "damage": [
+          {
+            "dice": "1d10+4",
+            "damageType": "Bludgeoning"
+          }
+        ],
+        "conditions": [
+          "prone"
+        ]
+      }
     }
   ],
   "id": "ankylosaurus",

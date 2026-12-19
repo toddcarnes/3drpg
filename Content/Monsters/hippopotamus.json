@@ -4,7 +4,7 @@
   "alignment": "Unaligned",
   "armorClass": 14,
   "hitPoints": 82,
-  "hitDice": "11d10\u002B22",
+  "hitDice": "11d10+22",
   "speed": 30,
   "abilityScores": {
     "strength": 21,
@@ -33,7 +33,10 @@
       "id": "hold-breath",
       "name": "Hold Breath",
       "description": "The hippopotamus can hold its breath for 10 minutes.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive"
+      }
     }
   ],
   "actions": [
@@ -41,13 +44,29 @@
       "id": "multiattack",
       "name": "Multiattack",
       "description": "The hippopotamus makes two Bite attacks.",
-      "type": "Action"
+      "type": "Action",
+      "mechanics": {
+        "kind": "multiattack",
+        "notes": "The hippopotamus makes two Bite attacks."
+      }
     },
     {
       "id": "bite",
       "name": "Bite",
-      "description": "Melee Attack Roll: \u002B7, reach 5 ft. Hit: 16 (2d10 \u002B 5) Piercing damage.",
-      "type": "Action"
+      "description": "Melee Attack Roll: +7, reach 5 ft. Hit: 16 (2d10 + 5) Piercing damage.",
+      "type": "Action",
+      "mechanics": {
+        "kind": "attack",
+        "attackBonus": 7,
+        "isSpellAttack": false,
+        "reachFeet": 5,
+        "damage": [
+          {
+            "dice": "2d10+5",
+            "damageType": "Piercing"
+          }
+        ]
+      }
     }
   ],
   "id": "hippopotamus",
