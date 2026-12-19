@@ -29,30 +29,35 @@ public sealed class SocialServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task Profiles_CreateSanitizeAuthenticateRotateAndSearch()
+    public async Task Profiles_CreateValidateAuthenticateChangePasswordAndSearch()
     {
-        Assert.False((await this.social.CreateProfileAsync("")).Success);
-        Assert.False((await this.social.CreateProfileAsync(new string('x', 40))).Success);
-        Assert.False((await this.social.CreateProfileAsync("bad\u0007name")).Success);
+        Assert.False((await this.social.CreateProfileAsync("", "secret")).Success);
+        Assert.False((await this.social.CreateProfileAsync("bad name", "secret")).Success);
+        Assert.False((await this.social.CreateProfileAsync("bad\u0007name", "secret")).Success);
+        Assert.False((await this.social.CreateProfileAsync(new string('x', 30), "secret")).Success);
+        Assert.False((await this.social.CreateProfileAsync("Aria", "no")).Success);
 
-        var created = await this.social.CreateProfileAsync("  Aria  ", avatar: "portrait-1", color: "#ff0000");
+        var created = await this.social.CreateProfileAsync("  Aria  ", "secret123", avatar: "portrait-1", color: "#ff0000");
         Assert.True(created.Success, created.Error);
-        Assert.Equal("Aria", created.Profile!.DisplayName);
+        Assert.Equal("Aria", created.Profile!.Username);
+        Assert.Equal("Aria", created.Profile.DisplayName);
         Assert.Contains("#", created.Profile.FriendTag);
-        Assert.False(string.IsNullOrWhiteSpace(created.AuthToken));
+        Assert.False((await this.social.CreateProfileAsync("aria", "otherpass")).Success);
 
-        var authenticated = await this.social.AuthenticateAsync(created.Profile.PlayerId, created.AuthToken!);
+        var authenticated = await this.social.AuthenticateAsync("Aria", "secret123");
         Assert.True(authenticated.Success, authenticated.Error);
         Assert.Equal(created.Profile.FriendTag, authenticated.Profile!.FriendTag);
-        Assert.False((await this.social.AuthenticateAsync(created.Profile.PlayerId, "wrong")).Success);
-        Assert.False((await this.social.AuthenticateAsync(Guid.NewGuid(), created.AuthToken!)).Success);
+        Assert.True((await this.social.AuthenticateAsync("aria", "secret123")).Success);
+        Assert.False((await this.social.AuthenticateAsync("Aria", "wrong")).Success);
+        Assert.False((await this.social.AuthenticateAsync("Nobody", "secret123")).Success);
 
-        var rotated = await this.social.RotateTokenAsync(created.Profile.PlayerId);
-        Assert.True(rotated.Success);
-        Assert.False((await this.social.AuthenticateAsync(created.Profile.PlayerId, created.AuthToken!)).Success);
-        Assert.True((await this.social.AuthenticateAsync(created.Profile.PlayerId, rotated.AuthToken!)).Success);
+        Assert.False((await this.social.ChangePasswordAsync(created.Profile.PlayerId, "wrong", "newpass")).Success);
+        var changed = await this.social.ChangePasswordAsync(created.Profile.PlayerId, "secret123", "newpass");
+        Assert.True(changed.Success, changed.Error);
+        Assert.False((await this.social.AuthenticateAsync("Aria", "secret123")).Success);
+        Assert.True((await this.social.AuthenticateAsync("Aria", "newpass")).Success);
 
-        var second = await this.social.CreateProfileAsync("Borin");
+        var second = await this.social.CreateProfileAsync("Borin", "pass2");
         Assert.NotEqual(created.Profile.FriendTag, second.Profile!.FriendTag);
         var foundByName = await this.social.FindProfilesAsync("ari");
         Assert.Contains(foundByName, p => p.PlayerId == created.Profile.PlayerId);
@@ -65,9 +70,9 @@ public sealed class SocialServiceTests : IDisposable
     [Fact]
     public async Task FriendRequests_AcceptDeclineAutoAcceptRemoveAndCaps()
     {
-        var a = (await this.social.CreateProfileAsync("Aria")).Profile!;
-        var b = (await this.social.CreateProfileAsync("Borin")).Profile!;
-        var c = (await this.social.CreateProfileAsync("Cora")).Profile!;
+        var a = (await this.social.CreateProfileAsync("Aria", "pass123")).Profile!;
+        var b = (await this.social.CreateProfileAsync("Borin", "pass123")).Profile!;
+        var c = (await this.social.CreateProfileAsync("Cora", "pass123")).Profile!;
 
         Assert.False((await this.social.SendFriendRequestAsync(a.PlayerId, a.PlayerId)).Success);
         Assert.True((await this.social.SendFriendRequestAsync(a.PlayerId, b.PlayerId)).Success);
@@ -96,9 +101,9 @@ public sealed class SocialServiceTests : IDisposable
         Assert.False(await this.social.RemoveFriendAsync(a.PlayerId, c.PlayerId));
 
         var cappedSocial = new SocialService(Path.Combine(this.tempDirectory, "cap.db"), maxPendingRequests: 1);
-        var ca = (await cappedSocial.CreateProfileAsync("CA")).Profile!;
-        var cb = (await cappedSocial.CreateProfileAsync("CB")).Profile!;
-        var cc = (await cappedSocial.CreateProfileAsync("CC")).Profile!;
+        var ca = (await cappedSocial.CreateProfileAsync("CapA", "pass123")).Profile!;
+        var cb = (await cappedSocial.CreateProfileAsync("CapB", "pass123")).Profile!;
+        var cc = (await cappedSocial.CreateProfileAsync("CapC", "pass123")).Profile!;
         Assert.True((await cappedSocial.SendFriendRequestAsync(ca.PlayerId, cb.PlayerId)).Success);
         Assert.Equal("request_cap", (await cappedSocial.SendFriendRequestAsync(ca.PlayerId, cc.PlayerId)).ErrorCode);
     }
@@ -106,8 +111,8 @@ public sealed class SocialServiceTests : IDisposable
     [Fact]
     public async Task Blocking_RemovesFriendshipAndRequestsAndBlocksFutureRequests()
     {
-        var a = (await this.social.CreateProfileAsync("Aria")).Profile!;
-        var b = (await this.social.CreateProfileAsync("Borin")).Profile!;
+        var a = (await this.social.CreateProfileAsync("Aria", "pass123")).Profile!;
+        var b = (await this.social.CreateProfileAsync("Borin", "pass123")).Profile!;
         await this.social.SendFriendRequestAsync(a.PlayerId, b.PlayerId);
         await this.social.RespondToFriendRequestAsync(b.PlayerId, a.PlayerId, accept: true);
         Assert.True((await this.social.BlockPlayerAsync(a.PlayerId, b.PlayerId)).Success);
@@ -123,9 +128,9 @@ public sealed class SocialServiceTests : IDisposable
     [Fact]
     public async Task Presence_IsVisibleOnlyToFriendsAndRespectsAppearOffline()
     {
-        var a = (await this.social.CreateProfileAsync("Aria")).Profile!;
-        var b = (await this.social.CreateProfileAsync("Borin")).Profile!;
-        var stranger = (await this.social.CreateProfileAsync("Stranger")).Profile!;
+        var a = (await this.social.CreateProfileAsync("Aria", "pass123")).Profile!;
+        var b = (await this.social.CreateProfileAsync("Borin", "pass123")).Profile!;
+        var stranger = (await this.social.CreateProfileAsync("Stranger", "pass123")).Profile!;
         await this.social.SendFriendRequestAsync(a.PlayerId, b.PlayerId);
         await this.social.RespondToFriendRequestAsync(b.PlayerId, a.PlayerId, accept: true);
 

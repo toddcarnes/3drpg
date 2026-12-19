@@ -394,32 +394,33 @@ public sealed class GameServerRuntime
 
     private async Task<object> HandleCreateProfileAsync(CreateProfileRequest request, CancellationToken cancellationToken)
     {
-        var result = await this.Social.CreateProfileAsync(request.DisplayName, request.Avatar, request.Color, cancellationToken);
+        var result = await this.Social.CreateProfileAsync(request.Username, request.Password, request.Avatar, request.Color, cancellationToken);
         if (!result.Success || result.Profile is null)
         {
-            return Error("invalid_profile", result.Error);
+            return Error(result.ErrorCode ?? "invalid_profile", result.Error);
         }
 
         return new CreateProfileResponse
         {
             PlayerId = result.Profile.PlayerId,
+            Username = result.Profile.Username,
             DisplayName = result.Profile.DisplayName,
             FriendTag = result.Profile.FriendTag,
-            AuthToken = result.AuthToken ?? string.Empty,
         };
     }
 
     private async Task<object> HandleAuthenticateProfileAsync(AuthenticateProfileRequest request, CancellationToken cancellationToken)
     {
-        var result = await this.Social.AuthenticateAsync(request.PlayerId, request.AuthToken, cancellationToken);
+        var result = await this.Social.AuthenticateAsync(request.Username, request.Password, cancellationToken);
         if (!result.Success || result.Profile is null)
         {
-            return Error("invalid_token", result.Error);
+            return Error(result.ErrorCode ?? "invalid_credentials", result.Error);
         }
 
         return new ProfileAuthenticatedResponse
         {
             PlayerId = result.Profile.PlayerId,
+            Username = result.Profile.Username,
             DisplayName = result.Profile.DisplayName,
             FriendTag = result.Profile.FriendTag,
         };

@@ -48,15 +48,15 @@ public sealed class GameServerRuntimeTests : IDisposable
     [Fact]
     public async Task ProfileAndFriendshipMessages_DispatchThroughRuntime()
     {
-        var createA = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest { DisplayName = "Aria" }));
-        var createB = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest { DisplayName = "Borin" }));
+        var createA = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest { Username = "Aria", Password = "secret" }));
+        var createB = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest { Username = "Borin", Password = "secret" }));
         Assert.NotEqual(Guid.Empty, createA.PlayerId);
-        Assert.False(string.IsNullOrWhiteSpace(createA.AuthToken));
+        Assert.Equal("Aria", createA.Username);
 
-        var auth = Assert.IsType<ProfileAuthenticatedResponse>(await this.runtime.HandleAsync(new AuthenticateProfileRequest { PlayerId = createA.PlayerId, AuthToken = createA.AuthToken }));
+        var auth = Assert.IsType<ProfileAuthenticatedResponse>(await this.runtime.HandleAsync(new AuthenticateProfileRequest { Username = "Aria", Password = "secret" }));
         Assert.Equal("Aria", auth.DisplayName);
-        var badAuth = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new AuthenticateProfileRequest { PlayerId = createA.PlayerId, AuthToken = "bad" }));
-        Assert.Equal("invalid_token", badAuth.Code);
+        var badAuth = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new AuthenticateProfileRequest { Username = "Aria", Password = "bad" }));
+        Assert.Equal("invalid_credentials", badAuth.Code);
 
         var requestEvent = Assert.IsType<FriendRequestReceivedEvent>(await this.runtime.HandleAsync(new SendFriendRequestMessage { PlayerId = createA.PlayerId, TargetPlayerId = createB.PlayerId }));
         Assert.Equal(createA.PlayerId, requestEvent.FromPlayerId);

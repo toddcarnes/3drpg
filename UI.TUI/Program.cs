@@ -54,7 +54,6 @@ internal sealed class TuiApplication
     private Guid? playerId;
     private string? displayName;
     private string? friendTag;
-    private string? authToken;
     private LobbyStateMessage? currentLobby;
     private string? creationClassId;
     private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
@@ -88,22 +87,29 @@ internal sealed class TuiApplication
             var choice = AnsiConsole.Prompt(
                 new SelectionPrompt<string>()
                     .Title("[cyan]Profile[/]")
-                    .AddChoices("Create Profile", "Login with PlayerId + Token", "Quit"));
+                    .AddChoices("Create Account", "Login", "Quit"));
             if (choice == "Quit")
             {
                 return false;
             }
 
-            if (choice == "Create Profile")
+            if (choice == "Create Account")
             {
-                var name = AnsiConsole.Ask<string>("Display name:");
-                var response = await this.client.SendAsync(new CreateProfileRequest { DisplayName = name });
+                var username = AnsiConsole.Ask<string>("Username:");
+                var password = AnsiConsole.Prompt(new TextPrompt<string>("Password:").Secret());
+                var confirm = AnsiConsole.Prompt(new TextPrompt<string>("Confirm password:").Secret());
+                if (password != confirm)
+                {
+                    AnsiConsole.MarkupLine("[red]Passwords do not match.[/]");
+                    continue;
+                }
+
+                var response = await this.client.SendAsync(new CreateProfileRequest { Username = username, Password = password });
                 if (response is CreateProfileResponse created)
                 {
                     this.playerId = created.PlayerId;
                     this.displayName = created.DisplayName;
                     this.friendTag = created.FriendTag;
-                    this.authToken = created.AuthToken;
                     this.ShowProfile(created);
                     return true;
                 }
@@ -112,21 +118,14 @@ internal sealed class TuiApplication
             }
             else
             {
-                var idText = AnsiConsole.Ask<string>("PlayerId:");
-                if (!Guid.TryParse(idText, out var parsedId))
-                {
-                    AnsiConsole.MarkupLine("[red]Invalid PlayerId.[/]");
-                    continue;
-                }
-
-                var token = AnsiConsole.Ask<string>("Auth token:");
-                var response = await this.client.SendAsync(new AuthenticateProfileRequest { PlayerId = parsedId, AuthToken = token });
+                var username = AnsiConsole.Ask<string>("Username:");
+                var password = AnsiConsole.Prompt(new TextPrompt<string>("Password:").Secret());
+                var response = await this.client.SendAsync(new AuthenticateProfileRequest { Username = username, Password = password });
                 if (response is ProfileAuthenticatedResponse authenticated)
                 {
                     this.playerId = authenticated.PlayerId;
                     this.displayName = authenticated.DisplayName;
                     this.friendTag = authenticated.FriendTag;
-                    this.authToken = token;
                     AnsiConsole.MarkupLine($"[green]Welcome back, {Markup.Escape(authenticated.DisplayName)} ({Markup.Escape(authenticated.FriendTag)})[/]");
                     return true;
                 }
@@ -877,8 +876,8 @@ internal sealed class TuiApplication
     private void ShowProfile(CreateProfileResponse profile)
     {
         AnsiConsole.MarkupLine($"[green]Profile created:[/] {Markup.Escape(profile.DisplayName)} ({Markup.Escape(profile.FriendTag)})");
+        AnsiConsole.MarkupLine($"Username: [cyan]{Markup.Escape(profile.Username)}[/]");
         AnsiConsole.MarkupLine($"PlayerId: [cyan]{profile.PlayerId}[/]");
-        AnsiConsole.MarkupLine($"AuthToken: [yellow]{Markup.Escape(profile.AuthToken)}[/] [grey](save this for login)[/]");
     }
 
     private void ShowCreated(CharacterCreatedMessage created)

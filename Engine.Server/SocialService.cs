@@ -12,6 +12,7 @@ using Microsoft.Data.Sqlite;
 
 /// <summary>Persistent server-local player profile.</summary>
 /// <param name="PlayerId">Stable player id.</param>
+/// <param name="Username">Login username.</param>
 /// <param name="DisplayName">Display name.</param>
 /// <param name="FriendTag">Unique friend tag/discriminator.</param>
 /// <param name="Avatar">Optional avatar id/url (sanitized).</param>
@@ -20,6 +21,7 @@ using Microsoft.Data.Sqlite;
 /// <param name="LastLoginUtc">Last login UTC time.</param>
 public sealed record PlayerProfile(
     Guid PlayerId,
+    string Username,
     string DisplayName,
     string FriendTag,
     string? Avatar,
@@ -30,13 +32,11 @@ public sealed record PlayerProfile(
 /// <summary>Result of a profile/social operation.</summary>
 /// <param name="Success">Whether the operation succeeded.</param>
 /// <param name="Profile">Profile when applicable.</param>
-/// <param name="AuthToken">Issued auth token (only returned on create/rotate).</param>
 /// <param name="ErrorCode">Structured error code.</param>
 /// <param name="Error">Error message.</param>
 public sealed record SocialOperationResult(
     bool Success,
     PlayerProfile? Profile = null,
-    string? AuthToken = null,
     string? ErrorCode = null,
     string? Error = null);
 
@@ -78,12 +78,13 @@ public enum PlayerPresence
 public sealed record PresenceEntry(Guid PlayerId, PlayerPresence Status, DateTime UpdatedAtUtc);
 
 /// <summary>
-/// Server-local persistent profiles, auth tokens, friends, blocks, invite requests,
+/// Server-local persistent profiles (username/password), friends, blocks, invite requests,
 /// plus in-memory friend-visible presence derived from server activity.
 /// </summary>
 public sealed class SocialService
 {
-    private static readonly Regex AllowedNamePattern = new("^[\\p{L}\\p{N} _.-]+$", RegexOptions.Compiled);
+    private const int PasswordHashIterations = 100000;
+    private static readonly Regex AllowedUsernamePattern = new("^[A-Za-z0-9_.-]{3,24}$", RegexOptions.Compiled);
     private readonly string databasePath;
     private readonly object presenceGate = new();
     private readonly Dictionary<Guid, PresenceEntry> presence = new();
@@ -121,38 +122,54 @@ public sealed class SocialService
     public string DatabasePath => this.databasePath;
 
     /// <summary>
-    /// Creates a new server-local profile and issues a one-time-visible auth token.
+    /// Creates a new server-local profile with unique username and PBKDF2 password hash.
     /// </summary>
-    /// <param name="displayName">Display name (validated/sanitized).</param>
+    /// <param name="username">Unique login username (3-24 letters/digits/_.-).</param>
+    /// <param name="password">Password (4-128 characters).</param>
     /// <param name="avatar">Optional avatar id/url.</param>
     /// <param name="color">Optional color string.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Profile result with auth token.</returns>
+    /// <returns>Created profile result.</returns>
     public async Task<SocialOperationResult> CreateProfileAsync(
-        string displayName,
+        string username,
+        string password,
         string? avatar = null,
         string? color = null,
         CancellationToken cancellationToken = default)
     {
-        var cleanedName = SanitizeDisplayName(displayName);
-        if (cleanedName is null)
+        var cleanedUsername = (username ?? string.Empty).Trim();
+        if (!AllowedUsernamePattern.IsMatch(cleanedUsername))
         {
-            return new SocialOperationResult(false, ErrorCode: "invalid_name", Error: "Display name must be 1-32 valid characters.");
+            return new SocialOperationResult(false, ErrorCode: "invalid_username", Error: "Username must be 3-24 letters, digits, underscore, dot, or hyphen.");
+        }
+
+        if (!IsValidPassword(password))
+        {
+            return new SocialOperationResult(false, ErrorCode: "invalid_password", Error: "Password must be 4-128 characters and contain no control characters.");
         }
 
         var profileId = Guid.NewGuid();
-        var token = GenerateToken();
-        var tokenHash = HashToken(token);
+        var passwordHash = HashPassword(password);
         var now = this.utcClock();
         await this.gate.WaitAsync(cancellationToken);
         try
         {
             await using var connection = await OpenAsync(this.databasePath, cancellationToken);
             await EnsureSchemaAsync(connection, cancellationToken);
+            await using (var exists = connection.CreateCommand())
+            {
+                exists.CommandText = "SELECT 1 FROM profiles WHERE username = $username COLLATE NOCASE";
+                exists.Parameters.AddWithValue("$username", cleanedUsername);
+                if (await exists.ExecuteScalarAsync(cancellationToken) is not null)
+                {
+                    return new SocialOperationResult(false, ErrorCode: "username_taken", Error: "Username is already taken.");
+                }
+            }
+
             string friendTag;
             do
             {
-                friendTag = this.GenerateFriendTag(connection, cleanedName);
+                friendTag = this.GenerateFriendTag(cleanedUsername);
                 await using var exists = connection.CreateCommand();
                 exists.CommandText = "SELECT 1 FROM profiles WHERE friend_tag = $tag COLLATE NOCASE";
                 exists.Parameters.AddWithValue("$tag", friendTag);
@@ -166,21 +183,22 @@ public sealed class SocialService
             await using (var command = connection.CreateCommand())
             {
                 command.CommandText = @"
-                    INSERT INTO profiles (player_id, display_name, friend_tag, avatar, color, token_hash, created_at, last_login_at)
-                    VALUES ($id, $name, $tag, $avatar, $color, $hash, $created, $last)";
+                    INSERT INTO profiles (player_id, username, display_name, friend_tag, avatar, color, password_hash, created_at, last_login_at)
+                    VALUES ($id, $username, $name, $tag, $avatar, $color, $hash, $created, $last)";
                 command.Parameters.AddWithValue("$id", profileId.ToString());
-                command.Parameters.AddWithValue("$name", cleanedName);
+                command.Parameters.AddWithValue("$username", cleanedUsername);
+                command.Parameters.AddWithValue("$name", cleanedUsername);
                 command.Parameters.AddWithValue("$tag", friendTag);
                 command.Parameters.AddWithValue("$avatar", (object?)SanitizeOptional(avatar, 128) ?? DBNull.Value);
                 command.Parameters.AddWithValue("$color", (object?)SanitizeOptional(color, 32) ?? DBNull.Value);
-                command.Parameters.AddWithValue("$hash", tokenHash);
+                command.Parameters.AddWithValue("$hash", passwordHash);
                 command.Parameters.AddWithValue("$created", now.Ticks);
                 command.Parameters.AddWithValue("$last", now.Ticks);
                 await command.ExecuteNonQueryAsync(cancellationToken);
             }
 
-            var profile = new PlayerProfile(profileId, cleanedName, friendTag, SanitizeOptional(avatar, 128), SanitizeOptional(color, 32), now, now);
-            return new SocialOperationResult(true, profile, token);
+            var profile = new PlayerProfile(profileId, cleanedUsername, cleanedUsername, friendTag, SanitizeOptional(avatar, 128), SanitizeOptional(color, 32), now, now);
+            return new SocialOperationResult(true, profile);
         }
         catch (Exception ex) when (ex is SqliteException or IOException)
         {
@@ -193,17 +211,17 @@ public sealed class SocialService
     }
 
     /// <summary>
-    /// Validates a player id + auth token, updating last-login time.
+    /// Authenticates a username/password pair, updating last-login time.
     /// </summary>
-    /// <param name="playerId">Player id.</param>
-    /// <param name="authToken">Plain auth token.</param>
+    /// <param name="username">Login username.</param>
+    /// <param name="password">Plain password.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Profile result when valid.</returns>
-    public async Task<SocialOperationResult> AuthenticateAsync(Guid playerId, string authToken, CancellationToken cancellationToken = default)
+    public async Task<SocialOperationResult> AuthenticateAsync(string username, string password, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(authToken))
+        if (string.IsNullOrWhiteSpace(username) || string.IsNullOrEmpty(password))
         {
-            return new SocialOperationResult(false, ErrorCode: "invalid_token", Error: "Auth token is required.");
+            return new SocialOperationResult(false, ErrorCode: "invalid_credentials", Error: "Username and password are required.");
         }
 
         await this.gate.WaitAsync(cancellationToken);
@@ -211,31 +229,39 @@ public sealed class SocialService
         {
             await using var connection = await OpenAsync(this.databasePath, cancellationToken);
             await EnsureSchemaAsync(connection, cancellationToken);
-            var profile = await ReadProfileAsync(connection, playerId, cancellationToken);
-            if (profile is null)
+            await using var command = connection.CreateCommand();
+            command.CommandText = @"
+                SELECT player_id, username, display_name, friend_tag, avatar, color, password_hash, created_at, last_login_at
+                FROM profiles WHERE username = $username COLLATE NOCASE";
+            command.Parameters.AddWithValue("$username", username.Trim());
+            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+            if (!await reader.ReadAsync(cancellationToken))
             {
-                return new SocialOperationResult(false, ErrorCode: "profile_not_found", Error: "Player profile was not found.");
+                return new SocialOperationResult(false, ErrorCode: "invalid_credentials", Error: "Username or password is incorrect.");
             }
 
-            await using (var command = connection.CreateCommand())
+            var storedHash = reader.IsDBNull(6) ? null : reader.GetString(6);
+            var profile = new PlayerProfile(
+                Guid.Parse(reader.GetString(0)),
+                reader.GetString(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                reader.IsDBNull(4) ? null : reader.GetString(4),
+                reader.IsDBNull(5) ? null : reader.GetString(5),
+                new DateTime(reader.GetInt64(7), DateTimeKind.Utc),
+                new DateTime(reader.GetInt64(8), DateTimeKind.Utc));
+            if (storedHash is null || !VerifyPassword(password, storedHash))
             {
-                command.CommandText = "SELECT token_hash FROM profiles WHERE player_id = $id";
-                command.Parameters.AddWithValue("$id", playerId.ToString());
-                var storedHash = await command.ExecuteScalarAsync(cancellationToken) as string;
-                if (storedHash is null || !CryptographicOperations.FixedTimeEquals(
-                        Encoding.UTF8.GetBytes(storedHash),
-                        Encoding.UTF8.GetBytes(HashToken(authToken))))
-                {
-                    return new SocialOperationResult(false, ErrorCode: "invalid_token", Error: "Auth token is invalid.");
-                }
+                return new SocialOperationResult(false, ErrorCode: "invalid_credentials", Error: "Username or password is incorrect.");
             }
 
+            await reader.CloseAsync();
             var now = this.utcClock();
             await using (var update = connection.CreateCommand())
             {
                 update.CommandText = "UPDATE profiles SET last_login_at = $last WHERE player_id = $id";
                 update.Parameters.AddWithValue("$last", now.Ticks);
-                update.Parameters.AddWithValue("$id", playerId.ToString());
+                update.Parameters.AddWithValue("$id", profile.PlayerId.ToString());
                 await update.ExecuteNonQueryAsync(cancellationToken);
             }
 
@@ -251,30 +277,49 @@ public sealed class SocialService
         }
     }
 
-    /// <summary>Rotates/revokes and reissues a player's auth token.</summary>
+    /// <summary>
+    /// Changes a player's password after verifying the current password.
+    /// </summary>
     /// <param name="playerId">Player id.</param>
+    /// <param name="currentPassword">Current password.</param>
+    /// <param name="newPassword">New password.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Profile result with new auth token.</returns>
-    public async Task<SocialOperationResult> RotateTokenAsync(Guid playerId, CancellationToken cancellationToken = default)
+    /// <returns>Operation result.</returns>
+    public async Task<SocialOperationResult> ChangePasswordAsync(
+        Guid playerId,
+        string currentPassword,
+        string newPassword,
+        CancellationToken cancellationToken = default)
     {
-        var token = GenerateToken();
+        if (!IsValidPassword(newPassword))
+        {
+            return new SocialOperationResult(false, ErrorCode: "invalid_password", Error: "Password must be 4-128 characters and contain no control characters.");
+        }
+
         await this.gate.WaitAsync(cancellationToken);
         try
         {
             await using var connection = await OpenAsync(this.databasePath, cancellationToken);
             await EnsureSchemaAsync(connection, cancellationToken);
-            var profile = await ReadProfileAsync(connection, playerId, cancellationToken);
-            if (profile is null)
+            string? storedHash;
+            await using (var read = connection.CreateCommand())
             {
-                return new SocialOperationResult(false, ErrorCode: "profile_not_found", Error: "Player profile was not found.");
+                read.CommandText = "SELECT password_hash FROM profiles WHERE player_id = $id";
+                read.Parameters.AddWithValue("$id", playerId.ToString());
+                storedHash = await read.ExecuteScalarAsync(cancellationToken) as string;
             }
 
-            await using var command = connection.CreateCommand();
-            command.CommandText = "UPDATE profiles SET token_hash = $hash WHERE player_id = $id";
-            command.Parameters.AddWithValue("$hash", HashToken(token));
-            command.Parameters.AddWithValue("$id", playerId.ToString());
-            await command.ExecuteNonQueryAsync(cancellationToken);
-            return new SocialOperationResult(true, profile, token);
+            if (storedHash is null || !VerifyPassword(currentPassword, storedHash))
+            {
+                return new SocialOperationResult(false, ErrorCode: "invalid_credentials", Error: "Current password is incorrect.");
+            }
+
+            await using var update = connection.CreateCommand();
+            update.CommandText = "UPDATE profiles SET password_hash = $hash WHERE player_id = $id";
+            update.Parameters.AddWithValue("$hash", HashPassword(newPassword));
+            update.Parameters.AddWithValue("$id", playerId.ToString());
+            await update.ExecuteNonQueryAsync(cancellationToken);
+            return new SocialOperationResult(true, await ReadProfileAsync(connection, playerId, cancellationToken));
         }
         finally
         {
@@ -330,9 +375,9 @@ public sealed class SocialService
             var results = new List<PlayerProfile>();
             await using var command = connection.CreateCommand();
             command.CommandText = @"
-                SELECT player_id, display_name, friend_tag, avatar, color, created_at, last_login_at
+                SELECT player_id, username, display_name, friend_tag, avatar, color, created_at, last_login_at
                 FROM profiles
-                WHERE friend_tag LIKE $q COLLATE NOCASE OR display_name LIKE $q COLLATE NOCASE
+                WHERE friend_tag LIKE $q COLLATE NOCASE OR username LIKE $q COLLATE NOCASE OR display_name LIKE $q COLLATE NOCASE
                 ORDER BY display_name COLLATE NOCASE LIMIT 25";
             command.Parameters.AddWithValue("$q", "%" + query.Trim().Replace("%", string.Empty).Replace("_", string.Empty) + "%");
             await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -518,7 +563,7 @@ public sealed class SocialService
             var results = new List<PlayerProfile>();
             await using var command = connection.CreateCommand();
             command.CommandText = @"
-                SELECT p.player_id, p.display_name, p.friend_tag, p.avatar, p.color, p.created_at, p.last_login_at
+                SELECT p.player_id, p.username, p.display_name, p.friend_tag, p.avatar, p.color, p.created_at, p.last_login_at
                 FROM friends f JOIN profiles p ON p.player_id = f.friend_id
                 WHERE f.player_id = $id ORDER BY p.display_name COLLATE NOCASE";
             command.Parameters.AddWithValue("$id", playerId.ToString());
@@ -704,22 +749,6 @@ public sealed class SocialService
         }
     }
 
-    private static string? SanitizeDisplayName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-        {
-            return null;
-        }
-
-        var trimmed = name.Trim();
-        if (trimmed.Length is < 1 or > 32 || !AllowedNamePattern.IsMatch(trimmed))
-        {
-            return null;
-        }
-
-        return trimmed;
-    }
-
     private static string? SanitizeOptional(string? value, int maxLength)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -739,11 +768,38 @@ public sealed class SocialService
         return builder.Length == 0 ? null : builder.ToString();
     }
 
-    private static string GenerateToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+    private static bool IsValidPassword(string? password)
+        => !string.IsNullOrEmpty(password) && password.Length is >= 4 and <= 128 && !password.Any(char.IsControl);
 
-    private static string HashToken(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
+    private static string HashPassword(string password)
+    {
+        var salt = RandomNumberGenerator.GetBytes(16);
+        var hash = Rfc2898DeriveBytes.Pbkdf2(password, salt, PasswordHashIterations, HashAlgorithmName.SHA256, 32);
+        return $"pbkdf2-sha256${PasswordHashIterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+    }
 
-    private string GenerateFriendTag(SqliteConnection connection, string displayName)
+    private static bool VerifyPassword(string password, string storedHash)
+    {
+        var parts = storedHash.Split('$');
+        if (parts.Length != 4 || !int.TryParse(parts[1], out var iterations))
+        {
+            return false;
+        }
+
+        try
+        {
+            var salt = Convert.FromBase64String(parts[2]);
+            var expected = Convert.FromBase64String(parts[3]);
+            var actual = Rfc2898DeriveBytes.Pbkdf2(password, salt, iterations, HashAlgorithmName.SHA256, expected.Length);
+            return CryptographicOperations.FixedTimeEquals(actual, expected);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private string GenerateFriendTag(string displayName)
     {
         var prefix = new string(displayName.Where(char.IsLetterOrDigit).Take(12).ToArray()).ToLowerInvariant();
         if (string.IsNullOrEmpty(prefix))
@@ -767,44 +823,86 @@ public sealed class SocialService
 
     private static async Task EnsureSchemaAsync(SqliteConnection connection, CancellationToken cancellationToken)
     {
-        await using var command = connection.CreateCommand();
-        command.CommandText = @"
-            CREATE TABLE IF NOT EXISTS profiles (
-                player_id TEXT PRIMARY KEY,
-                display_name TEXT NOT NULL,
-                friend_tag TEXT NOT NULL UNIQUE,
-                avatar TEXT,
-                color TEXT,
-                token_hash TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                last_login_at INTEGER NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS friend_requests (
-                from_id TEXT NOT NULL,
-                to_id TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                PRIMARY KEY (from_id, to_id)
-            );
-            CREATE TABLE IF NOT EXISTS friends (
-                player_id TEXT NOT NULL,
-                friend_id TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                PRIMARY KEY (player_id, friend_id)
-            );
-            CREATE TABLE IF NOT EXISTS blocks (
-                player_id TEXT NOT NULL,
-                blocked_id TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                PRIMARY KEY (player_id, blocked_id)
-            );";
-        await command.ExecuteNonQueryAsync(cancellationToken);
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = @"
+                CREATE TABLE IF NOT EXISTS profiles (
+                    player_id TEXT PRIMARY KEY,
+                    username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                    display_name TEXT NOT NULL,
+                    friend_tag TEXT NOT NULL UNIQUE,
+                    avatar TEXT,
+                    color TEXT,
+                    password_hash TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    last_login_at INTEGER NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS friend_requests (
+                    from_id TEXT NOT NULL,
+                    to_id TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (from_id, to_id)
+                );
+                CREATE TABLE IF NOT EXISTS friends (
+                    player_id TEXT NOT NULL,
+                    friend_id TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (player_id, friend_id)
+                );
+                CREATE TABLE IF NOT EXISTS blocks (
+                    player_id TEXT NOT NULL,
+                    blocked_id TEXT NOT NULL,
+                    created_at INTEGER NOT NULL,
+                    PRIMARY KEY (player_id, blocked_id)
+                );";
+            await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        var columns = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        await using (var info = connection.CreateCommand())
+        {
+            info.CommandText = "PRAGMA table_info(profiles)";
+            await using var reader = await info.ExecuteReaderAsync(cancellationToken);
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                columns.Add(reader.GetString(1));
+            }
+        }
+
+        if (columns.Contains("token_hash") && !columns.Contains("password_hash"))
+        {
+            await using var migration = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            await using (var rename = connection.CreateCommand())
+            {
+                rename.Transaction = migration;
+                rename.CommandText = @"
+                    ALTER TABLE profiles RENAME TO profiles_legacy;
+                    CREATE TABLE profiles (
+                        player_id TEXT PRIMARY KEY,
+                        username TEXT NOT NULL COLLATE NOCASE UNIQUE,
+                        display_name TEXT NOT NULL,
+                        friend_tag TEXT NOT NULL UNIQUE,
+                        avatar TEXT,
+                        color TEXT,
+                        password_hash TEXT NOT NULL,
+                        created_at INTEGER NOT NULL,
+                        last_login_at INTEGER NOT NULL
+                    );
+                    INSERT INTO profiles (player_id, username, display_name, friend_tag, avatar, color, password_hash, created_at, last_login_at)
+                    SELECT player_id, lower(display_name) || '-' || substr(player_id, 1, 4), display_name, friend_tag, avatar, color, '', created_at, last_login_at FROM profiles_legacy;
+                    DROP TABLE profiles_legacy;";
+                await rename.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await migration.CommitAsync(cancellationToken);
+        }
     }
 
     private static async Task<PlayerProfile?> ReadProfileAsync(SqliteConnection connection, Guid playerId, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
         command.CommandText = @"
-            SELECT player_id, display_name, friend_tag, avatar, color, created_at, last_login_at
+            SELECT player_id, username, display_name, friend_tag, avatar, color, created_at, last_login_at
             FROM profiles WHERE player_id = $id";
         command.Parameters.AddWithValue("$id", playerId.ToString());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
@@ -816,10 +914,11 @@ public sealed class SocialService
             Guid.Parse(reader.GetString(0)),
             reader.GetString(1),
             reader.GetString(2),
-            reader.IsDBNull(3) ? null : reader.GetString(3),
+            reader.GetString(3),
             reader.IsDBNull(4) ? null : reader.GetString(4),
-            new DateTime(reader.GetInt64(5), DateTimeKind.Utc),
-            new DateTime(reader.GetInt64(6), DateTimeKind.Utc));
+            reader.IsDBNull(5) ? null : reader.GetString(5),
+            new DateTime(reader.GetInt64(6), DateTimeKind.Utc),
+            new DateTime(reader.GetInt64(7), DateTimeKind.Utc));
 
     private static async Task<bool> ProfileExistsAsync(SqliteConnection connection, Guid playerId, CancellationToken cancellationToken)
     {

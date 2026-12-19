@@ -18,11 +18,14 @@ public sealed class LobbySocialVaultProtocolTests
     [Fact]
     public void ProfileAndLobbyRequests_RoundTrip()
     {
-        Assert.Equal("Aria", RoundTrip(new CreateProfileRequest { DisplayName = "Aria", Avatar = "a1", Color = "#fff" }).DisplayName);
-        var created = RoundTrip(new CreateProfileResponse { PlayerId = Guid.NewGuid(), DisplayName = "Aria", FriendTag = "aria#1234", AuthToken = "token" });
+        var createRequest = RoundTrip(new CreateProfileRequest { Username = "Aria", Password = "secret", Avatar = "a1", Color = "#fff" });
+        Assert.Equal("Aria", createRequest.Username);
+        Assert.Equal("secret", createRequest.Password);
+        var created = RoundTrip(new CreateProfileResponse { PlayerId = Guid.NewGuid(), Username = "Aria", DisplayName = "Aria", FriendTag = "aria#1234" });
         Assert.Equal("aria#1234", created.FriendTag);
-        Assert.True(RoundTrip(new AuthenticateProfileRequest { PlayerId = created.PlayerId, AuthToken = "token" }).AuthToken == "token");
-        Assert.Equal("Aria", RoundTrip(new ProfileAuthenticatedResponse { PlayerId = created.PlayerId, DisplayName = "Aria", FriendTag = "aria#1234" }).DisplayName);
+        Assert.Equal("Aria", created.Username);
+        Assert.Equal("secret", RoundTrip(new AuthenticateProfileRequest { Username = "Aria", Password = "secret" }).Password);
+        Assert.Equal("Aria", RoundTrip(new ProfileAuthenticatedResponse { PlayerId = created.PlayerId, Username = "Aria", DisplayName = "Aria", FriendTag = "aria#1234" }).Username);
 
         var settings = new LobbySettingsMessage
         {

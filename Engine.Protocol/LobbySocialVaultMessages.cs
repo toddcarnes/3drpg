@@ -11,16 +11,20 @@ using MessagePack;
 [MessagePackObject]
 public sealed class CreateProfileRequest
 {
-    /// <summary>Gets or sets display name.</summary>
+    /// <summary>Gets or sets login username.</summary>
     [Key(0)]
-    public string DisplayName { get; set; } = string.Empty;
+    public string Username { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets password.</summary>
+    [Key(1)]
+    public string Password { get; set; } = string.Empty;
 
     /// <summary>Gets or sets optional avatar id/url.</summary>
-    [Key(1)]
+    [Key(2)]
     public string? Avatar { get; set; }
 
     /// <summary>Gets or sets optional color string.</summary>
-    [Key(2)]
+    [Key(3)]
     public string? Color { get; set; }
 }
 
@@ -32,30 +36,30 @@ public sealed class CreateProfileResponse
     [Key(0)]
     public Guid PlayerId { get; set; }
 
-    /// <summary>Gets or sets display name.</summary>
+    /// <summary>Gets or sets username.</summary>
     [Key(1)]
+    public string Username { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(2)]
     public string DisplayName { get; set; } = string.Empty;
 
     /// <summary>Gets or sets friend tag.</summary>
-    [Key(2)]
-    public string FriendTag { get; set; } = string.Empty;
-
-    /// <summary>Gets or sets issued auth token.</summary>
     [Key(3)]
-    public string AuthToken { get; set; } = string.Empty;
+    public string FriendTag { get; set; } = string.Empty;
 }
 
 /// <summary>Request authenticating a player profile token.</summary>
 [MessagePackObject]
 public sealed class AuthenticateProfileRequest
 {
-    /// <summary>Gets or sets player id.</summary>
+    /// <summary>Gets or sets login username.</summary>
     [Key(0)]
-    public Guid PlayerId { get; set; }
+    public string Username { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets auth token.</summary>
+    /// <summary>Gets or sets password.</summary>
     [Key(1)]
-    public string AuthToken { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
 }
 
 /// <summary>Profile authenticated response.</summary>
@@ -66,12 +70,16 @@ public sealed class ProfileAuthenticatedResponse
     [Key(0)]
     public Guid PlayerId { get; set; }
 
-    /// <summary>Gets or sets display name.</summary>
+    /// <summary>Gets or sets username.</summary>
     [Key(1)]
+    public string Username { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(2)]
     public string DisplayName { get; set; } = string.Empty;
 
     /// <summary>Gets or sets friend tag.</summary>
-    [Key(2)]
+    [Key(3)]
     public string FriendTag { get; set; } = string.Empty;
 }
 

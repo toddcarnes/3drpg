@@ -50,7 +50,7 @@ public sealed class TcpGameServerTests : IDisposable
         await client.ConnectAsync("127.0.0.1", port);
         using var stream = client.GetStream();
 
-        var createRequest = new CreateProfileRequest { DisplayName = "Socket Hero" };
+        var createRequest = new CreateProfileRequest { Username = "SocketHero", Password = "secret" };
         var requestId = Guid.NewGuid();
         await MessageFraming.WriteFrameAsync(stream, ProtocolPacketCodec.Pack(createRequest, requestId));
         var responseFrame = await MessageFraming.ReadFrameAsync(stream);
@@ -58,7 +58,7 @@ public sealed class TcpGameServerTests : IDisposable
         var (responseId, _, responseMessage) = ProtocolPacketCodec.Unpack(responseFrame!);
         Assert.Equal(requestId, responseId);
         var profile = Assert.IsType<CreateProfileResponse>(responseMessage);
-        Assert.Equal("Socket Hero", profile.DisplayName);
+        Assert.Equal("SocketHero", profile.DisplayName);
         Assert.NotEqual(Guid.Empty, profile.PlayerId);
 
         var lobbyId = Guid.NewGuid();

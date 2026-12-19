@@ -52,7 +52,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         await client.ConnectAsync("127.0.0.1", port);
         Assert.True(client.IsConnected);
 
-        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { DisplayName = "Tui Tester" }));
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "TuiTester", Password = "secret" }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Aria", Id = "Aria" }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "fighter" }));
