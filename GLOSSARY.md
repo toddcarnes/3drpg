@@ -336,6 +336,32 @@
 
 **Crime Forgiveness/Decay**: Reduction or clearing of Wanted records, heat, Bounty, or Witness memories through time, distance, legal, or social actions.
 
+**Merchant**: An NPC or vendor defined by content that buys, sells, or trades items and offers services or training; may be honest or a fence/black-market dealer.
+
+**Shop**: A Merchant's structured stock, pricing policies, schedules, wealth budget, and services.
+
+**Stock**: Persistent finite inventory entries, item instances, quantities, and charges a Merchant has available, generated from stock tables and updated by transactions or Restocking.
+
+**Restock**: Scheduled, time, or event-driven replenishment of a Merchant's Stock using deterministic content rules; unique items do not restock.
+
+**Price Modifier**: A content-defined additive or multiplicative factor on an item's base value from attitude, reputation, guild rank, region or world events, item condition, stolen/contraband status, or specialization.
+
+**Haggling**: A bounded social interaction using Skill checks to negotiate a Merchant's price, patience, or attitude; configurable.
+
+**Service**: A purchasable content-defined offering such as spellcasting, hirelings, lodging, repairs, healing, identification, training, or crafting.
+
+**Trainer**: A Service or NPC that validates and grants allowed proficiencies, formulas, ranks, or features for time, currency, and requirements.
+
+**Crafting Order/Commission**: A queued recipe or order to create or modify an item or service with materials, tools, checks, time, cost, and completion or refund rules.
+
+**Fence**: A content-defined Merchant who buys or sells stolen, contraband, or illegal goods at altered rates and risks and can launder stolen-item flags.
+
+**Black Market**: An illegal or contraband merchant network, stock, and access tied to crime, legality, and faction reputation.
+
+**Stolen Flag Laundering**: A paid Fence service that clears an item's Stolen Item flag so its owner can keep it without authority confiscation.
+
+**Merchant Wealth**: A Merchant's content-configurable finite currency or gold budget limiting buybacks, with an optional unlimited mode.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
