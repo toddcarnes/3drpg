@@ -136,6 +136,28 @@
 
 **Origin Feat**: The feat granted by a character's background; using or gaining feats beyond creation belongs to progression.
 
+**Feat**: A structured character option with category, prerequisites, repeatable flag, and benefits; gained from background Origin feats, Ability Score Improvement choices, or feature grants.
+
+**Experience Points (XP)**: Progress toward level advancement measured against SRD thresholds; active party members earn shares, benched characters earn none.
+
+**Level**: A character's advancement rank from 1 to 20 (total across classes); raising it grants class features, Hit Points, proficiency bonus, and spell slots.
+
+**Hit Dice**: A character's class Hit Point Dice; each level adds one, spent during Short Rests to regain Hit Points, and restored by rest rules.
+
+**Temporary Hit Points**: A buffer of Hit Points that absorbs damage before actual Hit Points and cannot raise a creature's Hit Point maximum.
+
+**Ability Score Improvement (ASI)**: A class feature choice that increases one ability by 2 or two abilities by 1 (maximum 20) or grants an eligible feat.
+
+**Subclass**: A specialization chosen at a class's subclass level that grants its own features and spells.
+
+**Multiclassing**: Optional SRD rule allowing levels in more than one class; class levels advance separately while total character level governs proficiency bonus, XP, and combined spell slots.
+
+**Pending Level-Up**: An earned but unresolved level advancement, resolved outside combat with level-up choices.
+
+**Feature Resource**: Limited uses of a class, subclass, feat, or item feature tracked on the character and restored by rest or feature rules.
+
+**Milestone Leveling**: Optional progression mode where the host awards level-ups instead of XP from monsters.
+
 **Cantrip**: A level-0 spell that can be cast without expending a spell slot.
 
 **Spells Known**: Legacy term for fixed spell lists from earlier editions; in SRD 5.2.1 all caster classes prepare spells instead.
