@@ -5,10 +5,20 @@
       "id": "skilled-benefit",
       "name": "Skilled",
       "description": "You gain proficiency in any combination of three skills or tools of your choice. Repeatable. You can take this feat more than once.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "requiresChoice": true,
+        "choiceKind": "skill-or-tool",
+        "effects": [
+          "skill-or-tool-proficiency:3"
+        ]
+      }
     }
   ],
   "id": "skilled",
   "name": "Skilled",
-  "description": "You gain proficiency in any combination of three skills or tools of your choice. Repeatable. You can take this feat more than once."
+  "description": "You gain proficiency in any combination of three skills or tools of your choice. Repeatable. You can take this feat more than once.",
+  "category": "Origin",
+  "repeatable": true
 }

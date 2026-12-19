@@ -216,6 +216,7 @@ internal static class Program
         var speciesIds = allContent.Keys.Where(k => k.StartsWith("Species/")).Select(k => k.Split('/')[1]).ToHashSet();
         var backgroundIds = allContent.Keys.Where(k => k.StartsWith("Backgrounds/")).Select(k => k.Split('/')[1]).ToHashSet();
         var featIds = allContent.Keys.Where(k => k.StartsWith("Feats/")).Select(k => k.Split('/')[1]).ToHashSet();
+        var conditionIds = allContent.Keys.Where(k => k.StartsWith("Conditions/")).Select(k => k.Split('/')[1]).ToHashSet();
 
         // Validate class spell lists reference valid spells
         foreach (var kvp in allContent.Where(k => k.Key.StartsWith("Classes/")))
@@ -266,6 +267,60 @@ internal static class Program
                     {
                         errors.Add(
                             $"{kvp.Key}: startingEquipment references unknown item '{itemId}'");
+                    }
+                }
+            }
+        }
+
+        // Validate structured spell mechanics condition references
+        foreach (var kvp in allContent.Where(k => k.Key.StartsWith("Spells/")))
+        {
+            if (!kvp.Value.TryGetProperty("mechanics", out var mechanics) ||
+                !mechanics.TryGetProperty("effects", out var effects) ||
+                effects.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var effect in effects.EnumerateArray())
+            {
+                if (effect.TryGetProperty("conditionId", out var conditionIdElement))
+                {
+                    var conditionId = conditionIdElement.GetString();
+                    if (conditionId != null && !conditionIds.Contains(conditionId))
+                    {
+                        errors.Add($"{kvp.Key}: mechanics references unknown condition '{conditionId}'");
+                    }
+                }
+            }
+        }
+
+        // Validate monster action mechanics condition references
+        foreach (var kvp in allContent.Where(k => k.Key.StartsWith("Monsters/")))
+        {
+            foreach (var listName in new[] { "actions", "reactions", "legendaryActions" })
+            {
+                if (!kvp.Value.TryGetProperty(listName, out var actions) || actions.ValueKind != JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (var action in actions.EnumerateArray())
+                {
+                    if (!action.TryGetProperty("mechanics", out var mechanics) ||
+                        !mechanics.TryGetProperty("conditions", out var conditions) ||
+                        conditions.ValueKind != JsonValueKind.Array)
+                    {
+                        continue;
+                    }
+
+                    foreach (var condition in conditions.EnumerateArray())
+                    {
+                        var conditionId = condition.GetString();
+                        if (conditionId != null && !conditionIds.Contains(conditionId))
+                        {
+                            errors.Add($"{kvp.Key}/{action.GetProperty("id").GetString()}: mechanics references unknown condition '{conditionId}'");
+                        }
                     }
                 }
             }

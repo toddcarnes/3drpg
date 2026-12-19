@@ -109,8 +109,10 @@ public sealed record SpellcastingInfo(
     Ability SpellcastingAbility,
     bool PreparesSpells, // Wizard/Cleric prepare, Sorcerer knows
     int CantripsKnownAtLevel1,
-    IReadOnlyDictionary<int, int> SpellsKnownByLevel, // level -> known (for spontaneous)
-    IReadOnlyDictionary<int, IReadOnlyDictionary<int, int>> SpellSlotsByLevel); // classLevel -> spellLevel -> slots
+    IReadOnlyDictionary<int, int> SpellsKnownByLevel, // level -> known/prepared count
+    IReadOnlyDictionary<int, IReadOnlyDictionary<int, int>> SpellSlotsByLevel, // classLevel -> spellLevel -> slots
+    IReadOnlyDictionary<int, int>? CantripsKnownByLevel = null,
+    IReadOnlyDictionary<int, int>? InvocationsKnownByLevel = null);
 
 /// <summary>
 /// Species definition (Human, Elf, etc.)
@@ -652,10 +654,28 @@ public sealed record BackgroundDefinition(
 /// <summary>
 /// Feat definition
 /// </summary>
+public enum FeatCategory
+{
+    Origin,
+    General,
+    FightingStyle,
+    EpicBoon,
+}
+
+public sealed record FeatPrerequisites(
+    int? Level = null,
+    IReadOnlyDictionary<Ability, int>? Abilities = null,
+    IReadOnlyList<Ability>? AbilityChoices = null,
+    int? AbilityChoiceMinimum = null,
+    IReadOnlyList<string>? Features = null,
+    bool RequiresSpellcasting = false);
+
 public sealed record FeatDefinition(
     string Id,
     string Name,
     string Description,
-    IReadOnlyDictionary<Ability, int>? Prerequisites,
+    FeatCategory Category,
+    FeatPrerequisites Prerequisites,
+    bool Repeatable,
     IReadOnlyList<FeatureDefinition> Benefits)
     : ContentDefinition(Id, Name, Description);

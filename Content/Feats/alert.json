@@ -4,11 +4,20 @@
     {
       "id": "alert-benefit",
       "name": "Alert",
-      "description": "You gain the following benefits. Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll. Initiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can\u2019t make this swap if you or the ally has the Incapacitated condition.",
-      "type": "Passive"
+      "description": "You gain the following benefits. Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll. Initiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can’t make this swap if you or the ally has the Incapacitated condition.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "effects": [
+          "initiative-proficiency",
+          "initiative-swap"
+        ]
+      }
     }
   ],
   "id": "alert",
   "name": "Alert",
-  "description": "You gain the following benefits. Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll. Initiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can\u2019t make this swap if you or the ally has the Incapacitated condition."
+  "description": "You gain the following benefits. Initiative Proficiency. When you roll Initiative, you can add your Proficiency Bonus to the roll. Initiative Swap. Immediately after you roll Initiative, you can swap your Initiative with the Initiative of one willing ally in the same combat. You can’t make this swap if you or the ally has the Incapacitated condition.",
+  "category": "Origin",
+  "repeatable": false
 }

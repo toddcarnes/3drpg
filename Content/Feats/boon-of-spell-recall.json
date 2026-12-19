@@ -1,14 +1,27 @@
 {
-  "prerequisites": {},
+  "prerequisites": {
+    "level": 19,
+    "requiresSpellcasting": true
+  },
   "benefits": [
     {
       "id": "boon-of-spell-recall-benefit",
       "name": "Boon of Spell Recall",
-      "description": "Epic Boon Feat (Prerequisite: Level 19\u002B, Spellcasting Feature) You gain the following benefits. Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30. Free Casting. Whenever you cast a spell with a level 1\u20134 spell slot, roll 1d4. If the number you roll is the same as the slot\u2019s level, the slot isn\u2019t expended.",
-      "type": "Passive"
+      "description": "Epic Boon Feat (Prerequisite: Level 19+, Spellcasting Feature) You gain the following benefits. Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30. Free Casting. Whenever you cast a spell with a level 1–4 spell slot, roll 1d4. If the number you roll is the same as the slot’s level, the slot isn’t expended.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "trigger": "when you cast a spell with level 1+ slot",
+        "effects": [
+          "ability-score-increase:+1:cap30",
+          "free-cast"
+        ]
+      }
     }
   ],
   "id": "boon-of-spell-recall",
   "name": "Boon of Spell Recall",
-  "description": "Epic Boon Feat (Prerequisite: Level 19\u002B, Spellcasting Feature) You gain the following benefits. Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30. Free Casting. Whenever you cast a spell with a level 1\u20134 spell slot, roll 1d4. If the number you roll is the same as the slot\u2019s level, the slot isn\u2019t expended."
+  "description": "Epic Boon Feat (Prerequisite: Level 19+, Spellcasting Feature) You gain the following benefits. Ability Score Increase. Increase your Intelligence, Wisdom, or Charisma score by 1, to a maximum of 30. Free Casting. Whenever you cast a spell with a level 1–4 spell slot, roll 1d4. If the number you roll is the same as the slot’s level, the slot isn’t expended.",
+  "category": "EpicBoon",
+  "repeatable": false
 }

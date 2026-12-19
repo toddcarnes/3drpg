@@ -1,14 +1,26 @@
 {
-  "prerequisites": {},
+  "prerequisites": {
+    "features": [
+      "fighting-style"
+    ]
+  },
   "benefits": [
     {
       "id": "defense-benefit",
       "name": "Defense",
-      "description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) While you\u2019re wearing Light, Medium, or Heavy armor, you gain a \u002B1 bonus to Armor Class.",
-      "type": "Passive"
+      "description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) While you’re wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "effects": [
+          "ac:+1:while-armored"
+        ]
+      }
     }
   ],
   "id": "defense",
   "name": "Defense",
-  "description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) While you\u2019re wearing Light, Medium, or Heavy armor, you gain a \u002B1 bonus to Armor Class."
+  "description": "Fighting Style Feat (Prerequisite: Fighting Style Feature) While you’re wearing Light, Medium, or Heavy armor, you gain a +1 bonus to Armor Class.",
+  "category": "FightingStyle",
+  "repeatable": false
 }

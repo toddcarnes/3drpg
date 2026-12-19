@@ -4,11 +4,20 @@
     {
       "id": "savage-attacker-benefit",
       "name": "Savage Attacker",
-      "description": "You\u2019ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon\u2019s damage dice twice and use either roll against the target.",
-      "type": "Passive"
+      "description": "You’ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon’s damage dice twice and use either roll against the target.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "trigger": "once per turn when you hit with a weapon",
+        "effects": [
+          "weapon-damage-reroll"
+        ]
+      }
     }
   ],
   "id": "savage-attacker",
   "name": "Savage Attacker",
-  "description": "You\u2019ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon\u2019s damage dice twice and use either roll against the target."
+  "description": "You’ve trained to deal particularly damaging strikes. Once per turn when you hit a target with a weapon, you can roll the weapon’s damage dice twice and use either roll against the target.",
+  "category": "Origin",
+  "repeatable": false
 }

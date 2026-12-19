@@ -1,14 +1,25 @@
 {
-  "prerequisites": {},
+  "prerequisites": {
+    "level": 19
+  },
   "benefits": [
     {
       "id": "boon-of-truesight-benefit",
       "name": "Boon of Truesight",
-      "description": "Epic Boon Feat (Prerequisite: Level 19\u002B) You gain the following benefits. Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30. Truesight. You have Truesight with a range of 60 feet.",
-      "type": "Passive"
+      "description": "Epic Boon Feat (Prerequisite: Level 19+) You gain the following benefits. Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30. Truesight. You have Truesight with a range of 60 feet.",
+      "type": "Passive",
+      "mechanics": {
+        "kind": "passive",
+        "effects": [
+          "ability-score-increase:+1:cap30",
+          "truesight:60ft"
+        ]
+      }
     }
   ],
   "id": "boon-of-truesight",
   "name": "Boon of Truesight",
-  "description": "Epic Boon Feat (Prerequisite: Level 19\u002B) You gain the following benefits. Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30. Truesight. You have Truesight with a range of 60 feet."
+  "description": "Epic Boon Feat (Prerequisite: Level 19+) You gain the following benefits. Ability Score Increase. Increase one ability score of your choice by 1, to a maximum of 30. Truesight. You have Truesight with a range of 60 feet.",
+  "category": "EpicBoon",
+  "repeatable": false
 }

@@ -3,29 +3,65 @@
   "$id": "https://3drpg.dev/schemas/feat.schema.json",
   "title": "Feat Definition",
   "type": "object",
-  "required": ["id", "name", "description", "benefits"],
+  "required": ["id", "name", "description", "category", "prerequisites", "repeatable", "benefits"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "name": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
+    "category": { "type": "string", "enum": ["Origin", "General", "FightingStyle", "EpicBoon"] },
     "prerequisites": {
       "type": "object",
-      "patternProperties": {
-        "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": { "type": "integer", "minimum": 1, "maximum": 20 }
-      }
+      "properties": {
+        "level": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "abilities": {
+          "type": "object",
+          "patternProperties": {
+            "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": { "type": "integer", "minimum": 1, "maximum": 30 }
+          }
+        },
+        "abilityChoices": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] }
+        },
+        "abilityChoiceMinimum": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "features": { "type": "array", "items": { "type": "string" } },
+        "requiresSpellcasting": { "type": "boolean" }
+      },
+      "additionalProperties": false
     },
+    "repeatable": { "type": "boolean" },
     "benefits": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "description", "type"],
+        "required": ["id", "name", "description", "type", "mechanics"],
         "properties": {
           "id": { "type": "string" },
           "name": { "type": "string" },
           "description": { "type": "string" },
           "type": { "type": "string", "enum": ["Passive", "Active", "Reaction", "Spellcasting", "Resource"] },
-          "data": { "type": "object" }
-        }
+          "data": { "type": "object" },
+          "mechanics": {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "activation": { "type": "string" },
+              "trigger": { "type": "string" },
+              "resource": { "type": "string" },
+              "uses": { "type": "integer", "minimum": 0 },
+              "recharge": { "type": "string" },
+              "effects": { "type": "array", "items": { "type": "string" } },
+              "requiresChoice": { "type": "boolean" },
+              "choiceKind": { "type": "string" },
+              "unsupported": { "type": "boolean" },
+              "unsupportedReason": { "type": "string" },
+              "notes": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
       }
     }
   },
