@@ -272,6 +272,26 @@
 
 **Live Editing**: Structured, validated edits to a running dev session from ModTool, admin tools, or console that can be exported back to mod content.
 
+**Quest Graph**: Structured quest definition of stages, objectives, transitions, branches, and outcomes used by the quest state machine.
+
+**Dialogue Tree**: Structured dialogue definition graph of nodes, condition-gated choices, checks, effects, and endings.
+
+**Dialogue Node**: A single speaker text point in a Dialogue Tree with transitions, choices, checks, and effects.
+
+**Dialogue Session**: A server-managed active conversation instance for an initiating character and an NPC, tracking the current node, participants, and conversation lock.
+
+**Condition AST**: A typed boolean/comparison query tree evaluated over World State, characters, quests, and context.
+
+**Effect Primitive**: A typed atomic action in content, quest, or dialogue definitions (set flag, change reputation, start quest, grant reward, and so on) applied deterministically in order.
+
+**Faction Reputation**: A numeric or typed standing value of a character or party with a faction or region, used in conditions and consequences.
+
+**NPC Attitude**: A disposition or relationship value of an NPC toward a character or party (Friendly, Indifferent, Hostile, or a structured scale) used in dialogue and checks.
+
+**World Event**: A typed event emitted for campaign or timeline occurrences that quests, conditions, and systems react to.
+
+**Dynamic Text Token**: A validated placeholder in dialogue or quest text resolved server-side to names, values, or state without scripts.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
