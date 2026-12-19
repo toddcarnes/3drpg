@@ -243,20 +243,23 @@ internal sealed class TuiApplication
             ClearScreen();
             this.RenderHeader();
             this.RenderPendingNotice();
-            var choice = Choose("Main Menu", new[] { "Character Vault", "Create Character", "Create Lobby", "Join Lobby", "Friends", "Settings", "Quit" });
+            var choice = Choose("Main Menu", new[] { "Play Solo", "Join Co-op Game", "Host Co-op Game", "Character Vault", "Create Character", "Friends", "Settings", "Quit" });
             switch (choice)
             {
+                case "Play Solo":
+                    await this.PlaySoloAsync();
+                    break;
+                case "Join Co-op Game":
+                    await this.JoinLobbyAsync();
+                    break;
+                case "Host Co-op Game":
+                    await this.CreateLobbyAsync();
+                    break;
                 case "Character Vault":
                     await this.VaultMenuAsync();
                     break;
                 case "Create Character":
                     await this.RunCreationWizardAsync();
-                    break;
-                case "Create Lobby":
-                    await this.CreateLobbyAsync();
-                    break;
-                case "Join Lobby":
-                    await this.JoinLobbyAsync();
                     break;
                 case "Friends":
                     await this.FriendsMenuAsync();
@@ -538,6 +541,41 @@ internal sealed class TuiApplication
             AbilityScores = baseScores,
             BackgroundIncreases = increases,
         };
+    }
+
+    internal static LobbySettingsMessage CreateSoloLobbySettings(string? displayName)
+        => new()
+        {
+            Name = string.IsNullOrWhiteSpace(displayName) ? "Solo Campaign" : $"{displayName}'s Solo Campaign",
+            Visibility = 2,
+            MaxPlayers = 1,
+            MaxSpectators = 0,
+        };
+
+    private async Task PlaySoloAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        ClearScreen();
+        var response = await this.client.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = this.playerId.Value,
+            DisplayName = this.displayName ?? "Player",
+            Settings = CreateSoloLobbySettings(this.displayName),
+        });
+        if (response is LobbyStateUpdatedEvent updated)
+        {
+            this.currentLobby = updated.Lobby;
+            this.pendingNotice = "[yellow]Solo game ready. Stage a character and start when ready.[/]";
+            await this.LobbyMenuAsync();
+        }
+        else
+        {
+            this.ShowError(response);
+        }
     }
 
     private async Task CreateLobbyAsync()

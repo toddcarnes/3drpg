@@ -130,6 +130,16 @@ public sealed class TuiClientEndToEndTests : IDisposable
     }
 
     [Fact]
+    public void SoloLobbySettings_ArePrivateSinglePlayerWithNoSpectators()
+    {
+        var settings = TuiApplication.CreateSoloLobbySettings("Todd");
+        Assert.Equal("Todd's Solo Campaign", settings.Name);
+        Assert.Equal(2, settings.Visibility);
+        Assert.Equal(1, settings.MaxPlayers);
+        Assert.Equal(0, settings.MaxSpectators);
+    }
+
+    [Fact]
     public async Task TuiApplication_AutoStartsLocalServerWhenNoneIsRunning()
     {
         var contentRoot = FindContentRoot();
