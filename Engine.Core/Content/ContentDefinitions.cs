@@ -727,3 +727,86 @@ public sealed record FeatDefinition(
     bool Repeatable,
     IReadOnlyList<FeatureDefinition> Benefits)
     : ContentDefinition(Id, Name, Description);
+
+public sealed record LightSourceDefinition(
+    string Id,
+    string Name,
+    string Description,
+    int BrightRadiusFeet,
+    int DimRadiusFeet,
+    int? DurationMinutes = null,
+    bool Consumable = false,
+    string? ItemId = null)
+    : ContentDefinition(Id, Name, Description);
+
+public sealed record TrapDefinition(
+    string Id,
+    string Name,
+    string Description,
+    string Trigger,
+    int PassivePerceptionDC,
+    int DetectionDC,
+    int DisarmDC,
+    string DisarmSkill,
+    IReadOnlyList<string> Effects,
+    string ResetMode = "none",
+    bool Hidden = true)
+    : ContentDefinition(Id, Name, Description);
+
+public sealed record EncounterTableEntry(
+    string MonsterId,
+    int Weight,
+    int MinCount = 1,
+    int MaxCount = 1,
+    int? MinLevel = null,
+    int? MaxLevel = null);
+
+public sealed record EncounterTableDefinition(
+    string Id,
+    string Name,
+    string Description,
+    IReadOnlyList<EncounterTableEntry> Entries,
+    string CheckFrequency = "hour",
+    IReadOnlyList<string>? TerrainTags = null)
+    : ContentDefinition(Id, Name, Description);
+
+public sealed record HazardDefinition(
+    string Id,
+    string Name,
+    string Description,
+    string Kind,
+    Ability? SaveAbility = null,
+    int? SaveDC = null,
+    string? DamageDice = null,
+    DamageType? DamageType = null,
+    int? ExhaustionLevels = null,
+    IReadOnlyList<string>? Effects = null)
+    : ContentDefinition(Id, Name, Description);
+
+public sealed record SceneLight(string LightSourceId, int X, int Y, bool IsLit = true);
+
+public sealed record SceneDoor(
+    string Id,
+    int X,
+    int Y,
+    bool Secret = false,
+    bool Locked = false,
+    int? DetectionDC = null,
+    int? UnlockDC = null);
+
+public sealed record SceneTrigger(string Id, string Event, string Effect, string? Condition = null);
+
+public sealed record SceneDefinition(
+    string Id,
+    string Name,
+    string Description,
+    int Width,
+    int Height,
+    IReadOnlyList<string> TerrainRows,
+    IReadOnlyDictionary<string, string> TerrainLegend,
+    IReadOnlyList<SceneLight> Lights,
+    IReadOnlyList<SceneDoor> Doors,
+    IReadOnlyList<string> TrapIds,
+    string? EncounterTableId,
+    IReadOnlyList<SceneTrigger> Triggers)
+    : ContentDefinition(Id, Name, Description);

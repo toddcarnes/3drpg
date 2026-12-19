@@ -1,0 +1,13 @@
+{
+  "id": "extreme-heat",
+  "name": "Extreme Heat",
+  "description": "When the temperature is 100 degrees Fahrenheit or higher, a creature exposed without protection must succeed on a DC 5 Constitution saving throw at the end of each hour or gain 1 Exhaustion level; DC increases by 1 per hour.",
+  "kind": "extreme-heat",
+  "saveAbility": "Constitution",
+  "saveDC": 5,
+  "exhaustionLevels": 1,
+  "effects": [
+    "hourly Con save or exhaustion",
+    "DC increases by 1 per hour"
+  ]
+}

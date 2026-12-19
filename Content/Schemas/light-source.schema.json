@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/light-source.schema.json",
+  "title": "Light Source Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "brightRadiusFeet", "dimRadiusFeet"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "brightRadiusFeet": { "type": "integer", "minimum": 0 },
+    "dimRadiusFeet": { "type": "integer", "minimum": 0 },
+    "durationMinutes": { "type": "integer", "minimum": 0 },
+    "consumable": { "type": "boolean" },
+    "itemId": { "type": "string" }
+  },
+  "additionalProperties": false
+}

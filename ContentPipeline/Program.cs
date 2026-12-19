@@ -30,7 +30,12 @@ internal static class Program
         "Monsters",
         "Backgrounds",
         "Feats",
-        "Conditions"
+        "Conditions",
+        "Scenes",
+        "LightSources",
+        "Traps",
+        "EncounterTables",
+        "Hazards"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -42,7 +47,12 @@ internal static class Program
         ["Monsters"] = "monster.schema.json",
         ["Backgrounds"] = "background.schema.json",
         ["Feats"] = "feat.schema.json",
-        ["Conditions"] = "condition.schema.json"
+        ["Conditions"] = "condition.schema.json",
+        ["Scenes"] = "scene.schema.json",
+        ["LightSources"] = "light-source.schema.json",
+        ["Traps"] = "trap.schema.json",
+        ["EncounterTables"] = "encounter-table.schema.json",
+        ["Hazards"] = "hazard.schema.json"
     };
 
     /// <summary>
@@ -322,6 +332,65 @@ internal static class Program
                             errors.Add($"{kvp.Key}/{action.GetProperty("id").GetString()}: mechanics references unknown condition '{conditionId}'");
                         }
                     }
+                }
+            }
+        }
+
+        // Validate exploration content cross-references
+        var lightSourceIds = allContent.Keys.Where(k => k.StartsWith("LightSources/")).Select(k => k.Split('/')[1]).ToHashSet();
+        var trapIds = allContent.Keys.Where(k => k.StartsWith("Traps/")).Select(k => k.Split('/')[1]).ToHashSet();
+        var encounterTableIds = allContent.Keys.Where(k => k.StartsWith("EncounterTables/")).Select(k => k.Split('/')[1]).ToHashSet();
+        var monsterIds = allContent.Keys.Where(k => k.StartsWith("Monsters/")).Select(k => k.Split('/')[1]).ToHashSet();
+
+        foreach (var kvp in allContent.Where(k => k.Key.StartsWith("EncounterTables/")))
+        {
+            if (!kvp.Value.TryGetProperty("entries", out var entries) || entries.ValueKind != JsonValueKind.Array)
+            {
+                continue;
+            }
+
+            foreach (var entry in entries.EnumerateArray())
+            {
+                var monsterId = entry.GetProperty("monsterId").GetString();
+                if (monsterId != null && !monsterIds.Contains(monsterId))
+                {
+                    errors.Add($"{kvp.Key}: encounter table references unknown monster '{monsterId}'");
+                }
+            }
+        }
+
+        foreach (var kvp in allContent.Where(k => k.Key.StartsWith("Scenes/")))
+        {
+            if (kvp.Value.TryGetProperty("lights", out var lights) && lights.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var light in lights.EnumerateArray())
+                {
+                    var id = light.GetProperty("lightSourceId").GetString();
+                    if (id != null && !lightSourceIds.Contains(id))
+                    {
+                        errors.Add($"{kvp.Key}: scene references unknown light source '{id}'");
+                    }
+                }
+            }
+
+            if (kvp.Value.TryGetProperty("trapIds", out var sceneTraps) && sceneTraps.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var trap in sceneTraps.EnumerateArray())
+                {
+                    var id = trap.GetString();
+                    if (id != null && !trapIds.Contains(id))
+                    {
+                        errors.Add($"{kvp.Key}: scene references unknown trap '{id}'");
+                    }
+                }
+            }
+
+            if (kvp.Value.TryGetProperty("encounterTableId", out var tableIdElement))
+            {
+                var id = tableIdElement.GetString();
+                if (id != null && !encounterTableIds.Contains(id))
+                {
+                    errors.Add($"{kvp.Key}: scene references unknown encounter table '{id}'");
                 }
             }
         }

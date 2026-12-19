@@ -1,0 +1,10 @@
+{
+  "id": "torch",
+  "name": "Torch",
+  "description": "A burning torch sheds Bright Light in a 20-foot radius and Dim Light for an additional 40 feet for 1 hour.",
+  "brightRadiusFeet": 20,
+  "dimRadiusFeet": 40,
+  "durationMinutes": 60,
+  "consumable": true,
+  "itemId": "torch"
+}

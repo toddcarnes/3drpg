@@ -1,0 +1,16 @@
+{
+  "id": "poison-needle-trap",
+  "name": "Poison Needle Trap",
+  "description": "A concealed needle in a lock injects poison when the lock is picked or opened.",
+  "trigger": "open-lock",
+  "passivePerceptionDC": 15,
+  "detectionDC": 15,
+  "disarmDC": 15,
+  "disarmSkill": "Dexterity (Sleight of Hand)",
+  "effects": [
+    "1d4 Piercing damage",
+    "Constitution saving throw DC 13 or Poisoned condition"
+  ],
+  "resetMode": "once",
+  "hidden": true
+}

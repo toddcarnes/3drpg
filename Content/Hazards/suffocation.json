@@ -1,0 +1,12 @@
+{
+  "id": "suffocation",
+  "name": "Suffocation",
+  "description": "A creature can hold its breath for 1 + Constitution modifier minutes (minimum 30 seconds). When breath runs out, it begins suffocating and gains Exhaustion levels.",
+  "kind": "suffocation",
+  "saveAbility": "Constitution",
+  "exhaustionLevels": 1,
+  "effects": [
+    "hold breath 1 + Con modifier minutes",
+    "exhaustion when breath runs out"
+  ]
+}

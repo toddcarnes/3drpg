@@ -62,6 +62,21 @@ public sealed record GameContent
     /// <summary>Condition definitions.</summary>
     public required IReadOnlyDictionary<string, ConditionDefinition> Conditions { get; init; }
 
+    /// <summary>Scene definitions.</summary>
+    public required IReadOnlyDictionary<string, SceneDefinition> Scenes { get; init; }
+
+    /// <summary>Light source definitions.</summary>
+    public required IReadOnlyDictionary<string, LightSourceDefinition> LightSources { get; init; }
+
+    /// <summary>Trap definitions.</summary>
+    public required IReadOnlyDictionary<string, TrapDefinition> Traps { get; init; }
+
+    /// <summary>Encounter table definitions.</summary>
+    public required IReadOnlyDictionary<string, EncounterTableDefinition> EncounterTables { get; init; }
+
+    /// <summary>Environmental hazard definitions.</summary>
+    public required IReadOnlyDictionary<string, HazardDefinition> Hazards { get; init; }
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

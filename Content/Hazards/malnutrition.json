@@ -1,0 +1,13 @@
+{
+  "id": "malnutrition",
+  "name": "Malnutrition",
+  "description": "A creature that eats less than half the food it needs for a day must succeed on a DC 10 Constitution saving throw at the day’s end or gain 1 Exhaustion level. Five days without food causes automatic Exhaustion.",
+  "kind": "malnutrition",
+  "saveAbility": "Constitution",
+  "saveDC": 10,
+  "exhaustionLevels": 1,
+  "effects": [
+    "exhaustion on failed save",
+    "automatic exhaustion after 5 days without food"
+  ]
+}

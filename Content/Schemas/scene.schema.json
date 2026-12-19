@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/scene.schema.json",
+  "title": "Scene Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "width", "height", "terrainRows", "terrainLegend", "lights", "doors", "trapIds", "triggers"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "width": { "type": "integer", "minimum": 1 },
+    "height": { "type": "integer", "minimum": 1 },
+    "terrainRows": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
+    "terrainLegend": { "type": "object", "additionalProperties": { "type": "string" } },
+    "lights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["lightSourceId", "x", "y"],
+        "properties": {
+          "lightSourceId": { "type": "string" },
+          "x": { "type": "integer", "minimum": 0 },
+          "y": { "type": "integer", "minimum": 0 },
+          "isLit": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "doors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "x", "y"],
+        "properties": {
+          "id": { "type": "string" },
+          "x": { "type": "integer", "minimum": 0 },
+          "y": { "type": "integer", "minimum": 0 },
+          "secret": { "type": "boolean" },
+          "locked": { "type": "boolean" },
+          "detectionDC": { "type": "integer", "minimum": 0 },
+          "unlockDC": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "trapIds": { "type": "array", "items": { "type": "string" } },
+    "encounterTableId": { "type": "string" },
+    "triggers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "event", "effect"],
+        "properties": {
+          "id": { "type": "string" },
+          "event": { "type": "string" },
+          "effect": { "type": "string" },
+          "condition": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

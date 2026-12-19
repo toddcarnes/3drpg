@@ -1,0 +1,10 @@
+{
+  "id": "candle",
+  "name": "Candle",
+  "description": "A burning candle sheds Bright Light in a 5-foot radius and Dim Light for an additional 10 feet for 1 hour.",
+  "brightRadiusFeet": 5,
+  "dimRadiusFeet": 10,
+  "durationMinutes": 60,
+  "consumable": true,
+  "itemId": "candle"
+}

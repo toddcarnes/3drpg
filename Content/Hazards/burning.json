@@ -1,0 +1,11 @@
+{
+  "id": "burning",
+  "name": "Burning",
+  "description": "A creature or object that is burning takes 1d4 Fire damage at the start of each of its turns unless extinguished.",
+  "kind": "burning",
+  "damageDice": "1d4",
+  "damageType": "Fire",
+  "effects": [
+    "1d4 fire damage at start of turn"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "extreme-cold",
+  "name": "Extreme Cold",
+  "description": "When the temperature is 0 degrees Fahrenheit or lower, a creature exposed without protection must succeed on a DC 10 Constitution saving throw at the end of each hour or gain 1 Exhaustion level.",
+  "kind": "extreme-cold",
+  "saveAbility": "Constitution",
+  "saveDC": 10,
+  "exhaustionLevels": 1,
+  "effects": [
+    "hourly Con save or exhaustion"
+  ]
+}

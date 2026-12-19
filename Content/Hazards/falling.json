@@ -1,0 +1,12 @@
+{
+  "id": "falling",
+  "name": "Falling",
+  "description": "A creature that falls takes 1d6 Bludgeoning damage for every 10 feet it falls, to a maximum of 20d6, and lands Prone unless it avoids the damage somehow.",
+  "kind": "falling",
+  "damageDice": "1d6",
+  "damageType": "Bludgeoning",
+  "effects": [
+    "1d6 damage per 10 feet (max 20d6)",
+    "prone on landing"
+  ]
+}

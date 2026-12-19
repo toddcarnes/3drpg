@@ -1,0 +1,12 @@
+{
+  "id": "dehydration",
+  "name": "Dehydration",
+  "description": "A creature that drinks less than half the water it needs for a day must succeed on a DC 15 Constitution saving throw at the day’s end or gain 1 Exhaustion level.",
+  "kind": "dehydration",
+  "saveAbility": "Constitution",
+  "saveDC": 15,
+  "exhaustionLevels": 1,
+  "effects": [
+    "exhaustion on failed save"
+  ]
+}

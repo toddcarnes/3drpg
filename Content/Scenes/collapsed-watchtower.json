@@ -1,0 +1,48 @@
+{
+  "id": "collapsed-watchtower",
+  "name": "Collapsed Watchtower",
+  "description": "A small sample dungeon scene with terrain, light, a locked door, a trap, encounter table, and scene trigger.",
+  "width": 6,
+  "height": 4,
+  "terrainRows": [
+    "######",
+    "#....#",
+    "#....#",
+    "##.###"
+  ],
+  "terrainLegend": {
+    "#": "wall",
+    ".": "floor"
+  },
+  "lights": [
+    {
+      "lightSourceId": "torch",
+      "x": 1,
+      "y": 1,
+      "isLit": true
+    }
+  ],
+  "doors": [
+    {
+      "id": "entry-door",
+      "x": 2,
+      "y": 3,
+      "secret": false,
+      "locked": true,
+      "detectionDC": 10,
+      "unlockDC": 12
+    }
+  ],
+  "trapIds": [
+    "spike-trap"
+  ],
+  "encounterTableId": "goblin-warrens",
+  "triggers": [
+    {
+      "id": "entry-encounter",
+      "event": "enter-scene",
+      "condition": "scene:collapsed-watchtower",
+      "effect": "roll-encounter:goblin-warrens"
+    }
+  ]
+}

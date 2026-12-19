@@ -1,0 +1,10 @@
+{
+  "id": "bullseye-lantern",
+  "name": "Bullseye Lantern",
+  "description": "A bullseye lantern sheds Bright Light in a 60-foot cone and Dim Light for an additional 60 feet for 6 hours using a flask of oil.",
+  "brightRadiusFeet": 60,
+  "dimRadiusFeet": 120,
+  "durationMinutes": 360,
+  "consumable": false,
+  "itemId": "lantern-bullseye"
+}

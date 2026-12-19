@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/trap.schema.json",
+  "title": "Trap Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "trigger", "passivePerceptionDC", "detectionDC", "disarmDC", "disarmSkill", "effects"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "trigger": { "type": "string", "minLength": 1 },
+    "passivePerceptionDC": { "type": "integer", "minimum": 0 },
+    "detectionDC": { "type": "integer", "minimum": 0 },
+    "disarmDC": { "type": "integer", "minimum": 0 },
+    "disarmSkill": { "type": "string", "minLength": 1 },
+    "effects": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "resetMode": { "type": "string", "enum": ["none", "manual", "once", "time"] },
+    "hidden": { "type": "boolean" }
+  },
+  "additionalProperties": false
+}

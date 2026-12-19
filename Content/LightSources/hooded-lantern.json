@@ -1,0 +1,10 @@
+{
+  "id": "hooded-lantern",
+  "name": "Hooded Lantern",
+  "description": "A hooded lantern sheds Bright Light in a 30-foot radius and Dim Light for an additional 60 feet for 6 hours using a flask of oil.",
+  "brightRadiusFeet": 30,
+  "dimRadiusFeet": 60,
+  "durationMinutes": 360,
+  "consumable": false,
+  "itemId": "lantern-hooded"
+}
