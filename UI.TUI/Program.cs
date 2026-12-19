@@ -276,7 +276,7 @@ internal sealed class TuiApplication
                 }
                 else
                 {
-                    var skills = this.PromptMultiOptions(step.Options, "Choose skill ids (comma separated)");
+                    var skills = this.PromptMultiOptions(step.Options, "Choose skills by number (comma separated, e.g. 1,4)");
                     return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 2, Ids = skills.ToArray() };
                 }
 
@@ -325,12 +325,12 @@ internal sealed class TuiApplication
             case "Spells":
                 var cantrips = step.Options.Where(o => o.Metadata?.GetValueOrDefault("level") == "0").ToArray();
                 var levelOne = step.Options.Where(o => o.Metadata?.GetValueOrDefault("level") == "1").ToArray();
-                var chosenCantrips = this.PromptMultiOptions(cantrips, "Choose cantrips (comma separated ids or numbers)", Math.Min(3, cantrips.Length));
-                var chosenPrepared = this.PromptMultiOptions(levelOne, "Choose prepared/known level-1 spells", Math.Min(4, levelOne.Length));
+                var chosenCantrips = this.PromptMultiOptions(cantrips, "Choose cantrips by number (comma separated)", Math.Min(3, cantrips.Length));
+                var chosenPrepared = this.PromptMultiOptions(levelOne, "Choose prepared/known level-1 spells by number (comma separated)", Math.Min(4, levelOne.Length));
                 IReadOnlyList<string>? spellbook = null;
                 if (string.Equals(this.creationClassId, "wizard", StringComparison.OrdinalIgnoreCase))
                 {
-                    spellbook = this.PromptMultiOptions(levelOne, "Choose spellbook spells (6 level-1)", Math.Min(6, levelOne.Length));
+                    spellbook = this.PromptMultiOptions(levelOne, "Choose spellbook spells by number (comma separated, 6 level-1)", Math.Min(6, levelOne.Length));
                 }
 
                 return new CreationChoiceRequest
@@ -777,11 +777,11 @@ internal sealed class TuiApplication
             return;
         }
 
-        var table = new Table().AddColumn("#").AddColumn("Id").AddColumn("Label").AddColumn("Description");
+        var table = new Table().AddColumn("#").AddColumn("Label").AddColumn("Description");
         for (var i = 0; i < step.Options.Length; i++)
         {
             var option = step.Options[i];
-            table.AddRow((i + 1).ToString(CultureInfo.InvariantCulture), Markup.Escape(option.Id), Markup.Escape(option.Label), Markup.Escape(option.Description ?? string.Empty));
+            table.AddRow((i + 1).ToString(CultureInfo.InvariantCulture), Markup.Escape(option.Label), Markup.Escape(option.Description ?? string.Empty));
         }
 
         AnsiConsole.Write(table);
@@ -794,10 +794,9 @@ internal sealed class TuiApplication
             throw new InvalidOperationException("No options available.");
         }
 
-        var labels = options.Select(o => $"{o.Id} - {o.Label}").ToArray();
-        var selected = Choose(title, labels);
-        var id = selected.Split(" - ", 2)[0];
-        return options.First(o => o.Id == id);
+        var labels = options.Select(o => o.Label).ToArray();
+        var index = ChooseIndex(title, labels);
+        return options[index];
     }
 
     private IReadOnlyList<string> PromptMultiOptions(IReadOnlyList<CreationOptionMessage> options, string title, int defaultCount = 0)
@@ -829,10 +828,9 @@ internal sealed class TuiApplication
 
     private VaultCharacterSummaryMessage PromptVaultCharacter(VaultCharacterSummaryMessage[] characters, string title)
     {
-        var labels = characters.Select(c => $"{c.VaultCharacterId} - {c.Name} (L{c.Level} {c.ClassId})").ToArray();
-        var selected = Choose(title, labels);
-        var id = selected.Split(" - ", 2)[0];
-        return characters.First(c => c.VaultCharacterId.ToString() == id);
+        var labels = characters.Select(c => $"{c.Name} (L{c.Level} {c.ClassId})").ToArray();
+        var index = ChooseIndex(title, labels);
+        return characters[index];
     }
 
     private void RenderVault(VaultCharacterSummaryMessage[] characters)
@@ -844,10 +842,10 @@ internal sealed class TuiApplication
             return;
         }
 
-        var table = new Table().AddColumn("Vault Id").AddColumn("Name").AddColumn("Class").AddColumn("Species").AddColumn("Level").AddColumn("Version");
+        var table = new Table().AddColumn("Name").AddColumn("Class").AddColumn("Species").AddColumn("Level").AddColumn("Version");
         foreach (var character in characters)
         {
-            table.AddRow(character.VaultCharacterId.ToString(), Markup.Escape(character.Name), Markup.Escape(character.ClassId), Markup.Escape(character.SpeciesId), character.Level.ToString(CultureInfo.InvariantCulture), character.CurrentVersion.ToString(CultureInfo.InvariantCulture));
+            table.AddRow(Markup.Escape(character.Name), Markup.Escape(character.ClassId), Markup.Escape(character.SpeciesId), character.Level.ToString(CultureInfo.InvariantCulture), character.CurrentVersion.ToString(CultureInfo.InvariantCulture));
         }
 
         AnsiConsole.Write(table);
@@ -932,11 +930,27 @@ internal sealed class TuiApplication
 
     private static string Choose(string title, IReadOnlyList<string> choices)
     {
+        var index = ChooseIndex(title, choices);
+        return index >= 0 ? choices[index] : string.Empty;
+    }
+
+    private static int ChooseIndex(string title, IReadOnlyList<string> choices)
+    {
         if (choices.Count == 0)
         {
-            return string.Empty;
+            return -1;
         }
 
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+        {
+            return ChooseIndexLine(title, choices);
+        }
+
+        return ChooseIndexInteractive(title, choices);
+    }
+
+    private static int ChooseIndexLine(string title, IReadOnlyList<string> choices)
+    {
         AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
         for (var i = 0; i < choices.Count; i++)
         {
@@ -949,21 +963,183 @@ internal sealed class TuiApplication
             var raw = Console.ReadLine();
             if (string.IsNullOrWhiteSpace(raw))
             {
-                return choices[0];
+                return 0;
             }
 
             if (int.TryParse(raw.Trim(), out var index) && index >= 1 && index <= choices.Count)
             {
-                return choices[index - 1];
+                return index - 1;
             }
 
-            var exact = choices.FirstOrDefault(c => string.Equals(c, raw.Trim(), StringComparison.OrdinalIgnoreCase));
-            if (exact is not null)
+            var exactIndex = -1;
+            for (var i = 0; i < choices.Count; i++)
             {
-                return exact;
+                if (string.Equals(choices[i], raw.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    exactIndex = i;
+                    break;
+                }
+            }
+
+            if (exactIndex >= 0)
+            {
+                return exactIndex;
             }
 
             AnsiConsole.MarkupLine("[red]Invalid choice.[/]");
+        }
+    }
+
+    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices)
+    {
+        AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+        var listTop = Console.CursorTop;
+        var state = new ChoiceSelection(choices.Count);
+        var windowHeight = GetConsoleWindowHeight();
+        if (listTop > windowHeight - 3)
+        {
+            AnsiConsole.Clear();
+            AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+            listTop = Console.CursorTop;
+            windowHeight = GetConsoleWindowHeight();
+        }
+
+        var visibleCount = Math.Min(choices.Count, Math.Max(1, windowHeight - listTop - 2));
+        var hintTop = listTop + visibleCount;
+        var hiddenCursor = false;
+        try
+        {
+            Console.CursorVisible = false;
+            hiddenCursor = true;
+        }
+        catch (IOException)
+        {
+        }
+
+        try
+        {
+            while (true)
+            {
+                var windowStart = visibleCount >= choices.Count
+                    ? 0
+                    : Math.Clamp(state.SelectedIndex - (visibleCount / 2), 0, choices.Count - visibleCount);
+                var width = GetConsoleWidth();
+                for (var row = 0; row < visibleCount; row++)
+                {
+                    var choiceIndex = windowStart + row;
+                    var selected = choiceIndex == state.SelectedIndex;
+                    var prefix = selected ? "> " : "  ";
+                    var line = $"{prefix}{choiceIndex + 1}. {choices[choiceIndex]}";
+                    if (line.Length > width)
+                    {
+                        line = line[..Math.Max(0, width - 1)] + "…";
+                    }
+                    else
+                    {
+                        line = line.PadRight(width);
+                    }
+
+                    Console.SetCursorPosition(0, listTop + row);
+                    if (selected)
+                    {
+                        Console.BackgroundColor = ConsoleColor.DarkYellow;
+                        Console.ForegroundColor = ConsoleColor.Black;
+                        Console.Write(line);
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.Write(line);
+                    }
+                }
+
+                var hint = $"Select 1-{choices.Count} (↑/↓ then Enter, or type number): {state.DigitBuffer}";
+                if (visibleCount < choices.Count)
+                {
+                    hint += $" [{state.SelectedIndex + 1}/{choices.Count}]";
+                }
+
+                if (hint.Length > width)
+                {
+                    hint = hint[..width];
+                }
+                else
+                {
+                    hint = hint.PadRight(width);
+                }
+
+                Console.SetCursorPosition(0, hintTop);
+                Console.Write(hint);
+                var key = Console.ReadKey(intercept: true);
+                switch (key.Key)
+                {
+                    case ConsoleKey.UpArrow:
+                        state.MovePrevious();
+                        break;
+                    case ConsoleKey.DownArrow:
+                        state.MoveNext();
+                        break;
+                    case ConsoleKey.Home:
+                        state.MoveFirst();
+                        break;
+                    case ConsoleKey.End:
+                        state.MoveLast();
+                        break;
+                    case ConsoleKey.Backspace:
+                        state.Backspace();
+                        break;
+                    case ConsoleKey.Enter:
+                        Console.SetCursorPosition(0, hintTop);
+                        Console.Write(new string(' ', width));
+                        Console.SetCursorPosition(0, hintTop);
+                        return state.SelectedIndex;
+                    default:
+                        if (key.KeyChar is >= '0' and <= '9')
+                        {
+                            state.AppendDigit(key.KeyChar);
+                        }
+
+                        break;
+                }
+            }
+        }
+        finally
+        {
+            Console.ResetColor();
+            if (hiddenCursor)
+            {
+                try
+                {
+                    Console.CursorVisible = true;
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+    }
+
+    private static int GetConsoleWidth()
+    {
+        try
+        {
+            return Math.Max(20, Console.WindowWidth - 1);
+        }
+        catch (IOException)
+        {
+            return 80;
+        }
+    }
+
+    private static int GetConsoleWindowHeight()
+    {
+        try
+        {
+            return Math.Max(4, Console.WindowHeight);
+        }
+        catch (IOException)
+        {
+            return 25;
         }
     }
 
