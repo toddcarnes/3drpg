@@ -1053,7 +1053,7 @@ internal sealed class TuiApplication
             BorderStyle = new Style(Color.Grey),
         });
 
-        root["CommandBar"].Update(new Panel("[bold]Commands[/]: [Up/Down/Left/Right] or [W/A/S/D] Move  [F] Search  [C] Character  [I] Inventory  [Q/Esc] Leave Game")
+        root["CommandBar"].Update(new Panel("[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[F]] Search  [[C]] Character  [[I]] Inventory  [[Q/Esc]] Leave Game")
         {
             Border = BoxBorder.Rounded,
         });
