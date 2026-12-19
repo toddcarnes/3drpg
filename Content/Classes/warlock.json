@@ -15,6 +15,53 @@
     "Religion"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [
+    "Light"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "leather-armor",
+          "quantity": 1
+        },
+        {
+          "itemId": "sickle",
+          "quantity": 1
+        },
+        {
+          "itemId": "dagger",
+          "quantity": 2
+        },
+        {
+          "itemId": "orb",
+          "quantity": 1
+        },
+        {
+          "itemId": "book",
+          "quantity": 1,
+          "note": "occult lore"
+        },
+        {
+          "itemId": "scholars-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 1500
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 10000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

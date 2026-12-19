@@ -9,6 +9,26 @@ using Engine.Core.Rules;
 public abstract record ContentDefinition(string Id, string Name, string Description);
 
 /// <summary>
+/// One selectable starting-equipment option (for example "A" or "B") from a class
+/// or background. Items reference <see cref="ItemDefinition"/> by id; currency is
+/// tracked in copper pieces.
+/// </summary>
+public sealed record EquipmentOption(
+    string Id,
+    string Label,
+    IReadOnlyList<EquipmentItem> Items,
+    int CurrencyCp);
+
+/// <summary>
+/// An item granted by an equipment option. Quantity is the number of copies;
+/// Note preserves source parentheticals such as "prayers" or "same as above".
+/// </summary>
+public sealed record EquipmentItem(
+    string ItemId,
+    int Quantity,
+    string? Note = null);
+
+/// <summary>
 /// Class definition (Fighter, Wizard, etc.)
 /// </summary>
 public sealed record ClassDefinition(
@@ -20,6 +40,10 @@ public sealed record ClassDefinition(
     IReadOnlyList<Ability> SavingThrowProficiencies,
     IReadOnlyList<string> SkillOptions,
     int SkillChoices,
+    IReadOnlyList<string> WeaponProficiencies,
+    IReadOnlyList<string> ToolProficiencies,
+    IReadOnlyList<string> ArmorTraining,
+    IReadOnlyList<EquipmentOption> StartingEquipment,
     IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures,
     SpellcastingInfo? Spellcasting = null,
     IReadOnlyList<SubclassDefinition>? Subclasses = null)
@@ -74,9 +98,9 @@ public sealed record SpellcastingInfo(
     IReadOnlyDictionary<int, IReadOnlyDictionary<int, int>> SpellSlotsByLevel); // classLevel -> spellLevel -> slots
 
 /// <summary>
-/// Race definition (Human, Elf, etc.)
+/// Species definition (Human, Elf, etc.)
 /// </summary>
-public sealed record RaceDefinition(
+public sealed record SpeciesDefinition(
     string Id,
     string Name,
     string Description,
@@ -85,10 +109,13 @@ public sealed record RaceDefinition(
     Size Size,
     IReadOnlyList<string> Languages,
     IReadOnlyList<TraitDefinition> Traits,
-    IReadOnlyList<SubraceDefinition>? Subraces = null)
+    IReadOnlyList<LineageDefinition>? Lineages = null)
     : ContentDefinition(Id, Name, Description);
 
-public sealed record SubraceDefinition(
+/// <summary>
+/// A lineage within a species (for example Drow or Wood Elf).
+/// </summary>
+public sealed record LineageDefinition(
     string Id,
     string Name,
     string Description,
@@ -457,11 +484,13 @@ public sealed record BackgroundDefinition(
     string Id,
     string Name,
     string Description,
+    IReadOnlyList<Ability> AbilityScores,
+    string Feat,
     IReadOnlyList<string> SkillProficiencies,
     IReadOnlyList<string> ToolProficiencies,
     IReadOnlyList<string> Languages,
     FeatureDefinition Feature,
-    IReadOnlyList<ItemDefinition> StartingEquipment)
+    IReadOnlyList<EquipmentOption> StartingEquipment)
     : ContentDefinition(Id, Name, Description);
 
 /// <summary>

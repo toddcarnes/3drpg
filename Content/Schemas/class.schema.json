@@ -3,7 +3,7 @@
   "$id": "https://3drpg.dev/schemas/class.schema.json",
   "title": "Class Definition",
   "type": "object",
-  "required": ["id", "name", "description", "hitDie", "primaryAbility", "savingThrowProficiencies", "skillOptions", "skillChoices", "levelFeatures"],
+  "required": ["id", "name", "description", "hitDie", "primaryAbility", "savingThrowProficiencies", "skillOptions", "skillChoices", "weaponProficiencies", "toolProficiencies", "armorTraining", "startingEquipment", "levelFeatures"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "name": { "type": "string", "minLength": 1 },
@@ -23,6 +23,44 @@
       "minItems": 1
     },
     "skillChoices": { "type": "integer", "minimum": 1, "maximum": 4 },
+    "weaponProficiencies": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "toolProficiencies": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "armorTraining": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["Light", "Medium", "Heavy", "Shields"] }
+    },
+    "startingEquipment": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "items", "currencyCp"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-c]$" },
+          "label": { "type": "string", "enum": ["A", "B", "C"] },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["itemId", "quantity"],
+              "properties": {
+                "itemId": { "type": "string" },
+                "quantity": { "type": "integer", "minimum": 1 },
+                "note": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "currencyCp": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
+    },
     "levelFeatures": {
       "type": "object",
       "patternProperties": {

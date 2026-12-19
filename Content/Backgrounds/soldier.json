@@ -10,7 +10,7 @@
     "Intimidation"
   ],
   "toolProficiencies": [
-    "Choose one kind of Gaming Set (see"
+    "Choose one kind of Gaming Set"
   ],
   "languages": [],
   "feature": {
@@ -20,8 +20,48 @@
     "type": "Passive"
   },
   "startingEquipment": [
-    "Choose A or B: (A) Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer\u2019s Kit, Quiver, Traveler\u2019s Clothes, 14 GP",
-    "(B) 50 GP"
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "spear",
+          "quantity": 1
+        },
+        {
+          "itemId": "shortbow",
+          "quantity": 1
+        },
+        {
+          "itemId": "arrows",
+          "quantity": 20
+        },
+        {
+          "itemId": "gaming-set",
+          "quantity": 1,
+          "note": "same as above"
+        },
+        {
+          "itemId": "healers-kit",
+          "quantity": 1
+        },
+        {
+          "itemId": "quiver",
+          "quantity": 1
+        },
+        {
+          "itemId": "clothes-travelers",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 1400
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 5000
+    }
   ],
   "id": "soldier",
   "name": "Soldier",

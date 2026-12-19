@@ -13,6 +13,50 @@
     "Religion"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [
+    "Light",
+    "Medium",
+    "Shields"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "chain-shirt",
+          "quantity": 1
+        },
+        {
+          "itemId": "shield",
+          "quantity": 1
+        },
+        {
+          "itemId": "mace",
+          "quantity": 1
+        },
+        {
+          "itemId": "holy-symbol",
+          "quantity": 1
+        },
+        {
+          "itemId": "priests-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 700
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 11000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

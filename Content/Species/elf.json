@@ -1,0 +1,133 @@
+{
+  "abilityScoreIncreases": {},
+  "speed": 30,
+  "size": "Medium",
+  "languages": [],
+  "traits": [
+    {
+      "id": "darkvision",
+      "name": "Darkvision",
+      "description": "You have Darkvision with a range of 60 feet.",
+      "type": "Passive"
+    },
+    {
+      "id": "elven-lineage",
+      "name": "Elven Lineage",
+      "description": "You are part of a lineage that grants you supernatural abilities. Choose a lineage from the Elven Lineages table. You gain the level 1 benefit of that lineage. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the lineage).",
+      "type": "Passive"
+    },
+    {
+      "id": "fey-ancestry",
+      "name": "Fey Ancestry",
+      "description": "You have Advantage on saving throws you make to avoid or end the Charmed condition.",
+      "type": "Passive"
+    },
+    {
+      "id": "keen-senses",
+      "name": "Keen Senses",
+      "description": "You have proficiency in the Insight, Perception, or Survival skill.",
+      "type": "Passive"
+    },
+    {
+      "id": "trance",
+      "name": "Trance",
+      "description": "You don\u2019t need to sleep, and magic can\u2019t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.",
+      "type": "Passive"
+    }
+  ],
+  "lineages": [
+    {
+      "id": "elf-drow",
+      "name": "Drow",
+      "description": "The range of your Darkvision increases to 120 feet. You also know the Dancing Lights cantrip. At level 3, you learn Faerie Fire. At level 5, you learn Darkness.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "elf-drow-darkvision",
+          "name": "Darkvision",
+          "description": "The range of your Darkvision increases to 120 feet.",
+          "type": "Passive"
+        },
+        {
+          "id": "elf-drow-dancing-lights",
+          "name": "Dancing Lights",
+          "description": "You also know the Dancing Lights cantrip.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "elf-drow-faerie-fire",
+          "name": "Faerie Fire",
+          "description": "At level 3, you learn Faerie Fire.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "elf-drow-darkness",
+          "name": "Darkness",
+          "description": "At level 5, you learn Darkness.",
+          "type": "SpellLike"
+        }
+      ]
+    },
+    {
+      "id": "elf-highelf",
+      "name": "High Elf",
+      "description": "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list. At level 3, you learn Detect Magic. At level 5, you learn Misty Step.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "elf-highelf-prestidigitation",
+          "name": "Prestidigitation",
+          "description": "You know the Prestidigitation cantrip. Whenever you finish a Long Rest, you can replace that cantrip with a different cantrip from the Wizard spell list.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "elf-highelf-detect-magic",
+          "name": "Detect Magic",
+          "description": "At level 3, you learn Detect Magic.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "elf-highelf-misty-step",
+          "name": "Misty Step",
+          "description": "At level 5, you learn Misty Step.",
+          "type": "SpellLike"
+        }
+      ]
+    },
+    {
+      "id": "elf-woodelf",
+      "name": "Wood Elf",
+      "description": "Your Speed increases to 35 feet. You also know the Druidcraft cantrip. At level 3, you learn Longstrider. At level 5, you learn Pass without Trace.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "elf-woodelf-speed",
+          "name": "Speed",
+          "description": "Your Speed increases to 35 feet.",
+          "type": "Passive"
+        },
+        {
+          "id": "elf-woodelf-druidcraft",
+          "name": "Druidcraft",
+          "description": "You also know the Druidcraft cantrip.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "elf-woodelf-longstrider",
+          "name": "Longstrider",
+          "description": "At level 3, you learn Longstrider.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "elf-woodelf-pass-without-trace",
+          "name": "Pass without Trace",
+          "description": "At level 5, you learn Pass without Trace.",
+          "type": "SpellLike"
+        }
+      ]
+    }
+  ],
+  "id": "elf",
+  "name": "Elf",
+  "description": "As an Elf, you have these special traits."
+}

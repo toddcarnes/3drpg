@@ -22,9 +22,51 @@
     "Persuasion",
     "Religion",
     "Sleight of Hand",
-    "Stealth"
+    "Stealth",
+    "Survival"
   ],
   "skillChoices": 3,
+  "weaponProficiencies": [
+    "Simple weapons"
+  ],
+  "toolProficiencies": [
+    "Choose 3 Musical Instruments"
+  ],
+  "armorTraining": [
+    "Light"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "leather-armor",
+          "quantity": 1
+        },
+        {
+          "itemId": "dagger",
+          "quantity": 2
+        },
+        {
+          "itemId": "musical-instrument",
+          "quantity": 1,
+          "note": "of your choice"
+        },
+        {
+          "itemId": "entertainers-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 1900
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 9000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

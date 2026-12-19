@@ -15,9 +15,15 @@
       "name": "Skillful",
       "description": "You gain proficiency in one skill of your choice.",
       "type": "Passive"
+    },
+    {
+      "id": "versatile",
+      "name": "Versatile",
+      "description": "You gain an Origin feat of your choice (see \u201CFeats\u201D). Skilled is recommended.",
+      "type": "Passive"
     }
   ],
-  "subraces": [],
+  "lineages": [],
   "id": "human",
   "name": "Human",
   "description": "As a Human, you have these special traits."

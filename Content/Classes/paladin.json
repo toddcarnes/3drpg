@@ -14,6 +14,56 @@
     "Religion"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons",
+    "Martial weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [
+    "Light",
+    "Medium",
+    "Heavy",
+    "Shields"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "chain-mail",
+          "quantity": 1
+        },
+        {
+          "itemId": "shield",
+          "quantity": 1
+        },
+        {
+          "itemId": "longsword",
+          "quantity": 1
+        },
+        {
+          "itemId": "javelin",
+          "quantity": 6
+        },
+        {
+          "itemId": "holy-symbol",
+          "quantity": 1
+        },
+        {
+          "itemId": "priests-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 900
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 15000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

@@ -252,9 +252,18 @@ public static class PdfUtils
                 string.Join(" ", ws.OrderBy(w => w.BoundingBox.Left).Select(w => w.Text)),
                 IsGillSansBoldLine(ws),
                 ws[0].BoundingBox.Top,
-                pageNumber))
+                pageNumber,
+                IsBoldWord(ws.OrderBy(w => w.BoundingBox.Left).First()),
+                ws.All(w => (w.FontName ?? string.Empty).Contains("GillSans", StringComparison.OrdinalIgnoreCase))))
             .Where(l => !string.IsNullOrWhiteSpace(l.Text))
             .ToList();
+    }
+
+    private static bool IsBoldWord(Word word)
+    {
+        var fontName = word.FontName ?? string.Empty;
+        var isBold = word.Letters.FirstOrDefault()?.FontDetails?.IsBold ?? false;
+        return isBold || fontName.Contains("Bold", StringComparison.OrdinalIgnoreCase);
     }
 
     private static bool IsGillSansBoldLine(List<Word> words)
@@ -595,7 +604,9 @@ public sealed record PdfWordInfo(string Text, double CenterX, double Top, bool I
 /// <param name="IsHeaderLine">True if all words use the GillSans semi-bold header font.</param>
 /// <param name="Top">Y position of the line.</param>
 /// <param name="PageNumber">1-based page number the line came from.</param>
-public sealed record PdfLine(string Text, bool IsHeaderLine, double Top, int PageNumber);
+/// <param name="StartsWithBold">True if the line's first word uses a bold font.</param>
+/// <param name="IsTableLine">True if every word uses the GillSans table font.</param>
+public sealed record PdfLine(string Text, bool IsHeaderLine, double Top, int PageNumber, bool StartsWithBold = false, bool IsTableLine = false);
 
 /// <summary>
 /// Block classification types.

@@ -13,12 +13,68 @@
     "Intimidation",
     "Investigation",
     "Perception",
-    "Performance",
     "Persuasion",
     "Sleight of Hand",
     "Stealth"
   ],
   "skillChoices": 4,
+  "weaponProficiencies": [
+    "Simple weapons",
+    "Martial weapons that have the Finesse or Light property"
+  ],
+  "toolProficiencies": [
+    "Thieves\u2019 Tools"
+  ],
+  "armorTraining": [
+    "Light"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "leather-armor",
+          "quantity": 1
+        },
+        {
+          "itemId": "dagger",
+          "quantity": 2
+        },
+        {
+          "itemId": "shortsword",
+          "quantity": 1
+        },
+        {
+          "itemId": "shortbow",
+          "quantity": 1
+        },
+        {
+          "itemId": "arrows",
+          "quantity": 20
+        },
+        {
+          "itemId": "quiver",
+          "quantity": 1
+        },
+        {
+          "itemId": "thieves-tools",
+          "quantity": 1
+        },
+        {
+          "itemId": "burglars-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 800
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 10000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

@@ -6,10 +6,51 @@
     "Constitution"
   ],
   "skillOptions": [
+    "Animal Handling",
     "Athletics",
-    "Perception"
+    "Intimidation",
+    "Nature",
+    "Perception",
+    "Survival"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons",
+    "Martial weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [
+    "Light",
+    "Medium",
+    "Shields"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "greataxe",
+          "quantity": 1
+        },
+        {
+          "itemId": "handaxe",
+          "quantity": 4
+        },
+        {
+          "itemId": "explorers-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 1500
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 7500
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

@@ -6,8 +6,8 @@
     "Wisdom"
   ],
   "skillOptions": [
-    "Arcana",
     "Animal Handling",
+    "Arcana",
     "Insight",
     "Medicine",
     "Nature",
@@ -16,6 +16,55 @@
     "Survival"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons"
+  ],
+  "toolProficiencies": [
+    "Herbalism Kit"
+  ],
+  "armorTraining": [
+    "Light",
+    "Shields"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "leather-armor",
+          "quantity": 1
+        },
+        {
+          "itemId": "shield",
+          "quantity": 1
+        },
+        {
+          "itemId": "sickle",
+          "quantity": 1
+        },
+        {
+          "itemId": "wooden-staff-also-a-quarterstaff",
+          "quantity": 1
+        },
+        {
+          "itemId": "explorers-pack",
+          "quantity": 1
+        },
+        {
+          "itemId": "herbalism-kit",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 900
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 5000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

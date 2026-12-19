@@ -1,0 +1,127 @@
+{
+  "abilityScoreIncreases": {},
+  "speed": 30,
+  "size": "Medium",
+  "languages": [],
+  "traits": [
+    {
+      "id": "darkvision",
+      "name": "Darkvision",
+      "description": "You have Darkvision with a range of 60 feet.",
+      "type": "Passive"
+    },
+    {
+      "id": "fiendish-legacy",
+      "name": "Fiendish Legacy",
+      "description": "You are the recipient of a legacy that grants you supernatural abilities. Choose a legacy from the Fiendish Legacies table. You gain the level 1 benefit of the chosen legacy. When you reach character levels 3 and 5, you learn a higher-level spell, as shown on the table. You always have that spell prepared. You can cast it once without a spell slot, and you regain the ability to cast it in that way when you finish a Long Rest. You can also cast the spell using any spell slots you have of the appropriate level. Intelligence, Wisdom, or Charisma is your spellcasting ability for the spells you cast with this trait (choose the ability when you select the legacy).",
+      "type": "Passive"
+    },
+    {
+      "id": "otherworldly-presence",
+      "name": "Otherworldly Presence",
+      "description": "You know the Thaumaturgy cantrip. When you cast it with this trait, the spell uses the same spellcasting ability you use for your Fiendish Legacy trait.",
+      "type": "Passive"
+    }
+  ],
+  "lineages": [
+    {
+      "id": "tiefling-abyssal",
+      "name": "Abyssal",
+      "description": "You have Resistance to Poison damage. You also know the Poison Spray cantrip. At level 3, you learn Ray of Sickness. At level 5, you learn Hold Person.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "tiefling-abyssal-poison-resistance",
+          "name": "Poison Resistance",
+          "description": "You have Resistance to Poison damage.",
+          "type": "Passive"
+        },
+        {
+          "id": "tiefling-abyssal-poison-spray",
+          "name": "Poison Spray",
+          "description": "You also know the Poison Spray cantrip.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "tiefling-abyssal-ray-of-sickness",
+          "name": "Ray of Sickness",
+          "description": "At level 3, you learn Ray of Sickness.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "tiefling-abyssal-hold-person",
+          "name": "Hold Person",
+          "description": "At level 5, you learn Hold Person.",
+          "type": "SpellLike"
+        }
+      ]
+    },
+    {
+      "id": "tiefling-chthonic",
+      "name": "Chthonic",
+      "description": "You have Resistance to Necrotic damage. You also know the Chill Touch cantrip. At level 3, you learn False Life. At level 5, you learn Ray of Enfeeblement.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "tiefling-chthonic-necrotic-resistance",
+          "name": "Necrotic Resistance",
+          "description": "You have Resistance to Necrotic damage.",
+          "type": "Passive"
+        },
+        {
+          "id": "tiefling-chthonic-chill-touch",
+          "name": "Chill Touch",
+          "description": "You also know the Chill Touch cantrip.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "tiefling-chthonic-false-life",
+          "name": "False Life",
+          "description": "At level 3, you learn False Life.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "tiefling-chthonic-ray-of-enfeeblement",
+          "name": "Ray of Enfeeblement",
+          "description": "At level 5, you learn Ray of Enfeeblement.",
+          "type": "SpellLike"
+        }
+      ]
+    },
+    {
+      "id": "tiefling-infernal",
+      "name": "Infernal",
+      "description": "You have Resistance to Fire damage. You also know the Fire Bolt cantrip. At level 3, you learn Hellish Rebuke. At level 5, you learn Darkness.",
+      "abilityScoreIncreases": {},
+      "traits": [
+        {
+          "id": "tiefling-infernal-fire-resistance",
+          "name": "Fire Resistance",
+          "description": "You have Resistance to Fire damage.",
+          "type": "Passive"
+        },
+        {
+          "id": "tiefling-infernal-fire-bolt",
+          "name": "Fire Bolt",
+          "description": "You also know the Fire Bolt cantrip.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "tiefling-infernal-hellish-rebuke",
+          "name": "Hellish Rebuke",
+          "description": "At level 3, you learn Hellish Rebuke.",
+          "type": "SpellLike"
+        },
+        {
+          "id": "tiefling-infernal-darkness",
+          "name": "Darkness",
+          "description": "At level 5, you learn Darkness.",
+          "type": "SpellLike"
+        }
+      ]
+    }
+  ],
+  "id": "tiefling",
+  "name": "Tiefling",
+  "description": "As a Tiefling, you have the following special traits."
+}

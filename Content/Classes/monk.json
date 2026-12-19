@@ -14,6 +14,46 @@
     "Stealth"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons",
+    "Martial weapons that have the Light property"
+  ],
+  "toolProficiencies": [
+    "Choose one type of Artisan\u2019s Tools or Musical Instrument"
+  ],
+  "armorTraining": [],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "spear",
+          "quantity": 1
+        },
+        {
+          "itemId": "dagger",
+          "quantity": 5
+        },
+        {
+          "itemId": "artisans-tools",
+          "quantity": 1,
+          "note": "or Musical Instrument, chosen for the tool proficiency above"
+        },
+        {
+          "itemId": "explorers-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 1100
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 5000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

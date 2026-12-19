@@ -16,6 +16,63 @@
     "Survival"
   ],
   "skillChoices": 3,
+  "weaponProficiencies": [
+    "Simple weapons",
+    "Martial weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [
+    "Light",
+    "Medium",
+    "Shields"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "studded-leather-armor",
+          "quantity": 1
+        },
+        {
+          "itemId": "scimitar",
+          "quantity": 1
+        },
+        {
+          "itemId": "shortsword",
+          "quantity": 1
+        },
+        {
+          "itemId": "longbow",
+          "quantity": 1
+        },
+        {
+          "itemId": "arrows",
+          "quantity": 20
+        },
+        {
+          "itemId": "quiver",
+          "quantity": 1
+        },
+        {
+          "itemId": "sprig-of-mistletoe",
+          "quantity": 1
+        },
+        {
+          "itemId": "explorers-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 700
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 15000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

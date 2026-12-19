@@ -1,4 +1,4 @@
-// <copyright file="RaceExtractor.cs" company="toddcarnes">
+// <copyright file="SpeciesExtractor.cs" company="toddcarnes">
 // Copyright (c) toddcarnes. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 // </copyright>
@@ -21,7 +21,7 @@ using SRDExtractor.Utils;
 /// and trait entries ("Darkvision. You have..."). In 5.2.1 species grant no
 /// ability score increases; those come from backgrounds and feats.
 /// </summary>
-public class RaceExtractor : BaseExtractor
+public class SpeciesExtractor : BaseExtractor
 {
     private const int SpeciesSectionStartPage = 83;
     private const int SpeciesSectionEndPage = 87;
@@ -45,10 +45,10 @@ public class RaceExtractor : BaseExtractor
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="RaceExtractor"/> class.
+    /// Initializes a new instance of the <see cref="SpeciesExtractor"/> class.
     /// </summary>
     /// <param name="document">PDF document.</param>
-    public RaceExtractor(PdfDocument document)
+    public SpeciesExtractor(PdfDocument document)
         : base(document)
     {
     }
@@ -57,7 +57,7 @@ public class RaceExtractor : BaseExtractor
     /// Extracts all core species from the SRD PDF.
     /// </summary>
     /// <returns>List of extracted species.</returns>
-    public List<ExtractedRace> ExtractAll()
+    public List<ExtractedSpecies> ExtractAll()
     {
         // Build a combined line list across the species pages (reading order per page)
         var allLines = new List<PdfLine>();
@@ -66,14 +66,14 @@ public class RaceExtractor : BaseExtractor
             allLines.AddRange(PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(p)));
         }
 
-        var races = new List<ExtractedRace>();
+        var species = new List<ExtractedSpecies>();
 
         foreach (var speciesName in CoreSpecies)
         {
             var extracted = this.ExtractSpecies(speciesName, allLines);
             if (extracted != null)
             {
-                races.Add(extracted);
+                species.Add(extracted);
                 Console.WriteLine($"  Extracted: {speciesName}");
             }
             else
@@ -82,7 +82,7 @@ public class RaceExtractor : BaseExtractor
             }
         }
 
-        return races;
+        return species;
     }
 
     private static string NormalizeName(string text)
@@ -90,7 +90,7 @@ public class RaceExtractor : BaseExtractor
         return Regex.Replace(text.ToLowerInvariant(), @"[^a-z0-9]", string.Empty);
     }
 
-    private ExtractedRace? ExtractSpecies(string speciesName, List<PdfLine> allLines)
+    private ExtractedSpecies? ExtractSpecies(string speciesName, List<PdfLine> allLines)
     {
         var target = NormalizeName(speciesName);
 
@@ -145,10 +145,10 @@ public class RaceExtractor : BaseExtractor
         var speedMatch = SpeedRegex.Match(sectionText);
 
         var description = ExtractSpeciesDescription(section);
-        var traits = ExtractSpeciesTraits(section, speciesName);
-        var subraces = ExtractSubraces(speciesName, section);
+        var traits = this.ExtractSpeciesTraits(section, speciesName);
+        var lineages = this.ExtractLineages(speciesName, section);
 
-        return new ExtractedRace(
+        return new ExtractedSpecies(
             Id: NormalizeId(speciesName),
             Name: speciesName,
             Description: description,
@@ -158,7 +158,7 @@ public class RaceExtractor : BaseExtractor
             Size: sizeMatch.Success ? sizeMatch.Groups[1].Value : "Medium",
             Languages: new List<string>(),
             Traits: traits,
-            Subraces: subraces);
+            Lineages: lineages);
     }
 
     private static string ExtractSpeciesDescription(List<PdfLine> section)
@@ -177,99 +177,114 @@ public class RaceExtractor : BaseExtractor
         return PdfUtils.JoinLines(intro);
     }
 
-    private static List<ExtractedTrait> ExtractSpeciesTraits(List<PdfLine> section, string speciesName)
+    private List<ExtractedTrait> ExtractSpeciesTraits(List<PdfLine> section, string speciesName)
     {
         var traits = new List<ExtractedTrait>();
-        ExtractedTrait? current = null;
-        var lastTop = 0.0;
-        var lastPage = 0;
-
-        // Lineage options (e.g., "Forest Gnome." in the Gnome lineage prose) are
-        // extracted as subraces, so skip them here to avoid duplication
         var lineageNames = SpeciesLineageNames.TryGetValue(speciesName, out var names)
             ? names
             : Array.Empty<string>();
 
+        ExtractedTrait? current = null;
+        var skippingLineageOption = false;
+
+        void Flush()
+        {
+            if (current != null)
+            {
+                traits.Add(current);
+                current = null;
+            }
+        }
+
         foreach (var line in section)
         {
             var text = line.Text.Trim();
+            if (text.Length == 0)
+            {
+                continue;
+            }
 
-            var match = TraitEntryRegex.Match(text);
+            // Table rows are extracted separately (as lineages); never let them
+            // bleed into a species trait description. Table lines use the GillSans
+            // font while prose uses Cambria.
+            if (line.IsTableLine)
+            {
+                continue;
+            }
+
+            // Nested headers inside a species section ("Elven Lineages",
+            // "Level 3 Level 5", "Fiendish Legacies") are table furniture, not
+            // species boundaries: skip them without ending the current trait.
+            if (line.IsHeaderLine)
+            {
+                continue;
+            }
+
+            // Trait entries are bold-italic run-in headings. Requiring the line to
+            // start with a bold word prevents wrapped sentences that happen to
+            // begin with a capitalized word and a period (for example "Bonus." or
+            // "Breath Weapon.") from starting a spurious trait.
+            var match = line.StartsWithBold ? TraitEntryRegex.Match(text) : Match.Empty;
             if (match.Success)
             {
-                // A run-in-pattern line while the current description ends
-                // mid-sentence continues it — even when it carries description
-                // text ("...made of the same energy as your" + "Breath Weapon.
-                // Once you use this trait, ..." finishes Draconic Flight)
-                var dy = current != null ? lastTop - line.Top : 0;
-                if (current != null && EndsMidSentence(current.Description)
-                    && line.PageNumber == lastPage && (dy is > 0 and <= 16 or < -16))
-                {
-                    current = current with
-                    {
-                        Description = PdfUtils.JoinLines(new[] { current.Description, text })
-                    };
-
-                    lastTop = line.Top;
-                    continue;
-                }
-
-                if (current != null)
-                {
-                    traits.Add(current);
-                }
-
                 var traitName = match.Groups["name"].Value.Trim();
-                if (lineageNames.Any(n => n.Equals(traitName, StringComparison.Ordinal)))
+
+                // Lineage options (Gnome Forest/Rock, Goliath giant benefits) are
+                // extracted as lineage traits, not species traits.
+                if (IsLineageOptionStart(speciesName, text, traitName, lineageNames))
                 {
-                    current = null;
+                    Flush();
+                    skippingLineageOption = true;
                     continue;
                 }
 
+                Flush();
+                skippingLineageOption = false;
                 current = new ExtractedTrait(
                     Id: NormalizeId(traitName),
                     Name: traitName,
                     Description: match.Groups["desc"].Value.Trim(),
                     Type: "Passive");
-                lastTop = line.Top;
-                lastPage = line.PageNumber;
                 continue;
             }
 
-            // Section/table header lines end the current trait (so table rows like
-            // "Black Acid Gold Fire" can never bleed into a trait description)
-            if (line.IsHeaderLine)
+            if (skippingLineageOption)
             {
-                current = null;
                 continue;
             }
 
-            // Wrapped continuation lines: any visually adjacent line joins, unless
-            // it started a new trait above. Uppercase starts are valid continuations
-            // ("Poison damage. You also have Advantage...") — the old uppercase ban
-            // truncated traits at wrapped lines.
-            if (current != null && text.Length > 0
-                && line.PageNumber == lastPage && lastTop - line.Top is > 0 and <= 16)
+            if (current != null)
             {
                 current = current with
                 {
                     Description = PdfUtils.JoinLines(new[] { current.Description, text })
                 };
-
-                lastTop = line.Top;
             }
         }
 
-        if (current != null)
-        {
-            traits.Add(current);
-        }
-
+        Flush();
         return traits;
     }
 
-    // Lineage/subrace names per species in SRD 5.2.1. Species like Dwarf,
-    // Halfling, Human, and Orc have no subraces in the 2024 revision.
+    private static bool IsLineageOptionStart(
+        string speciesName,
+        string text,
+        string traitName,
+        string[] lineageNames)
+    {
+        if (lineageNames.Any(n =>
+            traitName.Equals(n, StringComparison.Ordinal)
+            || traitName.StartsWith(n + " ", StringComparison.Ordinal)))
+        {
+            return true;
+        }
+
+        return speciesName.Equals("Goliath", StringComparison.Ordinal)
+            && GiantAncestryRegex.IsMatch(text);
+    }
+
+    // Lineage names per species in SRD 5.2.1. Species like Dwarf,
+    // Halfling, Human, and Orc have no lineages in the 2024 revision.
     private static readonly Dictionary<string, string[]> SpeciesLineageNames = new(StringComparer.Ordinal)
     {
         ["Elf"] = new[] { "Drow", "High Elf", "Wood Elf" },
@@ -292,7 +307,7 @@ public class RaceExtractor : BaseExtractor
         @"^(?<benefit>[A-Za-z'\u2019\s]+?)\s*\((?<giant>[A-Z][a-z]+ Giant)\)\.\s*(?<desc>.*)$",
         RegexOptions.Compiled);
 
-    private List<ExtractedSubrace> ExtractSubraces(string speciesName, List<PdfLine> section)
+    private List<ExtractedLineage> ExtractLineages(string speciesName, List<PdfLine> section)
     {
         switch (speciesName)
         {
@@ -308,7 +323,7 @@ public class RaceExtractor : BaseExtractor
                 // Prose lineage entries ("Forest Gnome. ...", "Cloud's Jaunt (Cloud Giant). ...")
                 return ExtractProseLineages(speciesName, section);
             default:
-                return new List<ExtractedSubrace>();
+                return new List<ExtractedLineage>();
         }
     }
 
@@ -316,9 +331,9 @@ public class RaceExtractor : BaseExtractor
     /// Dragonborn: the Draconic Ancestors table lists dragon/damage-type pairs
     /// two per row ("Black Acid Gold Fire") in the left column of the page.
     /// </summary>
-    private List<ExtractedSubrace> ExtractDraconicAncestorsTable()
+    private List<ExtractedLineage> ExtractDraconicAncestorsTable()
     {
-        var subraces = new List<ExtractedSubrace>();
+        var lineages = new List<ExtractedLineage>();
 
         for (int p = SpeciesSectionStartPage; p <= SpeciesSectionEndPage && p <= this.Document.NumberOfPages; p++)
         {
@@ -358,7 +373,7 @@ public class RaceExtractor : BaseExtractor
                     break; // a section header ends the table
                 }
 
-                if (subraces.Count >= DragonNames.Length)
+                if (lineages.Count >= DragonNames.Length)
                 {
                     break; // all ten ancestries collected
                 }
@@ -380,29 +395,29 @@ public class RaceExtractor : BaseExtractor
                     && DragonNames.Contains(dragon1.Text, StringComparer.Ordinal)
                     && DamageTypeNames.Contains(damage1.Text, StringComparer.Ordinal))
                 {
-                    AddAncestry(subraces, dragon1.Text, damage1.Text);
+                    AddAncestry(lineages, dragon1.Text, damage1.Text);
                 }
 
                 if (dragon2 != null && damage2 != null
                     && DragonNames.Contains(dragon2.Text, StringComparer.Ordinal)
                     && DamageTypeNames.Contains(damage2.Text, StringComparer.Ordinal))
                 {
-                    AddAncestry(subraces, dragon2.Text, damage2.Text);
+                    AddAncestry(lineages, dragon2.Text, damage2.Text);
                 }
             }
         }
 
-        return subraces;
+        return lineages;
     }
 
-    private static void AddAncestry(List<ExtractedSubrace> subraces, string dragon, string damage)
+    private static void AddAncestry(List<ExtractedLineage> lineages, string dragon, string damage)
     {
-        if (subraces.Any(s => s.Name.Equals(dragon, StringComparison.Ordinal)))
+        if (lineages.Any(s => s.Name.Equals(dragon, StringComparison.Ordinal)))
         {
             return;
         }
 
-        subraces.Add(new ExtractedSubrace(
+        lineages.Add(new ExtractedLineage(
             Id: $"dragonborn-{NormalizeName(dragon)}",
             Name: dragon,
             Description:
@@ -445,9 +460,9 @@ public class RaceExtractor : BaseExtractor
     /// hyphenation repaired. The table zone ends where GillSans table words stop
     /// (prose uses Cambria; footers sit below y=60).
     /// </summary>
-    private List<ExtractedSubrace> ExtractLevelLineageTable(string speciesName)
+    private List<ExtractedLineage> ExtractLevelLineageTable(string speciesName)
     {
-        var subraces = new List<ExtractedSubrace>();
+        var lineages = new List<ExtractedLineage>();
         var nameWord = speciesName == "Elf" ? "Lineage" : "Legacy";
 
         for (int p = SpeciesSectionStartPage; p <= SpeciesSectionEndPage && p <= this.Document.NumberOfPages; p++)
@@ -546,16 +561,18 @@ public class RaceExtractor : BaseExtractor
                     }
                 }
 
-                subraces.Add(new ExtractedSubrace(
-                    Id: $"{NormalizeName(speciesName)}-{NormalizeName(name)}",
+                var lineageId = $"{NormalizeName(speciesName)}-{NormalizeName(name)}";
+                var lineageDescription = PdfUtils.NormalizeText(description.ToString());
+                lineages.Add(new ExtractedLineage(
+                    Id: lineageId,
                     Name: name,
-                    Description: PdfUtils.NormalizeText(description.ToString()),
+                    Description: lineageDescription,
                     AbilityScoreIncreases: new Dictionary<string, int>(),
-                    Traits: new List<ExtractedTrait>()));
+                    Traits: BuildSpellLineageTraits(lineageId, lineageDescription)));
             }
         }
 
-        return subraces;
+        return lineages;
     }
 
     /// <summary>
@@ -674,9 +691,9 @@ public class RaceExtractor : BaseExtractor
     /// the column break (the line Y jumps upward into the next column): lines inside
     /// lineage-table zones are skipped first so table fragments cannot bleed in.
     /// </summary>
-    private List<ExtractedSubrace> ExtractProseLineages(string speciesName, List<PdfLine> section)
+    private List<ExtractedLineage> ExtractProseLineages(string speciesName, List<PdfLine> section)
     {
-        var subraces = new List<ExtractedSubrace>();
+        var lineages = new List<ExtractedLineage>();
         var lineageNames = SpeciesLineageNames.TryGetValue(speciesName, out var names)
             ? names
             : Array.Empty<string>();
@@ -688,7 +705,7 @@ public class RaceExtractor : BaseExtractor
 
         // Match longest names first so "High Elf" wins over "High"
         var ordered = lineageNames.OrderByDescending(n => n.Length).ToList();
-        ExtractedSubrace? current = null;
+        ExtractedLineage? current = null;
         var lastTop = 0.0;
         var lastPage = 0;
 
@@ -696,7 +713,12 @@ public class RaceExtractor : BaseExtractor
         {
             if (current != null)
             {
-                subraces.Add(current);
+                lineages.Add(current with
+                {
+                    Traits = speciesName == "Goliath"
+                        ? BuildGiantAncestryTraits(current.Id, current.Description)
+                        : BuildSpellLineageTraits(current.Id, current.Description)
+                });
                 current = null;
             }
         }
@@ -734,7 +756,7 @@ public class RaceExtractor : BaseExtractor
             if (entryName != null)
             {
                 Flush();
-                current = new ExtractedSubrace(
+                current = new ExtractedLineage(
                     Id: $"{NormalizeName(speciesName)}-{NormalizeName(entryName)}",
                     Name: entryName,
                     Description: PdfUtils.NormalizeText(remainder),
@@ -766,7 +788,7 @@ public class RaceExtractor : BaseExtractor
         }
 
         Flush();
-        return subraces;
+        return lineages;
     }
 
     /// <summary>
@@ -792,5 +814,145 @@ public class RaceExtractor : BaseExtractor
 
         var last = text[text.Length - 1];
         return char.IsLetterOrDigit(last) || last == '-';
+    }
+
+    /// <summary>
+    /// Builds structured traits for spell-granting lineages (Elf, Gnome, Tiefling)
+    /// from their extracted mechanics prose: passive boosts/resistances, cantrips,
+    /// level 3/5 spells, and the Rock Gnome clockwork device.
+    /// </summary>
+    private static List<ExtractedTrait> BuildSpellLineageTraits(string lineageId, string description)
+    {
+        var traits = new List<ExtractedTrait>();
+
+        foreach (var sentence in SplitSentences(description))
+        {
+            if (Regex.IsMatch(sentence, @"^The range of your Darkvision increases to \d+ feet\.$"))
+            {
+                AddLineageTrait(traits, lineageId, "Darkvision", sentence, "Passive");
+                continue;
+            }
+
+            if (Regex.IsMatch(sentence, @"^Your Speed increases to \d+ feet\.$"))
+            {
+                AddLineageTrait(traits, lineageId, "Speed", sentence, "Passive");
+                continue;
+            }
+
+            var resistMatch = Regex.Match(sentence, @"^You have Resistance to (?<damage>[A-Z][a-z]+) damage\.$");
+            if (resistMatch.Success)
+            {
+                AddLineageTrait(
+                    traits,
+                    lineageId,
+                    $"{resistMatch.Groups["damage"].Value} Resistance",
+                    sentence,
+                    "Passive");
+                continue;
+            }
+
+            var preparedMatch = Regex.Match(sentence, @"have the (?<spell>.+?) spell prepared", RegexOptions.IgnoreCase);
+            if (preparedMatch.Success)
+            {
+                AddLineageTrait(traits, lineageId, preparedMatch.Groups["spell"].Value.Trim(), sentence, "SpellLike");
+                continue;
+            }
+
+            var cantripsMatch = Regex.Match(sentence, @"^You (?:also )?know the (?<names>.+?) cantrips\.$");
+            if (cantripsMatch.Success)
+            {
+                foreach (var cantripName in cantripsMatch.Groups["names"].Value.Split(
+                    " and ",
+                    StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                {
+                    AddLineageTrait(
+                        traits,
+                        lineageId,
+                        cantripName,
+                        $"You know the {cantripName} cantrip.",
+                        "SpellLike");
+                }
+
+                continue;
+            }
+
+            var cantripMatch = Regex.Match(sentence, @"^You (?:also )?know the (?<name>.+?) cantrip\.$");
+            if (cantripMatch.Success)
+            {
+                AddLineageTrait(traits, lineageId, cantripMatch.Groups["name"].Value.Trim(), sentence, "SpellLike");
+                continue;
+            }
+
+            var levelSpellMatch = Regex.Match(sentence, @"^At level \d+, you learn (?<name>.+?)\.$");
+            if (levelSpellMatch.Success)
+            {
+                AddLineageTrait(traits, lineageId, levelSpellMatch.Groups["name"].Value.Trim(), sentence, "SpellLike");
+                continue;
+            }
+
+            if (sentence.StartsWith("In addition, you can spend 10 minutes casting Prestidigitation", StringComparison.Ordinal))
+            {
+                AddLineageTrait(traits, lineageId, "Clockwork Device", sentence, "Active");
+                continue;
+            }
+
+            // Remaining sentences extend the trait they describe (e.g. High Elf
+            // cantrip replacement, Speak with Animals casting rules, clockwork device)
+            if (traits.Count > 0)
+            {
+                var last = traits[traits.Count - 1];
+                traits[traits.Count - 1] = last with
+                {
+                    Description = PdfUtils.JoinLines(new[] { last.Description, sentence })
+                };
+            }
+        }
+
+        return traits;
+    }
+
+    /// <summary>
+    /// Builds the single structured trait for a Goliath giant-ancestry benefit
+    /// ("Cloud's Jaunt (Cloud Giant). As a Bonus Action, ...").
+    /// </summary>
+    private static List<ExtractedTrait> BuildGiantAncestryTraits(string lineageId, string description)
+    {
+        var traits = new List<ExtractedTrait>();
+        var match = Regex.Match(
+            description,
+            @"^(?<benefit>.+?)\s*\((?<giant>[^)]+)\)\.\s*(?<desc>.+)$");
+        if (match.Success)
+        {
+            AddLineageTrait(
+                traits,
+                lineageId,
+                match.Groups["benefit"].Value.Trim(),
+                match.Groups["desc"].Value.Trim(),
+                "Active");
+        }
+
+        return traits;
+    }
+
+    private static void AddLineageTrait(
+        List<ExtractedTrait> traits,
+        string lineageId,
+        string name,
+        string description,
+        string type)
+    {
+        traits.Add(new ExtractedTrait(
+            Id: $"{lineageId}-{NormalizeId(name)}",
+            Name: name,
+            Description: description,
+            Type: type));
+    }
+
+    private static List<string> SplitSentences(string text)
+    {
+        return Regex.Split(PdfUtils.NormalizeText(text), @"(?<=[.!?])\s+(?=[A-Z\u201c""])")
+            .Select(s => s.Trim())
+            .Where(s => s.Length > 0)
+            .ToList();
     }
 }

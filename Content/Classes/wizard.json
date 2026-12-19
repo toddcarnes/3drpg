@@ -11,9 +11,50 @@
     "Insight",
     "Investigation",
     "Medicine",
+    "Nature",
     "Religion"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "dagger",
+          "quantity": 2
+        },
+        {
+          "itemId": "staff-also-a-quarterstaff",
+          "quantity": 1
+        },
+        {
+          "itemId": "robe",
+          "quantity": 1
+        },
+        {
+          "itemId": "spellbook",
+          "quantity": 1
+        },
+        {
+          "itemId": "scholars-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 500
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 5500
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

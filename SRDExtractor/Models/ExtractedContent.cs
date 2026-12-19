@@ -30,6 +30,10 @@ public sealed record ExtractedClass(
     List<string> SavingThrowProficiencies,
     List<string> SkillOptions,
     int SkillChoices,
+    List<string> WeaponProficiencies,
+    List<string> ToolProficiencies,
+    List<string> ArmorTraining,
+    List<ExtractedEquipmentOption> StartingEquipment,
     Dictionary<int, ExtractedClassLevel> LevelFeatures,
     ExtractedSpellcasting? Spellcasting,
     List<ExtractedSubclass> Subclasses)
@@ -76,9 +80,9 @@ public sealed record ExtractedSubclass(
     Dictionary<int, ExtractedClassLevel> LevelFeatures);
 
 /// <summary>
-/// Extracted race data.
+/// Extracted species data.
 /// </summary>
-public sealed record ExtractedRace(
+public sealed record ExtractedSpecies(
     string Id,
     string Name,
     string Description,
@@ -88,7 +92,7 @@ public sealed record ExtractedRace(
     string Size,
     List<string> Languages,
     List<ExtractedTrait> Traits,
-    List<ExtractedSubrace> Subraces)
+    List<ExtractedLineage> Lineages)
     : ExtractedContent(Id, Name, Description, PageNumber);
 
 /// <summary>
@@ -105,7 +109,7 @@ public sealed record ExtractedBackground(
     List<string> ToolProficiencies,
     List<string> Languages,
     ExtractedFeature Feature,
-    List<string> StartingEquipment)
+    List<ExtractedEquipmentOption> StartingEquipment)
     : ExtractedContent(Id, Name, Description, PageNumber);
 
 /// <summary>
@@ -121,9 +125,9 @@ public sealed record ExtractedFeat(
     : ExtractedContent(Id, Name, Description, PageNumber);
 
 /// <summary>
-/// Subrace.
+/// Lineage within a species.
 /// </summary>
-public sealed record ExtractedSubrace(
+public sealed record ExtractedLineage(
     string Id,
     string Name,
     string Description,
@@ -131,7 +135,25 @@ public sealed record ExtractedSubrace(
     List<ExtractedTrait> Traits);
 
 /// <summary>
-/// Racial trait.
+/// One selectable starting-equipment option (A/B/C) with item references and
+/// currency in copper pieces.
+/// </summary>
+public sealed record ExtractedEquipmentOption(
+    string Id,
+    string Label,
+    List<ExtractedEquipmentItem> Items,
+    int CurrencyCp);
+
+/// <summary>
+/// An item grant within an equipment option.
+/// </summary>
+public sealed record ExtractedEquipmentItem(
+    string ItemId,
+    int Quantity,
+    string? Note);
+
+/// <summary>
+/// Species or lineage trait.
 /// </summary>
 public sealed record ExtractedTrait(
     string Id,
@@ -187,7 +209,7 @@ public sealed record ExtractedDuration(string Type, int Value, bool Concentratio
 public sealed record ExtractedSpellEffect(string Type, Dictionary<string, object> Data);
 
 /// <summary>
-/// Extracted race data.
+/// Extracted species data.
 /// </summary>
 public sealed record ExtractedItem(
     string Id,

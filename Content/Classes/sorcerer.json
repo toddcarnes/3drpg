@@ -14,6 +14,42 @@
     "Religion"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "spear",
+          "quantity": 1
+        },
+        {
+          "itemId": "dagger",
+          "quantity": 2
+        },
+        {
+          "itemId": "crystal",
+          "quantity": 1
+        },
+        {
+          "itemId": "dungeoneers-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 2800
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 5000
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

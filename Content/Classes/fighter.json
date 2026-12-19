@@ -12,10 +12,92 @@
     "History",
     "Insight",
     "Intimidation",
+    "Persuasion",
     "Perception",
     "Survival"
   ],
   "skillChoices": 2,
+  "weaponProficiencies": [
+    "Simple weapons",
+    "Martial weapons"
+  ],
+  "toolProficiencies": [],
+  "armorTraining": [
+    "Light",
+    "Medium",
+    "Heavy",
+    "Shields"
+  ],
+  "startingEquipment": [
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "chain-mail",
+          "quantity": 1
+        },
+        {
+          "itemId": "greatsword",
+          "quantity": 1
+        },
+        {
+          "itemId": "flail",
+          "quantity": 1
+        },
+        {
+          "itemId": "javelin",
+          "quantity": 8
+        },
+        {
+          "itemId": "dungeoneers-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 400
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [
+        {
+          "itemId": "studded-leather-armor",
+          "quantity": 1
+        },
+        {
+          "itemId": "scimitar",
+          "quantity": 1
+        },
+        {
+          "itemId": "shortsword",
+          "quantity": 1
+        },
+        {
+          "itemId": "longbow",
+          "quantity": 1
+        },
+        {
+          "itemId": "arrows",
+          "quantity": 20
+        },
+        {
+          "itemId": "quiver",
+          "quantity": 1
+        },
+        {
+          "itemId": "dungeoneers-pack",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 1100
+    },
+    {
+      "id": "c",
+      "label": "C",
+      "items": [],
+      "currencyCp": 15500
+    }
+  ],
   "levelFeatures": {
     "1": {
       "level": 1,

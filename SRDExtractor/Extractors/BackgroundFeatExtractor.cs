@@ -156,17 +156,19 @@ public class BackgroundFeatExtractor : BaseExtractor
 
     private ExtractedBackground? ParseBackground(string name, int pageNumber, List<string> bodyLines)
     {
-        var text = string.Join("\n", bodyLines);
-
-        // 5.2.1 backgrounds grant +1 to three ability scores and one origin feat
-        var abilityScores = ExtractColonField(text, "Ability Scores");
-        var feat = ExtractBackgroundFeat(text);
-        var skillProficiencies = ExtractListField(text, "Skill Proficiencies");
+        // SRD 5.2.1 backgrounds list three ability scores and one origin feat
+        var fields = ExtractBackgroundFields(bodyLines);
+        var abilityScores = SplitFieldList(fields.GetValueOrDefault("Ability Scores"));
+        var feat = CleanCrossReference(fields.GetValueOrDefault("Feat") ?? string.Empty);
+        var skillProficiencies = SplitFieldList(fields.GetValueOrDefault("Skill Proficiencies"));
 
         // SRD 5.2.1 backgrounds use the singular label "Tool Proficiency:"
-        var toolProficiencies = ExtractListField(text, @"Tool Proficienc(?:y|ies)");
-        var languages = ExtractListField(text, "Languages");
-        var equipment = ExtractEquipmentField(bodyLines);
+        var toolText = CleanCrossReference(fields.GetValueOrDefault("Tool Proficiency") ?? string.Empty);
+        var toolProficiencies = string.IsNullOrWhiteSpace(toolText)
+            ? new List<string>()
+            : new List<string> { toolText };
+        var languages = SplitFieldList(fields.GetValueOrDefault("Languages"));
+        var equipment = StartingEquipmentParser.Parse(fields.GetValueOrDefault("Equipment"));
         var feature = ExtractBackgroundFeature(name, feat);
         var description = ExtractDescription(bodyLines);
 
@@ -190,57 +192,84 @@ public class BackgroundFeatExtractor : BaseExtractor
     }
 
     /// <summary>
-    /// Captures the multi-line Equipment field (the list wraps across lines, e.g.
-    /// "Equipment: Choose A or B: (A) Calligrapher's Supplies, / Book (prayers),
-    /// Holy Symbol, … Robe, 8 GP; or (B) 50 GP") and returns one entry per choice.
+    /// Captures the background's run-in fields (Ability Scores, Feat, Skill
+    /// Proficiencies, Tool Proficiency, Equipment) across wrapped lines until
+    /// the next field label.
     /// </summary>
-    private static List<string> ExtractEquipmentField(List<string> bodyLines)
+    private static Dictionary<string, string> ExtractBackgroundFields(List<string> bodyLines)
     {
-        var captured = new List<string>();
-        var nextFieldRegex = new Regex(@"^(Ability Scores|Feat|Skill Proficienc|Tool Proficienc|Languages|Suggested)", RegexOptions.IgnoreCase);
-        var capturing = false;
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var labelRegex = new Regex(
+            @"^(?<label>Ability Scores|Feat|Skill Proficienc(?:y|ies)|Tool Proficienc(?:y|ies)|Languages|Equipment)\s*:\s*(?<value>.*)$",
+            RegexOptions.IgnoreCase);
+        string? current = null;
+        var parts = new List<string>();
+
+        void Flush()
+        {
+            if (current != null)
+            {
+                fields[current] = PdfUtils.JoinLines(parts);
+                current = null;
+                parts = new List<string>();
+            }
+        }
 
         foreach (var raw in bodyLines)
         {
             var line = raw.Trim();
-
-            if (!capturing && Regex.IsMatch(line, @"^(Other )?Equipment\s*:"))
+            if (line.Length == 0)
             {
-                capturing = true;
-                var rest = Regex.Replace(line, @"^(Other )?Equipment\s*:\s*", string.Empty);
-                if (rest.Length > 0)
+                continue;
+            }
+
+            var match = labelRegex.Match(line);
+            if (match.Success)
+            {
+                Flush();
+                var label = match.Groups["label"].Value;
+                current = label.StartsWith("Ability", StringComparison.OrdinalIgnoreCase) ? "Ability Scores"
+                    : label.StartsWith("Feat", StringComparison.OrdinalIgnoreCase) ? "Feat"
+                    : label.StartsWith("Skill", StringComparison.OrdinalIgnoreCase) ? "Skill Proficiencies"
+                    : label.StartsWith("Tool", StringComparison.OrdinalIgnoreCase) ? "Tool Proficiency"
+                    : label.StartsWith("Language", StringComparison.OrdinalIgnoreCase) ? "Languages"
+                    : "Equipment";
+                var value = match.Groups["value"].Value.Trim();
+                if (value.Length > 0)
                 {
-                    captured.Add(rest);
+                    parts.Add(value);
                 }
 
                 continue;
             }
 
-            if (capturing)
+            if (current != null && line.Any(char.IsLetterOrDigit))
             {
-                if (line.Length == 0 || nextFieldRegex.IsMatch(line))
-                {
-                    break;
-                }
-
-                captured.Add(line);
+                parts.Add(line);
             }
         }
 
-        if (captured.Count == 0)
+        Flush();
+        return fields;
+    }
+
+    private static List<string> SplitFieldList(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
         {
             return new List<string>();
         }
 
-        var full = PdfUtils.JoinLines(captured);
-
-        // "(A) …, Robe, 8 GP; or (B) 50 GP" → one entry per choice
-        return full
-            .Split(';')
-            .Select(c => c.Trim().TrimStart(',').Trim())
-            .Select(c => Regex.Replace(c, @"^or\s+", string.Empty))
-            .Where(c => c.Length > 0)
+        return value
+            .Split(new[] { ",", " and ", " or " }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim().TrimEnd('.'))
+            .Where(s => !string.IsNullOrWhiteSpace(s))
             .ToList();
+    }
+
+    private static string CleanCrossReference(string text)
+    {
+        return Regex.Replace(text, @"\s*\(see\s+[^)]*\)\s*$", string.Empty, RegexOptions.IgnoreCase).Trim();
     }
 
     /// <summary>
@@ -275,41 +304,6 @@ public class BackgroundFeatExtractor : BaseExtractor
         return desc.Count > 0 ? PdfUtils.JoinLines(desc) : null;
     }
 
-    /// <summary>
-    /// Extracts a colon-delimited list field ("Ability Scores: Constitution,
-    /// Intelligence, Wisdom"). The colon is required so sidebar prose listing the
-    /// same part names without a colon cannot match.
-    /// </summary>
-    private static List<string> ExtractColonField(string text, string fieldLabel)
-    {
-        var match = Regex.Match(text, $"{fieldLabel}:\\s*([^\\n]+)");
-        if (!match.Success)
-        {
-            return new List<string>();
-        }
-
-        return match.Groups[1].Value
-            .Split(new[] { ",", " and " }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .ToList();
-    }
-
-    /// <summary>
-    /// Extracts the background's origin feat ("Feat: Magic Initiate (Cleric)
-    /// (see "Feats")" → "Magic Initiate (Cleric)"), dropping the cross-reference.
-    /// </summary>
-    private static string ExtractBackgroundFeat(string text)
-    {
-        var match = Regex.Match(text, @"Feat:\s*([^\n]+)");
-        if (!match.Success)
-        {
-            return string.Empty;
-        }
-
-        return Regex.Replace(match.Groups[1].Value, @"\s*\(see[^)]*\)\s*$", string.Empty).Trim();
-    }
-
     private ExtractedFeat? ParseFeat(string name, int pageNumber, List<string> bodyLines)
     {
         var text = string.Join("\n", bodyLines);
@@ -336,21 +330,6 @@ public class BackgroundFeatExtractor : BaseExtractor
             PageNumber: pageNumber,
             Prerequisites: prereqs,
             Benefits: benefits);
-    }
-
-    private static List<string> ExtractListField(string text, string fieldLabel)
-    {
-        var match = Regex.Match(text, $"{fieldLabel}[:\\s]+([^\\n]+)", RegexOptions.IgnoreCase);
-        if (!match.Success)
-        {
-            return new List<string>();
-        }
-
-        return match.Groups[1].Value
-            .Split(new[] { ",", " and ", " or " }, StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Trim())
-            .Where(s => !string.IsNullOrWhiteSpace(s))
-            .ToList();
     }
 
     private static string CleanDescription(string text)

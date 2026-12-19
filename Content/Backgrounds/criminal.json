@@ -20,8 +20,39 @@
     "type": "Passive"
   },
   "startingEquipment": [
-    "Choose A or B: (A) 2 Daggers, Thieves\u2019 Tools, Crowbar, 2 Pouches, Traveler\u2019s Clothes, 16 GP",
-    "(B) 50 GP"
+    {
+      "id": "a",
+      "label": "A",
+      "items": [
+        {
+          "itemId": "dagger",
+          "quantity": 2
+        },
+        {
+          "itemId": "thieves-tools",
+          "quantity": 1
+        },
+        {
+          "itemId": "crowbar",
+          "quantity": 1
+        },
+        {
+          "itemId": "pouch",
+          "quantity": 2
+        },
+        {
+          "itemId": "clothes-travelers",
+          "quantity": 1
+        }
+      ],
+      "currencyCp": 1600
+    },
+    {
+      "id": "b",
+      "label": "B",
+      "items": [],
+      "currencyCp": 5000
+    }
   ],
   "id": "criminal",
   "name": "Criminal",

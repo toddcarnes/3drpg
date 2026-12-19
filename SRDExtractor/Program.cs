@@ -68,8 +68,8 @@ internal static class Program
                 case "monsters":
                     await ExtractMonsters(document);
                     break;
-                case "races":
-                    await ExtractRaces(document);
+                case "species":
+                    await ExtractSpecies(document);
                     break;
                 case "items":
                     await ExtractItems(document);
@@ -156,7 +156,7 @@ internal static class Program
         Console.WriteLine("\n=== FULL SRD 5.2.1 EXTRACTION ===");
 
         await ExtractClasses(document);
-        await ExtractRaces(document);
+        await ExtractSpecies(document);
         await ExtractSpells(document);
         await ExtractMonsters(document);
         await ExtractItems(document);
@@ -171,7 +171,7 @@ internal static class Program
         Console.WriteLine("\n=== Extracting Core Content (classes + species) ===");
 
         await ExtractClasses(document);
-        await ExtractRaces(document);
+        await ExtractSpecies(document);
 
         Console.WriteLine("\nCore extraction complete!");
     }
@@ -194,21 +194,21 @@ internal static class Program
         }
     }
 
-    private static async Task ExtractRaces(PdfDocument document)
+    private static async Task ExtractSpecies(PdfDocument document)
     {
-        Console.WriteLine("\n--- Extracting Races ---");
-        var extractor = new RaceExtractor(document);
-        var races = extractor.ExtractAll();
+        Console.WriteLine("\n--- Extracting Species ---");
+        var extractor = new SpeciesExtractor(document);
+        var species = extractor.ExtractAll();
 
-        var outputDir = Path.Combine(OutputRoot, "Races");
+        var outputDir = Path.Combine(OutputRoot, "Species");
         Directory.CreateDirectory(outputDir);
 
-        foreach (var race in races)
+        foreach (var entry in species)
         {
-            var json = JsonSerializer.Serialize(race, JsonOptions);
-            var path = Path.Combine(outputDir, $"{race.Id}.json");
+            var json = JsonSerializer.Serialize(entry, JsonOptions);
+            var path = Path.Combine(outputDir, $"{entry.Id}.json");
             await File.WriteAllTextAsync(path, json);
-            Console.WriteLine($"  Saved: {race.Name} ({race.Id})");
+            Console.WriteLine($"  Saved: {entry.Name} ({entry.Id})");
         }
     }
 

@@ -101,8 +101,18 @@ public class ClassExtractor : BaseExtractor
         // Extract saving throw proficiencies
         var savingThrows = this.ExtractSavingThrows(className, startPage);
 
-        // Extract skill options and choices
-        var (skillOptions, skillChoices) = this.ExtractSkills(className, startPage);
+        // Extract proficiency and starting-equipment fields from the Core Traits block
+        var proficiencyFields = this.ExtractProficiencyFields(startPage);
+        var (skillOptions, skillChoices) = ParseSkills(
+            proficiencyFields.GetValueOrDefault("Skill Proficiencies") ?? string.Empty);
+        var weaponProficiencies = ParseWeaponProficiencies(
+            proficiencyFields.GetValueOrDefault("Weapon Proficiencies") ?? string.Empty);
+        var toolProficiencies = ParseToolProficiencies(
+            proficiencyFields.GetValueOrDefault("Tool Proficiencies") ?? string.Empty);
+        var armorTraining = ParseArmorTraining(
+            proficiencyFields.GetValueOrDefault("Armor Training") ?? string.Empty);
+        var startingEquipment = StartingEquipmentParser.Parse(
+            proficiencyFields.GetValueOrDefault("Starting Equipment"));
 
         // Extract caster table data (spell slots, cantrips, prepared spells) — casters only
         var casterData = this.ExtractCasterTableData(startPage, endPage);
@@ -144,6 +154,10 @@ public class ClassExtractor : BaseExtractor
             SavingThrowProficiencies: savingThrows,
             SkillOptions: skillOptions,
             SkillChoices: skillChoices,
+            WeaponProficiencies: weaponProficiencies,
+            ToolProficiencies: toolProficiencies,
+            ArmorTraining: armorTraining,
+            StartingEquipment: startingEquipment,
             LevelFeatures: levelFeatures,
             Spellcasting: spellcasting,
             Subclasses: subclasses
@@ -267,39 +281,169 @@ public class ClassExtractor : BaseExtractor
         };
     }
 
-    private (List<string> Options, int Choices) ExtractSkills(string className, int startPage)
+    private static readonly string[] AllSkills =
     {
-        var page = this.Document.GetPage(startPage);
-        var text = page.Text;
+        "Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception",
+        "History", "Insight", "Intimidation", "Investigation", "Medicine",
+        "Nature", "Perception", "Performance", "Persuasion", "Religion",
+        "Sleight of Hand", "Stealth", "Survival"
+    };
 
-        // Try to find skill section
-        var skillMatch = Regex.Match(text, @"Skills:\s*Choose\s+(\d+)\s+from\s+([^.]+)", RegexOptions.IgnoreCase);
-        if (skillMatch.Success)
+    private static readonly string[] ProficiencyFieldLabels =
+    {
+        "Skill Proficiencies", "Weapon Proficiencies", "Tool Proficiencies",
+        "Armor Training", "Starting Equipment"
+    };
+
+    /// <summary>
+    /// Reads the run-in proficiency/equipment fields from a class's "Core {Class}
+    /// Traits" block on its opening page, joining wrapped continuation lines
+    /// (with hyphenation repair) until the next field or header.
+    /// </summary>
+    private Dictionary<string, string> ExtractProficiencyFields(int startPage)
+    {
+        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        var lines = PdfUtils.GetLinesInReadingOrder(this.Document.GetPage(startPage));
+        string? current = null;
+        var parts = new List<string>();
+
+        void Flush()
         {
-            var choices = int.TryParse(skillMatch.Groups[1].Value, out var c) ? c : 2;
-            var skills = skillMatch.Groups[2].Value.Split(new[] { ",", " and " }, StringSplitOptions.RemoveEmptyEntries)
-                .Select(s => s.Trim())
-                .Where(s => !string.IsNullOrWhiteSpace(s))
-                .ToList();
-            return (skills, choices);
+            if (current != null)
+            {
+                fields[current] = PdfUtils.JoinLines(parts);
+                current = null;
+                parts = new List<string>();
+            }
         }
 
-        // Defaults
-        return className switch
+        foreach (var line in lines)
         {
-            "Bard" => (new List<string> { "Acrobatics", "Animal Handling", "Arcana", "Athletics", "Deception", "History", "Insight", "Intimidation", "Investigation", "Medicine", "Nature", "Perception", "Performance", "Persuasion", "Religion", "Sleight of Hand", "Stealth" }, 3),
-            "Cleric" => (new List<string> { "History", "Insight", "Medicine", "Persuasion", "Religion" }, 2),
-            "Druid" => (new List<string> { "Arcana", "Animal Handling", "Insight", "Medicine", "Nature", "Perception", "Religion", "Survival" }, 2),
-            "Fighter" => (new List<string> { "Acrobatics", "Animal Handling", "Athletics", "History", "Insight", "Intimidation", "Perception", "Survival" }, 2),
-            "Monk" => (new List<string> { "Acrobatics", "Athletics", "History", "Insight", "Religion", "Stealth" }, 2),
-            "Paladin" => (new List<string> { "Athletics", "Insight", "Intimidation", "Medicine", "Persuasion", "Religion" }, 2),
-            "Ranger" => (new List<string> { "Animal Handling", "Athletics", "Insight", "Investigation", "Nature", "Perception", "Stealth", "Survival" }, 3),
-            "Rogue" => (new List<string> { "Acrobatics", "Athletics", "Deception", "Insight", "Intimidation", "Investigation", "Perception", "Performance", "Persuasion", "Sleight of Hand", "Stealth" }, 4),
-            "Sorcerer" => (new List<string> { "Arcana", "Deception", "Insight", "Intimidation", "Persuasion", "Religion" }, 2),
-            "Warlock" => (new List<string> { "Arcana", "Deception", "History", "Intimidation", "Investigation", "Nature", "Religion" }, 2),
-            "Wizard" => (new List<string> { "Arcana", "History", "Insight", "Investigation", "Medicine", "Religion" }, 2),
-            _ => (new List<string> { "Athletics", "Perception" }, 2)
-        };
+            var text = line.Text.Trim();
+            if (text.Length == 0 || !text.Any(char.IsLetterOrDigit))
+            {
+                // Skip stray punctuation artifacts (e.g. Fighter's ", ," glyph row)
+                continue;
+            }
+
+            var label = ProficiencyFieldLabels.FirstOrDefault(
+                l => text.StartsWith(l, StringComparison.Ordinal));
+            if (label != null)
+            {
+                Flush();
+                current = label;
+                var rest = text[label.Length..].TrimStart(':', ' ');
+                if (rest.Length > 0)
+                {
+                    parts.Add(rest);
+                }
+
+                continue;
+            }
+
+            if (current != null)
+            {
+                if (line.IsHeaderLine)
+                {
+                    Flush();
+                    continue;
+                }
+
+                parts.Add(text);
+            }
+        }
+
+        Flush();
+        return fields;
+    }
+
+    private static (List<string> Options, int Choices) ParseSkills(string skillText)
+    {
+        var text = Regex.Replace(skillText, @"\s*\(see[^)]*\)\s*", " ").Trim();
+        var anyMatch = Regex.Match(text, @"^Choose\s+any\s+(?<count>\d+)", RegexOptions.IgnoreCase);
+        if (anyMatch.Success)
+        {
+            return (AllSkills.ToList(), int.Parse(anyMatch.Groups["count"].Value));
+        }
+
+        var chooseMatch = Regex.Match(text, @"^Choose\s+(?<count>\d+)\s*:?\s*(?<list>.+)$", RegexOptions.IgnoreCase);
+        if (!chooseMatch.Success)
+        {
+            return (new List<string>(), 0);
+        }
+
+        var choices = int.Parse(chooseMatch.Groups["count"].Value);
+        var listText = Regex.Replace(chooseMatch.Groups["list"].Value, @"^(?:from|in)\s+", string.Empty, RegexOptions.IgnoreCase);
+        var options = listText
+            .Split(new[] { ",", " or ", " and " }, StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => s.Trim().TrimEnd('.'))
+            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .ToList();
+        return (options, choices);
+    }
+
+    private static List<string> ParseWeaponProficiencies(string text)
+    {
+        var cleaned = Regex.Replace(text, @"\s*\(see[^)]*\)\s*", " ").Trim().TrimEnd('.');
+        if (cleaned.Length == 0)
+        {
+            return new List<string>();
+        }
+
+        if (cleaned.Equals("Simple and Martial weapons", StringComparison.OrdinalIgnoreCase))
+        {
+            return new List<string> { "Simple weapons", "Martial weapons" };
+        }
+
+        var restrictedMartial = Regex.Match(cleaned, @"^Simple weapons and (?<martial>Martial weapons.*)$", RegexOptions.IgnoreCase);
+        if (restrictedMartial.Success)
+        {
+            return new List<string>
+            {
+                "Simple weapons",
+                restrictedMartial.Groups["martial"].Value.Trim()
+            };
+        }
+
+        return new List<string> { cleaned };
+    }
+
+    private static List<string> ParseToolProficiencies(string text)
+    {
+        var cleaned = Regex.Replace(text, @"\s*\(see[^)]*\)\s*", " ").Trim().TrimEnd('.');
+        cleaned = Regex.Replace(cleaned, @"\s+", " ");
+        return cleaned.Length == 0 ? new List<string>() : new List<string> { cleaned };
+    }
+
+    private static List<string> ParseArmorTraining(string text)
+    {
+        var training = new List<string>();
+        if (Regex.IsMatch(text, @"\bNone\b", RegexOptions.IgnoreCase))
+        {
+            return training;
+        }
+
+        if (Regex.IsMatch(text, @"\bLight\b", RegexOptions.IgnoreCase))
+        {
+            training.Add("Light");
+        }
+
+        if (Regex.IsMatch(text, @"\bMedium\b", RegexOptions.IgnoreCase))
+        {
+            training.Add("Medium");
+        }
+
+        if (Regex.IsMatch(text, @"\bHeavy\b", RegexOptions.IgnoreCase))
+        {
+            training.Add("Heavy");
+        }
+
+        if (Regex.IsMatch(text, @"\bShields?\b", RegexOptions.IgnoreCase))
+        {
+            training.Add("Shields");
+        }
+
+        return training;
     }
 
     private static readonly Regex LevelFeatureRowRegex = new(

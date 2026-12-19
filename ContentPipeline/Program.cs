@@ -24,7 +24,7 @@ internal static class Program
     private static readonly string[] ContentTypes = new[]
     {
         "Classes",
-        "Races",
+        "Species",
         "Spells",
         "Items",
         "Monsters",
@@ -35,7 +35,7 @@ internal static class Program
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
     {
         ["Classes"] = "class.schema.json",
-        ["Races"] = "race.schema.json",
+        ["Species"] = "species.schema.json",
         ["Spells"] = "spell.schema.json",
         ["Items"] = "item.schema.json",
         ["Monsters"] = "monster.schema.json",
@@ -211,7 +211,7 @@ internal static class Program
         var classIds = allContent.Keys.Where(k => k.StartsWith("Classes/")).Select(k => k.Split('/')[1]).ToHashSet();
         var itemIds = allContent.Keys.Where(k => k.StartsWith("Items/")).Select(k => k.Split('/')[1]).ToHashSet();
         var monsterIds = allContent.Keys.Where(k => k.StartsWith("Monsters/")).Select(k => k.Split('/')[1]).ToHashSet();
-        var raceIds = allContent.Keys.Where(k => k.StartsWith("Races/")).Select(k => k.Split('/')[1]).ToHashSet();
+        var speciesIds = allContent.Keys.Where(k => k.StartsWith("Species/")).Select(k => k.Split('/')[1]).ToHashSet();
         var backgroundIds = allContent.Keys.Where(k => k.StartsWith("Backgrounds/")).Select(k => k.Split('/')[1]).ToHashSet();
         var featIds = allContent.Keys.Where(k => k.StartsWith("Feats/")).Select(k => k.Split('/')[1]).ToHashSet();
 
@@ -233,6 +233,39 @@ internal static class Program
             if (json.TryGetProperty("spellcasting", out var spellcasting))
             {
                 // Could validate spell references
+            }
+        }
+
+        // Validate starting-equipment item references in classes and backgrounds
+        foreach (var kvp in allContent.Where(k =>
+            k.Key.StartsWith("Classes/") || k.Key.StartsWith("Backgrounds/")))
+        {
+            if (!kvp.Value.TryGetProperty("startingEquipment", out var options))
+            {
+                continue;
+            }
+
+            foreach (var option in options.EnumerateArray())
+            {
+                if (!option.TryGetProperty("items", out var items))
+                {
+                    continue;
+                }
+
+                foreach (var item in items.EnumerateArray())
+                {
+                    if (!item.TryGetProperty("itemId", out var itemIdElement))
+                    {
+                        continue;
+                    }
+
+                    var itemId = itemIdElement.GetString();
+                    if (itemId != null && !itemIds.Contains(itemId))
+                    {
+                        errors.Add(
+                            $"{kvp.Key}: startingEquipment references unknown item '{itemId}'");
+                    }
+                }
             }
         }
 

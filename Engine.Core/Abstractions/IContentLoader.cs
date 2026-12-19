@@ -8,7 +8,7 @@ namespace Engine.Core.Abstractions;
 using Engine.Core.Content;
 
 /// <summary>
-/// Abstraction for loading game content (classes, races, spells, items, etc.)
+/// Abstraction for loading game content (classes, species, spells, items, etc.)
 /// Implementations: JsonContentLoader (dev), MessagePackContentLoader (release).
 /// </summary>
 public interface IContentLoader
@@ -41,8 +41,8 @@ public sealed record GameContent
     /// <summary>Class definitions.</summary>
     public required IReadOnlyDictionary<string, ClassDefinition> Classes { get; init; }
 
-    /// <summary>Race definitions.</summary>
-    public required IReadOnlyDictionary<string, RaceDefinition> Races { get; init; }
+    /// <summary>Species definitions.</summary>
+    public required IReadOnlyDictionary<string, SpeciesDefinition> Species { get; init; }
 
     /// <summary>Spell definitions.</summary>
     public required IReadOnlyDictionary<string, SpellDefinition> Spells { get; init; }

@@ -172,6 +172,11 @@ public class ItemExtractor : BaseExtractor
             MergeItem(items, item);
         }
 
+        foreach (var item in ExtractReferenceCategoryItems())
+        {
+            MergeItem(items, item);
+        }
+
         foreach (var item in this.ExtractCoins())
         {
             MergeItem(items, item);
@@ -1399,6 +1404,51 @@ public class ItemExtractor : BaseExtractor
         }
 
         return items;
+    }
+
+    /// <summary>
+    /// Category reference entries referenced by starting equipment whose
+    /// tables list varying costs/weights: Holy Symbol (p97), Artisan's Tools
+    /// (p93), and Spellbook (p78).
+    /// </summary>
+    private static List<ExtractedItem> ExtractReferenceCategoryItems()
+    {
+        return new List<ExtractedItem>
+        {
+            new ExtractedItem(
+                Id: "holy-symbol",
+                Name: "Holy Symbol",
+                Description: "A Holy Symbol takes one of the forms in the Holy Symbols table (Amulet, Emblem, or Reliquary) and is bejeweled or painted to channel divine magic. A Cleric or Paladin can use a Holy Symbol as a Spellcasting Focus. The table indicates whether a Holy Symbol needs to be held, worn, or borne on fabric (such as a tabard or banner) or a Shield.",
+                PageNumber: 97,
+                Type: "Focus",
+                Weight: 0,
+                Value: 0,
+                Rarity: "Common",
+                RequiresAttunement: false,
+                Properties: null),
+            new ExtractedItem(
+                Id: "artisans-tools",
+                Name: "Artisan's Tools",
+                Description: "Artisan's Tools are each focused on crafting items and pursuing a trade. Each of these tools requires a separate proficiency. The category includes Alchemist's Supplies, Brewer's Supplies, Calligrapher's Supplies, Carpenter's Tools, Cartographer's Tools, Cobbler's Tools, Cook's Utensils, Glassblower's Tools, Jeweler's Tools, Leatherworker's Tools, Mason's Tools, Painter's Supplies, Potter's Tools, Smith's Tools, Tinker's Tools, Weaver's Tools, and Woodcarver's Tools.",
+                PageNumber: 93,
+                Type: "Tool",
+                Weight: 0,
+                Value: 0,
+                Rarity: "Common",
+                RequiresAttunement: false,
+                Properties: null),
+            new ExtractedItem(
+                Id: "spellbook",
+                Name: "Spellbook",
+                Description: "A Spellbook is a Tiny object that weighs 3 pounds and contains 100 pages. A Wizard uses it to record spells; it can be read only by its owner or someone casting Identify. A Wizard can use a Spellbook as a Spellcasting Focus.",
+                PageNumber: 78,
+                Type: "AdventuringGear",
+                Weight: 3,
+                Value: 0,
+                Rarity: "Common",
+                RequiresAttunement: false,
+                Properties: null)
+        };
     }
 
     /// <summary>

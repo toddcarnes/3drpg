@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://3drpg.dev/schemas/race.schema.json",
-  "title": "Race Definition",
+  "$id": "https://3drpg.dev/schemas/species.schema.json",
+  "title": "Species Definition",
   "type": "object",
   "required": ["id", "name", "description", "abilityScoreIncreases", "speed", "size", "languages", "traits"],
   "properties": {
@@ -31,7 +31,7 @@
         }
       }
     },
-    "subraces": {
+    "lineages": {
       "type": "array",
       "items": {
         "type": "object",
@@ -46,7 +46,20 @@
               "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": { "type": "integer", "minimum": -2, "maximum": 2 }
             }
           },
-          "traits": { "type": "array" }
+          "traits": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "name", "description", "type"],
+              "properties": {
+                "id": { "type": "string" },
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "type": { "type": "string", "enum": ["Passive", "Active", "SpellLike", "Language", "SkillProficiency", "ToolProficiency", "WeaponProficiency", "ArmorProficiency"] },
+                "data": { "type": "object" }
+              }
+            }
+          }
         }
       }
     }

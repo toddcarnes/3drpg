@@ -13,7 +13,7 @@
       "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
       "minItems": 3,
       "maxItems": 3,
-      "description": "The three ability scores that increase by 1 (SRD 5.2.1)"
+      "description": "The three ability scores offered by the background. Increase one by 2 and another by 1, or increase all three by 1 (SRD 5.2.1); none can exceed 20."
     },
     "feat": { "type": "string", "description": "Origin feat granted by the background" },
     "skillProficiencies": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
@@ -32,7 +32,29 @@
     },
     "startingEquipment": {
       "type": "array",
-      "items": { "type": "string" }
+      "items": {
+        "type": "object",
+        "required": ["id", "label", "items", "currencyCp"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-c]$" },
+          "label": { "type": "string", "enum": ["A", "B", "C"] },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["itemId", "quantity"],
+              "properties": {
+                "itemId": { "type": "string" },
+                "quantity": { "type": "integer", "minimum": 1 },
+                "note": { "type": "string" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "currencyCp": { "type": "integer", "minimum": 0 }
+        },
+        "additionalProperties": false
+      }
     }
   },
   "additionalProperties": false

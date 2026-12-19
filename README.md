@@ -84,7 +84,7 @@ dotnet run --project ContentPipeline
 
 Content files live in `Content/`:
 - `Content/Classes/` - Class definitions
-- `Content/Races/` - Race/subrace definitions
+- `Content/Species/` - Species/lineage definitions
 - `Content/Spells/` - Spell definitions
 - `Content/Items/` - Item definitions
 - `Content/Monsters/` - Monster/NPC definitions
