@@ -41,6 +41,9 @@ Content/Compiled/
 
 # Save games
 saves/
+profiles.db
+profiles.db-shm
+profiles.db-wal
 
 # Avalonia
 Tools.ModTool/Build/
