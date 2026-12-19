@@ -312,6 +312,30 @@
 
 **Guild Rank**: A character's position in a Guild's rank ladder, determining privileges, obligations, and services, with promotion and demotion requirements.
 
+**Crime**: A content-defined illegal act with category, severity, jurisdiction, conditions, and penalties.
+
+**Crime Event**: A structured record of an act that may constitute a Crime, including actor, victim, location, time, evidence, and witness data.
+
+**Witness**: A creature that perceives a Crime and stores a memory, description, and confidence for possible reporting or testimony.
+
+**Evidence**: Structured proof, objects, or testimony associated with a Crime (including planted items and records) used in reports and Trials.
+
+**Jurisdiction**: A legal authority, region, town, or faction-controlled territory with laws, penalties, Wanted rules, guards, and prisons.
+
+**Authority**: An organized body, guard force, or Faction responsible for law enforcement and justice within a Jurisdiction.
+
+**Wanted Status/Heat/Bounty**: A per-character, per-Jurisdiction record of suspicion, accumulated heat, and monetary Bounty with tiers, decay, and forgiveness rules.
+
+**Trial**: A content-defined justice resolution weighing charges, Evidence, Witnesses, and checks to reach a verdict and sentence.
+
+**Imprisonment**: Holding an arrested character in a jail or prison scene/state with sentence, held inventory, and guard state until release or escape.
+
+**Stolen Item**: An item flagged with non-consensual or illegal acquisition/origin; may be Contraband or fence-restricted.
+
+**Contraband**: Items or goods illegal or restricted within a Jurisdiction, carrying smuggling or possession Crimes.
+
+**Crime Forgiveness/Decay**: Reduction or clearing of Wanted records, heat, Bounty, or Witness memories through time, distance, legal, or social actions.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
