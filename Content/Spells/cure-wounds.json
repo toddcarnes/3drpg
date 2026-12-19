@@ -35,5 +35,22 @@
   "higherLevels": "The healing increases by 2d8 for each spell slot level above 1.",
   "id": "cure-wounds",
   "name": "Cure Wounds",
-  "description": "A creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier."
+  "description": "A creature you touch regains a number of Hit Points equal to 2d8 plus your spellcasting ability modifier.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "healing",
+        "dice": "2d8",
+        "scalingDice": "2d8",
+        "scalingBaseLevel": 1
+      }
+    ],
+    "unsupported": false
+  }
 }

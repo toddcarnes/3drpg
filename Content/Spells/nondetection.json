@@ -32,5 +32,20 @@
   },
   "id": "nondetection",
   "name": "Nondetection",
-  "description": "25\u002B GP, which the spell consumes) For the duration, you hide a target that you touch from Divination spells. The target can be a willing creature, or it can be a place or an object no larger than 10 feet in any dimension. The target can\u2019t be targeted by any Divination spell or perceived through magical scrying sensors."
+  "description": "25+ GP, which the spell consumes) For the duration, you hide a target that you touch from Divination spells. The target can be a willing creature, or it can be a place or an object no larger than 10 feet in any dimension. The target can’t be targeted by any Divination spell or perceived through magical scrying sensors.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

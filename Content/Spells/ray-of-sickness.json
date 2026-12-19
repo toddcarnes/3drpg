@@ -35,5 +35,24 @@
   "higherLevels": "The damage increases by 1d8 for each spell slot level above 1.",
   "id": "ray-of-sickness",
   "name": "Ray of Sickness",
-  "description": "You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn."
+  "description": "You shoot a greenish ray at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 2d8 Poison damage and has the Poisoned condition until the end of your next turn.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "AttackRoll",
+      "attackType": "ranged"
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "2d8",
+        "damageType": "Poison",
+        "scalingDice": "1d8",
+        "scalingBaseLevel": 1
+      }
+    ],
+    "unsupported": false
+  }
 }

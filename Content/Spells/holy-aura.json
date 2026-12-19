@@ -13,7 +13,7 @@
     "verbal": true,
     "somatic": true,
     "material": true,
-    "materialDescription": "a reliquary worth 1,000\u002B gp"
+    "materialDescription": "a reliquary worth 1,000+ gp"
   },
   "duration": {
     "type": "Minute",
@@ -33,5 +33,24 @@
   },
   "id": "holy-aura",
   "name": "Holy Aura",
-  "description": "For the duration, you emit an aura in a 30-foot Emanation. While in the aura, creatures of your choice have Advantage on all saving throws, and other creatures have Disadvantage on attack rolls against them. In addition, when a Fiend or an Undead hits an affected creature with a melee attack roll, the attacker must succeed on a Constitution saving throw or have the Blinded condition until the end of its next turn."
+  "description": "For the duration, you emit an aura in a 30-foot Emanation. While in the aura, creatures of your choice have Advantage on all saving throws, and other creatures have Disadvantage on attack rolls against them. In addition, when a Fiend or an Undead hits an affected creature with a melee attack roll, the attacker must succeed on a Constitution saving throw or have the Blinded condition until the end of its next turn.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Area",
+      "shape": "Emanation",
+      "sizeFeet": 30
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Constitution",
+      "halfOnSuccess": false
+    },
+    "effects": [
+      {
+        "kind": "condition",
+        "conditionId": "blinded"
+      }
+    ],
+    "unsupported": false
+  }
 }

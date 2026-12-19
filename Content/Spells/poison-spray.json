@@ -36,5 +36,22 @@
   },
   "id": "poison-spray",
   "name": "Poison Spray",
-  "description": "You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage. Cantrip Upgrade. The damage increases by 1d12 when you reach levels 5 (2d12), 11 (3d12), and 17 (4d12)."
+  "description": "You spray toxic mist at a creature within range. Make a ranged spell attack against the target. On a hit, the target takes 1d12 Poison damage. Cantrip Upgrade. The damage increases by 1d12 when you reach levels 5 (2d12), 11 (3d12), and 17 (4d12).",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "AttackRoll",
+      "attackType": "ranged"
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "1d12",
+        "damageType": "Poison"
+      }
+    ],
+    "unsupported": false
+  }
 }

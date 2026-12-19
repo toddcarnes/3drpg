@@ -34,5 +34,25 @@
   },
   "id": "weird",
   "name": "Weird",
-  "description": "You try to create illusory terrors in others\u2019 minds. Each creature of your choice in a 30-foot-radius Sphere centered on a point within range makes a Wisdom saving throw. On a failed save, a target takes 10d10 Psychic damage and has the Frightened condition for the duration. On a successful save, a target takes half as much damage only. A Frightened target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes 5d10 Psychic damage. On a successful save, the spell ends on that target."
+  "description": "You try to create illusory terrors in others’ minds. Each creature of your choice in a 30-foot-radius Sphere centered on a point within range makes a Wisdom saving throw. On a failed save, a target takes 10d10 Psychic damage and has the Frightened condition for the duration. On a successful save, a target takes half as much damage only. A Frightened target makes a Wisdom saving throw at the end of each of its turns. On a failed save, it takes 5d10 Psychic damage. On a successful save, the spell ends on that target.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Area",
+      "shape": "Sphere",
+      "sizeFeet": 30
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Wisdom",
+      "halfOnSuccess": true
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "10d10",
+        "damageType": "Psychic"
+      }
+    ],
+    "unsupported": false
+  }
 }

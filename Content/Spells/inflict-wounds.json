@@ -34,5 +34,25 @@
   "higherLevels": "The damage increases by 1d10 for each spell slot level above 1.",
   "id": "inflict-wounds",
   "name": "Inflict Wounds",
-  "description": "A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one."
+  "description": "A creature you touch makes a Constitution saving throw, taking 2d10 Necrotic damage on a failed save or half as much damage on a successful one.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Constitution",
+      "halfOnSuccess": true
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "2d10",
+        "damageType": "Necrotic",
+        "scalingDice": "1d10",
+        "scalingBaseLevel": 1
+      }
+    ],
+    "unsupported": false
+  }
 }

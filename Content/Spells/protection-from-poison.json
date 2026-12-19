@@ -35,5 +35,20 @@
   },
   "id": "protection-from-poison",
   "name": "Protection from Poison",
-  "description": "You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage."
+  "description": "You touch a creature and end the Poisoned condition on it. For the duration, the target has Advantage on saving throws to avoid or end the Poisoned condition, and it has Resistance to Poison damage.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "condition",
+        "conditionId": "poisoned"
+      }
+    ],
+    "unsupported": false
+  }
 }

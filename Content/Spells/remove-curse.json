@@ -33,5 +33,20 @@
   },
   "id": "remove-curse",
   "name": "Remove Curse",
-  "description": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner\u2019s Attunement to the object so it can be removed or discarded."
+  "description": "At your touch, all curses affecting one creature or object end. If the object is a cursed magic item, its curse remains, but the spell breaks its owner’s Attunement to the object so it can be removed or discarded.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

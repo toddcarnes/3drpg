@@ -34,5 +34,20 @@
   },
   "id": "water-breathing",
   "name": "Water Breathing",
-  "description": "This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration."
+  "description": "This spell grants up to ten willing creatures of your choice within range the ability to breathe underwater until the spell ends. Affected creatures also retain their normal mode of respiration.",
+  "mechanics": {
+    "targeting": {
+      "kind": "MultipleCreatures"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

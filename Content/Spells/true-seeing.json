@@ -34,5 +34,20 @@
   },
   "id": "true-seeing",
   "name": "True Seeing",
-  "description": "GP, which the spell consumes) For the duration, the willing creature you touch has Truesight with a range of 120 feet."
+  "description": "GP, which the spell consumes) For the duration, the willing creature you touch has Truesight with a range of 120 feet.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

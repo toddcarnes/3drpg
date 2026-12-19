@@ -32,5 +32,20 @@
   },
   "id": "shield-of-faith",
   "name": "Shield of Faith",
-  "description": "A shimmering field surrounds a creature of your choice within range, granting it a \u002B2 bonus to AC for the duration."
+  "description": "A shimmering field surrounds a creature of your choice within range, granting it a +2 bonus to AC for the duration.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

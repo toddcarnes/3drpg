@@ -37,5 +37,22 @@
   "higherLevels": "You can target one additional creature for each spell slot level above 1.",
   "id": "charm-person",
   "name": "Charm Person",
-  "description": "One Humanoid you can see within range makes a Wisdom saving throw. It does so with Advantage if you or your allies are fighting it. On a failed save, the target has the Charmed condition until the spell ends or until you or your allies damage it. The Charmed creature is Friendly to you. When the spell ends, the target knows it was Charmed by you."
+  "description": "One Humanoid you can see within range makes a Wisdom saving throw. It does so with Advantage if you or your allies are fighting it. On a failed save, the target has the Charmed condition until the spell ends or until you or your allies damage it. The Charmed creature is Friendly to you. When the spell ends, the target knows it was Charmed by you.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Wisdom",
+      "halfOnSuccess": false
+    },
+    "effects": [
+      {
+        "kind": "condition",
+        "conditionId": "charmed"
+      }
+    ],
+    "unsupported": false
+  }
 }

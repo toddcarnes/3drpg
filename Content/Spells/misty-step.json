@@ -32,5 +32,20 @@
   },
   "id": "misty-step",
   "name": "Misty Step",
-  "description": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see."
+  "description": "Briefly surrounded by silvery mist, you teleport up to 30 feet to an unoccupied space you can see.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Self"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "teleport"
+      }
+    ],
+    "unsupported": false
+  }
 }

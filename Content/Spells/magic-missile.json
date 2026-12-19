@@ -32,5 +32,21 @@
   "higherLevels": "The spell creates one more dart for each spell slot level above 1.",
   "id": "magic-missile",
   "name": "Magic Missile",
-  "description": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. A dart deals 1d4 \u002B 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several."
+  "description": "You create three glowing darts of magical force. Each dart strikes a creature of your choice that you can see within range. A dart deals 1d4 + 1 Force damage to its target. The darts all strike simultaneously, and you can direct them to hit one creature or several.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "1d4+1",
+        "damageType": "Force"
+      }
+    ],
+    "unsupported": false
+  }
 }

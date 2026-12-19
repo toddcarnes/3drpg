@@ -36,5 +36,27 @@
   "higherLevels": "The damage increases by 1d6 for each spell slot level above 3.",
   "id": "fireball",
   "name": "Fireball",
-  "description": "A bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren\u2019t being worn or carried start burning."
+  "description": "A bright streak flashes from you to a point you choose within range and then blossoms with a low roar into a fiery explosion. Each creature in a 20-foot-radius Sphere centered on that point makes a Dexterity saving throw, taking 8d6 Fire damage on a failed save or half as much damage on a successful one. Flammable objects in the area that aren’t being worn or carried start burning.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Area",
+      "shape": "Sphere",
+      "sizeFeet": 20
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Dexterity",
+      "halfOnSuccess": true
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "8d6",
+        "damageType": "Fire",
+        "scalingDice": "1d6",
+        "scalingBaseLevel": 3
+      }
+    ],
+    "unsupported": false
+  }
 }

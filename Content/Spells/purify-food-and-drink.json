@@ -32,5 +32,22 @@
   },
   "id": "purify-food-and-drink",
   "name": "Purify Food and Drink",
-  "description": "You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range."
+  "description": "You remove poison and rot from nonmagical food and drink in a 5-foot-radius Sphere centered on a point within range.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Area",
+      "shape": "Sphere",
+      "sizeFeet": 5
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

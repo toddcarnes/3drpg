@@ -34,5 +34,20 @@
   "higherLevels": "You can target one additional creature for each spell slot level above 1.",
   "id": "jump",
   "name": "Jump",
-  "description": "Component: V, S, M (a grasshopper\u2019s hind leg) You touch a willing creature. Once on each of its turns until the spell ends, that creature can jump up to 30 feet by spending 10 feet of movement."
+  "description": "Component: V, S, M (a grasshopper’s hind leg) You touch a willing creature. Once on each of its turns until the spell ends, that creature can jump up to 30 feet by spending 10 feet of movement.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

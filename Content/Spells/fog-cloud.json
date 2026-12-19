@@ -31,8 +31,25 @@
     "type": "Utility",
     "data": {}
   },
-  "higherLevels": "The fog\u2019s radius increases by 20 feet for each spell slot level above 1.",
+  "higherLevels": "The fog’s radius increases by 20 feet for each spell slot level above 1.",
   "id": "fog-cloud",
   "name": "Fog Cloud",
-  "description": "You create a 20-foot-radius Sphere of fog centered on a point within range. The Sphere is Heavily Obscured. It lasts for the duration or until a strong wind (such as one created by Gust of Wind ) disperses it."
+  "description": "You create a 20-foot-radius Sphere of fog centered on a point within range. The Sphere is Heavily Obscured. It lasts for the duration or until a strong wind (such as one created by Gust of Wind ) disperses it.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Area",
+      "shape": "Sphere",
+      "sizeFeet": 20
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "creation"
+      }
+    ],
+    "unsupported": false
+  }
 }

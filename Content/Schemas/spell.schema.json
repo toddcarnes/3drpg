@@ -3,7 +3,7 @@
   "$id": "https://3drpg.dev/schemas/spell.schema.json",
   "title": "Spell Definition",
   "type": "object",
-  "required": ["id", "name", "description", "level", "school", "castingTime", "range", "components", "duration", "concentration", "ritual", "classes", "effect"],
+  "required": ["id", "name", "description", "level", "school", "castingTime", "range", "components", "duration", "concentration", "ritual", "classes", "effect", "mechanics"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "name": { "type": "string", "minLength": 1 },
@@ -59,6 +59,59 @@
         "type": { "type": "string", "enum": ["Damage", "Healing", "Condition", "Buff", "Debuff", "Summon", "Teleport", "Utility", "Area"] },
         "data": { "type": "object" }
       }
+    },
+    "mechanics": {
+      "type": "object",
+      "required": ["targeting", "resolution", "effects"],
+      "properties": {
+        "targeting": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["Self", "SingleCreature", "MultipleCreatures", "Area", "Touch", "Object", "Location"] },
+            "shape": { "type": "string", "enum": ["Sphere", "Cylinder", "Emanation", "Cone", "Cube", "Line"] },
+            "sizeFeet": { "type": "integer", "minimum": 0 },
+            "canTargetSelf": { "type": "boolean" },
+            "targetFilter": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "resolution": {
+          "type": "object",
+          "required": ["kind"],
+          "properties": {
+            "kind": { "type": "string", "enum": ["Automatic", "AttackRoll", "SavingThrow", "AbilityCheck"] },
+            "saveAbility": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+            "attackType": { "type": "string" },
+            "halfOnSuccess": { "type": "boolean" },
+            "checkSkill": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": { "type": "string", "enum": ["damage", "healing", "condition", "buff", "debuff", "summon", "teleport", "utility"] },
+              "dice": { "type": "string" },
+              "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] },
+              "conditionId": { "type": "string" },
+              "scalingDice": { "type": "string" },
+              "scalingBaseLevel": { "type": "integer", "minimum": 0 },
+              "ability": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+              "utilityTag": { "type": "string" },
+              "notes": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "unsupported": { "type": "boolean" },
+        "unsupportedReason": { "type": "string" }
+      },
+      "additionalProperties": false
     },
     "higherLevels": { "type": "string" }
   },

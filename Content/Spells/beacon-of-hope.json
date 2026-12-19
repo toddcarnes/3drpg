@@ -30,5 +30,22 @@
   },
   "id": "beacon-of-hope",
   "name": "Beacon of Hope",
-  "description": "Choose any number of creatures within range. For the duration, each target has Advantage on Wisdom saving throws and Death Saving Throws and regains the maximum number of Hit Points possible from any healing."
+  "description": "Choose any number of creatures within range. For the duration, each target has Advantage on Wisdom saving throws and Death Saving Throws and regains the maximum number of Hit Points possible from any healing.",
+  "mechanics": {
+    "targeting": {
+      "kind": "MultipleCreatures"
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Wisdom",
+      "halfOnSuccess": false
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "restoration"
+      }
+    ],
+    "unsupported": false
+  }
 }

@@ -34,5 +34,20 @@
   },
   "id": "greater-invisibility",
   "name": "Greater Invisibility",
-  "description": "A creature you touch has the Invisible condition until the spell ends."
+  "description": "A creature you touch has the Invisible condition until the spell ends.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "condition",
+        "conditionId": "invisible"
+      }
+    ],
+    "unsupported": false
+  }
 }

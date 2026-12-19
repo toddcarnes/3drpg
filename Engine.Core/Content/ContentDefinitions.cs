@@ -169,8 +169,61 @@ public sealed record SpellDefinition(
     bool Ritual,
     IReadOnlyList<string> Classes,
     SpellEffect Effect,
-    string? HigherLevels = null)
+    string? HigherLevels = null,
+    SpellMechanics? Mechanics = null)
     : ContentDefinition(Id, Name, Description);
+
+public enum SpellTargetKind
+{
+    Self,
+    SingleCreature,
+    MultipleCreatures,
+    Area,
+    Touch,
+    Object,
+    Location,
+}
+
+public sealed record SpellTargeting(
+    SpellTargetKind Kind,
+    string? Shape = null,
+    int? SizeFeet = null,
+    bool CanTargetSelf = false,
+    string? TargetFilter = null);
+
+public enum SpellResolutionKind
+{
+    Automatic,
+    AttackRoll,
+    SavingThrow,
+    AbilityCheck,
+}
+
+public sealed record SpellResolution(
+    SpellResolutionKind Kind,
+    Ability? SaveAbility = null,
+    string? AttackType = null,
+    bool HalfOnSuccess = false,
+    string? CheckSkill = null);
+
+public sealed record StructuredSpellEffect(
+    string Kind,
+    string? Dice = null,
+    DamageType? DamageType = null,
+    string? ConditionId = null,
+    string? ScalingDice = null,
+    int? ScalingBaseLevel = null,
+    string? Ability = null,
+    string? UtilityTag = null,
+
+    string? Notes = null);
+
+public sealed record SpellMechanics(
+    SpellTargeting Targeting,
+    SpellResolution Resolution,
+    IReadOnlyList<StructuredSpellEffect> Effects,
+    bool Unsupported = false,
+    string? UnsupportedReason = null);
 
 public enum School
 {

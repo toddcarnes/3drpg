@@ -32,5 +32,20 @@
   },
   "id": "expeditious-retreat",
   "name": "Expeditious Retreat",
-  "description": "You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action."
+  "description": "You take the Dash action, and until the spell ends, you can take that action again as a Bonus Action.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Self"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

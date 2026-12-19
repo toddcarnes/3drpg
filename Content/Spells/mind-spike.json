@@ -36,5 +36,25 @@
   "higherLevels": "The damage increases by 1d8 for each spell slot level above 2.",
   "id": "mind-spike",
   "name": "Mind Spike",
-  "description": "You drive a spike of psionic energy into the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Psychic damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target\u2019s location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can\u2019t become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you."
+  "description": "You drive a spike of psionic energy into the mind of one creature you can see within range. The target makes a Wisdom saving throw, taking 3d8 Psychic damage on a failed save or half as much damage on a successful one. On a failed save, you also always know the target’s location until the spell ends, but only while the two of you are on the same plane of existence. While you have this knowledge, the target can’t become hidden from you, and if it has the Invisible condition, it gains no benefit from that condition against you.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Wisdom",
+      "halfOnSuccess": true
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "3d8",
+        "damageType": "Psychic",
+        "scalingDice": "1d8",
+        "scalingBaseLevel": 2
+      }
+    ],
+    "unsupported": false
+  }
 }

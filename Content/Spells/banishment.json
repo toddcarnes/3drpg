@@ -38,5 +38,24 @@
   "higherLevels": "You can target one additional creature for each spell slot level above 4.",
   "id": "banishment",
   "name": "Banishment",
-  "description": "One creature that you can see within range must succeed on a Charisma saving throw or be transported to a harmless demiplane for the duration. While there, the target has the Incapacitated condition. When the spell ends, the target reappears in the space it left or in the nearest unoccupied space if that space is occupied. If the target is an Aberration, a Celestial, an Elemental, a Fey, or a Fiend, the target doesn\u2019t return if the spell lasts for 1 minute. The target is instead transported to a random location on a plane (GM\u2019s choice) associated with its creature type."
+  "description": "One creature that you can see within range must succeed on a Charisma saving throw or be transported to a harmless demiplane for the duration. While there, the target has the Incapacitated condition. When the spell ends, the target reappears in the space it left or in the nearest unoccupied space if that space is occupied. If the target is an Aberration, a Celestial, an Elemental, a Fey, or a Fiend, the target doesn’t return if the spell lasts for 1 minute. The target is instead transported to a random location on a plane (GM’s choice) associated with its creature type.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Charisma",
+      "halfOnSuccess": false
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "unsupported",
+        "notes": "GM-adjudicated outcome; unsupported by deterministic rules engine"
+      }
+    ],
+    "unsupported": true,
+    "unsupportedReason": "SRD leaves outcome to GM adjudication"
+  }
 }

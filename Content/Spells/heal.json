@@ -34,5 +34,24 @@
   "higherLevels": "The healing increases by 10 for each spell slot level above 6.",
   "id": "heal",
   "name": "Heal",
-  "description": "Choose a creature that you can see within range. Positive energy washes through the target, restoring 70 Hit Points. This spell also ends the Blinded, Deafened, and Poisoned conditions on the target."
+  "description": "Choose a creature that you can see within range. Positive energy washes through the target, restoring 70 Hit Points. This spell also ends the Blinded, Deafened, and Poisoned conditions on the target.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "condition",
+        "conditionId": "blinded"
+      },
+      {
+        "kind": "healing",
+        "notes": "flat 70 hit points"
+      }
+    ],
+    "unsupported": false
+  }
 }

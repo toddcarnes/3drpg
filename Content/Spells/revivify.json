@@ -33,5 +33,20 @@
   },
   "id": "revivify",
   "name": "Revivify",
-  "description": "the spell consumes) You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can\u2019t revive a creature that has died of old age, nor does it restore any missing body parts."
+  "description": "the spell consumes) You touch a creature that has died within the last minute. That creature revives with 1 Hit Point. This spell can’t revive a creature that has died of old age, nor does it restore any missing body parts.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

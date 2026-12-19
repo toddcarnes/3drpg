@@ -36,5 +36,20 @@
   },
   "id": "lesser-restoration",
   "name": "Lesser Restoration",
-  "description": "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned."
+  "description": "You touch a creature and end one condition on it: Blinded, Deafened, Paralyzed, or Poisoned.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "condition",
+        "conditionId": "blinded"
+      }
+    ],
+    "unsupported": false
+  }
 }

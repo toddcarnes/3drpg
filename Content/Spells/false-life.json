@@ -33,5 +33,20 @@
   "higherLevels": "You gain 5 additional Temporary Hit Points for each spell slot level above 1.",
   "id": "false-life",
   "name": "False Life",
-  "description": "You gain 2d4 \u002B 4 Temporary Hit Points."
+  "description": "You gain 2d4 + 4 Temporary Hit Points.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Self"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "utility",
+        "utilityTag": "utility"
+      }
+    ],
+    "unsupported": false
+  }
 }

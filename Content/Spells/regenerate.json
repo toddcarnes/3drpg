@@ -33,5 +33,20 @@
   },
   "id": "regenerate",
   "name": "Regenerate",
-  "description": "A creature you touch regains 4d8 \u002B 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes."
+  "description": "A creature you touch regains 4d8 + 15 Hit Points. For the duration, the target regains 1 Hit Point at the start of each of its turns, and any severed body parts regrow after 2 minutes.",
+  "mechanics": {
+    "targeting": {
+      "kind": "Touch"
+    },
+    "resolution": {
+      "kind": "Automatic"
+    },
+    "effects": [
+      {
+        "kind": "healing",
+        "dice": "4d8+15"
+      }
+    ],
+    "unsupported": false
+  }
 }

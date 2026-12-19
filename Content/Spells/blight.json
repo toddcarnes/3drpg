@@ -37,5 +37,25 @@
   "higherLevels": "The damage increases by 1d8 for each spell slot level above 4.",
   "id": "blight",
   "name": "Blight",
-  "description": "A creature that you can see within range makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one. A Plant creature automatically fails the save. Alternatively, target a nonmagical plant that isn\u2019t a creature, such as a tree or shrub. It doesn\u2019t make a save; it simply withers and dies."
+  "description": "A creature that you can see within range makes a Constitution saving throw, taking 8d8 Necrotic damage on a failed save or half as much damage on a successful one. A Plant creature automatically fails the save. Alternatively, target a nonmagical plant that isn’t a creature, such as a tree or shrub. It doesn’t make a save; it simply withers and dies.",
+  "mechanics": {
+    "targeting": {
+      "kind": "SingleCreature"
+    },
+    "resolution": {
+      "kind": "SavingThrow",
+      "saveAbility": "Constitution",
+      "halfOnSuccess": true
+    },
+    "effects": [
+      {
+        "kind": "damage",
+        "dice": "8d8",
+        "damageType": "Necrotic",
+        "scalingDice": "1d8",
+        "scalingBaseLevel": 4
+      }
+    ],
+    "unsupported": false
+  }
 }
