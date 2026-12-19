@@ -641,6 +641,18 @@ internal static class Program
                 }
             }
 
+            if (kvp.Value.TryGetProperty("trapPlacements", out var trapPlacements) && trapPlacements.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var placement in trapPlacements.EnumerateArray())
+                {
+                    var trapId = placement.GetProperty("trapId").GetString();
+                    if (trapId != null && !trapIds.Contains(trapId))
+                    {
+                        errors.Add($"{kvp.Key}: trap placement references unknown trap '{trapId}'");
+                    }
+                }
+            }
+
             if (kvp.Value.TryGetProperty("encounterTableId", out var tableIdElement))
             {
                 var id = tableIdElement.GetString();

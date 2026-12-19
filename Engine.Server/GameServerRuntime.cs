@@ -937,6 +937,7 @@ public sealed class GameServerRuntime
                 {
                     var definition = this.Content.Traps[id];
                     var runtime = trapStates.TryGetValue(id, out var existing) ? existing : new TrapRuntimeState(id);
+                    var placement = scene.TrapPlacements?.FirstOrDefault(item => string.Equals(item.TrapId, id, StringComparison.OrdinalIgnoreCase));
                     return new GameTrapSnapshotMessage
                     {
                         TrapId = id,
@@ -946,6 +947,9 @@ public sealed class GameServerRuntime
                         Triggered = runtime.Triggered,
                         DisarmDC = definition.DisarmDC,
                         DisarmSkill = definition.DisarmSkill,
+                        X = placement?.X ?? -1,
+                        Y = placement?.Y ?? -1,
+                        Elevation = placement?.Elevation ?? 0,
                     };
                 })
                 .ToArray();
@@ -974,6 +978,7 @@ public sealed class GameServerRuntime
                 ArmorClass = sheet.ArmorClass ?? 10,
                 X = position.X,
                 Y = position.Y,
+                Elevation = position.Elevation,
             });
         }
 

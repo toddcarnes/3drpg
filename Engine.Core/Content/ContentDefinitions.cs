@@ -817,6 +817,13 @@ public sealed record SceneDoor(
 
 public sealed record SceneTrigger(string Id, string Event, string Effect, string? Condition = null);
 
+/// <summary>Placement of a trap on a scene grid cell.</summary>
+/// <param name="TrapId">Trap content id.</param>
+/// <param name="X">Grid X coordinate.</param>
+/// <param name="Y">Grid Y coordinate.</param>
+/// <param name="Elevation">Elevation in feet.</param>
+public sealed record SceneTrapPlacement(string TrapId, int X, int Y, int Elevation = 0);
+
 public sealed record SceneDefinition(
     string Id,
     string Name,
@@ -829,5 +836,6 @@ public sealed record SceneDefinition(
     IReadOnlyList<SceneDoor> Doors,
     IReadOnlyList<string> TrapIds,
     string? EncounterTableId,
-    IReadOnlyList<SceneTrigger> Triggers)
+    IReadOnlyList<SceneTrigger> Triggers,
+    IReadOnlyList<SceneTrapPlacement>? TrapPlacements = null)
     : ContentDefinition(Id, Name, Description);

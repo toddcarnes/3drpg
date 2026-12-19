@@ -44,6 +44,20 @@
       }
     },
     "trapIds": { "type": "array", "items": { "type": "string" } },
+    "trapPlacements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["trapId", "x", "y"],
+        "properties": {
+          "trapId": { "type": "string" },
+          "x": { "type": "integer", "minimum": 0 },
+          "y": { "type": "integer", "minimum": 0 },
+          "elevation": { "type": "integer" }
+        },
+        "additionalProperties": false
+      }
+    },
     "encounterTableId": { "type": "string" },
     "triggers": {
       "type": "array",

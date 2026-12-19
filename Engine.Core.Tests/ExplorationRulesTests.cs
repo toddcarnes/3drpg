@@ -38,6 +38,10 @@ public sealed class ExplorationRulesTests
         Assert.Equal(new GridPosition(1, 1), result.State.Exploration!.Positions[character.Id]);
         Assert.True(result.State.Exploration.Traps.ContainsKey("spike-trap"));
         Assert.True(result.State.Exploration.Doors.ContainsKey("entry-door"));
+        var placement = Assert.Single(content.Scenes["collapsed-watchtower"].TrapPlacements!);
+        Assert.Equal("spike-trap", placement.TrapId);
+        Assert.Equal(2, placement.X);
+        Assert.Equal(2, placement.Y);
         Assert.Contains(result.Events!, e => e.Kind == "scene_entered");
         Assert.Contains(result.Events!, e => e.Kind == "trigger_fired");
         Assert.Contains(result.Events!, e => e.Kind == "encounter_rolled");

@@ -123,6 +123,18 @@ public sealed class GameTrapSnapshotMessage
     /// <summary>Gets or sets disarm skill expression.</summary>
     [Key(6)]
     public string DisarmSkill { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets grid x coordinate (-1 when unplaced).</summary>
+    [Key(7)]
+    public int X { get; set; } = -1;
+
+    /// <summary>Gets or sets grid y coordinate (-1 when unplaced).</summary>
+    [Key(8)]
+    public int Y { get; set; } = -1;
+
+    /// <summary>Gets or sets elevation in feet.</summary>
+    [Key(9)]
+    public int Elevation { get; set; }
 }
 
 /// <summary>Door runtime snapshot for game clients.</summary>
@@ -209,6 +221,10 @@ public sealed class GamePartyMemberSnapshotMessage
     /// <summary>Gets or sets grid y coordinate.</summary>
     [Key(9)]
     public int Y { get; set; }
+
+    /// <summary>Gets or sets elevation in feet.</summary>
+    [Key(10)]
+    public int Elevation { get; set; }
 }
 
 /// <summary>Authoritative game snapshot for the TUI game screen.</summary>

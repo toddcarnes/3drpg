@@ -189,6 +189,7 @@ public sealed class LobbySocialVaultProtocolTests
                     ArmorClass = 16,
                     X = 1,
                     Y = 1,
+                    Elevation = 5,
                 },
             },
             ElapsedSeconds = 30,
@@ -215,6 +216,8 @@ public sealed class LobbySocialVaultProtocolTests
                     Detected = true,
                     DisarmDC = 13,
                     DisarmSkill = "Dexterity (Sleight of Hand)",
+                    X = 2,
+                    Y = 2,
                 },
             },
         };
@@ -222,11 +225,13 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.True(response.Success);
         Assert.Equal(gameId, response.Snapshot.GameId);
         Assert.Equal(characterId, response.Snapshot.ActiveParty[0].CharacterId);
+        Assert.Equal(5, response.Snapshot.ActiveParty[0].Elevation);
         Assert.Equal(6, response.Snapshot.Width);
         Assert.Equal("entry-door", response.Snapshot.Doors[0].DoorId);
         Assert.Equal(12, response.Snapshot.Doors[0].UnlockDC);
         Assert.Equal("spike-trap", response.Snapshot.Traps[0].TrapId);
         Assert.Equal(13, response.Snapshot.Traps[0].DisarmDC);
+        Assert.Equal(2, response.Snapshot.Traps[0].X);
         Assert.Equal(playerId, RoundTrip(new GetGameSnapshotRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
         var move = RoundTrip(new ExplorationMoveRequest { PlayerId = playerId, GameId = gameId, Dx = 1, Dy = 0 });
         Assert.Equal(1, move.Dx);

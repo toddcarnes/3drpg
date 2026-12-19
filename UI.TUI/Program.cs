@@ -972,14 +972,18 @@ internal sealed class TuiApplication
             if (move is GameActionResponse moveAction)
             {
                 snapshot = moveAction.Snapshot;
-                log.Add(moveAction.Success ? moveAction.Message : $"Blocked: {moveAction.Message}");
+                if (!moveAction.Success)
+                {
+                    log.Add($"Blocked: {moveAction.Message}");
+                    logScroll = 0;
+                }
             }
             else
             {
                 log.Add(FormatGameError(move));
+                logScroll = 0;
             }
 
-            logScroll = 0;
             TrimGameLog(log);
         }
     }
@@ -1136,7 +1140,7 @@ internal sealed class TuiApplication
             var member = snapshot.ActiveParty[i];
             partyLines.Add($"[bold yellow]{(i == 0 ? "@" : ((char)('A' + Math.Min(25, i))).ToString())} {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}");
             partyLines.Add($"HP [green]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
-            partyLines.Add($"[grey]Position ({member.X},{member.Y})[/]");
+            partyLines.Add($"[grey]Position ({member.X}, {member.Y}, {member.Elevation})[/]");
             partyLines.Add(string.Empty);
         }
 
@@ -1168,6 +1172,19 @@ internal sealed class TuiApplication
                 }
             }
 
+            foreach (var trap in snapshot.Traps)
+            {
+                if (!trap.Detected || trap.X < 0 || trap.Y < 0)
+                {
+                    continue;
+                }
+
+                if (trap.Y < grid.Length && trap.X < grid[trap.Y].Length)
+                {
+                    grid[trap.Y][trap.X] = trap.Disarmed ? 'x' : trap.Triggered ? '*' : '!';
+                }
+            }
+
             for (var i = 0; i < snapshot.ActiveParty.Length; i++)
             {
                 var member = snapshot.ActiveParty[i];
@@ -1189,8 +1206,11 @@ internal sealed class TuiApplication
                     {
                         '@' => "bold yellow",
                         'D' => "bold red",
+                        '!' => "bold red",
+                        '*' => "bold orange1",
                         '+' => "yellow",
                         '\'' => "green",
+                        'x' => "green",
                         _ when cell is >= 'A' and <= 'Z' => "bold cyan",
                         _ => "grey",
                     };
@@ -1205,7 +1225,7 @@ internal sealed class TuiApplication
 
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
-            Header = new PanelHeader("MAP  —  @ you  # wall  . floor  D locked door  + door  ' open door"),
+            Header = new PanelHeader("MAP  —  @ you  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"),
             Border = BoxBorder.Rounded,
             Expand = true,
         });

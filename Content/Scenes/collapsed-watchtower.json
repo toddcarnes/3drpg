@@ -36,6 +36,14 @@
   "trapIds": [
     "spike-trap"
   ],
+  "trapPlacements": [
+    {
+      "trapId": "spike-trap",
+      "x": 2,
+      "y": 2,
+      "elevation": 0
+    }
+  ],
   "encounterTableId": "goblin-warrens",
   "triggers": [
     {
