@@ -242,6 +242,36 @@
 
 **Blocked Player**: A player whose requests, invites, and chat are rejected to prevent harassment.
 
+**Procedural Generation**: Deterministic seeded creation of world terrain, dungeons, settlements, NPCs, quests, encounters, and loot from content templates rather than hand-authoring every instance.
+
+**World Seed**: A server-side secret seed from which deterministic world, chunk, quest, and random generation is derived; stored in campaign saves but never sent to clients.
+
+**Chunk**: A fixed-size region of the world grid generated deterministically from world seed, coordinates, template/content version, and parameters, streamed to observers on demand and persisted when realized or modified.
+
+**Realized Chunk**: A visited or modified chunk whose generated/modified state is stored in the campaign save; untouched chunks regenerate from the seed.
+
+**Generation Template/Theme**: ModTool-authored content rules defining terrain, biomes, layouts, features, and constraints for procedural generation.
+
+**Radiant Quest**: A procedurally instantiated quest generated from a Quest Template, binding concrete targets, objectives, rewards, and state in the campaign.
+
+**Quest Template**: Structured content defining objective types, target selectors, preconditions, rewards, failure/expiry, repeatability, and chains for generated or handcrafted quests.
+
+**Quest Instance**: A concrete active, completed, failed, or expired quest instantiated from a template or authored quest and persisted in Game State.
+
+**World State**: Persistent global campaign state—flags, counters, reputations, factions, NPC attitudes, events, and discoveries—referenced by quests, dialogue, conditions, and effects.
+
+**Fast Travel**: Traveling along known routes between discovered travel points, advancing the game clock and resolving normal encounter and hazard checks.
+
+**Discovered Location**: A location, POI, waypoint, or route recorded in campaign state through exploration, perception, or quests, enabling map display and fast travel.
+
+**Loot Table**: Structured content table rolled procedurally by CR/level/rarity/theme to determine treasure and items placed through Inventory.
+
+**NPC Template**: Structured content for generating NPCs, including species, class, role, level, equipment, disposition, schedule, and faction.
+
+**Playtest Mode**: A dev-enabled session loading selected content or mod packs and scenes for in-game testing and live editing with hot reload.
+
+**Live Editing**: Structured, validated edits to a running dev session from ModTool, admin tools, or console that can be exported back to mod content.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
