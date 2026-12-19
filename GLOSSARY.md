@@ -292,6 +292,26 @@
 
 **Dynamic Text Token**: A validated placeholder in dialogue or quest text resolved server-side to names, values, or state without scripts.
 
+**Faction**: A structured group—guild, order, town, city, region, cult, or criminal organization—with reputation scales, membership/ranks, relations, and world presence.
+
+**Guild**: A membership Faction that grants ranks, training, services, equipment access, quests, and obligations to its members.
+
+**Reputation**: A character's standing value with a Faction or region on its content-defined Reputation Scale, determining tiers, titles, benefits, and consequences.
+
+**Reputation Scale**: A content-defined numeric range, default, named tiers/thresholds, titles, and consequences used to interpret Reputation.
+
+**Reputation Tier/Title**: A named threshold band and optional title/rank on a Reputation Scale (for example Neutral, Friendly, Honored).
+
+**Faction Relation**: A content-defined directed or symmetric relationship between Factions (Ally, Friendly, Neutral, Unfriendly, Hostile, Rival, Vassal, At War, control) with reputation propagation rules.
+
+**Reputation Propagation**: Deterministic, bounded spillover of a Reputation change across related Factions according to Faction Relation coefficients and filters.
+
+**Deed**: A structured record of an action or outcome that can change Reputation, with scope, visibility, and attribution rules.
+
+**Faction Control**: Canonical state of which Faction owns or controls a settlement, region, or site, driving laws, guards, vendors, and availability.
+
+**Guild Rank**: A character's position in a Guild's rank ladder, determining privileges, obligations, and services, with promotion and demotion requirements.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
