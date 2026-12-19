@@ -32,6 +32,20 @@
 
 **Spell Slots**: Resources for casting leveled spells. Recovered on long rest. Higher-level slots can cast lower-level spells.
 
+**Party**: The adventuring group in a game session: an ordered **Active Party** of at most six characters plus a **Roster** of every character in the session. The party owns no resources — abilities, gear, currency, and effects live on characters; party-wide effects are evaluated over the active party.
+
+**Active Party**: The ordered subset of at most six party members currently adventuring together. Index 0 is the front of the marching order. Only active members act, rest, and gain XP.
+
+**Roster**: Every character in the party, active or benched. An unbounded reserve; benched characters are frozen in stasis (no healing, recovery, or XP) until swapped into the active party.
+
+**Bench**: To remove a character from the active party into the roster.
+
+**Swap**: To exchange an active character with a roster character, with the incoming character taking the outgoing character's position.
+
+**Owner**: The player who created a character; in solo play the solo player owns every character. Only the owner or the host may change a character's party membership.
+
+**Host**: The player with override authority over party composition.
+
 ## Technical
 
 **MessagePack**: Compact binary serialization format (like JSON but smaller/faster). No code generation required.
