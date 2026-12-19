@@ -1,0 +1,7 @@
+{
+  "id": "athletics",
+  "name": "Athletics",
+  "description": "Jump farther than normal, stay afloat in rough water, or break something.",
+  "defaultAbility": "Strength",
+  "builtIn": true
+}

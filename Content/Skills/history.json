@@ -1,0 +1,7 @@
+{
+  "id": "history",
+  "name": "History",
+  "description": "Recall lore about historical events, legendary people, ancient kingdoms, past disputes, recent wars, and lost civilizations.",
+  "defaultAbility": "Intelligence",
+  "builtIn": true
+}

@@ -10,6 +10,9 @@
   "mechanics": {
     "effects": [
       "utility"
-    ]
+    ],
+    "toolCategory": "GamingSet",
+    "toolProficiencyId": "three-dragon-ante",
+    "isKit": false
   }
 }

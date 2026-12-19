@@ -1,0 +1,7 @@
+{
+  "id": "performance",
+  "name": "Performance",
+  "description": "Delight an audience with music, dance, acting, storytelling, or some other form of entertainment.",
+  "defaultAbility": "Charisma",
+  "builtIn": true
+}

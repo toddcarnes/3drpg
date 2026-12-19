@@ -29,7 +29,7 @@ public sealed class SkillCatalogTests
     [Fact]
     public void CreateCatalog_ExtendsWithCustomSkill()
     {
-        var custom = new SkillDefinition("runecraft", "Runecraft", Ability.Intelligence);
+        var custom = new SkillDefinition("runecraft", "Runecraft", "Custom rune magic skill.", Ability.Intelligence);
 
         var catalog = SkillCatalog.CreateCatalog(new[] { custom });
 
@@ -41,7 +41,7 @@ public sealed class SkillCatalogTests
     [Fact]
     public void CreateCatalog_CustomSkillCollidingWithBuiltIn_Throws()
     {
-        var collision = new SkillDefinition(SkillIds.Stealth, "Custom Stealth", Ability.Dexterity);
+        var collision = new SkillDefinition(SkillIds.Stealth, "Custom Stealth", "Custom collision.", Ability.Dexterity);
 
         Assert.Throws<ArgumentException>(() => SkillCatalog.CreateCatalog(new[] { collision }));
     }
@@ -49,8 +49,8 @@ public sealed class SkillCatalogTests
     [Fact]
     public void CreateCatalog_DuplicateCustomSkill_Throws()
     {
-        var first = new SkillDefinition("runecraft", "Runecraft", Ability.Intelligence);
-        var second = new SkillDefinition("runecraft", "Runecraft 2", Ability.Wisdom);
+        var first = new SkillDefinition("runecraft", "Runecraft", "Custom skill one.", Ability.Intelligence);
+        var second = new SkillDefinition("runecraft", "Runecraft 2", "Custom skill two.", Ability.Wisdom);
 
         Assert.Throws<ArgumentException>(() => SkillCatalog.CreateCatalog(new[] { first, second }));
     }

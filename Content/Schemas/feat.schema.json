@@ -54,6 +54,8 @@
               "effects": { "type": "array", "items": { "type": "string" } },
               "requiresChoice": { "type": "boolean" },
               "choiceKind": { "type": "string" },
+              "skillReferences": { "type": "array", "items": { "type": "string" } },
+              "toolReferences": { "type": "array", "items": { "type": "string" } },
               "unsupported": { "type": "boolean" },
               "unsupportedReason": { "type": "string" },
               "notes": { "type": "string" }

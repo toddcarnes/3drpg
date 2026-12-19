@@ -12,6 +12,9 @@
       "spell-scroll"
     ],
     "toolAbility": "Dexterity",
-    "toolUse": "Write text with impressive flourishes that guard against forgery (DC 15) Craft: Ink, Spell Scroll"
+    "toolUse": "Write text with impressive flourishes that guard against forgery (DC 15) Craft: Ink, Spell Scroll",
+    "toolCategory": "ArtisansTools",
+    "toolProficiencyId": "calligraphers-supplies",
+    "isKit": false
   }
 }

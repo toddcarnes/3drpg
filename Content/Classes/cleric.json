@@ -6,11 +6,11 @@
     "Charisma"
   ],
   "skillOptions": [
-    "History",
-    "Insight",
-    "Medicine",
-    "Persuasion",
-    "Religion"
+    "history",
+    "insight",
+    "medicine",
+    "persuasion",
+    "religion"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [
@@ -85,7 +85,11 @@
           "mechanics": {
             "kind": "passive",
             "requiresChoice": true,
-            "choiceKind": "weapon-armor-proficiency"
+            "choiceKind": "weapon-armor-proficiency",
+            "skillReferences": [
+              "arcana",
+              "religion"
+            ]
           }
         }
       ],

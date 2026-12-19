@@ -6,16 +6,16 @@
     "Intelligence"
   ],
   "skillOptions": [
-    "Acrobatics",
-    "Athletics",
-    "Deception",
-    "Insight",
-    "Intimidation",
-    "Investigation",
-    "Perception",
-    "Persuasion",
-    "Sleight of Hand",
-    "Stealth"
+    "acrobatics",
+    "athletics",
+    "deception",
+    "insight",
+    "intimidation",
+    "investigation",
+    "perception",
+    "persuasion",
+    "sleight-of-hand",
+    "stealth"
   ],
   "skillChoices": 4,
   "weaponProficiencies": [
@@ -23,7 +23,9 @@
     "Martial weapons that have the Finesse or Light property"
   ],
   "toolProficiencies": [
-    "Thieves’ Tools"
+    {
+      "toolId": "thieves-tools"
+    }
   ],
   "armorTraining": [
     "Light"
@@ -89,7 +91,11 @@
             "kind": "passive",
             "trigger": "if you have proficiency in them",
             "requiresChoice": true,
-            "choiceKind": "skill-proficiency"
+            "choiceKind": "skill-proficiency",
+            "skillReferences": [
+              "sleight-of-hand",
+              "stealth"
+            ]
           }
         },
         {
@@ -208,6 +214,9 @@
             "trigger": "When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects",
             "effects": [
               "condition:poisoned"
+            ],
+            "toolReferences": [
+              "poisoners-kit"
             ]
           }
         },
@@ -492,7 +501,13 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "active",
-                "activation": "bonus-action"
+                "activation": "bonus-action",
+                "skillReferences": [
+                  "sleight-of-hand"
+                ],
+                "toolReferences": [
+                  "thieves-tools"
+                ]
               }
             },
             {
@@ -520,6 +535,9 @@
                 "trigger": "If you have the Hide action’s Invisible condition, this attack doesn’t end that condition on you if you end the turn behind Th",
                 "effects": [
                   "condition:invisible"
+                ],
+                "skillReferences": [
+                  "stealth"
                 ]
               }
             }
@@ -539,6 +557,9 @@
                 "trigger": "Whenever you use a magic item property that expends charges, roll 1d6",
                 "effects": [
                   "spells"
+                ],
+                "skillReferences": [
+                  "arcana"
                 ]
               }
             }

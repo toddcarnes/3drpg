@@ -1,0 +1,7 @@
+{
+  "id": "religion",
+  "name": "Religion",
+  "description": "Recall lore about deities, rites, prayers, religious hierarchies, holy symbols, and practices of secret cults.",
+  "defaultAbility": "Intelligence",
+  "builtIn": true
+}

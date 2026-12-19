@@ -110,7 +110,7 @@ public sealed class SkillRulesTests
     [Fact]
     public void RollSkillCheck_CustomSkillResolvesThroughCatalog()
     {
-        var custom = SkillCatalog.CreateCatalog(new[] { new SkillDefinition("runecraft", "Runecraft", Ability.Intelligence) });
+        var custom = SkillCatalog.CreateCatalog(new[] { new SkillDefinition("runecraft", "Runecraft", "Custom rune magic skill.", Ability.Intelligence) });
         var context = new CheckContext(Scores, 1, DerivedProficiencies.Empty, custom);
         var rng = RngState.Create(7);
         var (natural, _) = rng.NextDie(20);

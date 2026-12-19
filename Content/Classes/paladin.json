@@ -6,12 +6,12 @@
     "Charisma"
   ],
   "skillOptions": [
-    "Athletics",
-    "Insight",
-    "Intimidation",
-    "Medicine",
-    "Persuasion",
-    "Religion"
+    "athletics",
+    "insight",
+    "intimidation",
+    "medicine",
+    "persuasion",
+    "religion"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [
@@ -91,6 +91,9 @@
             "recharge": "long-rest",
             "effects": [
               "spells"
+            ],
+            "skillReferences": [
+              "nature"
             ]
           }
         },

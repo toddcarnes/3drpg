@@ -12,6 +12,9 @@
       "advantage:the wearer’s next dexterity (acrobatics) check (dc 10) craft"
     ],
     "toolAbility": "Dexterity",
-    "toolUse": "Modify footwear to give Advantage on the wearer’s next Dexterity (Acrobatics) check (DC 10) Craft: Climber’s Kit"
+    "toolUse": "Modify footwear to give Advantage on the wearer’s next Dexterity (Acrobatics) check (DC 10) Craft: Climber’s Kit",
+    "toolCategory": "ArtisansTools",
+    "toolProficiencyId": "cobblers-tools",
+    "isKit": false
   }
 }

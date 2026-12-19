@@ -9,6 +9,9 @@
   "description": "Ability: Charisma Weight: 3 lb. Utilize: Apply makeup (DC 10) Craft: Costume",
   "mechanics": {
     "toolAbility": "Charisma",
-    "toolUse": "Apply makeup (DC 10) Craft: Costume"
+    "toolUse": "Apply makeup (DC 10) Craft: Costume",
+    "toolCategory": "Tools",
+    "toolProficiencyId": "disguise-kit",
+    "isKit": true
   }
 }

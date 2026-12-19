@@ -1,0 +1,7 @@
+{
+  "id": "perception",
+  "name": "Perception",
+  "description": "Notice things in your environment, such as a hidden creature or a trap.",
+  "defaultAbility": "Wisdom",
+  "builtIn": true
+}

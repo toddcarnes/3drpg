@@ -1,0 +1,7 @@
+{
+  "id": "medicine",
+  "name": "Medicine",
+  "description": "Stabilize a dying creature or diagnose an illness.",
+  "defaultAbility": "Wisdom",
+  "builtIn": true
+}

@@ -41,7 +41,7 @@ public sealed record ClassDefinition(
     IReadOnlyList<string> SkillOptions,
     int SkillChoices,
     IReadOnlyList<string> WeaponProficiencies,
-    IReadOnlyList<string> ToolProficiencies,
+    IReadOnlyList<ToolProficiencyReference> ToolProficiencies,
     IReadOnlyList<string> ArmorTraining,
     IReadOnlyList<EquipmentOption> StartingEquipment,
     IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures,
@@ -52,6 +52,19 @@ public sealed record ClassDefinition(
 /// <summary>
 /// Features gained at a specific class level
 /// </summary>
+/// <summary>
+/// Structured tool proficiency grant or choice reference.
+/// </summary>
+/// <param name="ToolId">Specific tool item/proficiency id.</param>
+/// <param name="Category">Tool category when choosing from one category.</param>
+/// <param name="AnyCategory">Tool categories when choosing from any listed category.</param>
+/// <param name="Choose">Number of choices granted.</param>
+public sealed record ToolProficiencyReference(
+    string? ToolId = null,
+    string? Category = null,
+    IReadOnlyList<string>? AnyCategory = null,
+    int? Choose = null);
+
 public sealed record ClassLevelFeatures(
     int Level,
     int ProficiencyBonus,
@@ -79,6 +92,8 @@ public sealed record ClassFeatureMechanics(
     IReadOnlyList<string>? Effects = null,
     bool RequiresChoice = false,
     string? ChoiceKind = null,
+    IReadOnlyList<string>? SkillReferences = null,
+    IReadOnlyList<string>? ToolReferences = null,
     bool Unsupported = false,
     string? UnsupportedReason = null,
     string? Notes = null);
@@ -152,7 +167,10 @@ public sealed record MonsterTraitMechanics(
     string Kind,
     IReadOnlyList<string>? Tags = null,
     string? Trigger = null,
-    string? Notes = null);
+    string? Notes = null,
+    IReadOnlyList<string>? SkillReferences = null,
+    IReadOnlyList<string>? ToolReferences = null,
+    int? ChoiceCount = null);
 
 public enum TraitType
 {
@@ -420,6 +438,9 @@ public sealed record ItemMechanics(
     IReadOnlyList<string>? Effects = null,
     string? ToolAbility = null,
     string? ToolUse = null,
+    string? ToolCategory = null,
+    string? ToolProficiencyId = null,
+    bool IsKit = false,
     bool Unsupported = false,
     string? UnsupportedReason = null,
     string? Notes = null);
@@ -693,7 +714,7 @@ public sealed record BackgroundDefinition(
     IReadOnlyList<Ability> AbilityScores,
     string Feat,
     IReadOnlyList<string> SkillProficiencies,
-    IReadOnlyList<string> ToolProficiencies,
+    IReadOnlyList<ToolProficiencyReference> ToolProficiencies,
     IReadOnlyList<string> Languages,
     FeatureDefinition Feature,
     IReadOnlyList<EquipmentOption> StartingEquipment)

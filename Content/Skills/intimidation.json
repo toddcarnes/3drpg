@@ -1,0 +1,7 @@
+{
+  "id": "intimidation",
+  "name": "Intimidation",
+  "description": "Inspire fear or hostility in a creature.",
+  "defaultAbility": "Charisma",
+  "builtIn": true
+}

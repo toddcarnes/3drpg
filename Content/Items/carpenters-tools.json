@@ -9,6 +9,9 @@
   "description": "Ability: Strength Weight: 6 lb. Utilize: Seal or pry open a door or container (DC 20) Craft: Club, Greatclub, Quarterstaff, Barrel, Chest, Ladder, Pole, Portable Ram, Torch",
   "mechanics": {
     "toolAbility": "Strength",
-    "toolUse": "Seal or pry open a door or container (DC 20) Craft: Club, Greatclub, Quarterstaff, Barrel, Chest, Ladder, Pole, Portable Ram, Torch"
+    "toolUse": "Seal or pry open a door or container (DC 20) Craft: Club, Greatclub, Quarterstaff, Barrel, Chest, Ladder, Pole, Portable Ram, Torch",
+    "toolCategory": "ArtisansTools",
+    "toolProficiencyId": "carpenters-tools",
+    "isKit": false
   }
 }

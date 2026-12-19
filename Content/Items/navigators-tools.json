@@ -9,6 +9,9 @@
   "description": "Ability: Wisdom Weight: 2 lb. Utilize: Plot a course (DC 10), or determine position by stargazing (DC 15)",
   "mechanics": {
     "toolAbility": "Wisdom",
-    "toolUse": "Plot a course (DC 10), or determine position by stargazing (DC 15)"
+    "toolUse": "Plot a course (DC 10), or determine position by stargazing (DC 15)",
+    "toolCategory": "Tools",
+    "toolProficiencyId": "navigators-tools",
+    "isKit": false
   }
 }

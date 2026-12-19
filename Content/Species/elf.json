@@ -26,7 +26,16 @@
       "id": "keen-senses",
       "name": "Keen Senses",
       "description": "You have proficiency in the Insight, Perception, or Survival skill.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "skill-proficiency",
+        "skillReferences": [
+          "insight",
+          "perception",
+          "survival"
+        ],
+        "choiceCount": 1
+      }
     },
     {
       "id": "trance",

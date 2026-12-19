@@ -6,12 +6,12 @@
     "Dexterity"
   ],
   "skillOptions": [
-    "Acrobatics",
-    "Athletics",
-    "History",
-    "Insight",
-    "Religion",
-    "Stealth"
+    "acrobatics",
+    "athletics",
+    "history",
+    "insight",
+    "religion",
+    "stealth"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [
@@ -19,7 +19,13 @@
     "Martial weapons that have the Light property"
   ],
   "toolProficiencies": [
-    "Choose one type of Artisan’s Tools or Musical Instrument"
+    {
+      "anyCategory": [
+        "ArtisansTools",
+        "MusicalInstrument"
+      ],
+      "choose": 1
+    }
   ],
   "armorTraining": [],
   "startingEquipment": [

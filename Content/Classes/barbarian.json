@@ -6,12 +6,12 @@
     "Constitution"
   ],
   "skillOptions": [
-    "Animal Handling",
-    "Athletics",
-    "Intimidation",
-    "Nature",
-    "Perception",
-    "Survival"
+    "animal-handling",
+    "athletics",
+    "intimidation",
+    "nature",
+    "perception",
+    "survival"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [
@@ -159,7 +159,14 @@
             "kind": "passive",
             "trigger": "when you attempt certain tasks; whenever you make an ability check using one of the following skills, you can make it as a Stren",
             "requiresChoice": true,
-            "choiceKind": "skill-proficiency"
+            "choiceKind": "skill-proficiency",
+            "skillReferences": [
+              "acrobatics",
+              "intimidation",
+              "perception",
+              "stealth",
+              "survival"
+            ]
           }
         }
       ]

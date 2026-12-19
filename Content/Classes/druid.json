@@ -6,21 +6,23 @@
     "Wisdom"
   ],
   "skillOptions": [
-    "Animal Handling",
-    "Arcana",
-    "Insight",
-    "Medicine",
-    "Nature",
-    "Perception",
-    "Religion",
-    "Survival"
+    "animal-handling",
+    "arcana",
+    "insight",
+    "medicine",
+    "nature",
+    "perception",
+    "religion",
+    "survival"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [
     "Simple weapons"
   ],
   "toolProficiencies": [
-    "Herbalism Kit"
+    {
+      "toolId": "herbalism-kit"
+    }
   ],
   "armorTraining": [
     "Light",
@@ -79,6 +81,9 @@
             "kind": "spellcasting",
             "effects": [
               "spells"
+            ],
+            "skillReferences": [
+              "nature"
             ]
           }
         },
@@ -88,7 +93,10 @@
           "description": "You know Druidic, the secret language of Druids. While learning this ancient tongue, you also unlocked the magic of communicating with animals; you always have the Speak with Animals spell prepared. You can use Druidic to leave hidden messages. You and others who know Druidic automatically spot such a message. Others spot the message’s presence with a successful DC 15 Intelligence (Investigation) check but can’t decipher it without magic.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "skillReferences": [
+              "investigation"
+            ]
           }
         },
         {
@@ -99,7 +107,11 @@
           "mechanics": {
             "kind": "passive",
             "requiresChoice": true,
-            "choiceKind": "weapon-armor-proficiency"
+            "choiceKind": "weapon-armor-proficiency",
+            "skillReferences": [
+              "arcana",
+              "nature"
+            ]
           }
         }
       ],
@@ -132,6 +144,9 @@
             "effects": [
               "condition:incapacitated",
               "wild-shape"
+            ],
+            "skillReferences": [
+              "nature"
             ]
           }
         },
@@ -144,7 +159,10 @@
             "kind": "active",
             "activation": "action",
             "trigger": "When you cast the spell in this way, the familiar is Fey and disappears when you finish a Long Rest",
-            "recharge": "long-rest"
+            "recharge": "long-rest",
+            "skillReferences": [
+              "nature"
+            ]
           }
         }
       ],
@@ -532,7 +550,10 @@
             "trigger": "Whenever you roll Initiative and have no uses of Wild Shape left, you regain one expended use of it",
             "recharge": "long-rest",
             "requiresChoice": true,
-            "choiceKind": "spell"
+            "choiceKind": "spell",
+            "skillReferences": [
+              "nature"
+            ]
           }
         }
       ],
@@ -920,6 +941,9 @@
                   "condition:poisoned",
                   "immunity",
                   "resistance"
+                ],
+                "skillReferences": [
+                  "nature"
                 ]
               }
             }
@@ -939,6 +963,9 @@
                 "activation": "bonus-action",
                 "effects": [
                   "condition:incapacitated"
+                ],
+                "skillReferences": [
+                  "nature"
                 ]
               }
             }

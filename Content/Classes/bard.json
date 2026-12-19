@@ -6,31 +6,34 @@
     "Charisma"
   ],
   "skillOptions": [
-    "Acrobatics",
-    "Animal Handling",
-    "Arcana",
-    "Athletics",
-    "Deception",
-    "History",
-    "Insight",
-    "Intimidation",
-    "Investigation",
-    "Medicine",
-    "Nature",
-    "Perception",
-    "Performance",
-    "Persuasion",
-    "Religion",
-    "Sleight of Hand",
-    "Stealth",
-    "Survival"
+    "acrobatics",
+    "animal-handling",
+    "arcana",
+    "athletics",
+    "deception",
+    "history",
+    "insight",
+    "intimidation",
+    "investigation",
+    "medicine",
+    "nature",
+    "perception",
+    "performance",
+    "persuasion",
+    "religion",
+    "sleight-of-hand",
+    "stealth",
+    "survival"
   ],
   "skillChoices": 3,
   "weaponProficiencies": [
     "Simple weapons"
   ],
   "toolProficiencies": [
-    "Choose 3 Musical Instruments"
+    {
+      "category": "MusicalInstrument",
+      "choose": 3
+    }
   ],
   "armorTraining": [
     "Light"
@@ -127,7 +130,11 @@
             "kind": "passive",
             "trigger": "if you have proficiency in them",
             "requiresChoice": true,
-            "choiceKind": "skill-proficiency"
+            "choiceKind": "skill-proficiency",
+            "skillReferences": [
+              "performance",
+              "persuasion"
+            ]
           }
         }
       ],

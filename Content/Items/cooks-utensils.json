@@ -9,6 +9,9 @@
   "description": "Ability: Wisdom Weight: 8 lb. Utilize: Improve food’s flavor (DC 10), or detect spoiled or poisoned food (DC 15) Craft: Rations",
   "mechanics": {
     "toolAbility": "Wisdom",
-    "toolUse": "Improve food’s flavor (DC 10), or detect spoiled or poisoned food (DC 15) Craft: Rations"
+    "toolUse": "Improve food’s flavor (DC 10), or detect spoiled or poisoned food (DC 15) Craft: Rations",
+    "toolCategory": "ArtisansTools",
+    "toolProficiencyId": "cooks-utensils",
+    "isKit": false
   }
 }

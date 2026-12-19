@@ -6,13 +6,13 @@
     "Wisdom"
   ],
   "skillOptions": [
-    "Arcana",
-    "History",
-    "Insight",
-    "Investigation",
-    "Medicine",
-    "Nature",
-    "Religion"
+    "arcana",
+    "history",
+    "insight",
+    "investigation",
+    "medicine",
+    "nature",
+    "religion"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [
@@ -126,7 +126,15 @@
           "mechanics": {
             "kind": "passive",
             "requiresChoice": true,
-            "choiceKind": "skill-proficiency"
+            "choiceKind": "skill-proficiency",
+            "skillReferences": [
+              "arcana",
+              "history",
+              "investigation",
+              "medicine",
+              "nature",
+              "religion"
+            ]
           }
         }
       ],

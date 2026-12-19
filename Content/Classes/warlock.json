@@ -6,13 +6,13 @@
     "Charisma"
   ],
   "skillOptions": [
-    "Arcana",
-    "Deception",
-    "History",
-    "Intimidation",
-    "Investigation",
-    "Nature",
-    "Religion"
+    "arcana",
+    "deception",
+    "history",
+    "intimidation",
+    "investigation",
+    "nature",
+    "religion"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [

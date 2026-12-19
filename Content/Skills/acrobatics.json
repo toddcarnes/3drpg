@@ -1,0 +1,7 @@
+{
+  "id": "acrobatics",
+  "name": "Acrobatics",
+  "description": "Stay on your feet in tricky situations, such as running across ice or balancing on a rope.",
+  "defaultAbility": "Dexterity",
+  "builtIn": true
+}

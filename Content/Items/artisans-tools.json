@@ -10,6 +10,9 @@
   "mechanics": {
     "effects": [
       "utility"
-    ]
+    ],
+    "toolCategory": "ArtisansTools",
+    "toolProficiencyId": "artisans-tools",
+    "isKit": false
   }
 }

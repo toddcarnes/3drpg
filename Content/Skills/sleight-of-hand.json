@@ -1,0 +1,7 @@
+{
+  "id": "sleight-of-hand",
+  "name": "Sleight of Hand",
+  "description": "Perform acrobatic feats of legerdemain, such as picking a pocket or planting an object on someone.",
+  "defaultAbility": "Dexterity",
+  "builtIn": true
+}

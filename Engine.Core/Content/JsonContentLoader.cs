@@ -114,7 +114,7 @@ public sealed class JsonContentLoader : IContentLoader
 
         var folders = new[]
         {
-            "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Conditions",
+            "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Skills", "Conditions",
             "Scenes", "LightSources", "Traps", "EncounterTables", "Hazards",
         };
         var hash = ComputeContentHash(this.contentRoot, folders);
@@ -127,6 +127,7 @@ public sealed class JsonContentLoader : IContentLoader
             Monsters = LoadType<MonsterDefinition>(this.contentRoot, "Monsters", this.settings),
             Backgrounds = LoadType<BackgroundDefinition>(this.contentRoot, "Backgrounds", this.settings),
             Feats = LoadType<FeatDefinition>(this.contentRoot, "Feats", this.settings),
+            Skills = LoadType<SkillDefinition>(this.contentRoot, "Skills", this.settings),
             Conditions = LoadType<ConditionDefinition>(this.contentRoot, "Conditions", this.settings),
             Scenes = LoadType<SceneDefinition>(this.contentRoot, "Scenes", this.settings),
             LightSources = LoadType<LightSourceDefinition>(this.contentRoot, "LightSources", this.settings),

@@ -1,0 +1,7 @@
+{
+  "id": "stealth",
+  "name": "Stealth",
+  "description": "Slip away from notice by moving quietly and hiding behind things.",
+  "defaultAbility": "Dexterity",
+  "builtIn": true
+}

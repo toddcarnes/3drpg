@@ -1,0 +1,7 @@
+{
+  "id": "investigation",
+  "name": "Investigation",
+  "description": "Find obscure information in books, or deduce how something works from clues.",
+  "defaultAbility": "Intelligence",
+  "builtIn": true
+}

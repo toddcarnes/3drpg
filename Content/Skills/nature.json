@@ -1,0 +1,7 @@
+{
+  "id": "nature",
+  "name": "Nature",
+  "description": "Recall lore about terrain, plants, animals, weather, and natural cycles.",
+  "defaultAbility": "Intelligence",
+  "builtIn": true
+}

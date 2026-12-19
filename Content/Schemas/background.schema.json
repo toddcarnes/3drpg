@@ -16,8 +16,24 @@
       "description": "The three ability scores offered by the background. Increase one by 2 and another by 1, or increase all three by 1 (SRD 5.2.1); none can exceed 20."
     },
     "feat": { "type": "string", "description": "Origin feat granted by the background" },
-    "skillProficiencies": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2 },
-    "toolProficiencies": { "type": "array", "items": { "type": "string" } },
+    "skillProficiencies": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }, "minItems": 2, "maxItems": 2 },
+    "toolProficiencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "toolId": { "type": "string" },
+          "category": { "type": "string", "enum": ["ArtisansTools", "MusicalInstrument", "GamingSet", "Tools"] },
+          "anyCategory": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "enum": ["ArtisansTools", "MusicalInstrument", "GamingSet", "Tools"] }
+          },
+          "choose": { "type": "integer", "minimum": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
     "languages": { "type": "array", "items": { "type": "string" } },
     "feature": {
       "type": "object",

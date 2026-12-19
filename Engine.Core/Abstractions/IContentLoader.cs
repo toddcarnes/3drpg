@@ -59,6 +59,9 @@ public sealed record GameContent
     /// <summary>Feat definitions.</summary>
     public required IReadOnlyDictionary<string, FeatDefinition> Feats { get; init; }
 
+    /// <summary>Skill definitions (18 built-in SRD skills plus custom mod skills).</summary>
+    public required IReadOnlyDictionary<string, Engine.Core.Rules.SkillDefinition> Skills { get; init; }
+
     /// <summary>Condition definitions.</summary>
     public required IReadOnlyDictionary<string, ConditionDefinition> Conditions { get; init; }
 

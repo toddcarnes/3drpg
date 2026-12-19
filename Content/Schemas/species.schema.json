@@ -27,7 +27,21 @@
           "name": { "type": "string" },
           "description": { "type": "string" },
           "type": { "type": "string", "enum": ["Passive", "Active", "SpellLike", "Language", "SkillProficiency", "ToolProficiency", "WeaponProficiency", "ArmorProficiency"] },
-          "data": { "type": "object" }
+          "data": { "type": "object" },
+          "mechanics": {
+            "type": "object",
+            "required": ["kind"],
+            "properties": {
+              "kind": { "type": "string", "minLength": 1 },
+              "tags": { "type": "array", "items": { "type": "string" } },
+              "trigger": { "type": "string" },
+              "notes": { "type": "string" },
+              "skillReferences": { "type": "array", "items": { "type": "string" } },
+              "toolReferences": { "type": "array", "items": { "type": "string" } },
+              "choiceCount": { "type": "integer", "minimum": 1 }
+            },
+            "additionalProperties": false
+          }
         }
       }
     },
@@ -56,7 +70,21 @@
                 "name": { "type": "string" },
                 "description": { "type": "string" },
                 "type": { "type": "string", "enum": ["Passive", "Active", "SpellLike", "Language", "SkillProficiency", "ToolProficiency", "WeaponProficiency", "ArmorProficiency"] },
-                "data": { "type": "object" }
+                "data": { "type": "object" },
+                "mechanics": {
+                  "type": "object",
+                  "required": ["kind"],
+                  "properties": {
+                    "kind": { "type": "string", "minLength": 1 },
+                    "tags": { "type": "array", "items": { "type": "string" } },
+                    "trigger": { "type": "string" },
+                    "notes": { "type": "string" },
+                    "skillReferences": { "type": "array", "items": { "type": "string" } },
+                    "toolReferences": { "type": "array", "items": { "type": "string" } },
+                    "choiceCount": { "type": "integer", "minimum": 1 }
+                  },
+                  "additionalProperties": false
+                }
               }
             }
           }

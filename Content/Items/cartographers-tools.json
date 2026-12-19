@@ -9,6 +9,9 @@
   "description": "Ability: Wisdom Weight: 6 lb. Utilize: Draft a map of a small area (DC 15) Craft: Map",
   "mechanics": {
     "toolAbility": "Wisdom",
-    "toolUse": "Draft a map of a small area (DC 15) Craft: Map"
+    "toolUse": "Draft a map of a small area (DC 15) Craft: Map",
+    "toolCategory": "ArtisansTools",
+    "toolProficiencyId": "cartographers-tools",
+    "isKit": false
   }
 }

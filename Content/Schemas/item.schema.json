@@ -43,6 +43,9 @@
         "effects": { "type": "array", "items": { "type": "string" } },
         "toolAbility": { "type": "string" },
         "toolUse": { "type": "string" },
+        "toolCategory": { "type": "string", "enum": ["ArtisansTools", "MusicalInstrument", "GamingSet", "Tools"] },
+        "toolProficiencyId": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "isKit": { "type": "boolean" },
         "unsupported": { "type": "boolean" },
         "unsupportedReason": { "type": "string" },
         "notes": { "type": "string" }

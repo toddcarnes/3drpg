@@ -6,12 +6,12 @@
     "Charisma"
   ],
   "skillOptions": [
-    "Arcana",
-    "Deception",
-    "Insight",
-    "Intimidation",
-    "Persuasion",
-    "Religion"
+    "arcana",
+    "deception",
+    "insight",
+    "intimidation",
+    "persuasion",
+    "religion"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [

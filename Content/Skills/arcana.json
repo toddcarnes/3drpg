@@ -1,0 +1,7 @@
+{
+  "id": "arcana",
+  "name": "Arcana",
+  "description": "Recall lore about spells, magic items, eldritch symbols, magical traditions, planes of existence, and inhabitants of those planes.",
+  "defaultAbility": "Intelligence",
+  "builtIn": true
+}

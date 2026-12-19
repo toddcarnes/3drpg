@@ -1,0 +1,7 @@
+{
+  "id": "deception",
+  "name": "Deception",
+  "description": "Tell a believable lie or mislead someone.",
+  "defaultAbility": "Charisma",
+  "builtIn": true
+}

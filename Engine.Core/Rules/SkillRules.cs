@@ -5,6 +5,7 @@
 
 namespace Engine.Core.Rules;
 
+using Engine.Core.Content;
 using Engine.Core.Domain;
 
 /// <summary>Stable ids for the 18 built-in SRD skills.</summary>
@@ -70,8 +71,18 @@ public static class SkillIds
 /// </summary>
 /// <param name="Id">Stable skill id.</param>
 /// <param name="Name">Display name.</param>
+/// <param name="Description">Description of what the skill covers.</param>
 /// <param name="DefaultAbility">Default ability used for checks.</param>
-public sealed record SkillDefinition(string Id, string Name, Ability DefaultAbility);
+/// <param name="BuiltIn">Whether this is one of the immutable built-in SRD skills.</param>
+/// <param name="Metadata">Optional author-defined metadata.</param>
+public sealed record SkillDefinition(
+    string Id,
+    string Name,
+    string Description,
+    Ability DefaultAbility,
+    bool BuiltIn = false,
+    IReadOnlyDictionary<string, string>? Metadata = null)
+    : ContentDefinition(Id, Name, Description);
 
 /// <summary>
 /// Built-in SRD skill catalog plus ModTool custom-skill extension support.
@@ -101,18 +112,39 @@ public static class SkillCatalog
 
         foreach (var skill in customSkills)
         {
-            if (string.IsNullOrWhiteSpace(skill.Id) || string.IsNullOrWhiteSpace(skill.Name))
+            var errors = SkillContentRules.ValidateCustomSkill(skill);
+            if (!string.IsNullOrWhiteSpace(skill.Id) && catalog.ContainsKey(skill.Id))
             {
-                throw new ArgumentException("Custom skills require non-empty id and name.", nameof(customSkills));
+                errors = errors.Concat(new[] { $"Skill id '{skill.Id}' is already defined or duplicated." }).ToList();
             }
 
-            if (!catalog.TryAdd(skill.Id, skill))
+            if (errors.Count > 0)
             {
-                throw new ArgumentException($"Skill id '{skill.Id}' is already defined or duplicated.", nameof(customSkills));
+                throw new ArgumentException(string.Join(" ", errors), nameof(customSkills));
             }
+
+            catalog[skill.Id] = skill;
         }
 
         return catalog;
+    }
+
+    /// <summary>
+    /// Creates a skill catalog from loaded content skills, validating built-in and custom entries.
+    /// </summary>
+    /// <param name="skills">Skill definitions loaded from content.</param>
+    /// <returns>Resolved catalog keyed case-insensitively by skill id.</returns>
+    public static IReadOnlyDictionary<string, SkillDefinition> CreateContentCatalog(IEnumerable<SkillDefinition> skills)
+    {
+        ArgumentNullException.ThrowIfNull(skills);
+        var list = skills.ToList();
+        var errors = SkillContentRules.ValidateCatalog(list);
+        if (errors.Count > 0)
+        {
+            throw new ArgumentException(string.Join(" ", errors), nameof(skills));
+        }
+
+        return list.ToDictionary(s => s.Id, StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -141,24 +173,24 @@ public static class SkillCatalog
     {
         var skills = new[]
         {
-            new SkillDefinition(SkillIds.Acrobatics, "Acrobatics", Ability.Dexterity),
-            new SkillDefinition(SkillIds.AnimalHandling, "Animal Handling", Ability.Wisdom),
-            new SkillDefinition(SkillIds.Arcana, "Arcana", Ability.Intelligence),
-            new SkillDefinition(SkillIds.Athletics, "Athletics", Ability.Strength),
-            new SkillDefinition(SkillIds.Deception, "Deception", Ability.Charisma),
-            new SkillDefinition(SkillIds.History, "History", Ability.Intelligence),
-            new SkillDefinition(SkillIds.Insight, "Insight", Ability.Wisdom),
-            new SkillDefinition(SkillIds.Intimidation, "Intimidation", Ability.Charisma),
-            new SkillDefinition(SkillIds.Investigation, "Investigation", Ability.Intelligence),
-            new SkillDefinition(SkillIds.Medicine, "Medicine", Ability.Wisdom),
-            new SkillDefinition(SkillIds.Nature, "Nature", Ability.Intelligence),
-            new SkillDefinition(SkillIds.Perception, "Perception", Ability.Wisdom),
-            new SkillDefinition(SkillIds.Performance, "Performance", Ability.Charisma),
-            new SkillDefinition(SkillIds.Persuasion, "Persuasion", Ability.Charisma),
-            new SkillDefinition(SkillIds.Religion, "Religion", Ability.Intelligence),
-            new SkillDefinition(SkillIds.SleightOfHand, "Sleight of Hand", Ability.Dexterity),
-            new SkillDefinition(SkillIds.Stealth, "Stealth", Ability.Dexterity),
-            new SkillDefinition(SkillIds.Survival, "Survival", Ability.Wisdom),
+            new SkillDefinition(SkillIds.Acrobatics, "Acrobatics", "Stay on your feet in tricky situations, such as running across ice or balancing on a rope.", Ability.Dexterity, true),
+            new SkillDefinition(SkillIds.AnimalHandling, "Animal Handling", "Calm or train an animal, or get an animal to behave in a certain way.", Ability.Wisdom, true),
+            new SkillDefinition(SkillIds.Arcana, "Arcana", "Recall lore about spells, magic items, eldritch symbols, magical traditions, planes of existence, and inhabitants of those planes.", Ability.Intelligence, true),
+            new SkillDefinition(SkillIds.Athletics, "Athletics", "Jump farther than normal, stay afloat in rough water, or break something.", Ability.Strength, true),
+            new SkillDefinition(SkillIds.Deception, "Deception", "Tell a believable lie or mislead someone.", Ability.Charisma, true),
+            new SkillDefinition(SkillIds.History, "History", "Recall lore about historical events, legendary people, ancient kingdoms, past disputes, recent wars, and lost civilizations.", Ability.Intelligence, true),
+            new SkillDefinition(SkillIds.Insight, "Insight", "Determine whether a creature is lying, understand its intentions, or assess a situation.", Ability.Wisdom, true),
+            new SkillDefinition(SkillIds.Intimidation, "Intimidation", "Inspire fear or hostility in a creature.", Ability.Charisma, true),
+            new SkillDefinition(SkillIds.Investigation, "Investigation", "Find obscure information in books, or deduce how something works from clues.", Ability.Intelligence, true),
+            new SkillDefinition(SkillIds.Medicine, "Medicine", "Stabilize a dying creature or diagnose an illness.", Ability.Wisdom, true),
+            new SkillDefinition(SkillIds.Nature, "Nature", "Recall lore about terrain, plants, animals, weather, and natural cycles.", Ability.Intelligence, true),
+            new SkillDefinition(SkillIds.Perception, "Perception", "Notice things in your environment, such as a hidden creature or a trap.", Ability.Wisdom, true),
+            new SkillDefinition(SkillIds.Performance, "Performance", "Delight an audience with music, dance, acting, storytelling, or some other form of entertainment.", Ability.Charisma, true),
+            new SkillDefinition(SkillIds.Persuasion, "Persuasion", "Convince someone to do something or believe something through tact, social graces, or good nature.", Ability.Charisma, true),
+            new SkillDefinition(SkillIds.Religion, "Religion", "Recall lore about deities, rites, prayers, religious hierarchies, holy symbols, and practices of secret cults.", Ability.Intelligence, true),
+            new SkillDefinition(SkillIds.SleightOfHand, "Sleight of Hand", "Perform acrobatic feats of legerdemain, such as picking a pocket or planting an object on someone.", Ability.Dexterity, true),
+            new SkillDefinition(SkillIds.Stealth, "Stealth", "Slip away from notice by moving quietly and hiding behind things.", Ability.Dexterity, true),
+            new SkillDefinition(SkillIds.Survival, "Survival", "Follow tracks, forage, find a trail, or avoid natural hazards.", Ability.Wisdom, true),
         };
 
         return skills.ToDictionary(s => s.Id, StringComparer.OrdinalIgnoreCase);

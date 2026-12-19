@@ -1,0 +1,7 @@
+{
+  "id": "insight",
+  "name": "Insight",
+  "description": "Determine whether a creature is lying, understand its intentions, or assess a situation.",
+  "defaultAbility": "Wisdom",
+  "builtIn": true
+}

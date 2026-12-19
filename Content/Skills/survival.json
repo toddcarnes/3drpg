@@ -1,0 +1,7 @@
+{
+  "id": "survival",
+  "name": "Survival",
+  "description": "Follow tracks, forage, find a trail, or avoid natural hazards.",
+  "defaultAbility": "Wisdom",
+  "builtIn": true
+}

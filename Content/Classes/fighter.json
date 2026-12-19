@@ -6,15 +6,15 @@
     "Constitution"
   ],
   "skillOptions": [
-    "Acrobatics",
-    "Animal Handling",
-    "Athletics",
-    "History",
-    "Insight",
-    "Intimidation",
-    "Persuasion",
-    "Perception",
-    "Survival"
+    "acrobatics",
+    "animal-handling",
+    "athletics",
+    "history",
+    "insight",
+    "intimidation",
+    "persuasion",
+    "perception",
+    "survival"
   ],
   "skillChoices": 2,
   "weaponProficiencies": [
@@ -548,6 +548,9 @@
                 "kind": "passive",
                 "effects": [
                   "advantage:initiative"
+                ],
+                "skillReferences": [
+                  "athletics"
                 ]
               }
             }

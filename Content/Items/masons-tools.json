@@ -9,6 +9,9 @@
   "description": "Ability: Strength Weight: 8 lb. Utilize: Chisel a symbol or hole in stone (DC 10) Craft: Block and Tackle",
   "mechanics": {
     "toolAbility": "Strength",
-    "toolUse": "Chisel a symbol or hole in stone (DC 10) Craft: Block and Tackle"
+    "toolUse": "Chisel a symbol or hole in stone (DC 10) Craft: Block and Tackle",
+    "toolCategory": "ArtisansTools",
+    "toolProficiencyId": "masons-tools",
+    "isKit": false
   }
 }

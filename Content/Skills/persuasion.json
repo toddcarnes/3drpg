@@ -1,0 +1,7 @@
+{
+  "id": "persuasion",
+  "name": "Persuasion",
+  "description": "Convince someone to do something or believe something through tact, social graces, or good nature.",
+  "defaultAbility": "Charisma",
+  "builtIn": true
+}
