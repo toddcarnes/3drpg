@@ -6,6 +6,7 @@
 namespace UI.TUI;
 
 using System.Globalization;
+using System.Net.Sockets;
 using Engine.Protocol;
 using Spectre.Console;
 
@@ -20,8 +21,12 @@ internal static class Program
         var port = 7777;
         var prototype = false;
         var once = false;
+        var autoStartServer = true;
         string? variant = null;
         string? mode = null;
+        string? contentPath = null;
+        string? savesPath = null;
+        string? profilesPath = null;
         for (var i = 0; i < args.Length; i++)
         {
             if (args[i] == "--host" && i + 1 < args.Length)
@@ -36,6 +41,22 @@ internal static class Program
             else if (args[i] == "--prototype")
             {
                 prototype = true;
+            }
+            else if (args[i] == "--no-auto-server")
+            {
+                autoStartServer = false;
+            }
+            else if (args[i] == "--content" && i + 1 < args.Length)
+            {
+                contentPath = args[++i];
+            }
+            else if (args[i] == "--saves" && i + 1 < args.Length)
+            {
+                savesPath = args[++i];
+            }
+            else if (args[i] == "--profiles" && i + 1 < args.Length)
+            {
+                profilesPath = args[++i];
             }
             else if (args[i] == "--once")
             {
@@ -59,7 +80,7 @@ internal static class Program
                 return 0;
             }
 
-            var app = new TuiApplication(host, port);
+            var app = new TuiApplication(host, port, contentPath, savesPath, profilesPath, autoStartServer);
             await app.RunAsync();
             return 0;
         }
@@ -75,8 +96,12 @@ internal static class Program
 internal sealed class TuiApplication
 {
     private readonly string host;
-    private readonly int port;
     private readonly GameServerClient client = new();
+    private readonly LocalGameServerHost? localServer;
+    private readonly string? contentPath;
+    private readonly string? savesPath;
+    private readonly string? profilesPath;
+    private int port;
     private Guid? playerId;
     private string? displayName;
     private string? friendTag;
@@ -85,27 +110,76 @@ internal sealed class TuiApplication
     private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
     private string? pendingNotice;
 
-    public TuiApplication(string host, int port)
+    public TuiApplication(
+        string host,
+        int port,
+        string? contentPath = null,
+        string? savesPath = null,
+        string? profilesPath = null,
+        bool autoStartServer = true)
     {
         this.host = host;
         this.port = port;
+        this.contentPath = contentPath;
+        this.savesPath = savesPath;
+        this.profilesPath = profilesPath;
+        this.localServer = autoStartServer ? new LocalGameServerHost() : null;
     }
+
+    internal GameServerClient Client => this.client;
+
+    internal bool IsHostingLocalServer => this.localServer?.IsRunning == true;
 
     public async Task RunAsync()
     {
-        ClearScreen();
-        AnsiConsole.Write(new Rule("[yellow]RPG Engine TUI[/]").LeftJustified());
-        AnsiConsole.MarkupLine($"Connecting to [green]{this.host}:{this.port}[/]...");
-        await this.client.ConnectAsync(this.host, this.port);
-        AnsiConsole.MarkupLine("[green]Connected.[/]");
-        if (!await this.LoginLoopAsync())
+        try
         {
-            return;
-        }
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[yellow]RPG Engine TUI[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"Connecting to [green]{this.host}:{this.port}[/]...");
+            await this.EnsureConnectedAsync();
+            AnsiConsole.MarkupLine("[green]Connected.[/]");
+            if (!await this.LoginLoopAsync())
+            {
+                return;
+            }
 
-        await this.MainMenuLoopAsync();
-        await this.client.DisposeAsync();
+            await this.MainMenuLoopAsync();
+        }
+        finally
+        {
+            await this.ShutdownAsync();
+        }
     }
+
+    internal async Task EnsureConnectedAsync()
+    {
+        try
+        {
+            await this.client.ConnectAsync(this.host, this.port);
+        }
+        catch (SocketException) when (this.localServer is not null && IsLoopbackHost(this.host))
+        {
+            AnsiConsole.MarkupLine($"[yellow]No server listening at {this.host}:{this.port}. Starting a local server...[/]");
+            this.port = await this.localServer.StartAsync(this.port, this.contentPath, this.savesPath, this.profilesPath);
+            await this.client.ConnectAsync("127.0.0.1", this.port);
+        }
+    }
+
+    internal async Task ShutdownAsync()
+    {
+        await this.client.DisposeAsync();
+        if (this.localServer is not null)
+        {
+            await this.localServer.DisposeAsync();
+        }
+    }
+
+    private static bool IsLoopbackHost(string host)
+        => string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(host, "::1", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(host, "[::1]", StringComparison.OrdinalIgnoreCase);
 
     private async Task<bool> LoginLoopAsync()
     {

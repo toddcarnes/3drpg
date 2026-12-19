@@ -1,5 +1,7 @@
 namespace Engine.Integration.Tests;
 
+using System.Net;
+using System.Net.Sockets;
 using Engine.Core.Content;
 using Engine.Protocol;
 using Engine.Server;
@@ -125,5 +127,52 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Contains(saves, s => s.SaveId == started.SaveId);
 
         await server.StopAsync();
+    }
+
+    [Fact]
+    public async Task TuiApplication_AutoStartsLocalServerWhenNoneIsRunning()
+    {
+        var contentRoot = FindContentRoot();
+        var port = GetFreePort();
+        var app = new TuiApplication(
+            "127.0.0.1",
+            port,
+            contentRoot,
+            Path.Combine(this.tempDirectory, "saves"),
+            Path.Combine(this.tempDirectory, "profiles.db"));
+        await app.EnsureConnectedAsync();
+        Assert.True(app.Client.IsConnected);
+        Assert.True(app.IsHostingLocalServer);
+        var created = Assert.IsType<CreateProfileResponse>(await app.Client.SendAsync(new CreateProfileRequest { Username = "LocalHost", Password = "secret" }));
+        Assert.Equal("LocalHost", created.Username);
+
+        await app.ShutdownAsync();
+        Assert.False(app.Client.IsConnected);
+        Assert.False(app.IsHostingLocalServer);
+        await Assert.ThrowsAnyAsync<Exception>(async () =>
+        {
+            using var probe = new TcpClient();
+            await probe.ConnectAsync(IPAddress.Loopback, port);
+        });
+    }
+
+    private static string FindContentRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "RPGEngine.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return Path.Combine(directory!.FullName, "Content");
+    }
+
+    private static int GetFreePort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
+        return port;
     }
 }
