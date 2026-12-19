@@ -23,7 +23,7 @@
     "Martial weapons that have the Finesse or Light property"
   ],
   "toolProficiencies": [
-    "Thieves\u2019 Tools"
+    "Thieves’ Tools"
   ],
   "armorTraining": [
     "Light"
@@ -84,25 +84,51 @@
           "id": "expertise-1",
           "name": "Expertise",
           "description": "You gain Expertise in two of your skill proficiencies of your choice. Sleight of Hand and Stealth are recommended if you have proficiency in them. At Rogue level 6, you gain Expertise in two more of your skill proficiencies of your choice.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "if you have proficiency in them",
+            "requiresChoice": true,
+            "choiceKind": "skill-proficiency"
+          }
         },
         {
           "id": "sneak-attack-1",
           "name": "Sneak Attack",
-          "description": "You know how to strike subtly and exploit a foe\u2019s distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack",
-          "type": "Active"
+          "description": "You know how to strike subtly and exploit a foe’s distraction. Once per turn, you can deal an extra 1d6 damage to one creature you hit with an attack",
+          "type": "Active",
+          "mechanics": {
+            "kind": "active",
+            "effects": [
+              "damage-bonus",
+              "extra-damage:sneak-attack"
+            ]
+          }
         },
         {
           "id": "thieves-cant-1",
-          "name": "Thieves\u2019 Cant",
-          "description": "You picked up various languages in the communities where you plied your roguish talents. You know Thieves\u2019 Cant and one other language of your choice, which you choose from the language tables in \u201CCharacter Creation.\u201D",
-          "type": "Passive"
+          "name": "Thieves’ Cant",
+          "description": "You picked up various languages in the communities where you plied your roguish talents. You know Thieves’ Cant and one other language of your choice, which you choose from the language tables in “Character Creation.”",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "feature-choice"
+          }
         },
         {
           "id": "weapon-mastery-1",
           "name": "Weapon Mastery",
           "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Daggers and Shortbows.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "weapon-armor-proficiency",
+            "effects": [
+              "weapon-mastery"
+            ]
+          }
         }
       ]
     },
@@ -114,7 +140,11 @@
           "id": "cunning-action-2",
           "name": "Cunning Action",
           "description": "Your quick thinking and agility allow you to move and act quickly. On your turn, you can take one of the following actions as a Bonus Action: Dash, Disengage, or Hide.",
-          "type": "Active"
+          "type": "Active",
+          "mechanics": {
+            "kind": "active",
+            "activation": "bonus-action"
+          }
         }
       ]
     },
@@ -125,14 +155,25 @@
         {
           "id": "rogue-subclass-3",
           "name": "Rogue Subclass",
-          "description": "You gain a Rogue subclass of your choice. The Thief subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Rogue levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Rogue level or lower.",
-          "type": "Passive"
+          "description": "You gain a Rogue subclass of your choice. The Thief subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Rogue levels. For the rest of your career, you gain each of your subclass’s features that are of your Rogue level or lower.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "notes": "You gain a Rogue subclass of your choice. The Thief subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Rogue levels. For the rest of your career, you gain each of your subclass’s features that are of your Rogue level or lower."
+          }
         },
         {
           "id": "steady-aim-3",
           "name": "Steady Aim",
-          "description": "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this feature only if you haven\u2019t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn.",
-          "type": "Passive"
+          "description": "As a Bonus Action, you give yourself Advantage on your next attack roll on the current turn. You can use this feature only if you haven’t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "active",
+            "activation": "bonus-action",
+            "trigger": "if you haven’t moved during this turn, and after you use it, your Speed is 0 until the end of the current turn"
+          }
         }
       ]
     },
@@ -143,8 +184,13 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.",
-          "type": "Passive"
+          "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "ability-score-increase-or-feat"
+          }
         }
       ]
     },
@@ -155,14 +201,24 @@
         {
           "id": "cunning-strike-5",
           "name": "Cunning Strike",
-          "description": "You\u2019ve developed cunning ways to use your Sneak Attack. When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects. Each effect has a die cost, which is the number of Sneak Attack damage dice you must forgo to add the effect. You remove the die before rolling, and the effect occurs immediately after the attack\u2019s damage is dealt. For example, if you add the Poison effect, remove 1d6 from the Sneak Attack\u2019s damage before rolling. If a Cunning Strike effect requires a saving throw, the DC equals 8 plus your Dexterity modifier and Proficiency Bonus. Poison (Cost: 1d6). You add a toxin to your strike, forcing the target to make a Constitution saving throw. On a failed save, the target has the Poisoned condition for 1 minute. At the end of each of its turns, the Poisoned target repeats the save, ending the effect on itself on a success. To use this effect, you must have a Poisoner\u2019s Kit on your person. Trip (Cost: 1d6). If the target is Large or smaller, it must succeed on a Dexterity saving throw or have the Prone condition. Withdraw (Cost: 1d6). Immediately after the attack, you move up to half your Speed without provoking Opportunity Attacks.",
-          "type": "Passive"
+          "description": "You’ve developed cunning ways to use your Sneak Attack. When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects. Each effect has a die cost, which is the number of Sneak Attack damage dice you must forgo to add the effect. You remove the die before rolling, and the effect occurs immediately after the attack’s damage is dealt. For example, if you add the Poison effect, remove 1d6 from the Sneak Attack’s damage before rolling. If a Cunning Strike effect requires a saving throw, the DC equals 8 plus your Dexterity modifier and Proficiency Bonus. Poison (Cost: 1d6). You add a toxin to your strike, forcing the target to make a Constitution saving throw. On a failed save, the target has the Poisoned condition for 1 minute. At the end of each of its turns, the Poisoned target repeats the save, ending the effect on itself on a success. To use this effect, you must have a Poisoner’s Kit on your person. Trip (Cost: 1d6). If the target is Large or smaller, it must succeed on a Dexterity saving throw or have the Prone condition. Withdraw (Cost: 1d6). Immediately after the attack, you move up to half your Speed without provoking Opportunity Attacks.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "When you deal Sneak Attack damage, you can add one of the following Cunning Strike effects",
+            "effects": [
+              "condition:poisoned"
+            ]
+          }
         },
         {
           "id": "uncanny-dodge-5",
           "name": "Uncanny Dodge",
-          "description": "When an attacker that you can see hits you with an attack roll, you can take a Reaction to halve the attack\u2019s damage against you (round down).",
-          "type": "Passive"
+          "description": "When an attacker that you can see hits you with an attack roll, you can take a Reaction to halve the attack’s damage against you (round down).",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -174,7 +230,10 @@
           "id": "expertise-6",
           "name": "Expertise",
           "description": "Expertise",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -185,14 +244,25 @@
         {
           "id": "evasion-7",
           "name": "Evasion",
-          "description": "You can nimbly dodge out of the way of certain dangers. When you\u2019re subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw and only half damage if you fail. You can\u2019t use this feature if you have the Incapacitated condition.",
-          "type": "Passive"
+          "description": "You can nimbly dodge out of the way of certain dangers. When you’re subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take no damage if you succeed on the saving throw and only half damage if you fail. You can’t use this feature if you have the Incapacitated condition.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "When you’re subjected to an effect that allows you to make a Dexterity saving throw to take only half damage, you instead take n",
+            "effects": [
+              "condition:incapacitated"
+            ]
+          }
         },
         {
           "id": "reliable-talent-7",
           "name": "Reliable Talent",
           "description": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as a 10.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "Whenever you make an ability check that uses one of your skill or tool proficiencies, you can treat a d20 roll of 9 or lower as"
+          }
         }
       ]
     },
@@ -204,7 +274,10 @@
           "id": "ability-score-improvement-8",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -216,7 +289,10 @@
           "id": "subclass-feature-9",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ]
     },
@@ -228,7 +304,10 @@
           "id": "ability-score-improvement-10",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -240,7 +319,11 @@
           "id": "improved-cunning-strike-11",
           "name": "Improved Cunning Strike",
           "description": "You can use up to two Cunning Strike effects when you deal Sneak Attack damage, paying the die cost for each effect.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "when you deal Sneak Attack damage, paying the die cost for each effect"
+          }
         }
       ]
     },
@@ -252,7 +335,10 @@
           "id": "ability-score-improvement-12",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -264,7 +350,10 @@
           "id": "subclass-feature-13",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ]
     },
@@ -275,8 +364,15 @@
         {
           "id": "devious-strikes-14",
           "name": "Devious Strikes",
-          "description": "You\u2019ve practiced new ways to use your Sneak Attack deviously. The following effects are now among your Cunning Strike options. Daze (Cost: 2d6). The target must succeed on a Constitution saving throw, or on its next turn, it can do only one of the following: move or take an action or a Bonus Action. Knock Out (Cost: 6d6). The target must succeed on a Constitution saving throw, or it has the Unconscious condition for 1 minute or until it takes any damage. The Unconscious target repeats the save at the end of each of its turns, ending the effect on itself on a success. Obscure (Cost: 3d6). The target must succeed on a Dexterity saving throw, or it has the Blinded condition until the end of its next turn.",
-          "type": "Passive"
+          "description": "You’ve practiced new ways to use your Sneak Attack deviously. The following effects are now among your Cunning Strike options. Daze (Cost: 2d6). The target must succeed on a Constitution saving throw, or on its next turn, it can do only one of the following: move or take an action or a Bonus Action. Knock Out (Cost: 6d6). The target must succeed on a Constitution saving throw, or it has the Unconscious condition for 1 minute or until it takes any damage. The Unconscious target repeats the save at the end of each of its turns, ending the effect on itself on a success. Obscure (Cost: 3d6). The target must succeed on a Dexterity saving throw, or it has the Blinded condition until the end of its next turn.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "active",
+            "activation": "bonus-action",
+            "effects": [
+              "condition:blinded"
+            ]
+          }
         }
       ]
     },
@@ -288,7 +384,10 @@
           "id": "slippery-mind-15",
           "name": "Slippery Mind",
           "description": "Your cunning mind is exceptionally difficult to control. You gain proficiency in Wisdom and Charisma saving throws.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -300,7 +399,10 @@
           "id": "ability-score-improvement-16",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -312,7 +414,10 @@
           "id": "subclass-feature-17",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ]
     },
@@ -323,8 +428,14 @@
         {
           "id": "elusive-18",
           "name": "Elusive",
-          "description": "You\u2019re so evasive that attackers rarely gain the upper hand against you. No attack roll can have Advantage against you unless you have the Incapacitated condition.",
-          "type": "Passive"
+          "description": "You’re so evasive that attackers rarely gain the upper hand against you. No attack roll can have Advantage against you unless you have the Incapacitated condition.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "effects": [
+              "condition:incapacitated"
+            ]
+          }
         }
       ]
     },
@@ -335,8 +446,13 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of the Night Spirit is recommended.",
-          "type": "Passive"
+          "description": "You gain an Epic Boon feat (see “Feats”) or another feat of your choice for which you qualify. Boon of the Night Spirit is recommended.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "feat"
+          }
         }
       ]
     },
@@ -347,8 +463,13 @@
         {
           "id": "stroke-of-luck-20",
           "name": "Stroke of Luck",
-          "description": "You have a marvelous knack for succeeding when you need to. If you fail a D20 Test, you can turn the roll into a 20. Once you use this feature, you can\u2019t use it again until you finish a Short or Long Rest.",
-          "type": "Passive"
+          "description": "You have a marvelous knack for succeeding when you need to. If you fail a D20 Test, you can turn the roll into a 20. Once you use this feature, you can’t use it again until you finish a Short or Long Rest.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "when you need to",
+            "recharge": "long-rest"
+          }
         }
       ]
     }
@@ -367,14 +488,21 @@
             {
               "id": "fast-hands",
               "name": "Fast Hands",
-              "description": "As a Bonus Action, you can do one of the following. Sleight of Hand. Make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves\u2019 Tools or to pick a pocket. Use an Object. Take the Utilize action, or take the Magic action to use a magic item that requires that action.",
-              "type": "Passive"
+              "description": "As a Bonus Action, you can do one of the following. Sleight of Hand. Make a Dexterity (Sleight of Hand) check to pick a lock or disarm a trap with Thieves’ Tools or to pick a pocket. Use an Object. Take the Utilize action, or take the Magic action to use a magic item that requires that action.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "active",
+                "activation": "bonus-action"
+              }
             },
             {
               "id": "second-story-work",
               "name": "Second-Story Work",
-              "description": "You\u2019ve trained to get into especially hard-to-reach places, granting you these benefits. Climber. You gain a Climb Speed equal to your Speed. Jumper. You can determine your jump distance using your Dexterity rather than your Strength.",
-              "type": "Passive"
+              "description": "You’ve trained to get into especially hard-to-reach places, granting you these benefits. Climber. You gain a Climb Speed equal to your Speed. Jumper. You can determine your jump distance using your Dexterity rather than your Strength.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive"
+              }
             }
           ]
         },
@@ -385,8 +513,15 @@
             {
               "id": "supreme-sneak",
               "name": "Supreme Sneak",
-              "description": "You gain the following Cunning Strike option. Stealth Attack (Cost: 1d6). If you have the Hide action\u2019s Invisible condition, this attack doesn\u2019t end that condition on you if you end the turn behind Three-Quarters Cover or Total Cover.",
-              "type": "Passive"
+              "description": "You gain the following Cunning Strike option. Stealth Attack (Cost: 1d6). If you have the Hide action’s Invisible condition, this attack doesn’t end that condition on you if you end the turn behind Three-Quarters Cover or Total Cover.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "If you have the Hide action’s Invisible condition, this attack doesn’t end that condition on you if you end the turn behind Th",
+                "effects": [
+                  "condition:invisible"
+                ]
+              }
             }
           ]
         },
@@ -397,8 +532,15 @@
             {
               "id": "use-magic-device",
               "name": "Use Magic Device",
-              "description": "You\u2019ve learned how to maximize use of magic items, granting you the following benefits. Attunement. You can attune to up to four magic items at once. Charges. Whenever you use a magic item property that expends charges, roll 1d6. On a roll of 6, you use the property without expending the charges. Scrolls. You can use any Spell Scroll, using Intelligence as your spellcasting ability for the spell. If the spell is a cantrip or a level 1 spell, you can cast it reliably. If the scroll contains a higher-level spell, you must first succeed on an Intelligence (Arcana) check (DC 10 plus the spell\u2019s level). On a successful check, you cast the spell from the scroll. On a failed check, the scroll disintegrates.",
-              "type": "Passive"
+              "description": "You’ve learned how to maximize use of magic items, granting you the following benefits. Attunement. You can attune to up to four magic items at once. Charges. Whenever you use a magic item property that expends charges, roll 1d6. On a roll of 6, you use the property without expending the charges. Scrolls. You can use any Spell Scroll, using Intelligence as your spellcasting ability for the spell. If the spell is a cantrip or a level 1 spell, you can cast it reliably. If the scroll contains a higher-level spell, you must first succeed on an Intelligence (Arcana) check (DC 10 plus the spell’s level). On a successful check, you cast the spell from the scroll. On a failed check, the scroll disintegrates.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "spellcasting",
+                "trigger": "Whenever you use a magic item property that expends charges, roll 1d6",
+                "effects": [
+                  "spells"
+                ]
+              }
             }
           ]
         },
@@ -408,9 +550,12 @@
           "features": [
             {
               "id": "thiefs-reflexes",
-              "name": "Thief\u2019s Reflexes",
+              "name": "Thief’s Reflexes",
               "description": "You are adept at laying ambushes and quickly escaping danger. You can take two turns during the first round of any combat. You take your first turn at your normal Initiative and your second turn at your Initiative minus 10.",
-              "type": "Passive"
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive"
+              }
             }
           ]
         }

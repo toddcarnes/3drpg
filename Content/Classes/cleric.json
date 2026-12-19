@@ -65,14 +65,28 @@
         {
           "id": "spellcasting-1",
           "name": "Spellcasting",
-          "description": "You have learned to cast spells through prayer and meditation. See \u201CSpells\u201D for the rules on spellcasting. The information below details how you use those rules with Cleric spells, which appear on the Cleric spell list later in the class\u2019s description. Cantrips. You know three cantrips of your choice from the Cleric spell list. Guidance, Sacred Flame, and Thaumaturgy are recommended. Whenever you gain a Cleric level, you can replace one of your cantrips with another cantrip of your choice from the Cleric spell list.",
-          "type": "Spellcasting"
+          "description": "You have learned to cast spells through prayer and meditation. See “Spells” for the rules on spellcasting. The information below details how you use those rules with Cleric spells, which appear on the Cleric spell list later in the class’s description. Cantrips. You know three cantrips of your choice from the Cleric spell list. Guidance, Sacred Flame, and Thaumaturgy are recommended. Whenever you gain a Cleric level, you can replace one of your cantrips with another cantrip of your choice from the Cleric spell list.",
+          "type": "Spellcasting",
+          "mechanics": {
+            "kind": "spellcasting",
+            "trigger": "Whenever you gain a Cleric level, you can replace one of your cantrips with another cantrip of your choice from the Cleric spell",
+            "requiresChoice": true,
+            "choiceKind": "spell",
+            "effects": [
+              "spells"
+            ]
+          }
         },
         {
           "id": "divine-order-1",
           "name": "Divine Order",
-          "description": "You have dedicated yourself to one of the following sacred roles of your choice. Protector. Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor. Thaumaturge. You know one extra cantrip from the Cleric spell list. In addition, your mystical connection to the divine gives you a bonus to your Intelligence (Arcana or Religion) checks. The bonus equals your Wisdom modifier (minimum of \u002B1).",
-          "type": "Passive"
+          "description": "You have dedicated yourself to one of the following sacred roles of your choice. Protector. Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor. Thaumaturge. You know one extra cantrip from the Cleric spell list. In addition, your mystical connection to the divine gives you a bonus to your Intelligence (Arcana or Religion) checks. The bonus equals your Wisdom modifier (minimum of +1).",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "weapon-armor-proficiency"
+          }
         }
       ],
       "spellSlots": {
@@ -94,8 +108,22 @@
         {
           "id": "channel-divinity-2",
           "name": "Channel Divinity",
-          "description": "You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class\u2019s Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels. You can use this class\u2019s Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table. If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class\u2019s Spellcasting feature. Divine Spark. As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down). You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8). Turn Undead. As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.",
-          "type": "Passive"
+          "description": "You can channel divine energy directly from the Outer Planes to fuel magical effects. You start with two such effects: Divine Spark and Turn Undead, each of which is described below. Each time you use this class’s Channel Divinity, choose which Channel Divinity effect from this class to create. You gain additional effect options at higher Cleric levels. You can use this class’s Channel Divinity twice. You regain one of its expended uses when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest. You gain additional uses when you reach certain Cleric levels, as shown in the Channel Divinity column of the Cleric Features table. If a Channel Divinity effect requires a saving throw, the DC equals the spell save DC from this class’s Spellcasting feature. Divine Spark. As a Magic action, you point your Holy Symbol at another creature you can see within 30 feet of yourself and focus divine energy at it. Roll 1d8 and add your Wisdom modifier. You either restore Hit Points to the creature equal to that total or force the creature to make a Constitution saving throw. On a failed save, the creature takes Necrotic or Radiant damage (your choice) equal to that total. On a successful save, the creature takes half as much damage (round down). You roll an additional d8 when you reach Cleric levels 7 (2d8), 13 (3d8), and 18 (4d8). Turn Undead. As a Magic action, you present your Holy Symbol and censure Undead creatures. Each Undead of your choice within 30 feet of you must make a Wisdom saving throw. If the creature fails its save, it has the Frightened and Incapacitated conditions for 1 minute. For that duration, it tries to move as far from you as it can on its turns. This effect ends early on the creature if it takes any damage, if you have the Incapacitated condition, or if you die.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "spellcasting",
+            "activation": "action",
+            "trigger": "when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest",
+            "recharge": "short-or-long-rest",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "effects": [
+              "channel-divinity",
+              "condition:frightened",
+              "healing",
+              "spells"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -117,8 +145,14 @@
         {
           "id": "cleric-subclass-3",
           "name": "Cleric Subclass",
-          "description": "You gain a Cleric subclass of your choice. The Life Domain subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Cleric levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Cleric level or lower.",
-          "type": "Passive"
+          "description": "You gain a Cleric subclass of your choice. The Life Domain subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Cleric levels. For the rest of your career, you gain each of your subclass’s features that are of your Cleric level or lower.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "notes": "You gain a Cleric subclass of your choice. The Life Domain subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Cleric levels. For the rest of your career, you gain each of your subclass’s features that are of your Cleric level or lower."
+          }
         }
       ],
       "spellSlots": {
@@ -140,8 +174,13 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Cleric levels 8, 12, and 16.",
-          "type": "Passive"
+          "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Cleric levels 8, 12, and 16.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "ability-score-increase-or-feat"
+          }
         }
       ],
       "spellSlots": {
@@ -163,8 +202,12 @@
         {
           "id": "sear-undead-5",
           "name": "Sear Undead",
-          "description": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll\u2019s total. This damage doesn\u2019t end the turn effect.",
-          "type": "Passive"
+          "description": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls together. Each Undead that fails its saving throw against that use of Turn Undead takes Radiant damage equal to the roll’s total. This damage doesn’t end the turn effect.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "Whenever you use Turn Undead, you can roll a number of d8s equal to your Wisdom modifier (minimum of 1d8) and add the rolls toge"
+          }
         }
       ],
       "spellSlots": {
@@ -187,7 +230,10 @@
           "id": "subclass-feature-6",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ],
       "spellSlots": {
@@ -210,7 +256,17 @@
           "id": "blessed-strikes-7",
           "name": "Blessed Strikes",
           "description": "Divine power infuses you in battle. You gain one of the following options of your choice (if you get either option from a Cleric subclass in an older book, use only the option you choose for this feature). Divine Strike. Once on each of your turns when you hit a creature with an attack roll using a weapon, you can cause the target to take an extra 1d8 Necrotic or Radiant damage (your choice). Potent Spellcasting. Add your Wisdom modifier to the damage you deal with any Cleric cantrip.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "spellcasting",
+            "trigger": "if you get either option from a Cleric subclass in an older book, use only the option you choose for this feature)",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "effects": [
+              "damage-bonus",
+              "spells"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -233,7 +289,10 @@
           "id": "ability-score-improvement-8",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -255,8 +314,16 @@
         {
           "id": "divine-intervention-10",
           "name": "Divine Intervention",
-          "description": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn\u2019t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can\u2019t use this feature again until you finish a Long Rest.",
-          "type": "Passive"
+          "description": "You can call on your deity or pantheon to intervene on your behalf. As a Magic action, choose any Cleric spell of level 5 or lower that doesn’t require a Reaction to cast. As part of the same action, you cast that spell without expending a spell slot or needing Material components. You can’t use this feature again until you finish a Long Rest.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "active",
+            "activation": "action",
+            "trigger": "As part of the same action, you cast that spell without expending a spell slot or needing Material components",
+            "recharge": "long-rest",
+            "requiresChoice": true,
+            "choiceKind": "feat"
+          }
         }
       ],
       "spellSlots": {
@@ -279,7 +346,10 @@
           "id": "ability-score-improvement-12",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -302,7 +372,14 @@
           "id": "improved-blessed-strikes-14",
           "name": "Improved Blessed Strikes",
           "description": "The option you chose for Blessed Strikes grows more powerful. Divine Strike. The extra damage of your Divine Strike increases to 2d8. Potent Spellcasting. When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature within 60 feet of yourself, granting a number of Temporary Hit Points equal to twice your Wisdom modifier.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "spellcasting",
+            "trigger": "When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature with",
+            "effects": [
+              "spells"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -325,7 +402,10 @@
           "id": "ability-score-improvement-16",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -348,7 +428,10 @@
           "id": "subclass-feature-17",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ],
       "spellSlots": {
@@ -370,8 +453,13 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of Fate is recommended.",
-          "type": "Passive"
+          "description": "You gain an Epic Boon feat (see “Feats”) or another feat of your choice for which you qualify. Boon of Fate is recommended.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "feat"
+          }
         }
       ],
       "spellSlots": {
@@ -393,8 +481,15 @@
         {
           "id": "greater-divine-intervention-20",
           "name": "Greater Divine Intervention",
-          "description": "You can call on even more powerful divine intervention. When you use your Divine Intervention feature, you can choose Wish when you select a spell. If you do so, you can\u2019t use Divine Intervention again until you finish 2d4 Long Rests.",
-          "type": "Passive"
+          "description": "You can call on even more powerful divine intervention. When you use your Divine Intervention feature, you can choose Wish when you select a spell. If you do so, you can’t use Divine Intervention again until you finish 2d4 Long Rests.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "When you use your Divine Intervention feature, you can choose Wish when you select a spell",
+            "recharge": "long-rest",
+            "requiresChoice": true,
+            "choiceKind": "feat"
+          }
         }
       ],
       "spellSlots": {
@@ -721,20 +816,36 @@
             {
               "id": "disciple-of-life",
               "name": "Disciple of Life",
-              "description": "When a spell you cast with a spell slot restores Hit Points to a creature, that creature regains additional Hit Points on the turn you cast the spell. The additional Hit Points equal 2 plus the spell slot\u2019s level.",
-              "type": "Passive"
+              "description": "When a spell you cast with a spell slot restores Hit Points to a creature, that creature regains additional Hit Points on the turn you cast the spell. The additional Hit Points equal 2 plus the spell slot’s level.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "effects": [
+                  "healing"
+                ]
+              }
             },
             {
               "id": "life-domain-spells",
               "name": "Life Domain Spells",
               "description": "Your connection to this divine domain ensures you always have certain spells ready. When you reach a Cleric level specified in the Life Domain Spells table, you thereafter always have the listed spells prepared. 3 Aid, Bless, Cure Wounds, Lesser Restoration 5 Mass Healing Word, Revivify 7 Aura of Life, Death Ward 9 Greater Restoration, Mass Cure Wounds",
-              "type": "Passive"
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "When you reach a Cleric level specified in the Life Domain Spells table, you thereafter always have the listed spells prepared"
+              }
             },
             {
               "id": "preserve-life",
               "name": "Preserve Life",
               "description": "As a Magic action, you present your Holy Symbol and expend a use of your Channel Divinity to evoke healing energy that can restore a number of Hit Points equal to five times your Cleric level. Choose Bloodied creatures within 30 feet of yourself (which can include you), and divide those Hit Points among them. This feature can restore a creature to no more than half its Hit Point maximum.",
-              "type": "Passive"
+              "type": "Passive",
+              "mechanics": {
+                "kind": "active",
+                "activation": "action",
+                "requiresChoice": true,
+                "choiceKind": "feat"
+              }
             }
           ]
         },
@@ -745,8 +856,14 @@
             {
               "id": "blessed-healer",
               "name": "Blessed Healer",
-              "description": "The healing spells you cast on others heal you as well. Immediately after you cast a spell with a spell slot that restores Hit Points to one or more creatures other than yourself, you regain Hit Points equal to 2 plus the spell slot\u2019s level.",
-              "type": "Passive"
+              "description": "The healing spells you cast on others heal you as well. Immediately after you cast a spell with a spell slot that restores Hit Points to one or more creatures other than yourself, you regain Hit Points equal to 2 plus the spell slot’s level.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "effects": [
+                  "healing"
+                ]
+              }
             }
           ]
         },
@@ -757,8 +874,12 @@
             {
               "id": "supreme-healing",
               "name": "Supreme Healing",
-              "description": "When you would normally roll one or more dice to restore Hit Points to a creature with a spell or Channel Divinity, don\u2019t roll those dice for the healing; instead use the highest number possible for each die. For example, instead of restoring 2d6 Hit Points to a creature with a spell, you restore 12.",
-              "type": "Passive"
+              "description": "When you would normally roll one or more dice to restore Hit Points to a creature with a spell or Channel Divinity, don’t roll those dice for the healing; instead use the highest number possible for each die. For example, instead of restoring 2d6 Hit Points to a creature with a spell, you restore 12.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "When you would normally roll one or more dice to restore Hit Points to a creature with a spell or Channel Divinity, don’t roll t"
+              }
             }
           ]
         }

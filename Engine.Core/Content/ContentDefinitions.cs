@@ -66,7 +66,22 @@ public sealed record FeatureDefinition(
     string Name,
     string Description,
     FeatureType Type,
-    object? Data = null); // Type-specific data
+    object? Data = null, // Type-specific data
+    ClassFeatureMechanics? Mechanics = null);
+
+public sealed record ClassFeatureMechanics(
+    string Kind,
+    string? Activation = null,
+    string? Trigger = null,
+    string? Resource = null,
+    int? Uses = null,
+    string? Recharge = null,
+    IReadOnlyList<string>? Effects = null,
+    bool RequiresChoice = false,
+    string? ChoiceKind = null,
+    bool Unsupported = false,
+    string? UnsupportedReason = null,
+    string? Notes = null);
 
 public enum FeatureType
 {

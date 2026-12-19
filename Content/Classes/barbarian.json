@@ -59,20 +59,45 @@
         {
           "id": "rage-1",
           "name": "Rage",
-          "description": "You can imbue yourself with a primal power called Rage, a force that grants you extraordinary might and resilience. You can enter it as a Bonus Action if you aren\u2019t wearing Heavy armor. You can enter your Rage the number of times shown for your Barbarian level in the Rages column of the Barbarian Features table. You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest.",
-          "type": "Passive"
+          "description": "You can imbue yourself with a primal power called Rage, a force that grants you extraordinary might and resilience. You can enter it as a Bonus Action if you aren’t wearing Heavy armor. You can enter your Rage the number of times shown for your Barbarian level in the Rages column of the Barbarian Features table. You regain one expended use when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "active",
+            "activation": "bonus-action",
+            "trigger": "if you aren’t wearing Heavy armor",
+            "recharge": "short-or-long-rest",
+            "effects": [
+              "rage"
+            ]
+          }
         },
         {
           "id": "unarmored-defense-1",
           "name": "Unarmored Defense",
-          "description": "While you aren\u2019t wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.",
-          "type": "Passive"
+          "description": "While you aren’t wearing any armor, your base Armor Class equals 10 plus your Dexterity and Constitution modifiers. You can use a Shield and still gain this benefit.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "effects": [
+              "unarmored-defense"
+            ]
+          }
         },
         {
           "id": "weapon-mastery-1",
           "name": "Weapon Mastery",
           "description": "Your training with weapons allows you to use the mastery properties of two kinds of Simple or Martial Melee weapons of your choice, such as Greataxes and Handaxes. Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices. When you reach certain Barbarian levels, you gain the ability to use the mastery properties of more kinds of weapons, as shown in the Weapon Mastery column of the Barbarian Features table.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices",
+            "recharge": "long-rest",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "effects": [
+              "weapon-mastery"
+            ]
+          }
         }
       ]
     },
@@ -83,14 +108,29 @@
         {
           "id": "danger-sense-2",
           "name": "Danger Sense",
-          "description": "You gain an uncanny sense of when things aren\u2019t as they should be, giving you an edge when you dodge perils. You have Advantage on Dexterity saving throws unless you have the Incapacitated condition.",
-          "type": "Passive"
+          "description": "You gain an uncanny sense of when things aren’t as they should be, giving you an edge when you dodge perils. You have Advantage on Dexterity saving throws unless you have the Incapacitated condition.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "when you dodge perils",
+            "effects": [
+              "advantage:save:Dexterity",
+              "condition:incapacitated"
+            ]
+          }
         },
         {
           "id": "reckless-attack-2",
           "name": "Reckless Attack",
           "description": "You can throw aside all concern for defense to attack with increased ferocity. When you make your first attack roll on your turn, you can decide to attack recklessly. Doing so gives you Advantage on attack rolls using Strength until the start of your next turn, but attack rolls against you have Advantage during that time.",
-          "type": "Active"
+          "type": "Active",
+          "mechanics": {
+            "kind": "active",
+            "trigger": "When you make your first attack roll on your turn, you can decide to attack recklessly",
+            "effects": [
+              "advantage:attack"
+            ]
+          }
         }
       ]
     },
@@ -101,14 +141,26 @@
         {
           "id": "barbarian-subclass-3",
           "name": "Barbarian Subclass",
-          "description": "You gain a Barbarian subclass of your choice. The Path of the Berserker subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Barbarian levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Barbarian level or lower.",
-          "type": "Passive"
+          "description": "You gain a Barbarian subclass of your choice. The Path of the Berserker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Barbarian levels. For the rest of your career, you gain each of your subclass’s features that are of your Barbarian level or lower.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "notes": "You gain a Barbarian subclass of your choice. The Path of the Berserker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Barbarian levels. For the rest of your career, you gain each of your subclass’s features that are of your Barbarian level or lower."
+          }
         },
         {
           "id": "primal-knowledge-3",
           "name": "Primal Knowledge",
           "description": "You gain proficiency in another skill of your choice from the skill list available to Barbarians at level 1. In addition, while your Rage is active, you can channel primal power when you attempt certain tasks; whenever you make an ability check using one of the following skills, you can make it as a Strength check even if it normally uses a different ability: Acrobatics, Intimidation, Perception, Stealth, or Survival. When you use this ability, your Strength represents primal power coursing through you, honing your agility, bearing, and senses.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "when you attempt certain tasks; whenever you make an ability check using one of the following skills, you can make it as a Stren",
+            "requiresChoice": true,
+            "choiceKind": "skill-proficiency"
+          }
         }
       ]
     },
@@ -119,8 +171,13 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Barbarian levels 8, 12, and 16.",
-          "type": "Passive"
+          "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Barbarian levels 8, 12, and 16.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "ability-score-increase-or-feat"
+          }
         }
       ]
     },
@@ -132,13 +189,26 @@
           "id": "extra-attack-5",
           "name": "Extra Attack",
           "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
-          "type": "Active"
+          "type": "Active",
+          "mechanics": {
+            "kind": "active",
+            "trigger": "whenever you take the Attack action on your turn",
+            "effects": [
+              "extra-attack:1"
+            ]
+          }
         },
         {
           "id": "fast-movement-5",
           "name": "Fast Movement",
-          "description": "Your speed increases by 10 feet while you aren\u2019t wearing Heavy armor.",
-          "type": "Passive"
+          "description": "Your speed increases by 10 feet while you aren’t wearing Heavy armor.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "effects": [
+              "speed:+10"
+            ]
+          }
         }
       ]
     },
@@ -150,7 +220,10 @@
           "id": "subclass-feature-6",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ]
     },
@@ -162,13 +235,24 @@
           "id": "feral-instinct-7",
           "name": "Feral Instinct",
           "description": "Your instincts are so honed that you have Advantage on Initiative rolls.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "effects": [
+              "advantage:initiative"
+            ]
+          }
         },
         {
           "id": "instinctive-pounce-7",
           "name": "Instinctive Pounce",
           "description": "As part of the Bonus Action you take to enter your Rage, you can move up to half your Speed.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "active",
+            "activation": "bonus-action",
+            "trigger": "As part of the Bonus Action you take to enter your Rage, you can move up to half your Speed"
+          }
         }
       ]
     },
@@ -180,7 +264,10 @@
           "id": "ability-score-improvement-8",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -191,8 +278,17 @@
         {
           "id": "brutal-strike-9",
           "name": "Brutal Strike",
-          "description": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn. The chosen attack roll mustn\u2019t have Disadvantage. If the chosen attack roll hits, the target takes an extra 1d10 damage of the same type dealt by the weapon or Unarmed Strike, and you can cause one Brutal Strike effect of your choice. You have the following effect options. Forceful Blow. The target is pushed 15 feet straight away from you. You can then move up to half your Speed straight toward the target without provoking Opportunity Attacks. Hamstring Blow. The target\u2019s Speed is reduced by 15 feet until the start of your next turn. A target can be affected by only one Hamstring Blow at a time\u2014 the most recent one.",
-          "type": "Passive"
+          "description": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn. The chosen attack roll mustn’t have Disadvantage. If the chosen attack roll hits, the target takes an extra 1d10 damage of the same type dealt by the weapon or Unarmed Strike, and you can cause one Brutal Strike effect of your choice. You have the following effect options. Forceful Blow. The target is pushed 15 feet straight away from you. You can then move up to half your Speed straight toward the target without provoking Opportunity Attacks. Hamstring Blow. The target’s Speed is reduced by 15 feet until the start of your next turn. A target can be affected by only one Hamstring Blow at a time— the most recent one.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn",
+            "requiresChoice": true,
+            "choiceKind": "feature-choice",
+            "effects": [
+              "damage-bonus"
+            ]
+          }
         }
       ]
     },
@@ -204,7 +300,10 @@
           "id": "subclass-feature-10",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ]
     },
@@ -215,8 +314,16 @@
         {
           "id": "relentless-rage-11",
           "name": "Relentless Rage",
-          "description": "Your Rage can keep you fighting despite grievous wounds. If you drop to 0 Hit Points while your Rage is active and don\u2019t die outright, you can make a DC 10 Constitution saving throw. If you succeed, your Hit Points instead change to a number equal to twice your Barbarian level. Each time you use this feature after the first, the DC increases by 5. When you finish a Short or Long Rest, the DC resets to 10.",
-          "type": "Passive"
+          "description": "Your Rage can keep you fighting despite grievous wounds. If you drop to 0 Hit Points while your Rage is active and don’t die outright, you can make a DC 10 Constitution saving throw. If you succeed, your Hit Points instead change to a number equal to twice your Barbarian level. Each time you use this feature after the first, the DC increases by 5. When you finish a Short or Long Rest, the DC resets to 10.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "If you drop to 0 Hit Points while your Rage is active and don’t die outright, you can make a DC 10 Constitution saving throw",
+            "recharge": "long-rest",
+            "effects": [
+              "rage"
+            ]
+          }
         }
       ]
     },
@@ -228,7 +335,10 @@
           "id": "ability-score-improvement-12",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -239,8 +349,11 @@
         {
           "id": "improved-brutal-strike-13",
           "name": "Improved Brutal Strike",
-          "description": "You have honed new ways to attack furiously. The following effects are now among your Brutal Strike options. Staggering Blow. The target has Disadvantage on the next saving throw it makes, and it can\u2019t make Opportunity Attacks until the start of your next turn. Sundering Blow. Before the start of your next turn, the next attack roll made by another creature against the target gains a \u002B5 bonus to the roll. An attack roll can gain only one Sundering Blow bonus.",
-          "type": "Passive"
+          "description": "You have honed new ways to attack furiously. The following effects are now among your Brutal Strike options. Staggering Blow. The target has Disadvantage on the next saving throw it makes, and it can’t make Opportunity Attacks until the start of your next turn. Sundering Blow. Before the start of your next turn, the next attack roll made by another creature against the target gains a +5 bonus to the roll. An attack roll can gain only one Sundering Blow bonus.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -252,7 +365,10 @@
           "id": "subclass-feature-14",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ]
     },
@@ -263,8 +379,17 @@
         {
           "id": "persistent-rage-15",
           "name": "Persistent Rage",
-          "description": "When you roll Initiative, you can regain all expended uses of Rage. After you regain uses of Rage in this way, you can\u2019t do so again until you finish a Long Rest. In addition, your Rage is so fierce that it now lasts for 10 minutes without you needing to do anything to extend it from round to round. Your Rage ends early if you have the Unconscious condition (not just the Incapacitated condition) or don Heavy armor.",
-          "type": "Passive"
+          "description": "When you roll Initiative, you can regain all expended uses of Rage. After you regain uses of Rage in this way, you can’t do so again until you finish a Long Rest. In addition, your Rage is so fierce that it now lasts for 10 minutes without you needing to do anything to extend it from round to round. Your Rage ends early if you have the Unconscious condition (not just the Incapacitated condition) or don Heavy armor.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "resource",
+            "trigger": "When you roll Initiative, you can regain all expended uses of Rage",
+            "recharge": "long-rest",
+            "effects": [
+              "condition:incapacitated",
+              "rage"
+            ]
+          }
         }
       ]
     },
@@ -276,7 +401,10 @@
           "id": "ability-score-improvement-16",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -288,7 +416,11 @@
           "id": "improved-brutal-strike-17",
           "name": "Improved Brutal Strike",
           "description": "The extra damage of your Brutal Strike increases to 2d10. In addition, you can use two different Brutal Strike effects whenever you use your Brutal Strike feature.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "whenever you use your Brutal Strike feature"
+          }
         }
       ]
     },
@@ -300,7 +432,10 @@
           "id": "indomitable-might-18",
           "name": "Indomitable Might",
           "description": "If your total for a Strength check or Strength saving throw is less than your Strength score, you can use that score in place of the total.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     },
@@ -311,8 +446,13 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of Irresistible Offense is recommended.",
-          "type": "Passive"
+          "description": "You gain an Epic Boon feat (see “Feats”) or another feat of your choice for which you qualify. Boon of Irresistible Offense is recommended.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "feat"
+          }
         }
       ]
     },
@@ -324,7 +464,10 @@
           "id": "primal-champion-20",
           "name": "Primal Champion",
           "description": "You embody primal power. Your Strength and Constitution scores increase by 4, to a maximum of 25.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ]
     }
@@ -344,7 +487,14 @@
               "id": "frenzy",
               "name": "Frenzy",
               "description": "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a Strength-based attack. To determine the extra damage, roll a number of d6s equal to your Rage Damage bonus, and add them together. The damage has the same type as the weapon or Unarmed Strike used for the attack.",
-              "type": "Passive"
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "If you use Reckless Attack while your Rage is active, you deal extra damage to the first target you hit on your turn with a St",
+                "effects": [
+                  "damage-bonus"
+                ]
+              }
             }
           ]
         },
@@ -355,8 +505,17 @@
             {
               "id": "mindless-rage",
               "name": "Mindless Rage",
-              "description": "You have Immunity to the Charmed and Frightened conditions while your Rage is active. If you\u2019re Charmed or Frightened when you enter your Rage, the condition ends on you.",
-              "type": "Passive"
+              "description": "You have Immunity to the Charmed and Frightened conditions while your Rage is active. If you’re Charmed or Frightened when you enter your Rage, the condition ends on you.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "If you’re Charmed or Frightened when you enter your Rage, the condition ends on you",
+                "effects": [
+                  "condition:charmed",
+                  "immunity",
+                  "rage"
+                ]
+              }
             }
           ]
         },
@@ -368,7 +527,11 @@
               "id": "retaliation",
               "name": "Retaliation",
               "description": "When you take damage from a creature that is within 5 feet of you, you can take a Reaction to make one melee attack against that creature, using a weapon or an Unarmed Strike.",
-              "type": "Passive"
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "When you take damage from a creature that is within 5 feet of you, you can take a Reaction to make one melee attack against that"
+              }
             }
           ]
         },
@@ -379,8 +542,19 @@
             {
               "id": "intimidating-presence",
               "name": "Intimidating Presence",
-              "description": "As a Bonus Action, you can strike terror into others with your menacing presence and primal power. When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 plus your Strength modifier and Proficiency Bonus). On a failed save, a creature has the Frightened condition for 1 minute. At the end of each of the Frightened creature\u2019s turns, the creature repeats the save, ending the effect on itself on a success. Once you use this feature, you can\u2019t use it again until you finish a Long Rest unless you expend a use of your Rage (no action required) to restore your use of it.",
-              "type": "Passive"
+              "description": "As a Bonus Action, you can strike terror into others with your menacing presence and primal power. When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 plus your Strength modifier and Proficiency Bonus). On a failed save, a creature has the Frightened condition for 1 minute. At the end of each of the Frightened creature’s turns, the creature repeats the save, ending the effect on itself on a success. Once you use this feature, you can’t use it again until you finish a Long Rest unless you expend a use of your Rage (no action required) to restore your use of it.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "active",
+                "activation": "bonus-action",
+                "trigger": "When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 p",
+                "recharge": "long-rest",
+                "requiresChoice": true,
+                "choiceKind": "skill-proficiency",
+                "effects": [
+                  "condition:frightened"
+                ]
+              }
             }
           ]
         }

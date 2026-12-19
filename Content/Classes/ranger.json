@@ -81,20 +81,43 @@
         {
           "id": "spellcasting-1",
           "name": "Spellcasting",
-          "description": "You have learned to channel the magical essence of nature to cast spells. See \u201CSpells\u201D for the rules on spellcasting. The information below details how you use those rules with Ranger spells, which appear in the Ranger spell list later in the class\u2019s description. Spell Slots. The Ranger Features table shows how many spell slots you have to cast your level 1\u002B spells. You regain all expended slots when you finish a Long Rest.",
-          "type": "Spellcasting"
+          "description": "You have learned to channel the magical essence of nature to cast spells. See “Spells” for the rules on spellcasting. The information below details how you use those rules with Ranger spells, which appear in the Ranger spell list later in the class’s description. Spell Slots. The Ranger Features table shows how many spell slots you have to cast your level 1+ spells. You regain all expended slots when you finish a Long Rest.",
+          "type": "Spellcasting",
+          "mechanics": {
+            "kind": "spellcasting",
+            "trigger": "when you finish a Long Rest",
+            "recharge": "long-rest",
+            "effects": [
+              "spells"
+            ]
+          }
         },
         {
           "id": "favored-enemy-1",
           "name": "Favored Enemy",
-          "description": "You always have the Hunter\u2019s Mark spell prepared. You can cast it twice without expending a spell slot, and you regain all expended uses of this ability when you finish a Long Rest. The number of times you can cast the spell without a spell slot increases when you reach certain Ranger levels, as shown in the Favored Enemy column of the Ranger Features table.",
-          "type": "Passive"
+          "description": "You always have the Hunter’s Mark spell prepared. You can cast it twice without expending a spell slot, and you regain all expended uses of this ability when you finish a Long Rest. The number of times you can cast the spell without a spell slot increases when you reach certain Ranger levels, as shown in the Favored Enemy column of the Ranger Features table.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "resource",
+            "trigger": "when you finish a Long Rest",
+            "recharge": "long-rest"
+          }
         },
         {
           "id": "weapon-mastery-1",
           "name": "Weapon Mastery",
           "description": "Your training with weapons allows you to use the mastery properties of two kinds of weapons of your choice with which you have proficiency, such as Longbows and Shortswords. Whenever you finish a Long Rest, you can change the kinds of weapons you chose. For example, you could switch to using the mastery properties of Scimitars and Longswords.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "trigger": "Whenever you finish a Long Rest, you can change the kinds of weapons you chose",
+            "recharge": "long-rest",
+            "requiresChoice": true,
+            "choiceKind": "weapon-armor-proficiency",
+            "effects": [
+              "weapon-mastery"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -112,14 +135,29 @@
         {
           "id": "deft-explorer-2",
           "name": "Deft Explorer",
-          "description": "Thanks to your travels, you gain the following benefits. Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of your choice from the language tables in \u201CCharacter Creation.\u201D",
-          "type": "Passive"
+          "description": "Thanks to your travels, you gain the following benefits. Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of your choice from the language tables in “Character Creation.”",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "skill-proficiency"
+          }
         },
         {
           "id": "fighting-style-2",
           "name": "Fighting Style",
-          "description": "You gain a Fighting Style feat of your choice (see \u201CFeats\u201D). Instead of choosing one of those feats, you can choose the option below. Druidic Warrior. You learn two Druid cantrips of your choice (see the Druid class\u2019s section for a list of Druid spells). Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip.",
-          "type": "Passive"
+          "description": "You gain a Fighting Style feat of your choice (see “Feats”). Instead of choosing one of those feats, you can choose the option below. Druidic Warrior. You learn two Druid cantrips of your choice (see the Druid class’s section for a list of Druid spells). Guidance and Starry Wisp are recommended. The chosen cantrips count as Ranger spells for you, and Wisdom is your spellcasting ability for them. Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "spellcasting",
+            "trigger": "Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "effects": [
+              "fighting-style",
+              "spells"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -137,8 +175,14 @@
         {
           "id": "ranger-subclass-3",
           "name": "Ranger Subclass",
-          "description": "You gain a Ranger subclass of your choice. The Hunter subclass is detailed after this class\u2019s description. A subclass is a specialization that grants you features at certain Ranger levels. For the rest of your career, you gain each of your subclass\u2019s features that are of your Ranger level or lower.",
-          "type": "Passive"
+          "description": "You gain a Ranger subclass of your choice. The Hunter subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Ranger levels. For the rest of your career, you gain each of your subclass’s features that are of your Ranger level or lower.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass",
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "notes": "You gain a Ranger subclass of your choice. The Hunter subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Ranger levels. For the rest of your career, you gain each of your subclass’s features that are of your Ranger level or lower."
+          }
         }
       ],
       "spellSlots": {
@@ -156,8 +200,13 @@
         {
           "id": "ability-score-improvement-4",
           "name": "Ability Score Improvement",
-          "description": "You gain the Ability Score Improvement feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. You gain this feature again at Ranger levels 8, 12, and 16.",
-          "type": "Passive"
+          "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Ranger levels 8, 12, and 16.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "ability-score-increase-or-feat"
+          }
         }
       ],
       "spellSlots": {
@@ -176,7 +225,14 @@
           "id": "extra-attack-5",
           "name": "Extra Attack",
           "description": "You can attack twice instead of once whenever you take the Attack action on your turn.",
-          "type": "Active"
+          "type": "Active",
+          "mechanics": {
+            "kind": "active",
+            "trigger": "whenever you take the Attack action on your turn",
+            "effects": [
+              "extra-attack:1"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -194,8 +250,14 @@
         {
           "id": "roving-6",
           "name": "Roving",
-          "description": "Your Speed increases by 10 feet while you aren\u2019t wearing Heavy armor. You also have a Climb Speed and a Swim Speed equal to your Speed.",
-          "type": "Passive"
+          "description": "Your Speed increases by 10 feet while you aren’t wearing Heavy armor. You also have a Climb Speed and a Swim Speed equal to your Speed.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "effects": [
+              "speed:+10"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -214,7 +276,10 @@
           "id": "subclass-feature-7",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ],
       "spellSlots": {
@@ -233,7 +298,10 @@
           "id": "ability-score-improvement-8",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -252,7 +320,12 @@
           "id": "expertise-9",
           "name": "Expertise",
           "description": "Choose two of your skill proficiencies with which you lack Expertise. You gain Expertise in those skills.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "skill-proficiency"
+          }
         }
       ],
       "spellSlots": {
@@ -271,7 +344,16 @@
           "id": "tireless-10",
           "name": "Tireless",
           "description": "Primal forces now help fuel you on your journeys, granting you the following benefits. Temporary Hit Points. As a Magic action, you can give yourself a number of Temporary Hit Points equal to 1d8 plus your Wisdom modifier (minimum of 1). You can use this action a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest. Decrease Exhaustion. Whenever you finish a Short Rest, your Exhaustion level, if any, decreases by 1.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "active",
+            "activation": "action",
+            "trigger": "when you finish a Long Rest",
+            "recharge": "short-or-long-rest",
+            "effects": [
+              "condition:exhaustion"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -290,7 +372,10 @@
           "id": "subclass-feature-11",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ],
       "spellSlots": {
@@ -309,7 +394,10 @@
           "id": "ability-score-improvement-12",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -327,8 +415,11 @@
         {
           "id": "relentless-hunter-13",
           "name": "Relentless Hunter",
-          "description": "Taking damage can\u2019t break your Concentration on Hunter\u2019s Mark.",
-          "type": "Passive"
+          "description": "Taking damage can’t break your Concentration on Hunter’s Mark.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -345,9 +436,19 @@
       "features": [
         {
           "id": "natures-veil-14",
-          "name": "Nature\u2019s Veil",
+          "name": "Nature’s Veil",
           "description": "You invoke spirits of nature to magically hide yourself. As a Bonus Action, you can give yourself the Invisible condition until the end of your next turn. You can use this feature a number of times equal to your Wisdom modifier (minimum of once), and you regain all expended uses when you finish a Long Rest.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "active",
+            "activation": "bonus-action",
+            "trigger": "when you finish a Long Rest",
+            "resource": "uses=your Wisdom modifier (minimum of once)",
+            "recharge": "long-rest",
+            "effects": [
+              "condition:invisible"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -366,7 +467,10 @@
           "id": "subclass-feature-15",
           "name": "Subclass feature",
           "description": "Subclass feature",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "subclass"
+          }
         }
       ],
       "spellSlots": {
@@ -385,7 +489,10 @@
           "id": "ability-score-improvement-16",
           "name": "Ability Score Improvement",
           "description": "Ability Score Improvement",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -403,8 +510,14 @@
         {
           "id": "precise-hunter-17",
           "name": "Precise Hunter",
-          "description": "You have Advantage on attack rolls against the creature currently marked by your Hunter\u2019s Mark.",
-          "type": "Passive"
+          "description": "You have Advantage on attack rolls against the creature currently marked by your Hunter’s Mark.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "effects": [
+              "advantage:attack"
+            ]
+          }
         }
       ],
       "spellSlots": {
@@ -423,7 +536,10 @@
           "id": "feral-senses-18",
           "name": "Feral Senses",
           "description": "Your connection to the forces of nature grants you Blindsight with a range of 30 feet.",
-          "type": "Passive"
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -441,8 +557,13 @@
         {
           "id": "epic-boon-19",
           "name": "Epic Boon",
-          "description": "You gain an Epic Boon feat (see \u201CFeats\u201D) or another feat of your choice for which you qualify. Boon of Dimensional Travel is recommended.",
-          "type": "Passive"
+          "description": "You gain an Epic Boon feat (see “Feats”) or another feat of your choice for which you qualify. Boon of Dimensional Travel is recommended.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive",
+            "requiresChoice": true,
+            "choiceKind": "feat"
+          }
         }
       ],
       "spellSlots": {
@@ -460,8 +581,11 @@
         {
           "id": "foe-slayer-20",
           "name": "Foe Slayer",
-          "description": "The damage die of your Hunter\u2019s Mark is a d10 rather than a d6.",
-          "type": "Passive"
+          "description": "The damage die of your Hunter’s Mark is a d10 rather than a d6.",
+          "type": "Passive",
+          "mechanics": {
+            "kind": "passive"
+          }
         }
       ],
       "spellSlots": {
@@ -657,15 +781,28 @@
           "features": [
             {
               "id": "hunters-lore",
-              "name": "Hunter\u2019s Lore",
-              "description": "You can call on the forces of nature to reveal certain strengths and weaknesses of your prey. While a creature is marked by your Hunter\u2019s Mark, you know whether that creature has any Immunities, Resistances, or Vulnerabilities, and if the creature has any, you know what they are.",
-              "type": "Passive"
+              "name": "Hunter’s Lore",
+              "description": "You can call on the forces of nature to reveal certain strengths and weaknesses of your prey. While a creature is marked by your Hunter’s Mark, you know whether that creature has any Immunities, Resistances, or Vulnerabilities, and if the creature has any, you know what they are.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive"
+              }
             },
             {
               "id": "hunters-prey",
-              "name": "Hunter\u2019s Prey",
-              "description": "You gain one of the following feature options of your choice. Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one. Colossus Slayer. Your tenacity can wear down even the most resilient foes. When you hit a creature with a weapon, the weapon deals an extra 1d8 damage to the target if it\u2019s missing any of its Hit Points. You can deal this extra damage only once per turn. Horde Breaker. Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon\u2019s range, and that you haven\u2019t attacked this turn.",
-              "type": "Passive"
+              "name": "Hunter’s Prey",
+              "description": "You gain one of the following feature options of your choice. Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one. Colossus Slayer. Your tenacity can wear down even the most resilient foes. When you hit a creature with a weapon, the weapon deals an extra 1d8 damage to the target if it’s missing any of its Hit Points. You can deal this extra damage only once per turn. Horde Breaker. Once on each of your turns when you make an attack with a weapon, you can make another attack with the same weapon against a different creature that is within 5 feet of the original target, that is within the weapon’s range, and that you haven’t attacked this turn.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one",
+                "recharge": "long-rest",
+                "requiresChoice": true,
+                "choiceKind": "feat",
+                "effects": [
+                  "damage-bonus"
+                ]
+              }
             }
           ]
         },
@@ -677,7 +814,14 @@
               "id": "defensive-tactics",
               "name": "Defensive Tactics",
               "description": "You gain one of the following feature options of your choice. Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one. Escape the Horde. Opportunity Attacks have Disadvantage against you. Multiattack Defense. When a creature hits you with an attack roll, that creature has Disadvantage on all other attack rolls against you this turn.",
-              "type": "Passive"
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one",
+                "recharge": "long-rest",
+                "requiresChoice": true,
+                "choiceKind": "feat"
+              }
             }
           ]
         },
@@ -687,9 +831,13 @@
           "features": [
             {
               "id": "superior-hunters-prey",
-              "name": "Superior Hunter\u2019s Prey",
-              "description": "Once per turn when you deal damage to a creature marked by your Hunter\u2019s Mark, you can also deal that spell\u2019s extra damage to a different creature that you can see within 30 feet of the first creature.",
-              "type": "Passive"
+              "name": "Superior Hunter’s Prey",
+              "description": "Once per turn when you deal damage to a creature marked by your Hunter’s Mark, you can also deal that spell’s extra damage to a different creature that you can see within 30 feet of the first creature.",
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "when you deal damage to a creature marked by your Hunter’s Mark, you can also deal that spell’s extra damage to a different crea"
+              }
             }
           ]
         },
@@ -699,9 +847,16 @@
           "features": [
             {
               "id": "superior-hunters-defense",
-              "name": "Superior Hunter\u2019s Defense",
+              "name": "Superior Hunter’s Defense",
               "description": "When you take damage, you can take a Reaction to give yourself Resistance to that damage and any other damage of the same type until the end of the current turn.",
-              "type": "Passive"
+              "type": "Passive",
+              "mechanics": {
+                "kind": "passive",
+                "trigger": "When you take damage, you can take a Reaction to give yourself Resistance to that damage and any other damage of the same type u",
+                "effects": [
+                  "resistance"
+                ]
+              }
             }
           ]
         }
