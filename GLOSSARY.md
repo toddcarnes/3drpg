@@ -88,9 +88,23 @@
 
 **Cantrip**: A level-0 spell that can be cast without expending a spell slot.
 
-**Spells Known**: Spells a caster has learned from their class list and may cast, used by classes that know a fixed set of spells.
+**Spells Known**: Legacy term for fixed spell lists from earlier editions; in SRD 5.2.1 all caster classes prepare spells instead.
 
-**Prepared Spells**: Spells a caster readies from their class's available list (after a long rest, for preparation casters); only prepared spells can be cast.
+**Prepared Spells**: Spells a caster readies from their class spell list or Wizard Spellbook after a long rest; only prepared spells (and Ritual Adept rituals) can be cast.
+
+**Spellbook**: A Wizard's personal collection of level 1+ Wizard spells from which the Wizard prepares spells and can cast Ritual spells unprepared through Ritual Adept.
+
+**Pact Magic**: A Warlock's spellcasting source: a separate pool of spell slots recovered on a Short or Long Rest, paired with prepared Warlock spells and Invocations.
+
+**Invocation**: A Warlock feature choice with prerequisites and limited uses that modifies spellcasting or grants spell-like abilities.
+
+**Always-Prepared Spell**: A spell granted by a feature that is always prepared and does not count against the creature's prepared-spell limit.
+
+**Spell Cast Source**: The resource used to cast a spell: a spell slot, ritual casting, a limited-use feature, an item charge or spell scroll, or an at-will/innate ability.
+
+**Ritual**: A spell cast from its Ritual tag: takes 10 minutes longer, expends no spell slot, cannot be upcast, and requires the spell prepared (or in a Wizard's spellbook via Ritual Adept).
+
+**Unsupported Spell**: A spell whose resolution depends on GM adjudication (such as Wish, illusion believability, divination answers, or open-ended transformations); excluded from castable options and rejected by the engine with an explicit reason.
 
 **Creation Draft**: A player's in-progress creation state; it is not persisted and is lost on disconnect or server restart.
 
