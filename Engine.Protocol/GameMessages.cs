@@ -483,6 +483,302 @@ public sealed class GameCombatSnapshotMessage
     public string[] AvailableBonusActions { get; set; } = Array.Empty<string>();
 }
 
+/// <summary>Request detailed sheet and inventory for a character.</summary>
+[MessagePackObject]
+public sealed class GetCharacterDetailRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id; defaults to the controlled character.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+}
+
+/// <summary>Feature summary for character sheet.</summary>
+[MessagePackObject]
+public sealed class GameFeatureSummaryMessage
+{
+    /// <summary>Gets or sets feature id.</summary>
+    [Key(0)]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets feature name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets feature description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets remaining uses when tracked.</summary>
+    [Key(3)]
+    public int? RemainingUses { get; set; }
+
+    /// <summary>Gets or sets maximum uses when tracked.</summary>
+    [Key(4)]
+    public int? MaxUses { get; set; }
+}
+
+/// <summary>Inventory entry summary.</summary>
+[MessagePackObject]
+public sealed class GameInventoryEntryMessage
+{
+    /// <summary>Gets or sets entry id.</summary>
+    [Key(0)]
+    public string EntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item content id.</summary>
+    [Key(1)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item name.</summary>
+    [Key(2)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity.</summary>
+    [Key(3)]
+    public int Quantity { get; set; }
+
+    /// <summary>Gets or sets total weight.</summary>
+    [Key(4)]
+    public double Weight { get; set; }
+
+    /// <summary>Gets or sets description.</summary>
+    [Key(5)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets equipped slot int value when equipped.</summary>
+    [Key(6)]
+    public int? EquippedSlot { get; set; }
+
+    /// <summary>Gets or sets whether the item is attuned.</summary>
+    [Key(7)]
+    public bool Attuned { get; set; }
+
+    /// <summary>Gets or sets remaining charges.</summary>
+    [Key(8)]
+    public int Charges { get; set; }
+}
+
+/// <summary>Equipped item summary.</summary>
+[MessagePackObject]
+public sealed class GameEquippedItemMessage
+{
+    /// <summary>Gets or sets equipment slot int value.</summary>
+    [Key(0)]
+    public int Slot { get; set; }
+
+    /// <summary>Gets or sets entry id.</summary>
+    [Key(1)]
+    public string EntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item content id.</summary>
+    [Key(2)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item name.</summary>
+    [Key(3)]
+    public string Name { get; set; } = string.Empty;
+}
+
+/// <summary>Detailed character sheet, equipment, currency, and inventory.</summary>
+[MessagePackObject]
+public sealed class GameCharacterDetailResponse
+{
+    /// <summary>Gets or sets character id.</summary>
+    [Key(0)]
+    public Guid CharacterId { get; set; }
+
+    /// <summary>Gets or sets name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets class id.</summary>
+    [Key(2)]
+    public string ClassId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets class name.</summary>
+    [Key(3)]
+    public string ClassName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets species id.</summary>
+    [Key(4)]
+    public string SpeciesId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets species name.</summary>
+    [Key(5)]
+    public string SpeciesName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional lineage id.</summary>
+    [Key(6)]
+    public string? LineageId { get; set; }
+
+    /// <summary>Gets or sets background id.</summary>
+    [Key(7)]
+    public string BackgroundId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets background name.</summary>
+    [Key(8)]
+    public string BackgroundName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets level.</summary>
+    [Key(9)]
+    public int Level { get; set; }
+
+    /// <summary>Gets or sets current hit points.</summary>
+    [Key(10)]
+    public int CurrentHp { get; set; }
+
+    /// <summary>Gets or sets maximum hit points.</summary>
+    [Key(11)]
+    public int MaxHp { get; set; }
+
+    /// <summary>Gets or sets temporary hit points.</summary>
+    [Key(12)]
+    public int TemporaryHp { get; set; }
+
+    /// <summary>Gets or sets armor class.</summary>
+    [Key(13)]
+    public int ArmorClass { get; set; }
+
+    /// <summary>Gets or sets initiative modifier.</summary>
+    [Key(14)]
+    public int Initiative { get; set; }
+
+    /// <summary>Gets or sets speed in feet.</summary>
+    [Key(15)]
+    public int Speed { get; set; }
+
+    /// <summary>Gets or sets proficiency bonus.</summary>
+    [Key(16)]
+    public int ProficiencyBonus { get; set; }
+
+    /// <summary>Gets or sets hit die size.</summary>
+    [Key(17)]
+    public int HitDie { get; set; }
+
+    /// <summary>Gets or sets ability scores by name.</summary>
+    [Key(18)]
+    public Dictionary<string, int> AbilityScores { get; set; } = new();
+
+    /// <summary>Gets or sets proficient saving throws.</summary>
+    [Key(19)]
+    public string[] SavingThrows { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets proficient skills.</summary>
+    [Key(20)]
+    public string[] Skills { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets unlocked features.</summary>
+    [Key(21)]
+    public GameFeatureSummaryMessage[] Features { get; set; } = Array.Empty<GameFeatureSummaryMessage>();
+
+    /// <summary>Gets or sets known cantrips.</summary>
+    [Key(22)]
+    public string[] Cantrips { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets prepared spells.</summary>
+    [Key(23)]
+    public string[] PreparedSpells { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets spellbook spells.</summary>
+    [Key(24)]
+    public string[] Spellbook { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets inventory entries.</summary>
+    [Key(25)]
+    public GameInventoryEntryMessage[] Inventory { get; set; } = Array.Empty<GameInventoryEntryMessage>();
+
+    /// <summary>Gets or sets equipped items.</summary>
+    [Key(26)]
+    public GameEquippedItemMessage[] Equipped { get; set; } = Array.Empty<GameEquippedItemMessage>();
+
+    /// <summary>Gets or sets currency totals by denomination.</summary>
+    [Key(27)]
+    public Dictionary<string, int> Currency { get; set; } = new();
+
+    /// <summary>Gets or sets total carried weight.</summary>
+    [Key(28)]
+    public double TotalWeight { get; set; }
+
+    /// <summary>Gets or sets carrying capacity in pounds.</summary>
+    [Key(29)]
+    public double CarryCapacity { get; set; }
+}
+
+/// <summary>Request equipping an inventory item.</summary>
+[MessagePackObject]
+public sealed class EquipInventoryItemRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets entry id.</summary>
+    [Key(3)]
+    public string EntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional equipment slot int value.</summary>
+    [Key(4)]
+    public int? Slot { get; set; }
+}
+
+/// <summary>Request unequipping an inventory item.</summary>
+[MessagePackObject]
+public sealed class UnequipInventoryItemRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets entry id.</summary>
+    [Key(3)]
+    public string EntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional equipment slot int value.</summary>
+    [Key(4)]
+    public int? Slot { get; set; }
+}
+
+/// <summary>Result of equip/unequip plus refreshed character detail.</summary>
+[MessagePackObject]
+public sealed class GameInventoryActionResponse
+{
+    /// <summary>Gets or sets whether the action succeeded.</summary>
+    [Key(0)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets result message.</summary>
+    [Key(1)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets refreshed character detail.</summary>
+    [Key(2)]
+    public GameCharacterDetailResponse Detail { get; set; } = new();
+}
+
 /// <summary>Result of an exploration/game action plus refreshed snapshot.</summary>
 [MessagePackObject]
 public sealed class GameActionResponse

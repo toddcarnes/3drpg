@@ -139,6 +139,23 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Contains(snapshot.Traps, trap => trap.TrapId == "spike-trap" && trap.DisarmDC == 13 && trap.X == 2 && trap.Y == 3);
         Assert.Contains(snapshot.Traps, trap => trap.TrapId == "poison-needle-trap" && trap.X == 7 && trap.Y == 3);
         Assert.Equal(0, snapshot.ActiveParty[0].Elevation);
+        var detail = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Equal("Aria", detail.Name);
+        Assert.NotEmpty(detail.Inventory);
+        Assert.NotEmpty(detail.Equipped);
+        Assert.True(detail.CarryCapacity > 0);
+        var lockedEquip = Assert.IsType<GameInventoryActionResponse>(await client.SendAsync(new EquipInventoryItemRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            EntryId = detail.Inventory.First(item => item.EquippedSlot is null).EntryId,
+        }));
+        Assert.False(lockedEquip.Success);
+        Assert.Contains("combat", lockedEquip.Message, StringComparison.OrdinalIgnoreCase);
         Assert.True(snapshot.InCombat);
         Assert.NotNull(snapshot.Combat);
         Assert.Contains("second-wind", snapshot.Combat!.AvailableBonusActions);

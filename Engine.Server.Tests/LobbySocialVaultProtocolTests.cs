@@ -276,6 +276,40 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.Equal(playerId, RoundTrip(new CombatEndTurnRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
         Assert.Equal("dash", RoundTrip(new CombatSpecialActionRequest { PlayerId = playerId, GameId = gameId, Action = "dash" }).Action);
         Assert.Equal("second-wind", RoundTrip(new CombatBonusActionRequest { PlayerId = playerId, GameId = gameId, Action = "second-wind" }).Action);
+        var detail = new GameCharacterDetailResponse
+        {
+            CharacterId = characterId,
+            Name = "Aria",
+            ClassId = "fighter",
+            ClassName = "Fighter",
+            SpeciesId = "human",
+            SpeciesName = "Human",
+            BackgroundId = "soldier",
+            BackgroundName = "Soldier",
+            Level = 1,
+            CurrentHp = 12,
+            MaxHp = 12,
+            ArmorClass = 16,
+            Initiative = 2,
+            Speed = 30,
+            ProficiencyBonus = 2,
+            HitDie = 10,
+            AbilityScores = new Dictionary<string, int> { ["Strength"] = 15 },
+            SavingThrows = new[] { "Strength", "Constitution" },
+            Skills = new[] { "athletics" },
+            Features = new[] { new GameFeatureSummaryMessage { Id = "second-wind-1", Name = "Second Wind", RemainingUses = 2, MaxUses = 2 } },
+            Inventory = new[] { new GameInventoryEntryMessage { EntryId = "entry-0", ItemId = "longsword", Name = "Longsword", Quantity = 1, EquippedSlot = 1 } },
+            Equipped = new[] { new GameEquippedItemMessage { Slot = 1, EntryId = "entry-0", ItemId = "longsword", Name = "Longsword" } },
+            Currency = new Dictionary<string, int> { ["gp"] = 8 },
+            TotalWeight = 3,
+            CarryCapacity = 225,
+        };
+        var action = RoundTrip(new GameInventoryActionResponse { Success = true, Message = "Equipped", Detail = detail });
+        Assert.Equal("Aria", action.Detail.Name);
+        Assert.Equal("longsword", action.Detail.Inventory[0].ItemId);
+        Assert.Equal(characterId, RoundTrip(new GetCharacterDetailRequest { PlayerId = playerId, GameId = gameId, CharacterId = characterId }).CharacterId);
+        Assert.Equal("entry-0", RoundTrip(new EquipInventoryItemRequest { PlayerId = playerId, GameId = gameId, EntryId = "entry-0" }).EntryId);
+        Assert.Equal("entry-0", RoundTrip(new UnequipInventoryItemRequest { PlayerId = playerId, GameId = gameId, EntryId = "entry-0", Slot = 1 }).EntryId);
     }
 
     [Fact]

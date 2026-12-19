@@ -7,6 +7,7 @@ namespace UI.TUI;
 
 using System.Globalization;
 using System.Net.Sockets;
+using Engine.Core.Domain;
 using Engine.Protocol;
 using Spectre.Console;
 
@@ -1077,14 +1078,26 @@ internal sealed class TuiApplication
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.C:
-                    log.Add(string.Join(", ", snapshot.ActiveParty.Select(m => $"{m.Name}: HP {m.CurrentHp}/{m.MaxHp} AC {m.ArmorClass}")));
-                    logScroll = 0;
+                    var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                    });
+                    if (detailResponse is GameCharacterDetailResponse characterDetail)
+                    {
+                        this.ShowCharacterSheet(characterDetail);
+                        Pause();
+                    }
+                    else
+                    {
+                        log.Add(FormatGameError(detailResponse));
+                        logScroll = 0;
+                    }
+
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.I:
-                    log.Add("Inventory view is not wired to the game screen yet.");
-                    logScroll = 0;
-                    TrimGameLog(log);
+                    await this.ShowInventoryAsync(gameId);
                     continue;
                 case ConsoleKey.Q:
                 case ConsoleKey.Escape:
@@ -1124,6 +1137,143 @@ internal sealed class TuiApplication
             }
 
             TrimGameLog(log);
+        }
+    }
+
+    private void ShowCharacterSheet(GameCharacterDetailResponse detail)
+    {
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — {Markup.Escape(detail.ClassName)} {detail.Level}[/]").LeftJustified());
+        var summary = new Table().AddColumn("Attribute").AddColumn("Value");
+        summary.AddRow("Class", $"{Markup.Escape(detail.ClassName)} {detail.Level} (Hit Die d{detail.HitDie})");
+        summary.AddRow("Species / Background", $"{Markup.Escape(detail.SpeciesName)} / {Markup.Escape(detail.BackgroundName)}");
+        summary.AddRow("HP", $"{detail.CurrentHp}/{detail.MaxHp}" + (detail.TemporaryHp > 0 ? $" (+{detail.TemporaryHp} temp)" : string.Empty));
+        summary.AddRow("AC / Initiative / Speed", $"{detail.ArmorClass} / {detail.Initiative:+0;-0;0} / {detail.Speed} ft");
+        summary.AddRow("Proficiency Bonus", $"{detail.ProficiencyBonus:+0;-0;0}");
+        summary.AddRow("Saving Throws", Markup.Escape(detail.SavingThrows.Length == 0 ? "-" : string.Join(", ", detail.SavingThrows)));
+        summary.AddRow("Skills", Markup.Escape(detail.Skills.Length == 0 ? "-" : string.Join(", ", detail.Skills)));
+        AnsiConsole.Write(summary);
+
+        var abilities = new Table().AddColumn("STR").AddColumn("DEX").AddColumn("CON").AddColumn("INT").AddColumn("WIS").AddColumn("CHA");
+        var order = new[] { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
+        abilities.AddRow(order.Select(ability => detail.AbilityScores.TryGetValue(ability, out var score) ? score.ToString(CultureInfo.InvariantCulture) : "-").ToArray());
+        AnsiConsole.Write(new Panel(abilities) { Header = new PanelHeader("ABILITIES") });
+
+        if (detail.Features.Length > 0)
+        {
+            var featureTable = new Table().AddColumn("Feature").AddColumn("Uses").AddColumn("Description");
+            foreach (var feature in detail.Features)
+            {
+                var uses = feature.MaxUses is { } max ? $"{feature.RemainingUses ?? max}/{max}" : "-";
+                featureTable.AddRow(Markup.Escape(feature.Name), uses, Markup.Escape(feature.Description));
+            }
+
+            AnsiConsole.Write(new Panel(featureTable) { Header = new PanelHeader("FEATURES"), Expand = true });
+        }
+
+        if (detail.Cantrips.Length + detail.PreparedSpells.Length + detail.Spellbook.Length > 0)
+        {
+            var spellLines = new List<string>();
+            if (detail.Cantrips.Length > 0)
+            {
+                spellLines.Add($"Cantrips: {Markup.Escape(string.Join(", ", detail.Cantrips))}");
+            }
+
+            if (detail.PreparedSpells.Length > 0)
+            {
+                spellLines.Add($"Prepared: {Markup.Escape(string.Join(", ", detail.PreparedSpells))}");
+            }
+
+            if (detail.Spellbook.Length > 0)
+            {
+                spellLines.Add($"Spellbook: {Markup.Escape(string.Join(", ", detail.Spellbook))}");
+            }
+
+            AnsiConsole.Write(new Panel(string.Join('\n', spellLines)) { Header = new PanelHeader("SPELLS"), Expand = true });
+        }
+    }
+
+    private async Task ShowInventoryAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new GetCharacterDetailRequest { PlayerId = this.playerId.Value, GameId = gameId });
+        if (response is not GameCharacterDetailResponse detail)
+        {
+            this.ShowError(response);
+            return;
+        }
+
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — Inventory[/]").LeftJustified());
+            var table = new Table().AddColumn("Item").AddColumn("Qty").AddColumn("Equipped").AddColumn("Attuned").AddColumn("Weight").AddColumn("Charges").AddColumn("Description");
+            foreach (var entry in detail.Inventory)
+            {
+                var equipped = entry.EquippedSlot is { } slot ? ((EquipmentSlot)slot).ToString() : "-";
+                table.AddRow(
+                    Markup.Escape(entry.Name),
+                    entry.Quantity.ToString(CultureInfo.InvariantCulture),
+                    equipped,
+                    entry.Attuned ? "Yes" : "No",
+                    $"{entry.Weight:0.##} lb",
+                    entry.Charges > 0 ? entry.Charges.ToString(CultureInfo.InvariantCulture) : "-",
+                    Markup.Escape(entry.Description));
+            }
+
+            AnsiConsole.Write(table);
+            var money = detail.Currency;
+            AnsiConsole.MarkupLine($"[bold]Carried[/] {detail.TotalWeight:0.##}/{detail.CarryCapacity:0.##} lb   [bold]Coins[/] {money.GetValueOrDefault("pp")} pp, {money.GetValueOrDefault("gp")} gp, {money.GetValueOrDefault("ep")} ep, {money.GetValueOrDefault("sp")} sp, {money.GetValueOrDefault("cp")} cp");
+            if (detail.Equipped.Length > 0)
+            {
+                AnsiConsole.MarkupLine("[bold]Equipped:[/] " + Markup.Escape(string.Join(", ", detail.Equipped.Select(item => $"{(EquipmentSlot)item.Slot}: {item.Name}"))));
+            }
+
+            var choices = new List<string>();
+            foreach (var entry in detail.Inventory)
+            {
+                choices.Add(entry.EquippedSlot is null ? $"Equip: {entry.Name}" : $"Unequip: {entry.Name}");
+            }
+
+            choices.Add("Back");
+            var choice = Choose("Inventory", choices);
+            if (choice == "Back")
+            {
+                return;
+            }
+
+            var index = choices.IndexOf(choice);
+            var selected = detail.Inventory[index];
+            object result = selected.EquippedSlot is null
+                ? await this.client.SendAsync(new EquipInventoryItemRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    EntryId = selected.EntryId,
+                    Slot = null,
+                })
+                : await this.client.SendAsync(new UnequipInventoryItemRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    EntryId = selected.EntryId,
+                    Slot = selected.EquippedSlot,
+                });
+            if (result is GameInventoryActionResponse action)
+            {
+                detail = action.Detail;
+                AnsiConsole.MarkupLine(action.Success ? $"[green]{Markup.Escape(action.Message)}[/]" : $"[red]{Markup.Escape(action.Message)}[/]");
+                Pause();
+            }
+            else
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(FormatGameError(result))}[/]");
+                Pause();
+            }
         }
     }
 

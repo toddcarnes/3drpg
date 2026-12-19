@@ -169,6 +169,9 @@ public sealed class GameServerRuntime
             CombatEndTurnRequest request => this.HandleCombatEndTurn(request),
             CombatSpecialActionRequest request => this.HandleCombatSpecialAction(request),
             CombatBonusActionRequest request => this.HandleCombatBonusAction(request),
+            GetCharacterDetailRequest request => this.HandleGetCharacterDetail(request),
+            EquipInventoryItemRequest request => this.HandleEquipInventoryItem(request),
+            UnequipInventoryItemRequest request => this.HandleUnequipInventoryItem(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
             TransferLobbyHostRequest request => this.HandleTransferHost(request),
             InviteToLobbyRequest request => this.HandleInviteToLobby(request),
@@ -999,6 +1002,278 @@ public sealed class GameServerRuntime
             new CombatAction(CombatActionKind.EndTurn, actorId));
         session.SetState(updated);
         return ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleGetCharacterDetail(GetCharacterDetailRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var character = ResolveOwnedCharacter(session.State, request.PlayerId, request.CharacterId);
+        return character is null
+            ? Error("character_not_found", "Character was not found.")
+            : this.BuildCharacterDetail(session.State, character);
+    }
+
+    private object HandleEquipInventoryItem(EquipInventoryItemRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = "Cannot change equipment during combat.",
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+
+        try
+        {
+            string itemId;
+            EquipmentSlot slot;
+            var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, request.EntryId, StringComparison.Ordinal));
+            if (entry is null || entry.InstanceId is null)
+            {
+                return new GameInventoryActionResponse
+                {
+                    Success = false,
+                    Message = "Inventory entry was not found.",
+                    Detail = this.BuildCharacterDetail(state, character),
+                };
+            }
+
+            itemId = entry.ItemId;
+            var definition = this.Content.Items[itemId];
+            var allowed = InventoryRules.GetAllowedEquipmentSlots(definition);
+            if (request.Slot is { } requestedSlot)
+            {
+                slot = (EquipmentSlot)requestedSlot;
+            }
+            else if (allowed.Count == 0)
+            {
+                slot = EquipmentSlot.Container;
+            }
+            else
+            {
+                slot = allowed.FirstOrDefault(candidate => !character.Inventory.Equipped.Any(equipped => equipped.Slot == candidate && candidate != EquipmentSlot.Container));
+                if (!allowed.Contains(slot))
+                {
+                    slot = allowed[0];
+                }
+            }
+
+            var updatedInventory = InventoryRules.Equip(character.Inventory, this.Content.Items, entry.InstanceId, slot);
+            var updatedCharacter = character with { Inventory = updatedInventory };
+            var characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter };
+            var updatedState = state with { Characters = characters };
+            session.SetState(updatedState);
+            return new GameInventoryActionResponse
+            {
+                Success = true,
+                Message = $"Equipped {definition.Name} ({slot}).",
+                Detail = this.BuildCharacterDetail(updatedState, updatedCharacter),
+            };
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = ex.Message,
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+    }
+
+    private object HandleUnequipInventoryItem(UnequipInventoryItemRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = "Cannot change equipment during combat.",
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+
+        try
+        {
+            var updatedInventory = InventoryRules.Unequip(
+                character.Inventory,
+                request.EntryId,
+                request.Slot is { } slot ? (EquipmentSlot)slot : null);
+            var updatedCharacter = character with { Inventory = updatedInventory };
+            var characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter };
+            var updatedState = state with { Characters = characters };
+            session.SetState(updatedState);
+            return new GameInventoryActionResponse
+            {
+                Success = true,
+                Message = "Unequipped item.",
+                Detail = this.BuildCharacterDetail(updatedState, updatedCharacter),
+            };
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = ex.Message,
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+    }
+
+    private static Character? ResolveOwnedCharacter(GameState state, Guid playerId, Guid? requestedCharacterId)
+    {
+        if (requestedCharacterId is { } requested && requested != Guid.Empty)
+        {
+            if (state.Characters.TryGetValue(requested, out var found) &&
+                (found.OwnerId == playerId || state.Party.Active.Any(member => member.CharacterId == requested)))
+            {
+                return found;
+            }
+
+            return null;
+        }
+
+        var controlledId = GetControlledCharacterId(state, playerId);
+        return controlledId != Guid.Empty && state.Characters.TryGetValue(controlledId, out var controlled) ? controlled : null;
+    }
+
+    private GameCharacterDetailResponse BuildCharacterDetail(GameState state, Character character)
+    {
+        var sheet = CharacterSheet.FromCharacter(character, this.Content);
+        var className = this.Content.Classes.TryGetValue(character.ClassId, out var classDefinition) ? classDefinition.Name : character.ClassId;
+        var species = this.Content.Species.GetValueOrDefault(character.SpeciesId);
+        var backgroundName = this.Content.Backgrounds.TryGetValue(character.BackgroundId, out var background) ? background.Name : character.BackgroundId;
+        var resources = ProgressionRules.GetFeatureResourceStates(character, this.Content)
+            .GroupBy(resource => resource.FeatureId, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+        var features = ProgressionRules.GetUnlockedFeatures(character, this.Content)
+            .Select(unlocked => new GameFeatureSummaryMessage
+            {
+                Id = unlocked.Feature.Id,
+                Name = unlocked.Feature.Name,
+                Description = unlocked.Feature.Description,
+                RemainingUses = resources.TryGetValue(unlocked.Feature.Id, out var resource) ? resource.RemainingUses : null,
+                MaxUses = resources.TryGetValue(unlocked.Feature.Id, out var maxResource) ? maxResource.MaxUses : null,
+            })
+            .ToArray();
+        var equippedByEntry = character.Inventory.Equipped
+            .GroupBy(item => item.EntryId, StringComparer.Ordinal)
+            .ToDictionary(group => group.Key, group => group.First().Slot, StringComparer.Ordinal);
+        var entries = new List<GameInventoryEntryMessage>();
+        for (var i = 0; i < character.Inventory.Items.Count; i++)
+        {
+            var item = character.Inventory.Items[i];
+            var entryId = item.InstanceId ?? $"entry-{i}";
+            var definition = this.Content.Items.GetValueOrDefault(item.ItemId);
+            var weight = definition is null ? 0.0 : definition.Weight * item.Quantity;
+            entries.Add(new GameInventoryEntryMessage
+            {
+                EntryId = entryId,
+                ItemId = item.ItemId,
+                Name = definition?.Name ?? item.ItemId,
+                Quantity = item.Quantity,
+                Weight = weight,
+                Description = definition?.Description ?? string.Empty,
+                EquippedSlot = equippedByEntry.TryGetValue(entryId, out var slot) ? (int)slot : null,
+                Attuned = character.Inventory.AttunedIds.Contains(entryId, StringComparer.Ordinal),
+                Charges = item.Charges,
+            });
+        }
+
+        var equipped = character.Inventory.Equipped
+            .Select(equippedItem =>
+            {
+                var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, equippedItem.EntryId, StringComparison.Ordinal));
+                var itemId = entry?.ItemId ?? string.Empty;
+                var definition = this.Content.Items.GetValueOrDefault(itemId);
+                return new GameEquippedItemMessage
+                {
+                    Slot = (int)equippedItem.Slot,
+                    EntryId = equippedItem.EntryId,
+                    ItemId = itemId,
+                    Name = definition?.Name ?? itemId,
+                };
+            })
+            .ToArray();
+        var carrying = InventoryRules.GetCarryingCapacity(character.AbilityScores, species?.Size ?? Size.Medium);
+        var abilities = Enum.GetValues<Ability>().ToDictionary(
+            ability => ability.ToString(),
+            ability => character.AbilityScores[ability]);
+        var currency = character.Inventory.Currency;
+        return new GameCharacterDetailResponse
+        {
+            CharacterId = character.Id,
+            Name = character.Name,
+            ClassId = character.ClassId,
+            ClassName = className,
+            SpeciesId = character.SpeciesId,
+            SpeciesName = species?.Name ?? character.SpeciesId,
+            LineageId = character.LineageId,
+            BackgroundId = character.BackgroundId,
+            BackgroundName = backgroundName,
+            Level = character.Level,
+            CurrentHp = sheet.CurrentHp,
+            MaxHp = sheet.MaxHp,
+            TemporaryHp = sheet.TemporaryHp,
+            ArmorClass = sheet.ArmorClass ?? 10,
+            Initiative = sheet.Initiative ?? 0,
+            Speed = species?.Speed ?? 30,
+            ProficiencyBonus = sheet.ProficiencyBonus,
+            HitDie = sheet.HitDie ?? classDefinition?.HitDie ?? 0,
+            AbilityScores = abilities,
+            SavingThrows = sheet.Proficiencies.SavingThrows.Select(ability => ability.ToString()).ToArray(),
+            Skills = sheet.Proficiencies.Skills.ToArray(),
+            Features = features,
+            Cantrips = character.Spellcasting.Cantrips.Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id).ToArray(),
+            PreparedSpells = character.Spellcasting.PreparedSpells.Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id).ToArray(),
+            Spellbook = character.Spellcasting.Spellbook.Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id).ToArray(),
+            Inventory = entries.ToArray(),
+            Equipped = equipped,
+            Currency = new Dictionary<string, int>
+            {
+                ["cp"] = currency.Copper,
+                ["sp"] = currency.Silver,
+                ["ep"] = currency.Electrum,
+                ["gp"] = currency.Gold,
+                ["pp"] = currency.Platinum,
+            },
+            TotalWeight = InventoryRules.GetTotalWeight(character.Inventory, this.Content.Items, character.Inventory.EffectiveSettings),
+            CarryCapacity = carrying.CarryPounds,
+        };
     }
 
     private object HandleCombatSpecialAction(CombatSpecialActionRequest request)
