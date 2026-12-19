@@ -244,6 +244,69 @@ public sealed class JoinLobbyRequest
     public string? Password { get; set; }
 }
 
+/// <summary>Request listing joinable public lobbies.</summary>
+[MessagePackObject]
+public sealed class ListPublicLobbiesRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+}
+
+/// <summary>Summary of one public lobby for the browser.</summary>
+[MessagePackObject]
+public sealed class PublicLobbySummaryMessage
+{
+    /// <summary>Gets or sets lobby id.</summary>
+    [Key(0)]
+    public Guid LobbyId { get; set; }
+
+    /// <summary>Gets or sets join code.</summary>
+    [Key(1)]
+    public string JoinCode { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets lobby name.</summary>
+    [Key(2)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets LobbyVisibility int value.</summary>
+    [Key(3)]
+    public int Visibility { get; set; }
+
+    /// <summary>Gets or sets LobbyStatus int value.</summary>
+    [Key(4)]
+    public int Status { get; set; }
+
+    /// <summary>Gets or sets current player count.</summary>
+    [Key(5)]
+    public int PlayerCount { get; set; }
+
+    /// <summary>Gets or sets maximum players.</summary>
+    [Key(6)]
+    public int MaxPlayers { get; set; }
+
+    /// <summary>Gets or sets current spectator count.</summary>
+    [Key(7)]
+    public int SpectatorCount { get; set; }
+
+    /// <summary>Gets or sets maximum spectators.</summary>
+    [Key(8)]
+    public int MaxSpectators { get; set; }
+}
+
+/// <summary>Response listing public lobbies sorted by name.</summary>
+[MessagePackObject]
+public sealed class PublicLobbyListResponse
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets public lobby summaries.</summary>
+    [Key(1)]
+    public PublicLobbySummaryMessage[] Lobbies { get; set; } = Array.Empty<PublicLobbySummaryMessage>();
+}
+
 /// <summary>Request leaving a lobby.</summary>
 [MessagePackObject]
 public sealed class LeaveLobbyRequest

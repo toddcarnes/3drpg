@@ -148,6 +148,7 @@ public sealed class GameServerRuntime
             ListFriendsRequest request => await this.HandleListFriendsAsync(request, cancellationToken),
             CreateLobbyRequest request => this.HandleCreateLobby(request),
             JoinLobbyRequest request => this.HandleJoinLobby(request),
+            ListPublicLobbiesRequest request => this.HandleListPublicLobbies(request),
             LeaveLobbyRequest request => this.HandleLeaveLobby(request),
             UpdateLobbySettingsRequest request => this.HandleUpdateLobbySettings(request),
             SetLobbyRoleRequest request => this.HandleSetLobbyRole(request),
@@ -498,6 +499,27 @@ public sealed class GameServerRuntime
         return result.Success && result.Lobby is not null
             ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "join_rejected", result.Error);
+    }
+
+    private object HandleListPublicLobbies(ListPublicLobbiesRequest request)
+    {
+        var lobbies = this.Lobbies.ListPublicLobbies();
+        return new PublicLobbyListResponse
+        {
+            PlayerId = request.PlayerId,
+            Lobbies = lobbies.Select(lobby => new PublicLobbySummaryMessage
+            {
+                LobbyId = lobby.LobbyId,
+                JoinCode = lobby.JoinCode,
+                Name = lobby.Name,
+                Visibility = (int)lobby.Visibility,
+                Status = (int)lobby.Status,
+                PlayerCount = lobby.Players,
+                MaxPlayers = lobby.MaxPlayers,
+                SpectatorCount = lobby.Spectators,
+                MaxSpectators = lobby.MaxSpectators,
+            }).ToArray(),
+        };
     }
 
     private object HandleLeaveLobby(LeaveLobbyRequest request)

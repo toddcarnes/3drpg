@@ -74,6 +74,33 @@ public sealed class GameServerRuntimeTests : IDisposable
     }
 
     [Fact]
+    public async Task ListPublicLobbies_ReturnsOnlyPublicLobbiesWithCounts()
+    {
+        var host = Guid.NewGuid();
+        var publicLobby = Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = host,
+            DisplayName = "Host",
+            Settings = new LobbySettingsMessage { Name = "Open Table", Visibility = 0, MaxPlayers = 4, MaxSpectators = 3 },
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = Guid.NewGuid(),
+            DisplayName = "Secret",
+            Settings = new LobbySettingsMessage { Name = "Private Table", Visibility = 2 },
+        }));
+        var listed = Assert.IsType<PublicLobbyListResponse>(await this.runtime.HandleAsync(new ListPublicLobbiesRequest { PlayerId = host }));
+        var lobby = Assert.Single(listed.Lobbies);
+        Assert.Equal(publicLobby.Lobby.LobbyId, lobby.LobbyId);
+        Assert.Equal(publicLobby.Lobby.JoinCode, lobby.JoinCode);
+        Assert.Equal("Open Table", lobby.Name);
+        Assert.Equal(1, lobby.PlayerCount);
+        Assert.Equal(4, lobby.MaxPlayers);
+        Assert.Equal(0, lobby.SpectatorCount);
+        Assert.Equal(3, lobby.MaxSpectators);
+    }
+
+    [Fact]
     public async Task LobbyMessages_DispatchStateMutationsStartAndChat()
     {
         var host = Guid.NewGuid();

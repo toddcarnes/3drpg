@@ -45,6 +45,24 @@ public sealed class LobbySocialVaultProtocolTests
         var join = RoundTrip(new JoinLobbyRequest { PlayerId = Guid.NewGuid(), LobbyId = Guid.NewGuid(), JoinCode = "ABC123", DisplayName = "Borin", Role = 0, Password = "pw" });
         Assert.Equal("ABC123", join.JoinCode);
         Assert.Equal("pw", join.Password);
+        var lobbyId = Guid.NewGuid();
+        var summary = new PublicLobbySummaryMessage
+        {
+            LobbyId = lobbyId,
+            JoinCode = "ABC123",
+            Name = "Open Table",
+            Visibility = 0,
+            Status = 0,
+            PlayerCount = 1,
+            MaxPlayers = 6,
+            SpectatorCount = 0,
+            MaxSpectators = 16,
+        };
+        var lobbies = RoundTrip(new PublicLobbyListResponse { PlayerId = created.PlayerId, Lobbies = new[] { summary } });
+        Assert.Equal(lobbyId, lobbies.Lobbies[0].LobbyId);
+        Assert.Equal("ABC123", lobbies.Lobbies[0].JoinCode);
+        Assert.Equal(6, lobbies.Lobbies[0].MaxPlayers);
+        Assert.Equal(created.PlayerId, RoundTrip(new ListPublicLobbiesRequest { PlayerId = created.PlayerId }).PlayerId);
         Assert.Equal(created.PlayerId, RoundTrip(new LeaveLobbyRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid() }).PlayerId);
         Assert.Equal("Table", RoundTrip(new UpdateLobbySettingsRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), Settings = settings }).Settings.Name);
         Assert.Equal(1, RoundTrip(new SetLobbyRoleRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), TargetPlayerId = Guid.NewGuid(), Role = 1 }).Role);

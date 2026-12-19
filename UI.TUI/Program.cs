@@ -546,6 +546,7 @@ internal sealed class TuiApplication
         }
 
         ClearScreen();
+        this.RenderPendingNotice();
         var name = AskText("Lobby name", $"{this.displayName}'s Campaign");
         var visibilityName = Choose("Visibility", new[] { "Public", "FriendsOrInvite", "Private" });
         var visibility = visibilityName switch { "Public" => 0, "FriendsOrInvite" => 1, _ => 2 };
@@ -586,14 +587,58 @@ internal sealed class TuiApplication
         }
 
         ClearScreen();
-        var code = AskText("Lobby join code:");
+        var code = AskText("Lobby join code (blank to browse public lobbies)", string.Empty);
+        Guid? lobbyId = null;
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            var listResponse = await this.client.SendAsync(new ListPublicLobbiesRequest { PlayerId = this.playerId.Value });
+            if (listResponse is not PublicLobbyListResponse publicLobbies)
+            {
+                this.ShowError(listResponse);
+                return;
+            }
+
+            if (publicLobbies.Lobbies.Length == 0)
+            {
+                this.pendingNotice = "[yellow]No public lobbies available. Let's create one.[/]";
+                await this.CreateLobbyAsync();
+                return;
+            }
+
+            ClearScreen();
+            var lobbyChoices = publicLobbies.Lobbies
+                .Select(lobby => $"{lobby.Name} ({lobby.PlayerCount}/{lobby.MaxPlayers} players)")
+                .ToList();
+            var lobbyDetails = publicLobbies.Lobbies
+                .Select(lobby =>
+                    $"Join code: {lobby.JoinCode}\n" +
+                    $"Status: {(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}\n" +
+                    $"Players: {lobby.PlayerCount}/{lobby.MaxPlayers}   Spectators: {lobby.SpectatorCount}/{lobby.MaxSpectators}")
+                .ToList();
+            lobbyChoices.Add("Create New Lobby...");
+            lobbyDetails.Add("Start a new campaign lobby instead of joining an existing one.");
+            var selectedIndex = ChooseIndex("Public Lobbies", lobbyChoices, lobbyDetails);
+            if (selectedIndex == publicLobbies.Lobbies.Length)
+            {
+                this.pendingNotice = "[yellow]Creating a new lobby.[/]";
+                await this.CreateLobbyAsync();
+                return;
+            }
+
+            var selected = publicLobbies.Lobbies[selectedIndex];
+            lobbyId = selected.LobbyId;
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]Join Lobby: {Markup.Escape(selected.Name)} ({Markup.Escape(selected.JoinCode)})[/]").LeftJustified());
+        }
+
         var roleName = Choose("Role", new[] { "Player", "Spectator", "LobbyOnly" });
         var role = roleName == "Player" ? 0 : roleName == "Spectator" ? 1 : 2;
         var password = AskText("Password (optional)", string.Empty);
         var response = await this.client.SendAsync(new JoinLobbyRequest
         {
             PlayerId = this.playerId.Value,
-            JoinCode = code.Trim(),
+            LobbyId = lobbyId,
+            JoinCode = lobbyId is null ? code.Trim() : null,
             DisplayName = this.displayName ?? "Player",
             Role = role,
             Password = string.IsNullOrWhiteSpace(password) ? null : password,
