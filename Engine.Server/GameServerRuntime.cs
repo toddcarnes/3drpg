@@ -1,0 +1,492 @@
+// <copyright file="GameServerRuntime.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Server;
+
+using Engine.Core.Abstractions;
+using Engine.Core.Domain;
+using Engine.Core.Save;
+using Engine.Protocol;
+
+/// <summary>Server startup options (ADR 0007/0015/0016).</summary>
+public sealed class ServerOptions
+{
+    /// <summary>Gets or sets TCP port.</summary>
+    public int Port { get; set; } = 7777;
+
+    /// <summary>Gets or sets simulation tick rate (Hz).</summary>
+    public int TickRateHz { get; set; } = 20;
+
+    /// <summary>Gets or sets max Players per game.</summary>
+    public int MaxPlayersPerGame { get; set; } = 6;
+
+    /// <summary>Gets or sets content directory path.</summary>
+    public string ContentPath { get; set; } = "Content";
+
+    /// <summary>Gets or sets dev-mode JSON hot reload flag.</summary>
+    public bool DevMode { get; set; }
+
+    /// <summary>Gets or sets saves directory path.</summary>
+    public string SavesPath { get; set; } = "saves";
+
+    /// <summary>Gets or sets server profile/social/vault SQLite path.</summary>
+    public string ProfileDatabasePath { get; set; } = "profiles.db";
+
+    /// <summary>Gets or sets autosave interval.</summary>
+    public TimeSpan AutoSaveInterval { get; set; } = TimeSpan.FromMinutes(5);
+
+    /// <summary>Gets or sets HMAC state-message signing flag.</summary>
+    public bool HmacEnabled { get; set; } = true;
+
+    /// <summary>Gets or sets client timeout.</summary>
+    public TimeSpan ClientTimeout { get; set; } = TimeSpan.FromSeconds(30);
+}
+
+/// <summary>
+/// Headless server runtime owning loaded content and shared services (save manager, character vault,
+/// social profiles/friends/presence, transient lobbies, and running game sessions) plus typed message dispatch.
+/// </summary>
+public sealed class GameServerRuntime
+{
+    private readonly IContentLoader contentLoader;
+    private readonly SaveManager saveManager;
+    private readonly Func<LobbyState, GameSession?>? sessionFactory;
+    private readonly Dictionary<Guid, GameSession> sessions = new();
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GameServerRuntime"/> class.
+    /// </summary>
+    /// <param name="contentLoader">Content loader.</param>
+    /// <param name="savesDirectory">Directory for SQLite campaign saves.</param>
+    /// <param name="profileDatabasePath">Server profile/social/vault SQLite path.</param>
+    /// <param name="utcClock">Optional deterministic UTC clock.</param>
+    /// <param name="sessionFactory">Optional session factory invoked when a lobby starts.</param>
+    public GameServerRuntime(
+        IContentLoader contentLoader,
+        string savesDirectory,
+        string profileDatabasePath,
+        Func<DateTime>? utcClock = null,
+        Func<LobbyState, GameSession?>? sessionFactory = null)
+    {
+        this.contentLoader = contentLoader ?? throw new ArgumentNullException(nameof(contentLoader));
+        this.sessionFactory = sessionFactory;
+        this.Content = contentLoader.LoadAsync().GetAwaiter().GetResult();
+        this.saveManager = new SaveManager(savesDirectory, this.Content);
+        this.Vault = new CharacterVault(profileDatabasePath, this.Content);
+        this.Social = new SocialService(profileDatabasePath, utcClock);
+        this.Lobbies = new LobbyService(utcClock: utcClock, sessionFactory: this.CreateSessionFromLobby);
+    }
+
+    /// <summary>Gets loaded content.</summary>
+    public GameContent Content { get; }
+
+    /// <summary>Gets content loader.</summary>
+    public IContentLoader ContentLoader => this.contentLoader;
+
+    /// <summary>Gets SQLite save manager.</summary>
+    public SaveManager SaveManager => this.saveManager;
+
+    /// <summary>Gets Character Vault service.</summary>
+    public CharacterVault Vault { get; }
+
+    /// <summary>Gets social/profile/friends service.</summary>
+    public SocialService Social { get; }
+
+    /// <summary>Gets transient lobby service.</summary>
+    public LobbyService Lobbies { get; }
+
+    /// <summary>Gets running game sessions keyed by session id.</summary>
+    public IReadOnlyDictionary<Guid, GameSession> Sessions => this.sessions;
+
+    /// <summary>Gets a running session by id.</summary>
+    /// <param name="sessionId">Session id.</param>
+    /// <returns>Session or null.</returns>
+    public GameSession? GetSession(Guid sessionId)
+        => this.sessions.TryGetValue(sessionId, out var session) ? session : null;
+
+    /// <summary>Registers a started game session in the runtime registry.</summary>
+    /// <param name="session">Session to register.</param>
+    public void RegisterSession(GameSession session)
+    {
+        ArgumentNullException.ThrowIfNull(session);
+        this.sessions[session.SessionId] = session;
+    }
+
+    /// <summary>
+    /// Dispatches a typed protocol message and returns the corresponding typed response/event,
+    /// or a structured <see cref="LobbyErrorEvent"/> when validation fails.
+    /// </summary>
+    /// <param name="message">Protocol request DTO.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Protocol response/event DTO or null for unsupported messages.</returns>
+    public async Task<object?> HandleAsync(object message, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(message);
+        return message switch
+        {
+            CreateProfileRequest request => await this.HandleCreateProfileAsync(request, cancellationToken),
+            AuthenticateProfileRequest request => await this.HandleAuthenticateProfileAsync(request, cancellationToken),
+            SendFriendRequestMessage request => await this.HandleSendFriendRequestAsync(request, cancellationToken),
+            RespondFriendRequestMessage request => await this.HandleRespondFriendRequestAsync(request, cancellationToken),
+            RemoveFriendMessage request => await this.HandleRemoveFriendAsync(request, cancellationToken),
+            BlockPlayerMessage request => await this.HandleBlockPlayerAsync(request, cancellationToken),
+            ListFriendsRequest request => await this.HandleListFriendsAsync(request, cancellationToken),
+            CreateLobbyRequest request => this.HandleCreateLobby(request),
+            JoinLobbyRequest request => this.HandleJoinLobby(request),
+            LeaveLobbyRequest request => this.HandleLeaveLobby(request),
+            UpdateLobbySettingsRequest request => this.HandleUpdateLobbySettings(request),
+            SetLobbyRoleRequest request => this.HandleSetLobbyRole(request),
+            SetLobbyReadyRequest request => this.HandleSetLobbyReady(request),
+            SetFollowTargetRequest request => this.HandleSetFollowTarget(request),
+            StartLobbyRequest request => this.HandleStartLobby(request),
+            KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
+            TransferLobbyHostRequest request => this.HandleTransferHost(request),
+            InviteToLobbyRequest request => this.HandleInviteToLobby(request),
+            LobbyChatRequest request => this.HandleLobbyChat(request),
+            ListVaultCharactersRequest request => await this.HandleListVaultAsync(request, cancellationToken),
+            DeleteVaultCharacterRequest request => await this.HandleDeleteVaultAsync(request, cancellationToken),
+            ImportVaultCharacterRequest request => await this.HandleImportVaultAsync(request, cancellationToken),
+            _ => new LobbyErrorEvent { Code = "unsupported_message", Message = $"Unsupported message '{message.GetType().Name}'." },
+        };
+    }
+
+    private GameSession? CreateSessionFromLobby(LobbyState lobby)
+    {
+        var session = this.sessionFactory?.Invoke(lobby);
+        if (session is not null)
+        {
+            this.sessions[session.SessionId] = session;
+        }
+
+        return session;
+    }
+
+    private async Task<object> HandleCreateProfileAsync(CreateProfileRequest request, CancellationToken cancellationToken)
+    {
+        var result = await this.Social.CreateProfileAsync(request.DisplayName, request.Avatar, request.Color, cancellationToken);
+        if (!result.Success || result.Profile is null)
+        {
+            return Error("invalid_profile", result.Error);
+        }
+
+        return new CreateProfileResponse
+        {
+            PlayerId = result.Profile.PlayerId,
+            DisplayName = result.Profile.DisplayName,
+            FriendTag = result.Profile.FriendTag,
+            AuthToken = result.AuthToken ?? string.Empty,
+        };
+    }
+
+    private async Task<object> HandleAuthenticateProfileAsync(AuthenticateProfileRequest request, CancellationToken cancellationToken)
+    {
+        var result = await this.Social.AuthenticateAsync(request.PlayerId, request.AuthToken, cancellationToken);
+        if (!result.Success || result.Profile is null)
+        {
+            return Error("invalid_token", result.Error);
+        }
+
+        return new ProfileAuthenticatedResponse
+        {
+            PlayerId = result.Profile.PlayerId,
+            DisplayName = result.Profile.DisplayName,
+            FriendTag = result.Profile.FriendTag,
+        };
+    }
+
+    private async Task<object> HandleSendFriendRequestAsync(SendFriendRequestMessage request, CancellationToken cancellationToken)
+    {
+        var result = await this.Social.SendFriendRequestAsync(request.PlayerId, request.TargetPlayerId, cancellationToken);
+        return result.Success
+            ? new FriendRequestReceivedEvent { FromPlayerId = request.PlayerId, ToPlayerId = request.TargetPlayerId, CreatedAtTicks = DateTime.UtcNow.Ticks }
+            : Error(result.ErrorCode ?? "friend_error", result.Error);
+    }
+
+    private async Task<object> HandleRespondFriendRequestAsync(RespondFriendRequestMessage request, CancellationToken cancellationToken)
+    {
+        var result = await this.Social.RespondToFriendRequestAsync(request.PlayerId, request.FromPlayerId, request.Accept, cancellationToken);
+        return result.Success
+            ? await this.BuildFriendListAsync(request.PlayerId, cancellationToken)
+            : Error(result.ErrorCode ?? "friend_error", result.Error);
+    }
+
+    private async Task<object> HandleRemoveFriendAsync(RemoveFriendMessage request, CancellationToken cancellationToken)
+    {
+        await this.Social.RemoveFriendAsync(request.PlayerId, request.FriendId, cancellationToken);
+        return await this.BuildFriendListAsync(request.PlayerId, cancellationToken);
+    }
+
+    private async Task<object> HandleBlockPlayerAsync(BlockPlayerMessage request, CancellationToken cancellationToken)
+    {
+        var result = await this.Social.BlockPlayerAsync(request.PlayerId, request.TargetPlayerId, cancellationToken);
+        return result.Success
+            ? await this.BuildFriendListAsync(request.PlayerId, cancellationToken)
+            : Error(result.ErrorCode ?? "social_error", result.Error);
+    }
+
+    private async Task<object> HandleListFriendsAsync(ListFriendsRequest request, CancellationToken cancellationToken)
+        => await this.BuildFriendListAsync(request.PlayerId, cancellationToken);
+
+    private async Task<FriendListUpdatedEvent> BuildFriendListAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var friends = await this.Social.ListFriendsAsync(playerId, cancellationToken);
+        var presence = (await this.Social.GetFriendPresencesAsync(playerId, cancellationToken))
+            .ToDictionary(p => p.PlayerId, p => (int)p.Status);
+        return new FriendListUpdatedEvent
+        {
+            PlayerId = playerId,
+            Friends = friends.Select(f => new FriendProfileMessage
+            {
+                PlayerId = f.PlayerId,
+                DisplayName = f.DisplayName,
+                FriendTag = f.FriendTag,
+                Presence = presence.GetValueOrDefault(f.PlayerId, 0),
+            }).ToArray(),
+        };
+    }
+
+    private object HandleCreateLobby(CreateLobbyRequest request)
+    {
+        var result = this.Lobbies.CreateLobby(request.PlayerId, request.DisplayName, ToDomainSettings(request.Settings));
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleJoinLobby(JoinLobbyRequest request)
+    {
+        var role = (LobbyRole)request.Role;
+        var result = request.LobbyId is { } lobbyId && lobbyId != Guid.Empty
+            ? this.Lobbies.JoinLobby(lobbyId, request.PlayerId, request.DisplayName, role, request.Password)
+            : this.Lobbies.JoinLobbyByCode(request.JoinCode ?? string.Empty, request.PlayerId, request.DisplayName, role, request.Password);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "join_rejected", result.Error);
+    }
+
+    private object HandleLeaveLobby(LeaveLobbyRequest request)
+    {
+        var result = this.Lobbies.LeaveLobby(request.LobbyId, request.PlayerId);
+        if (!result.Success)
+        {
+            return Error(result.ErrorCode ?? "lobby_error", result.Error);
+        }
+
+        return result.Lobby is null
+            ? new LobbyClosedEvent { LobbyId = request.LobbyId }
+            : new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) };
+    }
+
+    private object HandleUpdateLobbySettings(UpdateLobbySettingsRequest request)
+    {
+        var result = this.Lobbies.UpdateSettings(request.LobbyId, request.PlayerId, ToDomainSettings(request.Settings));
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleSetLobbyRole(SetLobbyRoleRequest request)
+    {
+        var result = this.Lobbies.SetRole(request.LobbyId, request.PlayerId, request.TargetPlayerId, (LobbyRole)request.Role);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleSetLobbyReady(SetLobbyReadyRequest request)
+    {
+        var result = this.Lobbies.SetReady(request.LobbyId, request.PlayerId, request.Ready);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleSetFollowTarget(SetFollowTargetRequest request)
+    {
+        var result = this.Lobbies.SetFollowTarget(request.LobbyId, request.PlayerId, request.TargetPlayerId, request.FollowCharacterId);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleStartLobby(StartLobbyRequest request)
+    {
+        var result = this.Lobbies.StartGame(request.LobbyId, request.PlayerId, request.ActivePartyCharacterIds);
+        if (!result.Success || result.Lobby is null)
+        {
+            return Error(result.ErrorCode ?? "lobby_error", result.Error);
+        }
+
+        if (result.Session is not null)
+        {
+            this.sessions[result.Session.SessionId] = result.Session;
+        }
+
+        return new LobbyStartedEvent
+        {
+            Lobby = ToMessage(result.Lobby),
+            GameId = result.Session?.State.GameId ?? Guid.Empty,
+            SaveId = result.Session?.SaveId ?? string.Empty,
+        };
+    }
+
+    private object HandleKickLobbyMember(KickLobbyMemberRequest request)
+    {
+        var result = this.Lobbies.KickMember(request.LobbyId, request.PlayerId, request.TargetPlayerId);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleTransferHost(TransferLobbyHostRequest request)
+    {
+        var result = this.Lobbies.TransferHost(request.LobbyId, request.PlayerId, request.TargetPlayerId);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleInviteToLobby(InviteToLobbyRequest request)
+    {
+        var result = this.Lobbies.InvitePlayer(request.LobbyId, request.PlayerId, request.InviteeId);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleLobbyChat(LobbyChatRequest request)
+    {
+        var result = this.Lobbies.SendChat(request.LobbyId, request.PlayerId, (LobbyChatChannel)request.Channel, request.Text);
+        if (!result.Success || result.Message is null)
+        {
+            return Error("chat_rejected", result.Error);
+        }
+
+        var message = result.Message;
+        return new LobbyChatMessageEvent
+        {
+            MessageId = message.MessageId,
+            LobbyId = message.LobbyId,
+            SenderId = message.SenderId,
+            SenderName = message.SenderName,
+            SenderRole = (int)message.SenderRole,
+            Channel = (int)message.Channel,
+            Text = message.Text,
+            GameElapsedSeconds = message.GameElapsedSeconds,
+            TimestampUtcTicks = message.TimestampUtc.Ticks,
+        };
+    }
+
+    private async Task<object> HandleListVaultAsync(ListVaultCharactersRequest request, CancellationToken cancellationToken)
+    {
+        var summaries = await this.Vault.ListAsync(request.PlayerId, cancellationToken);
+        return new VaultListResponse
+        {
+            PlayerId = request.PlayerId,
+            Characters = summaries.Select(ToVaultSummaryMessage).ToArray(),
+        };
+    }
+
+    private async Task<object> HandleDeleteVaultAsync(DeleteVaultCharacterRequest request, CancellationToken cancellationToken)
+    {
+        var deleted = await this.Vault.DeleteAsync(request.PlayerId, request.VaultCharacterId, cancellationToken);
+        return new VaultCharacterDeletedEvent
+        {
+            PlayerId = request.PlayerId,
+            VaultCharacterId = request.VaultCharacterId,
+            Deleted = deleted,
+        };
+    }
+
+    private async Task<object> HandleImportVaultAsync(ImportVaultCharacterRequest request, CancellationToken cancellationToken)
+    {
+        var result = await this.Vault.ImportToCampaignAsync(
+            request.PlayerId,
+            request.VaultCharacterId,
+            request.CampaignCharacterId,
+            request.Version,
+            cancellationToken);
+        if (!result.Success || result.Character is null)
+        {
+            return Error(result.Code.ToString().ToLowerInvariant(), result.Error);
+        }
+
+        return new ImportVaultCharacterResponse
+        {
+            PlayerId = request.PlayerId,
+            CampaignCharacterId = request.CampaignCharacterId,
+            VaultCharacterId = request.VaultCharacterId,
+            BaseVersion = result.Character.VaultBaseVersion ?? result.Version ?? 1,
+        };
+    }
+
+    private static LobbySettings ToDomainSettings(LobbySettingsMessage message)
+        => new(
+            message.Name,
+            (LobbyVisibility)message.Visibility,
+            message.MaxPlayers,
+            message.MaxSpectators,
+            message.Password,
+            message.SceneId,
+            message.MulticlassingEnabled,
+            message.MilestoneLeveling,
+            message.EncumbranceVariant,
+            message.WeightlessCoins,
+            message.ContentPackIds);
+
+    private static LobbySettingsMessage ToMessageSettings(LobbySettings settings)
+        => new()
+        {
+            Name = settings.Name,
+            Visibility = (int)settings.Visibility,
+            MaxPlayers = settings.MaxPlayers,
+            MaxSpectators = settings.MaxSpectators,
+            Password = settings.Password,
+            SceneId = settings.SceneId,
+            MulticlassingEnabled = settings.MulticlassingEnabled,
+            MilestoneLeveling = settings.MilestoneLeveling,
+            EncumbranceVariant = settings.EncumbranceVariant,
+            WeightlessCoins = settings.WeightlessCoins,
+            ContentPackIds = settings.ContentPackIds?.ToArray(),
+        };
+
+    private static LobbyStateMessage ToMessage(LobbyState lobby)
+        => new()
+        {
+            LobbyId = lobby.LobbyId,
+            JoinCode = lobby.JoinCode,
+            Status = (int)lobby.Status,
+            Settings = ToMessageSettings(lobby.Settings),
+            Members = lobby.Members.Select(m => new LobbyMemberMessage
+            {
+                PlayerId = m.PlayerId,
+                DisplayName = m.DisplayName,
+                Role = (int)m.Role,
+                IsReady = m.IsReady,
+                IsHost = m.IsHost,
+                IsOnline = m.IsOnline,
+                JoinOrder = m.JoinOrder,
+                StagedCharacterId = m.StagedCharacterId,
+                FollowCharacterId = m.FollowCharacterId,
+            }).ToArray(),
+        };
+
+    private static VaultCharacterSummaryMessage ToVaultSummaryMessage(VaultCharacterSummary summary)
+        => new()
+        {
+            VaultCharacterId = summary.VaultCharacterId,
+            OwnerPlayerId = summary.OwnerPlayerId,
+            Name = summary.Name,
+            ClassId = summary.ClassId,
+            SpeciesId = summary.SpeciesId,
+            Level = summary.Level,
+            CurrentVersion = summary.CurrentVersion,
+            CreatedAtTicks = summary.CreatedAtUtc.Ticks,
+            UpdatedAtTicks = summary.UpdatedAtUtc.Ticks,
+        };
+
+    private static LobbyErrorEvent Error(string code, string? message)
+        => new() { Code = code, Message = message ?? code };
+}

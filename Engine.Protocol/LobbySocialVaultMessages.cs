@@ -676,6 +676,23 @@ public sealed class VaultCharacterSyncedEvent
     public bool BranchCreated { get; set; }
 }
 
+/// <summary>Event confirming a vault character was deleted.</summary>
+[MessagePackObject]
+public sealed class VaultCharacterDeletedEvent
+{
+    /// <summary>Gets or sets owner player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets vault character id.</summary>
+    [Key(1)]
+    public Guid VaultCharacterId { get; set; }
+
+    /// <summary>Gets or sets whether deletion succeeded.</summary>
+    [Key(2)]
+    public bool Deleted { get; set; }
+}
+
 /// <summary>Friend profile DTO.</summary>
 [MessagePackObject]
 public sealed class FriendProfileMessage
