@@ -18,9 +18,9 @@ internal sealed class PrototypeApp
     {
         this.variant = initialVariant?.ToUpperInvariant() switch
         {
-            "A" => 0,
             "B" => 1,
-            _ => 2,
+            "C" => 2,
+            _ => 0,
         };
         this.combat = string.Equals(initialMode, "combat", StringComparison.OrdinalIgnoreCase);
         this.once = once;
