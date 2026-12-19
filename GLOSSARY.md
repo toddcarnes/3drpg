@@ -378,6 +378,20 @@
 
 **Audit Log**: A persisted, rotated structured record of console/admin command attempts and results with actor, command, redacted arguments, target, and result for accountability and debugging.
 
+**Playtest Session**: A Dev Mode game session launched with selected content or mod packs, a scene or generated world, and invited playtesters or spectators for testing and live editing.
+
+**Dev Mode**: Server-enabled development operation allowing Playtest Sessions, Hot Reload, Live Editing, and sanctioned developer console features; disabled in production.
+
+**Hot Reload**: Validated transactional loading of changed content packs during a running dev session with atomic active content replacement and safe Live Reconciliation.
+
+**Edit Batch**: A structured transaction of typed live edits to scenes, entities, NPCs, quests, or world state validated and applied or reverted atomically to a dev session.
+
+**Test Save**: An isolated dev-session save slot separate from production campaign saves.
+
+**Live Reconciliation**: Safely updating or flagging existing live entities and references when content Hot Reloads or edits apply.
+
+**Edit History/Checkpoint**: Stored applied Edit Batches and pre-edit snapshots enabling inspection, revert, undo, or rollback within a dev session.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
