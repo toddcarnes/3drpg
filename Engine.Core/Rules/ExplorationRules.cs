@@ -1,0 +1,1468 @@
+// <copyright file="ExplorationRules.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Core.Rules;
+
+using System.Globalization;
+using Engine.Core.Abstractions;
+using Engine.Core.Content;
+using Engine.Core.Domain;
+
+/// <summary>Ordered exploration event.</summary>
+/// <param name="Kind">Event kind.</param>
+/// <param name="SubjectId">Optional subject id.</param>
+/// <param name="Message">Optional message.</param>
+public sealed record ExplorationEvent(string Kind, string? SubjectId = null, string? Message = null);
+
+/// <summary>Result of an exploration transition.</summary>
+/// <param name="State">Updated game state.</param>
+/// <param name="Success">Whether the transition succeeded.</param>
+/// <param name="Error">Error message when failed.</param>
+/// <param name="Events">Ordered events.</param>
+public sealed record ExplorationResult(
+    GameState State,
+    bool Success = true,
+    string? Error = null,
+    IReadOnlyList<ExplorationEvent>? Events = null);
+
+/// <summary>SRD overland travel paces.</summary>
+public enum TravelPace
+{
+    /// <summary>Fast pace.</summary>
+    Fast,
+
+    /// <summary>Normal pace.</summary>
+    Normal,
+
+    /// <summary>Slow pace.</summary>
+    Slow,
+}
+
+/// <summary>SRD travel pace rates.</summary>
+/// <param name="FeetPerMinute">Feet per minute.</param>
+/// <param name="MilesPerHour">Miles per hour.</param>
+/// <param name="MilesPerDay">Miles per 8-hour travel day.</param>
+public sealed record TravelPaceRates(int FeetPerMinute, int MilesPerHour, int MilesPerDay);
+
+/// <summary>SRD travel pace check effects.</summary>
+/// <param name="Perception">Perception check advantage state.</param>
+/// <param name="Survival">Survival check advantage state.</param>
+/// <param name="Stealth">Stealth check advantage state.</param>
+public sealed record TravelPaceEffects(
+    AdvantageState Perception,
+    AdvantageState Survival,
+    AdvantageState Stealth);
+
+/// <summary>Lighting level at a grid cell.</summary>
+public enum LightLevel
+{
+    /// <summary>Darkness.</summary>
+    Darkness,
+
+    /// <summary>Dim Light.</summary>
+    DimLight,
+
+    /// <summary>Bright Light.</summary>
+    BrightLight,
+}
+
+/// <summary>Creature sense ranges in feet.</summary>
+/// <param name="DarkvisionFeet">Darkvision range.</param>
+/// <param name="BlindsightFeet">Blindsight range.</param>
+/// <param name="TruesightFeet">Truesight range.</param>
+public sealed record CreatureVision(int DarkvisionFeet = 0, int BlindsightFeet = 0, int TruesightFeet = 0);
+
+/// <summary>Visibility result for an observer looking at a cell.</summary>
+/// <param name="CanSee">Whether the observer can see the cell/creature.</param>
+/// <param name="Light">Effective light level.</param>
+/// <param name="HeavilyObscured">Whether the target is heavily obscured.</param>
+/// <param name="LightlyObscured">Whether the target is lightly obscured.</param>
+/// <param name="LineOfSight">Whether physical line of sight is unobstructed.</param>
+public sealed record VisibilityResult(
+    bool CanSee,
+    LightLevel Light,
+    bool HeavilyObscured,
+    bool LightlyObscured,
+    bool LineOfSight);
+
+/// <summary>A rolled encounter group.</summary>
+/// <param name="MonsterId">Monster content id.</param>
+/// <param name="Count">Number of monsters.</param>
+/// <param name="Weight">Entry weight.</param>
+public sealed record EncounterGroup(string MonsterId, int Count, int Weight);
+
+/// <summary>Result of rolling or checking a random encounter table.</summary>
+/// <param name="State">Updated game state.</param>
+/// <param name="Success">Whether the operation succeeded.</param>
+/// <param name="Error">Error message when failed.</param>
+/// <param name="Groups">Rolled encounter groups.</param>
+/// <param name="Events">Ordered events.</param>
+public sealed record EncounterResult(
+    GameState State,
+    bool Success = true,
+    string? Error = null,
+    IReadOnlyList<EncounterGroup>? Groups = null,
+    IReadOnlyList<ExplorationEvent>? Events = null);
+
+/// <summary>Result of applying a hazard to a character.</summary>
+/// <param name="Character">Updated character.</param>
+/// <param name="Rng">Updated RNG state.</param>
+/// <param name="SaveSucceeded">Save outcome, or null when no save applied.</param>
+/// <param name="Damage">Damage dealt.</param>
+/// <param name="ExhaustionAdded">Exhaustion levels added.</param>
+/// <param name="Effects">Applied effect descriptions.</param>
+public sealed record HazardApplicationResult(
+    Character Character,
+    RngState Rng,
+    bool? SaveSucceeded,
+    int Damage,
+    int ExhaustionAdded,
+    IReadOnlyList<string> Effects);
+
+/// <summary>
+/// Pure exploration rules: spatial movement, travel, vision/lighting, traps/doors, rests, encounters, hazards (ADR 0011).
+/// </summary>
+public static class ExplorationRules
+{
+    private const long ShortRestSeconds = 3600;
+    private const long LongRestSeconds = 8 * 3600;
+    private const long LongRestWaitSeconds = 16 * 3600;
+
+    /// <summary>
+    /// Advances the exploration clock by non-negative seconds.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="seconds">Seconds to advance.</param>
+    /// <returns>Updated game state.</returns>
+    public static GameState AdvanceTime(GameState state, long seconds)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state with { Clock = state.Clock.AdvanceSeconds(seconds) };
+    }
+
+    /// <summary>
+    /// Gets SRD travel pace rates.
+    /// </summary>
+    /// <param name="pace">Travel pace.</param>
+    /// <returns>Pace rates.</returns>
+    public static TravelPaceRates GetTravelPaceRates(TravelPace pace) => pace switch
+    {
+        TravelPace.Fast => new TravelPaceRates(400, 4, 30),
+        TravelPace.Normal => new TravelPaceRates(300, 3, 24),
+        TravelPace.Slow => new TravelPaceRates(200, 2, 18),
+        _ => throw new ArgumentOutOfRangeException(nameof(pace)),
+    };
+
+    /// <summary>
+    /// Gets SRD travel pace check effects.
+    /// </summary>
+    /// <param name="pace">Travel pace.</param>
+    /// <returns>Check advantage/disadvantage effects.</returns>
+    public static TravelPaceEffects GetTravelPaceEffects(TravelPace pace) => pace switch
+    {
+        TravelPace.Fast => new TravelPaceEffects(AdvantageState.Disadvantage, AdvantageState.Disadvantage, AdvantageState.Disadvantage),
+        TravelPace.Normal => new TravelPaceEffects(AdvantageState.Normal, AdvantageState.Normal, AdvantageState.Disadvantage),
+        TravelPace.Slow => new TravelPaceEffects(AdvantageState.Advantage, AdvantageState.Advantage, AdvantageState.Normal),
+        _ => throw new ArgumentOutOfRangeException(nameof(pace)),
+    };
+
+    /// <summary>
+    /// Calculates overland travel time in seconds for a distance at a travel pace.
+    /// </summary>
+    /// <param name="pace">Travel pace.</param>
+    /// <param name="distanceMiles">Distance in miles.</param>
+    /// <returns>Seconds required.</returns>
+    public static long CalculateTravelSeconds(TravelPace pace, double distanceMiles)
+    {
+        if (distanceMiles < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(distanceMiles), "Distance cannot be negative.");
+        }
+
+        var hours = distanceMiles / GetTravelPaceRates(pace).MilesPerHour;
+        return (long)Math.Ceiling(hours * 3600.0);
+    }
+
+    /// <summary>
+    /// Resolves forced-march Constitution saves for hours beyond eight; each failure adds one Exhaustion level.
+    /// </summary>
+    /// <param name="character">Character marching.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="extraHours">Hours beyond eight.</param>
+    /// <param name="rng">Deterministic RNG state.</param>
+    /// <returns>Updated character, RNG, and exhaustion added.</returns>
+    public static (Character Character, RngState Rng, int ExhaustionAdded) ResolveForcedMarch(
+        Character character,
+        GameContent content,
+        int extraHours,
+        RngState rng)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        if (extraHours < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(extraHours), "Extra hours cannot be negative.");
+        }
+
+        _ = content;
+        var added = 0;
+        var updated = character;
+        var current = rng;
+        for (var hour = 0; hour < extraHours; hour++)
+        {
+            var derived = SkillRules.DeriveProficiencies(updated.ProficiencyGrants);
+            var context = new CheckContext(updated.AbilityScores, updated.Level, derived);
+            var check = SkillRules.RollSavingThrow(context, Ability.Constitution, 13, null, current);
+            current = check.NextRngState;
+            if (!check.Success)
+            {
+                added++;
+                updated = updated with { Exhaustion = Math.Min(6, updated.Exhaustion + 1) };
+            }
+        }
+
+        return (updated, current, added);
+    }
+
+    /// <summary>
+    /// Enters a scene, initializes its runtime exploration state, and evaluates enter-scene triggers.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="sceneId">Scene content id.</param>
+    /// <param name="positions">Optional initial creature positions.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult EnterScene(
+        GameState state,
+        GameContent content,
+        string sceneId,
+        IReadOnlyDictionary<Guid, GridPosition>? positions = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (!content.Scenes.TryGetValue(sceneId, out var scene))
+        {
+            return new ExplorationResult(state, false, $"Unknown scene '{sceneId}'.");
+        }
+
+        var traps = scene.TrapIds
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(id => id, id => new TrapRuntimeState(id), StringComparer.OrdinalIgnoreCase);
+        var doors = scene.Doors
+            .ToDictionary(d => d.Id, d => new DoorRuntimeState(d.Id), StringComparer.OrdinalIgnoreCase);
+        var exploration = new ExplorationState
+        {
+            SceneId = scene.Id,
+            Positions = positions is null ? new Dictionary<Guid, GridPosition>() : new Dictionary<Guid, GridPosition>(positions),
+            Traps = traps,
+            Doors = doors,
+        };
+        var updated = state with { CurrentSceneId = scene.Id, Exploration = exploration };
+        var events = new List<ExplorationEvent> { new("scene_entered", scene.Id) };
+        foreach (var trigger in scene.Triggers.Where(t => string.Equals(t.Event, "enter-scene", StringComparison.OrdinalIgnoreCase)))
+        {
+            events.Add(new ExplorationEvent("trigger_fired", trigger.Id, trigger.Effect));
+            if (trigger.Effect.StartsWith("roll-encounter:", StringComparison.OrdinalIgnoreCase))
+            {
+                var tableId = trigger.Effect["roll-encounter:".Length..];
+                var encounter = RollEncounter(updated, content, tableId);
+                if (encounter.Success)
+                {
+                    updated = encounter.State;
+                    if (encounter.Groups is not null)
+                    {
+                        foreach (var group in encounter.Groups)
+                        {
+                            events.Add(new ExplorationEvent("encounter_rolled", group.MonsterId, $"{group.Count}x {group.MonsterId}"));
+                        }
+                    }
+                }
+            }
+        }
+
+        return new ExplorationResult(updated, true, null, events);
+    }
+
+    /// <summary>
+    /// Gets the terrain token at a grid coordinate from the scene terrain legend.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="x">Grid X.</param>
+    /// <param name="y">Grid Y.</param>
+    /// <returns>Terrain name, or "out-of-bounds".</returns>
+    public static string GetCellTerrain(SceneDefinition scene, int x, int y)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        if (x < 0 || y < 0 || y >= scene.TerrainRows.Count || x >= scene.TerrainRows[y].Length)
+        {
+            return "out-of-bounds";
+        }
+
+        var token = scene.TerrainRows[y][x].ToString();
+        return scene.TerrainLegend.TryGetValue(token, out var terrain) ? terrain : token;
+    }
+
+    /// <summary>
+    /// Checks whether a terrain name blocks movement and sight.
+    /// </summary>
+    /// <param name="terrain">Terrain name.</param>
+    /// <returns>True for blocking terrain.</returns>
+    public static bool IsBlockingTerrain(string terrain)
+        => terrain.Contains("wall", StringComparison.OrdinalIgnoreCase)
+            || terrain.Contains("out-of-bounds", StringComparison.OrdinalIgnoreCase)
+            || terrain.Contains("void", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Checks whether terrain is difficult terrain.
+    /// </summary>
+    /// <param name="terrain">Terrain name.</param>
+    /// <returns>True when moving into the cell costs 2 squares.</returns>
+    public static bool IsDifficultTerrain(string terrain)
+        => terrain.Contains("difficult", StringComparison.OrdinalIgnoreCase)
+            || terrain.Contains("water", StringComparison.OrdinalIgnoreCase)
+            || terrain.Contains("mud", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Gets movement cost in 5-ft squares for one grid step, or null when illegal.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="doors">Runtime door states.</param>
+    /// <param name="from">Source position.</param>
+    /// <param name="to">Destination position.</param>
+    /// <returns>1 or 2 squares of movement cost, or null when blocked/non-adjacent.</returns>
+    public static int? GetStepCostSquares(
+        SceneDefinition scene,
+        IReadOnlyDictionary<string, DoorRuntimeState> doors,
+        GridPosition from,
+        GridPosition to)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(doors);
+        var dx = Math.Abs(to.X - from.X);
+        var dy = Math.Abs(to.Y - from.Y);
+        if ((dx == 0 && dy == 0) || dx > 1 || dy > 1)
+        {
+            return null;
+        }
+
+        if (IsBlockingCell(scene, doors, to.X, to.Y))
+        {
+            return null;
+        }
+
+        if (dx == 1 && dy == 1)
+        {
+            var sideA = IsBlockingCell(scene, doors, from.X + dx, from.Y);
+            var sideB = IsBlockingCell(scene, doors, from.X, from.Y + dy);
+            if (sideA && sideB)
+            {
+                return null;
+            }
+        }
+
+        var terrain = IsDoorOpenAt(scene, doors, to.X, to.Y) ? "floor" : GetCellTerrain(scene, to.X, to.Y);
+        return IsDifficultTerrain(terrain) ? 2 : 1;
+    }
+
+    /// <summary>
+    /// Gets occupied grid cells for a creature size at a position.
+    /// </summary>
+    /// <param name="size">Creature size.</param>
+    /// <param name="position">Anchor position.</param>
+    /// <returns>Occupied cells.</returns>
+    public static IReadOnlyList<GridPosition> GetOccupiedCells(Size size, GridPosition position)
+    {
+        var span = size switch
+        {
+            Size.Large => 2,
+            Size.Huge => 3,
+            Size.Gargantuan => 4,
+            _ => 1,
+        };
+        var cells = new List<GridPosition>();
+        for (var y = 0; y < span; y++)
+        {
+            for (var x = 0; x < span; x++)
+            {
+                cells.Add(new GridPosition(position.X + x, position.Y + y, position.Elevation));
+            }
+        }
+
+        return cells;
+    }
+
+    /// <summary>
+    /// Moves a character along a validated grid path in exploration mode.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="characterId">Character id.</param>
+    /// <param name="path">Destination path (excluding current cell; empty path is invalid).</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult MoveCharacter(
+        GameState state,
+        GameContent content,
+        Guid characterId,
+        IReadOnlyList<GridPosition> path)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(path);
+        if (state.ActiveCombat is not null)
+        {
+            return new ExplorationResult(state, false, "Cannot use exploration movement during combat.");
+        }
+
+        if (state.Exploration is null || string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
+        {
+            return new ExplorationResult(state, false, "No active exploration scene.");
+        }
+
+        if (!state.Characters.TryGetValue(characterId, out var character))
+        {
+            return new ExplorationResult(state, false, $"Unknown character '{characterId}'.");
+        }
+
+        if (path.Count == 0)
+        {
+            return new ExplorationResult(state, false, "Path cannot be empty.");
+        }
+
+        var exploration = state.Exploration;
+        if (!exploration.Positions.TryGetValue(characterId, out var current))
+        {
+            return new ExplorationResult(state, false, "Character has no position in the current scene.");
+        }
+
+        var totalCost = 0;
+        var previous = current;
+        foreach (var next in path)
+        {
+            var cost = GetStepCostSquares(scene, exploration.Doors, previous, next);
+            if (cost is null)
+            {
+                return new ExplorationResult(state, false, $"Invalid or blocked step to ({next.X},{next.Y}).");
+            }
+
+            var occupied = exploration.Positions.Any(kvp => kvp.Key != characterId && kvp.Value.X == next.X && kvp.Value.Y == next.Y && kvp.Value.Elevation == next.Elevation);
+            if (occupied)
+            {
+                return new ExplorationResult(state, false, $"Cell ({next.X},{next.Y}) is occupied.");
+            }
+
+            totalCost += cost.Value;
+            previous = next;
+        }
+
+        var speed = GetCharacterSpeed(character, content);
+        var seconds = (long)Math.Ceiling(totalCost * 30.0 / Math.Max(5, speed));
+        var positions = new Dictionary<Guid, GridPosition>(exploration.Positions)
+        {
+            [characterId] = path[^1],
+        };
+        var updatedExploration = exploration with { Positions = positions };
+        var updated = state with
+        {
+            Exploration = updatedExploration,
+            Clock = state.Clock.AdvanceSeconds(seconds),
+        };
+        var events = new List<ExplorationEvent>
+        {
+            new("movement_started", characterId.ToString()),
+            new("time_advanced", null, seconds.ToString(CultureInfo.InvariantCulture)),
+            new("movement_completed", characterId.ToString(), $"({path[^1].X},{path[^1].Y})"),
+        };
+        return new ExplorationResult(updated, true, null, events);
+    }
+
+    /// <summary>
+    /// Gets a character's walking speed from species content, defaulting to 30 feet.
+    /// </summary>
+    /// <param name="character">Character.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Speed in feet.</returns>
+    public static int GetCharacterSpeed(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        return content.Species.TryGetValue(character.SpeciesId, out var species) ? species.Speed : 30;
+    }
+
+    /// <summary>
+    /// Computes ambient light level at a target cell from scene lights and unobstructed rays.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="exploration">Exploration state (doors).</param>
+    /// <param name="target">Target cell.</param>
+    /// <param name="extraLights">Optional extra light placements.</param>
+    /// <returns>Light level at the cell.</returns>
+    public static LightLevel GetLightLevel(
+        SceneDefinition scene,
+        GameContent content,
+        ExplorationState exploration,
+        GridPosition target,
+        IReadOnlyList<SceneLight>? extraLights = null)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(exploration);
+        var lights = (scene.Lights ?? Array.Empty<SceneLight>()).Concat(extraLights ?? Array.Empty<SceneLight>());
+        var best = LightLevel.Darkness;
+        foreach (var light in lights)
+        {
+            if (!light.IsLit || !content.LightSources.TryGetValue(light.LightSourceId, out var source))
+            {
+                continue;
+            }
+
+            var origin = new GridPosition(light.X, light.Y, target.Elevation);
+            if (!HasLineOfSight(scene, exploration.Doors, origin, target))
+            {
+                continue;
+            }
+
+            var distanceFeet = ChebyshevDistance(origin, target) * 5;
+            LightLevel level;
+            if (distanceFeet <= source.BrightRadiusFeet)
+            {
+                level = LightLevel.BrightLight;
+            }
+            else if (distanceFeet <= source.BrightRadiusFeet + source.DimRadiusFeet)
+            {
+                level = LightLevel.DimLight;
+            }
+            else
+            {
+                continue;
+            }
+
+            if (level > best)
+            {
+                best = level;
+            }
+        }
+
+        return best;
+    }
+
+    /// <summary>
+    /// Computes physical line of sight between two cells using walls and closed doors as blockers.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="doors">Runtime door states.</param>
+    /// <param name="from">Observer cell.</param>
+    /// <param name="to">Target cell.</param>
+    /// <returns>True when line of sight is unobstructed.</returns>
+    public static bool HasLineOfSight(
+        SceneDefinition scene,
+        IReadOnlyDictionary<string, DoorRuntimeState> doors,
+        GridPosition from,
+        GridPosition to)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(doors);
+        if (from.X == to.X && from.Y == to.Y)
+        {
+            return true;
+        }
+
+        if (IsBlockingCell(scene, doors, to.X, to.Y))
+        {
+            return false;
+        }
+
+        var cells = TraceLine(from, to);
+        for (var i = 1; i < cells.Count - 1; i++)
+        {
+            if (IsBlockingCell(scene, doors, cells[i].X, cells[i].Y))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Computes visibility for an observer looking at a target cell with light, LOS, and senses.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="exploration">Exploration state.</param>
+    /// <param name="observerId">Observer character id.</param>
+    /// <param name="target">Target cell.</param>
+    /// <param name="vision">Optional special senses.</param>
+    /// <param name="extraLights">Optional extra light placements.</param>
+    /// <returns>Visibility result.</returns>
+    public static VisibilityResult GetVisibility(
+        SceneDefinition scene,
+        GameContent content,
+        ExplorationState exploration,
+        Guid observerId,
+        GridPosition target,
+        CreatureVision? vision = null,
+        IReadOnlyList<SceneLight>? extraLights = null)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(exploration);
+        if (!exploration.Positions.TryGetValue(observerId, out var observer))
+        {
+            return new VisibilityResult(false, LightLevel.Darkness, true, false, false);
+        }
+
+        var los = HasLineOfSight(scene, exploration.Doors, observer, target);
+        var light = GetLightLevel(scene, content, exploration, target, extraLights);
+        var distanceFeet = ChebyshevDistance(observer, target) * 5;
+        var senses = vision ?? new CreatureVision();
+        if (los && senses.TruesightFeet > 0 && distanceFeet <= senses.TruesightFeet)
+        {
+            light = LightLevel.BrightLight;
+        }
+        else if (los && senses.BlindsightFeet > 0 && distanceFeet <= senses.BlindsightFeet)
+        {
+            light = LightLevel.BrightLight;
+        }
+        else if (los && senses.DarkvisionFeet > 0)
+        {
+            if (light == LightLevel.DimLight && distanceFeet <= senses.DarkvisionFeet)
+            {
+                light = LightLevel.BrightLight;
+            }
+            else if (light == LightLevel.Darkness && distanceFeet <= senses.DarkvisionFeet)
+            {
+                light = LightLevel.DimLight;
+            }
+        }
+
+        var heavilyObscured = light == LightLevel.Darkness;
+        var lightlyObscured = light == LightLevel.DimLight;
+        var canSee = los && light != LightLevel.Darkness;
+        return new VisibilityResult(canSee, light, heavilyObscured, lightlyObscured, los);
+    }
+
+    /// <summary>
+    /// Gets passive Perception for a character.
+    /// </summary>
+    /// <param name="character">Character.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Passive Perception score.</returns>
+    public static int GetPassivePerception(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
+        var context = new CheckContext(character.AbilityScores, character.Level, derived);
+        return SkillRules.GetPassiveScore(context, CheckKind.Skill, Ability.Wisdom, SkillIds.Perception);
+    }
+
+    /// <summary>
+    /// Passively detects traps and secret doors in the current scene based on Passive Perception.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="observerId">Observer character id.</param>
+    /// <returns>Updated state and detection events.</returns>
+    public static ExplorationResult DetectPassively(GameState state, GameContent content, Guid observerId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (!state.Characters.TryGetValue(observerId, out var observer) ||
+            state.Exploration is null ||
+            string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
+        {
+            return new ExplorationResult(state, false, "No valid observer or scene.");
+        }
+
+        var passive = GetPassivePerception(observer, content);
+        var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase);
+        var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase);
+        var events = new List<ExplorationEvent>();
+        foreach (var trapId in scene.TrapIds)
+        {
+            if (content.Traps.TryGetValue(trapId, out var trap) &&
+                trap.Hidden &&
+                trap.PassivePerceptionDC <= passive &&
+                traps.TryGetValue(trapId, out var trapState) &&
+                !trapState.Detected)
+            {
+                traps[trapId] = trapState with { Detected = true };
+                events.Add(new ExplorationEvent("trap_detected", trapId));
+            }
+        }
+
+        foreach (var door in scene.Doors.Where(d => d.Secret && d.DetectionDC is not null))
+        {
+            if (door.DetectionDC <= passive &&
+                doors.TryGetValue(door.Id, out var doorState) &&
+                !doorState.Discovered)
+            {
+                doors[door.Id] = doorState with { Discovered = true };
+                events.Add(new ExplorationEvent("secret_door_discovered", door.Id));
+            }
+        }
+
+        var updatedExploration = state.Exploration with { Traps = traps, Doors = doors };
+        return new ExplorationResult(state with { Exploration = updatedExploration }, true, null, events);
+    }
+
+    /// <summary>
+    /// Actively searches the current scene for hidden traps and secret doors using Perception checks.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="observerId">Observer character id.</param>
+    /// <returns>Updated state, RNG, and events.</returns>
+    public static ExplorationResult SearchHiddenFeatures(GameState state, GameContent content, Guid observerId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (!state.Characters.TryGetValue(observerId, out var observer) ||
+            state.Exploration is null ||
+            string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
+        {
+            return new ExplorationResult(state, false, "No valid observer or scene.");
+        }
+
+        var derived = SkillRules.DeriveProficiencies(observer.ProficiencyGrants);
+        var context = new CheckContext(observer.AbilityScores, observer.Level, derived);
+        var currentRng = state.Rng;
+        var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase);
+        var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase);
+        var events = new List<ExplorationEvent>();
+        foreach (var trapId in scene.TrapIds)
+        {
+            if (!content.Traps.TryGetValue(trapId, out var trap) || !traps.TryGetValue(trapId, out var trapState) || trapState.Detected)
+            {
+                continue;
+            }
+
+            var check = SkillRules.RollSkillCheck(context, SkillIds.Perception, trap.DetectionDC, null, currentRng);
+            currentRng = check.NextRngState;
+            if (check.Success)
+            {
+                traps[trapId] = trapState with { Detected = true };
+                events.Add(new ExplorationEvent("trap_detected", trapId));
+            }
+        }
+
+        foreach (var door in scene.Doors.Where(d => d.Secret && d.DetectionDC is not null))
+        {
+            if (!doors.TryGetValue(door.Id, out var doorState) || doorState.Discovered)
+            {
+                continue;
+            }
+
+            var check = SkillRules.RollSkillCheck(context, SkillIds.Perception, door.DetectionDC!.Value, null, currentRng);
+            currentRng = check.NextRngState;
+            if (check.Success)
+            {
+                doors[door.Id] = doorState with { Discovered = true };
+                events.Add(new ExplorationEvent("secret_door_discovered", door.Id));
+            }
+        }
+
+        var exploration = state.Exploration with { Traps = traps, Doors = doors };
+        return new ExplorationResult(state with { Exploration = exploration, Rng = currentRng }, true, null, events);
+    }
+
+    /// <summary>
+    /// Attempts to disarm a detected trap using its structured disarm skill/ability and DC.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="observerId">Character attempting disarm.</param>
+    /// <param name="trapId">Trap id.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult DisarmTrap(GameState state, GameContent content, Guid observerId, string trapId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (!state.Characters.TryGetValue(observerId, out var observer) ||
+            state.Exploration is null ||
+            !state.Exploration.Traps.TryGetValue(trapId, out var trapState) ||
+            !content.Traps.TryGetValue(trapId, out var trap))
+        {
+            return new ExplorationResult(state, false, "Unknown observer or trap.");
+        }
+
+        if (!trapState.Detected)
+        {
+            return new ExplorationResult(state, false, "Trap must be detected before it can be disarmed.");
+        }
+
+        var derived = SkillRules.DeriveProficiencies(observer.ProficiencyGrants);
+        var context = new CheckContext(observer.AbilityScores, observer.Level, derived);
+        var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, content);
+        CheckResult check;
+        if (skillId is not null)
+        {
+            check = SkillRules.RollSkillCheck(context, skillId, trap.DisarmDC, null, state.Rng, ability);
+        }
+        else if (toolId is not null)
+        {
+            check = SkillRules.RollToolCheck(context, ability ?? Ability.Dexterity, toolId, trap.DisarmDC, null, state.Rng);
+        }
+        else
+        {
+            check = SkillRules.RollAbilityCheck(context, ability ?? Ability.Dexterity, trap.DisarmDC, null, state.Rng);
+        }
+
+        var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase);
+        var events = new List<ExplorationEvent>();
+        if (check.Success)
+        {
+            traps[trapId] = trapState with { Disarmed = true };
+            events.Add(new ExplorationEvent("trap_disarmed", trapId));
+        }
+        else
+        {
+            events.Add(new ExplorationEvent("trap_disarm_failed", trapId));
+        }
+
+        var exploration = state.Exploration with { Traps = traps };
+        return new ExplorationResult(state with { Exploration = exploration, Rng = check.NextRngState }, true, null, events);
+    }
+
+    /// <summary>
+    /// Triggers a trap in the current scene.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="trapId">Trap id.</param>
+    /// <param name="targetId">Optional trigger target.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult TriggerTrap(GameState state, GameContent content, string trapId, Guid? targetId = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.Exploration is null ||
+            !state.Exploration.Traps.TryGetValue(trapId, out var trapState) ||
+            !content.Traps.TryGetValue(trapId, out var trap))
+        {
+            return new ExplorationResult(state, false, "Unknown trap.");
+        }
+
+        if (trapState.Disarmed || (trapState.Triggered && trap.ResetMode == "once"))
+        {
+            return new ExplorationResult(state, true, null, Array.Empty<ExplorationEvent>());
+        }
+
+        var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase)
+        {
+            [trapId] = trapState with { Triggered = true },
+        };
+        var exploration = state.Exploration with { Traps = traps };
+        var events = new List<ExplorationEvent>
+        {
+            new("trap_triggered", trapId, string.Join("; ", trap.Effects)),
+        };
+        if (targetId is not null)
+        {
+            events.Add(new ExplorationEvent("trap_target", targetId.ToString()));
+        }
+
+        return new ExplorationResult(state with { Exploration = exploration }, true, null, events);
+    }
+
+    /// <summary>
+    /// Unlocks a locked door in the current scene.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="doorId">Door id.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult UnlockDoor(GameState state, GameContent content, string doorId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.Exploration is null || !state.Exploration.Doors.TryGetValue(doorId, out var doorState))
+        {
+            return new ExplorationResult(state, false, "Unknown door.");
+        }
+
+        var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase)
+        {
+            [doorId] = doorState with { Unlocked = true },
+        };
+        var exploration = state.Exploration with { Doors = doors };
+        return new ExplorationResult(state with { Exploration = exploration }, true, null, new[] { new ExplorationEvent("door_unlocked", doorId) });
+    }
+
+    /// <summary>
+    /// Opens a door in the current scene.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="doorId">Door id.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult OpenDoor(GameState state, GameContent content, string doorId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.Exploration is null ||
+            string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene) ||
+            !state.Exploration.Doors.TryGetValue(doorId, out var doorState))
+        {
+            return new ExplorationResult(state, false, "Unknown door.");
+        }
+
+        var sceneDoor = scene.Doors.FirstOrDefault(d => string.Equals(d.Id, doorId, StringComparison.OrdinalIgnoreCase));
+        if (sceneDoor is null)
+        {
+            return new ExplorationResult(state, false, "Unknown door.");
+        }
+
+        if (sceneDoor.Secret && !doorState.Discovered)
+        {
+            return new ExplorationResult(state, false, "Secret door must be discovered before opening.");
+        }
+
+        if (sceneDoor.Locked && !doorState.Unlocked)
+        {
+            return new ExplorationResult(state, false, "Door is locked.");
+        }
+
+        var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase)
+        {
+            [doorId] = doorState with { Open = true },
+        };
+        var exploration = state.Exploration with { Doors = doors };
+        return new ExplorationResult(state with { Exploration = exploration }, true, null, new[] { new ExplorationEvent("door_opened", doorId) });
+    }
+
+    /// <summary>
+    /// Closes an open door in the current scene.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="doorId">Door id.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult CloseDoor(GameState state, string doorId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.Exploration is null || !state.Exploration.Doors.TryGetValue(doorId, out var doorState))
+        {
+            return new ExplorationResult(state, false, "Unknown door.");
+        }
+
+        var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase)
+        {
+            [doorId] = doorState with { Open = false },
+        };
+        var exploration = state.Exploration with { Doors = doors };
+        return new ExplorationResult(state with { Exploration = exploration }, true, null, new[] { new ExplorationEvent("door_closed", doorId) });
+    }
+
+    /// <summary>
+    /// Starts a Short or Long Rest for the active party in exploration mode.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="kind">Rest kind.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult StartRest(GameState state, GameContent content, RestKind kind)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        _ = content;
+        if (state.ActiveCombat is not null)
+        {
+            return new ExplorationResult(state, false, "Cannot start a rest during combat.");
+        }
+
+        var exploration = state.Exploration ?? ExplorationState.Empty;
+        if (exploration.ActiveRest is not null)
+        {
+            return new ExplorationResult(state, false, "A rest is already active.");
+        }
+
+        if (kind == RestKind.LongRest &&
+            exploration.LastLongRestCompletedSeconds is { } last &&
+            state.Clock.ElapsedSeconds - last < LongRestWaitSeconds)
+        {
+            return new ExplorationResult(state, false, "Must wait at least 16 hours between Long Rests.");
+        }
+
+        var rest = new RestProgress(kind, state.Clock.ElapsedSeconds);
+        return new ExplorationResult(
+            state with { Exploration = exploration with { ActiveRest = rest } },
+            true,
+            null,
+            new[] { new ExplorationEvent("rest_started", kind.ToString()) });
+    }
+
+    /// <summary>
+    /// Interrupts an active rest; interrupted Short Rests grant no benefits and long rests resume with +1 hour per interruption.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="reason">Interruption reason.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult InterruptRest(GameState state, GameContent content, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.Exploration?.ActiveRest is not { } rest)
+        {
+            return new ExplorationResult(state, false, "No active rest to interrupt.");
+        }
+
+        var events = new List<ExplorationEvent> { new("rest_interrupted", rest.Kind.ToString(), reason) };
+        if (rest.Kind == RestKind.ShortRest)
+        {
+            var exploration = state.Exploration with { ActiveRest = null };
+            return new ExplorationResult(state with { Exploration = exploration }, true, null, events);
+        }
+
+        var elapsed = state.Clock.ElapsedSeconds - rest.StartElapsedSeconds;
+        var updatedState = state;
+        var updatedRest = rest;
+        if (elapsed >= ShortRestSeconds && !rest.ShortRestBenefitsApplied)
+        {
+            updatedState = ApplyShortRestBenefits(state, content, events);
+            updatedRest = rest with { ShortRestBenefitsApplied = true };
+        }
+
+        updatedRest = updatedRest with { Interruptions = updatedRest.Interruptions + 1 };
+        var updatedExploration = (updatedState.Exploration ?? ExplorationState.Empty) with { ActiveRest = updatedRest };
+        updatedState = updatedState with { Exploration = updatedExploration };
+        events.Add(new ExplorationEvent("rest_resumed_requirement", null, $"{(8 + updatedRest.Interruptions) * 3600}s"));
+        return new ExplorationResult(updatedState, true, null, events);
+    }
+
+    /// <summary>
+    /// Completes the active rest if its duration requirement has elapsed.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult CompleteRest(GameState state, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.Exploration?.ActiveRest is not { } rest)
+        {
+            return new ExplorationResult(state, false, "No active rest to complete.");
+        }
+
+        var elapsed = state.Clock.ElapsedSeconds - rest.StartElapsedSeconds;
+        var required = rest.Kind == RestKind.ShortRest
+            ? ShortRestSeconds
+            : (LongRestSeconds + (rest.Interruptions * ShortRestSeconds));
+        if (elapsed < required)
+        {
+            return new ExplorationResult(state, false, $"Rest requires {required - elapsed} more seconds.");
+        }
+
+        var events = new List<ExplorationEvent>();
+        var updated = rest.Kind == RestKind.ShortRest
+            ? ApplyShortRestBenefits(state, content, events)
+            : ApplyLongRestBenefits(state, content, events);
+        var exploration = (updated.Exploration ?? ExplorationState.Empty) with
+        {
+            ActiveRest = null,
+            LastLongRestCompletedSeconds = rest.Kind == RestKind.LongRest ? state.Clock.ElapsedSeconds : updated.Exploration?.LastLongRestCompletedSeconds,
+        };
+        updated = updated with { Exploration = exploration };
+        events.Add(new ExplorationEvent("rest_completed", rest.Kind.ToString()));
+        return new ExplorationResult(updated, true, null, events);
+    }
+
+    /// <summary>
+    /// Spends one Hit Die during an active Short Rest to recover HP.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="characterId">Character id.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult SpendHitDie(GameState state, GameContent content, Guid characterId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.Exploration?.ActiveRest is not { Kind: RestKind.ShortRest })
+        {
+            return new ExplorationResult(state, false, "Hit Dice can only be spent during an active Short Rest.");
+        }
+
+        if (!state.Characters.TryGetValue(characterId, out var character) ||
+            !content.Classes.TryGetValue(character.ClassId, out var classDefinition))
+        {
+            return new ExplorationResult(state, false, "Unknown character or class.");
+        }
+
+        var classLevel = character.Progression.ClassLevels.GetValueOrDefault(classDefinition.Id);
+        var spent = character.Progression.HitDiceSpent.GetValueOrDefault(classDefinition.Id);
+        if (spent >= classLevel)
+        {
+            return new ExplorationResult(state, false, "No Hit Dice remaining.");
+        }
+
+        var (roll, nextRng) = state.Rng.NextDie(classDefinition.HitDie);
+        var gain = Math.Max(1, roll + character.AbilityScores.Modifier(Ability.Constitution));
+        var updatedCharacter = character with
+        {
+            CurrentHp = Math.Min(character.MaxHp, character.CurrentHp + gain),
+            Progression = character.Progression with
+            {
+                HitDiceSpent = new Dictionary<string, int>(character.Progression.HitDiceSpent, StringComparer.OrdinalIgnoreCase)
+                {
+                    [classDefinition.Id] = spent + 1,
+                },
+            },
+        };
+        var characters = new Dictionary<Guid, Character>(state.Characters) { [characterId] = updatedCharacter };
+        var events = new[]
+        {
+            new ExplorationEvent("hit_die_spent", characterId.ToString(), $"+{gain} HP (rolled {roll})"),
+        };
+        return new ExplorationResult(state with { Characters = characters, Rng = nextRng }, true, null, events);
+    }
+
+    /// <summary>
+    /// Rolls a weighted random encounter from a table filtered by active party level.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="tableId">Encounter table id.</param>
+    /// <returns>Encounter result with rolled groups.</returns>
+    public static EncounterResult RollEncounter(GameState state, GameContent content, string tableId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (!content.EncounterTables.TryGetValue(tableId, out var table))
+        {
+            return new EncounterResult(state, false, $"Unknown encounter table '{tableId}'.");
+        }
+
+        var levels = state.Party.Active
+            .Where(m => state.Characters.ContainsKey(m.CharacterId))
+            .Select(m => state.Characters[m.CharacterId].Level)
+            .ToArray();
+        var partyLevel = levels.Length == 0 ? 1 : (int)Math.Round(levels.Average());
+        var eligible = table.Entries.Where(e =>
+            (e.MinLevel is null || partyLevel >= e.MinLevel) &&
+            (e.MaxLevel is null || partyLevel <= e.MaxLevel)).ToList();
+        if (eligible.Count == 0)
+        {
+            eligible = table.Entries.ToList();
+        }
+
+        if (eligible.Count == 0 || eligible.Sum(e => e.Weight) <= 0)
+        {
+            return new EncounterResult(state, true, null, Array.Empty<EncounterGroup>(), Array.Empty<ExplorationEvent>());
+        }
+
+        var totalWeight = eligible.Sum(e => e.Weight);
+        var (roll, afterRoll) = state.Rng.NextInt(1, totalWeight);
+        var selected = eligible[0];
+        var cumulative = 0;
+        foreach (var entry in eligible)
+        {
+            cumulative += entry.Weight;
+            if (roll <= cumulative)
+            {
+                selected = entry;
+                break;
+            }
+        }
+
+        var count = selected.MinCount;
+        var rng = afterRoll;
+        if (selected.MaxCount > selected.MinCount)
+        {
+            var (rolledCount, next) = rng.NextInt(selected.MinCount, selected.MaxCount);
+            count = rolledCount;
+            rng = next;
+        }
+
+        if (!content.Monsters.ContainsKey(selected.MonsterId))
+        {
+            return new EncounterResult(state, false, $"Encounter table '{tableId}' references unknown monster '{selected.MonsterId}'.");
+        }
+
+        var groups = new[] { new EncounterGroup(selected.MonsterId, count, selected.Weight) };
+        var events = new[] { new ExplorationEvent("encounter_rolled", selected.MonsterId, count.ToString(CultureInfo.InvariantCulture)) };
+        return new EncounterResult(state with { Rng = rng }, true, null, groups, events);
+    }
+
+    /// <summary>
+    /// Performs a time-gated encounter check for a table, rolling only when the interval elapsed and chance succeeds.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="tableId">Encounter table id.</param>
+    /// <param name="intervalSeconds">Minimum interval between checks.</param>
+    /// <param name="chancePercent">Trigger chance percentage (1-100).</param>
+    /// <returns>Encounter result.</returns>
+    public static EncounterResult CheckEncounter(
+        GameState state,
+        GameContent content,
+        string tableId,
+        long intervalSeconds,
+        int chancePercent = 100)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (intervalSeconds < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(intervalSeconds), "Interval cannot be negative.");
+        }
+
+        if (chancePercent < 0 || chancePercent > 100)
+        {
+            throw new ArgumentOutOfRangeException(nameof(chancePercent), "Chance percent must be 0-100.");
+        }
+
+        var exploration = state.Exploration ?? ExplorationState.Empty;
+        if (exploration.LastEncounterCheckSeconds.TryGetValue(tableId, out var last) &&
+            state.Clock.ElapsedSeconds - last < intervalSeconds)
+        {
+            return new EncounterResult(state, true, null, Array.Empty<EncounterGroup>(), new[] { new ExplorationEvent("encounter_not_due", tableId) });
+        }
+
+        var checks = new Dictionary<string, long>(exploration.LastEncounterCheckSeconds, StringComparer.OrdinalIgnoreCase)
+        {
+            [tableId] = state.Clock.ElapsedSeconds,
+        };
+        var updatedState = state with { Exploration = exploration with { LastEncounterCheckSeconds = checks } };
+        var (roll, nextRng) = updatedState.Rng.NextInt(1, 100);
+        updatedState = updatedState with { Rng = nextRng };
+        if (chancePercent == 0 || roll > chancePercent)
+        {
+            return new EncounterResult(updatedState, true, null, Array.Empty<EncounterGroup>(), new[] { new ExplorationEvent("encounter_not_triggered", tableId, roll.ToString(CultureInfo.InvariantCulture)) });
+        }
+
+        return RollEncounter(updatedState, content, tableId);
+    }
+
+    /// <summary>
+    /// Applies falling damage (1d6 per 10 feet, max 20d6) and prone landing effect.
+    /// </summary>
+    /// <param name="character">Character falling.</param>
+    /// <param name="fallFeet">Fall distance in feet.</param>
+    /// <param name="rng">Deterministic RNG state.</param>
+    /// <returns>Hazard application result.</returns>
+    public static HazardApplicationResult ApplyFalling(Character character, int fallFeet, RngState rng)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        if (fallFeet < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(fallFeet), "Fall distance cannot be negative.");
+        }
+
+        var diceCount = Math.Min(20, fallFeet / 10);
+        if (diceCount <= 0)
+        {
+            return new HazardApplicationResult(character, rng, null, 0, 0, Array.Empty<string>());
+        }
+
+        var (roll, nextRng) = rng.Roll(new DiceExpression(diceCount, 6, 0));
+        var updated = character with { CurrentHp = Math.Max(0, character.CurrentHp - roll.Total) };
+        return new HazardApplicationResult(updated, nextRng, null, roll.Total, 0, new[] { "prone" });
+    }
+
+    /// <summary>
+    /// Applies a structured environmental hazard to a character, rolling saves/damage/exhaustion as defined.
+    /// </summary>
+    /// <param name="character">Character affected.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="hazardId">Hazard content id.</param>
+    /// <param name="rng">Deterministic RNG state.</param>
+    /// <returns>Hazard application result.</returns>
+    public static HazardApplicationResult ApplyHazard(
+        Character character,
+        GameContent content,
+        string hazardId,
+        RngState rng)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        if (!content.Hazards.TryGetValue(hazardId, out var hazard))
+        {
+            throw new InvalidOperationException($"Unknown hazard '{hazardId}'.");
+        }
+
+        var currentRng = rng;
+        bool? saveSucceeded = null;
+        var failed = true;
+        if (hazard.SaveAbility is { } saveAbility && hazard.SaveDC is { } saveDc)
+        {
+            var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
+            var context = new CheckContext(character.AbilityScores, character.Level, derived);
+            var check = SkillRules.RollSavingThrow(context, saveAbility, saveDc, null, currentRng);
+            currentRng = check.NextRngState;
+            saveSucceeded = check.Success;
+            failed = !check.Success;
+        }
+
+        var damage = 0;
+        var exhaustionAdded = 0;
+        if (failed)
+        {
+            if (!string.IsNullOrWhiteSpace(hazard.DamageDice))
+            {
+                var (roll, nextRng) = currentRng.Roll(DiceExpression.Parse(hazard.DamageDice!));
+                damage = roll.Total;
+                currentRng = nextRng;
+            }
+
+            if (hazard.ExhaustionLevels is { } levels && levels > 0)
+            {
+                exhaustionAdded = levels;
+            }
+        }
+
+        var updated = character with
+        {
+            CurrentHp = Math.Max(0, character.CurrentHp - damage),
+            Exhaustion = Math.Clamp(character.Exhaustion + exhaustionAdded, 0, 6),
+        };
+        return new HazardApplicationResult(updated, currentRng, saveSucceeded, damage, exhaustionAdded, hazard.Effects ?? Array.Empty<string>());
+    }
+
+    private static GameState ApplyShortRestBenefits(GameState state, GameContent content, List<ExplorationEvent> events)
+    {
+        var characters = new Dictionary<Guid, Character>(state.Characters);
+        foreach (var member in state.Party.Active)
+        {
+            if (!characters.TryGetValue(member.CharacterId, out var character) || character.CurrentHp <= 0)
+            {
+                continue;
+            }
+
+            var updated = ProgressionRules.RestoreFeatureResources(character, content, ProgressionRestKind.ShortRest).Character;
+            updated = SpellRules.RecoverSlots(updated, content, ProgressionRestKind.ShortRest);
+            characters[member.CharacterId] = updated;
+            events.Add(new ExplorationEvent("feature_resources_restored", member.CharacterId.ToString(), "ShortRest"));
+        }
+
+        return state with { Characters = characters };
+    }
+
+    private static GameState ApplyLongRestBenefits(GameState state, GameContent content, List<ExplorationEvent> events)
+    {
+        var characters = new Dictionary<Guid, Character>(state.Characters);
+        foreach (var member in state.Party.Active)
+        {
+            if (!characters.TryGetValue(member.CharacterId, out var character) || character.CurrentHp <= 0)
+            {
+                continue;
+            }
+
+            var updated = character with
+            {
+                CurrentHp = character.MaxHp,
+                Exhaustion = Math.Max(0, character.Exhaustion - 1),
+                Progression = character.Progression with { HitDiceSpent = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) },
+            };
+            updated = ProgressionRules.RestoreFeatureResources(updated, content, ProgressionRestKind.LongRest).Character;
+            updated = SpellRules.RecoverSlots(updated, content, ProgressionRestKind.LongRest);
+            characters[member.CharacterId] = updated;
+            events.Add(new ExplorationEvent("long_rest_benefits", member.CharacterId.ToString(), "LongRest"));
+        }
+
+        return state with { Characters = characters };
+    }
+
+    private static bool IsBlockingCell(
+        SceneDefinition scene,
+        IReadOnlyDictionary<string, DoorRuntimeState> doors,
+        int x,
+        int y)
+    {
+        var door = scene.Doors.FirstOrDefault(d => d.X == x && d.Y == y);
+        if (door is not null)
+        {
+            return !(doors.TryGetValue(door.Id, out var state) && state.Open);
+        }
+
+        return IsBlockingTerrain(GetCellTerrain(scene, x, y));
+    }
+
+    private static bool IsDoorOpenAt(
+        SceneDefinition scene,
+        IReadOnlyDictionary<string, DoorRuntimeState> doors,
+        int x,
+        int y)
+    {
+        var door = scene.Doors.FirstOrDefault(d => d.X == x && d.Y == y);
+        return door is not null && doors.TryGetValue(door.Id, out var state) && state.Open;
+    }
+
+    private static int ChebyshevDistance(GridPosition a, GridPosition b)
+        => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+    private static IReadOnlyList<GridPosition> TraceLine(GridPosition from, GridPosition to)
+    {
+        var cells = new List<GridPosition>();
+        var x0 = from.X;
+        var y0 = from.Y;
+        var x1 = to.X;
+        var y1 = to.Y;
+        var dx = Math.Abs(x1 - x0);
+        var dy = Math.Abs(y1 - y0);
+        var sx = x0 < x1 ? 1 : -1;
+        var sy = y0 < y1 ? 1 : -1;
+        var err = dx - dy;
+        while (true)
+        {
+            cells.Add(new GridPosition(x0, y0, from.Elevation));
+            if (x0 == x1 && y0 == y1)
+            {
+                break;
+            }
+
+            var e2 = 2 * err;
+            if (e2 > -dy)
+            {
+                err -= dy;
+                x0 += sx;
+            }
+
+            if (e2 < dx)
+            {
+                err += dx;
+                y0 += sy;
+            }
+        }
+
+        return cells;
+    }
+
+    private static (Ability? Ability, string? SkillId, string? ToolId) ParseSkillExpression(string expression, GameContent content)
+    {
+        Ability? ability = null;
+        foreach (var candidate in Enum.GetValues<Ability>())
+        {
+            if (expression.StartsWith(candidate.ToString(), StringComparison.OrdinalIgnoreCase))
+            {
+                ability = candidate;
+                break;
+            }
+        }
+
+        var open = expression.IndexOf('(');
+        var close = expression.IndexOf(')');
+        if (open < 0 || close <= open)
+        {
+            return (ability, null, null);
+        }
+
+        var inner = expression[(open + 1)..close].Trim();
+        var skill = content.Skills.Values.FirstOrDefault(s => string.Equals(s.Name, inner, StringComparison.OrdinalIgnoreCase));
+        if (skill is not null)
+        {
+            return (ability, skill.Id, null);
+        }
+
+        var normalizedTool = inner.ToLowerInvariant().Replace("\u2019", "'").Replace("'", string.Empty).Replace(" ", "-");
+        return (ability, null, normalizedTool);
+    }
+}

@@ -54,6 +54,9 @@ public sealed record Character
     /// <summary>Gets character spellcasting state.</summary>
     public SpellcastingState Spellcasting { get; init; } = SpellcastingState.Empty;
 
+    /// <summary>Gets exhaustion level (0-6).</summary>
+    public int Exhaustion { get; init; }
+
     /// <summary>Gets active effects on the character.</summary>
     public IReadOnlyList<ActiveEffect> ActiveEffects { get; init; } = Array.Empty<ActiveEffect>();
 

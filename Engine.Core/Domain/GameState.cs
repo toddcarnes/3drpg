@@ -19,6 +19,7 @@ using Engine.Core.Rules;
 /// <param name="ActiveCombat">Optional combat state when in combat.</param>
 /// <param name="WorldState">Optional world-state seam.</param>
 /// <param name="Timestamp">Optional timestamp metadata.</param>
+/// <param name="Exploration">Optional exploration scene/spatial/rest state.</param>
 public sealed record GameState(
     Guid GameId,
     Party Party,
@@ -28,7 +29,8 @@ public sealed record GameState(
     string? CurrentSceneId = null,
     CombatState? ActiveCombat = null,
     WorldState? WorldState = null,
-    DateTime Timestamp = default)
+    DateTime Timestamp = default,
+    ExplorationState? Exploration = null)
 {
     /// <summary>
     /// Derives a character sheet for a character in this game state.
