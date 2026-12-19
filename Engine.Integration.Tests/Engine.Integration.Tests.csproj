@@ -26,6 +26,7 @@
     <ProjectReference Include="..\Engine.Core\Engine.Core.csproj" />
     <ProjectReference Include="..\Engine.Protocol\Engine.Protocol.csproj" />
     <ProjectReference Include="..\Engine.Server\Engine.Server.csproj" />
+    <ProjectReference Include="..\UI.TUI\UI.TUI.csproj" />
   </ItemGroup>
 
 </Project>

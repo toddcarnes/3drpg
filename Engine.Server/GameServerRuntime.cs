@@ -5,8 +5,10 @@
 
 namespace Engine.Server;
 
+using System.Security.Cryptography;
 using Engine.Core.Abstractions;
 using Engine.Core.Domain;
+using Engine.Core.Rules;
 using Engine.Core.Save;
 using Engine.Protocol;
 
@@ -57,6 +59,8 @@ public sealed class GameServerRuntime
     private readonly SaveManager saveManager;
     private readonly Func<LobbyState, GameSession?>? sessionFactory;
     private readonly Dictionary<Guid, GameSession> sessions = new();
+    private readonly Dictionary<Guid, CreationState> creationDrafts = new();
+    private RngState rng;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GameServerRuntime"/> class.
@@ -66,15 +70,18 @@ public sealed class GameServerRuntime
     /// <param name="profileDatabasePath">Server profile/social/vault SQLite path.</param>
     /// <param name="utcClock">Optional deterministic UTC clock.</param>
     /// <param name="sessionFactory">Optional session factory invoked when a lobby starts.</param>
+    /// <param name="rng">Optional deterministic runtime RNG (random session seed when null).</param>
     public GameServerRuntime(
         IContentLoader contentLoader,
         string savesDirectory,
         string profileDatabasePath,
         Func<DateTime>? utcClock = null,
-        Func<LobbyState, GameSession?>? sessionFactory = null)
+        Func<LobbyState, GameSession?>? sessionFactory = null,
+        RngState? rng = null)
     {
         this.contentLoader = contentLoader ?? throw new ArgumentNullException(nameof(contentLoader));
         this.sessionFactory = sessionFactory;
+        this.rng = rng ?? CreateRandomRng();
         this.Content = contentLoader.LoadAsync().GetAwaiter().GetResult();
         this.saveManager = new SaveManager(savesDirectory, this.Content);
         this.Vault = new CharacterVault(profileDatabasePath, this.Content);
@@ -130,6 +137,9 @@ public sealed class GameServerRuntime
         return message switch
         {
             CreateProfileRequest request => await this.HandleCreateProfileAsync(request, cancellationToken),
+            CreationStartRequest request => this.HandleCreationStart(request),
+            CreationChoiceRequest request => await this.HandleCreationChoiceAsync(request, cancellationToken),
+            CreationCancelRequest request => this.HandleCreationCancel(request),
             AuthenticateProfileRequest request => await this.HandleAuthenticateProfileAsync(request, cancellationToken),
             SendFriendRequestMessage request => await this.HandleSendFriendRequestAsync(request, cancellationToken),
             RespondFriendRequestMessage request => await this.HandleRespondFriendRequestAsync(request, cancellationToken),
@@ -142,6 +152,7 @@ public sealed class GameServerRuntime
             UpdateLobbySettingsRequest request => this.HandleUpdateLobbySettings(request),
             SetLobbyRoleRequest request => this.HandleSetLobbyRole(request),
             SetLobbyReadyRequest request => this.HandleSetLobbyReady(request),
+            AssignLobbyCharacterRequest request => this.HandleAssignLobbyCharacter(request),
             SetFollowTargetRequest request => this.HandleSetFollowTarget(request),
             StartLobbyRequest request => this.HandleStartLobby(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
@@ -161,9 +172,224 @@ public sealed class GameServerRuntime
         if (session is not null)
         {
             this.sessions[session.SessionId] = session;
+            return session;
         }
 
-        return session;
+        var active = new List<PartyMember>();
+        var characters = new Dictionary<Guid, Character>();
+        foreach (var player in lobby.Players)
+        {
+            if (player.StagedCharacterId is not { } vaultId)
+            {
+                return null;
+            }
+
+            var imported = this.Vault.ImportToCampaignAsync(player.PlayerId, vaultId, Guid.NewGuid()).GetAwaiter().GetResult();
+            if (!imported.Success || imported.Character is null)
+            {
+                return null;
+            }
+
+            var character = imported.Character;
+            characters[character.Id] = character;
+            active.Add(new PartyMember(character.Id, player.PlayerId));
+        }
+
+        if (active.Count == 0)
+        {
+            return null;
+        }
+
+        var state = new GameState(
+            Guid.NewGuid(),
+            new Party(active.ToArray(), active.ToArray()),
+            characters,
+            GameClock.Zero,
+            CreateRandomRng(),
+            lobby.Settings.SceneId,
+            WorldState: new WorldState(),
+            Timestamp: DateTime.UtcNow);
+        if (!string.IsNullOrWhiteSpace(lobby.Settings.SceneId) && this.Content.Scenes.ContainsKey(lobby.Settings.SceneId))
+        {
+            state = ExplorationRules.EnterScene(state, this.Content, lobby.Settings.SceneId).State;
+        }
+
+        var created = new GameSession(
+            Guid.NewGuid(),
+            state,
+            this.saveManager,
+            state.GameId.ToString("N"),
+            lobby.Settings.Name,
+            contentFingerprint: this.Content.Version.Hash);
+        _ = created.SaveAsync().GetAwaiter().GetResult();
+        this.sessions[created.SessionId] = created;
+        return created;
+    }
+
+    private static RngState CreateRandomRng()
+    {
+        var bytes = RandomNumberGenerator.GetBytes(sizeof(ulong));
+        return RngState.Create(BitConverter.ToUInt64(bytes, 0));
+    }
+
+    private object HandleCreationStart(CreationStartRequest request)
+    {
+        var draft = CharacterCreationRules.CreateDraft(request.PlayerId);
+        this.creationDrafts[request.PlayerId] = draft;
+        return this.BuildCreationStepResponse(request.PlayerId, draft);
+    }
+
+    private async Task<object> HandleCreationChoiceAsync(CreationChoiceRequest request, CancellationToken cancellationToken)
+    {
+        if (!this.creationDrafts.TryGetValue(request.PlayerId, out var draft))
+        {
+            return new CreationErrorResponse { Code = "no_active_creation", Message = "No active character creation draft." };
+        }
+
+        var kind = (CreationChoiceKind)request.Kind;
+        var id = request.Id;
+        if (kind == CreationChoiceKind.SetName && string.IsNullOrWhiteSpace(id))
+        {
+            id = request.CharacterName;
+        }
+
+        AbilityScoreMethod? method = request.AbilityScoreMethod is { } methodValue ? (AbilityScoreMethod)methodValue : null;
+        IReadOnlyDictionary<Ability, int>? abilities = null;
+        if (request.AbilityScores is not null)
+        {
+            abilities = request.AbilityScores.ToDictionary(pair => Enum.Parse<Ability>(pair.Key, true), pair => pair.Value);
+        }
+
+        IReadOnlyDictionary<Ability, int>? increases = null;
+        if (request.BackgroundIncreases is not null)
+        {
+            increases = request.BackgroundIncreases.ToDictionary(pair => Enum.Parse<Ability>(pair.Key, true), pair => pair.Value);
+        }
+
+        CreationStep? target = request.TargetStep is { } targetValue ? (CreationStep)targetValue : null;
+        var choice = new CreationChoice(
+            kind,
+            id,
+            request.Ids,
+            request.SecondaryId,
+            method,
+            abilities,
+            increases,
+            request.ClassEquipmentOptionId,
+            request.BackgroundEquipmentOptionId,
+            request.Cantrips,
+            request.PreparedSpells,
+            request.Spellbook,
+            request.Invocations,
+            target);
+        var applied = CharacterCreationRules.ApplyChoice(draft, choice, this.Content, this.rng);
+        this.rng = applied.Rng;
+        if (!applied.Success)
+        {
+            return new CreationErrorResponse
+            {
+                Code = applied.Error?.Code ?? "invalid_selection",
+                Message = applied.Error?.Message ?? "Invalid creation choice.",
+            };
+        }
+
+        if (applied.State.IsReadyToComplete && !string.IsNullOrWhiteSpace(applied.State.CharacterName))
+        {
+            var completed = CharacterCreationRules.Complete(applied.State, this.Content, this.rng, Guid.NewGuid());
+            if (!completed.Success || completed.Character is null || completed.Sheet is null)
+            {
+                return new CreationErrorResponse
+                {
+                    Code = completed.Error?.Code ?? "completion_failed",
+                    Message = completed.Error?.Message ?? "Creation could not be completed.",
+                };
+            }
+
+            var stored = await this.Vault.CreateAsync(request.PlayerId, completed.Character, cancellationToken);
+            if (!stored.Success || stored.Character is null || stored.Summary is null)
+            {
+                return new CreationErrorResponse
+                {
+                    Code = stored.Code.ToString().ToLowerInvariant(),
+                    Message = stored.Error ?? "Could not store created character in vault.",
+                };
+            }
+
+            this.creationDrafts.Remove(request.PlayerId);
+            return BuildCreatedMessage(completed.Sheet, stored.Character);
+        }
+
+        this.creationDrafts[request.PlayerId] = applied.State;
+        return this.BuildCreationStepResponse(request.PlayerId, applied.State);
+    }
+
+    private object HandleCreationCancel(CreationCancelRequest request)
+    {
+        this.creationDrafts.Remove(request.PlayerId);
+        return new CreationCancelledMessage { PlayerId = request.PlayerId };
+    }
+
+    private CreationStepResponse BuildCreationStepResponse(Guid playerId, CreationState state)
+    {
+        var options = CharacterCreationRules.GetStepOptions(state, this.Content);
+        return new CreationStepResponse
+        {
+            PlayerId = playerId,
+            Step = (int)options.Step,
+            StepNumber = options.StepNumber,
+            StepName = options.StepName,
+            Options = options.Options.Select(o => new CreationOptionMessage
+            {
+                Id = o.Id,
+                Label = o.Label,
+                Description = o.Description,
+                Metadata = o.Metadata is null ? null : new Dictionary<string, string>(o.Metadata),
+            }).ToArray(),
+            CompletedSteps = options.CompletedSteps.Select(s => (int)s).ToArray(),
+            IsComplete = state.IsReadyToComplete,
+        };
+    }
+
+    private static CharacterCreatedMessage BuildCreatedMessage(CharacterSheet sheet, Character character)
+    {
+        var abilities = new Dictionary<string, int>
+        {
+            [nameof(Ability.Strength)] = sheet.AbilityScores.Strength,
+            [nameof(Ability.Dexterity)] = sheet.AbilityScores.Dexterity,
+            [nameof(Ability.Constitution)] = sheet.AbilityScores.Constitution,
+            [nameof(Ability.Intelligence)] = sheet.AbilityScores.Intelligence,
+            [nameof(Ability.Wisdom)] = sheet.AbilityScores.Wisdom,
+            [nameof(Ability.Charisma)] = sheet.AbilityScores.Charisma,
+        };
+        return new CharacterCreatedMessage
+        {
+            CharacterId = sheet.CharacterId,
+            OwnerId = sheet.OwnerId,
+            Name = sheet.Name,
+            Level = sheet.Level,
+            ClassId = sheet.ClassId,
+            SpeciesId = sheet.SpeciesId,
+            LineageId = sheet.LineageId,
+            BackgroundId = sheet.BackgroundId,
+            AbilityScores = abilities,
+            HitDie = sheet.HitDie ?? 0,
+            MaxHp = sheet.MaxHp,
+            CurrentHp = sheet.CurrentHp,
+            ProficiencyBonus = sheet.ProficiencyBonus,
+            ArmorClass = sheet.ArmorClass ?? 10,
+            Initiative = sheet.Initiative ?? 0,
+            SpellSaveDC = sheet.SpellSaveDC,
+            SpellAttackBonus = sheet.SpellAttackBonus,
+            SpellSlots = sheet.SpellSlots is null ? null : new Dictionary<int, int>(sheet.SpellSlots),
+            Cantrips = sheet.Cantrips?.ToArray(),
+            PreparedSpells = sheet.PreparedSpells?.ToArray(),
+            Spellbook = sheet.Spellbook?.ToArray(),
+            EquipmentItemIds = sheet.EquipmentItemIds?.ToArray() ?? Array.Empty<string>(),
+            CurrencyCopper = sheet.CurrencyCopper ?? 0,
+            FeatureIds = sheet.FeatureIds?.ToArray() ?? Array.Empty<string>(),
+            TraitIds = sheet.TraitIds?.ToArray() ?? Array.Empty<string>(),
+            FeatIds = character.Progression.FeatIds.ToArray(),
+        };
     }
 
     private async Task<object> HandleCreateProfileAsync(CreateProfileRequest request, CancellationToken cancellationToken)
@@ -301,6 +527,14 @@ public sealed class GameServerRuntime
     private object HandleSetLobbyReady(SetLobbyReadyRequest request)
     {
         var result = this.Lobbies.SetReady(request.LobbyId, request.PlayerId, request.Ready);
+        return result.Success && result.Lobby is not null
+            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandleAssignLobbyCharacter(AssignLobbyCharacterRequest request)
+    {
+        var result = this.Lobbies.AssignCharacter(request.LobbyId, request.PlayerId, request.TargetPlayerId, request.CharacterId);
         return result.Success && result.Lobby is not null
             ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);

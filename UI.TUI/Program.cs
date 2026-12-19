@@ -3,20 +3,934 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 // </copyright>
 
-using System;
-
 namespace UI.TUI;
 
+using System.Globalization;
+using Engine.Protocol;
+using Spectre.Console;
+
 /// <summary>
-/// Entry point for the TUI client.
+/// Entry point for the interactive Spectre.Console TUI prototype client.
 /// </summary>
 internal static class Program
 {
-    /// <summary>
-    /// Main entry point.
-    /// </summary>
-    private static void Main()
+    private static async Task<int> Main(string[] args)
     {
-        Console.WriteLine("RPG Engine TUI Client - Not yet implemented");
+        var host = "127.0.0.1";
+        var port = 7777;
+        for (var i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--host" && i + 1 < args.Length)
+            {
+                host = args[++i];
+            }
+            else if (args[i] == "--port" && i + 1 < args.Length && int.TryParse(args[i + 1], out var parsedPort))
+            {
+                port = parsedPort;
+                i++;
+            }
+        }
+
+        try
+        {
+            var app = new TuiApplication(host, port);
+            await app.RunAsync();
+            return 0;
+        }
+        catch (Exception ex)
+        {
+            AnsiConsole.MarkupLine($"[red]Fatal: {Markup.Escape(ex.Message)}[/]");
+            return 1;
+        }
+    }
+}
+
+/// <summary>Interactive TUI application state machine.</summary>
+internal sealed class TuiApplication
+{
+    private readonly string host;
+    private readonly int port;
+    private readonly GameServerClient client = new();
+    private Guid? playerId;
+    private string? displayName;
+    private string? friendTag;
+    private string? authToken;
+    private LobbyStateMessage? currentLobby;
+    private string? creationClassId;
+    private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
+
+    public TuiApplication(string host, int port)
+    {
+        this.host = host;
+        this.port = port;
+    }
+
+    public async Task RunAsync()
+    {
+        AnsiConsole.Clear();
+        AnsiConsole.Write(new Rule("[yellow]RPG Engine TUI[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"Connecting to [green]{this.host}:{this.port}[/]...");
+        await this.client.ConnectAsync(this.host, this.port);
+        AnsiConsole.MarkupLine("[green]Connected.[/]");
+        if (!await this.LoginLoopAsync())
+        {
+            return;
+        }
+
+        await this.MainMenuLoopAsync();
+        await this.client.DisposeAsync();
+    }
+
+    private async Task<bool> LoginLoopAsync()
+    {
+        while (true)
+        {
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[cyan]Profile[/]")
+                    .AddChoices("Create Profile", "Login with PlayerId + Token", "Quit"));
+            if (choice == "Quit")
+            {
+                return false;
+            }
+
+            if (choice == "Create Profile")
+            {
+                var name = AnsiConsole.Ask<string>("Display name:");
+                var response = await this.client.SendAsync(new CreateProfileRequest { DisplayName = name });
+                if (response is CreateProfileResponse created)
+                {
+                    this.playerId = created.PlayerId;
+                    this.displayName = created.DisplayName;
+                    this.friendTag = created.FriendTag;
+                    this.authToken = created.AuthToken;
+                    this.ShowProfile(created);
+                    return true;
+                }
+
+                this.ShowError(response);
+            }
+            else
+            {
+                var idText = AnsiConsole.Ask<string>("PlayerId:");
+                if (!Guid.TryParse(idText, out var parsedId))
+                {
+                    AnsiConsole.MarkupLine("[red]Invalid PlayerId.[/]");
+                    continue;
+                }
+
+                var token = AnsiConsole.Ask<string>("Auth token:");
+                var response = await this.client.SendAsync(new AuthenticateProfileRequest { PlayerId = parsedId, AuthToken = token });
+                if (response is ProfileAuthenticatedResponse authenticated)
+                {
+                    this.playerId = authenticated.PlayerId;
+                    this.displayName = authenticated.DisplayName;
+                    this.friendTag = authenticated.FriendTag;
+                    this.authToken = token;
+                    AnsiConsole.MarkupLine($"[green]Welcome back, {Markup.Escape(authenticated.DisplayName)} ({Markup.Escape(authenticated.FriendTag)})[/]");
+                    return true;
+                }
+
+                this.ShowError(response);
+            }
+        }
+    }
+
+    private async Task MainMenuLoopAsync()
+    {
+        while (true)
+        {
+            this.RenderHeader();
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[cyan]Main Menu[/]")
+                    .AddChoices("Character Vault", "Create Character", "Create Lobby", "Join Lobby", "Friends", "Settings", "Quit"));
+            switch (choice)
+            {
+                case "Character Vault":
+                    await this.VaultMenuAsync();
+                    break;
+                case "Create Character":
+                    await this.RunCreationWizardAsync();
+                    break;
+                case "Create Lobby":
+                    await this.CreateLobbyAsync();
+                    break;
+                case "Join Lobby":
+                    await this.JoinLobbyAsync();
+                    break;
+                case "Friends":
+                    await this.FriendsMenuAsync();
+                    break;
+                case "Settings":
+                    this.ShowSettings();
+                    break;
+                case "Quit":
+                    return;
+            }
+        }
+    }
+
+    private async Task RunCreationWizardAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        this.creationClassId = null;
+        var start = await this.client.SendAsync(new CreationStartRequest { PlayerId = this.playerId.Value });
+        if (start is not CreationStepResponse step)
+        {
+            this.ShowError(start);
+            return;
+        }
+
+        var name = AnsiConsole.Ask<string>("Character name:");
+        var nameResponse = await this.client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = this.playerId.Value,
+            Kind = 0,
+            CharacterName = name,
+            Id = name,
+        });
+        if (nameResponse is not CreationStepResponse currentStep)
+        {
+            this.ShowError(nameResponse);
+            return;
+        }
+
+        while (true)
+        {
+            this.RenderCreationStep(currentStep);
+            var request = this.BuildCreationChoiceRequest(currentStep);
+            if (request is null)
+            {
+                return;
+            }
+
+            var response = await this.client.SendAsync(request);
+            if (response is CreationStepResponse nextStep)
+            {
+                currentStep = nextStep;
+                continue;
+            }
+
+            if (response is CharacterCreatedMessage created)
+            {
+                this.ShowCreated(created);
+                return;
+            }
+
+            this.ShowError(response);
+            if (response is CreationCancelledMessage)
+            {
+                return;
+            }
+        }
+    }
+
+    private CreationChoiceRequest? BuildCreationChoiceRequest(CreationStepResponse step)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        switch (step.StepName)
+        {
+            case "Class":
+                if (step.Options.Length == 0)
+                {
+                    return null;
+                }
+
+                if (step.Options.Any(o => o.Metadata?.ContainsKey("hitDie") == true))
+                {
+                    var cls = this.PromptOption(step.Options, "Choose class");
+                    this.creationClassId = cls.Id;
+                    return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 1, Id = cls.Id };
+                }
+                else
+                {
+                    var skills = this.PromptMultiOptions(step.Options, "Choose skill ids (comma separated)");
+                    return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 2, Ids = skills.ToArray() };
+                }
+
+            case "Species":
+                var species = this.PromptOption(step.Options, "Choose species");
+                string? lineage = null;
+                if (species.Metadata is not null &&
+                    species.Metadata.TryGetValue("hasLineages", out var has) && has == "true" &&
+                    species.Metadata.TryGetValue("lineages", out var lineageList))
+                {
+                    var lineages = lineageList.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                    lineage = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Choose lineage").AddChoices(lineages));
+                }
+
+                return new CreationChoiceRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    Kind = 3,
+                    Id = species.Id,
+                    SecondaryId = lineage,
+                };
+
+            case "Background":
+                var background = this.PromptOption(step.Options, "Choose background");
+                if (background.Metadata is not null && background.Metadata.TryGetValue("abilityScores", out var abilities))
+                {
+                    this.backgroundAbilities = abilities.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                }
+
+                return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 4, Id = background.Id };
+
+            case "AbilityScores":
+                return this.BuildAbilityScoreRequest(step);
+
+            case "Equipment":
+                var classOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "class").ToArray(), "Choose class equipment option");
+                var backgroundOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "background").ToArray(), "Choose background equipment option");
+                return new CreationChoiceRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    Kind = 6,
+                    ClassEquipmentOptionId = classOption.Metadata?["optionId"] ?? classOption.Id,
+                    BackgroundEquipmentOptionId = backgroundOption.Metadata?["optionId"] ?? backgroundOption.Id,
+                };
+
+            case "Spells":
+                var cantrips = step.Options.Where(o => o.Metadata?.GetValueOrDefault("level") == "0").ToArray();
+                var levelOne = step.Options.Where(o => o.Metadata?.GetValueOrDefault("level") == "1").ToArray();
+                var chosenCantrips = this.PromptMultiOptions(cantrips, "Choose cantrips (comma separated ids or numbers)", Math.Min(3, cantrips.Length));
+                var chosenPrepared = this.PromptMultiOptions(levelOne, "Choose prepared/known level-1 spells", Math.Min(4, levelOne.Length));
+                IReadOnlyList<string>? spellbook = null;
+                if (string.Equals(this.creationClassId, "wizard", StringComparison.OrdinalIgnoreCase))
+                {
+                    spellbook = this.PromptMultiOptions(levelOne, "Choose spellbook spells (6 level-1)", Math.Min(6, levelOne.Length));
+                }
+
+                return new CreationChoiceRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    Kind = 7,
+                    Cantrips = chosenCantrips.ToArray(),
+                    PreparedSpells = chosenPrepared.ToArray(),
+                    Spellbook = spellbook?.ToArray(),
+                };
+
+            default:
+                return null;
+        }
+    }
+
+    private CreationChoiceRequest BuildAbilityScoreRequest(CreationStepResponse step)
+    {
+        var methodName = AnsiConsole.Prompt(
+            new SelectionPrompt<string>()
+                .Title("Ability score method")
+                .AddChoices("StandardArray", "PointBuy", "Rolled4d6"));
+        var method = methodName switch { "StandardArray" => 0, "PointBuy" => 1, _ => 2 };
+        Dictionary<string, int>? baseScores = null;
+        if (method != 2)
+        {
+            var defaultScores = methodName == "PointBuy" ? "15,14,13,12,10,8" : "15,14,13,12,10,8";
+            var raw = AnsiConsole.Ask("Ability scores (Str,Dex,Con,Int,Wis,Cha):", defaultScores);
+            var values = raw.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(v => int.Parse(v.Trim(), CultureInfo.InvariantCulture)).ToArray();
+            var names = new[] { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
+            baseScores = names.Select((name, index) => (name, value: index < values.Length ? values[index] : 10)).ToDictionary(x => x.name, x => x.value);
+        }
+
+        var allowed = this.backgroundAbilities.Count >= 2 ? this.backgroundAbilities : new[] { "Strength", "Dexterity", "Constitution" };
+        var defaultIncreases = $"{allowed[0]}:2,{allowed[1]}:1";
+        var increaseRaw = AnsiConsole.Ask("Background increases (Ability:Amount,...):", defaultIncreases);
+        var increases = new Dictionary<string, int>();
+        foreach (var token in increaseRaw.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var parts = token.Split(':', 2);
+            if (parts.Length == 2 && int.TryParse(parts[1].Trim(), out var amount))
+            {
+                increases[parts[0].Trim()] = amount;
+            }
+        }
+
+        return new CreationChoiceRequest
+        {
+            PlayerId = this.playerId!.Value,
+            Kind = 5,
+            AbilityScoreMethod = method,
+            AbilityScores = baseScores,
+            BackgroundIncreases = increases,
+        };
+    }
+
+    private async Task CreateLobbyAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var name = AnsiConsole.Ask("Lobby name:", $"{this.displayName}'s Campaign");
+        var visibilityName = AnsiConsole.Prompt(
+            new SelectionPrompt<string>().Title("Visibility").AddChoices("Public", "FriendsOrInvite", "Private"));
+        var visibility = visibilityName switch { "Public" => 0, "FriendsOrInvite" => 1, _ => 2 };
+        var maxPlayers = AnsiConsole.Ask("Max players (1-6):", 6);
+        var maxSpectators = AnsiConsole.Ask("Max spectators:", 16);
+        var password = AnsiConsole.Prompt(new TextPrompt<string>("Password (optional):").AllowEmpty());
+        var sceneId = AnsiConsole.Ask("Starting scene id (optional, blank for none):", string.Empty);
+        var response = await this.client.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = this.playerId.Value,
+            DisplayName = this.displayName ?? "Player",
+            Settings = new LobbySettingsMessage
+            {
+                Name = name,
+                Visibility = visibility,
+                MaxPlayers = Math.Clamp(maxPlayers, 1, 6),
+                MaxSpectators = Math.Clamp(maxSpectators, 0, 64),
+                Password = string.IsNullOrWhiteSpace(password) ? null : password,
+                SceneId = string.IsNullOrWhiteSpace(sceneId) ? null : sceneId.Trim(),
+            },
+        });
+        if (response is LobbyStateUpdatedEvent updated)
+        {
+            this.currentLobby = updated.Lobby;
+            await this.LobbyMenuAsync();
+        }
+        else
+        {
+            this.ShowError(response);
+        }
+    }
+
+    private async Task JoinLobbyAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var code = AnsiConsole.Ask<string>("Lobby join code:");
+        var roleName = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Role").AddChoices("Player", "Spectator", "LobbyOnly"));
+        var role = roleName == "Player" ? 0 : roleName == "Spectator" ? 1 : 2;
+        var password = AnsiConsole.Prompt(new TextPrompt<string>("Password (optional):").AllowEmpty());
+        var response = await this.client.SendAsync(new JoinLobbyRequest
+        {
+            PlayerId = this.playerId.Value,
+            JoinCode = code.Trim(),
+            DisplayName = this.displayName ?? "Player",
+            Role = role,
+            Password = string.IsNullOrWhiteSpace(password) ? null : password,
+        });
+        if (response is LobbyStateUpdatedEvent updated)
+        {
+            this.currentLobby = updated.Lobby;
+            await this.LobbyMenuAsync();
+        }
+        else
+        {
+            this.ShowError(response);
+        }
+    }
+
+    private async Task LobbyMenuAsync()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        while (this.currentLobby is not null)
+        {
+            this.RenderLobby(this.currentLobby);
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[cyan]Lobby[/]")
+                    .AddChoices("Stage Vault Character", "Toggle Ready", "Send Chat", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu"));
+            switch (choice)
+            {
+                case "Stage Vault Character":
+                    await this.StageVaultCharacterAsync();
+                    break;
+                case "Toggle Ready":
+                    await this.ToggleReadyAsync();
+                    break;
+                case "Send Chat":
+                    await this.SendChatAsync();
+                    break;
+                case "Refresh":
+                    AnsiConsole.MarkupLine("[grey]No push channel yet; lobby state updates on your next action.[/]");
+                    break;
+                case "Start Game":
+                    await this.StartGameAsync();
+                    break;
+                case "Leave Lobby":
+                    await this.LeaveLobbyAsync();
+                    return;
+                case "Back to Main Menu":
+                    return;
+            }
+        }
+    }
+
+    private async Task StageVaultCharacterAsync()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        var list = await this.client.SendAsync(new ListVaultCharactersRequest { PlayerId = this.playerId.Value });
+        if (list is not VaultListResponse vaultResponse)
+        {
+            this.ShowError(list);
+            return;
+        }
+
+        if (vaultResponse.Characters.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[yellow]Vault is empty. Create a character first.[/]");
+            return;
+        }
+
+        var selected = this.PromptVaultCharacter(vaultResponse.Characters, "Choose vault character to stage");
+        var response = await this.client.SendAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+            TargetPlayerId = this.playerId.Value,
+            CharacterId = selected.VaultCharacterId,
+        });
+        if (response is LobbyStateUpdatedEvent updated)
+        {
+            this.currentLobby = updated.Lobby;
+        }
+        else
+        {
+            this.ShowError(response);
+        }
+    }
+
+    private async Task ToggleReadyAsync()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        var member = this.currentLobby.Members.FirstOrDefault(m => m.PlayerId == this.playerId);
+        var response = await this.client.SendAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+            Ready = !(member?.IsReady ?? false),
+        });
+        if (response is LobbyStateUpdatedEvent updated)
+        {
+            this.currentLobby = updated.Lobby;
+        }
+        else
+        {
+            this.ShowError(response);
+        }
+    }
+
+    private async Task SendChatAsync()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        var channelName = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Channel").AddChoices("Lobby", "Observer", "Party"));
+        var channel = channelName == "Lobby" ? 0 : channelName == "Observer" ? 1 : 2;
+        var text = AnsiConsole.Ask<string>("Message:");
+        var response = await this.client.SendAsync(new LobbyChatRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+            Channel = channel,
+            Text = text,
+        });
+        if (response is LobbyChatMessageEvent chat)
+        {
+            AnsiConsole.MarkupLine($"[grey]\\[{chat.Channel}] {Markup.Escape(chat.SenderName)}: {Markup.Escape(chat.Text)}[/]");
+        }
+        else
+        {
+            this.ShowError(response);
+        }
+    }
+
+    private async Task StartGameAsync()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        var activeIds = this.currentLobby.Members
+            .Where(m => m.Role == 0 && m.StagedCharacterId is not null)
+            .Select(m => m.StagedCharacterId!.Value)
+            .ToArray();
+        var response = await this.client.SendAsync(new StartLobbyRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+            ActivePartyCharacterIds = activeIds,
+        });
+        if (response is LobbyStartedEvent started)
+        {
+            this.currentLobby = started.Lobby;
+            AnsiConsole.Write(new Panel($"Game started!\nGameId: {started.GameId}\nSaveId: {started.SaveId}")
+            {
+                Header = new PanelHeader("Session Started"),
+            });
+        }
+        else
+        {
+            this.ShowError(response);
+        }
+    }
+
+    private async Task LeaveLobbyAsync()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new LeaveLobbyRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+        });
+        if (response is LobbyStateUpdatedEvent updated)
+        {
+            this.currentLobby = updated.Lobby;
+        }
+        else
+        {
+            this.currentLobby = null;
+            if (response is not LobbyClosedEvent)
+            {
+                this.ShowError(response);
+            }
+        }
+    }
+
+    private async Task VaultMenuAsync()
+    {
+        while (true)
+        {
+            if (this.playerId is null)
+            {
+                return;
+            }
+
+            var listResponse = await this.client.SendAsync(new ListVaultCharactersRequest { PlayerId = this.playerId.Value });
+            if (listResponse is not VaultListResponse vault)
+            {
+                this.ShowError(listResponse);
+                return;
+            }
+
+            this.RenderVault(vault.Characters);
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[cyan]Character Vault[/]")
+                    .AddChoices("Delete Character", "Back"));
+            if (choice == "Back")
+            {
+                return;
+            }
+
+            if (vault.Characters.Length == 0)
+            {
+                continue;
+            }
+
+            var selected = this.PromptVaultCharacter(vault.Characters, "Choose vault character to delete");
+            if (!AnsiConsole.Confirm($"Delete {selected.Name}?"))
+            {
+                continue;
+            }
+
+            var deleted = await this.client.SendAsync(new DeleteVaultCharacterRequest
+            {
+                PlayerId = this.playerId.Value,
+                VaultCharacterId = selected.VaultCharacterId,
+            });
+            if (deleted is VaultCharacterDeletedEvent result)
+            {
+                AnsiConsole.MarkupLine(result.Deleted ? "[green]Deleted.[/]" : "[red]Delete failed.[/]");
+            }
+            else
+            {
+                this.ShowError(deleted);
+            }
+        }
+    }
+
+    private async Task FriendsMenuAsync()
+    {
+        while (true)
+        {
+            if (this.playerId is null)
+            {
+                return;
+            }
+
+            var choice = AnsiConsole.Prompt(
+                new SelectionPrompt<string>()
+                    .Title("[cyan]Friends[/]")
+                    .AddChoices("List Friends", "Send Friend Request", "Respond to Request", "Remove Friend", "Block Player", "Back"));
+            if (choice == "Back")
+            {
+                return;
+            }
+
+            object request;
+            switch (choice)
+            {
+                case "List Friends":
+                    request = new ListFriendsRequest { PlayerId = this.playerId.Value };
+                    break;
+                case "Send Friend Request":
+                    request = new SendFriendRequestMessage
+                    {
+                        PlayerId = this.playerId.Value,
+                        TargetPlayerId = PromptGuid("Target PlayerId"),
+                    };
+                    break;
+                case "Respond to Request":
+                    request = new RespondFriendRequestMessage
+                    {
+                        PlayerId = this.playerId.Value,
+                        FromPlayerId = PromptGuid("Requester PlayerId"),
+                        Accept = AnsiConsole.Confirm("Accept request?"),
+                    };
+                    break;
+                case "Remove Friend":
+                    request = new RemoveFriendMessage
+                    {
+                        PlayerId = this.playerId.Value,
+                        FriendId = PromptGuid("Friend PlayerId"),
+                    };
+                    break;
+                default:
+                    request = new BlockPlayerMessage
+                    {
+                        PlayerId = this.playerId.Value,
+                        TargetPlayerId = PromptGuid("Blocked PlayerId"),
+                    };
+                    break;
+            }
+
+            var response = await this.client.SendAsync(request);
+            if (response is FriendListUpdatedEvent list)
+            {
+                this.RenderFriends(list.Friends);
+            }
+            else if (response is FriendRequestReceivedEvent received)
+            {
+                AnsiConsole.MarkupLine($"[green]Friend request sent to {received.ToPlayerId}[/]");
+            }
+            else
+            {
+                this.ShowError(response);
+            }
+        }
+    }
+
+    private void ShowSettings()
+    {
+        var table = new Table().AddColumn("Setting").AddColumn("Value");
+        table.AddRow("Server", $"{this.host}:{this.port}");
+        table.AddRow("PlayerId", this.playerId?.ToString() ?? string.Empty);
+        table.AddRow("Display Name", this.displayName ?? string.Empty);
+        table.AddRow("Friend Tag", this.friendTag ?? string.Empty);
+        AnsiConsole.Write(table);
+    }
+
+    private void RenderHeader()
+    {
+        AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(this.displayName ?? "Player")} ({Markup.Escape(this.friendTag ?? string.Empty)})[/]").LeftJustified());
+    }
+
+    private void RenderCreationStep(CreationStepResponse step)
+    {
+        AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/6: {Markup.Escape(step.StepName)}[/]").LeftJustified());
+        if (step.Options.Length == 0)
+        {
+            return;
+        }
+
+        var table = new Table().AddColumn("#").AddColumn("Id").AddColumn("Label").AddColumn("Description");
+        for (var i = 0; i < step.Options.Length; i++)
+        {
+            var option = step.Options[i];
+            table.AddRow((i + 1).ToString(CultureInfo.InvariantCulture), Markup.Escape(option.Id), Markup.Escape(option.Label), Markup.Escape(option.Description ?? string.Empty));
+        }
+
+        AnsiConsole.Write(table);
+    }
+
+    private CreationOptionMessage PromptOption(IReadOnlyList<CreationOptionMessage> options, string title)
+    {
+        if (options.Count == 0)
+        {
+            throw new InvalidOperationException("No options available.");
+        }
+
+        var labels = options.Select(o => $"{o.Id} - {o.Label}").ToArray();
+        var selected = AnsiConsole.Prompt(new SelectionPrompt<string>().Title(title).AddChoices(labels));
+        var id = selected.Split(" - ", 2)[0];
+        return options.First(o => o.Id == id);
+    }
+
+    private IReadOnlyList<string> PromptMultiOptions(IReadOnlyList<CreationOptionMessage> options, string title, int defaultCount = 0)
+    {
+        if (options.Count == 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        var defaultIds = options.Take(defaultCount > 0 ? defaultCount : Math.Min(2, options.Count)).Select(o => o.Id);
+        var raw = AnsiConsole.Ask($"{title} [default: {string.Join(",", defaultIds)}]:", string.Join(",", defaultIds));
+        var tokens = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var result = new List<string>();
+        foreach (var token in tokens)
+        {
+            if (int.TryParse(token, out var index) && index >= 1 && index <= options.Count)
+            {
+                result.Add(options[index - 1].Id);
+            }
+            else
+            {
+                var match = options.FirstOrDefault(o => string.Equals(o.Id, token, StringComparison.OrdinalIgnoreCase));
+                result.Add(match?.Id ?? token);
+            }
+        }
+
+        return result;
+    }
+
+    private VaultCharacterSummaryMessage PromptVaultCharacter(VaultCharacterSummaryMessage[] characters, string title)
+    {
+        var labels = characters.Select(c => $"{c.VaultCharacterId} - {c.Name} (L{c.Level} {c.ClassId})").ToArray();
+        var selected = AnsiConsole.Prompt(new SelectionPrompt<string>().Title(title).AddChoices(labels));
+        var id = selected.Split(" - ", 2)[0];
+        return characters.First(c => c.VaultCharacterId.ToString() == id);
+    }
+
+    private void RenderVault(VaultCharacterSummaryMessage[] characters)
+    {
+        AnsiConsole.Write(new Rule("[yellow]Character Vault[/]").LeftJustified());
+        if (characters.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[grey]No vault characters yet. Use Create Character.[/]");
+            return;
+        }
+
+        var table = new Table().AddColumn("Vault Id").AddColumn("Name").AddColumn("Class").AddColumn("Species").AddColumn("Level").AddColumn("Version");
+        foreach (var character in characters)
+        {
+            table.AddRow(character.VaultCharacterId.ToString(), Markup.Escape(character.Name), Markup.Escape(character.ClassId), Markup.Escape(character.SpeciesId), character.Level.ToString(CultureInfo.InvariantCulture), character.CurrentVersion.ToString(CultureInfo.InvariantCulture));
+        }
+
+        AnsiConsole.Write(table);
+    }
+
+    private void RenderLobby(LobbyStateMessage lobby)
+    {
+        AnsiConsole.Write(new Rule($"[yellow]Lobby: {Markup.Escape(lobby.Settings.Name)} ({Markup.Escape(lobby.JoinCode)})[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  LobbyId: {lobby.LobbyId}");
+        var table = new Table().AddColumn("PlayerId").AddColumn("Name").AddColumn("Role").AddColumn("Ready").AddColumn("Host").AddColumn("Online").AddColumn("Staged");
+        foreach (var member in lobby.Members)
+        {
+            table.AddRow(
+                member.PlayerId.ToString(),
+                Markup.Escape(member.DisplayName),
+                member.Role == 0 ? "Player" : member.Role == 1 ? "Spectator" : "LobbyOnly",
+                member.IsReady ? "Yes" : "No",
+                member.IsHost ? "Yes" : "No",
+                member.IsOnline ? "Yes" : "No",
+                member.StagedCharacterId?.ToString() ?? "-");
+        }
+
+        AnsiConsole.Write(table);
+    }
+
+    private void RenderFriends(FriendProfileMessage[] friends)
+    {
+        var table = new Table().AddColumn("PlayerId").AddColumn("Name").AddColumn("Friend Tag").AddColumn("Presence");
+        foreach (var friend in friends)
+        {
+            table.AddRow(friend.PlayerId.ToString(), Markup.Escape(friend.DisplayName), Markup.Escape(friend.FriendTag), friend.Presence.ToString(CultureInfo.InvariantCulture));
+        }
+
+        AnsiConsole.Write(table);
+    }
+
+    private void ShowProfile(CreateProfileResponse profile)
+    {
+        AnsiConsole.MarkupLine($"[green]Profile created:[/] {Markup.Escape(profile.DisplayName)} ({Markup.Escape(profile.FriendTag)})");
+        AnsiConsole.MarkupLine($"PlayerId: [cyan]{profile.PlayerId}[/]");
+        AnsiConsole.MarkupLine($"AuthToken: [yellow]{Markup.Escape(profile.AuthToken)}[/] [grey](save this for login)[/]");
+    }
+
+    private void ShowCreated(CharacterCreatedMessage created)
+    {
+        var table = new Table().AddColumn("Field").AddColumn("Value");
+        table.AddRow("Vault CharacterId", created.CharacterId.ToString());
+        table.AddRow("Name", Markup.Escape(created.Name));
+        table.AddRow("Class", Markup.Escape(created.ClassId));
+        table.AddRow("Species", Markup.Escape(created.SpeciesId));
+        table.AddRow("Background", Markup.Escape(created.BackgroundId));
+        table.AddRow("Level", created.Level.ToString(CultureInfo.InvariantCulture));
+        table.AddRow("HP", $"{created.CurrentHp}/{created.MaxHp}");
+        table.AddRow("AC", created.ArmorClass.ToString(CultureInfo.InvariantCulture));
+        table.AddRow("Proficiency", created.ProficiencyBonus.ToString(CultureInfo.InvariantCulture));
+        table.AddRow("Equipment", Markup.Escape(string.Join(", ", created.EquipmentItemIds)));
+        table.AddRow("Currency (cp)", created.CurrencyCopper.ToString(CultureInfo.InvariantCulture));
+        AnsiConsole.Write(new Panel(table)
+        {
+            Header = new PanelHeader("Character Created (stored in Character Vault)"),
+        });
+    }
+
+    private void ShowError(object response)
+    {
+        switch (response)
+        {
+            case LobbyErrorEvent error:
+                AnsiConsole.MarkupLine($"[red]Error ({Markup.Escape(error.Code)}): {Markup.Escape(error.Message)}[/]");
+                break;
+            case CreationErrorResponse error:
+                AnsiConsole.MarkupLine($"[red]Creation error ({Markup.Escape(error.Code)}): {Markup.Escape(error.Message)}[/]");
+                break;
+            case SaveFailedEvent failed:
+                AnsiConsole.MarkupLine($"[red]Save error ({Markup.Escape(failed.Code)}): {Markup.Escape(failed.Message)}[/]");
+                break;
+            default:
+                AnsiConsole.MarkupLine($"[red]Unexpected response: {Markup.Escape(response.GetType().Name)}[/]");
+                break;
+        }
+    }
+
+    private static Guid PromptGuid(string prompt)
+    {
+        while (true)
+        {
+            var raw = AnsiConsole.Ask<string>(prompt + ":");
+            if (Guid.TryParse(raw, out var value))
+            {
+                return value;
+            }
+
+            AnsiConsole.MarkupLine("[red]Invalid GUID.[/]");
+        }
     }
 }

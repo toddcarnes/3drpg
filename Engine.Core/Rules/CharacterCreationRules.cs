@@ -86,6 +86,7 @@ public static class CharacterCreationRules
                                 ["speed"] = species.Speed.ToString(System.Globalization.CultureInfo.InvariantCulture),
                                 ["size"] = species.Size.ToString(),
                                 ["hasLineages"] = (species.Lineages?.Count ?? 0) > 0 ? "true" : "false",
+                                ["lineages"] = string.Join(",", (species.Lineages ?? Array.Empty<LineageDefinition>()).Select(l => l.Id)),
                             }));
                     }
                 }

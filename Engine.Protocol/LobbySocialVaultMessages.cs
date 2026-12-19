@@ -304,6 +304,27 @@ public sealed class SetLobbyReadyRequest
     public bool Ready { get; set; }
 }
 
+/// <summary>Request assigning/staging a character for a Player in a lobby.</summary>
+[MessagePackObject]
+public sealed class AssignLobbyCharacterRequest
+{
+    /// <summary>Gets or sets acting member id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets lobby id.</summary>
+    [Key(1)]
+    public Guid LobbyId { get; set; }
+
+    /// <summary>Gets or sets target Player member id.</summary>
+    [Key(2)]
+    public Guid TargetPlayerId { get; set; }
+
+    /// <summary>Gets or sets character id (or null to clear).</summary>
+    [Key(3)]
+    public Guid? CharacterId { get; set; }
+}
+
 /// <summary>Request setting spectator follow target.</summary>
 [MessagePackObject]
 public sealed class SetFollowTargetRequest

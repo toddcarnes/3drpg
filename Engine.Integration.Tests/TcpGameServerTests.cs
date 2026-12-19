@@ -77,7 +77,7 @@ public sealed class TcpGameServerTests : IDisposable
         Assert.Equal("Wire Table", lobbyUpdated.Lobby.Settings.Name);
 
         var unsupportedId = Guid.NewGuid();
-        await MessageFraming.WriteFrameAsync(stream, ProtocolPacketCodec.Pack(new CreationStartRequest { PlayerId = profile.PlayerId }, unsupportedId));
+        await MessageFraming.WriteFrameAsync(stream, ProtocolPacketCodec.Pack(new SaveCompletedEvent { SaveId = "not-a-request" }, unsupportedId));
         var errorFrame = await MessageFraming.ReadFrameAsync(stream);
         var (_, _, errorMessage) = ProtocolPacketCodec.Unpack(errorFrame!);
         var error = Assert.IsType<LobbyErrorEvent>(errorMessage);

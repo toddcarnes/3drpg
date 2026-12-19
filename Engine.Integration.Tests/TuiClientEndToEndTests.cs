@@ -1,0 +1,129 @@
+namespace Engine.Integration.Tests;
+
+using Engine.Core.Content;
+using Engine.Protocol;
+using Engine.Server;
+using Microsoft.Data.Sqlite;
+using UI.TUI;
+using Xunit;
+
+public sealed class TuiClientEndToEndTests : IDisposable
+{
+    private readonly string tempDirectory;
+
+    public TuiClientEndToEndTests()
+    {
+        this.tempDirectory = Path.Combine(Path.GetTempPath(), "3drpg-tui-e2e-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(this.tempDirectory);
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        try
+        {
+            if (Directory.Exists(this.tempDirectory))
+            {
+                Directory.Delete(this.tempDirectory, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task TuiClient_CreatesVaultCharacterStartsLobbyGameAndSavesSession()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "RPGEngine.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(Path.Combine(directory!.FullName, "Content")),
+            Path.Combine(this.tempDirectory, "saves"),
+            Path.Combine(this.tempDirectory, "profiles.db"));
+        var options = new ServerOptions { BindAddress = "127.0.0.1", Port = 0 };
+        await using var server = new TcpGameServer(runtime, options);
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+        Assert.True(client.IsConnected);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { DisplayName = "Tui Tester" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Aria", Id = "Aria" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "fighter" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "athletics", "perception" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "human" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 4, Id = "soldier" }));
+        var scores = new Dictionary<string, int>
+        {
+            ["Strength"] = 15,
+            ["Dexterity"] = 14,
+            ["Constitution"] = 13,
+            ["Intelligence"] = 12,
+            ["Wisdom"] = 10,
+            ["Charisma"] = 8,
+        };
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 5,
+            AbilityScoreMethod = 0,
+            AbilityScores = scores,
+            BackgroundIncreases = new Dictionary<string, int> { ["Strength"] = 2, ["Constitution"] = 1 },
+        }));
+        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 6,
+            ClassEquipmentOptionId = "a",
+            BackgroundEquipmentOptionId = "a",
+        }));
+        Assert.Equal("Aria", created.Name);
+        Assert.Equal(12, created.MaxHp);
+        Assert.Equal(16, created.ArmorClass);
+
+        var vault = Assert.IsType<VaultListResponse>(await client.SendAsync(new ListVaultCharactersRequest { PlayerId = profile.PlayerId }));
+        Assert.Equal(created.CharacterId, Assert.Single(vault.Characters).VaultCharacterId);
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = profile.DisplayName,
+            Settings = new LobbySettingsMessage { Name = "TUI Table", SceneId = "collapsed-watchtower" },
+        }));
+        var lobbyId = lobby.Lobby.LobbyId;
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobbyId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = created.CharacterId,
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobbyId,
+            Ready = true,
+        }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobbyId,
+            ActivePartyCharacterIds = new[] { created.CharacterId },
+        }));
+        Assert.Equal(1, started.Lobby.Status);
+        Assert.NotEqual(Guid.Empty, started.GameId);
+        Assert.False(string.IsNullOrWhiteSpace(started.SaveId));
+        Assert.NotEmpty(runtime.Sessions);
+        Assert.NotEmpty(runtime.Sessions.Values.Single().State.Characters);
+        var saves = await runtime.SaveManager.ListSavesAsync();
+        Assert.Contains(saves, s => s.SaveId == started.SaveId);
+
+        await server.StopAsync();
+    }
+}
