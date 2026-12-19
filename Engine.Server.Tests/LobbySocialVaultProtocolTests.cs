@@ -1,0 +1,161 @@
+namespace Engine.Server.Tests;
+
+using Engine.Protocol;
+using MessagePack;
+using Xunit;
+
+public sealed class LobbySocialVaultProtocolTests
+{
+    private static T RoundTrip<T>(T message)
+    {
+        var bytes = MessagePackSerializer.Serialize(message);
+        var result = MessagePackSerializer.Deserialize<T>(bytes);
+        Assert.NotNull(result);
+        Assert.Equal(bytes, MessagePackSerializer.Serialize(result));
+        return result;
+    }
+
+    [Fact]
+    public void ProfileAndLobbyRequests_RoundTrip()
+    {
+        Assert.Equal("Aria", RoundTrip(new CreateProfileRequest { DisplayName = "Aria", Avatar = "a1", Color = "#fff" }).DisplayName);
+        var created = RoundTrip(new CreateProfileResponse { PlayerId = Guid.NewGuid(), DisplayName = "Aria", FriendTag = "aria#1234", AuthToken = "token" });
+        Assert.Equal("aria#1234", created.FriendTag);
+        Assert.True(RoundTrip(new AuthenticateProfileRequest { PlayerId = created.PlayerId, AuthToken = "token" }).AuthToken == "token");
+        Assert.Equal("Aria", RoundTrip(new ProfileAuthenticatedResponse { PlayerId = created.PlayerId, DisplayName = "Aria", FriendTag = "aria#1234" }).DisplayName);
+
+        var settings = new LobbySettingsMessage
+        {
+            Name = "Table",
+            Visibility = 1,
+            MaxPlayers = 4,
+            MaxSpectators = 8,
+            Password = "pw",
+            SceneId = "collapsed-watchtower",
+            MulticlassingEnabled = true,
+            MilestoneLeveling = true,
+            EncumbranceVariant = true,
+            WeightlessCoins = true,
+            ContentPackIds = new[] { "pack-1" },
+        };
+        Assert.Equal("Table", RoundTrip(new CreateLobbyRequest { PlayerId = created.PlayerId, DisplayName = "Aria", Settings = settings }).Settings.Name);
+        var join = RoundTrip(new JoinLobbyRequest { PlayerId = Guid.NewGuid(), LobbyId = Guid.NewGuid(), JoinCode = "ABC123", DisplayName = "Borin", Role = 0, Password = "pw" });
+        Assert.Equal("ABC123", join.JoinCode);
+        Assert.Equal("pw", join.Password);
+        Assert.Equal(created.PlayerId, RoundTrip(new LeaveLobbyRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid() }).PlayerId);
+        Assert.Equal("Table", RoundTrip(new UpdateLobbySettingsRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), Settings = settings }).Settings.Name);
+        Assert.Equal(1, RoundTrip(new SetLobbyRoleRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), TargetPlayerId = Guid.NewGuid(), Role = 1 }).Role);
+        Assert.True(RoundTrip(new SetLobbyReadyRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), Ready = true }).Ready);
+        Assert.Null(RoundTrip(new SetFollowTargetRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), TargetPlayerId = Guid.NewGuid(), FollowCharacterId = null }).FollowCharacterId);
+        Assert.Single(RoundTrip(new StartLobbyRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), ActivePartyCharacterIds = new[] { Guid.NewGuid() } }).ActivePartyCharacterIds!);
+        var targetId = Guid.NewGuid();
+        Assert.Equal(targetId, RoundTrip(new KickLobbyMemberRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), TargetPlayerId = targetId }).TargetPlayerId);
+        Assert.Equal(targetId, RoundTrip(new TransferLobbyHostRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), TargetPlayerId = targetId }).TargetPlayerId);
+        Assert.Equal(targetId, RoundTrip(new InviteToLobbyRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), InviteeId = targetId }).InviteeId);
+        Assert.Equal("hi", RoundTrip(new LobbyChatRequest { PlayerId = created.PlayerId, LobbyId = Guid.NewGuid(), Channel = 2, Text = "hi" }).Text);
+    }
+
+    [Fact]
+    public void LobbyStateAndEvents_RoundTrip()
+    {
+        var lobbyId = Guid.NewGuid();
+        var member = new LobbyMemberMessage
+        {
+            PlayerId = Guid.NewGuid(),
+            DisplayName = "Host",
+            Role = 0,
+            IsReady = true,
+            IsHost = true,
+            IsOnline = true,
+            JoinOrder = 0,
+            StagedCharacterId = Guid.NewGuid(),
+            FollowCharacterId = Guid.NewGuid(),
+        };
+        var state = new LobbyStateMessage
+        {
+            LobbyId = lobbyId,
+            JoinCode = "ABC123",
+            Status = 1,
+            Settings = new LobbySettingsMessage { Name = "Table" },
+            Members = new[] { member },
+        };
+        var updated = RoundTrip(new LobbyStateUpdatedEvent { Lobby = state });
+        Assert.Equal(lobbyId, updated.Lobby.LobbyId);
+        Assert.Equal(0, updated.Lobby.Members[0].Role);
+        var started = RoundTrip(new LobbyStartedEvent { Lobby = state, GameId = Guid.NewGuid(), SaveId = "slot" });
+        Assert.Equal("slot", started.SaveId);
+        Assert.Equal(lobbyId, RoundTrip(new LobbyClosedEvent { LobbyId = lobbyId }).LobbyId);
+
+        var chat = RoundTrip(new LobbyChatMessageEvent
+        {
+            MessageId = Guid.NewGuid(),
+            LobbyId = lobbyId,
+            SenderId = member.PlayerId,
+            SenderName = "Host",
+            SenderRole = 0,
+            Channel = 2,
+            Text = "hello",
+            GameElapsedSeconds = 60,
+            TimestampUtcTicks = 123,
+        });
+        Assert.Equal("hello", chat.Text);
+        Assert.Equal("rate_limit", RoundTrip(new LobbyErrorEvent { Code = "rate_limit", Message = "Slow down" }).Code);
+    }
+
+    [Fact]
+    public void VaultMessages_RoundTrip()
+    {
+        var playerId = Guid.NewGuid();
+        var vaultId = Guid.NewGuid();
+        var summary = RoundTrip(new VaultCharacterSummaryMessage
+        {
+            VaultCharacterId = vaultId,
+            OwnerPlayerId = playerId,
+            Name = "Aria",
+            ClassId = "fighter",
+            SpeciesId = "human",
+            Level = 1,
+            CurrentVersion = 2,
+            CreatedAtTicks = 10,
+            UpdatedAtTicks = 20,
+        });
+        Assert.Equal(vaultId, summary.VaultCharacterId);
+        var list = RoundTrip(new VaultListResponse { PlayerId = playerId, Characters = new[] { summary } });
+        Assert.Single(list.Characters);
+        Assert.Equal(playerId, RoundTrip(new ListVaultCharactersRequest { PlayerId = playerId }).PlayerId);
+        Assert.Equal(2, RoundTrip(new GetVaultCharacterRequest { PlayerId = playerId, VaultCharacterId = vaultId, Version = 2 }).Version);
+        Assert.Equal(vaultId, RoundTrip(new DeleteVaultCharacterRequest { PlayerId = playerId, VaultCharacterId = vaultId }).VaultCharacterId);
+        var imported = RoundTrip(new ImportVaultCharacterResponse
+        {
+            PlayerId = playerId,
+            CampaignCharacterId = Guid.NewGuid(),
+            VaultCharacterId = vaultId,
+            BaseVersion = 2,
+        });
+        Assert.Equal(2, imported.BaseVersion);
+        Assert.Equal(vaultId, RoundTrip(new ImportVaultCharacterRequest { PlayerId = playerId, VaultCharacterId = vaultId, CampaignCharacterId = imported.CampaignCharacterId, Version = 2 }).VaultCharacterId);
+        Assert.Equal(2, RoundTrip(new SyncVaultCharacterRequest { PlayerId = playerId, VaultCharacterId = vaultId, BaseVersion = 2 }).BaseVersion);
+        var synced = RoundTrip(new VaultCharacterSyncedEvent { VaultCharacterId = vaultId, ResultVaultCharacterId = Guid.NewGuid(), Version = 3, BranchCreated = true });
+        Assert.True(synced.BranchCreated);
+    }
+
+    [Fact]
+    public void SocialMessages_RoundTrip()
+    {
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        Assert.Equal(b, RoundTrip(new SendFriendRequestMessage { PlayerId = a, TargetPlayerId = b }).TargetPlayerId);
+        Assert.True(RoundTrip(new RespondFriendRequestMessage { PlayerId = b, FromPlayerId = a, Accept = true }).Accept);
+        Assert.Equal(b, RoundTrip(new RemoveFriendMessage { PlayerId = a, FriendId = b }).FriendId);
+        Assert.Equal(b, RoundTrip(new BlockPlayerMessage { PlayerId = a, TargetPlayerId = b }).TargetPlayerId);
+        Assert.Equal(a, RoundTrip(new ListFriendsRequest { PlayerId = a }).PlayerId);
+        var list = RoundTrip(new FriendListUpdatedEvent
+        {
+            PlayerId = a,
+            Friends = new[] { new FriendProfileMessage { PlayerId = b, DisplayName = "B", FriendTag = "b#1", Presence = 2 } },
+        });
+        Assert.Equal(2, list.Friends[0].Presence);
+        Assert.Equal(a, RoundTrip(new FriendRequestReceivedEvent { FromPlayerId = a, ToPlayerId = b, CreatedAtTicks = 5 }).FromPlayerId);
+        Assert.Equal(2, RoundTrip(new PresenceUpdatedEvent { PlayerId = a, Status = 2, UpdatedAtTicks = 9 }).Status);
+    }
+}
