@@ -164,6 +164,19 @@ public sealed class CharacterCreationTests
     }
 
     [Fact]
+    public async Task SpeciesOptions_IncludeSpecialTraitDetailsAndLineageLabels()
+    {
+        var content = await this.LoadContentAsync();
+        var state = CharacterCreationRules.CreateDraft(Guid.NewGuid()) with { CurrentStep = CreationStep.Species };
+        var options = CharacterCreationRules.GetStepOptions(state, content);
+        var dwarf = options.Options.Single(o => o.Id == "dwarf");
+        Assert.Contains("Darkvision", dwarf.Description);
+        Assert.Contains("Dwarven Resilience: You have Resistance to Poison damage.", dwarf.Metadata!["details"]);
+        var elf = options.Options.Single(o => o.Id == "elf");
+        Assert.Contains("elf-drow=Drow", elf.Metadata!["lineageLabels"]);
+    }
+
+    [Fact]
     public async Task WizardCreation_ValidatesAndAppliesSpellsAndLineage()
     {
         var content = await this.LoadContentAsync();

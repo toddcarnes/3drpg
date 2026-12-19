@@ -103,16 +103,28 @@ public static class CharacterCreationRules
                     prompt = "Choose a species.";
                     foreach (var species in content.Species.Values.OrderBy(s => s.Id, StringComparer.Ordinal))
                     {
+                        var traitNames = string.Join(", ", species.Traits.Select(t => t.Name));
+                        var summary = string.IsNullOrWhiteSpace(traitNames)
+                            ? species.Description
+                            : $"{species.Description} Traits: {traitNames}.";
+                        var details = new List<string>
+                        {
+                            species.Description,
+                            $"Speed {species.Speed} ft. · Size {species.Size}",
+                        };
+                        details.AddRange(species.Traits.Select(trait => $"{trait.Name}: {trait.Description}"));
                         options.Add(new CreationOption(
                             species.Id,
                             species.Name,
-                            species.Description,
+                            summary,
                             new Dictionary<string, string>
                             {
+                                ["details"] = string.Join("\n", details),
                                 ["speed"] = species.Speed.ToString(System.Globalization.CultureInfo.InvariantCulture),
                                 ["size"] = species.Size.ToString(),
                                 ["hasLineages"] = (species.Lineages?.Count ?? 0) > 0 ? "true" : "false",
                                 ["lineages"] = string.Join(",", (species.Lineages ?? Array.Empty<LineageDefinition>()).Select(l => l.Id)),
+                                ["lineageLabels"] = string.Join("|", (species.Lineages ?? Array.Empty<LineageDefinition>()).Select(l => $"{l.Id}={l.Name}")),
                             }));
                     }
                 }
@@ -123,7 +135,16 @@ public static class CharacterCreationRules
                     prompt = $"Choose a {selectedSpecies.Name} lineage.";
                     foreach (var lineage in selectedSpecies.Lineages.OrderBy(l => l.Id, StringComparer.Ordinal))
                     {
-                        options.Add(new CreationOption(lineage.Id, lineage.Name, lineage.Description));
+                        var traitDetails = new List<string> { lineage.Description };
+                        traitDetails.AddRange(lineage.Traits.Select(trait => $"{trait.Name}: {trait.Description}"));
+                        options.Add(new CreationOption(
+                            lineage.Id,
+                            lineage.Name,
+                            lineage.Description,
+                            new Dictionary<string, string>
+                            {
+                                ["details"] = string.Join("\n", traitDetails),
+                            }));
                     }
                 }
 

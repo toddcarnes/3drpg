@@ -298,8 +298,27 @@ internal sealed class TuiApplication
                     species.Metadata.TryGetValue("hasLineages", out var has) && has == "true" &&
                     species.Metadata.TryGetValue("lineages", out var lineageList))
                 {
-                    var lineages = lineageList.Split(',', StringSplitOptions.RemoveEmptyEntries);
-                    lineage = Choose("Choose lineage", lineages);
+                    var lineageIds = lineageList.Split(',', StringSplitOptions.RemoveEmptyEntries);
+                    var lineageLabels = lineageIds;
+                    if (species.Metadata.TryGetValue("lineageLabels", out var encodedLineages))
+                    {
+                        var pairs = encodedLineages
+                            .Split('|', StringSplitOptions.RemoveEmptyEntries)
+                            .Select(entry => entry.Split('=', 2))
+                            .Where(parts => parts.Length == 2)
+                            .ToArray();
+                        if (pairs.Length == lineageIds.Length)
+                        {
+                            lineageIds = pairs.Select(parts => parts[0]).ToArray();
+                            lineageLabels = pairs.Select(parts => parts[1]).ToArray();
+                        }
+                    }
+
+                    ClearScreen();
+                    AnsiConsole.Write(new Rule($"[yellow]Step 2/6: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
+                    AnsiConsole.MarkupLine($"[bold]Choose a {Markup.Escape(species.Label)} lineage.[/]");
+                    var lineageIndex = ChooseIndex("Lineage", lineageLabels);
+                    lineage = lineageIds[lineageIndex];
                 }
 
                 return new CreationChoiceRequest
@@ -384,17 +403,55 @@ internal sealed class TuiApplication
             baseScores = names.Select((name, index) => (name, value: index < values.Length ? values[index] : 10)).ToDictionary(x => x.name, x => x.value);
         }
 
-        var allowed = this.backgroundAbilities.Count >= 2 ? this.backgroundAbilities : new[] { "Strength", "Dexterity", "Constitution" };
-        var defaultIncreases = $"{allowed[0]}:2,{allowed[1]}:1";
-        var increaseRaw = AskText("Background increases (Ability:Amount,...):", defaultIncreases);
-        var increases = new Dictionary<string, int>();
-        foreach (var token in increaseRaw.Split(',', StringSplitOptions.RemoveEmptyEntries))
+        if (method == 2)
         {
-            var parts = token.Split(':', 2);
-            if (parts.Length == 2 && int.TryParse(parts[1].Trim(), out var amount))
+            AnsiConsole.MarkupLine("[yellow]Rolled4d6:[/] The server will roll 4d6 drop lowest for each ability when you continue.");
+            AnsiConsole.MarkupLine("[grey]There are no base scores to enter. Just choose your background ability increases below.[/]");
+        }
+
+        var allowed = this.backgroundAbilities.Count >= 2 ? this.backgroundAbilities : new[] { "Strength", "Dexterity", "Constitution" };
+        var allowedText = string.Join(", ", allowed);
+        var defaultIncreases = $"{allowed[0]}:2,{allowed[1]}:1";
+        var increasePrompt = $"Background increases for {allowedText} (+2/+1 or +1/+1/+1, Ability:Amount)";
+        Dictionary<string, int> increases;
+        while (true)
+        {
+            var increaseRaw = AskText(increasePrompt, defaultIncreases);
+            increases = new Dictionary<string, int>();
+            var invalid = false;
+            foreach (var token in increaseRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
-                increases[parts[0].Trim()] = amount;
+                var parts = token.Split(':', 2);
+                if (parts.Length != 2 || !int.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var amount))
+                {
+                    invalid = true;
+                    break;
+                }
+
+                var ability = allowed.FirstOrDefault(a => string.Equals(a, parts[0].Trim(), StringComparison.OrdinalIgnoreCase));
+                if (ability is null)
+                {
+                    invalid = true;
+                    break;
+                }
+
+                increases[ability] = amount;
             }
+
+            if (invalid || increases.Count == 0)
+            {
+                AnsiConsole.MarkupLine($"[red]Use Ability:Amount entries for only: {allowedText}. Example: {defaultIncreases}[/]");
+                continue;
+            }
+
+            var pattern = increases.Values.Where(v => v > 0).OrderBy(v => v).ToArray();
+            if (!pattern.SequenceEqual(new[] { 1, 1, 1 }) && !pattern.SequenceEqual(new[] { 1, 2 }))
+            {
+                AnsiConsole.MarkupLine("[red]Background increases must be +2/+1 or +1/+1/+1 across the background's abilities.[/]");
+                continue;
+            }
+
+            break;
         }
 
         return new CreationChoiceRequest
@@ -810,7 +867,7 @@ internal sealed class TuiApplication
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(step.Prompt)}[/]");
         }
 
-        if (step.Options.Length == 0)
+        if (step.Options.Length == 0 || UsesOptionDetailSelector(step))
         {
             return;
         }
@@ -825,6 +882,16 @@ internal sealed class TuiApplication
         AnsiConsole.Write(table);
     }
 
+    private static bool UsesOptionDetailSelector(CreationStepResponse step)
+        => step.StepName switch
+        {
+            "Species" => true,
+            "Background" => true,
+            "Equipment" => true,
+            "Class" => step.Options.Any(o => o.Metadata?.ContainsKey("hitDie") == true),
+            _ => false,
+        };
+
     private CreationOptionMessage PromptOption(IReadOnlyList<CreationOptionMessage> options, string title)
     {
         if (options.Count == 0)
@@ -833,7 +900,13 @@ internal sealed class TuiApplication
         }
 
         var labels = options.Select(o => o.Label).ToArray();
-        var index = ChooseIndex(title, labels);
+        var details = options.Select(o =>
+            o.Metadata is not null &&
+            o.Metadata.TryGetValue("details", out var detail) &&
+            !string.IsNullOrWhiteSpace(detail)
+                ? detail
+                : o.Description ?? string.Empty).ToArray();
+        var index = ChooseIndex(title, labels, details);
         return options[index];
     }
 
@@ -991,12 +1064,17 @@ internal sealed class TuiApplication
     private void ShowCreated(CharacterCreatedMessage created)
     {
         var table = new Table().AddColumn("Field").AddColumn("Value");
-        table.AddRow("Vault CharacterId", created.CharacterId.ToString());
         table.AddRow("Name", Markup.Escape(created.Name));
         table.AddRow("Class", Markup.Escape(created.ClassId));
         table.AddRow("Species", Markup.Escape(created.SpeciesId));
         table.AddRow("Background", Markup.Escape(created.BackgroundId));
         table.AddRow("Level", created.Level.ToString(CultureInfo.InvariantCulture));
+        if (created.AbilityScores.Count > 0)
+        {
+            var order = new[] { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
+            table.AddRow("Ability Scores", string.Join(", ", order.Where(a => created.AbilityScores.ContainsKey(a)).Select(a => $"{a} {created.AbilityScores[a]}")));
+        }
+
         table.AddRow("HP", $"{created.CurrentHp}/{created.MaxHp}");
         table.AddRow("AC", created.ArmorClass.ToString(CultureInfo.InvariantCulture));
         table.AddRow("Proficiency", created.ProficiencyBonus.ToString(CultureInfo.InvariantCulture));
@@ -1054,7 +1132,7 @@ internal sealed class TuiApplication
         return index >= 0 ? choices[index] : string.Empty;
     }
 
-    private static int ChooseIndex(string title, IReadOnlyList<string> choices)
+    private static int ChooseIndex(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details = null)
     {
         if (choices.Count == 0)
         {
@@ -1063,18 +1141,25 @@ internal sealed class TuiApplication
 
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
-            return ChooseIndexLine(title, choices);
+            return ChooseIndexLine(title, choices, details);
         }
 
-        return ChooseIndexInteractive(title, choices);
+        return ChooseIndexInteractive(title, choices, details);
     }
 
-    private static int ChooseIndexLine(string title, IReadOnlyList<string> choices)
+    private static int ChooseIndexLine(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details)
     {
         AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
         for (var i = 0; i < choices.Count; i++)
         {
             AnsiConsole.MarkupLine($"  [yellow]{i + 1}[/]. {Markup.Escape(choices[i])}");
+            if (details is not null && i < details.Count && !string.IsNullOrWhiteSpace(details[i]))
+            {
+                foreach (var line in details[i].Replace("\r\n", "\n").Split('\n'))
+                {
+                    AnsiConsole.MarkupLine($"     [grey]{Markup.Escape(line)}[/]");
+                }
+            }
         }
 
         while (true)
@@ -1110,13 +1195,13 @@ internal sealed class TuiApplication
         }
     }
 
-    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices)
+    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details)
     {
         AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
         var listTop = Console.CursorTop;
         var state = new ChoiceSelection(choices.Count);
         var windowHeight = GetConsoleWindowHeight();
-        if (listTop > windowHeight - 3)
+        if (listTop > windowHeight - 4)
         {
             AnsiConsole.Clear();
             AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
@@ -1124,8 +1209,23 @@ internal sealed class TuiApplication
             windowHeight = GetConsoleWindowHeight();
         }
 
-        var visibleCount = Math.Min(choices.Count, Math.Max(1, windowHeight - listTop - 2));
-        var hintTop = listTop + visibleCount;
+        var hasDetails = details is not null && details.Any(d => !string.IsNullOrWhiteSpace(d));
+        var contentRows = Math.Max(2, windowHeight - listTop - 2);
+        int visibleCount;
+        int detailLineCount;
+        if (hasDetails)
+        {
+            visibleCount = Math.Min(choices.Count, Math.Max(1, contentRows / 2));
+            detailLineCount = Math.Max(1, contentRows - visibleCount);
+        }
+        else
+        {
+            visibleCount = Math.Min(choices.Count, Math.Max(1, contentRows));
+            detailLineCount = 0;
+        }
+
+        var detailTop = listTop + visibleCount;
+        var hintTop = detailTop + detailLineCount;
         var hiddenCursor = false;
         try
         {
@@ -1149,16 +1249,7 @@ internal sealed class TuiApplication
                     var choiceIndex = windowStart + row;
                     var selected = choiceIndex == state.SelectedIndex;
                     var prefix = selected ? "> " : "  ";
-                    var line = $"{prefix}{choiceIndex + 1}. {choices[choiceIndex]}";
-                    if (line.Length > width)
-                    {
-                        line = line[..Math.Max(0, width - 1)] + "…";
-                    }
-                    else
-                    {
-                        line = line.PadRight(width);
-                    }
-
+                    var line = FitLine($"{prefix}{choiceIndex + 1}. {choices[choiceIndex]}", width);
                     Console.SetCursorPosition(0, listTop + row);
                     if (selected)
                     {
@@ -1173,21 +1264,34 @@ internal sealed class TuiApplication
                     }
                 }
 
-                var hint = $"Select 1-{choices.Count} (↑/↓ then Enter, or type number): {state.DigitBuffer}";
+                if (hasDetails)
+                {
+                    Console.SetCursorPosition(0, detailTop);
+                    Console.Write(new string('-', width));
+                    var bodyHeight = Math.Max(0, detailLineCount - 1);
+                    var wrapped = WrapText(details![state.SelectedIndex] ?? string.Empty, Math.Max(1, width - 2));
+                    for (var row = 0; row < bodyHeight; row++)
+                    {
+                        var text = row < wrapped.Count ? " " + wrapped[row] : string.Empty;
+                        if (row == bodyHeight - 1 && wrapped.Count > bodyHeight && bodyHeight > 0)
+                        {
+                            text = " ... (more below)";
+                        }
+
+                        Console.SetCursorPosition(0, detailTop + 1 + row);
+                        Console.ForegroundColor = ConsoleColor.Gray;
+                        Console.Write(FitLine(text, width));
+                        Console.ResetColor();
+                    }
+                }
+
+                var hint = $"Select 1-{choices.Count} (Up/Down then Enter, or type number): {state.DigitBuffer}";
                 if (visibleCount < choices.Count)
                 {
                     hint += $" [{state.SelectedIndex + 1}/{choices.Count}]";
                 }
 
-                if (hint.Length > width)
-                {
-                    hint = hint[..width];
-                }
-                else
-                {
-                    hint = hint.PadRight(width);
-                }
-
+                hint = FitLine(hint, width);
                 Console.SetCursorPosition(0, hintTop);
                 Console.Write(hint);
                 var key = Console.ReadKey(intercept: true);
@@ -1237,6 +1341,85 @@ internal sealed class TuiApplication
                 }
             }
         }
+    }
+
+    private static string FitLine(string text, int width)
+    {
+        if (text.Length > width)
+        {
+            if (width <= 1)
+            {
+                return text[..width];
+            }
+
+            var cut = width - 1;
+            return text[..cut] + "…";
+        }
+
+        return text.PadRight(width);
+    }
+
+    private static List<string> WrapText(string text, int width)
+    {
+        var lines = new List<string>();
+        if (string.IsNullOrWhiteSpace(text) || width <= 0)
+        {
+            return lines;
+        }
+
+        foreach (var paragraph in text.Replace("\r\n", "\n").Split('\n'))
+        {
+            if (string.IsNullOrWhiteSpace(paragraph))
+            {
+                lines.Add(string.Empty);
+                continue;
+            }
+
+            var current = new System.Text.StringBuilder();
+            foreach (var word in paragraph.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var remaining = word;
+                while (remaining.Length > width)
+                {
+                    if (current.Length > 0)
+                    {
+                        lines.Add(current.ToString());
+                        current.Clear();
+                    }
+
+                    lines.Add(remaining[..width]);
+                    remaining = remaining[width..];
+                }
+
+                if (remaining.Length == 0)
+                {
+                    continue;
+                }
+
+                if (current.Length == 0)
+                {
+                    current.Append(remaining);
+                }
+                else if (current.Length + 1 + remaining.Length <= width)
+                {
+                    current.Append(' ');
+                    current.Append(remaining);
+                }
+                else
+                {
+                    lines.Add(current.ToString());
+                    current.Clear();
+                    current.Append(remaining);
+                }
+            }
+
+            if (current.Length > 0)
+            {
+                lines.Add(current.ToString());
+            }
+        }
+
+        return lines;
     }
 
     private static int GetConsoleWidth()
