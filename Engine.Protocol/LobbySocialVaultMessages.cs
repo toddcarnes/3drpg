@@ -871,6 +871,49 @@ public sealed class ListFriendsRequest
     public Guid PlayerId { get; set; }
 }
 
+/// <summary>Request listing incoming pending friend requests with requester details.</summary>
+[MessagePackObject]
+public sealed class ListPendingFriendRequestsRequest
+{
+    /// <summary>Gets or sets player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+}
+
+/// <summary>Incoming pending friend request summary.</summary>
+[MessagePackObject]
+public sealed class PendingFriendRequestMessage
+{
+    /// <summary>Gets or sets requester player id.</summary>
+    [Key(0)]
+    public Guid FromPlayerId { get; set; }
+
+    /// <summary>Gets or sets requester display name.</summary>
+    [Key(1)]
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets requester friend tag.</summary>
+    [Key(2)]
+    public string FriendTag { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets creation UTC ticks.</summary>
+    [Key(3)]
+    public long CreatedAtTicks { get; set; }
+}
+
+/// <summary>Response listing incoming pending friend requests.</summary>
+[MessagePackObject]
+public sealed class PendingFriendRequestsResponse
+{
+    /// <summary>Gets or sets player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets incoming pending requests.</summary>
+    [Key(1)]
+    public PendingFriendRequestMessage[] Requests { get; set; } = Array.Empty<PendingFriendRequestMessage>();
+}
+
 /// <summary>Friend list update / response.</summary>
 [MessagePackObject]
 public sealed class FriendListUpdatedEvent

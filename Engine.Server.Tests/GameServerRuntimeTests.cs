@@ -60,6 +60,13 @@ public sealed class GameServerRuntimeTests : IDisposable
 
         var requestEvent = Assert.IsType<FriendRequestReceivedEvent>(await this.runtime.HandleAsync(new SendFriendRequestMessage { PlayerId = createA.PlayerId, TargetPlayerId = createB.PlayerId }));
         Assert.Equal(createA.PlayerId, requestEvent.FromPlayerId);
+        var pendingForB = Assert.IsType<PendingFriendRequestsResponse>(await this.runtime.HandleAsync(new ListPendingFriendRequestsRequest { PlayerId = createB.PlayerId }));
+        var pending = Assert.Single(pendingForB.Requests);
+        Assert.Equal(createA.PlayerId, pending.FromPlayerId);
+        Assert.Equal("Aria", pending.DisplayName);
+        Assert.Equal(createA.FriendTag, pending.FriendTag);
+        var pendingForA = Assert.IsType<PendingFriendRequestsResponse>(await this.runtime.HandleAsync(new ListPendingFriendRequestsRequest { PlayerId = createA.PlayerId }));
+        Assert.Empty(pendingForA.Requests);
         var accepted = Assert.IsType<FriendListUpdatedEvent>(await this.runtime.HandleAsync(new RespondFriendRequestMessage { PlayerId = createB.PlayerId, FromPlayerId = createA.PlayerId, Accept = true }));
         Assert.Single(accepted.Friends);
         Assert.Equal(createA.PlayerId, accepted.Friends[0].PlayerId);

@@ -170,6 +170,17 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.Equal(b, RoundTrip(new RemoveFriendMessage { PlayerId = a, FriendId = b }).FriendId);
         Assert.Equal(b, RoundTrip(new BlockPlayerMessage { PlayerId = a, TargetPlayerId = b }).TargetPlayerId);
         Assert.Equal(a, RoundTrip(new ListFriendsRequest { PlayerId = a }).PlayerId);
+        var pending = RoundTrip(new PendingFriendRequestsResponse
+        {
+            PlayerId = b,
+            Requests = new[]
+            {
+                new PendingFriendRequestMessage { FromPlayerId = a, DisplayName = "A", FriendTag = "a#1", CreatedAtTicks = 7 },
+            },
+        });
+        Assert.Equal(a, pending.Requests[0].FromPlayerId);
+        Assert.Equal("a#1", pending.Requests[0].FriendTag);
+        Assert.Equal(b, RoundTrip(new ListPendingFriendRequestsRequest { PlayerId = b }).PlayerId);
         var list = RoundTrip(new FriendListUpdatedEvent
         {
             PlayerId = a,

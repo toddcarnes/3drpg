@@ -146,6 +146,7 @@ public sealed class GameServerRuntime
             RemoveFriendMessage request => await this.HandleRemoveFriendAsync(request, cancellationToken),
             BlockPlayerMessage request => await this.HandleBlockPlayerAsync(request, cancellationToken),
             ListFriendsRequest request => await this.HandleListFriendsAsync(request, cancellationToken),
+            ListPendingFriendRequestsRequest request => await this.HandleListPendingFriendRequestsAsync(request, cancellationToken),
             CreateLobbyRequest request => this.HandleCreateLobby(request),
             JoinLobbyRequest request => this.HandleJoinLobby(request),
             ListPublicLobbiesRequest request => this.HandleListPublicLobbies(request),
@@ -463,6 +464,29 @@ public sealed class GameServerRuntime
 
     private async Task<object> HandleListFriendsAsync(ListFriendsRequest request, CancellationToken cancellationToken)
         => await this.BuildFriendListAsync(request.PlayerId, cancellationToken);
+
+    private async Task<object> HandleListPendingFriendRequestsAsync(ListPendingFriendRequestsRequest request, CancellationToken cancellationToken)
+    {
+        var requests = await this.Social.ListFriendRequestsAsync(request.PlayerId, cancellationToken);
+        var incoming = new List<PendingFriendRequestMessage>();
+        foreach (var pending in requests.Where(r => r.ToPlayerId == request.PlayerId))
+        {
+            var profile = await this.Social.GetProfileAsync(pending.FromPlayerId, cancellationToken);
+            incoming.Add(new PendingFriendRequestMessage
+            {
+                FromPlayerId = pending.FromPlayerId,
+                DisplayName = profile?.DisplayName ?? "Unknown player",
+                FriendTag = profile?.FriendTag ?? string.Empty,
+                CreatedAtTicks = pending.CreatedAtUtc.Ticks,
+            });
+        }
+
+        return new PendingFriendRequestsResponse
+        {
+            PlayerId = request.PlayerId,
+            Requests = incoming.ToArray(),
+        };
+    }
 
     private async Task<FriendListUpdatedEvent> BuildFriendListAsync(Guid playerId, CancellationToken cancellationToken)
     {

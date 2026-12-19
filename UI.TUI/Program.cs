@@ -108,6 +108,7 @@ internal sealed class TuiApplication
     private LobbyStateMessage? currentLobby;
     private string? creationClassId;
     private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
+    private PendingFriendRequestMessage[] pendingFriendRequests = Array.Empty<PendingFriendRequestMessage>();
     private string? pendingNotice;
 
     public TuiApplication(
@@ -238,6 +239,7 @@ internal sealed class TuiApplication
     {
         while (true)
         {
+            await this.RefreshPendingFriendRequestsAsync();
             ClearScreen();
             this.RenderHeader();
             this.RenderPendingNotice();
@@ -663,10 +665,11 @@ internal sealed class TuiApplication
 
         while (this.currentLobby is not null)
         {
+            await this.RefreshPendingFriendRequestsAsync();
             ClearScreen();
             this.RenderLobby(this.currentLobby);
             this.RenderPendingNotice();
-            var choice = Choose("Lobby", new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" });
+            var choice = Choose("Lobby", new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" });
             switch (choice)
             {
                 case "Stage Vault Character":
@@ -678,8 +681,11 @@ internal sealed class TuiApplication
                 case "Send Chat":
                     await this.SendChatAsync();
                     break;
+                case "Friends":
+                    await this.FriendsMenuAsync();
+                    break;
                 case "Refresh":
-                    this.pendingNotice = "[grey]No push channel yet; lobby state updates on your next action.[/]";
+                    this.pendingNotice = "[grey]Refreshed friend requests. Lobby state updates on your next action.[/]";
                     break;
                 case "Start Game":
                     await this.StartGameAsync();
@@ -901,13 +907,55 @@ internal sealed class TuiApplication
                 return;
             }
 
+            await this.RefreshPendingFriendRequestsAsync();
             ClearScreen();
             AnsiConsole.Write(new Rule("[yellow]Friends[/]").LeftJustified());
+            this.RenderPendingFriendRequestIndicator();
             this.RenderPendingNotice();
             var choice = Choose("Friends", new[] { "List Friends", "Send Friend Request", "Respond to Request", "Remove Friend", "Block Player", "Back" });
             if (choice == "Back")
             {
                 return;
+            }
+
+            if (choice == "Respond to Request")
+            {
+                if (this.pendingFriendRequests.Length == 0)
+                {
+                    this.pendingNotice = "[grey]No pending friend requests.[/]";
+                    continue;
+                }
+
+                var requestLabels = this.pendingFriendRequests
+                    .Select(request => $"{request.DisplayName} ({request.FriendTag})")
+                    .ToArray();
+                var requestDetails = this.pendingFriendRequests
+                    .Select(request => $"PlayerId: {request.FromPlayerId}\nReceived: {new DateTime(request.CreatedAtTicks, DateTimeKind.Utc):yyyy-MM-dd HH:mm} UTC")
+                    .ToArray();
+                var requestIndex = ChooseIndex("Pending Friend Requests", requestLabels, requestDetails);
+                var selectedRequest = this.pendingFriendRequests[requestIndex];
+                var accept = Confirm($"Accept friend request from {selectedRequest.DisplayName}?");
+                var respond = await this.client.SendAsync(new RespondFriendRequestMessage
+                {
+                    PlayerId = this.playerId.Value,
+                    FromPlayerId = selectedRequest.FromPlayerId,
+                    Accept = accept,
+                });
+                if (respond is FriendListUpdatedEvent)
+                {
+                    this.pendingFriendRequests = this.pendingFriendRequests
+                        .Where(request => request.FromPlayerId != selectedRequest.FromPlayerId)
+                        .ToArray();
+                    this.pendingNotice = accept
+                        ? $"[green]Accepted friend request from {Markup.Escape(selectedRequest.DisplayName)}.[/]"
+                        : $"[grey]Declined friend request from {Markup.Escape(selectedRequest.DisplayName)}.[/]";
+                }
+                else
+                {
+                    this.ShowError(respond);
+                }
+
+                continue;
             }
 
             object request;
@@ -921,14 +969,6 @@ internal sealed class TuiApplication
                     {
                         PlayerId = this.playerId.Value,
                         TargetPlayerId = PromptGuid("Target PlayerId"),
-                    };
-                    break;
-                case "Respond to Request":
-                    request = new RespondFriendRequestMessage
-                    {
-                        PlayerId = this.playerId.Value,
-                        FromPlayerId = PromptGuid("Requester PlayerId"),
-                        Accept = Confirm("Accept request?"),
                     };
                     break;
                 case "Remove Friend":
@@ -973,9 +1013,46 @@ internal sealed class TuiApplication
         AnsiConsole.Write(table);
     }
 
+    private async Task RefreshPendingFriendRequestsAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var response = await this.client.SendAsync(new ListPendingFriendRequestsRequest { PlayerId = this.playerId.Value });
+            if (response is PendingFriendRequestsResponse pending)
+            {
+                this.pendingFriendRequests = pending.Requests;
+            }
+        }
+        catch (Exception ex) when (ex is IOException or SocketException)
+        {
+            // The next request will surface connection problems with a clearer error.
+        }
+    }
+
+    private void RenderPendingFriendRequestIndicator()
+    {
+        if (this.pendingFriendRequests.Length == 0)
+        {
+            return;
+        }
+
+        var names = string.Join(", ", this.pendingFriendRequests.Select(request =>
+            string.IsNullOrWhiteSpace(request.FriendTag)
+                ? request.DisplayName
+                : $"{request.DisplayName} ({request.FriendTag})"));
+        var noun = this.pendingFriendRequests.Length == 1 ? "request" : "requests";
+        AnsiConsole.MarkupLine($"[yellow]You have {this.pendingFriendRequests.Length} pending friend {noun}: {Markup.Escape(names)}[/]");
+    }
+
     private void RenderHeader()
     {
         AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(this.displayName ?? "Player")} ({Markup.Escape(this.friendTag ?? string.Empty)})[/]").LeftJustified());
+        this.RenderPendingFriendRequestIndicator();
     }
 
     private void RenderCreationStep(CreationStepResponse step)
@@ -1148,6 +1225,7 @@ internal sealed class TuiApplication
     {
         AnsiConsole.Write(new Rule($"[yellow]Lobby: {Markup.Escape(lobby.Settings.Name)} ({Markup.Escape(lobby.JoinCode)})[/]").LeftJustified());
         AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  LobbyId: {lobby.LobbyId}");
+        this.RenderPendingFriendRequestIndicator();
         var table = new Table().AddColumn("Name").AddColumn("Role").AddColumn("Ready").AddColumn("Host").AddColumn("On").AddColumn("Character");
         foreach (var member in lobby.Members)
         {
