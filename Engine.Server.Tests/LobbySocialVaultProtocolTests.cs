@@ -161,6 +161,51 @@ public sealed class LobbySocialVaultProtocolTests
     }
 
     [Fact]
+    public void GameSnapshotAndExplorationMessages_RoundTrip()
+    {
+        var gameId = Guid.NewGuid();
+        var characterId = Guid.NewGuid();
+        var playerId = Guid.NewGuid();
+        var snapshot = new GameSnapshotResponse
+        {
+            GameId = gameId,
+            SceneId = "collapsed-watchtower",
+            SceneName = "Collapsed Watchtower",
+            SceneDescription = "A sample dungeon.",
+            Width = 6,
+            Height = 4,
+            TerrainRows = new[] { "######", "#....#", "#....#", "##.###" },
+            ActiveParty = new[]
+            {
+                new GamePartyMemberSnapshotMessage
+                {
+                    CharacterId = characterId,
+                    OwnerId = playerId,
+                    Name = "Aria",
+                    ClassId = "fighter",
+                    Level = 1,
+                    CurrentHp = 12,
+                    MaxHp = 12,
+                    ArmorClass = 16,
+                    X = 1,
+                    Y = 1,
+                },
+            },
+            ElapsedSeconds = 30,
+            InCombat = false,
+        };
+        var response = RoundTrip(new GameActionResponse { Success = true, Message = "Moved.", Snapshot = snapshot });
+        Assert.True(response.Success);
+        Assert.Equal(gameId, response.Snapshot.GameId);
+        Assert.Equal(characterId, response.Snapshot.ActiveParty[0].CharacterId);
+        Assert.Equal(6, response.Snapshot.Width);
+        Assert.Equal(playerId, RoundTrip(new GetGameSnapshotRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
+        var move = RoundTrip(new ExplorationMoveRequest { PlayerId = playerId, GameId = gameId, Dx = 1, Dy = 0 });
+        Assert.Equal(1, move.Dx);
+        Assert.Equal(playerId, RoundTrip(new ExplorationSearchRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
+    }
+
+    [Fact]
     public void SocialMessages_RoundTrip()
     {
         var a = Guid.NewGuid();

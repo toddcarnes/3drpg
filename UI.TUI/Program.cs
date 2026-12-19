@@ -550,6 +550,7 @@ internal sealed class TuiApplication
             Visibility = 2,
             MaxPlayers = 1,
             MaxSpectators = 0,
+            SceneId = "collapsed-watchtower",
         };
 
     private async Task PlaySoloAsync()
@@ -593,7 +594,7 @@ internal sealed class TuiApplication
         var maxPlayers = AskInt("Max players (1-6)", 6);
         var maxSpectators = AskInt("Max spectators", 16);
         var password = AskText("Password (optional)", string.Empty);
-        var sceneId = AskText("Starting scene id (optional, blank for none)", string.Empty);
+        var sceneId = AskText("Starting scene id (optional, blank for none)", "collapsed-watchtower");
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
             PlayerId = this.playerId.Value,
@@ -846,16 +847,217 @@ internal sealed class TuiApplication
         if (response is LobbyStartedEvent started)
         {
             this.currentLobby = started.Lobby;
-            AnsiConsole.Write(new Panel($"Game started!\nGameId: {started.GameId}\nSaveId: {started.SaveId}")
-            {
-                Header = new PanelHeader("Session Started"),
-            });
-            Pause();
+            await this.RunGameAsync(started.GameId);
         }
         else
         {
             this.ShowError(response);
         }
+    }
+
+    private async Task RunGameAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var initial = await this.client.SendAsync(new GetGameSnapshotRequest { PlayerId = this.playerId.Value, GameId = gameId });
+        if (initial is not GameSnapshotResponse snapshot)
+        {
+            this.ShowError(initial);
+            return;
+        }
+
+        var log = new List<string>
+        {
+            string.IsNullOrWhiteSpace(snapshot.SceneDescription)
+                ? "Session started. No active scene."
+                : $"Entered {snapshot.SceneName}: {snapshot.SceneDescription}",
+        };
+        while (true)
+        {
+            ClearScreen();
+            this.RenderGameDashboard(snapshot, log);
+            var key = Console.ReadKey(intercept: true);
+            var dx = 0;
+            var dy = 0;
+            switch (key.Key)
+            {
+                case ConsoleKey.UpArrow:
+                case ConsoleKey.W:
+                    dy = -1;
+                    break;
+                case ConsoleKey.DownArrow:
+                case ConsoleKey.S:
+                    dy = 1;
+                    break;
+                case ConsoleKey.LeftArrow:
+                case ConsoleKey.A:
+                    dx = -1;
+                    break;
+                case ConsoleKey.RightArrow:
+                case ConsoleKey.D:
+                    dx = 1;
+                    break;
+                case ConsoleKey.F:
+                    var search = await this.client.SendAsync(new ExplorationSearchRequest { PlayerId = this.playerId.Value, GameId = gameId });
+                    if (search is GameActionResponse searchAction)
+                    {
+                        snapshot = searchAction.Snapshot;
+                        log.Add(searchAction.Message);
+                    }
+                    else
+                    {
+                        log.Add(FormatGameError(search));
+                    }
+
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.C:
+                    log.Add(string.Join(", ", snapshot.ActiveParty.Select(m => $"{m.Name}: HP {m.CurrentHp}/{m.MaxHp} AC {m.ArmorClass}")));
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.I:
+                    log.Add("Inventory view is not wired to the game screen yet.");
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.Q:
+                case ConsoleKey.Escape:
+                    return;
+                default:
+                    continue;
+            }
+
+            var move = await this.client.SendAsync(new ExplorationMoveRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+                Dx = dx,
+                Dy = dy,
+            });
+            if (move is GameActionResponse moveAction)
+            {
+                snapshot = moveAction.Snapshot;
+                log.Add(moveAction.Success ? moveAction.Message : $"Blocked: {moveAction.Message}");
+            }
+            else
+            {
+                log.Add(FormatGameError(move));
+            }
+
+            TrimGameLog(log);
+        }
+    }
+
+    private static string FormatGameError(object response)
+        => response is LobbyErrorEvent error
+            ? $"Error ({error.Code}): {error.Message}"
+            : $"Unexpected response: {response.GetType().Name}";
+
+    private static void TrimGameLog(List<string> log)
+    {
+        while (log.Count > 8)
+        {
+            log.RemoveAt(0);
+        }
+    }
+
+    private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log)
+    {
+        var sceneTitle = string.IsNullOrWhiteSpace(snapshot.SceneName) ? "No Scene" : snapshot.SceneName;
+        var clock = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss");
+        var root = new Layout("Root")
+            .SplitRows(
+                new Layout("Header").Size(3),
+                new Layout("Body"),
+                new Layout("CommandBar").Size(3));
+        root["Body"].SplitColumns(
+            new Layout("Party").Size(32),
+            new Layout("Center").SplitRows(
+                new Layout("Viewport"),
+                new Layout("Log").Size(8)),
+            new Layout("Actions").Size(34));
+        root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  Scene: {(snapshot.InCombat ? "Combat" : "Exploration")}")
+        {
+            Border = BoxBorder.Rounded,
+        });
+
+        var partyLines = new List<string>();
+        for (var i = 0; i < snapshot.ActiveParty.Length; i++)
+        {
+            var member = snapshot.ActiveParty[i];
+            partyLines.Add($"[bold yellow]{(i == 0 ? "@" : ((char)('A' + Math.Min(25, i))).ToString())} {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}");
+            partyLines.Add($"HP [green]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
+            partyLines.Add($"[grey]Position ({member.X},{member.Y})[/]");
+            partyLines.Add(string.Empty);
+        }
+
+        root["Party"].Update(new Panel(string.Join('\n', partyLines))
+        {
+            Header = new PanelHeader("PARTY"),
+            Border = BoxBorder.Rounded,
+        });
+
+        var mapLines = new List<string>();
+        if (snapshot.TerrainRows.Length == 0)
+        {
+            mapLines.Add("[grey]No active scene.[/]");
+        }
+        else
+        {
+            var grid = snapshot.TerrainRows.Select(row => row.ToCharArray()).ToArray();
+            for (var i = 0; i < snapshot.ActiveParty.Length; i++)
+            {
+                var member = snapshot.ActiveParty[i];
+                if (member.Y >= 0 && member.Y < grid.Length && member.X >= 0 && member.X < grid[member.Y].Length)
+                {
+                    grid[member.Y][member.X] = i == 0 ? '@' : (char)('A' + Math.Min(25, i));
+                }
+            }
+
+            foreach (var row in grid)
+            {
+                mapLines.Add($"[grey]{Markup.Escape(new string(row))}[/]");
+            }
+        }
+
+        root["Center"]["Viewport"].Update(new Panel(string.Join('\n', mapLines))
+        {
+            Header = new PanelHeader("MAP"),
+            Border = BoxBorder.Rounded,
+        });
+
+        var logLines = log.Count == 0 ? new List<string> { "[grey]No events yet.[/]" } : log.Select(line => Markup.Escape(line)).ToList();
+        root["Center"]["Log"].Update(new Panel(string.Join('\n', logLines))
+        {
+            Header = new PanelHeader("LOG"),
+            Border = BoxBorder.Rounded,
+        });
+
+        var actionLines = new List<string>
+        {
+            "[bold yellow]EXPLORATION[/]",
+            string.Empty,
+            "Move: arrows or W/A/S/D",
+            "Search: F",
+            "Character summary: C",
+            "Leave game: Q / Esc",
+            string.Empty,
+            $"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]",
+        };
+        root["Actions"].Update(new Panel(string.Join('\n', actionLines))
+        {
+            Header = new PanelHeader("ACTIONS"),
+            Border = BoxBorder.Rounded,
+            BorderStyle = new Style(Color.Grey),
+        });
+
+        root["CommandBar"].Update(new Panel("[bold]Commands[/]: [Up/Down/Left/Right] or [W/A/S/D] Move  [F] Search  [C] Character  [I] Inventory  [Q/Esc] Leave Game")
+        {
+            Border = BoxBorder.Rounded,
+        });
+        AnsiConsole.Write(root);
     }
 
     private async Task LeaveLobbyAsync()

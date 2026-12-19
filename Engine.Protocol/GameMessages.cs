@@ -1,0 +1,162 @@
+// <copyright file="GameMessages.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Protocol;
+
+using MessagePack;
+
+/// <summary>Request the authoritative snapshot for a running game.</summary>
+[MessagePackObject]
+public sealed class GetGameSnapshotRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
+/// <summary>Request moving the controlled character one grid step during exploration.</summary>
+[MessagePackObject]
+public sealed class ExplorationMoveRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets grid x delta (-1, 0, or 1).</summary>
+    [Key(2)]
+    public int Dx { get; set; }
+
+    /// <summary>Gets or sets grid y delta (-1, 0, or 1).</summary>
+    [Key(3)]
+    public int Dy { get; set; }
+}
+
+/// <summary>Request searching the current scene for hidden features.</summary>
+[MessagePackObject]
+public sealed class ExplorationSearchRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
+/// <summary>Active party member snapshot for TUI/game clients.</summary>
+[MessagePackObject]
+public sealed class GamePartyMemberSnapshotMessage
+{
+    /// <summary>Gets or sets character id.</summary>
+    [Key(0)]
+    public Guid CharacterId { get; set; }
+
+    /// <summary>Gets or sets owning player id.</summary>
+    [Key(1)]
+    public Guid OwnerId { get; set; }
+
+    /// <summary>Gets or sets character name.</summary>
+    [Key(2)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets class id.</summary>
+    [Key(3)]
+    public string ClassId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets character level.</summary>
+    [Key(4)]
+    public int Level { get; set; }
+
+    /// <summary>Gets or sets current hit points.</summary>
+    [Key(5)]
+    public int CurrentHp { get; set; }
+
+    /// <summary>Gets or sets maximum hit points.</summary>
+    [Key(6)]
+    public int MaxHp { get; set; }
+
+    /// <summary>Gets or sets armor class.</summary>
+    [Key(7)]
+    public int ArmorClass { get; set; }
+
+    /// <summary>Gets or sets grid x coordinate.</summary>
+    [Key(8)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid y coordinate.</summary>
+    [Key(9)]
+    public int Y { get; set; }
+}
+
+/// <summary>Authoritative game snapshot for the TUI game screen.</summary>
+[MessagePackObject]
+public sealed class GameSnapshotResponse
+{
+    /// <summary>Gets or sets game id.</summary>
+    [Key(0)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets scene id.</summary>
+    [Key(1)]
+    public string? SceneId { get; set; }
+
+    /// <summary>Gets or sets scene display name.</summary>
+    [Key(2)]
+    public string SceneName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets scene description.</summary>
+    [Key(3)]
+    public string SceneDescription { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets scene width.</summary>
+    [Key(4)]
+    public int Width { get; set; }
+
+    /// <summary>Gets or sets scene height.</summary>
+    [Key(5)]
+    public int Height { get; set; }
+
+    /// <summary>Gets or sets terrain rows.</summary>
+    [Key(6)]
+    public string[] TerrainRows { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets active party snapshots.</summary>
+    [Key(7)]
+    public GamePartyMemberSnapshotMessage[] ActiveParty { get; set; } = Array.Empty<GamePartyMemberSnapshotMessage>();
+
+    /// <summary>Gets or sets elapsed clock seconds.</summary>
+    [Key(8)]
+    public long ElapsedSeconds { get; set; }
+
+    /// <summary>Gets or sets whether combat is active.</summary>
+    [Key(9)]
+    public bool InCombat { get; set; }
+}
+
+/// <summary>Result of an exploration/game action plus refreshed snapshot.</summary>
+[MessagePackObject]
+public sealed class GameActionResponse
+{
+    /// <summary>Gets or sets whether the action succeeded.</summary>
+    [Key(0)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets human-readable result message.</summary>
+    [Key(1)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets refreshed snapshot.</summary>
+    [Key(2)]
+    public GameSnapshotResponse Snapshot { get; set; } = new();
+}

@@ -7,6 +7,7 @@ namespace Engine.Server;
 
 using System.Security.Cryptography;
 using Engine.Core.Abstractions;
+using Engine.Core.Content;
 using Engine.Core.Domain;
 using Engine.Core.Rules;
 using Engine.Core.Save;
@@ -59,6 +60,7 @@ public sealed class GameServerRuntime
     private readonly SaveManager saveManager;
     private readonly Func<LobbyState, GameSession?>? sessionFactory;
     private readonly Dictionary<Guid, GameSession> sessions = new();
+    private readonly Dictionary<Guid, HashSet<Guid>> sessionPlayers = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private RngState rng;
 
@@ -157,6 +159,9 @@ public sealed class GameServerRuntime
             AssignLobbyCharacterRequest request => this.HandleAssignLobbyCharacter(request),
             SetFollowTargetRequest request => this.HandleSetFollowTarget(request),
             StartLobbyRequest request => this.HandleStartLobby(request),
+            GetGameSnapshotRequest request => this.HandleGetGameSnapshot(request),
+            ExplorationMoveRequest request => this.HandleExplorationMove(request),
+            ExplorationSearchRequest request => this.HandleExplorationSearch(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
             TransferLobbyHostRequest request => this.HandleTransferHost(request),
             InviteToLobbyRequest request => this.HandleInviteToLobby(request),
@@ -174,6 +179,7 @@ public sealed class GameServerRuntime
         if (session is not null)
         {
             this.sessions[session.SessionId] = session;
+            this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
             return session;
         }
 
@@ -211,9 +217,28 @@ public sealed class GameServerRuntime
             lobby.Settings.SceneId,
             WorldState: new WorldState(),
             Timestamp: DateTime.UtcNow);
-        if (!string.IsNullOrWhiteSpace(lobby.Settings.SceneId) && this.Content.Scenes.ContainsKey(lobby.Settings.SceneId))
+        if (!string.IsNullOrWhiteSpace(lobby.Settings.SceneId) && this.Content.Scenes.TryGetValue(lobby.Settings.SceneId, out var scene))
         {
-            state = ExplorationRules.EnterScene(state, this.Content, lobby.Settings.SceneId).State;
+            var freeCells = new List<GridPosition>();
+            for (var y = 0; y < scene.Height; y++)
+            {
+                for (var x = 0; x < scene.Width; x++)
+                {
+                    var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
+                    if (!ExplorationRules.IsBlockingTerrain(terrain))
+                    {
+                        freeCells.Add(new GridPosition(x, y));
+                    }
+                }
+            }
+
+            var positions = new Dictionary<Guid, GridPosition>();
+            for (var i = 0; i < active.Count && i < freeCells.Count; i++)
+            {
+                positions[active[i].CharacterId] = freeCells[i];
+            }
+
+            state = ExplorationRules.EnterScene(state, this.Content, lobby.Settings.SceneId, positions).State;
         }
 
         var created = new GameSession(
@@ -225,6 +250,7 @@ public sealed class GameServerRuntime
             contentFingerprint: this.Content.Version.Hash);
         _ = created.SaveAsync().GetAwaiter().GetResult();
         this.sessions[created.SessionId] = created;
+        this.sessionPlayers[created.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
         return created;
     }
 
@@ -618,6 +644,154 @@ public sealed class GameServerRuntime
             GameId = result.Session?.State.GameId ?? Guid.Empty,
             SaveId = result.Session?.SaveId ?? string.Empty,
         };
+    }
+
+    private object HandleGetGameSnapshot(GetGameSnapshotRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        return session is null
+            ? Error("game_not_found", "Game session was not found or you are not a member.")
+            : this.BuildGameSnapshot(session.State);
+    }
+
+    private object HandleExplorationMove(ExplorationMoveRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var snapshot = this.BuildGameSnapshot(state);
+        if (Math.Abs(request.Dx) + Math.Abs(request.Dy) != 1)
+        {
+            return ActionResult(false, "Move one grid step at a time.", snapshot);
+        }
+
+        var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to move.", snapshot);
+        }
+
+        if (state.Exploration is null || !state.Exploration.Positions.TryGetValue(characterId, out var current))
+        {
+            return ActionResult(false, "No active exploration scene position.", snapshot);
+        }
+
+        var target = new GridPosition(current.X + request.Dx, current.Y + request.Dy, current.Elevation);
+        var result = ExplorationRules.MoveCharacter(state, this.Content, characterId, new[] { target });
+        if (!result.Success)
+        {
+            return ActionResult(false, result.Error ?? "Cannot move there.", snapshot);
+        }
+
+        session.SetState(result.State);
+        return ActionResult(true, $"Moved to ({target.X},{target.Y}).", this.BuildGameSnapshot(result.State));
+    }
+
+    private static GameActionResponse ActionResult(bool success, string message, GameSnapshotResponse snapshot)
+        => new() { Success = success, Message = message, Snapshot = snapshot };
+
+    private object HandleExplorationSearch(ExplorationSearchRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to search.", this.BuildGameSnapshot(state));
+        }
+
+        var result = ExplorationRules.SearchHiddenFeatures(state, this.Content, characterId);
+        if (!result.Success)
+        {
+            return ActionResult(false, result.Error ?? "Search failed.", this.BuildGameSnapshot(state));
+        }
+
+        session.SetState(result.State);
+        var events = result.Events ?? Array.Empty<ExplorationEvent>();
+        var message = events.Count == 0
+            ? "You search the area and find nothing new."
+            : "Search found: " + string.Join(", ", events.Select(ev => ev.Kind == "trap_detected"
+                ? $"trap {ev.SubjectId}"
+                : ev.Kind == "secret_door_discovered" ? $"secret door {ev.SubjectId}" : ev.Kind));
+        return ActionResult(true, message, this.BuildGameSnapshot(result.State));
+    }
+
+    private GameSession? FindAuthorizedSession(Guid playerId, Guid gameId)
+    {
+        if (!this.sessionPlayers.TryGetValue(gameId, out var players) || !players.Contains(playerId))
+        {
+            return null;
+        }
+
+        return this.sessions.Values.FirstOrDefault(session => session.State.GameId == gameId);
+    }
+
+    private static Guid GetControlledCharacterId(GameState state, Guid playerId)
+    {
+        var owned = state.Party.Active.FirstOrDefault(member => member.OwnerId == playerId);
+        if (owned is not null)
+        {
+            return owned.CharacterId;
+        }
+
+        return state.Party.Active.Count > 0 ? state.Party.Active[0].CharacterId : Guid.Empty;
+    }
+
+    private GameSnapshotResponse BuildGameSnapshot(GameState state)
+    {
+        var snapshot = new GameSnapshotResponse
+        {
+            GameId = state.GameId,
+            SceneId = state.CurrentSceneId,
+            ElapsedSeconds = state.Clock.ElapsedSeconds,
+            InCombat = state.ActiveCombat is not null,
+        };
+        if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
+        {
+            snapshot.SceneName = scene.Name;
+            snapshot.SceneDescription = scene.Description;
+            snapshot.Width = scene.Width;
+            snapshot.Height = scene.Height;
+            snapshot.TerrainRows = scene.TerrainRows.ToArray();
+        }
+
+        var positions = state.Exploration?.Positions ?? new Dictionary<Guid, GridPosition>();
+        var party = new List<GamePartyMemberSnapshotMessage>();
+        foreach (var member in state.Party.Active)
+        {
+            if (!state.Characters.TryGetValue(member.CharacterId, out var character))
+            {
+                continue;
+            }
+
+            var sheet = state.GetCharacterSheet(character.Id);
+            var position = positions.TryGetValue(member.CharacterId, out var located) ? located : default(GridPosition);
+            party.Add(new GamePartyMemberSnapshotMessage
+            {
+                CharacterId = member.CharacterId,
+                OwnerId = member.OwnerId,
+                Name = character.Name,
+                ClassId = character.ClassId,
+                Level = character.Level,
+                CurrentHp = sheet.CurrentHp,
+                MaxHp = sheet.MaxHp,
+                ArmorClass = sheet.ArmorClass ?? 10,
+                X = position.X,
+                Y = position.Y,
+            });
+        }
+
+        snapshot.ActiveParty = party.ToArray();
+        return snapshot;
     }
 
     private object HandleKickLobbyMember(KickLobbyMemberRequest request)

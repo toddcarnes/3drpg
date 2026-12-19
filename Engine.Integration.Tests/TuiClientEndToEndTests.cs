@@ -126,6 +126,34 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var saves = await runtime.SaveManager.ListSavesAsync();
         Assert.Contains(saves, s => s.SaveId == started.SaveId);
 
+        var snapshot = Assert.IsType<GameSnapshotResponse>(await client.SendAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Equal("collapsed-watchtower", snapshot.SceneId);
+        Assert.Equal(6, snapshot.Width);
+        Assert.Equal(4, snapshot.Height);
+        var hero = Assert.Single(snapshot.ActiveParty);
+        var directions = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
+        var step = directions.First(direction =>
+            hero.Y + direction.Item2 >= 0 &&
+            hero.Y + direction.Item2 < snapshot.TerrainRows.Length &&
+            hero.X + direction.Item1 >= 0 &&
+            hero.X + direction.Item1 < snapshot.TerrainRows[hero.Y + direction.Item2].Length &&
+            snapshot.TerrainRows[hero.Y + direction.Item2][hero.X + direction.Item1] == '.');
+        var moved = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationMoveRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            Dx = step.Item1,
+            Dy = step.Item2,
+        }));
+        Assert.True(moved.Success, moved.Message);
+        var movedHero = Assert.Single(moved.Snapshot.ActiveParty);
+        Assert.Equal(hero.X + step.Item1, movedHero.X);
+        Assert.Equal(hero.Y + step.Item2, movedHero.Y);
+
         await server.StopAsync();
     }
 
@@ -137,6 +165,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal(2, settings.Visibility);
         Assert.Equal(1, settings.MaxPlayers);
         Assert.Equal(0, settings.MaxSpectators);
+        Assert.Equal("collapsed-watchtower", settings.SceneId);
     }
 
     [Fact]
