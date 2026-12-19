@@ -45,13 +45,15 @@ public sealed class TestCharacterFixture
 
         var abilities = abilityScores ?? AbilityScores.StandardArray;
         var conModifier = abilities.Modifier(Ability.Constitution);
-        var firstGain = Math.Max(1, classDefinition.HitDie + conModifier);
-        var laterGain = Math.Max(1, (classDefinition.HitDie / 2) + 1 + conModifier);
+        var firstBase = classDefinition.HitDie;
+        var laterBase = (classDefinition.HitDie / 2) + 1;
+        var firstGain = Math.Max(1, firstBase + conModifier);
+        var laterGain = Math.Max(1, laterBase + conModifier);
         var maxHp = firstGain + ((level - 1) * laterGain);
         var progression = new ProgressionInputs
         {
             ClassLevels = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [classDefinition.Id] = level },
-            HitPointGains = Enumerable.Repeat(firstGain, 1).Concat(Enumerable.Repeat(laterGain, level - 1)).ToArray(),
+            HitPointGains = Enumerable.Repeat(firstBase, 1).Concat(Enumerable.Repeat(laterBase, level - 1)).ToArray(),
         };
 
         return new Character

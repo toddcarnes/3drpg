@@ -6,6 +6,14 @@
 namespace Engine.Core.Domain;
 
 /// <summary>
+/// A recorded ability-score increase from an ASI or feat choice.
+/// </summary>
+/// <param name="Ability">Ability increased.</param>
+/// <param name="Amount">Increase amount.</param>
+/// <param name="Source">Source feature or feat id.</param>
+public sealed record AbilityScoreIncrease(Ability Ability, int Amount, string Source);
+
+/// <summary>
 /// Canonical persisted progression inputs for a character (level-up details, feats, choices).
 /// Derived features/bonuses are computed from these inputs and content.
 /// </summary>
@@ -28,6 +36,15 @@ public sealed record ProgressionInputs
 
     /// <summary>Gets selected feature/choice ids.</summary>
     public IReadOnlyList<string> FeatureChoices { get; init; } = Array.Empty<string>();
+
+    /// <summary>Gets recorded ability-score increase allocations from ASI/feat choices.</summary>
+    public IReadOnlyList<AbilityScoreIncrease> AbilityScoreIncreases { get; init; } = Array.Empty<AbilityScoreIncrease>();
+
+    /// <summary>Gets runtime expended feature resource uses keyed by feature id.</summary>
+    public IReadOnlyDictionary<string, int> FeatureResourceUses { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets spent Hit Dice keyed by class id.</summary>
+    public IReadOnlyDictionary<string, int> HitDiceSpent { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets total character level across all classes.</summary>
     public int TotalLevel => this.ClassLevels.Values.Sum();
