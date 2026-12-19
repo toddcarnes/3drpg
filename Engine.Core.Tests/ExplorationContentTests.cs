@@ -59,6 +59,10 @@ public sealed class ExplorationContentTests
         Assert.Equal("hour", table.CheckFrequency);
         Assert.NotEmpty(table.Entries);
         Assert.All(table.Entries, entry => Assert.Contains(entry.MonsterId, content.Monsters.Keys));
+        var patrol = content.EncounterTables["watchtower-patrol"];
+        Assert.True(patrol.Entries.Count > 1);
+        Assert.True(patrol.Entries.Select(entry => entry.MonsterId).Distinct().Count() > 1);
+        Assert.Contains(patrol.Entries, entry => entry.MonsterId == "goblin-warrior");
     }
 
     [Fact]
