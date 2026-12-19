@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-88",
   "name": "Trinket 88",
-  "description": "A book about a legendary hero\u2019s rise and fall, with the last chapter missing"
+  "description": "A book about a legendary hero’s rise and fall, with the last chapter missing",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

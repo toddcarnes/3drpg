@@ -21,5 +21,20 @@
   },
   "id": "sling",
   "name": "Sling",
-  "description": "Martial Melee Weapons: 1d4 Bludgeoning damage."
+  "description": "Martial Melee Weapons: 1d4 Bludgeoning damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "1d4",
+      "damageType": "Bludgeoning",
+      "properties": [
+        "Ammunition",
+        "Slow"
+      ],
+      "rangeNormalFeet": 30,
+      "rangeLongFeet": 120,
+      "ammunitionType": "Bullet"
+    }
+  }
 }

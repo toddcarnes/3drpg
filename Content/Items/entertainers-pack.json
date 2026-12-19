@@ -5,6 +5,11 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "entertainers-pack",
-  "name": "Entertainer\u2019s Pack",
-  "description": "An Entertainer\u2019s Pack contains the following items: Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 flasks of Oil, 9 days of Rations, Tinderbox, and Waterskin."
+  "name": "Entertainer’s Pack",
+  "description": "An Entertainer’s Pack contains the following items: Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 flasks of Oil, 9 days of Rations, Tinderbox, and Waterskin.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

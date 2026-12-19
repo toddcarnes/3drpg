@@ -5,6 +5,13 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "cobblers-tools",
-  "name": "Cobbler\u2019s Tools",
-  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Modify footwear to give Advantage on the wearer\u2019s next Dexterity (Acrobatics) check (DC 10) Craft: Climber\u2019s Kit"
+  "name": "Cobbler’s Tools",
+  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Modify footwear to give Advantage on the wearer’s next Dexterity (Acrobatics) check (DC 10) Craft: Climber’s Kit",
+  "mechanics": {
+    "effects": [
+      "advantage:the wearer’s next dexterity (acrobatics) check (dc 10) craft"
+    ],
+    "toolAbility": "Dexterity",
+    "toolUse": "Modify footwear to give Advantage on the wearer’s next Dexterity (Acrobatics) check (DC 10) Craft: Climber’s Kit"
+  }
 }

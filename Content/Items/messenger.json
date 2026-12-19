@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "messenger",
   "name": "Messenger",
-  "description": "Pay: 2 CP (per mile)."
+  "description": "Pay: 2 CP (per mile).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

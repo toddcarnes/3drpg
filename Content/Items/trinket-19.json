@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-19",
   "name": "Trinket 19",
-  "description": "A pipe that blows bubbles"
+  "description": "A pipe that blows bubbles",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

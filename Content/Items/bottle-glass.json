@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "bottle-glass",
   "name": "Bottle, Glass",
-  "description": "Adventuring gear: Bottle, Glass."
+  "description": "Adventuring gear: Bottle, Glass.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

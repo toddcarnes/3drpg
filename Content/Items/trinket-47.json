@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-47",
   "name": "Trinket 47",
-  "description": "A metal can that has no opening but sounds as if it is filled with liquid, sand, spiders, or broken glass (your choice)"
+  "description": "A metal can that has no opening but sounds as if it is filled with liquid, sand, spiders, or broken glass (your choice)",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

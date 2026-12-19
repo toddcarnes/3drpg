@@ -11,5 +11,10 @@
   },
   "id": "pony",
   "name": "Pony",
-  "description": "Carrying capacity: 225 lb.."
+  "description": "Carrying capacity: 225 lb..",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

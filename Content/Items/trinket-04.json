@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-04",
   "name": "Trinket 04",
-  "description": "A diary written in a language you don\u2019t know"
+  "description": "A diary written in a language you don’t know",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-66",
   "name": "Trinket 66",
-  "description": "A single caltrop made from bone"
+  "description": "A single caltrop made from bone",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

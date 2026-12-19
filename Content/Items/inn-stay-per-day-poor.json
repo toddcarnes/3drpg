@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "inn-stay-per-day-poor",
   "name": "Inn Stay per Day, Poor",
-  "description": "Lodging: Inn Stay per Day, Poor."
+  "description": "Lodging: Inn Stay per Day, Poor.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

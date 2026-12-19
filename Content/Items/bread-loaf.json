@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "bread-loaf",
   "name": "Bread (loaf)",
-  "description": "Food: Bread (loaf)."
+  "description": "Food: Bread (loaf).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

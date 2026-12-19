@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-24",
   "name": "Trinket 24",
-  "description": "A multicolored stone disk"
+  "description": "A multicolored stone disk",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

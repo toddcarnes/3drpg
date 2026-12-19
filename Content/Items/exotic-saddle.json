@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "exotic-saddle",
   "name": "Exotic Saddle",
-  "description": "Saddle: Exotic Saddle."
+  "description": "Saddle: Exotic Saddle.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

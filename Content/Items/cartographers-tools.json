@@ -5,6 +5,10 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "cartographers-tools",
-  "name": "Cartographer\u2019s Tools",
-  "description": "Ability: Wisdom Weight: 6 lb. Utilize: Draft a map of a small area (DC 15) Craft: Map"
+  "name": "Cartographer’s Tools",
+  "description": "Ability: Wisdom Weight: 6 lb. Utilize: Draft a map of a small area (DC 15) Craft: Map",
+  "mechanics": {
+    "toolAbility": "Wisdom",
+    "toolUse": "Draft a map of a small area (DC 15) Craft: Map"
+  }
 }

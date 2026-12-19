@@ -20,5 +20,19 @@
   },
   "id": "javelin",
   "name": "Javelin",
-  "description": "Simple Melee Weapons: 1d6 Piercing damage."
+  "description": "Simple Melee Weapons: 1d6 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Melee",
+      "damage": "1d6",
+      "damageType": "Piercing",
+      "properties": [
+        "Thrown",
+        "Slow"
+      ],
+      "rangeNormalFeet": 30,
+      "rangeLongFeet": 120
+    }
+  }
 }

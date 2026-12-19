@@ -6,5 +6,11 @@
   "requiresAttunement": true,
   "id": "bracers-of-archery",
   "name": "Bracers of Archery",
-  "description": "While wearing these bracers, you have proficiency with the Longbow and Shortbow, and you gain a \u002B2 bonus to damage rolls made with such weapons."
+  "description": "While wearing these bracers, you have proficiency with the Longbow and Shortbow, and you gain a +2 bonus to damage rolls made with such weapons.",
+  "mechanics": {
+    "slot": "Wrists",
+    "magic": {
+      "requiresAttunement": true
+    }
+  }
 }

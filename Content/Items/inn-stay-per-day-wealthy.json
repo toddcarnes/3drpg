@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "inn-stay-per-day-wealthy",
   "name": "Inn Stay per Day, Wealthy",
-  "description": "Lodging: Inn Stay per Day, Wealthy."
+  "description": "Lodging: Inn Stay per Day, Wealthy.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

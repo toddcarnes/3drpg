@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-79",
   "name": "Trinket 79",
-  "description": "An invitation to a party where a murder happened"
+  "description": "An invitation to a party where a murder happened",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

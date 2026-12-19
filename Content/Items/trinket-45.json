@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-45",
   "name": "Trinket 45",
-  "description": "A miniature chest carved to look like it has numerous feet on the bottom"
+  "description": "A miniature chest carved to look like it has numerous feet on the bottom",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

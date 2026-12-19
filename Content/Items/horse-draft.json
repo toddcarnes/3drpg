@@ -11,5 +11,10 @@
   },
   "id": "horse-draft",
   "name": "Horse, Draft",
-  "description": "Carrying capacity: 540 lb.."
+  "description": "Carrying capacity: 540 lb..",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

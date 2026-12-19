@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "ram-portable",
   "name": "Ram, Portable",
-  "description": "Adventuring gear: Ram, Portable."
+  "description": "Adventuring gear: Ram, Portable.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

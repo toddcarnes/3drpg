@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-21",
   "name": "Trinket 21",
-  "description": "A gnome-crafted music box that plays a song you dimly remember from your childhood"
+  "description": "A gnome-crafted music box that plays a song you dimly remember from your childhood",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

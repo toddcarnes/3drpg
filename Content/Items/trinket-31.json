@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-31",
   "name": "Trinket 31",
-  "description": "A silver badge that is a five-pointed star"
+  "description": "A silver badge that is a five-pointed star",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

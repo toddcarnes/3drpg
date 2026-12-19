@@ -22,5 +22,21 @@
   },
   "id": "spear",
   "name": "Spear",
-  "description": "Simple Ranged Weapons: 1d6 Piercing damage."
+  "description": "Simple Ranged Weapons: 1d6 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Ranged",
+      "damage": "1d6",
+      "damageType": "Piercing",
+      "properties": [
+        "Thrown",
+        "Versatile",
+        "Sap"
+      ],
+      "rangeNormalFeet": 20,
+      "rangeLongFeet": 60,
+      "versatileDamage": "1d8"
+    }
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "cart",
   "name": "Cart",
-  "description": "Vehicle: Cart."
+  "description": "Vehicle: Cart.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

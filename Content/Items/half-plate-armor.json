@@ -12,5 +12,13 @@
   },
   "id": "half-plate-armor",
   "name": "Half Plate Armor",
-  "description": "Medium Armor: base Armor Class 15."
+  "description": "Medium Armor: base Armor Class 15.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Medium",
+      "baseArmorClass": 15,
+      "stealthDisadvantage": true
+    }
+  }
 }

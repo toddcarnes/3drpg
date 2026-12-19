@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-77",
   "name": "Trinket 77",
-  "description": "A sheet of parchment upon which is drawn a mechanical contraption"
+  "description": "A sheet of parchment upon which is drawn a mechanical contraption",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "carriage",
   "name": "Carriage",
-  "description": "Vehicle: Carriage."
+  "description": "Vehicle: Carriage.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

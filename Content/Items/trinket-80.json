@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-80",
   "name": "Trinket 80",
-  "description": "A bronze pentacle with an etching of a rat\u2019s head in its center"
+  "description": "A bronze pentacle with an etching of a rat’s head in its center",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

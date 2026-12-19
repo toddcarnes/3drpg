@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-58",
   "name": "Trinket 58",
-  "description": "A hilt from a broken sword"
+  "description": "A hilt from a broken sword",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

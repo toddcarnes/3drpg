@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "flask",
   "name": "Flask",
-  "description": "A Flask holds up to 1 pint."
+  "description": "A Flask holds up to 1 pint.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

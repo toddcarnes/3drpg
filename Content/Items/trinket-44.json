@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-44",
   "name": "Trinket 44",
-  "description": "A mechanical canary inside a lamp"
+  "description": "A mechanical canary inside a lamp",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

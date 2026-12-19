@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-81",
   "name": "Trinket 81",
-  "description": "A purple handkerchief embroidered with the name of an archmage"
+  "description": "A purple handkerchief embroidered with the name of an archmage",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

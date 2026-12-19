@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "pan-flute",
   "name": "Pan flute",
-  "description": "Tool: Pan flute."
+  "description": "Tool: Pan flute.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

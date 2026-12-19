@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-67",
   "name": "Trinket 67",
-  "description": "A gold monocle frame without the lens"
+  "description": "A gold monocle frame without the lens",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

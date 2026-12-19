@@ -24,5 +24,23 @@
   },
   "id": "heavy-crossbow",
   "name": "Heavy Crossbow",
-  "description": "Martial Ranged Weapons: 1d10 Piercing damage."
+  "description": "Martial Ranged Weapons: 1d10 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Ranged",
+      "damage": "1d10",
+      "damageType": "Piercing",
+      "properties": [
+        "Ammunition",
+        "Heavy",
+        "Loading",
+        "Push",
+        "TwoHanded"
+      ],
+      "rangeNormalFeet": 100,
+      "rangeLongFeet": 400,
+      "ammunitionType": "Bolt"
+    }
+  }
 }

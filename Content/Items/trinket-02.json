@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-02",
   "name": "Trinket 02",
-  "description": "A crystal that faintly glows in moonlight"
+  "description": "A crystal that faintly glows in moonlight",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

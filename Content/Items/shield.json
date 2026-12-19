@@ -11,5 +11,13 @@
   },
   "id": "shield",
   "name": "Shield",
-  "description": "Shield: \u002B2 AC bonus when wielded."
+  "description": "Shield: +2 AC bonus when wielded.",
+  "mechanics": {
+    "slot": "OffHand",
+    "armor": {
+      "armorType": "Shield",
+      "armorClassBonus": 2,
+      "stealthDisadvantage": false
+    }
+  }
 }

@@ -13,5 +13,14 @@
   },
   "id": "chain-mail",
   "name": "Chain Mail",
-  "description": "Heavy Armor: base Armor Class 16."
+  "description": "Heavy Armor: base Armor Class 16.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Heavy",
+      "baseArmorClass": 16,
+      "strengthRequirement": 13,
+      "stealthDisadvantage": true
+    }
+  }
 }

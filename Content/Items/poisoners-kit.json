@@ -5,6 +5,10 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "poisoners-kit",
-  "name": "Poisoner\u2019s Kit",
-  "description": "Ability: Intelligence Weight: 2 lb. Utilize: Detect a poisoned object (DC 10) Craft: Basic Poison"
+  "name": "Poisoner’s Kit",
+  "description": "Ability: Intelligence Weight: 2 lb. Utilize: Detect a poisoned object (DC 10) Craft: Basic Poison",
+  "mechanics": {
+    "toolAbility": "Intelligence",
+    "toolUse": "Detect a poisoned object (DC 10) Craft: Basic Poison"
+  }
 }

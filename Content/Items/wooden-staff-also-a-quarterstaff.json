@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "wooden-staff-also-a-quarterstaff",
   "name": "Wooden staff (also a Quarterstaff)",
-  "description": "Focus: Wooden staff (also a Quarterstaff)."
+  "description": "Focus: Wooden staff (also a Quarterstaff).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

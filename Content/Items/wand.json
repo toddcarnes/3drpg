@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "wand",
   "name": "Wand",
-  "description": "Focus: Wand."
+  "description": "Focus: Wand.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

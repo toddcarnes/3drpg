@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "block-and-tackle",
   "name": "Block and Tackle",
-  "description": "A Block and Tackle allows you to hoist up to four times the weight you can normally lift."
+  "description": "A Block and Tackle allows you to hoist up to four times the weight you can normally lift.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

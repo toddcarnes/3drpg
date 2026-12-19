@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "lute",
   "name": "Lute",
-  "description": "Tool: Lute."
+  "description": "Tool: Lute.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

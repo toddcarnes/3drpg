@@ -6,5 +6,14 @@
   "requiresAttunement": false,
   "id": "adamantine-armor",
   "name": "Adamantine Armor",
-  "description": "This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you\u2019re wearing it, any Critical Hit against you becomes a normal hit."
+  "description": "This suit of armor is reinforced with adamantine, one of the hardest substances in existence. While you’re wearing it, any Critical Hit against you becomes a normal hit.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Light"
+    },
+    "magic": {
+      "requiresAttunement": false
+    }
+  }
 }

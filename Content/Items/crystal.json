@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "crystal",
   "name": "Crystal",
-  "description": "Focus: Crystal."
+  "description": "Focus: Crystal.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

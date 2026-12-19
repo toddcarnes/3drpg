@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "cheese-wedge",
   "name": "Cheese (wedge)",
-  "description": "Food: Cheese (wedge)."
+  "description": "Food: Cheese (wedge).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

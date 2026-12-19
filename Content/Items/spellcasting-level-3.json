@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "spellcasting-level-3",
   "name": "Spellcasting, Level 3",
-  "description": "Availability: Town or city only."
+  "description": "Availability: Town or city only.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

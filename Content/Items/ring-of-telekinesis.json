@@ -6,5 +6,12 @@
   "requiresAttunement": true,
   "id": "ring-of-telekinesis",
   "name": "Ring of Telekinesis",
-  "description": "While wearing this ring, you can cast Telekinesis from it."
+  "description": "While wearing this ring, you can cast Telekinesis from it.",
+  "mechanics": {
+    "slot": "Ring",
+    "magic": {
+      "requiresAttunement": true,
+      "spellId": "telekinesis"
+    }
+  }
 }

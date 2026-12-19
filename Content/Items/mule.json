@@ -11,5 +11,10 @@
   },
   "id": "mule",
   "name": "Mule",
-  "description": "Carrying capacity: 420 lb.."
+  "description": "Carrying capacity: 420 lb..",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

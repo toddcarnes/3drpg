@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-07",
   "name": "Trinket 07",
-  "description": "A pair of knucklebone dice, each with a skull symbol on the side that would normally show six pips"
+  "description": "A pair of knucklebone dice, each with a skull symbol on the side that would normally show six pips",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

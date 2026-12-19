@@ -6,5 +6,13 @@
   "requiresAttunement": false,
   "id": "wand-of-magic-detection",
   "name": "Wand of Magic Detection",
-  "description": "This wand has 3 charges. While holding it, you can expend 1 charge to cast Detect Magic from it. The wand regains 1d3 expended charges daily at dawn."
+  "description": "This wand has 3 charges. While holding it, you can expend 1 charge to cast Detect Magic from it. The wand regains 1d3 expended charges daily at dawn.",
+  "mechanics": {
+    "magic": {
+      "maxCharges": 3,
+      "recharge": "regains 1d3 expended charges daily at dawn",
+      "chargesPerCast": 1,
+      "spellId": "detect-magic"
+    }
+  }
 }

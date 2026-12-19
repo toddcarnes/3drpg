@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "lantern-bullseye",
   "name": "Lantern, Bullseye",
-  "description": "Adventuring gear: Lantern, Bullseye."
+  "description": "Adventuring gear: Lantern, Bullseye.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

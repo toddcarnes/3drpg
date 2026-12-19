@@ -12,5 +12,13 @@
   },
   "id": "hide-armor",
   "name": "Hide Armor",
-  "description": "Medium Armor: base Armor Class 12."
+  "description": "Medium Armor: base Armor Class 12.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Medium",
+      "baseArmorClass": 12,
+      "stealthDisadvantage": false
+    }
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-48",
   "name": "Trinket 48",
-  "description": "A glass orb filled with water, in which swims a clockwork goldfish"
+  "description": "A glass orb filled with water, in which swims a clockwork goldfish",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

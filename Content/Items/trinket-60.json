@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-60",
   "name": "Trinket 60",
-  "description": "A glass eye"
+  "description": "A glass eye",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

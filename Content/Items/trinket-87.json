@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-87",
   "name": "Trinket 87",
-  "description": "An iron holy symbol devoted to an unknown god"
+  "description": "An iron holy symbol devoted to an unknown god",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

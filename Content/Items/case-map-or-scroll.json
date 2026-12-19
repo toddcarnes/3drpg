@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "case-map-or-scroll",
   "name": "Case, Map or Scroll",
-  "description": "Adventuring gear: Case, Map or Scroll."
+  "description": "Adventuring gear: Case, Map or Scroll.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

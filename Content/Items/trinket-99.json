@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-99",
   "name": "Trinket 99",
-  "description": "A wooden box with a ceramic bottom that holds a living worm with a head on each end of its body"
+  "description": "A wooden box with a ceramic bottom that holds a living worm with a head on each end of its body",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

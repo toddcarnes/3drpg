@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "pot-iron",
   "name": "Pot, Iron",
-  "description": "Adventuring gear: Pot, Iron."
+  "description": "Adventuring gear: Pot, Iron.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

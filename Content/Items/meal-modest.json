@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "meal-modest",
   "name": "Meal, Modest",
-  "description": "Food: Meal, Modest."
+  "description": "Food: Meal, Modest.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

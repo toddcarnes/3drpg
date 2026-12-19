@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "bullets-firearm",
   "name": "Bullets, Firearm",
-  "description": "Ammunition: Bullets, Firearm. Sold in packs of 10; stored in a pouch."
+  "description": "Ammunition: Bullets, Firearm. Sold in packs of 10; stored in a pouch.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

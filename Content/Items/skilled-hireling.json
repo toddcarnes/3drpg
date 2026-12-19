@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "skilled-hireling",
   "name": "Skilled hireling",
-  "description": "Pay: 2 GP (per day)."
+  "description": "Pay: 2 GP (per day).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "flute",
   "name": "Flute",
-  "description": "Tool: Flute."
+  "description": "Tool: Flute.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

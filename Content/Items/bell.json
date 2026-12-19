@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "bell",
   "name": "Bell",
-  "description": "When rung as a Utilize action, a Bell produces a sound that can be heard up to 60 feet away."
+  "description": "When rung as a Utilize action, a Bell produces a sound that can be heard up to 60 feet away.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

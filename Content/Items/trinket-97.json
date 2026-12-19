@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-97",
   "name": "Trinket 97",
-  "description": "A tiny mechanical crab or spider that moves about when it\u2019s not being observed"
+  "description": "A tiny mechanical crab or spider that moves about when it’s not being observed",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

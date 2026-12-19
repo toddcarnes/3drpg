@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "ink",
   "name": "Ink",
-  "description": "Ink comes in a 1-ounce bottle, which provides enough ink to write about 500 pages."
+  "description": "Ink comes in a 1-ounce bottle, which provides enough ink to write about 500 pages.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

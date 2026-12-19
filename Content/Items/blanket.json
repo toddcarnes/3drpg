@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "blanket",
   "name": "Blanket",
-  "description": "While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see \u201CGameplay Toolbox\u201D)."
+  "description": "While wrapped in a blanket, you have Advantage on saving throws against extreme cold (see “Gameplay Toolbox”).",
+  "mechanics": {
+    "effects": [
+      "advantage:saving throws against extreme cold (see “gameplay toolbox”)"
+    ]
+  }
 }

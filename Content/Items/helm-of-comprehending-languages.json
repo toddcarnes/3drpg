@@ -6,5 +6,11 @@
   "requiresAttunement": false,
   "id": "helm-of-comprehending-languages",
   "name": "Helm of Comprehending Languages",
-  "description": "While wearing this helm, you can cast Comprehend Languages from it."
+  "description": "While wearing this helm, you can cast Comprehend Languages from it.",
+  "mechanics": {
+    "slot": "Head",
+    "magic": {
+      "spellId": "comprehend-languages"
+    }
+  }
 }

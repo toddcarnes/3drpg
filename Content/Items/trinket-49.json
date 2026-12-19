@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-49",
   "name": "Trinket 49",
-  "description": "A silver spoon with an M engraved on the handle"
+  "description": "A silver spoon with an M engraved on the handle",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

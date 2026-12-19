@@ -22,5 +22,21 @@
   },
   "id": "dagger",
   "name": "Dagger",
-  "description": "Simple Melee Weapons: 1d4 Piercing damage."
+  "description": "Simple Melee Weapons: 1d4 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Melee",
+      "damage": "1d4",
+      "damageType": "Piercing",
+      "properties": [
+        "Finesse",
+        "Light",
+        "Thrown",
+        "Nick"
+      ],
+      "rangeNormalFeet": 20,
+      "rangeLongFeet": 60
+    }
+  }
 }

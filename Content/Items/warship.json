@@ -6,7 +6,7 @@
   "requiresAttunement": false,
   "properties": {
     "stats": {
-      "speed": "2\u00BD mph",
+      "speed": "2½ mph",
       "crew": 60,
       "cargoTons": "200",
       "ac": 15,
@@ -17,5 +17,10 @@
   },
   "id": "warship",
   "name": "Warship",
-  "description": "Speed 2\u00BD mph, crew 60."
+  "description": "Speed 2½ mph, crew 60.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

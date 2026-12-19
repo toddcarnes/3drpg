@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "gold",
   "name": "Gold (GP)",
-  "description": "Worth 1 of a Gold Piece."
+  "description": "Worth 1 of a Gold Piece.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,14 @@
   "requiresAttunement": true,
   "id": "scimitar-of-speed",
   "name": "Scimitar of Speed",
-  "description": "You gain a \u002B2 bonus to attack rolls and damage rolls made with this magic weapon. In addition, you can make one attack with it as a Bonus Action on each of your turns."
+  "description": "You gain a +2 bonus to attack rolls and damage rolls made with this magic weapon. In addition, you can make one attack with it as a Bonus Action on each of your turns.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Weapon"
+    },
+    "magic": {
+      "requiresAttunement": true
+    }
+  }
 }

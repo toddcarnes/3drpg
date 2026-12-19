@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "perfume",
   "name": "Perfume",
-  "description": "Perfume comes in a 4-ounce vial. For 1 hour after applying Perfume to yourself, you have Advantage on Charisma (Persuasion) checks made to influence an Indifferent Humanoid within 5 feet of yourself."
+  "description": "Perfume comes in a 4-ounce vial. For 1 hour after applying Perfume to yourself, you have Advantage on Charisma (Persuasion) checks made to influence an Indifferent Humanoid within 5 feet of yourself.",
+  "mechanics": {
+    "effects": [
+      "advantage:charisma (persuasion) checks made to influence an indifferen"
+    ]
+  }
 }

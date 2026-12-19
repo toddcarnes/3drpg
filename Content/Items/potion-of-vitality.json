@@ -6,5 +6,13 @@
   "requiresAttunement": false,
   "id": "potion-of-vitality",
   "name": "Potion of Vitality",
-  "description": "When you drink this potion, it removes any Exhaustion levels you have and ends the Poisoned condition on you. For the next 24 hours, you regain the maximum number of Hit Points for any Hit Point Die you spend. This potion\u2019s crimson liquid regularly pulses with dull light, calling to mind a heartbeat."
+  "description": "When you drink this potion, it removes any Exhaustion levels you have and ends the Poisoned condition on you. For the next 24 hours, you regain the maximum number of Hit Points for any Hit Point Die you spend. This potion’s crimson liquid regularly pulses with dull light, calling to mind a heartbeat.",
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": false
+    },
+    "effects": [
+      "condition-removal"
+    ]
+  }
 }

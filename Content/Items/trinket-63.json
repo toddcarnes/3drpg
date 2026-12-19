@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-63",
   "name": "Trinket 63",
-  "description": "An alabaster mask"
+  "description": "An alabaster mask",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

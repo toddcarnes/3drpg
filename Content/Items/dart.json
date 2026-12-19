@@ -21,5 +21,20 @@
   },
   "id": "dart",
   "name": "Dart",
-  "description": "Simple Ranged Weapons: 1d4 Piercing damage."
+  "description": "Simple Ranged Weapons: 1d4 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Ranged",
+      "damage": "1d4",
+      "damageType": "Piercing",
+      "properties": [
+        "Finesse",
+        "Thrown",
+        "Vex"
+      ],
+      "rangeNormalFeet": 20,
+      "rangeLongFeet": 60
+    }
+  }
 }

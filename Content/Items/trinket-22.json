@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-22",
   "name": "Trinket 22",
-  "description": "A wooden statuette of a smug halfling"
+  "description": "A wooden statuette of a smug halfling",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-98",
   "name": "Trinket 98",
-  "description": "A glass jar containing lard with a label that reads, \u201CGriffon Grease\u201D"
+  "description": "A glass jar containing lard with a label that reads, “Griffon Grease”",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

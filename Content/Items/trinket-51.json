@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-51",
   "name": "Trinket 51",
-  "description": "A dead scarab beetle the size of your hand"
+  "description": "A dead scarab beetle the size of your hand",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

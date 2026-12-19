@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "riding-saddle",
   "name": "Riding Saddle",
-  "description": "Saddle: Riding Saddle."
+  "description": "Saddle: Riding Saddle.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-39",
   "name": "Trinket 39",
-  "description": "An empty glass vial that smells of perfume"
+  "description": "An empty glass vial that smells of perfume",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-54",
   "name": "Trinket 54",
-  "description": "A candle that can\u2019t be lit"
+  "description": "A candle that can’t be lit",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

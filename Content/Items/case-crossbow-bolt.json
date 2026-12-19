@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "case-crossbow-bolt",
   "name": "Case, Crossbow Bolt",
-  "description": "Adventuring gear: Case, Crossbow Bolt."
+  "description": "Adventuring gear: Case, Crossbow Bolt.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

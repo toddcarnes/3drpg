@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-37",
   "name": "Trinket 37",
-  "description": "A weightless stone"
+  "description": "A weightless stone",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

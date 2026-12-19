@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "jug",
   "name": "Jug",
-  "description": "A Jug holds up to 1 gallon."
+  "description": "A Jug holds up to 1 gallon.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

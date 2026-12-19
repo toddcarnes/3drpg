@@ -12,5 +12,13 @@
   },
   "id": "scale-mail",
   "name": "Scale Mail",
-  "description": "Medium Armor: base Armor Class 14."
+  "description": "Medium Armor: base Armor Class 14.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Medium",
+      "baseArmorClass": 14,
+      "stealthDisadvantage": true
+    }
+  }
 }

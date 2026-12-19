@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "wine-bottle-fine",
   "name": "Wine (bottle), Fine",
-  "description": "Food: Wine (bottle), Fine."
+  "description": "Food: Wine (bottle), Fine.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

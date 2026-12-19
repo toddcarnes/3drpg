@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-92",
   "name": "Trinket 92",
-  "description": "An ornate brooch of dwarven design"
+  "description": "An ornate brooch of dwarven design",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

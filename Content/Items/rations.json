@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "rations",
   "name": "Rations",
-  "description": "Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See \u201CMalnutrition\u201D in \u201CRules Glossary\u201D for the risks of not eating."
+  "description": "Rations consist of travel-ready food, including jerky, dried fruit, hardtack, and nuts. See “Malnutrition” in “Rules Glossary” for the risks of not eating.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

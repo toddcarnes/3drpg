@@ -23,5 +23,22 @@
   },
   "id": "light-crossbow",
   "name": "Light Crossbow",
-  "description": "Simple Ranged Weapons: 1d8 Piercing damage."
+  "description": "Simple Ranged Weapons: 1d8 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Ranged",
+      "damage": "1d8",
+      "damageType": "Piercing",
+      "properties": [
+        "Ammunition",
+        "Loading",
+        "Slow",
+        "TwoHanded"
+      ],
+      "rangeNormalFeet": 80,
+      "rangeLongFeet": 320,
+      "ammunitionType": "Bolt"
+    }
+  }
 }

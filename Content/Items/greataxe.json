@@ -16,5 +16,18 @@
   },
   "id": "greataxe",
   "name": "Greataxe",
-  "description": "Martial Melee Weapons: 1d12 Slashing damage."
+  "description": "Martial Melee Weapons: 1d12 Slashing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "1d12",
+      "damageType": "Slashing",
+      "properties": [
+        "Heavy",
+        "TwoHanded",
+        "Cleave"
+      ]
+    }
+  }
 }

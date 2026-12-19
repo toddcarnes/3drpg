@@ -16,5 +16,18 @@
   },
   "id": "whip",
   "name": "Whip",
-  "description": "Martial Ranged Weapons: 1d4 Slashing damage."
+  "description": "Martial Ranged Weapons: 1d4 Slashing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Ranged",
+      "damage": "1d4",
+      "damageType": "Slashing",
+      "properties": [
+        "Finesse",
+        "Reach",
+        "Slow"
+      ]
+    }
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-34",
   "name": "Trinket 34",
-  "description": "A rectangular metal device with two tiny metal cups on one end that throws sparks when wet"
+  "description": "A rectangular metal device with two tiny metal cups on one end that throws sparks when wet",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

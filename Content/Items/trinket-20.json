@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-20",
   "name": "Trinket 20",
-  "description": "A glass jar containing a bit of flesh floating in pickling fluid"
+  "description": "A glass jar containing a bit of flesh floating in pickling fluid",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

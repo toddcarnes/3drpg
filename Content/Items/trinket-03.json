@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-03",
   "name": "Trinket 03",
-  "description": "A gold coin minted in an unknown land"
+  "description": "A gold coin minted in an unknown land",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

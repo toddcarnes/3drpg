@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-43",
   "name": "Trinket 43",
-  "description": "A silver bell without a clapper"
+  "description": "A silver bell without a clapper",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

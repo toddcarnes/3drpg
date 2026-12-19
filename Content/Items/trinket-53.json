@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-53",
   "name": "Trinket 53",
-  "description": "A small box filled with different-sized buttons"
+  "description": "A small box filled with different-sized buttons",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

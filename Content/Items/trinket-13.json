@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-13",
   "name": "Trinket 13",
-  "description": "A tooth from an unknown beast"
+  "description": "A tooth from an unknown beast",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

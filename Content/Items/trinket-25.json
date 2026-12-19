@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-25",
   "name": "Trinket 25",
-  "description": "A silver icon of a raven"
+  "description": "A silver icon of a raven",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -5,6 +5,10 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "brewers-supplies",
-  "name": "Brewer\u2019s Supplies",
-  "description": "Ability: Intelligence Weight: 9 lb. Utilize: Detect poisoned drink (DC 15), or identify alco hol (DC 10) Craft: Antitoxin"
+  "name": "Brewer’s Supplies",
+  "description": "Ability: Intelligence Weight: 9 lb. Utilize: Detect poisoned drink (DC 15), or identify alco hol (DC 10) Craft: Antitoxin",
+  "mechanics": {
+    "toolAbility": "Intelligence",
+    "toolUse": "Detect poisoned drink (DC 15), or identify alco hol (DC 10) Craft: Antitoxin"
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-91",
   "name": "Trinket 91",
-  "description": "A needle that never bends"
+  "description": "A needle that never bends",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

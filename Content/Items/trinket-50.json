@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-50",
   "name": "Trinket 50",
-  "description": "A whistle made from gold-colored wood"
+  "description": "A whistle made from gold-colored wood",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "spellcasting-cantrip",
   "name": "Spellcasting, Cantrip",
-  "description": "Availability: Village, town, or city."
+  "description": "Availability: Village, town, or city.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

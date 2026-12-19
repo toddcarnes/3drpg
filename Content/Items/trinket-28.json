@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-28",
   "name": "Trinket 28",
-  "description": "A dragon\u2019s talon strung on a leather necklace"
+  "description": "A dragon’s talon strung on a leather necklace",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

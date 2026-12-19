@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "spellcasting-level-1",
   "name": "Spellcasting, Level 1",
-  "description": "Availability: Village, town, or city."
+  "description": "Availability: Village, town, or city.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

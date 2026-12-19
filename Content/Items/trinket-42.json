@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-42",
   "name": "Trinket 42",
-  "description": "A rank insignia from a lost legionnaire"
+  "description": "A rank insignia from a lost legionnaire",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

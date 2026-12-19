@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "shawm",
   "name": "Shawm",
-  "description": "Tool: Shawm."
+  "description": "Tool: Shawm.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

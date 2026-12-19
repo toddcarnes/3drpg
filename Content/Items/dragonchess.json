@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "dragonchess",
   "name": "Dragonchess",
-  "description": "Tool: Dragonchess."
+  "description": "Tool: Dragonchess.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

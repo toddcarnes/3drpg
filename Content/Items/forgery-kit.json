@@ -6,5 +6,9 @@
   "requiresAttunement": false,
   "id": "forgery-kit",
   "name": "Forgery Kit",
-  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Mimic 10 or fewer words of someone else\u2019s handwriting (DC 15), or duplicate a wax seal (DC 20)"
+  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Mimic 10 or fewer words of someone else’s handwriting (DC 15), or duplicate a wax seal (DC 20)",
+  "mechanics": {
+    "toolAbility": "Dexterity",
+    "toolUse": "Mimic 10 or fewer words of someone else’s handwriting (DC 15), or duplicate a wax seal (DC 20)"
+  }
 }

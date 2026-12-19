@@ -23,5 +23,22 @@
   },
   "id": "hand-crossbow",
   "name": "Hand Crossbow",
-  "description": "Martial Ranged Weapons: 1d6 Piercing damage."
+  "description": "Martial Ranged Weapons: 1d6 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Ranged",
+      "damage": "1d6",
+      "damageType": "Piercing",
+      "properties": [
+        "Ammunition",
+        "Light",
+        "Loading",
+        "Vex"
+      ],
+      "rangeNormalFeet": 30,
+      "rangeLongFeet": 120,
+      "ammunitionType": "Bolt"
+    }
+  }
 }

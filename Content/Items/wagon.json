@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "wagon",
   "name": "Wagon",
-  "description": "Vehicle: Wagon."
+  "description": "Vehicle: Wagon.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

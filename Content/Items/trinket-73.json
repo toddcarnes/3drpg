@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-73",
   "name": "Trinket 73",
-  "description": "An eggshell painted with scenes of misery in disturbing detail"
+  "description": "An eggshell painted with scenes of misery in disturbing detail",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

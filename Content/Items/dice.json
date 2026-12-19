@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "dice",
   "name": "Dice",
-  "description": "Tool: Dice."
+  "description": "Tool: Dice.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-46",
   "name": "Trinket 46",
-  "description": "A dead sprite inside a clear glass bottle"
+  "description": "A dead sprite inside a clear glass bottle",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

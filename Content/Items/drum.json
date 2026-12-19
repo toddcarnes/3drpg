@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "drum",
   "name": "Drum",
-  "description": "Tool: Drum."
+  "description": "Tool: Drum.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "yew-wand",
   "name": "Yew wand",
-  "description": "Focus: Yew wand."
+  "description": "Focus: Yew wand.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

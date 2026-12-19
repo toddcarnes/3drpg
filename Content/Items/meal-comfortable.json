@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "meal-comfortable",
   "name": "Meal, Comfortable",
-  "description": "Food: Meal, Comfortable."
+  "description": "Food: Meal, Comfortable.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

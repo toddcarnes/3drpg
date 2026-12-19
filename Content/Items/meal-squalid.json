@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "meal-squalid",
   "name": "Meal, Squalid",
-  "description": "Food: Meal, Squalid."
+  "description": "Food: Meal, Squalid.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

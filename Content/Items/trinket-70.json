@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-70",
   "name": "Trinket 70",
-  "description": "A packet filled with pink dust"
+  "description": "A packet filled with pink dust",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-55",
   "name": "Trinket 55",
-  "description": "A miniature cage with no door"
+  "description": "A miniature cage with no door",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

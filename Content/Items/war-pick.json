@@ -16,5 +16,18 @@
   },
   "id": "war-pick",
   "name": "War Pick",
-  "description": "Martial Melee Weapons: 1d8 Piercing damage."
+  "description": "Martial Melee Weapons: 1d8 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "1d8",
+      "damageType": "Piercing",
+      "properties": [
+        "Versatile",
+        "Sap"
+      ],
+      "versatileDamage": "1d10"
+    }
+  }
 }

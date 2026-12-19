@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "tent",
   "name": "Tent",
-  "description": "A Tent sleeps up to two Small or Medium creatures."
+  "description": "A Tent sleeps up to two Small or Medium creatures.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

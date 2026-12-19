@@ -6,5 +6,17 @@
   "requiresAttunement": true,
   "id": "weapon-of-warning",
   "name": "Weapon of Warning",
-  "description": "Attunement) As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits. Alarm. The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn\u2019t wake a subject from magically induced sleep. Supernatural Readiness. Each subject has Advantage on its Initiative rolls."
+  "description": "Attunement) As long as this weapon is within your reach and you are attuned to it, you and allies within 30 feet of you gain the following benefits. Alarm. The weapon magically awakens each subject who is sleeping naturally when combat begins. This benefit doesn’t wake a subject from magically induced sleep. Supernatural Readiness. Each subject has Advantage on its Initiative rolls.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Weapon"
+    },
+    "magic": {
+      "requiresAttunement": true
+    },
+    "effects": [
+      "advantage:its initiative rolls"
+    ]
+  }
 }

@@ -11,5 +11,10 @@
   },
   "id": "elephant",
   "name": "Elephant",
-  "description": "Carrying capacity: 1,320 lb.."
+  "description": "Carrying capacity: 1,320 lb..",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

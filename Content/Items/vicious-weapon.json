@@ -6,5 +6,14 @@
   "requiresAttunement": false,
   "id": "vicious-weapon",
   "name": "Vicious Weapon",
-  "description": "This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon\u2019s normal damage."
+  "description": "This magic weapon deals an extra 2d6 damage to any creature it hits. This extra damage is of the same type as the weapon’s normal damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Weapon"
+    },
+    "magic": {
+      "requiresAttunement": false
+    }
+  }
 }

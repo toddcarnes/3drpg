@@ -6,5 +6,13 @@
   "requiresAttunement": false,
   "id": "potion-of-gaseous-form",
   "name": "Potion of Gaseous Form",
-  "description": "When you drink this potion, you gain the effect of the Gaseous Form spell for 1 hour (no Concentration required) or until you end the effect as a Bonus Action. This potion\u2019s container seems to hold fog that moves and pours like water."
+  "description": "When you drink this potion, you gain the effect of the Gaseous Form spell for 1 hour (no Concentration required) or until you end the effect as a Bonus Action. This potion’s container seems to hold fog that moves and pours like water.",
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": false
+    },
+    "effects": [
+      "consume:bonus-action"
+    ]
+  }
 }

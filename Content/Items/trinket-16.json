@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-16",
   "name": "Trinket 16",
-  "description": "An old divination card bearing your likeness"
+  "description": "An old divination card bearing your likeness",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

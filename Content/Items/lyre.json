@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "lyre",
   "name": "Lyre",
-  "description": "Tool: Lyre."
+  "description": "Tool: Lyre.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

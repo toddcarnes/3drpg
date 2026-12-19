@@ -12,5 +12,13 @@
   },
   "id": "studded-leather-armor",
   "name": "Studded Leather Armor",
-  "description": "Light Armor: base Armor Class 12."
+  "description": "Light Armor: base Armor Class 12.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Light",
+      "baseArmorClass": 12,
+      "stealthDisadvantage": false
+    }
+  }
 }

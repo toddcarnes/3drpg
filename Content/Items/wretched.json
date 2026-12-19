@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "wretched",
   "name": "Wretched",
-  "description": "You survive via chance and charity. You\u2019re often exposed to natural dangers as a result of sleeping outside."
+  "description": "You survive via chance and charity. You’re often exposed to natural dangers as a result of sleeping outside.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

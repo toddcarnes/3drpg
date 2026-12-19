@@ -15,5 +15,17 @@
   },
   "id": "club",
   "name": "Club",
-  "description": "Simple Melee Weapons: 1d4 Bludgeoning damage."
+  "description": "Simple Melee Weapons: 1d4 Bludgeoning damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Melee",
+      "damage": "1d4",
+      "damageType": "Bludgeoning",
+      "properties": [
+        "Light",
+        "Slow"
+      ]
+    }
+  }
 }

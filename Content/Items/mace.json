@@ -14,5 +14,16 @@
   },
   "id": "mace",
   "name": "Mace",
-  "description": "Simple Melee Weapons: 1d6 Bludgeoning damage."
+  "description": "Simple Melee Weapons: 1d6 Bludgeoning damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Melee",
+      "damage": "1d6",
+      "damageType": "Bludgeoning",
+      "properties": [
+        "Sap"
+      ]
+    }
+  }
 }

@@ -5,6 +5,11 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "priests-pack",
-  "name": "Priest\u2019s Pack",
-  "description": "A Priest\u2019s Pack contains the following items: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox."
+  "name": "Priest’s Pack",
+  "description": "A Priest’s Pack contains the following items: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, and Tinderbox.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

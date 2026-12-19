@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-10",
   "name": "Trinket 10",
-  "description": "The deed for a parcel of land in a realm unknown to you"
+  "description": "The deed for a parcel of land in a realm unknown to you",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

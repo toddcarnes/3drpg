@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-32",
   "name": "Trinket 32",
-  "description": "A knife that belonged to a relative"
+  "description": "A knife that belonged to a relative",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

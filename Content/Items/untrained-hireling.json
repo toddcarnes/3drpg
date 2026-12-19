@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "untrained-hireling",
   "name": "Untrained hireling",
-  "description": "Pay: 2 SP (per day)."
+  "description": "Pay: 2 SP (per day).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

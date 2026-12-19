@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-84",
   "name": "Trinket 84",
-  "description": "A receipt of deposit at a bank in a far-off city"
+  "description": "A receipt of deposit at a bank in a far-off city",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

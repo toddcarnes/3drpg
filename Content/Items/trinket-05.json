@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-05",
   "name": "Trinket 05",
-  "description": "A brass ring that never tarnishes"
+  "description": "A brass ring that never tarnishes",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

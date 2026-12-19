@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-15",
   "name": "Trinket 15",
-  "description": "A bright-green feather"
+  "description": "A bright-green feather",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

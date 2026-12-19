@@ -16,5 +16,18 @@
   },
   "id": "longsword",
   "name": "Longsword",
-  "description": "Martial Melee Weapons: 1d8 Slashing damage."
+  "description": "Martial Melee Weapons: 1d8 Slashing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "1d8",
+      "damageType": "Slashing",
+      "properties": [
+        "Versatile",
+        "Sap"
+      ],
+      "versatileDamage": "1d10"
+    }
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-12",
   "name": "Trinket 12",
-  "description": "A small cloth doll skewered with needles"
+  "description": "A small cloth doll skewered with needles",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

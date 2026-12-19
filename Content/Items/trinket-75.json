@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-75",
   "name": "Trinket 75",
-  "description": "A set of bone pipes"
+  "description": "A set of bone pipes",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

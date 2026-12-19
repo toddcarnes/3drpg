@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "feed-per-day",
   "name": "Feed per day",
-  "description": "Service: Feed per day."
+  "description": "Service: Feed per day.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

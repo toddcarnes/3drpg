@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "spyglass",
   "name": "Spyglass",
-  "description": "Objects viewed through a Spyglass are magnified to twice their size."
+  "description": "Objects viewed through a Spyglass are magnified to twice their size.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

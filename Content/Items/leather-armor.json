@@ -12,5 +12,13 @@
   },
   "id": "leather-armor",
   "name": "Leather Armor",
-  "description": "Light Armor: base Armor Class 11."
+  "description": "Light Armor: base Armor Class 11.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Light",
+      "baseArmorClass": 11,
+      "stealthDisadvantage": false
+    }
+  }
 }

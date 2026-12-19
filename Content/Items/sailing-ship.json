@@ -17,5 +17,10 @@
   },
   "id": "sailing-ship",
   "name": "Sailing Ship",
-  "description": "Speed 2 mph, crew 20."
+  "description": "Speed 2 mph, crew 20.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

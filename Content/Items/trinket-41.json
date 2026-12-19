@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-41",
   "name": "Trinket 41",
-  "description": "A scrap of cloth from an old banner"
+  "description": "A scrap of cloth from an old banner",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -21,5 +21,20 @@
   },
   "id": "handaxe",
   "name": "Handaxe",
-  "description": "Simple Melee Weapons: 1d6 Slashing damage."
+  "description": "Simple Melee Weapons: 1d6 Slashing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Melee",
+      "damage": "1d6",
+      "damageType": "Slashing",
+      "properties": [
+        "Light",
+        "Thrown",
+        "Vex"
+      ],
+      "rangeNormalFeet": 20,
+      "rangeLongFeet": 60
+    }
+  }
 }

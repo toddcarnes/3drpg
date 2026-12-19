@@ -6,5 +6,11 @@
   "requiresAttunement": false,
   "id": "ring-of-water-walking",
   "name": "Ring of Water Walking",
-  "description": "While wearing this ring, you cast Water Walk from it, targeting only yourself."
+  "description": "While wearing this ring, you cast Water Walk from it, targeting only yourself.",
+  "mechanics": {
+    "slot": "Ring",
+    "magic": {
+      "spellId": "water-walk"
+    }
+  }
 }

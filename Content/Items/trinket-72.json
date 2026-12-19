@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-72",
   "name": "Trinket 72",
-  "description": "A silver teardrop earring containing a real teardrop"
+  "description": "A silver teardrop earring containing a real teardrop",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

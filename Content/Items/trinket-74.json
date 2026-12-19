@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-74",
   "name": "Trinket 74",
-  "description": "A fan that, when unfolded, shows a sleepy cat"
+  "description": "A fan that, when unfolded, shows a sleepy cat",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

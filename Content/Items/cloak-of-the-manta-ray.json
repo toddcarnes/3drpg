@@ -6,5 +6,11 @@
   "requiresAttunement": true,
   "id": "cloak-of-the-manta-ray",
   "name": "Cloak of the Manta Ray",
-  "description": "While wearing this cloak, you can breathe underwater, and you have a Swim Speed of 60 feet."
+  "description": "While wearing this cloak, you can breathe underwater, and you have a Swim Speed of 60 feet.",
+  "mechanics": {
+    "slot": "Cloak",
+    "magic": {
+      "requiresAttunement": true
+    }
+  }
 }

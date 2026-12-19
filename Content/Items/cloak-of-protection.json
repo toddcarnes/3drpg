@@ -6,5 +6,15 @@
   "requiresAttunement": true,
   "id": "cloak-of-protection",
   "name": "Cloak of Protection",
-  "description": "You gain a \u002B1 bonus to Armor Class and saving throws while you wear this cloak."
+  "description": "You gain a +1 bonus to Armor Class and saving throws while you wear this cloak.",
+  "mechanics": {
+    "slot": "Cloak",
+    "magic": {
+      "requiresAttunement": true
+    },
+    "effects": [
+      "ac:+1",
+      "save:+1"
+    ]
+  }
 }

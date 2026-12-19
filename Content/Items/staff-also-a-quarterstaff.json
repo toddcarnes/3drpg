@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "staff-also-a-quarterstaff",
   "name": "Staff (also a Quarterstaff)",
-  "description": "Focus: Staff (also a Quarterstaff)."
+  "description": "Focus: Staff (also a Quarterstaff).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

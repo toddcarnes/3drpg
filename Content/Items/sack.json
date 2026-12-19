@@ -6,5 +6,12 @@
   "requiresAttunement": false,
   "id": "sack",
   "name": "Sack",
-  "description": "A Sack holds up to 30 pounds within 1 cubic foot."
+  "description": "A Sack holds up to 30 pounds within 1 cubic foot.",
+  "mechanics": {
+    "container": {
+      "capacityWeightLb": 30.0,
+      "capacityVolumeCuFt": 1.0
+    },
+    "slot": "Container"
+  }
 }

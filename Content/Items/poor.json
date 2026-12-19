@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "poor",
   "name": "Poor",
-  "description": "You spend frugally for your necessities."
+  "description": "You spend frugally for your necessities.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

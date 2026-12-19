@@ -5,6 +5,11 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "scholars-pack",
-  "name": "Scholar\u2019s Pack",
-  "description": "A Scholar\u2019s Pack contains the following items: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, and Tinderbox."
+  "name": "Scholar’s Pack",
+  "description": "A Scholar’s Pack contains the following items: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, and Tinderbox.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

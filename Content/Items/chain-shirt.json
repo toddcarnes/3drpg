@@ -12,5 +12,13 @@
   },
   "id": "chain-shirt",
   "name": "Chain Shirt",
-  "description": "Medium Armor: base Armor Class 13."
+  "description": "Medium Armor: base Armor Class 13.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Medium",
+      "baseArmorClass": 13,
+      "stealthDisadvantage": false
+    }
+  }
 }

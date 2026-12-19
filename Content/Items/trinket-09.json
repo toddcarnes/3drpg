@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-09",
   "name": "Trinket 09",
-  "description": "A lock of someone\u2019s hair"
+  "description": "A lock of someone’s hair",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

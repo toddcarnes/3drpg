@@ -17,5 +17,10 @@
   },
   "id": "longship",
   "name": "Longship",
-  "description": "Speed 3 mph, crew 40."
+  "description": "Speed 3 mph, crew 40.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

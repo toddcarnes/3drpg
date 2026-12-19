@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-56",
   "name": "Trinket 56",
-  "description": "An old key"
+  "description": "An old key",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

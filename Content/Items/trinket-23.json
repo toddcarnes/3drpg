@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-23",
   "name": "Trinket 23",
-  "description": "A brass orb etched with strange runes"
+  "description": "A brass orb etched with strange runes",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

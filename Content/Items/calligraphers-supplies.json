@@ -5,6 +5,13 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "calligraphers-supplies",
-  "name": "Calligrapher\u2019s Supplies",
-  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Write text with impressive flourishes that guard against forgery (DC 15) Craft: Ink, Spell Scroll"
+  "name": "Calligrapher’s Supplies",
+  "description": "Ability: Dexterity Weight: 5 lb. Utilize: Write text with impressive flourishes that guard against forgery (DC 15) Craft: Ink, Spell Scroll",
+  "mechanics": {
+    "effects": [
+      "spell-scroll"
+    ],
+    "toolAbility": "Dexterity",
+    "toolUse": "Write text with impressive flourishes that guard against forgery (DC 15) Craft: Ink, Spell Scroll"
+  }
 }

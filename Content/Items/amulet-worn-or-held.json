@@ -6,5 +6,8 @@
   "requiresAttunement": false,
   "id": "amulet-worn-or-held",
   "name": "Amulet (worn or held)",
-  "description": "Focus: Amulet (worn or held)."
+  "description": "Focus: Amulet (worn or held).",
+  "mechanics": {
+    "slot": "Neck"
+  }
 }

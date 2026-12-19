@@ -17,5 +17,10 @@
   },
   "id": "keelboat",
   "name": "Keelboat",
-  "description": "Speed 1 mph, crew 1."
+  "description": "Speed 1 mph, crew 1.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

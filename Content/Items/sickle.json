@@ -15,5 +15,17 @@
   },
   "id": "sickle",
   "name": "Sickle",
-  "description": "Simple Melee Weapons: 1d4 Slashing damage."
+  "description": "Simple Melee Weapons: 1d4 Slashing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Melee",
+      "damage": "1d4",
+      "damageType": "Slashing",
+      "properties": [
+        "Light",
+        "Nick"
+      ]
+    }
+  }
 }

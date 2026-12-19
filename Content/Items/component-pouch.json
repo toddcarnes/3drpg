@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "component-pouch",
   "name": "Component Pouch",
-  "description": "A Component Pouch is watertight and filled with compartments that hold all the free Material components of your spells."
+  "description": "A Component Pouch is watertight and filled with compartments that hold all the free Material components of your spells.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

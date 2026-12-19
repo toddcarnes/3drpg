@@ -11,5 +11,10 @@
   },
   "id": "mastiff",
   "name": "Mastiff",
-  "description": "Carrying capacity: 195 lb.."
+  "description": "Carrying capacity: 195 lb..",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

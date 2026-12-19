@@ -16,5 +16,18 @@
   },
   "id": "maul",
   "name": "Maul",
-  "description": "Martial Melee Weapons: 2d6 Bludgeoning damage."
+  "description": "Martial Melee Weapons: 2d6 Bludgeoning damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "2d6",
+      "damageType": "Bludgeoning",
+      "properties": [
+        "Heavy",
+        "TwoHanded",
+        "Topple"
+      ]
+    }
+  }
 }

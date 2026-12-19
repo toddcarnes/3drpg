@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-26",
   "name": "Trinket 26",
-  "description": "A bag containing forty-seven teeth, one of which is rotten"
+  "description": "A bag containing forty-seven teeth, one of which is rotten",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

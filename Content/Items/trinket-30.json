@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-30",
   "name": "Trinket 30",
-  "description": "A blank book whose pages refuse to hold ink, chalk, graphite, or any other marking"
+  "description": "A blank book whose pages refuse to hold ink, chalk, graphite, or any other marking",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

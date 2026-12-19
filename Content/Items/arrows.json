@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "arrows",
   "name": "Arrows",
-  "description": "Ammunition: Arrows. Sold in packs of 20; stored in a quiver."
+  "description": "Ammunition: Arrows. Sold in packs of 20; stored in a quiver.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

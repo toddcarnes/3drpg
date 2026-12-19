@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "spell-scroll-cantrip",
   "name": "Spell Scroll (Cantrip)",
-  "description": "Adventuring gear: Spell Scroll (Cantrip)."
+  "description": "Adventuring gear: Spell Scroll (Cantrip).",
+  "mechanics": {
+    "effects": [
+      "spell-scroll"
+    ]
+  }
 }

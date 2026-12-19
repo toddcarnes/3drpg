@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-38",
   "name": "Trinket 38",
-  "description": "A sketch of a goblin"
+  "description": "A sketch of a goblin",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

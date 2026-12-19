@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "inn-stay-per-day-modest",
   "name": "Inn Stay per Day, Modest",
-  "description": "Lodging: Inn Stay per Day, Modest."
+  "description": "Lodging: Inn Stay per Day, Modest.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

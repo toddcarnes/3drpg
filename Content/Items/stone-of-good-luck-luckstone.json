@@ -6,5 +6,10 @@
   "requiresAttunement": true,
   "id": "stone-of-good-luck-luckstone",
   "name": "Stone of Good Luck (Luckstone)",
-  "description": "While this polished agate is on your person, you gain a \u002B1 bonus to ability checks and saving throws."
+  "description": "While this polished agate is on your person, you gain a +1 bonus to ability checks and saving throws.",
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": true
+    }
+  }
 }

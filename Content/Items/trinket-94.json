@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-94",
   "name": "Trinket 94",
-  "description": "A mosaic tile with a multicolored, glazed surface"
+  "description": "A mosaic tile with a multicolored, glazed surface",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

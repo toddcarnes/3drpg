@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-78",
   "name": "Trinket 78",
-  "description": "An ornate scabbard that fits no blade you have found"
+  "description": "An ornate scabbard that fits no blade you have found",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

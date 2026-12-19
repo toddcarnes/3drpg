@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "bullets-sling",
   "name": "Bullets, Sling",
-  "description": "Ammunition: Bullets, Sling. Sold in packs of 20; stored in a pouch."
+  "description": "Ammunition: Bullets, Sling. Sold in packs of 20; stored in a pouch.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

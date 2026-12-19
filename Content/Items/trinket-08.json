@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-08",
   "name": "Trinket 08",
-  "description": "A small idol depicting a nightmarish creature that gives you unsettling dreams when you sleep near it"
+  "description": "A small idol depicting a nightmarish creature that gives you unsettling dreams when you sleep near it",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

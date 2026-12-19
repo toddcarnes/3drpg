@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "crowbar",
   "name": "Crowbar",
-  "description": "Using a Crowbar gives you Advantage on Strength checks where the Crowbar\u2019s leverage can be applied."
+  "description": "Using a Crowbar gives you Advantage on Strength checks where the Crowbar’s leverage can be applied.",
+  "mechanics": {
+    "effects": [
+      "advantage:strength checks where the crowbar’s leverage can be applied"
+    ]
+  }
 }

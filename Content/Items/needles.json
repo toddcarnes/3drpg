@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "needles",
   "name": "Needles",
-  "description": "Ammunition: Needles. Sold in packs of 50; stored in a pouch."
+  "description": "Ammunition: Needles. Sold in packs of 50; stored in a pouch.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

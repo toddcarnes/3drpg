@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-65",
   "name": "Trinket 65",
-  "description": "A nightcap that gives you pleasant dreams when you wear it"
+  "description": "A nightcap that gives you pleasant dreams when you wear it",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

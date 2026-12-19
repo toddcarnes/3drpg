@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-69",
   "name": "Trinket 69",
-  "description": "A crystal doorknob"
+  "description": "A crystal doorknob",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

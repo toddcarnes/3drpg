@@ -11,5 +11,10 @@
   },
   "id": "horse-riding",
   "name": "Horse, Riding",
-  "description": "Carrying capacity: 480 lb.."
+  "description": "Carrying capacity: 480 lb..",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

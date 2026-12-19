@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-76",
   "name": "Trinket 76",
-  "description": "A four-leaf clover pressed inside a book discussing manners and etiquette"
+  "description": "A four-leaf clover pressed inside a book discussing manners and etiquette",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

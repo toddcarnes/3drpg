@@ -6,5 +6,15 @@
   "requiresAttunement": true,
   "id": "rod-of-alertness",
   "name": "Rod of Alertness",
-  "description": "This rod has the following properties. Alertness. While holding the rod, you have Advantage on Wisdom (Perception) checks and on Initiative rolls. Spells. While holding the rod, you can cast the following spells from it: \u2022 Detect Evil and Good \u2022 Detect Magic \u2022 Detect Poison and Disease \u2022 See Invisibility Protective Aura. As a Magic action, you can plant the haft end of the rod in the ground, whereupon the rod\u2019s head sheds Bright Light in a 60-foot radius and Dim Light for an additional 60 feet. While in that Bright Light, you and your allies gain a \u002B1 bonus to Armor Class and saving throws and can sense the location of any Invisible creature that is also in the Bright Light. The rod\u2019s head stops glowing and the effect ends after 10 minutes or when a creature takes a Magic action to pull the rod from the ground. Once used, this property can\u2019t be used again until the next dawn."
+  "description": "This rod has the following properties. Alertness. While holding the rod, you have Advantage on Wisdom (Perception) checks and on Initiative rolls. Spells. While holding the rod, you can cast the following spells from it: • Detect Evil and Good • Detect Magic • Detect Poison and Disease • See Invisibility Protective Aura. As a Magic action, you can plant the haft end of the rod in the ground, whereupon the rod’s head sheds Bright Light in a 60-foot radius and Dim Light for an additional 60 feet. While in that Bright Light, you and your allies gain a +1 bonus to Armor Class and saving throws and can sense the location of any Invisible creature that is also in the Bright Light. The rod’s head stops glowing and the effect ends after 10 minutes or when a creature takes a Magic action to pull the rod from the ground. Once used, this property can’t be used again until the next dawn.",
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": true
+    },
+    "effects": [
+      "ac:+1",
+      "advantage:wisdom (perception) checks and on initiative rolls",
+      "save:+1"
+    ]
+  }
 }

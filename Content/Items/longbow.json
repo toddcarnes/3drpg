@@ -23,5 +23,22 @@
   },
   "id": "longbow",
   "name": "Longbow",
-  "description": "Martial Ranged Weapons: 1d8 Piercing damage."
+  "description": "Martial Ranged Weapons: 1d8 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Ranged",
+      "damage": "1d8",
+      "damageType": "Piercing",
+      "properties": [
+        "Ammunition",
+        "Heavy",
+        "Slow",
+        "TwoHanded"
+      ],
+      "rangeNormalFeet": 150,
+      "rangeLongFeet": 600,
+      "ammunitionType": "Arrow"
+    }
+  }
 }

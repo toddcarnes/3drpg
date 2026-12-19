@@ -11,5 +11,10 @@
   },
   "id": "camel",
   "name": "Camel",
-  "description": "Carrying capacity: 450 lb.."
+  "description": "Carrying capacity: 450 lb..",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "inn-stay-per-day-squalid",
   "name": "Inn Stay per Day, Squalid",
-  "description": "Lodging: Inn Stay per Day, Squalid."
+  "description": "Lodging: Inn Stay per Day, Squalid.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

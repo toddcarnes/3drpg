@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-36",
   "name": "Trinket 36",
-  "description": "A vest with one hundred tiny pockets"
+  "description": "A vest with one hundred tiny pockets",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

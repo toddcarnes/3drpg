@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "meal-poor",
   "name": "Meal, Poor",
-  "description": "Food: Meal, Poor."
+  "description": "Food: Meal, Poor.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

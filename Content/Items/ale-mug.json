@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "ale-mug",
   "name": "Ale (mug)",
-  "description": "Food: Ale (mug)."
+  "description": "Food: Ale (mug).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "sprig-of-mistletoe",
   "name": "Sprig of mistletoe",
-  "description": "Focus: Sprig of mistletoe."
+  "description": "Focus: Sprig of mistletoe.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "electrum",
   "name": "Electrum (EP)",
-  "description": "Worth 1/2 of a Gold Piece."
+  "description": "Worth 1/2 of a Gold Piece.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

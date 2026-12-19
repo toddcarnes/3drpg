@@ -5,6 +5,11 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "diplomats-pack",
-  "name": "Diplomat\u2019s Pack",
-  "description": "A Diplomat\u2019s Pack contains the following items: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox."
+  "name": "Diplomat’s Pack",
+  "description": "A Diplomat’s Pack contains the following items: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, and Tinderbox.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,9 +6,9 @@
   "requiresAttunement": false,
   "properties": {
     "stats": {
-      "speed": "1\u00BD mph",
+      "speed": "1½ mph",
       "crew": 1,
-      "cargoTons": "\u2014",
+      "cargoTons": "—",
       "ac": 11,
       "hp": 50,
       "passengers": 3
@@ -16,5 +16,10 @@
   },
   "id": "rowboat",
   "name": "Rowboat",
-  "description": "Speed 1\u00BD mph, crew 1."
+  "description": "Speed 1½ mph, crew 1.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

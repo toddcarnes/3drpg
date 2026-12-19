@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "book",
   "name": "Book",
-  "description": "A Book contains fiction or nonfiction. If you consult an accurate nonfiction Book about its topic, you gain a \u002B5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks you make about that topic."
+  "description": "A Book contains fiction or nonfiction. If you consult an accurate nonfiction Book about its topic, you gain a +5 bonus to Intelligence (Arcana, History, Nature, or Religion) checks you make about that topic.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

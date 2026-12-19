@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-96",
   "name": "Trinket 96",
-  "description": "A black pirate flag adorned with a dragon\u2019s skull and crossbones"
+  "description": "A black pirate flag adorned with a dragon’s skull and crossbones",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

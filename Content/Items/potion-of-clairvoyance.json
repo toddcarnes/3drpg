@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "potion-of-clairvoyance",
   "name": "Potion of Clairvoyance",
-  "description": "When you drink this potion, you gain the effect of the Clairvoyance spell (no Concentration required). An eyeball bobs in this potion\u2019s yellowish liquid but vanishes when the potion is opened."
+  "description": "When you drink this potion, you gain the effect of the Clairvoyance spell (no Concentration required). An eyeball bobs in this potion’s yellowish liquid but vanishes when the potion is opened.",
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": false
+    }
+  }
 }

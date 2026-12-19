@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "lantern-hooded",
   "name": "Lantern, Hooded",
-  "description": "Adventuring gear: Lantern, Hooded."
+  "description": "Adventuring gear: Lantern, Hooded.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

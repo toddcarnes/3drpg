@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "chariot",
   "name": "Chariot",
-  "description": "Vehicle: Chariot."
+  "description": "Vehicle: Chariot.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "bolts",
   "name": "Bolts",
-  "description": "Ammunition: Bolts. Sold in packs of 20; stored in a case."
+  "description": "Ammunition: Bolts. Sold in packs of 20; stored in a case.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

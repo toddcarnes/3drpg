@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "bucket",
   "name": "Bucket",
-  "description": "A Bucket holds up to half a cubic foot of contents."
+  "description": "A Bucket holds up to half a cubic foot of contents.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

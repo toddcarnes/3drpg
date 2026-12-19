@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-85",
   "name": "Trinket 85",
-  "description": "A diary with seven missing pages"
+  "description": "A diary with seven missing pages",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

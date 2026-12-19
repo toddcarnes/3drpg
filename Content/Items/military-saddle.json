@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "military-saddle",
   "name": "Military Saddle",
-  "description": "Saddle: Military Saddle."
+  "description": "Saddle: Military Saddle.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

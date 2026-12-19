@@ -5,6 +5,15 @@
   "rarity": "Rare",
   "requiresAttunement": false,
   "id": "armor-1-2-or-3",
-  "name": "Armor, \u002B1, \u002B2, or \u002B3",
-  "description": "Rare (\u002B2), or Legendary (\u002B3) You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity."
+  "name": "Armor, +1, +2, or +3",
+  "description": "Rare (+2), or Legendary (+3) You have a bonus to Armor Class while wearing this armor. The bonus is determined by its rarity.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Light"
+    },
+    "magic": {
+      "requiresAttunement": false
+    }
+  }
 }

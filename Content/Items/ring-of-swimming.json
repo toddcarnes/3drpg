@@ -6,5 +6,11 @@
   "requiresAttunement": false,
   "id": "ring-of-swimming",
   "name": "Ring of Swimming",
-  "description": "You have a Swim Speed of 40 feet while wearing this ring."
+  "description": "You have a Swim Speed of 40 feet while wearing this ring.",
+  "mechanics": {
+    "slot": "Ring",
+    "magic": {
+      "requiresAttunement": false
+    }
+  }
 }

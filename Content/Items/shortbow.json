@@ -22,5 +22,21 @@
   },
   "id": "shortbow",
   "name": "Shortbow",
-  "description": "Simple Ranged Weapons: 1d6 Piercing damage."
+  "description": "Simple Ranged Weapons: 1d6 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Ranged",
+      "damage": "1d6",
+      "damageType": "Piercing",
+      "properties": [
+        "Ammunition",
+        "TwoHanded",
+        "Vex"
+      ],
+      "rangeNormalFeet": 80,
+      "rangeLongFeet": 320,
+      "ammunitionType": "Arrow"
+    }
+  }
 }

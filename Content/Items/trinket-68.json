@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-68",
   "name": "Trinket 68",
-  "description": "A 1-inch cube, each side a different color"
+  "description": "A 1-inch cube, each side a different color",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

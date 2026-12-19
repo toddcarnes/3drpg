@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "orb",
   "name": "Orb",
-  "description": "Focus: Orb."
+  "description": "Focus: Orb.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

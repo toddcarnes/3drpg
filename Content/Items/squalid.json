@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "squalid",
   "name": "Squalid",
-  "description": "You spend the bare minimum for your necessities. You might be exposed to unhealthy conditions and opportunistic criminals."
+  "description": "You spend the bare minimum for your necessities. You might be exposed to unhealthy conditions and opportunistic criminals.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

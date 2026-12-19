@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-64",
   "name": "Trinket 64",
-  "description": "A cone of sticky black incense that stinks"
+  "description": "A cone of sticky black incense that stinks",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

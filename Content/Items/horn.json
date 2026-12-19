@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "horn",
   "name": "Horn",
-  "description": "Tool: Horn."
+  "description": "Tool: Horn.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

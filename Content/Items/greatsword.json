@@ -16,5 +16,18 @@
   },
   "id": "greatsword",
   "name": "Greatsword",
-  "description": "Martial Melee Weapons: 2d6 Slashing damage."
+  "description": "Martial Melee Weapons: 2d6 Slashing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "2d6",
+      "damageType": "Slashing",
+      "properties": [
+        "Heavy",
+        "TwoHanded",
+        "Graze"
+      ]
+    }
+  }
 }

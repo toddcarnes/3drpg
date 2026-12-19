@@ -5,6 +5,11 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "clothes-travelers",
-  "name": "Clothes, Traveler\u2019s",
-  "description": "Adventuring gear: Clothes, Traveler\u2019s."
+  "name": "Clothes, Traveler’s",
+  "description": "Adventuring gear: Clothes, Traveler’s.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

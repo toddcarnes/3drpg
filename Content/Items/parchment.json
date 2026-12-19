@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "parchment",
   "name": "Parchment",
-  "description": "One sheet of Parchment can hold about 250 handwritten words."
+  "description": "One sheet of Parchment can hold about 250 handwritten words.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

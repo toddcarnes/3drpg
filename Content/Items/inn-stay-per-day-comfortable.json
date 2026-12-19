@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "inn-stay-per-day-comfortable",
   "name": "Inn Stay per Day, Comfortable",
-  "description": "Lodging: Inn Stay per Day, Comfortable."
+  "description": "Lodging: Inn Stay per Day, Comfortable.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-29",
   "name": "Trinket 29",
-  "description": "A pair of old socks"
+  "description": "A pair of old socks",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

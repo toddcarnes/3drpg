@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-82",
   "name": "Trinket 82",
-  "description": "Half a floor plan for a temple, a castle, or another structure"
+  "description": "Half a floor plan for a temple, a castle, or another structure",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

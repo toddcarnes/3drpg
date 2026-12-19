@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "meal-wealthy",
   "name": "Meal, Wealthy",
-  "description": "Food: Meal, Wealthy."
+  "description": "Food: Meal, Wealthy.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

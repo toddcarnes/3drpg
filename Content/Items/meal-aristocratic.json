@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "meal-aristocratic",
   "name": "Meal, Aristocratic",
-  "description": "Food: Meal, Aristocratic."
+  "description": "Food: Meal, Aristocratic.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

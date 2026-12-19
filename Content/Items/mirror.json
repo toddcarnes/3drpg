@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "mirror",
   "name": "Mirror",
-  "description": "A handheld steel Mirror is useful for personal cosmetics but also for peeking around corners and reflecting light as a signal."
+  "description": "A handheld steel Mirror is useful for personal cosmetics but also for peeking around corners and reflecting light as a signal.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

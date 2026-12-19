@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "wine-bottle-common",
   "name": "Wine (bottle), Common",
-  "description": "Food: Wine (bottle), Common."
+  "description": "Food: Wine (bottle), Common.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -16,5 +16,10 @@
   },
   "id": "galley",
   "name": "Galley",
-  "description": "Speed 4 mph, crew 80."
+  "description": "Speed 4 mph, crew 80.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

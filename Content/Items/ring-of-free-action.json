@@ -6,5 +6,11 @@
   "requiresAttunement": true,
   "id": "ring-of-free-action",
   "name": "Ring of Free Action",
-  "description": "While you wear this ring, Difficult Terrain doesn\u2019t cost you extra movement. In addition, magic can neither reduce any of your Speeds nor cause you to have the Paralyzed or Restrained condition."
+  "description": "While you wear this ring, Difficult Terrain doesn’t cost you extra movement. In addition, magic can neither reduce any of your Speeds nor cause you to have the Paralyzed or Restrained condition.",
+  "mechanics": {
+    "slot": "Ring",
+    "magic": {
+      "requiresAttunement": true
+    }
+  }
 }

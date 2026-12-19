@@ -23,5 +23,22 @@
   },
   "id": "musket",
   "name": "Musket",
-  "description": "Martial Ranged Weapons: 1d12 Piercing damage."
+  "description": "Martial Ranged Weapons: 1d12 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Ranged",
+      "damage": "1d12",
+      "damageType": "Piercing",
+      "properties": [
+        "Ammunition",
+        "Loading",
+        "Slow",
+        "TwoHanded"
+      ],
+      "rangeNormalFeet": 40,
+      "rangeLongFeet": 120,
+      "ammunitionType": "Bullet"
+    }
+  }
 }

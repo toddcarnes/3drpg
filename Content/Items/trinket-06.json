@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-06",
   "name": "Trinket 06",
-  "description": "An old chess piece made from glass"
+  "description": "An old chess piece made from glass",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

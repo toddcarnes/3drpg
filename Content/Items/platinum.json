@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "platinum",
   "name": "Platinum (PP)",
-  "description": "Worth 10 of a Gold Piece."
+  "description": "Worth 10 of a Gold Piece.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

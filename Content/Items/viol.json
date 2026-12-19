@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "viol",
   "name": "Viol",
-  "description": "Tool: Viol."
+  "description": "Tool: Viol.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

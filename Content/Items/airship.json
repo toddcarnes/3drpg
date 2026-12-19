@@ -16,5 +16,10 @@
   },
   "id": "airship",
   "name": "Airship",
-  "description": "Speed 8 mph, crew 10."
+  "description": "Speed 8 mph, crew 10.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

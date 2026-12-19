@@ -12,5 +12,13 @@
   },
   "id": "ring-mail",
   "name": "Ring Mail",
-  "description": "Heavy Armor: base Armor Class 14."
+  "description": "Heavy Armor: base Armor Class 14.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Heavy",
+      "baseArmorClass": 14,
+      "stealthDisadvantage": true
+    }
+  }
 }

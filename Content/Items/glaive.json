@@ -17,5 +17,19 @@
   },
   "id": "glaive",
   "name": "Glaive",
-  "description": "Martial Melee Weapons: 1d10 Slashing damage."
+  "description": "Martial Melee Weapons: 1d10 Slashing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "1d10",
+      "damageType": "Slashing",
+      "properties": [
+        "Heavy",
+        "Reach",
+        "TwoHanded",
+        "Graze"
+      ]
+    }
+  }
 }

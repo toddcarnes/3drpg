@@ -6,5 +6,17 @@
   "requiresAttunement": false,
   "id": "mithral-armor",
   "name": "Mithral Armor",
-  "description": "Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn\u2019t."
+  "description": "Mithral is a light, flexible metal. Armor made of this substance can be worn under normal clothes. If the armor normally imposes Disadvantage on Dexterity (Stealth) checks or has a Strength requirement, the mithral version of the armor doesn’t.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Light"
+    },
+    "magic": {
+      "requiresAttunement": false
+    },
+    "effects": [
+      "advantage:dexterity (stealth) checks or has a strength requirement, th"
+    ]
+  }
 }

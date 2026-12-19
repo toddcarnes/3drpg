@@ -5,6 +5,11 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "artisans-tools",
-  "name": "Artisan\u0027s Tools",
-  "description": "Artisan\u0027s Tools are each focused on crafting items and pursuing a trade. Each of these tools requires a separate proficiency. The category includes Alchemist\u0027s Supplies, Brewer\u0027s Supplies, Calligrapher\u0027s Supplies, Carpenter\u0027s Tools, Cartographer\u0027s Tools, Cobbler\u0027s Tools, Cook\u0027s Utensils, Glassblower\u0027s Tools, Jeweler\u0027s Tools, Leatherworker\u0027s Tools, Mason\u0027s Tools, Painter\u0027s Supplies, Potter\u0027s Tools, Smith\u0027s Tools, Tinker\u0027s Tools, Weaver\u0027s Tools, and Woodcarver\u0027s Tools."
+  "name": "Artisan's Tools",
+  "description": "Artisan's Tools are each focused on crafting items and pursuing a trade. Each of these tools requires a separate proficiency. The category includes Alchemist's Supplies, Brewer's Supplies, Calligrapher's Supplies, Carpenter's Tools, Cartographer's Tools, Cobbler's Tools, Cook's Utensils, Glassblower's Tools, Jeweler's Tools, Leatherworker's Tools, Mason's Tools, Painter's Supplies, Potter's Tools, Smith's Tools, Tinker's Tools, Weaver's Tools, and Woodcarver's Tools.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

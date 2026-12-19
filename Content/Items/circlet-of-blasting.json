@@ -6,5 +6,11 @@
   "requiresAttunement": false,
   "id": "circlet-of-blasting",
   "name": "Circlet of Blasting",
-  "description": "While wearing this circlet, you can cast Scorching Ray with it (\u002B5 to hit). The circlet can\u2019t cast this spell again until the next dawn."
+  "description": "While wearing this circlet, you can cast Scorching Ray with it (+5 to hit). The circlet can’t cast this spell again until the next dawn.",
+  "mechanics": {
+    "slot": "Head",
+    "magic": {
+      "spellId": "scorching-ray"
+    }
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-52",
   "name": "Trinket 52",
-  "description": "Two toy soldiers, one missing a head"
+  "description": "Two toy soldiers, one missing a head",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -3,7 +3,7 @@
   "$id": "https://3drpg.dev/schemas/item.schema.json",
   "title": "Item Definition",
   "type": "object",
-  "required": ["id", "name", "description", "type", "weight", "value", "rarity", "requiresAttunement"],
+  "required": ["id", "name", "description", "type", "weight", "value", "rarity", "requiresAttunement", "mechanics"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "name": { "type": "string", "minLength": 1 },
@@ -31,7 +31,78 @@
         "charges": { "type": "integer", "minimum": 1 },
         "consumedOnUse": { "type": "boolean" }
       }
+    },
+    "mechanics": {
+      "type": "object",
+      "properties": {
+        "slot": { "type": "string" },
+        "container": { "$ref": "#/definitions/container" },
+        "weapon": { "$ref": "#/definitions/weapon" },
+        "armor": { "$ref": "#/definitions/armor" },
+        "magic": { "$ref": "#/definitions/magic" },
+        "effects": { "type": "array", "items": { "type": "string" } },
+        "toolAbility": { "type": "string" },
+        "toolUse": { "type": "string" },
+        "unsupported": { "type": "boolean" },
+        "unsupportedReason": { "type": "string" },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "definitions": {
+    "container": {
+      "type": "object",
+      "properties": {
+        "capacityWeightLb": { "type": "number", "minimum": 0 },
+        "capacityVolumeCuFt": { "type": "number", "minimum": 0 },
+        "extradimensional": { "type": "boolean" },
+        "weightlessContents": { "type": "boolean" },
+        "allowedItemType": { "type": "string" },
+        "capacityCount": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "weapon": {
+      "type": "object",
+      "required": ["category"],
+      "properties": {
+        "category": { "type": "string" },
+        "damage": { "type": "string" },
+        "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] },
+        "properties": { "type": "array", "items": { "type": "string" } },
+        "rangeNormalFeet": { "type": "integer", "minimum": 0 },
+        "rangeLongFeet": { "type": "integer", "minimum": 0 },
+        "versatileDamage": { "type": "string" },
+        "ammunitionType": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "armor": {
+      "type": "object",
+      "required": ["armorType"],
+      "properties": {
+        "armorType": { "type": "string" },
+        "baseArmorClass": { "type": "integer", "minimum": 0 },
+        "armorClassBonus": { "type": "integer", "minimum": 0 },
+        "strengthRequirement": { "type": "integer", "minimum": 0 },
+        "stealthDisadvantage": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "magic": {
+      "type": "object",
+      "properties": {
+        "requiresAttunement": { "type": "boolean" },
+        "attunementPrerequisite": { "type": "string" },
+        "maxCharges": { "type": "integer", "minimum": 0 },
+        "recharge": { "type": "string" },
+        "spellId": { "type": "string" },
+        "spellCastLevel": { "type": "integer", "minimum": 0 },
+        "chargesPerCast": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    }
+  }
 }

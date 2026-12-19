@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "inn-stay-per-day-aristocratic",
   "name": "Inn Stay per Day, Aristocratic",
-  "description": "Lodging: Inn Stay per Day, Aristocratic."
+  "description": "Lodging: Inn Stay per Day, Aristocratic.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

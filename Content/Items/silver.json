@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "silver",
   "name": "Silver (SP)",
-  "description": "Worth 1/10 of a Gold Piece."
+  "description": "Worth 1/10 of a Gold Piece.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

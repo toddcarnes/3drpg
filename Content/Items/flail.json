@@ -14,5 +14,16 @@
   },
   "id": "flail",
   "name": "Flail",
-  "description": "Martial Melee Weapons: 1d8 Bludgeoning damage."
+  "description": "Martial Melee Weapons: 1d8 Bludgeoning damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Melee",
+      "damage": "1d8",
+      "damageType": "Bludgeoning",
+      "properties": [
+        "Sap"
+      ]
+    }
+  }
 }

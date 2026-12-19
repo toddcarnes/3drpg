@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "spikes-iron",
   "name": "Spikes, Iron",
-  "description": "Adventuring gear: Spikes, Iron."
+  "description": "Adventuring gear: Spikes, Iron.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

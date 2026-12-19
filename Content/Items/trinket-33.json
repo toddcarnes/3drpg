@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-33",
   "name": "Trinket 33",
-  "description": "A glass vial filled with nail clippings"
+  "description": "A glass vial filled with nail clippings",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

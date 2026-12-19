@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "sled",
   "name": "Sled",
-  "description": "Vehicle: Sled."
+  "description": "Vehicle: Sled.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

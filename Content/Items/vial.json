@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "vial",
   "name": "Vial",
-  "description": "A Vial holds up to 4 ounces."
+  "description": "A Vial holds up to 4 ounces.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

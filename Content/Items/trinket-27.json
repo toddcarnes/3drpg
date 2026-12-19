@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-27",
   "name": "Trinket 27",
-  "description": "A shard of obsidian that always feels warm to the touch"
+  "description": "A shard of obsidian that always feels warm to the touch",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

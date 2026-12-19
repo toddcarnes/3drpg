@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "dulcimer",
   "name": "Dulcimer",
-  "description": "Tool: Dulcimer."
+  "description": "Tool: Dulcimer.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

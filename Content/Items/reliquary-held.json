@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "reliquary-held",
   "name": "Reliquary (held)",
-  "description": "Focus: Reliquary (held)."
+  "description": "Focus: Reliquary (held).",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

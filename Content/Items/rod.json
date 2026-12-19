@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "rod",
   "name": "Rod",
-  "description": "Focus: Rod."
+  "description": "Focus: Rod.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

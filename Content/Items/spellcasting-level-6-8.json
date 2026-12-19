@@ -5,6 +5,11 @@
   "rarity": "Common",
   "requiresAttunement": false,
   "id": "spellcasting-level-6-8",
-  "name": "Spellcasting, Level 6\u20138",
-  "description": "Availability: City only."
+  "name": "Spellcasting, Level 6–8",
+  "description": "Availability: City only.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

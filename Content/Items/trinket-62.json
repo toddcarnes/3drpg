@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-62",
   "name": "Trinket 62",
-  "description": "A silver skull the size of a coin"
+  "description": "A silver skull the size of a coin",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

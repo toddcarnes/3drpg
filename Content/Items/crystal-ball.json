@@ -6,5 +6,10 @@
   "requiresAttunement": true,
   "id": "crystal-ball",
   "name": "Crystal Ball",
-  "description": "While touching this crystal orb, you can cast Scrying (save DC 17) with it."
+  "description": "While touching this crystal orb, you can cast Scrying (save DC 17) with it.",
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": true
+    }
+  }
 }

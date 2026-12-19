@@ -22,5 +22,21 @@
   },
   "id": "blowgun",
   "name": "Blowgun",
-  "description": "Martial Ranged Weapons: 1 Piercing damage."
+  "description": "Martial Ranged Weapons: 1 Piercing damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Martial Ranged",
+      "damage": "1",
+      "damageType": "Piercing",
+      "properties": [
+        "Ammunition",
+        "Loading",
+        "Vex"
+      ],
+      "rangeNormalFeet": 25,
+      "rangeLongFeet": 100,
+      "ammunitionType": "Needle"
+    }
+  }
 }

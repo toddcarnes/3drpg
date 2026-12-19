@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-14",
   "name": "Trinket 14",
-  "description": "An enormous scale, perhaps from a dragon"
+  "description": "An enormous scale, perhaps from a dragon",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -373,8 +373,56 @@ public sealed record ItemDefinition(
     int Value, // in copper pieces
     Rarity Rarity,
     bool RequiresAttunement,
-    ItemProperties? Properties = null)
+    ItemProperties? Properties = null,
+    ItemMechanics? Mechanics = null)
     : ContentDefinition(Id, Name, Description);
+
+public sealed record ItemContainerMechanics(
+    double? CapacityWeightLb = null,
+    double? CapacityVolumeCuFt = null,
+    bool Extradimensional = false,
+    bool WeightlessContents = false,
+    string? AllowedItemType = null,
+    int? CapacityCount = null);
+
+public sealed record ItemWeaponMechanics(
+    string Category,
+    DiceExpression? Damage = null,
+    DamageType? DamageType = null,
+    IReadOnlyList<WeaponProperty>? Properties = null,
+    int? RangeNormalFeet = null,
+    int? RangeLongFeet = null,
+    string? VersatileDamage = null,
+    string? AmmunitionType = null);
+
+public sealed record ItemArmorMechanics(
+    string ArmorType,
+    int? BaseArmorClass = null,
+    int? ArmorClassBonus = null,
+    int? StrengthRequirement = null,
+    bool StealthDisadvantage = false);
+
+public sealed record ItemMagicMechanics(
+    bool RequiresAttunement = false,
+    string? AttunementPrerequisite = null,
+    int? MaxCharges = null,
+    string? Recharge = null,
+    string? SpellId = null,
+    int? SpellCastLevel = null,
+    int? ChargesPerCast = null);
+
+public sealed record ItemMechanics(
+    string? Slot = null,
+    ItemContainerMechanics? Container = null,
+    ItemWeaponMechanics? Weapon = null,
+    ItemArmorMechanics? Armor = null,
+    ItemMagicMechanics? Magic = null,
+    IReadOnlyList<string>? Effects = null,
+    string? ToolAbility = null,
+    string? ToolUse = null,
+    bool Unsupported = false,
+    string? UnsupportedReason = null,
+    string? Notes = null);
 
 public enum ItemType
 {

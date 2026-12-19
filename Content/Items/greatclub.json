@@ -15,5 +15,17 @@
   },
   "id": "greatclub",
   "name": "Greatclub",
-  "description": "Simple Melee Weapons: 1d8 Bludgeoning damage."
+  "description": "Simple Melee Weapons: 1d8 Bludgeoning damage.",
+  "mechanics": {
+    "slot": "MainHand",
+    "weapon": {
+      "category": "Simple Melee",
+      "damage": "1d8",
+      "damageType": "Bludgeoning",
+      "properties": [
+        "TwoHanded",
+        "Push"
+      ]
+    }
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-95",
   "name": "Trinket 95",
-  "description": "A petrified mouse"
+  "description": "A petrified mouse",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

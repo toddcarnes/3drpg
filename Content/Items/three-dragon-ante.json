@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "three-dragon-ante",
   "name": "Three-dragon ante",
-  "description": "Tool: Three-dragon ante."
+  "description": "Tool: Three-dragon ante.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

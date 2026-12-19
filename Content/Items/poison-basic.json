@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "poison-basic",
   "name": "Poison, Basic",
-  "description": "Adventuring gear: Poison, Basic."
+  "description": "Adventuring gear: Poison, Basic.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

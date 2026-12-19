@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-59",
   "name": "Trinket 59",
-  "description": "A rabbit\u2019s foot"
+  "description": "A rabbit’s foot",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

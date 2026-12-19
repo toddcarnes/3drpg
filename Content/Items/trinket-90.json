@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-90",
   "name": "Trinket 90",
-  "description": "An ancient arrow of elven design"
+  "description": "An ancient arrow of elven design",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-57",
   "name": "Trinket 57",
-  "description": "An indecipherable treasure map"
+  "description": "An indecipherable treasure map",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

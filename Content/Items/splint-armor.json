@@ -13,5 +13,14 @@
   },
   "id": "splint-armor",
   "name": "Splint Armor",
-  "description": "Heavy Armor: base Armor Class 17."
+  "description": "Heavy Armor: base Armor Class 17.",
+  "mechanics": {
+    "slot": "Armor",
+    "armor": {
+      "armorType": "Heavy",
+      "baseArmorClass": 17,
+      "strengthRequirement": 15,
+      "stealthDisadvantage": true
+    }
+  }
 }

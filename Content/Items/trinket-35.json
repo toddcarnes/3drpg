@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-35",
   "name": "Trinket 35",
-  "description": "A white, sequined glove sized for a human"
+  "description": "A white, sequined glove sized for a human",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-83",
   "name": "Trinket 83",
-  "description": "A bit of folded cloth that, when unfolded, turns into a stylish cap"
+  "description": "A bit of folded cloth that, when unfolded, turns into a stylish cap",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

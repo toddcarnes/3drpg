@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "modest",
   "name": "Modest",
-  "description": "You support yourself at an average level."
+  "description": "You support yourself at an average level.",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }

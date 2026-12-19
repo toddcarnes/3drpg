@@ -6,5 +6,13 @@
   "requiresAttunement": true,
   "id": "brooch-of-shielding",
   "name": "Brooch of Shielding",
-  "description": "While wearing this brooch, you have Resistance to Force damage, and you have Immunity to damage from the Magic Missile spell."
+  "description": "While wearing this brooch, you have Resistance to Force damage, and you have Immunity to damage from the Magic Missile spell.",
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": true
+    },
+    "effects": [
+      "resistance:force"
+    ]
+  }
 }

@@ -6,5 +6,10 @@
   "requiresAttunement": false,
   "id": "trinket-01",
   "name": "Trinket 01",
-  "description": "A mummified goblin hand"
+  "description": "A mummified goblin hand",
+  "mechanics": {
+    "effects": [
+      "utility"
+    ]
+  }
 }
