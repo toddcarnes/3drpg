@@ -26,9 +26,31 @@
 
 **Advantage/Disadvantage**: Roll 2d20, take higher (advantage) or lower (disadvantage). Applies to all d20 rolls.
 
+**Combat**: A turn-based hostile encounter in which Combatants act in Initiative order until one side is defeated or escapes.
+
+**Combatant**: A creature participating in a Combat, whether a Character or a monster.
+
+**Initiative**: The turn order of a Combat, determined by a Dexterity check at combat start; ties go to the higher Dexterity score, then random chance.
+
+**Surprise**: Being caught unaware when a Combat starts; a surprised Combatant rolls Initiative with Disadvantage.
+
+**Round**: One complete pass through the Initiative order in a Combat.
+
+**Turn**: One Combatant's place in a Round, with a start phase, an action phase, and an end phase.
+
+**Reaction**: An instant response to a trigger, usable once per round and regained at the start of the creature's turn.
+
+**Reaction Window**: A pause in action resolution opened by a trigger so an eligible Combatant can use or pass a Reaction.
+
 **Concentration**: Maintaining a spell requires concentration. Broken by damage (Con save), incapacitation, death, or casting another concentration spell.
 
 **Conditions**: Mechanical states affecting creatures (Blinded, Prone, Grappled, etc.) with defined rule effects.
+
+**Active Effect**: An ongoing timed effect on a creature - a Condition, buff, debuff, or Concentration effect - with a source, duration, and optional repeated save.
+
+**Death Saving Throw**: A d20 roll made at the start of a dying creature's turn to determine whether it moves toward death or stability.
+
+**Stable**: The state of an Unconscious creature at 0 Hit Points that no longer makes Death Saving Throws and regains 1 Hit Point after 1d4 hours unless healed or damaged again.
 
 **Character**: A player-owned adventurer in a session, held in the party roster and described by a Character Sheet.
 
