@@ -112,6 +112,28 @@
 
 **Starting Currency**: Money granted as part of starting equipment and tracked on the character.
 
+**Inventory**: The items, containers, equipment, currency, and Attunement a character owns and carries.
+
+**Item Entry**: A stack or unique instance in an Inventory, identified by content item id, quantity, and optional per-instance state (charges, attunement, identification).
+
+**Equipment Slot**: A place where a creature wears or wields an item: hands, armor/chest, shield, head, neck, cloak, wrists, hands, waist, legs, feet, rings, and equipped containers.
+
+**Container**: An item that holds other Inventory entries within structured capacity and nesting rules; it may be ordinary or extradimensional.
+
+**Currency**: Coins in copper, silver, electrum, gold, and platinum pieces with SRD conversion rates; 50 coins weigh 1 lb unless the Weightless Coins variant is enabled.
+
+**Carrying Capacity**: The maximum weight a creature can carry based on size and Strength; dragging, lifting, or pushing weight above it limits Speed to 5 feet.
+
+**Encumbrance Variant**: An optional rule that reduces Speed by 10 at over 5x Strength and by 20 at over 10x Strength; off by default.
+
+**Attunement**: A bond formed during a focused Short Rest in physical contact with a magic item that unlocks its magical properties; a creature can normally be attuned to at most three items and never more than one copy of an item.
+
+**Magic Item**: An item with magical properties that may require Attunement, identification, charges, and recharge or destruction rules.
+
+**Charges**: Limited uses stored by a Magic Item or item instance, spent on activation and restored by structured recharge rules.
+
+**Tool**: An item with a tool category, proficiency mapping, optional kit contents, and structured use actions.
+
 **Origin Feat**: The feat granted by a character's background; using or gaining feats beyond creation belongs to progression.
 
 **Cantrip**: A level-0 spell that can be cast without expending a spell slot.
