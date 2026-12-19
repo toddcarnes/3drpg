@@ -400,6 +400,26 @@ public sealed class CharacterCreationTests
     }
 
     [Fact]
+    public async Task EquipmentOptions_DescribeCoinsAndFriendlyItemNames()
+    {
+        var content = await this.LoadContentAsync();
+        var state = CharacterCreationRules.CreateDraft(Guid.NewGuid()) with
+        {
+            ClassId = "rogue",
+            BackgroundId = "soldier",
+            CurrentStep = CreationStep.Equipment,
+        };
+        var options = CharacterCreationRules.GetStepOptions(state, content);
+        var classA = options.Options.Single(o => o.Id == "class:a");
+        Assert.Contains("Dagger x2", classA.Description);
+        Assert.DoesNotContain("leather-armor", classA.Description);
+        var classB = options.Options.Single(o => o.Id == "class:b");
+        Assert.Contains("100 gp in coins", classB.Description);
+        var backgroundB = options.Options.Single(o => o.Id == "background:b");
+        Assert.Contains("50 gp in coins", backgroundB.Description);
+    }
+
+    [Fact]
     public async Task MulticlassNotRelevantAndInvalidEquipmentOrCompletion_AreRejected()
     {
         var content = await this.LoadContentAsync();

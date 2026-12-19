@@ -191,7 +191,7 @@ public static class CharacterCreationRules
                         options.Add(new CreationOption(
                             $"class:{option.Id}",
                             $"Class {option.Label}",
-                            string.Join(", ", option.Items.Select(i => i.Note is null ? $"{i.ItemId} x{i.Quantity}" : $"{i.ItemId} x{i.Quantity} ({i.Note})")),
+                            DescribeEquipmentOption(option, content),
                             new Dictionary<string, string>
                             {
                                 ["source"] = "class",
@@ -208,7 +208,7 @@ public static class CharacterCreationRules
                         options.Add(new CreationOption(
                             $"background:{option.Id}",
                             $"Background {option.Label}",
-                            string.Join(", ", option.Items.Select(i => i.Note is null ? $"{i.ItemId} x{i.Quantity}" : $"{i.ItemId} x{i.Quantity} ({i.Note})")),
+                            DescribeEquipmentOption(option, content),
                             new Dictionary<string, string>
                             {
                                 ["source"] = "background",
@@ -864,6 +864,50 @@ public static class CharacterCreationRules
             Invocations = invocations?.ToArray() ?? Array.Empty<string>(),
         };
         return Advance(updated, CreationStep.Spells, rng);
+    }
+
+    private static string DescribeEquipmentOption(EquipmentOption option, GameContent content)
+    {
+        var parts = new List<string>();
+        foreach (var item in option.Items)
+        {
+            var name = content.Items.TryGetValue(item.ItemId, out var definition) ? definition.Name : item.ItemId;
+            var text = item.Quantity > 1 ? $"{name} x{item.Quantity}" : name;
+            if (!string.IsNullOrWhiteSpace(item.Note))
+            {
+                text += $" ({item.Note})";
+            }
+
+            parts.Add(text);
+        }
+
+        if (option.CurrencyCp > 0)
+        {
+            var remaining = option.CurrencyCp;
+            var gold = remaining / 100;
+            remaining %= 100;
+            var silver = remaining / 10;
+            var copper = remaining % 10;
+            var coins = new List<string>();
+            if (gold > 0)
+            {
+                coins.Add($"{gold} gp");
+            }
+
+            if (silver > 0)
+            {
+                coins.Add($"{silver} sp");
+            }
+
+            if (copper > 0)
+            {
+                coins.Add($"{copper} cp");
+            }
+
+            parts.Add($"{string.Join(" ", coins)} in coins");
+        }
+
+        return parts.Count > 0 ? string.Join(", ", parts) : "No equipment";
     }
 
     private static CreationResult Advance(CreationState state, CreationStep completedStep, RngState rng)
