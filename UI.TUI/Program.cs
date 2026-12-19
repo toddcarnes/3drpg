@@ -92,7 +92,11 @@ internal sealed class TuiApplication
 
     public async Task RunAsync()
     {
-        AnsiConsole.Clear();
+        if (!Console.IsOutputRedirected)
+        {
+            AnsiConsole.Clear();
+        }
+
         AnsiConsole.Write(new Rule("[yellow]RPG Engine TUI[/]").LeftJustified());
         AnsiConsole.MarkupLine($"Connecting to [green]{this.host}:{this.port}[/]...");
         await this.client.ConnectAsync(this.host, this.port);
@@ -110,10 +114,7 @@ internal sealed class TuiApplication
     {
         while (true)
         {
-            var choice = AnsiConsole.Prompt(
-                new SelectionPrompt<string>()
-                    .Title("[cyan]Profile[/]")
-                    .AddChoices("Create Account", "Login", "Quit"));
+            var choice = Choose("Profile", new[] { "Create Account", "Login", "Quit" });
             if (choice == "Quit")
             {
                 return false;
@@ -121,9 +122,9 @@ internal sealed class TuiApplication
 
             if (choice == "Create Account")
             {
-                var username = AnsiConsole.Ask<string>("Username:");
-                var password = AnsiConsole.Prompt(new TextPrompt<string>("Password:").Secret());
-                var confirm = AnsiConsole.Prompt(new TextPrompt<string>("Confirm password:").Secret());
+                var username = AskText("Username:");
+                var password = AskText("Password:", secret: true);
+                var confirm = AskText("Confirm password:", secret: true);
                 if (password != confirm)
                 {
                     AnsiConsole.MarkupLine("[red]Passwords do not match.[/]");
@@ -144,8 +145,8 @@ internal sealed class TuiApplication
             }
             else
             {
-                var username = AnsiConsole.Ask<string>("Username:");
-                var password = AnsiConsole.Prompt(new TextPrompt<string>("Password:").Secret());
+                var username = AskText("Username:");
+                var password = AskText("Password:", secret: true);
                 var response = await this.client.SendAsync(new AuthenticateProfileRequest { Username = username, Password = password });
                 if (response is ProfileAuthenticatedResponse authenticated)
                 {
@@ -166,10 +167,7 @@ internal sealed class TuiApplication
         while (true)
         {
             this.RenderHeader();
-            var choice = AnsiConsole.Prompt(
-                new SelectionPrompt<string>()
-                    .Title("[cyan]Main Menu[/]")
-                    .AddChoices("Character Vault", "Create Character", "Create Lobby", "Join Lobby", "Friends", "Settings", "Quit"));
+            var choice = Choose("Main Menu", new[] { "Character Vault", "Create Character", "Create Lobby", "Join Lobby", "Friends", "Settings", "Quit" });
             switch (choice)
             {
                 case "Character Vault":
@@ -211,7 +209,7 @@ internal sealed class TuiApplication
             return;
         }
 
-        var name = AnsiConsole.Ask<string>("Character name:");
+        var name = AskText("Character name:");
         var nameResponse = await this.client.SendAsync(new CreationChoiceRequest
         {
             PlayerId = this.playerId.Value,
@@ -290,7 +288,7 @@ internal sealed class TuiApplication
                     species.Metadata.TryGetValue("lineages", out var lineageList))
                 {
                     var lineages = lineageList.Split(',', StringSplitOptions.RemoveEmptyEntries);
-                    lineage = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Choose lineage").AddChoices(lineages));
+                    lineage = Choose("Choose lineage", lineages);
                 }
 
                 return new CreationChoiceRequest
@@ -351,16 +349,13 @@ internal sealed class TuiApplication
 
     private CreationChoiceRequest BuildAbilityScoreRequest(CreationStepResponse step)
     {
-        var methodName = AnsiConsole.Prompt(
-            new SelectionPrompt<string>()
-                .Title("Ability score method")
-                .AddChoices("StandardArray", "PointBuy", "Rolled4d6"));
+        var methodName = Choose("Ability score method", new[] { "StandardArray", "PointBuy", "Rolled4d6" });
         var method = methodName switch { "StandardArray" => 0, "PointBuy" => 1, _ => 2 };
         Dictionary<string, int>? baseScores = null;
         if (method != 2)
         {
             var defaultScores = methodName == "PointBuy" ? "15,14,13,12,10,8" : "15,14,13,12,10,8";
-            var raw = AnsiConsole.Ask("Ability scores (Str,Dex,Con,Int,Wis,Cha):", defaultScores);
+            var raw = AskText("Ability scores (Str,Dex,Con,Int,Wis,Cha):", defaultScores);
             var values = raw.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(v => int.Parse(v.Trim(), CultureInfo.InvariantCulture)).ToArray();
             var names = new[] { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
             baseScores = names.Select((name, index) => (name, value: index < values.Length ? values[index] : 10)).ToDictionary(x => x.name, x => x.value);
@@ -368,7 +363,7 @@ internal sealed class TuiApplication
 
         var allowed = this.backgroundAbilities.Count >= 2 ? this.backgroundAbilities : new[] { "Strength", "Dexterity", "Constitution" };
         var defaultIncreases = $"{allowed[0]}:2,{allowed[1]}:1";
-        var increaseRaw = AnsiConsole.Ask("Background increases (Ability:Amount,...):", defaultIncreases);
+        var increaseRaw = AskText("Background increases (Ability:Amount,...):", defaultIncreases);
         var increases = new Dictionary<string, int>();
         foreach (var token in increaseRaw.Split(',', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -396,14 +391,13 @@ internal sealed class TuiApplication
             return;
         }
 
-        var name = AnsiConsole.Ask("Lobby name:", $"{this.displayName}'s Campaign");
-        var visibilityName = AnsiConsole.Prompt(
-            new SelectionPrompt<string>().Title("Visibility").AddChoices("Public", "FriendsOrInvite", "Private"));
+        var name = AskText("Lobby name", $"{this.displayName}'s Campaign");
+        var visibilityName = Choose("Visibility", new[] { "Public", "FriendsOrInvite", "Private" });
         var visibility = visibilityName switch { "Public" => 0, "FriendsOrInvite" => 1, _ => 2 };
-        var maxPlayers = AnsiConsole.Ask("Max players (1-6):", 6);
-        var maxSpectators = AnsiConsole.Ask("Max spectators:", 16);
-        var password = AnsiConsole.Prompt(new TextPrompt<string>("Password (optional):").AllowEmpty());
-        var sceneId = AnsiConsole.Ask("Starting scene id (optional, blank for none):", string.Empty);
+        var maxPlayers = AskInt("Max players (1-6)", 6);
+        var maxSpectators = AskInt("Max spectators", 16);
+        var password = AskText("Password (optional)", string.Empty);
+        var sceneId = AskText("Starting scene id (optional, blank for none)", string.Empty);
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
             PlayerId = this.playerId.Value,
@@ -436,10 +430,10 @@ internal sealed class TuiApplication
             return;
         }
 
-        var code = AnsiConsole.Ask<string>("Lobby join code:");
-        var roleName = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Role").AddChoices("Player", "Spectator", "LobbyOnly"));
+        var code = AskText("Lobby join code:");
+        var roleName = Choose("Role", new[] { "Player", "Spectator", "LobbyOnly" });
         var role = roleName == "Player" ? 0 : roleName == "Spectator" ? 1 : 2;
-        var password = AnsiConsole.Prompt(new TextPrompt<string>("Password (optional):").AllowEmpty());
+        var password = AskText("Password (optional)", string.Empty);
         var response = await this.client.SendAsync(new JoinLobbyRequest
         {
             PlayerId = this.playerId.Value,
@@ -469,10 +463,7 @@ internal sealed class TuiApplication
         while (this.currentLobby is not null)
         {
             this.RenderLobby(this.currentLobby);
-            var choice = AnsiConsole.Prompt(
-                new SelectionPrompt<string>()
-                    .Title("[cyan]Lobby[/]")
-                    .AddChoices("Stage Vault Character", "Toggle Ready", "Send Chat", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu"));
+            var choice = Choose("Lobby", new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" });
             switch (choice)
             {
                 case "Stage Vault Character":
@@ -568,9 +559,9 @@ internal sealed class TuiApplication
             return;
         }
 
-        var channelName = AnsiConsole.Prompt(new SelectionPrompt<string>().Title("Channel").AddChoices("Lobby", "Observer", "Party"));
+        var channelName = Choose("Channel", new[] { "Lobby", "Observer", "Party" });
         var channel = channelName == "Lobby" ? 0 : channelName == "Observer" ? 1 : 2;
-        var text = AnsiConsole.Ask<string>("Message:");
+        var text = AskText("Message:");
         var response = await this.client.SendAsync(new LobbyChatRequest
         {
             PlayerId = this.playerId.Value,
@@ -662,10 +653,7 @@ internal sealed class TuiApplication
             }
 
             this.RenderVault(vault.Characters);
-            var choice = AnsiConsole.Prompt(
-                new SelectionPrompt<string>()
-                    .Title("[cyan]Character Vault[/]")
-                    .AddChoices("Delete Character", "Back"));
+            var choice = Choose("Character Vault", new[] { "Delete Character", "Back" });
             if (choice == "Back")
             {
                 return;
@@ -677,7 +665,7 @@ internal sealed class TuiApplication
             }
 
             var selected = this.PromptVaultCharacter(vault.Characters, "Choose vault character to delete");
-            if (!AnsiConsole.Confirm($"Delete {selected.Name}?"))
+            if (!Confirm($"Delete {selected.Name}?"))
             {
                 continue;
             }
@@ -707,10 +695,7 @@ internal sealed class TuiApplication
                 return;
             }
 
-            var choice = AnsiConsole.Prompt(
-                new SelectionPrompt<string>()
-                    .Title("[cyan]Friends[/]")
-                    .AddChoices("List Friends", "Send Friend Request", "Respond to Request", "Remove Friend", "Block Player", "Back"));
+            var choice = Choose("Friends", new[] { "List Friends", "Send Friend Request", "Respond to Request", "Remove Friend", "Block Player", "Back" });
             if (choice == "Back")
             {
                 return;
@@ -734,7 +719,7 @@ internal sealed class TuiApplication
                     {
                         PlayerId = this.playerId.Value,
                         FromPlayerId = PromptGuid("Requester PlayerId"),
-                        Accept = AnsiConsole.Confirm("Accept request?"),
+                        Accept = Confirm("Accept request?"),
                     };
                     break;
                 case "Remove Friend":
@@ -810,7 +795,7 @@ internal sealed class TuiApplication
         }
 
         var labels = options.Select(o => $"{o.Id} - {o.Label}").ToArray();
-        var selected = AnsiConsole.Prompt(new SelectionPrompt<string>().Title(title).AddChoices(labels));
+        var selected = Choose(title, labels);
         var id = selected.Split(" - ", 2)[0];
         return options.First(o => o.Id == id);
     }
@@ -823,7 +808,7 @@ internal sealed class TuiApplication
         }
 
         var defaultIds = options.Take(defaultCount > 0 ? defaultCount : Math.Min(2, options.Count)).Select(o => o.Id);
-        var raw = AnsiConsole.Ask($"{title} [default: {string.Join(",", defaultIds)}]:", string.Join(",", defaultIds));
+        var raw = AskText(title, string.Join(",", defaultIds));
         var tokens = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var result = new List<string>();
         foreach (var token in tokens)
@@ -845,7 +830,7 @@ internal sealed class TuiApplication
     private VaultCharacterSummaryMessage PromptVaultCharacter(VaultCharacterSummaryMessage[] characters, string title)
     {
         var labels = characters.Select(c => $"{c.VaultCharacterId} - {c.Name} (L{c.Level} {c.ClassId})").ToArray();
-        var selected = AnsiConsole.Prompt(new SelectionPrompt<string>().Title(title).AddChoices(labels));
+        var selected = Choose(title, labels);
         var id = selected.Split(" - ", 2)[0];
         return characters.First(c => c.VaultCharacterId.ToString() == id);
     }
@@ -945,11 +930,106 @@ internal sealed class TuiApplication
         }
     }
 
+    private static string Choose(string title, IReadOnlyList<string> choices)
+    {
+        if (choices.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+        for (var i = 0; i < choices.Count; i++)
+        {
+            AnsiConsole.MarkupLine($"  [yellow]{i + 1}[/]. {Markup.Escape(choices[i])}");
+        }
+
+        while (true)
+        {
+            Console.Write($"Select 1-{choices.Count} (default 1): ");
+            var raw = Console.ReadLine();
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return choices[0];
+            }
+
+            if (int.TryParse(raw.Trim(), out var index) && index >= 1 && index <= choices.Count)
+            {
+                return choices[index - 1];
+            }
+
+            var exact = choices.FirstOrDefault(c => string.Equals(c, raw.Trim(), StringComparison.OrdinalIgnoreCase));
+            if (exact is not null)
+            {
+                return exact;
+            }
+
+            AnsiConsole.MarkupLine("[red]Invalid choice.[/]");
+        }
+    }
+
+    private static string AskText(string prompt, string? defaultValue = null, bool secret = false)
+    {
+        Console.Write(defaultValue is null ? $"{prompt} " : $"{prompt} [{defaultValue}]: ");
+        if (secret && !Console.IsInputRedirected)
+        {
+            var builder = new System.Text.StringBuilder();
+            while (true)
+            {
+                var key = Console.ReadKey(intercept: true);
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    break;
+                }
+
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (builder.Length > 0)
+                    {
+                        builder.Length--;
+                    }
+
+                    continue;
+                }
+
+                if (!char.IsControl(key.KeyChar))
+                {
+                    builder.Append(key.KeyChar);
+                }
+            }
+
+            return builder.ToString();
+        }
+
+        var raw = Console.ReadLine();
+        return string.IsNullOrWhiteSpace(raw) && defaultValue is not null ? defaultValue : raw ?? string.Empty;
+    }
+
+    private static int AskInt(string prompt, int defaultValue)
+    {
+        while (true)
+        {
+            var raw = AskText(prompt, defaultValue.ToString(CultureInfo.InvariantCulture));
+            if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            {
+                return value;
+            }
+
+            AnsiConsole.MarkupLine("[red]Enter a number.[/]");
+        }
+    }
+
+    private static bool Confirm(string prompt)
+    {
+        var raw = AskText($"{prompt} (y/N)", "n");
+        return raw.Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);
+    }
+
     private static Guid PromptGuid(string prompt)
     {
         while (true)
         {
-            var raw = AnsiConsole.Ask<string>(prompt + ":");
+            var raw = AskText(prompt + ":");
             if (Guid.TryParse(raw, out var value))
             {
                 return value;
