@@ -1,0 +1,60 @@
+# 0015: Save/Load System Architecture
+
+## Status
+Accepted
+
+## Context
+The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations, full `GameState` serialization, fast save/load (<500ms typical), corruption resilience (WAL/transactions), and autosave. Prior ADRs established an immutable `GameState` aggregate with ECS-lite spatial components (ADR 0002/0009/0011), canonical progression/inventory/spellcasting state (ADR 0010/0012/0013/0014), secret seed+draw counter RNG (#8 Q23), monotonic clock (#10 Q12), and `ISaveManager` integration in Engine.Server (ADR 0007). Saves must resume mid-combat/reaction/pending-level-up exactly, preserve player ownership/party state, and tolerate content/mod evolution. The ticket's fully normalized table sketch and direct domain-record serialization were considered but superseded by snapshot+metadata DTO architecture.
+
+## Decision
+
+### Storage architecture
+- **One SQLite file per save/campaign** (`saves/<saveId>.db`), opened with **WAL mode**. Each file contains queryable metadata/index tables (`meta`, save metadata, player metadata), an authoritative versioned MessagePack `GameState` snapshot blob (current + previous-generation backup ring), and a bounded journal table. Metadata is derived/queryable, not duplicate authority.
+- **Engine.Server owns SQLite `SaveManager`** implementing `ISaveManager`; **pure `SaveCodec`/save DTOs/upcasters** live independent of SQLite/I/O in `Engine.Core`/save model. `ISaveManager` API includes `SaveAsync(snapshot, metadata)`, `LoadAsync(saveId)`, `ListSavesAsync`, `DeleteSaveAsync`, backup/restore; captures immutable `GameState`, serializes/commits outside the simulation tick via a background queue, coalesces/debounces autosaves, flushes on shutdown, returns structured errors/results.
+- Snapshot contains everything in `GameState`: characters (canonical progression/inventory/spellcasting/active effects/feature resources), party/roster/active order, scene/world spatial ECS-lite components, `ActiveCombat` incl. turn/reaction state, monotonic clock, secret RNG seed+draw counter, quests/objectives, ground items, trap/door/encounter states, variant/session settings. Loading deserializes the whole snapshot atomically and resumes exactly, including mid-combat/reaction/pending level-up.
+
+### Serialization and versioning
+- **Versioned `SaveEnvelope`** with snapshot/schema version, content fingerprint/manifest metadata, checksum (SHA-256/CRC), optional GZip compression flag, and MessagePack-serialized dedicated stable DTO graph (not direct domain class serialization). Deterministic serialization (stable ordering/map-as-list) makes identical state yield identical bytes for tests/checksums.
+- On load, verify checksum/envelope/version: reject newer unsupported versions; back up existing file/snapshot then run pure chained upcasters/SQL migrations in a transaction; migration failure restores backup and reports error. Migration scripts/upcasters live in `Migrations/` with tests.
+- **Content/mod compatibility**: after loading content, validate every content id referenced by the snapshot (classes/species/backgrounds/items/spells/monsters/conditions/features/traps/scenes/etc., with optional ID remap rules in migrations). All present/valid -> load proceeds even if content version changed (with diagnostics); any required missing/incompatible reference -> load refused by default with clear missing-reference report (host override/repair flow can be added later). Metadata stores content fingerprint/pack versions for diagnostics.
+
+### Files, slots, backups, recovery
+- One file per save/campaign; `ListSaves` from metadata (display name, createdAt/updatedAt, playtime, game/scene, party summary, content fingerprint, schema version, corrupt/migration/recovered flags); `DeleteSave` removes file/slot. Autosave updates active file transactionally; manual save updates active file and can create a named copy/"save as" slot (new file) for branching; loading uses chosen slot.
+- **Backup ring**: current snapshot + previous-generation backup (configurable retention, default 1) inside file/adjacent `.bak`; before overwrite/migration current generation is demoted to backup. On load failure (checksum/integrity/corruption), SaveManager attempts previous generation, reports structured recovery warning, never silently overwrites good backups, never auto-deletes corrupt files; host chooses recovery/restore. `ListSaves` flags corrupt/needs-migration/recovered state.
+- **Concurrency/recovery**: SQLite WAL with single writer per save file via serialized SaveManager queue/connection, concurrent reads allowed; explicit transactions with rollback; periodic WAL checkpoint/truncation; startup/file-lock check prevents multiple server instances writing same save; save/load tests cover interrupted writes, corrupt snapshots, failed migrations/recovery fallback, and instrument <500ms typical target.
+
+### Save timing and autosave
+- Saves allowed at any time including active combat, `AwaitingReaction`, pending level-up, or exploration movement. Autosave triggers: configurable interval (default 5 min while dirty), scene transition, Long Rest completion, level-up completion, player disconnect, graceful shutdown, explicit manual save requests, plus optional configurable host triggers; multiple triggers coalesce/debounce into one queued save. Dirty/version flags prevent stale writes; shutdown flushes current state.
+- Captures an immutable `GameState` reference immediately, serializes/commits off the simulation tick atomically (no tick blocking). Typical target <500ms.
+
+### Multiplayer authority and session restoration
+- Saves live server-side under `saves/`; solo human is host and saves/loads directly. In multiplayer only the host (session creator; host override per ADR 0008) controls/approves manual save/load/delete; players may request a save. Loading creates/restores a server session from the snapshot (new runtime connections/HMAC secret regenerated), never mutating another live session; clients join/reconnect via normal flow (#22 lobby).
+- Save data stores stable player IDs/names, character ownership mappings, party/roster/order, host ID, and game settings/variants, but **not** live sockets, HMAC secrets, auth tokens, or connected flags; tokens/secrets reissued on join. Absent owners' characters remain owned/frozen per ADR 0007; host party-membership override only (not inventory per ADR 0012). Multiple concurrent sessions use separate save IDs/files.
+
+### Journal, integrity, protocol
+- **Bounded non-authoritative journal**: significant structured events (combat/actions/results, damage/healing, conditions, casts, level-ups, loot transfers, quests, exploration/rest/encounter/hazard, save/load) with game clock/time, type, actor/target IDs, summary/structured payload for UI/debug; written in save transaction/current generation, trimmed by count/size, configurable/disable; snapshots authoritative; no full event sourcing/replay requirement.
+- **Integrity/security**: checksum + WAL/transactions/backups by default; no encryption by default (server-admin trusted, files not exposed to clients); optional structured server/session setting encrypts snapshot blobs at rest (AES-GCM with server-configured key/passphrase/OS-protected secret; clear wrong/missing-key failures; compatible with backups/migrations). No DRM/anti-save-scumming tampering; live anti-cheat stays server authority/HMAC.
+- **Protocol**: additive ADR 0006 messages: host/server actions `SaveGame`/`RequestSave`, `LoadGame`/`RequestLoad`, `ListSaves`, `DeleteSave`; results/events `SaveCompleted`/`SaveFailed`, `SaveList`, `LoadStarted`/`GameRestored` followed by normal `GameJoined`/`FullSnapshot`; lightweight `AutoSaveCompleted` indicator and structured error codes (not host, version too new, migration/checksum failure, missing content, duplicate slot, I/O). Save list/metadata visible to host/session admin (solo all); players see status/indicator and can request saves; no raw save-file upload/download/client-local saves; ModTool admin may use same interface if authorized.
+
+## Relationships to earlier ADRs
+- **ADR 0006**: extended additively for save/load actions/events; save files/server persistence separate from wire protocol HMAC.
+- **ADR 0007**: `ISaveManager`/autosave triggers/shutdown flush maintained; save manager uses background queue instead of blocking tick; separate `GameSession.Combat` already superseded by `GameState.ActiveCombat` (ADR 0009).
+- **ADR 0008**: party/roster/ownership/host authority persisted; benched characters restored frozen; host manages party membership only.
+- **ADR 0009–0014**: snapshots preserve combat turn/reaction, RNG/clock, spellcasting/active effects, inventory/containers/attunement, progression/feature resources, skill/proficiency state; content-reference validation depends on structured content schemas (#23/#26/#27/#29).
+- **#28**: procedural generation seeds/generated deltas must be part of `GameState` snapshot for exact resume.
+
+## Consequences
+
+### Positive
+- Exact deterministic save/resume/reconnect for all systems including mid-combat/reaction, RNG counter, clock, and private/ECS state via one versioned snapshot.
+- SQLite metadata/journal + WAL/backups/ring recovery balance queryability, speed, and resilience; stable DTOs + upcasters decouple disk format from refactors.
+- Host-authoritative server saves, mod-aware reference validation, and optional encryption cover solo/multiplayer/security needs.
+
+### Negative
+- Snapshot DTOs/upcasters and content remap/validation add development/migration overhead; every new game subsystem must be added to snapshot DTOs/upcasters.
+- Per-file metadata is not fully relational; cross-save campaign queries would need scanning/custom tooling.
+- Optional encryption/backup retention/content missing-reference policies add configuration/error-handling surface.
+
+### Neutral
+- Full details and rationale are on the `#19` resolution comment.
+- No full event sourcing; journal is bounded history/debug only.

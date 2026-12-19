@@ -216,6 +216,24 @@
 
 ## Technical
 
+**Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
+
+**Save Slot**: A named or identified save file representing a campaign branch; autosave writes the active slot, while a manual save-as creates another slot.
+
+**Snapshot**: An immutable serialized copy of the full Game State at a point in time; the authoritative restore source for a save.
+
+**Save Envelope**: The versioned wrapper around a snapshot containing schema/content version, checksum, optional compression or encryption, and metadata.
+
+**Autosave**: An automatic snapshot triggered by interval, scene transition, Long Rest, level-up, player disconnect, graceful shutdown, or manual save request.
+
+**Journal**: Bounded non-authoritative persisted event history and UI log stored with a save; it is not used to reconstruct state.
+
+**Migration**: A versioned upcaster or SQL transform that upgrades an older save schema/snapshot or remaps content IDs to the current format.
+
+**Content Fingerprint**: A hash or manifest of core/mod content versions recorded in a save for diagnostics and compatibility validation.
+
+**Backup Generation**: The previous known-good snapshot retained alongside the current snapshot for recovery or rollback.
+
 **MessagePack**: Compact binary serialization format (like JSON but smaller/faster). No code generation required.
 
 **Tailscale**: VPN mesh network used for peer-to-peer multiplayer without port forwarding.
