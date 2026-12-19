@@ -274,6 +274,8 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.Equal(characterId, RoundTrip(new CombatAttackRequest { PlayerId = playerId, GameId = gameId, TargetId = characterId }).TargetId);
         Assert.Equal(1, RoundTrip(new CombatMoveRequest { PlayerId = playerId, GameId = gameId, Dx = 1, Dy = 0 }).Dx);
         Assert.Equal(playerId, RoundTrip(new CombatEndTurnRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
+        Assert.Equal("dash", RoundTrip(new CombatSpecialActionRequest { PlayerId = playerId, GameId = gameId, Action = "dash" }).Action);
+        Assert.Equal("second-wind", RoundTrip(new CombatBonusActionRequest { PlayerId = playerId, GameId = gameId, Action = "second-wind" }).Action);
     }
 
     [Fact]

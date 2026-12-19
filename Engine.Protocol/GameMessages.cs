@@ -335,6 +335,44 @@ public sealed class CombatEndTurnRequest
     public Guid GameId { get; set; }
 }
 
+/// <summary>Request a standard combat action other than basic attack/move.</summary>
+[MessagePackObject]
+public sealed class CombatSpecialActionRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets action: dash, dodge, disengage, shove, or grapple.</summary>
+    [Key(2)]
+    public string Action { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional target combatant id (shove/grapple).</summary>
+    [Key(3)]
+    public Guid? TargetId { get; set; }
+}
+
+/// <summary>Request a character bonus-action ability during combat.</summary>
+[MessagePackObject]
+public sealed class CombatBonusActionRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets bonus action id (second-wind, cunning-dash, cunning-disengage, ...).</summary>
+    [Key(2)]
+    public string Action { get; set; } = string.Empty;
+}
+
 /// <summary>Combatant snapshot for the TUI combat view.</summary>
 [MessagePackObject]
 public sealed class GameCombatantSnapshotMessage
@@ -439,6 +477,10 @@ public sealed class GameCombatSnapshotMessage
     /// <summary>Gets or sets combatants ordered by initiative.</summary>
     [Key(4)]
     public GameCombatantSnapshotMessage[] Combatants { get; set; } = Array.Empty<GameCombatantSnapshotMessage>();
+
+    /// <summary>Gets or sets bonus actions available to the current player actor.</summary>
+    [Key(5)]
+    public string[] AvailableBonusActions { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>Result of an exploration/game action plus refreshed snapshot.</summary>

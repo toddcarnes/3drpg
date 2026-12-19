@@ -107,6 +107,7 @@ internal sealed class TuiApplication
     private string? displayName;
     private string? friendTag;
     private LobbyStateMessage? currentLobby;
+    private Guid? activeGameId;
     private string? creationClassId;
     private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
     private PendingFriendRequestMessage[] pendingFriendRequests = Array.Empty<PendingFriendRequestMessage>();
@@ -244,7 +245,14 @@ internal sealed class TuiApplication
             ClearScreen();
             this.RenderHeader();
             this.RenderPendingNotice();
-            var choice = Choose("Main Menu", new[] { "Play Solo", "Join Co-op Game", "Host Co-op Game", "Character Vault", "Create Character", "Friends", "Settings", "Quit" });
+            var mainMenu = new List<string> { "Play Solo", "Join Co-op Game", "Host Co-op Game" };
+            if (this.currentLobby is not null)
+            {
+                mainMenu.Add("Return to Current Lobby");
+            }
+
+            mainMenu.AddRange(new[] { "Character Vault", "Create Character", "Friends", "Settings", "Quit" });
+            var choice = Choose("Main Menu", mainMenu);
             switch (choice)
             {
                 case "Play Solo":
@@ -255,6 +263,9 @@ internal sealed class TuiApplication
                     break;
                 case "Host Co-op Game":
                     await this.CreateLobbyAsync();
+                    break;
+                case "Return to Current Lobby":
+                    await this.LobbyMenuAsync();
                     break;
                 case "Character Vault":
                     await this.VaultMenuAsync();
@@ -709,9 +720,19 @@ internal sealed class TuiApplication
             ClearScreen();
             this.RenderLobby(this.currentLobby);
             this.RenderPendingNotice();
-            var choice = Choose("Lobby", new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" });
+            var lobbyOptions = this.currentLobby.Status == 1 && this.activeGameId is not null
+                ? new[] { "Re-enter Game", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" }
+                : new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" };
+            var choice = Choose("Lobby", lobbyOptions);
             switch (choice)
             {
+                case "Re-enter Game":
+                    if (this.activeGameId is { } activeGameId)
+                    {
+                        await this.RunGameAsync(activeGameId);
+                    }
+
+                    break;
                 case "Stage Vault Character":
                     await this.StageVaultCharacterAsync();
                     break;
@@ -848,6 +869,7 @@ internal sealed class TuiApplication
         if (response is LobbyStartedEvent started)
         {
             this.currentLobby = started.Lobby;
+            this.activeGameId = started.GameId;
             await this.RunGameAsync(started.GameId);
         }
         else
@@ -963,6 +985,32 @@ internal sealed class TuiApplication
                 case ConsoleKey.End:
                     logScroll = 0;
                     continue;
+                case ConsoleKey.X:
+                    if (!inCombat)
+                    {
+                        continue;
+                    }
+
+                    await this.HandleCombatSpecialActionAsync(gameId, snapshot, combatTargetId, log, updated =>
+                    {
+                        snapshot = updated;
+                        logScroll = 0;
+                    });
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.B:
+                    if (!inCombat)
+                    {
+                        continue;
+                    }
+
+                    await this.HandleCombatBonusActionAsync(gameId, snapshot, log, updated =>
+                    {
+                        snapshot = updated;
+                        logScroll = 0;
+                    });
+                    TrimGameLog(log);
+                    continue;
                 case ConsoleKey.E:
                     if (inCombat)
                     {
@@ -1076,6 +1124,110 @@ internal sealed class TuiApplication
             }
 
             TrimGameLog(log);
+        }
+    }
+
+    private async Task HandleCombatSpecialActionAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Guid? targetId,
+        List<string> log,
+        Action<GameSnapshotResponse> onSnapshot)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var choices = new List<string> { "Dash", "Dodge", "Disengage" };
+        if (targetId is not null)
+        {
+            choices.Add("Shove target");
+            choices.Add("Grapple target");
+        }
+
+        choices.Add("Cancel");
+        var choice = Choose("Combat Actions", choices);
+        if (choice == "Cancel")
+        {
+            return;
+        }
+
+        var action = choice switch
+        {
+            "Dash" => "dash",
+            "Dodge" => "dodge",
+            "Disengage" => "disengage",
+            "Shove target" => "shove",
+            "Grapple target" => "grapple",
+            _ => string.Empty,
+        };
+        var response = await this.client.SendAsync(new CombatSpecialActionRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            Action = action,
+            TargetId = action is "shove" or "grapple" ? targetId : null,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
+    }
+
+    private async Task HandleCombatBonusActionAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        List<string> log,
+        Action<GameSnapshotResponse> onSnapshot)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var available = snapshot.Combat?.AvailableBonusActions ?? Array.Empty<string>();
+        if (available.Length == 0)
+        {
+            log.Add("No bonus actions available for this character right now (class/level features).");
+            return;
+        }
+
+        static string LabelFor(string id) => id switch
+        {
+            "second-wind" => "Second Wind",
+            "cunning-dash" => "Cunning Action: Dash",
+            "cunning-disengage" => "Cunning Action: Disengage",
+            _ => id,
+        };
+        var labels = available.Select(LabelFor).ToList();
+        labels.Add("Cancel");
+        var choice = Choose("Bonus Actions", labels);
+        if (choice == "Cancel")
+        {
+            return;
+        }
+
+        var actionId = available[labels.IndexOf(choice)];
+        var response = await this.client.SendAsync(new CombatBonusActionRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            Action = actionId,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
         }
     }
 
@@ -1399,13 +1551,26 @@ internal sealed class TuiApplication
             }
 
             actionLines.Add(string.Empty);
+            var bonusText = combat.AvailableBonusActions.Length == 0
+                ? "none available (class/level features)"
+                : string.Join(", ", combat.AvailableBonusActions.Select(id => id switch
+                {
+                    "second-wind" => "Second Wind",
+                    "cunning-dash" => "Cunning Action: Dash",
+                    "cunning-disengage" => "Cunning Action: Disengage",
+                    _ => id,
+                }));
+            actionLines.Add($"[bold]BONUS ACTION (B)[/] {Markup.Escape(bonusText)}");
+            actionLines.Add(string.Empty);
             actionLines.Add("Move: arrows or W/A/S/D");
             actionLines.Add("Attack target: Space or Enter");
+            actionLines.Add("Combat actions: X (Dash/Dodge/Disengage/Shove/Grapple)");
+            actionLines.Add("Bonus action: B");
             actionLines.Add("Cycle target: Tab");
             actionLines.Add("End turn: E");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
             actionLines.Add("Leave game: Q / Esc");
-            commandText = "[bold]Combat[/]: [[Arrows/WASD]] Move  [[Space/Enter]] Attack  [[Tab]] Target  [[E]] End Turn  [[PgUp/PgDn]] Log  [[Q/Esc]] Leave";
+            commandText = "[bold]Combat[/]: [[Arrows/WASD]] Move  [[Space/Enter]] Attack  [[X]] Actions  [[B]] Bonus  [[Tab]] Target  [[E]] End Turn  [[PgUp/PgDn]] Log  [[Q/Esc]] Leave";
         }
         else
         {
@@ -1487,6 +1652,7 @@ internal sealed class TuiApplication
         else
         {
             this.currentLobby = null;
+            this.activeGameId = null;
             if (response is not LobbyClosedEvent)
             {
                 this.ShowError(response);

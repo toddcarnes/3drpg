@@ -167,6 +167,8 @@ public sealed class GameServerRuntime
             CombatAttackRequest request => this.HandleCombatAttack(request),
             CombatMoveRequest request => this.HandleCombatMove(request),
             CombatEndTurnRequest request => this.HandleCombatEndTurn(request),
+            CombatSpecialActionRequest request => this.HandleCombatSpecialAction(request),
+            CombatBonusActionRequest request => this.HandleCombatBonusAction(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
             TransferLobbyHostRequest request => this.HandleTransferHost(request),
             InviteToLobbyRequest request => this.HandleInviteToLobby(request),
@@ -999,6 +1001,146 @@ public sealed class GameServerRuntime
         return ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
 
+    private object HandleCombatSpecialAction(CombatSpecialActionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is null)
+        {
+            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to act.", this.BuildGameSnapshot(state));
+        }
+
+        var kind = request.Action.Trim().ToLowerInvariant() switch
+        {
+            "dash" => CombatActionKind.Dash,
+            "dodge" => CombatActionKind.Dodge,
+            "disengage" => CombatActionKind.Disengage,
+            "shove" => CombatActionKind.Shove,
+            "grapple" => CombatActionKind.Grapple,
+            _ => (CombatActionKind?)null,
+        };
+        if (kind is null)
+        {
+            return ActionResult(false, $"Unsupported combat action '{request.Action}'.", this.BuildGameSnapshot(state));
+        }
+
+        var (updated, message, success) = this.ApplyCombatAndAdvance(
+            state,
+            new CombatAction(kind.Value, actorId, TargetId: request.TargetId));
+        session.SetState(updated);
+        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleCombatBonusAction(CombatBonusActionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var combat = state.ActiveCombat;
+        if (combat is null)
+        {
+            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !combat.Combatants.TryGetValue(actorId, out var combatant) || !state.Characters.TryGetValue(actorId, out var character))
+        {
+            return ActionResult(false, "No active character available for a bonus action.", this.BuildGameSnapshot(state));
+        }
+
+        if (combat.CurrentActorId != actorId)
+        {
+            return ActionResult(false, "It is not this combatant's turn.", this.BuildGameSnapshot(state));
+        }
+
+        var allowance = combat.Allowances.TryGetValue(actorId, out var found) ? found : CombatantAllowances.None;
+        if (allowance.BonusActions < 1)
+        {
+            return ActionResult(false, "No Bonus Action remaining.", this.BuildGameSnapshot(state));
+        }
+
+        var action = request.Action.Trim().ToLowerInvariant();
+        if (action == "second-wind")
+        {
+            var resources = ProgressionRules.GetFeatureResourceStates(character, this.Content);
+            var secondWind = resources.FirstOrDefault(item => string.Equals(item.FeatureId, "second-wind-1", StringComparison.OrdinalIgnoreCase));
+            if (secondWind is null || secondWind.RemainingUses <= 0)
+            {
+                return ActionResult(false, "Second Wind has no uses remaining.", this.BuildGameSnapshot(state));
+            }
+
+            var used = ProgressionRules.UseFeatureResource(character, this.Content, secondWind.FeatureId);
+            var (healRoll, nextRng) = state.Rng.Roll(DiceExpression.Parse($"1d10+{character.Level}"));
+            var healed = Math.Min(combatant.MaxHp, combatant.Hp + Math.Max(0, healRoll.Total));
+            var updatedCharacter = used.Character with { CurrentHp = healed };
+            var updatedCombatant = combatant with { Hp = healed, Character = updatedCharacter };
+            var updatedCombat = combat.WithCombatant(updatedCombatant);
+            var allowances = new Dictionary<Guid, CombatantAllowances>(updatedCombat.Allowances)
+            {
+                [actorId] = allowance with { BonusActions = allowance.BonusActions - 1 },
+            };
+            updatedCombat = updatedCombat with { Allowances = allowances };
+            var updatedCharacters = new Dictionary<Guid, Character>(state.Characters) { [actorId] = updatedCharacter };
+            var updatedState = state with { ActiveCombat = updatedCombat, Characters = updatedCharacters, Rng = nextRng };
+            session.SetState(updatedState);
+            return ActionResult(true, $"Second Wind heals {healed - combatant.Hp} HP ({secondWind.RemainingUses - 1} use(s) left).", this.BuildGameSnapshot(updatedState));
+        }
+
+        if (action == "cunning-dash" || action == "cunning-disengage")
+        {
+            var hasCunningAction = ProgressionRules.GetUnlockedFeatures(character, this.Content)
+                .Any(feature => string.Equals(feature.Feature.Name, "Cunning Action", StringComparison.OrdinalIgnoreCase));
+            if (!hasCunningAction)
+            {
+                return ActionResult(false, "Cunning Action is not available to this character.", this.BuildGameSnapshot(state));
+            }
+
+            var updatedCombat = combat;
+            if (action == "cunning-dash")
+            {
+                var allowances = new Dictionary<Guid, CombatantAllowances>(combat.Allowances)
+                {
+                    [actorId] = allowance with
+                    {
+                        BonusActions = allowance.BonusActions - 1,
+                        MovementFeet = allowance.MovementFeet + combatant.Speed,
+                    },
+                };
+                updatedCombat = combat with { Allowances = allowances };
+            }
+            else
+            {
+                var allowances = new Dictionary<Guid, CombatantAllowances>(combat.Allowances)
+                {
+                    [actorId] = allowance with { BonusActions = allowance.BonusActions - 1 },
+                };
+                updatedCombat = combat.WithCombatant(combatant with { IsDisengaged = true }) with { Allowances = allowances };
+            }
+
+            var updatedState = state with { ActiveCombat = updatedCombat };
+            session.SetState(updatedState);
+            var verb = action == "cunning-dash" ? "Dashes as a Bonus Action" : "Disengages as a Bonus Action";
+            return ActionResult(true, $"{combatant.Name} {verb}.", this.BuildGameSnapshot(updatedState));
+        }
+
+        return ActionResult(false, $"Unsupported bonus action '{request.Action}'.", this.BuildGameSnapshot(state));
+    }
+
     private (GameState State, string Message, bool Success) ApplyCombatAndAdvance(GameState state, CombatAction action)
     {
         if (state.ActiveCombat is null)
@@ -1266,7 +1408,7 @@ public sealed class GameServerRuntime
             SceneId = state.CurrentSceneId,
             ElapsedSeconds = state.Clock.ElapsedSeconds,
             InCombat = state.ActiveCombat is not null,
-            Combat = BuildCombatSnapshot(state.ActiveCombat),
+            Combat = this.BuildCombatSnapshot(state.ActiveCombat, state),
         };
         if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
         {
@@ -1351,11 +1493,32 @@ public sealed class GameServerRuntime
         return snapshot;
     }
 
-    private static GameCombatSnapshotMessage? BuildCombatSnapshot(CombatState? combat)
+    private GameCombatSnapshotMessage? BuildCombatSnapshot(CombatState? combat, GameState state)
     {
         if (combat is null)
         {
             return null;
+        }
+
+        var bonusActions = new List<string>();
+        if (combat.CurrentActorId is { } currentActorId &&
+            combat.Combatants.TryGetValue(currentActorId, out var currentActor) &&
+            currentActor.IsPlayerCharacter &&
+            state.Characters.TryGetValue(currentActorId, out var currentCharacter))
+        {
+            var resources = ProgressionRules.GetFeatureResourceStates(currentCharacter, this.Content);
+            var secondWind = resources.FirstOrDefault(item => string.Equals(item.FeatureId, "second-wind-1", StringComparison.OrdinalIgnoreCase));
+            if (secondWind is not null && secondWind.RemainingUses > 0)
+            {
+                bonusActions.Add("second-wind");
+            }
+
+            if (ProgressionRules.GetUnlockedFeatures(currentCharacter, this.Content)
+                .Any(feature => string.Equals(feature.Feature.Name, "Cunning Action", StringComparison.OrdinalIgnoreCase)))
+            {
+                bonusActions.Add("cunning-dash");
+                bonusActions.Add("cunning-disengage");
+            }
         }
 
         var combatants = new List<GameCombatantSnapshotMessage>();
@@ -1398,6 +1561,7 @@ public sealed class GameServerRuntime
             Phase = (int)combat.Phase,
             CurrentActorId = combat.CurrentActorId,
             Combatants = combatants.ToArray(),
+            AvailableBonusActions = bonusActions.ToArray(),
         };
     }
 

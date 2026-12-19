@@ -141,6 +141,16 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal(0, snapshot.ActiveParty[0].Elevation);
         Assert.True(snapshot.InCombat);
         Assert.NotNull(snapshot.Combat);
+        Assert.Contains("second-wind", snapshot.Combat!.AvailableBonusActions);
+        var bonus = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatBonusActionRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            Action = "second-wind",
+        }));
+        Assert.True(bonus.Success, bonus.Message);
+        snapshot = bonus.Snapshot;
+        Assert.NotNull(snapshot.Combat);
         var enemy = Assert.Single(snapshot.Combat!.Combatants, c => !c.IsPlayerCharacter && !c.IsDead);
         var attack = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatAttackRequest
         {
