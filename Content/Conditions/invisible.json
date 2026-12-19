@@ -1,0 +1,10 @@
+{
+  "id": "invisible",
+  "name": "Invisible",
+  "description": "You aren\u2019t affected by any effect that requires its target to be seen unless its creator can somehow see you. Attack rolls against you have Disadvantage, and your attack rolls have Advantage. If a creature can somehow see you, you don\u2019t gain this benefit against that creature.",
+  "mechanics": {
+    "attacksFrom": "Advantage",
+    "attacksAgainst": "Disadvantage",
+    "consideredHeavilyObscuredForHiding": true
+  }
+}

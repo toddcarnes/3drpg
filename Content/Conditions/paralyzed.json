@@ -1,0 +1,17 @@
+{
+  "id": "paralyzed",
+  "name": "Paralyzed",
+  "description": "You have the Incapacitated condition and Speed 0. You automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, and any attack roll that hits you is a Critical Hit if the attacker is within 5 feet of you.",
+  "mechanics": {
+    "incapacitated": true,
+    "speedZero": true,
+    "breaksConcentration": true,
+    "cannotSpeak": true,
+    "autoFailSaves": [
+      "Strength",
+      "Dexterity"
+    ],
+    "attacksAgainst": "Advantage",
+    "autoCritWithin5Feet": true
+  }
+}

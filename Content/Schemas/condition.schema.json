@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/condition.schema.json",
+  "title": "Condition Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "mechanics"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "mechanics": {
+      "type": "object",
+      "properties": {
+        "incapacitated": { "type": "boolean" },
+        "breaksConcentration": { "type": "boolean" },
+        "speedZero": { "type": "boolean" },
+        "cannotSpeak": { "type": "boolean" },
+        "cannotSee": { "type": "boolean" },
+        "cannotHear": { "type": "boolean" },
+        "disadvantageOnInitiative": { "type": "boolean" },
+        "attacksFrom": { "type": "string", "enum": ["Normal", "Advantage", "Disadvantage"] },
+        "attacksAgainst": { "type": "string", "enum": ["Normal", "Advantage", "Disadvantage"] },
+        "autoFailSaves": { "type": "array", "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] } },
+        "saveDisadvantage": { "type": "array", "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] } },
+        "checkDisadvantage": { "type": "array", "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] } },
+        "checkAdvantage": { "type": "array", "items": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] } },
+        "autoCritWithin5Feet": { "type": "boolean" },
+        "resistanceToAllDamage": { "type": "boolean" },
+        "poisonImmunity": { "type": "boolean" },
+        "cannotAttackCharmer": { "type": "boolean" },
+        "cannotMoveCloserToSource": { "type": "boolean" },
+        "consideredHeavilyObscuredForHiding": { "type": "boolean" },
+        "crawlOnly": { "type": "boolean" },
+        "dropsHeldItems": { "type": "boolean" },
+        "prone": { "type": "boolean" },
+        "speedPenaltyFeet": { "type": "integer", "minimum": 0 },
+        "d20TestPenaltyPerLevel": { "type": "integer", "minimum": 0 },
+        "speedPenaltyFeetPerLevel": { "type": "integer", "minimum": 0 },
+        "cumulativeLevels": { "type": "boolean" },
+        "diesAtMaxLevel": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

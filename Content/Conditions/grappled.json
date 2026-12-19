@@ -1,0 +1,8 @@
+{
+  "id": "grappled",
+  "name": "Grappled",
+  "description": "Your Speed is 0 and can\u2019t increase. The condition ends if the grappler is Incapacitated or if an effect removes you from the grappler\u2019s reach or grappling effect.",
+  "mechanics": {
+    "speedZero": true
+  }
+}

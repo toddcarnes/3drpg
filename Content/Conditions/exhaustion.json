@@ -1,0 +1,11 @@
+{
+  "id": "exhaustion",
+  "name": "Exhaustion",
+  "description": "Exhaustion is measured in six levels. Each level imposes a -2 penalty to D20 Tests and reduces Speed by 5 feet; level 6 causes death. A Long Rest reduces exhaustion by 1 level.",
+  "mechanics": {
+    "d20TestPenaltyPerLevel": 2,
+    "speedPenaltyFeetPerLevel": 5,
+    "cumulativeLevels": true,
+    "diesAtMaxLevel": true
+  }
+}

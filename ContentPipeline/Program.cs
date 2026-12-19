@@ -29,7 +29,8 @@ internal static class Program
         "Items",
         "Monsters",
         "Backgrounds",
-        "Feats"
+        "Feats",
+        "Conditions"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -40,7 +41,8 @@ internal static class Program
         ["Items"] = "item.schema.json",
         ["Monsters"] = "monster.schema.json",
         ["Backgrounds"] = "background.schema.json",
-        ["Feats"] = "feat.schema.json"
+        ["Feats"] = "feat.schema.json",
+        ["Conditions"] = "condition.schema.json"
     };
 
     /// <summary>

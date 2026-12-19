@@ -1,0 +1,18 @@
+{
+  "id": "petrified",
+  "name": "Petrified",
+  "description": "You are transformed into a solid inanimate substance, Incapacitated, Speed 0, and automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, you have Resistance to all damage, and you are immune to the Poisoned condition.",
+  "mechanics": {
+    "incapacitated": true,
+    "speedZero": true,
+    "breaksConcentration": true,
+    "cannotSpeak": true,
+    "autoFailSaves": [
+      "Strength",
+      "Dexterity"
+    ],
+    "attacksAgainst": "Advantage",
+    "resistanceToAllDamage": true,
+    "poisonImmunity": true
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "id": "stunned",
+  "name": "Stunned",
+  "description": "You have the Incapacitated condition and automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage.",
+  "mechanics": {
+    "incapacitated": true,
+    "breaksConcentration": true,
+    "cannotSpeak": true,
+    "autoFailSaves": [
+      "Strength",
+      "Dexterity"
+    ],
+    "attacksAgainst": "Advantage"
+  }
+}

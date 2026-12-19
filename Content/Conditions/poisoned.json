@@ -1,0 +1,16 @@
+{
+  "id": "poisoned",
+  "name": "Poisoned",
+  "description": "You have Disadvantage on attack rolls and ability checks.",
+  "mechanics": {
+    "attacksFrom": "Disadvantage",
+    "checkDisadvantage": [
+      "Strength",
+      "Dexterity",
+      "Constitution",
+      "Intelligence",
+      "Wisdom",
+      "Charisma"
+    ]
+  }
+}

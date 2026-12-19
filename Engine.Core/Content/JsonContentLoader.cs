@@ -112,7 +112,7 @@ public sealed class JsonContentLoader : IContentLoader
             throw new DirectoryNotFoundException($"Content root not found: {this.contentRoot}");
         }
 
-        var folders = new[] { "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats" };
+        var folders = new[] { "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Conditions" };
         var hash = ComputeContentHash(this.contentRoot, folders);
         return new GameContent
         {
@@ -123,6 +123,7 @@ public sealed class JsonContentLoader : IContentLoader
             Monsters = LoadType<MonsterDefinition>(this.contentRoot, "Monsters", this.settings),
             Backgrounds = LoadType<BackgroundDefinition>(this.contentRoot, "Backgrounds", this.settings),
             Feats = LoadType<FeatDefinition>(this.contentRoot, "Feats", this.settings),
+            Conditions = LoadType<ConditionDefinition>(this.contentRoot, "Conditions", this.settings),
             Version = new ContentVersion(1, 0, 0, hash),
             LoadedAt = DateTime.UtcNow,
         };

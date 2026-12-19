@@ -1,0 +1,10 @@
+{
+  "id": "blinded",
+  "name": "Blinded",
+  "description": "You can\u2019t see and automatically fail any ability check that requires sight. Attack rolls against you have Advantage, and your attack rolls have Disadvantage.",
+  "mechanics": {
+    "cannotSee": true,
+    "attacksFrom": "Disadvantage",
+    "attacksAgainst": "Advantage"
+  }
+}

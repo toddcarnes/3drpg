@@ -1,0 +1,8 @@
+{
+  "id": "deafened",
+  "name": "Deafened",
+  "description": "You can\u2019t hear and automatically fail any ability check that requires hearing.",
+  "mechanics": {
+    "cannotHear": true
+  }
+}

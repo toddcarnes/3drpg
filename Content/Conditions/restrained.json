@@ -1,0 +1,13 @@
+{
+  "id": "restrained",
+  "name": "Restrained",
+  "description": "Your Speed is 0 and can\u2019t increase. Attack rolls against you have Advantage, your attack rolls have Disadvantage, and you have Disadvantage on Dexterity saving throws.",
+  "mechanics": {
+    "speedZero": true,
+    "attacksFrom": "Disadvantage",
+    "attacksAgainst": "Advantage",
+    "saveDisadvantage": [
+      "Dexterity"
+    ]
+  }
+}

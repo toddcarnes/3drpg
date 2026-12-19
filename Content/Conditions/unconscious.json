@@ -1,0 +1,19 @@
+{
+  "id": "unconscious",
+  "name": "Unconscious",
+  "description": "You have the Incapacitated and Prone conditions, and your Speed is 0. You automatically fail Strength and Dexterity saving throws. Attack rolls against you have Advantage, and any attack roll that hits you is a Critical Hit if the attacker is within 5 feet. You are unaware of your surroundings and drop whatever you are holding.",
+  "mechanics": {
+    "incapacitated": true,
+    "breaksConcentration": true,
+    "cannotSpeak": true,
+    "speedZero": true,
+    "prone": true,
+    "autoFailSaves": [
+      "Strength",
+      "Dexterity"
+    ],
+    "attacksAgainst": "Advantage",
+    "autoCritWithin5Feet": true,
+    "dropsHeldItems": true
+  }
+}

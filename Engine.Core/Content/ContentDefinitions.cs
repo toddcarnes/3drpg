@@ -479,6 +479,44 @@ public enum Condition
     Exhaustion6
 }
 
+/// <summary>Structured mechanical effects of an SRD condition.</summary>
+public sealed record ConditionMechanics(
+    bool Incapacitated = false,
+    bool BreaksConcentration = false,
+    bool SpeedZero = false,
+    bool CannotSpeak = false,
+    bool CannotSee = false,
+    bool CannotHear = false,
+    bool DisadvantageOnInitiative = false,
+    AdvantageState AttacksFrom = AdvantageState.Normal,
+    AdvantageState AttacksAgainst = AdvantageState.Normal,
+    IReadOnlyList<Ability>? AutoFailSaves = null,
+    IReadOnlyList<Ability>? SaveDisadvantage = null,
+    IReadOnlyList<Ability>? CheckDisadvantage = null,
+    IReadOnlyList<Ability>? CheckAdvantage = null,
+    bool AutoCritWithin5Feet = false,
+    bool ResistanceToAllDamage = false,
+    bool PoisonImmunity = false,
+    bool CannotAttackCharmer = false,
+    bool CannotMoveCloserToSource = false,
+    bool ConsideredHeavilyObscuredForHiding = false,
+    bool CrawlOnly = false,
+    bool DropsHeldItems = false,
+    bool Prone = false,
+    int SpeedPenaltyFeet = 0,
+    int D20TestPenaltyPerLevel = 0,
+    int SpeedPenaltyFeetPerLevel = 0,
+    bool CumulativeLevels = false,
+    bool DiesAtMaxLevel = false);
+
+/// <summary>Structured condition definition content.</summary>
+public sealed record ConditionDefinition(
+    string Id,
+    string Name,
+    string Description,
+    ConditionMechanics Mechanics)
+    : ContentDefinition(Id, Name, Description);
+
 public sealed record Senses(int PassivePerception, int? Darkvision = null, int? Blindsight = null, int? Truesight = null);
 
 public sealed record ActionDefinition(

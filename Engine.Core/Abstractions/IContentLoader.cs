@@ -59,6 +59,9 @@ public sealed record GameContent
     /// <summary>Feat definitions.</summary>
     public required IReadOnlyDictionary<string, FeatDefinition> Feats { get; init; }
 
+    /// <summary>Condition definitions.</summary>
+    public required IReadOnlyDictionary<string, ConditionDefinition> Conditions { get; init; }
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

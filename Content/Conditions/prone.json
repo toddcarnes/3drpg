@@ -1,0 +1,10 @@
+{
+  "id": "prone",
+  "name": "Prone",
+  "description": "Your only movement options are to crawl or to spend movement equal to half your Speed to right yourself. Attack rolls against you have Advantage if the attacker is within 5 feet of you; otherwise they have Disadvantage. Your attack rolls have Disadvantage.",
+  "mechanics": {
+    "crawlOnly": true,
+    "attacksFrom": "Disadvantage",
+    "attacksAgainst": "Advantage"
+  }
+}

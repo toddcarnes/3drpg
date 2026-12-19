@@ -1,0 +1,11 @@
+{
+  "id": "incapacitated",
+  "name": "Incapacitated",
+  "description": "You can\u2019t take any action, Bonus Action, or Reaction. Your Concentration is broken. You can\u2019t speak. If you\u2019re Incapacitated when you roll Initiative, you have Disadvantage on the roll.",
+  "mechanics": {
+    "incapacitated": true,
+    "breaksConcentration": true,
+    "cannotSpeak": true,
+    "disadvantageOnInitiative": true
+  }
+}
