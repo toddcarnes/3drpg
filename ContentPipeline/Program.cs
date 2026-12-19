@@ -340,7 +340,6 @@ internal static class Program
         var lightSourceIds = allContent.Keys.Where(k => k.StartsWith("LightSources/")).Select(k => k.Split('/')[1]).ToHashSet();
         var trapIds = allContent.Keys.Where(k => k.StartsWith("Traps/")).Select(k => k.Split('/')[1]).ToHashSet();
         var encounterTableIds = allContent.Keys.Where(k => k.StartsWith("EncounterTables/")).Select(k => k.Split('/')[1]).ToHashSet();
-        var monsterIds = allContent.Keys.Where(k => k.StartsWith("Monsters/")).Select(k => k.Split('/')[1]).ToHashSet();
 
         foreach (var kvp in allContent.Where(k => k.Key.StartsWith("EncounterTables/")))
         {
