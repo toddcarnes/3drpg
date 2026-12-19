@@ -52,6 +52,34 @@
 
 **Stable**: The state of an Unconscious creature at 0 Hit Points that no longer makes Death Saving Throws and regains 1 Hit Point after 1d4 hours unless healed or damaged again.
 
+**Exploration**: The non-combat mode of play in which creatures move, travel, explore, detect threats, rest, and face environmental hazards outside a Combat.
+
+**Bright Light**: Lighting in which creatures see normally.
+
+**Dim Light**: Lighting in which an area is Lightly Obscured; Darkvision treats it as Bright Light within range.
+
+**Darkness**: A Heavily Obscured area for sight; creatures relying on sight are effectively Blinded there unless another sense applies.
+
+**Lightly Obscured**: An area that imposes Disadvantage on Wisdom (Perception) checks relying on sight.
+
+**Heavily Obscured**: An area that blocks sight entirely, effectively imposing Blinded on creatures relying on sight.
+
+**Passive Perception**: 10 plus a creature's Wisdom (Perception) check bonus, increased by 5 with Advantage and decreased by 5 with Disadvantage; used when noticing something does not involve an active check.
+
+**Hidden**: The state of a creature that succeeded on a Hide action; it has the Invisible condition and a hidden DC equal to its Stealth check total, ending when the Hide conditions are broken.
+
+**Travel Pace**: Fast, Normal, or Slow overland travel from the SRD Travel Pace table, with distance rates and check effects.
+
+**Short Rest**: A 1-hour period of light downtime in which a creature can spend Hit Point Dice and recharge Short-Rest features.
+
+**Long Rest**: An at-least-8-hour period of downtime (at least 6 hours asleep and at most 2 hours light activity) that restores Hit Points, all spent Hit Dice, reduced ability scores, one Exhaustion level, and Long-Rest features; at least 16 hours must pass between Long Rests.
+
+**Exhaustion**: A cumulative condition rated in levels 1 through 6 that imposes escalating penalties and kills the creature at level 6; a Long Rest reduces its level by 1.
+
+**Trap**: A stationary hazard defined by structured content with trigger conditions, detection/disarm checks, and effects.
+
+**Secret Door**: A hidden door with detection and opening rules whose state affects movement and Line of Sight.
+
 **Character**: A player-owned adventurer in a session, held in the party roster and described by a Character Sheet.
 
 **Character Creation Flow**: The server-driven, six-step process for building a level-1 character: class → species → background → ability scores → equipment → spells.
