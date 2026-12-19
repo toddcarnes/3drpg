@@ -83,6 +83,7 @@ internal sealed class TuiApplication
     private LobbyStateMessage? currentLobby;
     private string? creationClassId;
     private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
+    private string? pendingNotice;
 
     public TuiApplication(string host, int port)
     {
@@ -92,11 +93,7 @@ internal sealed class TuiApplication
 
     public async Task RunAsync()
     {
-        if (!Console.IsOutputRedirected)
-        {
-            AnsiConsole.Clear();
-        }
-
+        ClearScreen();
         AnsiConsole.Write(new Rule("[yellow]RPG Engine TUI[/]").LeftJustified());
         AnsiConsole.MarkupLine($"Connecting to [green]{this.host}:{this.port}[/]...");
         await this.client.ConnectAsync(this.host, this.port);
@@ -114,6 +111,7 @@ internal sealed class TuiApplication
     {
         while (true)
         {
+            this.RenderPendingNotice();
             var choice = Choose("Profile", new[] { "Create Account", "Login", "Quit" });
             if (choice == "Quit")
             {
@@ -153,7 +151,7 @@ internal sealed class TuiApplication
                     this.playerId = authenticated.PlayerId;
                     this.displayName = authenticated.DisplayName;
                     this.friendTag = authenticated.FriendTag;
-                    AnsiConsole.MarkupLine($"[green]Welcome back, {Markup.Escape(authenticated.DisplayName)} ({Markup.Escape(authenticated.FriendTag)})[/]");
+                    this.pendingNotice = $"[green]Welcome back, {Markup.Escape(authenticated.DisplayName)} ({Markup.Escape(authenticated.FriendTag)})[/]";
                     return true;
                 }
 
@@ -166,7 +164,9 @@ internal sealed class TuiApplication
     {
         while (true)
         {
+            ClearScreen();
             this.RenderHeader();
+            this.RenderPendingNotice();
             var choice = Choose("Main Menu", new[] { "Character Vault", "Create Character", "Create Lobby", "Join Lobby", "Friends", "Settings", "Quit" });
             switch (choice)
             {
@@ -186,7 +186,9 @@ internal sealed class TuiApplication
                     await this.FriendsMenuAsync();
                     break;
                 case "Settings":
+                    ClearScreen();
                     this.ShowSettings();
+                    Pause();
                     break;
                 case "Quit":
                     return;
@@ -201,6 +203,7 @@ internal sealed class TuiApplication
             return;
         }
 
+        ClearScreen();
         this.creationClassId = null;
         var start = await this.client.SendAsync(new CreationStartRequest { PlayerId = this.playerId.Value });
         if (start is not CreationStepResponse step)
@@ -225,6 +228,8 @@ internal sealed class TuiApplication
 
         while (true)
         {
+            ClearScreen();
+            this.RenderPendingNotice();
             this.RenderCreationStep(currentStep);
             var request = this.BuildCreationChoiceRequest(currentStep);
             if (request is null)
@@ -242,6 +247,7 @@ internal sealed class TuiApplication
             if (response is CharacterCreatedMessage created)
             {
                 this.ShowCreated(created);
+                Pause();
                 return;
             }
 
@@ -408,6 +414,7 @@ internal sealed class TuiApplication
             return;
         }
 
+        ClearScreen();
         var name = AskText("Lobby name", $"{this.displayName}'s Campaign");
         var visibilityName = Choose("Visibility", new[] { "Public", "FriendsOrInvite", "Private" });
         var visibility = visibilityName switch { "Public" => 0, "FriendsOrInvite" => 1, _ => 2 };
@@ -447,6 +454,7 @@ internal sealed class TuiApplication
             return;
         }
 
+        ClearScreen();
         var code = AskText("Lobby join code:");
         var roleName = Choose("Role", new[] { "Player", "Spectator", "LobbyOnly" });
         var role = roleName == "Player" ? 0 : roleName == "Spectator" ? 1 : 2;
@@ -479,7 +487,9 @@ internal sealed class TuiApplication
 
         while (this.currentLobby is not null)
         {
+            ClearScreen();
             this.RenderLobby(this.currentLobby);
+            this.RenderPendingNotice();
             var choice = Choose("Lobby", new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" });
             switch (choice)
             {
@@ -493,7 +503,7 @@ internal sealed class TuiApplication
                     await this.SendChatAsync();
                     break;
                 case "Refresh":
-                    AnsiConsole.MarkupLine("[grey]No push channel yet; lobby state updates on your next action.[/]");
+                    this.pendingNotice = "[grey]No push channel yet; lobby state updates on your next action.[/]";
                     break;
                 case "Start Game":
                     await this.StartGameAsync();
@@ -523,7 +533,7 @@ internal sealed class TuiApplication
 
         if (vaultResponse.Characters.Length == 0)
         {
-            AnsiConsole.MarkupLine("[yellow]Vault is empty. Create a character first.[/]");
+            this.pendingNotice = "[yellow]Vault is empty. Create a character first.[/]";
             return;
         }
 
@@ -588,7 +598,7 @@ internal sealed class TuiApplication
         });
         if (response is LobbyChatMessageEvent chat)
         {
-            AnsiConsole.MarkupLine($"[grey]\\[{chat.Channel}] {Markup.Escape(chat.SenderName)}: {Markup.Escape(chat.Text)}[/]");
+            this.pendingNotice = $"[grey]\\[{chat.Channel}] {Markup.Escape(chat.SenderName)}: {Markup.Escape(chat.Text)}[/]";
         }
         else
         {
@@ -620,6 +630,7 @@ internal sealed class TuiApplication
             {
                 Header = new PanelHeader("Session Started"),
             });
+            Pause();
         }
         else
         {
@@ -662,6 +673,7 @@ internal sealed class TuiApplication
                 return;
             }
 
+            ClearScreen();
             var listResponse = await this.client.SendAsync(new ListVaultCharactersRequest { PlayerId = this.playerId.Value });
             if (listResponse is not VaultListResponse vault)
             {
@@ -670,6 +682,7 @@ internal sealed class TuiApplication
             }
 
             this.RenderVault(vault.Characters);
+            this.RenderPendingNotice();
             var choice = Choose("Character Vault", new[] { "Delete Character", "Back" });
             if (choice == "Back")
             {
@@ -694,7 +707,7 @@ internal sealed class TuiApplication
             });
             if (deleted is VaultCharacterDeletedEvent result)
             {
-                AnsiConsole.MarkupLine(result.Deleted ? "[green]Deleted.[/]" : "[red]Delete failed.[/]");
+                this.pendingNotice = result.Deleted ? "[green]Deleted.[/]" : "[red]Delete failed.[/]";
             }
             else
             {
@@ -712,6 +725,9 @@ internal sealed class TuiApplication
                 return;
             }
 
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[yellow]Friends[/]").LeftJustified());
+            this.RenderPendingNotice();
             var choice = Choose("Friends", new[] { "List Friends", "Send Friend Request", "Respond to Request", "Remove Friend", "Block Player", "Back" });
             if (choice == "Back")
             {
@@ -759,10 +775,11 @@ internal sealed class TuiApplication
             if (response is FriendListUpdatedEvent list)
             {
                 this.RenderFriends(list.Friends);
+                Pause();
             }
             else if (response is FriendRequestReceivedEvent received)
             {
-                AnsiConsole.MarkupLine($"[green]Friend request sent to {received.ToPlayerId}[/]");
+                this.pendingNotice = $"[green]Friend request sent to {received.ToPlayerId}[/]";
             }
             else
             {
@@ -775,7 +792,6 @@ internal sealed class TuiApplication
     {
         var table = new Table().AddColumn("Setting").AddColumn("Value");
         table.AddRow("Server", $"{this.host}:{this.port}");
-        table.AddRow("PlayerId", this.playerId?.ToString() ?? string.Empty);
         table.AddRow("Display Name", this.displayName ?? string.Empty);
         table.AddRow("Friend Tag", this.friendTag ?? string.Empty);
         AnsiConsole.Write(table);
@@ -969,9 +985,7 @@ internal sealed class TuiApplication
 
     private void ShowProfile(CreateProfileResponse profile)
     {
-        AnsiConsole.MarkupLine($"[green]Profile created:[/] {Markup.Escape(profile.DisplayName)} ({Markup.Escape(profile.FriendTag)})");
-        AnsiConsole.MarkupLine($"Username: [cyan]{Markup.Escape(profile.Username)}[/]");
-        AnsiConsole.MarkupLine($"PlayerId: [cyan]{profile.PlayerId}[/]");
+        this.pendingNotice = $"[green]Profile created:[/] {Markup.Escape(profile.DisplayName)} ({Markup.Escape(profile.FriendTag)}) — username [cyan]{Markup.Escape(profile.Username)}[/]";
     }
 
     private void ShowCreated(CharacterCreatedMessage created)
@@ -996,21 +1010,42 @@ internal sealed class TuiApplication
 
     private void ShowError(object response)
     {
-        switch (response)
+        this.pendingNotice = response switch
         {
-            case LobbyErrorEvent error:
-                AnsiConsole.MarkupLine($"[red]Error ({Markup.Escape(error.Code)}): {Markup.Escape(error.Message)}[/]");
-                break;
-            case CreationErrorResponse error:
-                AnsiConsole.MarkupLine($"[red]Creation error ({Markup.Escape(error.Code)}): {Markup.Escape(error.Message)}[/]");
-                break;
-            case SaveFailedEvent failed:
-                AnsiConsole.MarkupLine($"[red]Save error ({Markup.Escape(failed.Code)}): {Markup.Escape(failed.Message)}[/]");
-                break;
-            default:
-                AnsiConsole.MarkupLine($"[red]Unexpected response: {Markup.Escape(response.GetType().Name)}[/]");
-                break;
+            LobbyErrorEvent error => $"[red]Error ({Markup.Escape(error.Code)}): {Markup.Escape(error.Message)}[/]",
+            CreationErrorResponse error => $"[red]Creation error ({Markup.Escape(error.Code)}): {Markup.Escape(error.Message)}[/]",
+            SaveFailedEvent failed => $"[red]Save error ({Markup.Escape(failed.Code)}): {Markup.Escape(failed.Message)}[/]",
+            _ => $"[red]Unexpected response: {Markup.Escape(response.GetType().Name)}[/]",
+        };
+    }
+
+    private void RenderPendingNotice()
+    {
+        if (this.pendingNotice is not null)
+        {
+            AnsiConsole.MarkupLine(this.pendingNotice);
+            this.pendingNotice = null;
         }
+    }
+
+    private static void ClearScreen()
+    {
+        if (!Console.IsOutputRedirected)
+        {
+            AnsiConsole.Clear();
+        }
+    }
+
+    private static void Pause()
+    {
+        if (Console.IsInputRedirected)
+        {
+            return;
+        }
+
+        Console.Write("Press Enter to continue...");
+        Console.ReadKey(intercept: true);
+        Console.WriteLine();
     }
 
     private static string Choose(string title, IReadOnlyList<string> choices)
