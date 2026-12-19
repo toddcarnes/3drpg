@@ -575,7 +575,10 @@ public static class PdfUtils
             .Where(w => w.BoundingBox.Bottom > yBottom && w.BoundingBox.Top < yTop)
             .ToList();
 
-        if (words.Count < 6) return false; // Minimum for a small table
+        if (words.Count < 6)
+        {
+            return false; // Minimum for a small table
+        }
 
         // Check for alignment patterns (multiple words sharing Y or X)
         var yGroups = words.GroupBy(w => Math.Round(w.BoundingBox.Top, 1)).Count(g => g.Count() >= 3);
