@@ -1,0 +1,199 @@
+// <copyright file="CreationState.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Core.Domain;
+
+using Engine.Core.Rules;
+
+/// <summary>Fixed character creation steps in server-enforced order.</summary>
+public enum CreationStep
+{
+    /// <summary>Choose class and class skill proficiencies.</summary>
+    Class,
+
+    /// <summary>Choose species and optional lineage.</summary>
+    Species,
+
+    /// <summary>Choose background.</summary>
+    Background,
+
+    /// <summary>Choose ability score method, base scores, and background increases.</summary>
+    AbilityScores,
+
+    /// <summary>Choose class and background starting equipment options.</summary>
+    Equipment,
+
+    /// <summary>Choose cantrips/spells for spellcasting classes.</summary>
+    Spells,
+}
+
+/// <summary>Supported ability score generation methods.</summary>
+public enum AbilityScoreMethod
+{
+    /// <summary>Standard array 15/14/13/12/10/8 assigned in any order.</summary>
+    StandardArray,
+
+    /// <summary>27-point point buy with scores 8-15.</summary>
+    PointBuy,
+
+    /// <summary>Server-rolled 4d6 drop lowest per ability.</summary>
+    Rolled4d6,
+}
+
+/// <summary>Kind of character creation choice/command.</summary>
+public enum CreationChoiceKind
+{
+    /// <summary>Set character name.</summary>
+    SetName,
+
+    /// <summary>Select a class.</summary>
+    SelectClass,
+
+    /// <summary>Select class skill proficiencies.</summary>
+    SelectSkills,
+
+    /// <summary>Select species and optional lineage.</summary>
+    SelectSpecies,
+
+    /// <summary>Select background.</summary>
+    SelectBackground,
+
+    /// <summary>Set ability scores and background increases.</summary>
+    SetAbilityScores,
+
+    /// <summary>Select starting equipment options.</summary>
+    SetEquipment,
+
+    /// <summary>Select cantrips/prepared spells/spellbook/invocations.</summary>
+    SetSpells,
+
+    /// <summary>Navigate backwards to an earlier step.</summary>
+    NavigateBack,
+
+    /// <summary>Navigate to an explicit earlier step.</summary>
+    NavigateToStep,
+}
+
+/// <summary>Immutable partial character-creation draft held in memory only.</summary>
+/// <param name="PlayerId">Creating player id.</param>
+/// <param name="CharacterName">Chosen character name.</param>
+/// <param name="ClassId">Chosen class id.</param>
+/// <param name="ChosenSkills">Chosen class skill ids.</param>
+/// <param name="SpeciesId">Chosen species id.</param>
+/// <param name="LineageId">Chosen lineage id.</param>
+/// <param name="BackgroundId">Chosen background id.</param>
+/// <param name="AbilityScoreMethod">Chosen ability score method.</param>
+/// <param name="BaseAbilityScores">Base ability scores before background/species increases.</param>
+/// <param name="BackgroundAbilityIncreases">Background ability increases.</param>
+/// <param name="ClassEquipmentOptionId">Chosen class starting equipment option id.</param>
+/// <param name="BackgroundEquipmentOptionId">Chosen background starting equipment option id.</param>
+/// <param name="Cantrips">Chosen cantrip ids.</param>
+/// <param name="PreparedSpells">Chosen prepared/known spell ids.</param>
+/// <param name="Spellbook">Chosen spellbook spell ids.</param>
+/// <param name="Invocations">Chosen invocation ids.</param>
+/// <param name="CompletedSteps">Steps whose choices are complete.</param>
+/// <param name="CurrentStep">Current active step.</param>
+public sealed record CreationState(
+    Guid PlayerId,
+    string? CharacterName = null,
+    string? ClassId = null,
+    IReadOnlyList<string>? ChosenSkills = null,
+    string? SpeciesId = null,
+    string? LineageId = null,
+    string? BackgroundId = null,
+    AbilityScoreMethod? AbilityScoreMethod = null,
+    IReadOnlyDictionary<Ability, int>? BaseAbilityScores = null,
+    IReadOnlyDictionary<Ability, int>? BackgroundAbilityIncreases = null,
+    string? ClassEquipmentOptionId = null,
+    string? BackgroundEquipmentOptionId = null,
+    IReadOnlyList<string>? Cantrips = null,
+    IReadOnlyList<string>? PreparedSpells = null,
+    IReadOnlyList<string>? Spellbook = null,
+    IReadOnlyList<string>? Invocations = null,
+    IReadOnlyList<CreationStep>? CompletedSteps = null,
+    CreationStep CurrentStep = CreationStep.Class)
+{
+    /// <summary>Gets completed steps as a non-null list.</summary>
+    public IReadOnlyList<CreationStep> Completed => this.CompletedSteps ?? Array.Empty<CreationStep>();
+
+    /// <summary>Gets whether all six steps are complete and the draft is ready for final validation.</summary>
+    public bool IsReadyToComplete
+        => Enum.GetValues<CreationStep>().All(step => this.Completed.Contains(step));
+}
+
+/// <summary>Client choice submitted for a creation step or navigation command.</summary>
+/// <param name="Kind">Choice/command kind.</param>
+/// <param name="Id">Primary selected id (class/species/background/name).</param>
+/// <param name="Ids">Multiple selected ids (skills).</param>
+/// <param name="SecondaryId">Secondary selected id (lineage) or class equipment option id.</param>
+/// <param name="AbilityScoreMethod">Ability score generation method.</param>
+/// <param name="AbilityScores">Base ability scores by ability.</param>
+/// <param name="BackgroundIncreases">Background ability increases by ability.</param>
+/// <param name="ClassEquipmentOptionId">Class equipment option id.</param>
+/// <param name="BackgroundEquipmentOptionId">Background equipment option id.</param>
+/// <param name="Cantrips">Chosen cantrips.</param>
+/// <param name="PreparedSpells">Chosen prepared spells.</param>
+/// <param name="Spellbook">Chosen spellbook spells.</param>
+/// <param name="Invocations">Chosen invocations.</param>
+/// <param name="TargetStep">Target step for navigation.</param>
+public sealed record CreationChoice(
+    CreationChoiceKind Kind,
+    string? Id = null,
+    IReadOnlyList<string>? Ids = null,
+    string? SecondaryId = null,
+    AbilityScoreMethod? AbilityScoreMethod = null,
+    IReadOnlyDictionary<Ability, int>? AbilityScores = null,
+    IReadOnlyDictionary<Ability, int>? BackgroundIncreases = null,
+    string? ClassEquipmentOptionId = null,
+    string? BackgroundEquipmentOptionId = null,
+    IReadOnlyList<string>? Cantrips = null,
+    IReadOnlyList<string>? PreparedSpells = null,
+    IReadOnlyList<string>? Spellbook = null,
+    IReadOnlyList<string>? Invocations = null,
+    CreationStep? TargetStep = null);
+
+/// <summary>Structured creation error.</summary>
+/// <param name="Code">Stable machine-readable error code.</param>
+/// <param name="Message">Human-readable error message.</param>
+public sealed record CreationError(string Code, string Message);
+
+/// <summary>Result of applying a creation choice or completing creation.</summary>
+/// <param name="Success">Whether the operation succeeded.</param>
+/// <param name="State">Updated draft state.</param>
+/// <param name="Error">Error when failed.</param>
+/// <param name="Rng">Updated deterministic RNG state.</param>
+/// <param name="Character">Completed character when creation finished.</param>
+/// <param name="Sheet">Derived character sheet when creation finished.</param>
+public sealed record CreationResult(
+    bool Success,
+    CreationState State,
+    CreationError? Error,
+    RngState Rng,
+    Character? Character = null,
+    CharacterSheet? Sheet = null);
+
+/// <summary>One selectable option exposed for a creation step.</summary>
+/// <param name="Id">Option id.</param>
+/// <param name="Label">Display label.</param>
+/// <param name="Description">Optional description.</param>
+/// <param name="Metadata">Optional extra metadata for clients.</param>
+public sealed record CreationOption(
+    string Id,
+    string Label,
+    string? Description = null,
+    IReadOnlyDictionary<string, string>? Metadata = null);
+
+/// <summary>Filtered, sorted options and progress metadata for the current step.</summary>
+/// <param name="Step">Current step.</param>
+/// <param name="StepNumber">One-based step number.</param>
+/// <param name="StepName">Step name.</param>
+/// <param name="Options">Options for the current step.</param>
+/// <param name="CompletedSteps">Completed steps.</param>
+public sealed record StepOptions(
+    CreationStep Step,
+    int StepNumber,
+    string StepName,
+    IReadOnlyList<CreationOption> Options,
+    IReadOnlyList<CreationStep> CompletedSteps);

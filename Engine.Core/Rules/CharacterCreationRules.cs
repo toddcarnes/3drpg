@@ -1,0 +1,977 @@
+// <copyright file="CharacterCreationRules.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Core.Rules;
+
+using Engine.Core.Abstractions;
+using Engine.Core.Content;
+using Engine.Core.Domain;
+
+/// <summary>
+/// Pure server-validated six-step character creation rules (issue #24).
+/// </summary>
+public static class CharacterCreationRules
+{
+    private static readonly CreationStep[] StepOrder = Enum.GetValues<CreationStep>();
+
+    /// <summary>
+    /// Creates a new empty creation draft for a player.
+    /// </summary>
+    /// <param name="playerId">Player id.</param>
+    /// <returns>New draft at the Class step.</returns>
+    public static CreationState CreateDraft(Guid playerId) => new(playerId);
+
+    /// <summary>
+    /// Gets the one-based step number.
+    /// </summary>
+    /// <param name="step">Creation step.</param>
+    /// <returns>Step number 1-6.</returns>
+    public static int GetStepNumber(CreationStep step) => Array.IndexOf(StepOrder, step) + 1;
+
+    /// <summary>
+    /// Gets the current step options filtered by prior choices and sorted by id.
+    /// </summary>
+    /// <param name="state">Current draft.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Step options and progress metadata.</returns>
+    public static StepOptions GetStepOptions(CreationState state, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        var step = state.CurrentStep;
+        var options = new List<CreationOption>();
+        switch (step)
+        {
+            case CreationStep.Class:
+                if (string.IsNullOrWhiteSpace(state.ClassId))
+                {
+                    foreach (var cls in content.Classes.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
+                    {
+                        options.Add(new CreationOption(
+                            cls.Id,
+                            cls.Name,
+                            cls.Description,
+                            new Dictionary<string, string>
+                            {
+                                ["hitDie"] = cls.HitDie.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                ["primaryAbility"] = cls.PrimaryAbility.ToString(),
+                                ["skillChoices"] = cls.SkillChoices.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                ["skillOptions"] = string.Join(",", cls.SkillOptions),
+                            }));
+                    }
+                }
+                else if (content.Classes.TryGetValue(state.ClassId, out var selectedClass))
+                {
+                    foreach (var skillId in selectedClass.SkillOptions.OrderBy(s => s, StringComparer.Ordinal))
+                    {
+                        var name = content.Skills.TryGetValue(skillId, out var skill) ? skill.Name : skillId;
+                        options.Add(new CreationOption(skillId, name));
+                    }
+                }
+
+                break;
+            case CreationStep.Species:
+                if (string.IsNullOrWhiteSpace(state.SpeciesId))
+                {
+                    foreach (var species in content.Species.Values.OrderBy(s => s.Id, StringComparer.Ordinal))
+                    {
+                        options.Add(new CreationOption(
+                            species.Id,
+                            species.Name,
+                            species.Description,
+                            new Dictionary<string, string>
+                            {
+                                ["speed"] = species.Speed.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                ["size"] = species.Size.ToString(),
+                                ["hasLineages"] = (species.Lineages?.Count ?? 0) > 0 ? "true" : "false",
+                            }));
+                    }
+                }
+                else if (content.Species.TryGetValue(state.SpeciesId, out var selectedSpecies) &&
+                         selectedSpecies.Lineages is { Count: > 0 } &&
+                         string.IsNullOrWhiteSpace(state.LineageId))
+                {
+                    foreach (var lineage in selectedSpecies.Lineages.OrderBy(l => l.Id, StringComparer.Ordinal))
+                    {
+                        options.Add(new CreationOption(lineage.Id, lineage.Name, lineage.Description));
+                    }
+                }
+
+                break;
+            case CreationStep.Background:
+                foreach (var background in content.Backgrounds.Values.OrderBy(b => b.Id, StringComparer.Ordinal))
+                {
+                    options.Add(new CreationOption(
+                        background.Id,
+                        background.Name,
+                        background.Description,
+                        new Dictionary<string, string>
+                        {
+                            ["abilityScores"] = string.Join(",", background.AbilityScores),
+                            ["feat"] = background.Feat,
+                        }));
+                }
+
+                break;
+            case CreationStep.AbilityScores:
+                foreach (var method in Enum.GetValues<AbilityScoreMethod>().OrderBy(m => m.ToString(), StringComparer.Ordinal))
+                {
+                    var desc = method switch
+                    {
+                        AbilityScoreMethod.StandardArray => "Assign 15, 14, 13, 12, 10, 8 to the six abilities.",
+                        AbilityScoreMethod.PointBuy => "Spend 27 points across abilities from 8 to 15.",
+                        AbilityScoreMethod.Rolled4d6 => "Roll 4d6 drop lowest for each ability server-side.",
+                        _ => string.Empty,
+                    };
+                    options.Add(new CreationOption(method.ToString(), method.ToString(), desc));
+                }
+
+                break;
+            case CreationStep.Equipment:
+                if (!string.IsNullOrWhiteSpace(state.ClassId) && content.Classes.TryGetValue(state.ClassId, out var classForGear))
+                {
+                    foreach (var option in classForGear.StartingEquipment.OrderBy(o => o.Id, StringComparer.Ordinal))
+                    {
+                        options.Add(new CreationOption(
+                            $"class:{option.Id}",
+                            $"Class {option.Label}",
+                            string.Join(", ", option.Items.Select(i => i.Note is null ? $"{i.ItemId} x{i.Quantity}" : $"{i.ItemId} x{i.Quantity} ({i.Note})")),
+                            new Dictionary<string, string>
+                            {
+                                ["source"] = "class",
+                                ["optionId"] = option.Id,
+                                ["currencyCp"] = option.CurrencyCp.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                            }));
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(state.BackgroundId) && content.Backgrounds.TryGetValue(state.BackgroundId, out var backgroundForGear))
+                {
+                    foreach (var option in backgroundForGear.StartingEquipment.OrderBy(o => o.Id, StringComparer.Ordinal))
+                    {
+                        options.Add(new CreationOption(
+                            $"background:{option.Id}",
+                            $"Background {option.Label}",
+                            string.Join(", ", option.Items.Select(i => i.Note is null ? $"{i.ItemId} x{i.Quantity}" : $"{i.ItemId} x{i.Quantity} ({i.Note})")),
+                            new Dictionary<string, string>
+                            {
+                                ["source"] = "background",
+                                ["optionId"] = option.Id,
+                                ["currencyCp"] = option.CurrencyCp.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                            }));
+                    }
+                }
+
+                break;
+            case CreationStep.Spells:
+                if (!string.IsNullOrWhiteSpace(state.ClassId) &&
+                    content.Classes.TryGetValue(state.ClassId, out var spellClass) &&
+                    spellClass.Spellcasting is not null)
+                {
+                    var draftCharacter = new Character
+                    {
+                        Id = Guid.Empty,
+                        OwnerId = state.PlayerId,
+                        Name = state.CharacterName ?? "Draft",
+                        ClassId = spellClass.Id,
+                        SpeciesId = state.SpeciesId ?? "human",
+                        BackgroundId = state.BackgroundId ?? "soldier",
+                        Progression = ProgressionInputs.LevelOne(spellClass.Id),
+                    };
+                    var classSpells = SpellRules.GetSpellList(draftCharacter, content, spellClass.Id)
+                        .Where(s => s.Level <= 1)
+                        .OrderBy(s => s.Id, StringComparer.Ordinal);
+                    foreach (var spell in classSpells)
+                    {
+                        options.Add(new CreationOption(
+                            spell.Id,
+                            spell.Name,
+                            spell.Description,
+                            new Dictionary<string, string>
+                            {
+                                ["level"] = spell.Level.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                ["school"] = spell.School.ToString(),
+                            }));
+                    }
+                }
+
+                break;
+        }
+
+        return new StepOptions(
+            step,
+            GetStepNumber(step),
+            step.ToString(),
+            options.OrderBy(o => o.Id, StringComparer.Ordinal).ToArray(),
+            state.Completed);
+    }
+
+    /// <summary>
+    /// Applies and validates a creation choice/command, advancing steps when complete.
+    /// </summary>
+    /// <param name="state">Current draft.</param>
+    /// <param name="choice">Choice to apply.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="rng">Deterministic RNG state (used for rolled ability scores).</param>
+    /// <returns>Updated draft or error.</returns>
+    public static CreationResult ApplyChoice(
+        CreationState state,
+        CreationChoice choice,
+        GameContent content,
+        RngState rng = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(choice);
+        ArgumentNullException.ThrowIfNull(content);
+        try
+        {
+            return choice.Kind switch
+            {
+                CreationChoiceKind.SetName => ApplyName(state, choice, rng),
+                CreationChoiceKind.NavigateBack => NavigateBack(state, rng),
+                CreationChoiceKind.NavigateToStep => NavigateTo(state, choice, rng),
+                CreationChoiceKind.SelectClass => ApplyClass(state, choice, content, rng),
+                CreationChoiceKind.SelectSkills => ApplySkills(state, choice, content, rng),
+                CreationChoiceKind.SelectSpecies => ApplySpecies(state, choice, content, rng),
+                CreationChoiceKind.SelectBackground => ApplyBackground(state, choice, content, rng),
+                CreationChoiceKind.SetAbilityScores => ApplyAbilityScores(state, choice, content, rng),
+                CreationChoiceKind.SetEquipment => ApplyEquipment(state, choice, content, rng),
+                CreationChoiceKind.SetSpells => ApplySpells(state, choice, content, rng),
+                _ => Fail(state, rng, "invalid_choice", "Unsupported creation choice."),
+            };
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            return Fail(state, rng, "invalid_selection", ex.Message);
+        }
+    }
+
+    /// <summary>
+    /// Rolls 4d6-drop-lowest base ability scores for all six abilities deterministically.
+    /// </summary>
+    /// <param name="rng">Deterministic RNG state.</param>
+    /// <returns>Rolled base scores and updated RNG state.</returns>
+    public static (IReadOnlyDictionary<Ability, int> Scores, RngState Rng) RollAbilityScores(RngState rng)
+    {
+        var scores = new Dictionary<Ability, int>();
+        var current = rng;
+        foreach (var ability in Enum.GetValues<Ability>())
+        {
+            var dice = new List<int>(4);
+            for (var i = 0; i < 4; i++)
+            {
+                var (value, next) = current.NextDie(6);
+                dice.Add(value);
+                current = next;
+            }
+
+            scores[ability] = dice.OrderByDescending(d => d).Take(3).Sum();
+        }
+
+        return (scores, current);
+    }
+
+    /// <summary>
+    /// Gets the point-buy cost of an ability score (8-15).
+    /// </summary>
+    /// <param name="score">Ability score.</param>
+    /// <returns>Point cost.</returns>
+    public static int GetPointBuyCost(int score) => score switch
+    {
+        8 => 0,
+        9 => 1,
+        10 => 2,
+        11 => 3,
+        12 => 4,
+        13 => 5,
+        14 => 7,
+        15 => 9,
+        _ => throw new ArgumentOutOfRangeException(nameof(score), "Point buy scores must be between 8 and 15."),
+    };
+
+    /// <summary>
+    /// Computes final ability scores by applying species/lineage and background increases to base scores.
+    /// </summary>
+    /// <param name="state">Creation draft with base scores and background increases.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Final ability scores.</returns>
+    public static AbilityScores GetFinalAbilityScores(CreationState state, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.BaseAbilityScores is null)
+        {
+            throw new InvalidOperationException("Base ability scores have not been set.");
+        }
+
+        var scores = state.BaseAbilityScores.ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+        if (state.BackgroundAbilityIncreases is not null)
+        {
+            foreach (var kvp in state.BackgroundAbilityIncreases)
+            {
+                scores[kvp.Key] = scores.GetValueOrDefault(kvp.Key) + kvp.Value;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.SpeciesId) && content.Species.TryGetValue(state.SpeciesId, out var species))
+        {
+            foreach (var kvp in species.AbilityScoreIncreases)
+            {
+                scores[kvp.Key] = scores.GetValueOrDefault(kvp.Key) + kvp.Value;
+            }
+
+            if (!string.IsNullOrWhiteSpace(state.LineageId) &&
+                species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, state.LineageId, StringComparison.OrdinalIgnoreCase)) is { } lineage)
+            {
+                foreach (var kvp in lineage.AbilityScoreIncreases)
+                {
+                    scores[kvp.Key] = scores.GetValueOrDefault(kvp.Key) + kvp.Value;
+                }
+            }
+        }
+
+        if (scores.Values.Any(v => v > 20))
+        {
+            throw new InvalidOperationException("Final ability scores cannot exceed 20.");
+        }
+
+        return new AbilityScores(
+            scores[Ability.Strength],
+            scores[Ability.Dexterity],
+            scores[Ability.Constitution],
+            scores[Ability.Intelligence],
+            scores[Ability.Wisdom],
+            scores[Ability.Charisma]);
+    }
+
+    /// <summary>
+    /// Finalizes a completed creation draft into a canonical level-1 Character and derived CharacterSheet.
+    /// </summary>
+    /// <param name="state">Completed draft.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="rng">Deterministic RNG state.</param>
+    /// <param name="characterId">Optional character id; generated when null.</param>
+    /// <returns>Created character/sheet or validation error.</returns>
+    public static CreationResult Complete(
+        CreationState state,
+        GameContent content,
+        RngState rng = default,
+        Guid? characterId = null)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (!state.IsReadyToComplete)
+        {
+            return Fail(state, rng, "missing_prerequisite", "All six creation steps must be completed before finishing.");
+        }
+
+        if (string.IsNullOrWhiteSpace(state.CharacterName))
+        {
+            return Fail(state, rng, "name_required", "Character name is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(state.ClassId) ||
+            !content.Classes.TryGetValue(state.ClassId, out var classDefinition) ||
+            string.IsNullOrWhiteSpace(state.SpeciesId) ||
+            !content.Species.TryGetValue(state.SpeciesId, out var species) ||
+            string.IsNullOrWhiteSpace(state.BackgroundId) ||
+            !content.Backgrounds.TryGetValue(state.BackgroundId, out var background))
+        {
+            return Fail(state, rng, "missing_prerequisite", "Class, species, and background must be valid.");
+        }
+
+        var abilities = GetFinalAbilityScores(state, content);
+        var classOption = classDefinition.StartingEquipment.FirstOrDefault(o => string.Equals(o.Id, state.ClassEquipmentOptionId, StringComparison.OrdinalIgnoreCase));
+        var backgroundOption = background.StartingEquipment.FirstOrDefault(o => string.Equals(o.Id, state.BackgroundEquipmentOptionId, StringComparison.OrdinalIgnoreCase));
+        if (classOption is null || backgroundOption is null)
+        {
+            return Fail(state, rng, "equipment_invalid", "Invalid class or background starting equipment option.");
+        }
+
+        var inventory = InventoryState.Empty;
+        foreach (var item in classOption.Items.Concat(backgroundOption.Items))
+        {
+            if (!content.Items.ContainsKey(item.ItemId))
+            {
+                return Fail(state, rng, "equipment_invalid", $"Unknown starting equipment item '{item.ItemId}'.");
+            }
+
+            inventory = InventoryRules.AddItem(inventory, content.Items, item.ItemId, item.Quantity).Inventory;
+        }
+
+        var currencyCp = classOption.CurrencyCp + backgroundOption.CurrencyCp;
+        inventory = InventoryRules.AddCurrency(inventory, Currency.FromCopper(currencyCp));
+        foreach (var entry in inventory.Items.ToList())
+        {
+            if (entry.InstanceId is null || !content.Items.TryGetValue(entry.ItemId, out var definition))
+            {
+                continue;
+            }
+
+            foreach (var slot in InventoryRules.GetAllowedEquipmentSlots(definition))
+            {
+                if (slot != EquipmentSlot.Container && inventory.Equipped.Any(e => e.Slot == slot))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    inventory = InventoryRules.Equip(inventory, content.Items, entry.InstanceId, slot);
+                    break;
+                }
+                catch (InvalidOperationException)
+                {
+                    // Skip slots blocked by hand requirements; remaining starting gear stays carried.
+                }
+            }
+        }
+
+        var originFeatId = ResolveOriginFeatId(background, content);
+        var featIds = originFeatId is null ? Array.Empty<string>() : new[] { originFeatId };
+        var progression = ProgressionInputs.LevelOne(classDefinition.Id) with
+        {
+            HitPointGains = new[] { classDefinition.HitDie },
+            FeatIds = featIds,
+        };
+        var maxHp = ProgressionRules.CalculateMaxHp(progression, abilities);
+        var grants = BuildProficiencyGrants(state, classDefinition, background, content);
+
+        var tempCharacter = new Character
+        {
+            Id = characterId ?? Guid.NewGuid(),
+            OwnerId = state.PlayerId,
+            Name = state.CharacterName!.Trim(),
+            ClassId = classDefinition.Id,
+            SpeciesId = species.Id,
+            LineageId = state.LineageId,
+            BackgroundId = background.Id,
+            AbilityScores = abilities,
+            Progression = progression,
+            CurrentHp = maxHp,
+            MaxHp = maxHp,
+            Inventory = inventory,
+            Spellcasting = SpellcastingState.Empty,
+            ProficiencyGrants = grants,
+        };
+
+        if (classDefinition.Spellcasting is not null)
+        {
+            try
+            {
+                tempCharacter = SpellRules.InitializeSpellcasting(
+                    tempCharacter,
+                    content,
+                    classDefinition.Id,
+                    state.Cantrips ?? Array.Empty<string>(),
+                    state.PreparedSpells ?? Array.Empty<string>(),
+                    state.Spellbook,
+                    state.Invocations);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+            {
+                return Fail(state, rng, "spell_invalid", ex.Message);
+            }
+        }
+        else if ((state.Cantrips?.Count ?? 0) > 0 || (state.PreparedSpells?.Count ?? 0) > 0)
+        {
+            return Fail(state, rng, "spell_invalid", "Non-spellcasting class cannot have spell choices.");
+        }
+
+        var sheet = CharacterSheet.FromCharacter(tempCharacter, content);
+        return new CreationResult(true, state, null, rng, tempCharacter, sheet);
+    }
+
+    private static CreationResult ApplyName(CreationState state, CreationChoice choice, RngState rng)
+    {
+        if (string.IsNullOrWhiteSpace(choice.Id))
+        {
+            return Fail(state, rng, "name_required", "Character name cannot be empty.");
+        }
+
+        return new CreationResult(true, state with { CharacterName = choice.Id.Trim() }, null, rng);
+    }
+
+    private static CreationResult NavigateBack(CreationState state, RngState rng)
+    {
+        var index = Array.IndexOf(StepOrder, state.CurrentStep);
+        if (index <= 0)
+        {
+            return Fail(state, rng, "invalid_step", "Already at the first creation step.");
+        }
+
+        return new CreationResult(true, state with { CurrentStep = StepOrder[index - 1] }, null, rng);
+    }
+
+    private static CreationResult NavigateTo(CreationState state, CreationChoice choice, RngState rng)
+    {
+        if (choice.TargetStep is null)
+        {
+            return Fail(state, rng, "invalid_step", "Target step is required.");
+        }
+
+        if (GetStepNumber(choice.TargetStep.Value) > GetStepNumber(state.CurrentStep) && choice.TargetStep.Value != state.CurrentStep)
+        {
+            return Fail(state, rng, "invalid_step", "Creation choices must be made in order.");
+        }
+
+        return new CreationResult(true, state with { CurrentStep = choice.TargetStep.Value }, null, rng);
+    }
+
+    private static CreationResult ApplyClass(CreationState state, CreationChoice choice, GameContent content, RngState rng)
+    {
+        if (state.CurrentStep != CreationStep.Class)
+        {
+            return Fail(state, rng, "invalid_step", "Class selection is only valid in the Class step.");
+        }
+
+        if (string.IsNullOrWhiteSpace(choice.Id) || !content.Classes.TryGetValue(choice.Id, out var classDefinition))
+        {
+            return Fail(state, rng, "unknown_option", $"Unknown class '{choice.Id}'.");
+        }
+
+        var updated = state with
+        {
+            ClassId = classDefinition.Id,
+            ChosenSkills = null,
+            ClassEquipmentOptionId = null,
+            Cantrips = null,
+            PreparedSpells = null,
+            Spellbook = null,
+            Invocations = null,
+            CompletedSteps = state.Completed.Where(s => GetStepNumber(s) < GetStepNumber(CreationStep.Class)).ToArray(),
+            CurrentStep = CreationStep.Class,
+        };
+        return new CreationResult(true, updated, null, rng);
+    }
+
+    private static CreationResult ApplySkills(CreationState state, CreationChoice choice, GameContent content, RngState rng)
+    {
+        if (state.CurrentStep != CreationStep.Class)
+        {
+            return Fail(state, rng, "invalid_step", "Skill selection is only valid in the Class step.");
+        }
+
+        if (string.IsNullOrWhiteSpace(state.ClassId) || !content.Classes.TryGetValue(state.ClassId, out var classDefinition))
+        {
+            return Fail(state, rng, "missing_prerequisite", "Choose a class before choosing skills.");
+        }
+
+        var ids = choice.Ids ?? Array.Empty<string>();
+        if (ids.Count < 1 || ids.Count > classDefinition.SkillChoices)
+        {
+            return Fail(state, rng, "invalid_selection", $"Choose between 1 and {classDefinition.SkillChoices} class skills.");
+        }
+
+        if (ids.Distinct(StringComparer.OrdinalIgnoreCase).Count() != ids.Count)
+        {
+            return Fail(state, rng, "invalid_selection", "Skill choices cannot contain duplicates.");
+        }
+
+        var canonical = new List<string>();
+        foreach (var id in ids)
+        {
+            var match = classDefinition.SkillOptions.FirstOrDefault(s => string.Equals(s, id, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                return Fail(state, rng, "invalid_selection", $"Skill '{id}' is not available to class '{classDefinition.Name}'.");
+            }
+
+            canonical.Add(match);
+        }
+
+        var updated = state with { ChosenSkills = canonical };
+        return Advance(updated, CreationStep.Class, rng);
+    }
+
+    private static CreationResult ApplySpecies(CreationState state, CreationChoice choice, GameContent content, RngState rng)
+    {
+        if (state.CurrentStep != CreationStep.Species)
+        {
+            return Fail(state, rng, "invalid_step", "Species selection is only valid in the Species step.");
+        }
+
+        if (string.IsNullOrWhiteSpace(choice.Id) || !content.Species.TryGetValue(choice.Id, out var species))
+        {
+            return Fail(state, rng, "unknown_option", $"Unknown species '{choice.Id}'.");
+        }
+
+        string? lineageId = null;
+        if (species.Lineages is { Count: > 0 })
+        {
+            if (string.IsNullOrWhiteSpace(choice.SecondaryId))
+            {
+                return Fail(state, rng, "invalid_selection", $"Species '{species.Name}' requires a lineage selection.");
+            }
+
+            var lineage = species.Lineages.FirstOrDefault(l => string.Equals(l.Id, choice.SecondaryId, StringComparison.OrdinalIgnoreCase));
+            if (lineage is null)
+            {
+                return Fail(state, rng, "unknown_option", $"Unknown lineage '{choice.SecondaryId}'.");
+            }
+
+            lineageId = lineage.Id;
+        }
+        else if (!string.IsNullOrWhiteSpace(choice.SecondaryId))
+        {
+            return Fail(state, rng, "invalid_selection", $"Species '{species.Name}' has no lineages.");
+        }
+
+        var updated = state with { SpeciesId = species.Id, LineageId = lineageId };
+        return Advance(updated, CreationStep.Species, rng);
+    }
+
+    private static CreationResult ApplyBackground(CreationState state, CreationChoice choice, GameContent content, RngState rng)
+    {
+        if (state.CurrentStep != CreationStep.Background)
+        {
+            return Fail(state, rng, "invalid_step", "Background selection is only valid in the Background step.");
+        }
+
+        if (string.IsNullOrWhiteSpace(choice.Id) || !content.Backgrounds.TryGetValue(choice.Id, out var background))
+        {
+            return Fail(state, rng, "unknown_option", $"Unknown background '{choice.Id}'.");
+        }
+
+        var updated = state with
+        {
+            BackgroundId = background.Id,
+            BackgroundAbilityIncreases = null,
+            BackgroundEquipmentOptionId = null,
+            CompletedSteps = state.Completed.Where(s => GetStepNumber(s) < GetStepNumber(CreationStep.Background)).ToArray(),
+        };
+        return Advance(updated, CreationStep.Background, rng);
+    }
+
+    private static CreationResult ApplyAbilityScores(CreationState state, CreationChoice choice, GameContent content, RngState rng)
+    {
+        if (state.CurrentStep != CreationStep.AbilityScores)
+        {
+            return Fail(state, rng, "invalid_step", "Ability score selection is only valid in the AbilityScores step.");
+        }
+
+        if (string.IsNullOrWhiteSpace(state.BackgroundId) || !content.Backgrounds.TryGetValue(state.BackgroundId, out var background))
+        {
+            return Fail(state, rng, "missing_prerequisite", "Choose a background before ability scores.");
+        }
+
+        if (choice.AbilityScoreMethod is null)
+        {
+            return Fail(state, rng, "invalid_selection", "Ability score method is required.");
+        }
+
+        IReadOnlyDictionary<Ability, int>? baseScores = choice.AbilityScores;
+        if (choice.AbilityScoreMethod == AbilityScoreMethod.Rolled4d6 && baseScores is null)
+        {
+            var rolled = RollAbilityScores(rng);
+            baseScores = rolled.Scores;
+            rng = rolled.Rng;
+        }
+
+        if (baseScores is null)
+        {
+            return Fail(state, rng, "invalid_selection", "Base ability scores are required.");
+        }
+
+        var baseErrors = ValidateBaseAbilityScores(choice.AbilityScoreMethod.Value, baseScores);
+        if (baseErrors.Count > 0)
+        {
+            return Fail(state, rng, "ability_score_invalid", string.Join(" ", baseErrors));
+        }
+
+        var increaseErrors = ValidateBackgroundIncreases(baseScores, background, choice.BackgroundIncreases ?? EmptyIncreases(), choice.AbilityScoreMethod.Value, state, content);
+        if (increaseErrors.Count > 0)
+        {
+            return Fail(state, rng, "ability_score_invalid", string.Join(" ", increaseErrors));
+        }
+
+        var updated = state with
+        {
+            AbilityScoreMethod = choice.AbilityScoreMethod,
+            BaseAbilityScores = baseScores,
+            BackgroundAbilityIncreases = choice.BackgroundIncreases ?? EmptyIncreases(),
+        };
+        return Advance(updated, CreationStep.AbilityScores, rng);
+    }
+
+    private static CreationResult ApplyEquipment(CreationState state, CreationChoice choice, GameContent content, RngState rng)
+    {
+        if (state.CurrentStep != CreationStep.Equipment)
+        {
+            return Fail(state, rng, "invalid_step", "Equipment selection is only valid in the Equipment step.");
+        }
+
+        if (string.IsNullOrWhiteSpace(state.ClassId) || !content.Classes.TryGetValue(state.ClassId, out var classDefinition) ||
+            string.IsNullOrWhiteSpace(state.BackgroundId) || !content.Backgrounds.TryGetValue(state.BackgroundId, out var background))
+        {
+            return Fail(state, rng, "missing_prerequisite", "Class and background are required before equipment.");
+        }
+
+        var classOptionId = choice.ClassEquipmentOptionId ?? choice.Id;
+        var backgroundOptionId = choice.BackgroundEquipmentOptionId ?? choice.SecondaryId;
+        var classOption = classDefinition.StartingEquipment.FirstOrDefault(o => string.Equals(o.Id, classOptionId, StringComparison.OrdinalIgnoreCase));
+        var backgroundOption = background.StartingEquipment.FirstOrDefault(o => string.Equals(o.Id, backgroundOptionId, StringComparison.OrdinalIgnoreCase));
+        if (classOption is null || backgroundOption is null)
+        {
+            return Fail(state, rng, "equipment_invalid", "Valid class and background equipment option ids are required.");
+        }
+
+        var updated = state with
+        {
+            ClassEquipmentOptionId = classOption.Id,
+            BackgroundEquipmentOptionId = backgroundOption.Id,
+        };
+        var advanced = Advance(updated, CreationStep.Equipment, rng);
+        if (advanced.Success && classDefinition.Spellcasting is null)
+        {
+            advanced = Advance(advanced.State, CreationStep.Spells, rng);
+        }
+
+        return advanced;
+    }
+
+    private static CreationResult ApplySpells(CreationState state, CreationChoice choice, GameContent content, RngState rng)
+    {
+        if (state.CurrentStep != CreationStep.Spells)
+        {
+            return Fail(state, rng, "invalid_step", "Spell selection is only valid in the Spells step.");
+        }
+
+        if (string.IsNullOrWhiteSpace(state.ClassId) || !content.Classes.TryGetValue(state.ClassId, out var classDefinition))
+        {
+            return Fail(state, rng, "missing_prerequisite", "Class is required before spells.");
+        }
+
+        if (classDefinition.Spellcasting is null)
+        {
+            if ((choice.Cantrips?.Count ?? 0) > 0 || (choice.PreparedSpells?.Count ?? 0) > 0 || (choice.Spellbook?.Count ?? 0) > 0)
+            {
+                return Fail(state, rng, "spell_invalid", "Non-spellcasting classes cannot choose spells.");
+            }
+
+            var nonCaster = state with { Cantrips = Array.Empty<string>(), PreparedSpells = Array.Empty<string>(), Spellbook = Array.Empty<string>(), Invocations = Array.Empty<string>() };
+            return Advance(nonCaster, CreationStep.Spells, rng);
+        }
+
+        var tempCharacter = new Character
+        {
+            Id = Guid.Empty,
+            OwnerId = state.PlayerId,
+            Name = state.CharacterName ?? "Draft",
+            ClassId = classDefinition.Id,
+            SpeciesId = state.SpeciesId ?? "human",
+            BackgroundId = state.BackgroundId ?? "soldier",
+            Progression = ProgressionInputs.LevelOne(classDefinition.Id),
+        };
+        var cantrips = choice.Cantrips ?? Array.Empty<string>();
+        var prepared = choice.PreparedSpells ?? Array.Empty<string>();
+        var spellbook = choice.Spellbook;
+        var invocations = choice.Invocations;
+        try
+        {
+            _ = SpellRules.InitializeSpellcasting(tempCharacter, content, classDefinition.Id, cantrips, prepared, spellbook, invocations);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            return Fail(state, rng, "spell_invalid", ex.Message);
+        }
+
+        var updated = state with
+        {
+            Cantrips = cantrips.ToArray(),
+            PreparedSpells = prepared.ToArray(),
+            Spellbook = spellbook?.ToArray() ?? Array.Empty<string>(),
+            Invocations = invocations?.ToArray() ?? Array.Empty<string>(),
+        };
+        return Advance(updated, CreationStep.Spells, rng);
+    }
+
+    private static CreationResult Advance(CreationState state, CreationStep completedStep, RngState rng)
+    {
+        var stepNumber = GetStepNumber(completedStep);
+        var completed = state.Completed
+            .Where(s => GetStepNumber(s) < stepNumber)
+            .Append(completedStep)
+            .Distinct()
+            .OrderBy(GetStepNumber)
+            .ToArray();
+        var updated = state with { CompletedSteps = completed };
+        if (stepNumber < StepOrder.Length)
+        {
+            return new CreationResult(true, updated with { CurrentStep = StepOrder[stepNumber] }, null, rng);
+        }
+
+        return new CreationResult(true, updated with { CurrentStep = CreationStep.Spells }, null, rng);
+    }
+
+    private static IReadOnlyDictionary<Ability, int> EmptyIncreases()
+        => new Dictionary<Ability, int>();
+
+    private static List<string> ValidateBaseAbilityScores(
+        AbilityScoreMethod method,
+        IReadOnlyDictionary<Ability, int> scores)
+    {
+        var errors = new List<string>();
+        var abilities = Enum.GetValues<Ability>();
+        if (abilities.Any(a => !scores.ContainsKey(a)))
+        {
+            errors.Add("All six ability scores must be assigned.");
+            return errors;
+        }
+
+        switch (method)
+        {
+            case AbilityScoreMethod.StandardArray:
+                var expected = new[] { 8, 10, 12, 13, 14, 15 };
+                var actual = scores.Values.OrderBy(v => v).ToArray();
+                if (!actual.SequenceEqual(expected))
+                {
+                    errors.Add("Standard array must assign exactly 15, 14, 13, 12, 10, and 8.");
+                }
+
+                break;
+            case AbilityScoreMethod.PointBuy:
+                var cost = 0;
+                foreach (var score in scores.Values)
+                {
+                    if (score < 8 || score > 15)
+                    {
+                        errors.Add("Point buy scores must be between 8 and 15.");
+                        break;
+                    }
+
+                    cost += GetPointBuyCost(score);
+                }
+
+                if (cost > 27)
+                {
+                    errors.Add($"Point buy cost {cost} exceeds the 27-point budget.");
+                }
+
+                break;
+            case AbilityScoreMethod.Rolled4d6:
+                if (scores.Values.Any(v => v < 3 || v > 18))
+                {
+                    errors.Add("Rolled ability scores must be between 3 and 18.");
+                }
+
+                break;
+        }
+
+        return errors;
+    }
+
+    private static List<string> ValidateBackgroundIncreases(
+        IReadOnlyDictionary<Ability, int> baseScores,
+        BackgroundDefinition background,
+        IReadOnlyDictionary<Ability, int> increases,
+        AbilityScoreMethod method,
+        CreationState state,
+        GameContent content)
+    {
+        var errors = new List<string>();
+        var allowed = background.AbilityScores.ToHashSet();
+        if (increases.Keys.Any(a => !allowed.Contains(a)))
+        {
+            errors.Add("Background ability increases may only target the background's three abilities.");
+        }
+
+        if (increases.Values.Any(v => v < 0))
+        {
+            errors.Add("Background ability increases cannot be negative.");
+        }
+
+        var positive = increases.Where(kvp => kvp.Value > 0).ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
+        var values = positive.Values.OrderBy(v => v).ToArray();
+        var validPattern = values.SequenceEqual(new[] { 1, 1, 1 }) || values.SequenceEqual(new[] { 1, 2 });
+        if (!validPattern)
+        {
+            errors.Add("Background increases must be +2/+1 or +1/+1/+1 across the background's abilities.");
+        }
+
+        foreach (var kvp in positive)
+        {
+            var speciesBonus = 0;
+            if (!string.IsNullOrWhiteSpace(state.SpeciesId) && content.Species.TryGetValue(state.SpeciesId, out var species))
+            {
+                speciesBonus += species.AbilityScoreIncreases.GetValueOrDefault(kvp.Key);
+                if (!string.IsNullOrWhiteSpace(state.LineageId) &&
+                    species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, state.LineageId, StringComparison.OrdinalIgnoreCase)) is { } lineage)
+                {
+                    speciesBonus += lineage.AbilityScoreIncreases.GetValueOrDefault(kvp.Key);
+                }
+            }
+
+            if (baseScores.GetValueOrDefault(kvp.Key) + kvp.Value + speciesBonus > 20)
+            {
+                errors.Add($"Ability {kvp.Key} cannot exceed 20 after background increases.");
+            }
+        }
+
+        _ = method;
+        return errors;
+    }
+
+    private static string? ResolveOriginFeatId(BackgroundDefinition background, GameContent content)
+    {
+        var raw = background.Feat.Trim();
+        var paren = raw.IndexOf('(');
+        if (paren > 0)
+        {
+            raw = raw[..paren].Trim();
+        }
+
+        var match = content.Feats.Values.FirstOrDefault(f =>
+            string.Equals(f.Id, raw, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(f.Name, raw, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(f.Id, raw.ToLowerInvariant().Replace(' ', '-'), StringComparison.OrdinalIgnoreCase));
+        return match?.Id;
+    }
+
+    private static IReadOnlyList<ProficiencyGrant> BuildProficiencyGrants(
+        CreationState state,
+        ClassDefinition classDefinition,
+        BackgroundDefinition background,
+        GameContent content)
+    {
+        var grants = new List<ProficiencyGrant>();
+        foreach (var skill in state.ChosenSkills ?? Array.Empty<string>())
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Skill, skill, $"class:{classDefinition.Id}"));
+        }
+
+        foreach (var skill in background.SkillProficiencies)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Skill, skill, $"background:{background.Id}"));
+        }
+
+        foreach (var ability in classDefinition.SavingThrowProficiencies)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.SavingThrow, ability.ToString(), $"class:{classDefinition.Id}"));
+        }
+
+        foreach (var tool in background.ToolProficiencies)
+        {
+            if (!string.IsNullOrWhiteSpace(tool.ToolId))
+            {
+                grants.Add(new ProficiencyGrant(ProficiencyKind.Tool, tool.ToolId, $"background:{background.Id}"));
+            }
+        }
+
+        foreach (var tool in classDefinition.ToolProficiencies)
+        {
+            if (!string.IsNullOrWhiteSpace(tool.ToolId))
+            {
+                grants.Add(new ProficiencyGrant(ProficiencyKind.Tool, tool.ToolId, $"class:{classDefinition.Id}"));
+            }
+        }
+
+        _ = content;
+        return grants;
+    }
+
+    private static CreationResult Fail(CreationState state, RngState rng, string code, string message)
+        => new(false, state, new CreationError(code, message), rng);
+}
