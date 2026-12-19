@@ -1,0 +1,261 @@
+// <copyright file="JsonContentLoader.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Core.Content;
+
+using System.Security.Cryptography;
+using System.Text;
+using Engine.Core.Abstractions;
+using Engine.Core.Rules;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
+
+/// <summary>
+/// JSON content loader for development mode and tests.
+/// </summary>
+public sealed class JsonContentLoader : IContentLoader
+{
+    private readonly string contentRoot;
+    private readonly JsonSerializerSettings settings;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="JsonContentLoader"/> class.
+    /// </summary>
+    /// <param name="contentRoot">Path to the Content directory.</param>
+    public JsonContentLoader(string contentRoot)
+    {
+        this.contentRoot = contentRoot ?? throw new ArgumentNullException(nameof(contentRoot));
+        this.settings = CreateSettings();
+    }
+
+    /// <inheritdoc/>
+    public event Action<GameContent>? ContentReloaded;
+
+    /// <inheritdoc/>
+    public Task<GameContent> LoadAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        return Task.FromResult(this.LoadCore());
+    }
+
+    /// <inheritdoc/>
+    public Task ReloadAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var content = this.LoadCore();
+        this.ContentReloaded?.Invoke(content);
+        return Task.CompletedTask;
+    }
+
+    private static JsonSerializerSettings CreateSettings()
+    {
+        var settings = new JsonSerializerSettings
+        {
+            MissingMemberHandling = MissingMemberHandling.Ignore,
+            NullValueHandling = NullValueHandling.Ignore,
+        };
+        settings.Converters.Add(new StringEnumConverter());
+        settings.Converters.Add(new DiceExpressionConverter());
+        settings.Converters.Add(new NullableDiceExpressionConverter());
+        settings.Converters.Add(new DamageResistancesConverter());
+        settings.Converters.Add(new DamageImmunitiesConverter());
+        settings.Converters.Add(new ConditionImmunitiesConverter());
+        return settings;
+    }
+
+    private static IReadOnlyDictionary<string, T> LoadType<T>(string contentRoot, string typeName, JsonSerializerSettings settings)
+        where T : ContentDefinition
+    {
+        var directory = Path.Combine(contentRoot, typeName);
+        if (!Directory.Exists(directory))
+        {
+            throw new DirectoryNotFoundException($"Content directory not found: {directory}");
+        }
+
+        var result = new SortedDictionary<string, T>(StringComparer.Ordinal);
+        foreach (var file in Directory.GetFiles(directory, "*.json").OrderBy(f => f, StringComparer.Ordinal))
+        {
+            var json = File.ReadAllText(file);
+            var definition = JsonConvert.DeserializeObject<T>(json, settings)
+                ?? throw new InvalidDataException($"Could not deserialize content file: {file}");
+            var id = string.IsNullOrWhiteSpace(definition.Id)
+                ? Path.GetFileNameWithoutExtension(file)
+                : definition.Id;
+            result[id] = definition;
+        }
+
+        return result;
+    }
+
+    private static string ComputeContentHash(string contentRoot, IEnumerable<string> folders)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var file in folders
+            .SelectMany(f => Directory.GetFiles(Path.Combine(contentRoot, f), "*.json"))
+            .OrderBy(f => f, StringComparer.Ordinal))
+        {
+            var relative = Path.GetRelativePath(contentRoot, file).Replace('\\', '/');
+            hash.AppendData(Encoding.UTF8.GetBytes(relative));
+            hash.AppendData(File.ReadAllBytes(file));
+        }
+
+        return Convert.ToHexString(hash.GetHashAndReset()).ToLowerInvariant();
+    }
+
+    private GameContent LoadCore()
+    {
+        if (!Directory.Exists(this.contentRoot))
+        {
+            throw new DirectoryNotFoundException($"Content root not found: {this.contentRoot}");
+        }
+
+        var folders = new[] { "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats" };
+        var hash = ComputeContentHash(this.contentRoot, folders);
+        return new GameContent
+        {
+            Classes = LoadType<ClassDefinition>(this.contentRoot, "Classes", this.settings),
+            Species = LoadType<SpeciesDefinition>(this.contentRoot, "Species", this.settings),
+            Spells = LoadType<SpellDefinition>(this.contentRoot, "Spells", this.settings),
+            Items = LoadType<ItemDefinition>(this.contentRoot, "Items", this.settings),
+            Monsters = LoadType<MonsterDefinition>(this.contentRoot, "Monsters", this.settings),
+            Backgrounds = LoadType<BackgroundDefinition>(this.contentRoot, "Backgrounds", this.settings),
+            Feats = LoadType<FeatDefinition>(this.contentRoot, "Feats", this.settings),
+            Version = new ContentVersion(1, 0, 0, hash),
+            LoadedAt = DateTime.UtcNow,
+        };
+    }
+
+    private static DiceExpression ParseDiceOrConstant(string raw)
+    {
+        var normalized = raw.Trim().Replace('D', 'd');
+        return normalized.Contains('d')
+            ? DiceExpression.Parse(normalized)
+            : new DiceExpression(0, 1, int.Parse(normalized, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private sealed class DiceExpressionConverter : JsonConverter<DiceExpression>
+    {
+        public override DiceExpression ReadJson(JsonReader reader, Type objectType, DiceExpression existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            if (reader.TokenType == JsonToken.String)
+            {
+                return ParseDiceOrConstant((string)reader.Value!);
+            }
+
+            throw new JsonSerializationException($"Expected dice notation string, got {reader.TokenType}.");
+        }
+
+        public override void WriteJson(JsonWriter writer, DiceExpression value, JsonSerializer serializer)
+        {
+            writer.WriteValue(value.ToString());
+        }
+    }
+
+    private sealed class NullableDiceExpressionConverter : JsonConverter<DiceExpression?>
+    {
+        public override DiceExpression? ReadJson(JsonReader reader, Type objectType, DiceExpression? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            if (reader.TokenType == JsonToken.Null)
+            {
+                return null;
+            }
+
+            if (reader.TokenType == JsonToken.String)
+            {
+                return ParseDiceOrConstant((string)reader.Value!);
+            }
+
+            throw new JsonSerializationException($"Expected dice notation string, got {reader.TokenType}.");
+        }
+
+        public override void WriteJson(JsonWriter writer, DiceExpression? value, JsonSerializer serializer)
+        {
+            if (value is null)
+            {
+                writer.WriteNull();
+                return;
+            }
+
+            writer.WriteValue(value.Value.ToString());
+        }
+    }
+
+    private sealed class DamageResistancesConverter : JsonConverter<DamageResistances>
+    {
+        public override DamageResistances ReadJson(JsonReader reader, Type objectType, DamageResistances? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            var array = JArray.Load(reader);
+            var types = array.Select(t => (DamageType)Enum.Parse(typeof(DamageType), t.Value<string>()!, true)).ToList();
+            return new DamageResistances(types);
+        }
+
+        public override void WriteJson(JsonWriter writer, DamageResistances? value, JsonSerializer serializer)
+        {
+            if (value is null)
+            {
+                writer.WriteNull();
+                return;
+            }
+
+            serializer.Serialize(writer, value.Types);
+        }
+    }
+
+    private sealed class DamageImmunitiesConverter : JsonConverter<DamageImmunities>
+    {
+        public override DamageImmunities ReadJson(JsonReader reader, Type objectType, DamageImmunities? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            var array = JArray.Load(reader);
+            var types = array.Select(t => (DamageType)Enum.Parse(typeof(DamageType), t.Value<string>()!, true)).ToList();
+            return new DamageImmunities(types);
+        }
+
+        public override void WriteJson(JsonWriter writer, DamageImmunities? value, JsonSerializer serializer)
+        {
+            if (value is null)
+            {
+                writer.WriteNull();
+                return;
+            }
+
+            serializer.Serialize(writer, value.Types);
+        }
+    }
+
+    private sealed class ConditionImmunitiesConverter : JsonConverter<ConditionImmunities>
+    {
+        public override ConditionImmunities ReadJson(JsonReader reader, Type objectType, ConditionImmunities? existingValue, bool hasExistingValue, JsonSerializer serializer)
+        {
+            var array = JArray.Load(reader);
+            var types = new List<Condition>();
+            foreach (var token in array)
+            {
+                var raw = token.Value<string>()!;
+                if (string.Equals(raw, "Exhaustion", StringComparison.OrdinalIgnoreCase))
+                {
+                    types.Add(Condition.Exhaustion1);
+                }
+                else
+                {
+                    types.Add((Condition)Enum.Parse(typeof(Condition), raw, true));
+                }
+            }
+
+            return new ConditionImmunities(types);
+        }
+
+        public override void WriteJson(JsonWriter writer, ConditionImmunities? value, JsonSerializer serializer)
+        {
+            if (value is null)
+            {
+                writer.WriteNull();
+                return;
+            }
+
+            serializer.Serialize(writer, value.Types);
+        }
+    }
+}

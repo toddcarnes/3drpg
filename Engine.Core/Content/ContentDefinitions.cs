@@ -309,6 +309,7 @@ public enum ItemType
     Wand,
     Staff,
     Ring,
+    Rod,
     WondrousItem,
     Ammunition,
     AdventuringGear,
@@ -316,7 +317,16 @@ public enum ItemType
     Gem,
     ArtObject,
     Currency,
-    Container
+    Container,
+    Mount,
+    Vehicle,
+    Saddle,
+    Service,
+    Lifestyle,
+    Food,
+    Lodging,
+    Trinket,
+    Focus
 }
 
 public enum Rarity
@@ -326,7 +336,8 @@ public enum Rarity
     Rare,
     VeryRare,
     Legendary,
-    Artifact
+    Artifact,
+    Varies
 }
 
 public sealed record ItemProperties(
@@ -358,7 +369,15 @@ public enum WeaponProperty
     Ammunition,
     Special,
     FinesseLight,
-    LightThrown
+    LightThrown,
+    Slow,
+    Nick,
+    Push,
+    Vex,
+    Sap,
+    Topple,
+    Graze,
+    Cleave
 }
 
 public enum ArmorType
@@ -391,7 +410,7 @@ public sealed record MonsterDefinition(
     ConditionImmunities ConditionImmunities,
     Senses Senses,
     IReadOnlyList<string> Languages,
-    int ChallengeRating,
+    string ChallengeRating,
     IReadOnlyList<TraitDefinition> Traits,
     IReadOnlyList<ActionDefinition> Actions,
     IReadOnlyList<ActionDefinition>? Reactions = null,
@@ -423,6 +442,7 @@ public enum Alignment
     NeutralGood,
     ChaoticGood,
     LawfulNeutral,
+    Neutral,
     TrueNeutral,
     ChaoticNeutral,
     LawfulEvil,
