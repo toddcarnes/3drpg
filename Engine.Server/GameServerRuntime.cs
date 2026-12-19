@@ -13,6 +13,9 @@ using Engine.Protocol;
 /// <summary>Server startup options (ADR 0007/0015/0016).</summary>
 public sealed class ServerOptions
 {
+    /// <summary>Gets or sets TCP bind address (default loopback; use 0.0.0.0 for LAN/Tailscale).</summary>
+    public string BindAddress { get; set; } = "127.0.0.1";
+
     /// <summary>Gets or sets TCP port.</summary>
     public int Port { get; set; } = 7777;
 

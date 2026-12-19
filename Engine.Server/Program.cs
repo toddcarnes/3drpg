@@ -3,9 +3,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 // </copyright>
 
-using System;
-
 namespace Engine.Server;
+
+using Engine.Core.Content;
 
 /// <summary>
 /// Entry point for the headless game server.
@@ -15,8 +15,47 @@ internal static class Program
     /// <summary>
     /// Main entry point.
     /// </summary>
-    private static void Main()
+    /// <param name="args">Command line arguments (--port, --bind, --content, --saves, --profiles).</param>
+    private static void Main(string[] args)
     {
-        Console.WriteLine("RPG Engine Server - Not yet implemented");
+        var options = new ServerOptions();
+        for (var i = 0; i < args.Length; i++)
+        {
+            switch (args[i])
+            {
+                case "--port" when i + 1 < args.Length && int.TryParse(args[i + 1], out var port):
+                    options.Port = port;
+                    i++;
+                    break;
+                case "--bind" when i + 1 < args.Length:
+                    options.BindAddress = args[++i];
+                    break;
+                case "--content" when i + 1 < args.Length:
+                    options.ContentPath = args[++i];
+                    break;
+                case "--saves" when i + 1 < args.Length:
+                    options.SavesPath = args[++i];
+                    break;
+                case "--profiles" when i + 1 < args.Length:
+                    options.ProfileDatabasePath = args[++i];
+                    break;
+            }
+        }
+
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(options.ContentPath),
+            options.SavesPath,
+            options.ProfileDatabasePath);
+        var server = new TcpGameServer(runtime, options);
+        using var shutdown = new ManualResetEventSlim(false);
+        Console.CancelKeyPress += (_, eventArgs) =>
+        {
+            eventArgs.Cancel = true;
+            shutdown.Set();
+        };
+        var boundPort = server.StartAsync().GetAwaiter().GetResult();
+        Console.WriteLine($"RPG Engine Server listening on {options.BindAddress}:{boundPort}");
+        shutdown.Wait();
+        server.StopAsync().GetAwaiter().GetResult();
     }
 }
