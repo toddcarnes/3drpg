@@ -872,17 +872,17 @@ internal sealed class TuiApplication
     {
         AnsiConsole.Write(new Rule($"[yellow]Lobby: {Markup.Escape(lobby.Settings.Name)} ({Markup.Escape(lobby.JoinCode)})[/]").LeftJustified());
         AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  LobbyId: {lobby.LobbyId}");
-        var table = new Table().AddColumn("PlayerId").AddColumn("Name").AddColumn("Role").AddColumn("Ready").AddColumn("Host").AddColumn("Online").AddColumn("Staged");
+        var table = new Table().AddColumn("Name").AddColumn("Role").AddColumn("Ready").AddColumn("Host").AddColumn("On").AddColumn("Character");
         foreach (var member in lobby.Members)
         {
+            var staged = member.StagedCharacterId is null ? "-" : member.StagedCharacterId.Value.ToString()[..8];
             table.AddRow(
-                member.PlayerId.ToString(),
                 Markup.Escape(member.DisplayName),
                 member.Role == 0 ? "Player" : member.Role == 1 ? "Spectator" : "LobbyOnly",
                 member.IsReady ? "Yes" : "No",
                 member.IsHost ? "Yes" : "No",
                 member.IsOnline ? "Yes" : "No",
-                member.StagedCharacterId?.ToString() ?? "-");
+                staged);
         }
 
         AnsiConsole.Write(table);

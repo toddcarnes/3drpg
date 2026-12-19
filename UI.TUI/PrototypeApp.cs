@@ -111,7 +111,7 @@ internal sealed class PrototypeApp
                 new Layout("Body"),
                 new Layout("CommandBar").Size(3));
         root["Body"].SplitColumns(
-            new Layout("Party").Size(28),
+            new Layout("Party").Size(32),
             new Layout("Center").SplitRows(
                 new Layout("Viewport"),
                 new Layout("Log").Size(9)),
@@ -246,16 +246,24 @@ internal sealed class PrototypeApp
 
     private Panel PartyPanel(string title)
     {
-        var table = new Table().Expand();
-        table.AddColumn("PC");
-        table.AddColumn("HP");
-        table.AddColumn("AC");
-        table.AddColumn("Status");
-        table.AddRow("[yellow]Aria[/] Ftr 1", "[green]24[/]/28", "17", "OK");
-        table.AddRow("[cyan]Elara[/] Wiz 1", "[green]16[/]/16", "12", "OK");
-        table.AddRow("[magenta]Borin[/] Rog 1", "[green]21[/]/21", "14", "Hidden");
-        table.AddRow("[grey]— empty seat —[/]", string.Empty, string.Empty, string.Empty);
-        return new Panel(table)
+        var lines = new[]
+        {
+            "[bold yellow]Aria[/] — Fighter 1",
+            "HP [green]24[/]/28   AC 17",
+            "[grey]Action ●  Bonus ●  Reaction ●[/]",
+            "[grey]Second Wind 1/2[/]",
+            string.Empty,
+            "[bold cyan]Elara[/] — Wizard 1",
+            "HP [green]16[/]/16   AC 12",
+            "[grey]Slots ● ●   Concentration: Detect Magic[/]",
+            string.Empty,
+            "[bold magenta]Borin[/] — Rogue 1",
+            "HP [green]21[/]/21   AC 14",
+            "[grey]Hidden   Sneak Attack 1d6   Expertise: Stealth[/]",
+            string.Empty,
+            "[grey]Party 3 of 6 active — open roster slots[/]",
+        };
+        return new Panel(string.Join('\n', lines))
         {
             Header = new PanelHeader(title),
             Border = this.variant == 1 ? BoxBorder.Double : BoxBorder.Rounded,
@@ -281,13 +289,14 @@ internal sealed class PrototypeApp
 
     private static Panel CompactPartyPanel()
     {
-        var table = new Table().Expand();
-        table.AddColumn("[yellow]Aria[/] Ftr 1");
-        table.AddColumn("[cyan]Elara[/] Wiz 1");
-        table.AddColumn("[magenta]Borin[/] Rog 1");
-        table.AddColumn("[grey]+ open roster slot[/]");
-        table.AddRow("HP 24/28  AC 17  Action ●", "HP 16/16  AC 12  Slots ●●", "HP 21/21  AC 14  Sneak d6", "Roster: none");
-        return new Panel(table)
+        var lines = new[]
+        {
+            "[yellow]Aria[/]   Fighter 1   HP [green]24[/]/28   AC 17   Action [green]●[/]  Bonus [green]●[/]   Second Wind 1/2",
+            "[cyan]Elara[/]  Wizard 1    HP [green]16[/]/16   AC 12   Slots [green]● ●[/]   Concentration: Detect Magic",
+            "[magenta]Borin[/]  Rogue 1     HP [green]21[/]/21   AC 14   Sneak Attack 1d6   Expertise: Stealth",
+            "[grey]Party 3 of 6 active — open roster slots available[/]",
+        };
+        return new Panel(string.Join('\n', lines))
         {
             Header = new PanelHeader("PARTY"),
             Border = BoxBorder.Rounded,
