@@ -106,6 +106,24 @@
 
 **Skill Proficiency**: Training in a skill; adds the Proficiency Bonus to related ability checks.
 
+**D20 Test**: A d20 roll with modifiers compared against a target number, used for ability checks, saving throws, and attack rolls.
+
+**Ability Check**: A D20 Test using an ability modifier (plus Proficiency Bonus if relevant) against a Difficulty Class.
+
+**Skill**: One of the trained areas of ability (such as Stealth or Perception) with a default ability mapping; proficiency adds the Proficiency Bonus to related checks.
+
+**Tool Proficiency**: Training with a tool category; adds the Proficiency Bonus to relevant tool checks and enables tool-specific use.
+
+**Expertise**: A feature that doubles the Proficiency Bonus for a skill or tool check in which the creature is proficient; the bonus can be doubled only once.
+
+**Passive Score**: A derived check result without rolling, equal to 10 plus the check modifier, +/-5 for Advantage/Disadvantage; Passive Perception is the core detection passive score.
+
+**Contest**: An optional resolution where two creatures both roll checks and the higher total wins; SRD 5.2.1 has no default contests, so it is used only when rules or content call for it.
+
+**Skill Action**: An action whose outcome uses a skill check with allowed skill choices, such as Search, Study, Influence, and Help.
+
+**Attitude**: A creature's disposition toward another creature — Friendly, Indifferent, or Hostile — used by Influence checks.
+
 **Saving Throw Proficiency**: Training in an ability's saving throw; adds the Proficiency Bonus to those saves.
 
 **Starting Equipment**: Gear selected from class and background starting-equipment options during creation.
