@@ -214,6 +214,34 @@
 
 **Host**: The player with override authority over party composition.
 
+**Campaign**: A game session's persistent world and party saved as one Game Save; the unit of loading and resuming play.
+
+**Lobby**: A transient server-side pre-game room where players gather, chat, choose roles, create or import characters, configure campaign settings, and ready up before a Game Session starts.
+
+**Lobby Role**: A member's role in a Lobby: Player (active party member, maximum six), Spectator (watches gameplay), or Lobby-only (stays in lobby chat).
+
+**Spectator**: A Lobby or session member who watches gameplay through an observer-filtered view and can follow any active party member without control or access to private or hidden information.
+
+**Lobby-only**: A Lobby member who remains in lobby chat without joining the party or watching gameplay; may switch to Spectator later.
+
+**Ready Check**: The requirement that all Players in a Lobby mark themselves Ready before the host can start the game.
+
+**Chat Channel**: A server-relayed text chat stream in a Lobby or session: Lobby (all members), Observer (spectators and Lobby-only), or Party (active players).
+
+**Character Vault**: A server-side per-player library of persistent characters that can be created and edited independently of campaigns and imported into a campaign as a campaign-local copy.
+
+**Vault Character**: A character stored in the Character Vault with version history and sync metadata.
+
+**Vault Sync**: Automatic versioned write-back of a linked campaign character's progress to its vault character at save checkpoints or session end, creating a new branch on divergence instead of overwriting.
+
+**Friend Request**: A symmetric request to connect two player profiles; acceptance makes both players Friends.
+
+**Friends**: Two players who accepted each other's Friend Request and can see each other's Presence and send lobby invites.
+
+**Presence**: A player's availability status (Online, InLobby, InGame, Spectating, Away, or Appear Offline) visible only to Friends.
+
+**Blocked Player**: A player whose requests, invites, and chat are rejected to prevent harassment.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
