@@ -18,6 +18,10 @@ internal static class Program
     {
         var host = "127.0.0.1";
         var port = 7777;
+        var prototype = false;
+        var once = false;
+        string? variant = null;
+        string? mode = null;
         for (var i = 0; i < args.Length; i++)
         {
             if (args[i] == "--host" && i + 1 < args.Length)
@@ -29,10 +33,32 @@ internal static class Program
                 port = parsedPort;
                 i++;
             }
+            else if (args[i] == "--prototype")
+            {
+                prototype = true;
+            }
+            else if (args[i] == "--once")
+            {
+                once = true;
+            }
+            else if (args[i] == "--variant" && i + 1 < args.Length)
+            {
+                variant = args[++i];
+            }
+            else if (args[i] == "--mode" && i + 1 < args.Length)
+            {
+                mode = args[++i];
+            }
         }
 
         try
         {
+            if (prototype)
+            {
+                new PrototypeApp(variant, mode, once).Run();
+                return 0;
+            }
+
             var app = new TuiApplication(host, port);
             await app.RunAsync();
             return 0;
