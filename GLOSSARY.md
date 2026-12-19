@@ -362,6 +362,22 @@
 
 **Merchant Wealth**: A Merchant's content-configurable finite currency or gold budget limiting buybacks, with an optional unlimited mode.
 
+**Developer Console**: An in-game (`~`) command interface for authorized developers, admins, or hosts providing diagnostics, state/admin cheats, and dev authoring commands through a typed server command registry.
+
+**Console Mode**: A server startup setting (`off`, `readonly`, `on`, `dev`) controlling whether console command processing and dev features are enabled.
+
+**Command Registry**: An engine or server catalog of typed commands with schemas, permissions, validation, help, completion, confirmation, and result metadata.
+
+**Permission Role**: An admin or dev authority level (ServerAdmin, ModToolAdmin, Host, DevPlaytestCreator, Player) checked per command and scope.
+
+**Diagnostic Command**: A read-only console command that inspects game, server, or content state with secret redaction.
+
+**State/Cheat Command**: A dev/admin console command that mutates game instance state through sanctioned typed operations, optionally bypassing gameplay prerequisites but never core rules, content, config, or security.
+
+**Confirmation Token**: A server-issued token required to execute a destructive or high-impact console command after preview or dry-run confirmation.
+
+**Audit Log**: A persisted, rotated structured record of console/admin command attempts and results with actor, command, redacted arguments, target, and result for accountability and debugging.
+
 ## Technical
 
 **Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
