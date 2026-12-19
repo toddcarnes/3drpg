@@ -182,6 +182,14 @@ public sealed class CharacterDto
     /// <summary>Gets or sets proficiency grants.</summary>
     [Key(16)]
     public List<ProficiencyGrantDto> ProficiencyGrants { get; set; } = new();
+
+    /// <summary>Gets or sets linked vault character id.</summary>
+    [Key(17)]
+    public Guid? VaultCharacterId { get; set; }
+
+    /// <summary>Gets or sets linked vault base version.</summary>
+    [Key(18)]
+    public int? VaultBaseVersion { get; set; }
 }
 
 /// <summary>Ability scores DTO.</summary>

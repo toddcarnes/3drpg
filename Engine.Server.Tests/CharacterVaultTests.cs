@@ -1,0 +1,126 @@
+namespace Engine.Server.Tests;
+
+using Engine.Core.Domain;
+using Engine.Core.Rules;
+using Engine.Server;
+using Xunit;
+
+public sealed class CharacterVaultTests : IDisposable
+{
+    private readonly string tempDirectory;
+    private readonly CharacterVault vault;
+
+    public CharacterVaultTests()
+    {
+        this.tempDirectory = Path.Combine(Path.GetTempPath(), "3drpg-vault-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(this.tempDirectory);
+        this.vault = new CharacterVault(Path.Combine(this.tempDirectory, "profiles.db"));
+    }
+
+    public void Dispose()
+    {
+        try
+        {
+            if (Directory.Exists(this.tempDirectory))
+            {
+                Directory.Delete(this.tempDirectory, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    private static Character CreateCharacter(Guid ownerId, string name = "Aria", int hp = 11)
+        => new()
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = ownerId,
+            Name = name,
+            ClassId = "fighter",
+            SpeciesId = "human",
+            BackgroundId = "soldier",
+            AbilityScores = AbilityScores.StandardArray,
+            Progression = ProgressionInputs.LevelOne("fighter") with { HitPointGains = new[] { 10 } },
+            CurrentHp = hp,
+            MaxHp = 11,
+        };
+
+    [Fact]
+    public async Task CreateGetListDelete_StoreVersionedVaultCharactersPerPlayer()
+    {
+        var owner = Guid.NewGuid();
+        var character = CreateCharacter(owner);
+        var created = await this.vault.CreateAsync(owner, character);
+        Assert.True(created.Success, created.Error);
+        Assert.Equal(1, created.Version);
+        Assert.Equal(character.Id, created.Summary!.VaultCharacterId);
+        Assert.Equal(1, created.Summary.CurrentVersion);
+
+        var fetched = await this.vault.GetAsync(owner, character.Id);
+        Assert.True(fetched.Success, fetched.Error);
+        Assert.Equal("Aria", fetched.Character!.Name);
+        Assert.Equal(character.Id, fetched.Character.Id);
+
+        var otherOwner = Guid.NewGuid();
+        Assert.Equal(VaultErrorCode.Forbidden, (await this.vault.GetAsync(otherOwner, character.Id)).Code);
+        Assert.Empty(await this.vault.ListAsync(otherOwner));
+        var listed = Assert.Single(await this.vault.ListAsync(owner));
+        Assert.Equal("fighter", listed.ClassId);
+        Assert.Equal(1, listed.Level);
+
+        var duplicate = await this.vault.CreateAsync(owner, character);
+        Assert.False(duplicate.Success);
+        Assert.Equal(VaultErrorCode.Conflict, duplicate.Code);
+
+        Assert.False(await this.vault.DeleteAsync(otherOwner, character.Id));
+        Assert.True(await this.vault.DeleteAsync(owner, character.Id));
+        Assert.Equal(VaultErrorCode.NotFound, (await this.vault.GetAsync(owner, character.Id)).Code);
+        Assert.Empty(await this.vault.ListAsync(owner));
+    }
+
+    [Fact]
+    public async Task SyncBack_FastForwardsWhenBaseMatchesAndCreatesBranchOnDivergence()
+    {
+        var owner = Guid.NewGuid();
+        var original = CreateCharacter(owner);
+        await this.vault.CreateAsync(owner, original);
+
+        var campaignCopy = (await this.vault.ImportToCampaignAsync(owner, original.Id, Guid.NewGuid())).Character!;
+        Assert.Equal(original.Id, campaignCopy.VaultCharacterId);
+        Assert.Equal(1, campaignCopy.VaultBaseVersion);
+        Assert.NotEqual(original.Id, campaignCopy.Id);
+
+        var fastForward = await this.vault.SyncFromCampaignAsync(owner, original.Id, campaignCopy with { Name = "Aria Updated", CurrentHp = 7 }, 1);
+        Assert.True(fastForward.Success, fastForward.Error);
+        Assert.False(fastForward.BranchCreated);
+        Assert.Equal(2, fastForward.Version);
+        Assert.Equal(2, fastForward.Summary!.CurrentVersion);
+
+        var current = await this.vault.GetAsync(owner, original.Id);
+        Assert.Equal("Aria Updated", current.Character!.Name);
+        Assert.Equal(7, current.Character.CurrentHp);
+        var version1 = await this.vault.GetAsync(owner, original.Id, version: 1);
+        Assert.Equal("Aria", version1.Character!.Name);
+        Assert.Equal(11, version1.Character.CurrentHp);
+
+        var divergedCharacter = fastForward.Character! with { Name = "Aria Branch", CurrentHp = 3 };
+        var branch = await this.vault.SyncFromCampaignAsync(owner, original.Id, divergedCharacter, baseVersion: 1);
+        Assert.True(branch.Success, branch.Error);
+        Assert.True(branch.BranchCreated);
+        Assert.Equal(1, branch.Version);
+        Assert.NotEqual(original.Id, branch.Summary!.VaultCharacterId);
+        Assert.Equal(VaultErrorCode.None, branch.Code);
+
+        var currentAfterBranch = await this.vault.GetAsync(owner, original.Id);
+        Assert.Equal("Aria Updated", currentAfterBranch.Character!.Name);
+        var branchFetched = await this.vault.GetAsync(owner, branch.Summary.VaultCharacterId);
+        Assert.Equal("Aria Branch", branchFetched.Character!.Name);
+        var all = await this.vault.ListAsync(owner);
+        Assert.Equal(2, all.Count);
+        Assert.Contains(all, s => s.VaultCharacterId == original.Id && s.CurrentVersion == 2);
+        Assert.Contains(all, s => s.VaultCharacterId == branch.Summary.VaultCharacterId && s.CurrentVersion == 1);
+
+        Assert.Equal(VaultErrorCode.Forbidden, (await this.vault.ImportToCampaignAsync(Guid.NewGuid(), original.Id, Guid.NewGuid())).Code);
+    }
+}

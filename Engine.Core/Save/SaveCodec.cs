@@ -184,6 +184,84 @@ public static class SaveCodec
     }
 
     /// <summary>
+    /// Serializes a single character into deterministic versioned envelope bytes for the Character Vault.
+    /// </summary>
+    /// <param name="character">Character to serialize.</param>
+    /// <param name="contentFingerprint">Content fingerprint metadata.</param>
+    /// <param name="compress">Whether to compress the character payload.</param>
+    /// <param name="schemaVersion">Schema version stamp.</param>
+    /// <returns>Serialized character envelope bytes.</returns>
+    public static byte[] SerializeCharacter(
+        Character character,
+        string contentFingerprint = "",
+        bool compress = false,
+        int schemaVersion = CurrentSchemaVersion)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        var payload = MessagePackSerializer.Serialize(ToCharacterDto(character));
+        var envelope = new SaveEnvelope
+        {
+            EnvelopeVersion = CurrentEnvelopeVersion,
+            SchemaVersion = schemaVersion,
+            ContentFingerprint = contentFingerprint ?? string.Empty,
+            Checksum = ComputeChecksum(payload),
+            Compressed = compress,
+            Payload = compress ? Compress(payload) : payload,
+        };
+        return MessagePackSerializer.Serialize(envelope);
+    }
+
+    /// <summary>
+    /// Deserializes and validates a single character envelope produced by <see cref="SerializeCharacter"/>.
+    /// </summary>
+    /// <param name="bytes">Envelope bytes.</param>
+    /// <returns>Restored character.</returns>
+    /// <exception cref="InvalidDataException">Thrown when envelope/version/checksum is invalid.</exception>
+    public static Character DeserializeCharacter(byte[] bytes)
+    {
+        ArgumentNullException.ThrowIfNull(bytes);
+        SaveEnvelope envelope;
+        try
+        {
+            envelope = MessagePackSerializer.Deserialize<SaveEnvelope>(bytes)
+                ?? throw new InvalidDataException("Character save envelope was empty.");
+        }
+        catch (Exception ex) when (ex is not InvalidDataException)
+        {
+            throw new InvalidDataException("Character save envelope could not be deserialized.", ex);
+        }
+
+        if (envelope.EnvelopeVersion != CurrentEnvelopeVersion)
+        {
+            throw new InvalidDataException(envelope.EnvelopeVersion > CurrentEnvelopeVersion
+                ? $"Save envelope version {envelope.EnvelopeVersion} is newer than supported version {CurrentEnvelopeVersion}."
+                : $"Save envelope version {envelope.EnvelopeVersion} is unsupported.");
+        }
+
+        if (envelope.SchemaVersion > CurrentSchemaVersion)
+        {
+            throw new InvalidDataException($"Save schema version {envelope.SchemaVersion} is newer than supported version {CurrentSchemaVersion}.");
+        }
+
+        var payload = envelope.Compressed ? Decompress(envelope.Payload) : envelope.Payload;
+        if (!string.Equals(ComputeChecksum(payload), envelope.Checksum, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidDataException("Character snapshot checksum mismatch.");
+        }
+
+        try
+        {
+            var dto = MessagePackSerializer.Deserialize<CharacterDto>(payload)
+                ?? throw new InvalidDataException("Character payload was empty.");
+            return FromCharacterDto(dto);
+        }
+        catch (Exception ex) when (ex is not InvalidDataException)
+        {
+            throw new InvalidDataException("Character payload could not be deserialized.", ex);
+        }
+    }
+
+    /// <summary>
     /// Deserializes and validates envelope bytes, applying upcasters in order.
     /// </summary>
     /// <param name="bytes">Envelope bytes.</param>
@@ -377,6 +455,8 @@ public static class SaveCodec
             Source = g.Source,
             GrantsExpertise = g.GrantsExpertise,
         }).ToList(),
+        VaultCharacterId = character.VaultCharacterId,
+        VaultBaseVersion = character.VaultBaseVersion,
     };
 
     private static Character FromCharacterDto(CharacterDto dto)
@@ -429,6 +509,8 @@ public static class SaveCodec
             Spellcasting = spellcasting,
             ActiveEffects = dto.ActiveEffects.Select(FromActiveEffectDto).ToArray(),
             ProficiencyGrants = dto.ProficiencyGrants.Select(g => new ProficiencyGrant((ProficiencyKind)g.Kind, g.Id, g.Source, g.GrantsExpertise)).ToArray(),
+            VaultCharacterId = dto.VaultCharacterId,
+            VaultBaseVersion = dto.VaultBaseVersion,
         };
     }
 
