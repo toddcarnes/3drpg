@@ -38,10 +38,11 @@ public sealed class ExplorationRulesTests
         Assert.Equal(new GridPosition(1, 1), result.State.Exploration!.Positions[character.Id]);
         Assert.True(result.State.Exploration.Traps.ContainsKey("spike-trap"));
         Assert.True(result.State.Exploration.Doors.ContainsKey("entry-door"));
-        var placement = Assert.Single(content.Scenes["collapsed-watchtower"].TrapPlacements!);
-        Assert.Equal("spike-trap", placement.TrapId);
-        Assert.Equal(2, placement.X);
-        Assert.Equal(2, placement.Y);
+        var placements = content.Scenes["collapsed-watchtower"].TrapPlacements!;
+        var spikePlacement = Assert.Single(placements, item => item.TrapId == "spike-trap");
+        Assert.Equal(2, spikePlacement.X);
+        Assert.Equal(3, spikePlacement.Y);
+        Assert.Contains(placements, item => item.TrapId == "poison-needle-trap");
         Assert.Contains(result.Events!, e => e.Kind == "scene_entered");
         Assert.Contains(result.Events!, e => e.Kind == "trigger_fired");
         Assert.Contains(result.Events!, e => e.Kind == "encounter_rolled");
@@ -75,14 +76,14 @@ public sealed class ExplorationRulesTests
         var occupied = ExplorationRules.MoveCharacter(move.State, content, fighter.Id, new[] { new GridPosition(3, 1) });
         Assert.False(occupied.Success);
 
-        var closedDoor = ExplorationRules.MoveCharacter(move.State, content, fighter.Id, new[] { new GridPosition(2, 2), new GridPosition(2, 3) });
+        var closedDoor = ExplorationRules.MoveCharacter(move.State, content, fighter.Id, new[] { new GridPosition(2, 2), new GridPosition(2, 3), new GridPosition(3, 3), new GridPosition(4, 3), new GridPosition(4, 4), new GridPosition(5, 4) });
         Assert.False(closedDoor.Success);
         var locked = ExplorationRules.OpenDoor(move.State, content, "entry-door");
         Assert.False(locked.Success);
         var unlocked = ExplorationRules.UnlockDoor(move.State, content, "entry-door");
         var opened = ExplorationRules.OpenDoor(unlocked.State, content, "entry-door");
         Assert.True(opened.Success);
-        var throughDoor = ExplorationRules.MoveCharacter(opened.State, content, fighter.Id, new[] { new GridPosition(2, 2), new GridPosition(2, 3) });
+        var throughDoor = ExplorationRules.MoveCharacter(opened.State, content, fighter.Id, new[] { new GridPosition(2, 2), new GridPosition(2, 3), new GridPosition(3, 3), new GridPosition(4, 3), new GridPosition(4, 4), new GridPosition(5, 4) });
         Assert.True(throughDoor.Success, throughDoor.Error);
 
         var combatBlocked = move.State with { ActiveCombat = new CombatState(Guid.NewGuid()) };

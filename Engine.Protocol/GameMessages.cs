@@ -278,6 +278,167 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets scene trap states.</summary>
     [Key(11)]
     public GameTrapSnapshotMessage[] Traps { get; set; } = Array.Empty<GameTrapSnapshotMessage>();
+
+    /// <summary>Gets or sets active combat snapshot when in combat.</summary>
+    [Key(12)]
+    public GameCombatSnapshotMessage? Combat { get; set; }
+}
+
+/// <summary>Request making a basic weapon/unarmed attack with the current combat actor.</summary>
+[MessagePackObject]
+public sealed class CombatAttackRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets target combatant id.</summary>
+    [Key(2)]
+    public Guid TargetId { get; set; }
+}
+
+/// <summary>Request moving the current combat actor one or more grid steps.</summary>
+[MessagePackObject]
+public sealed class CombatMoveRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets grid x delta.</summary>
+    [Key(2)]
+    public int Dx { get; set; }
+
+    /// <summary>Gets or sets grid y delta.</summary>
+    [Key(3)]
+    public int Dy { get; set; }
+}
+
+/// <summary>Request ending the current combat actor's turn.</summary>
+[MessagePackObject]
+public sealed class CombatEndTurnRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
+/// <summary>Combatant snapshot for the TUI combat view.</summary>
+[MessagePackObject]
+public sealed class GameCombatantSnapshotMessage
+{
+    /// <summary>Gets or sets combatant id.</summary>
+    [Key(0)]
+    public Guid Id { get; set; }
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets team name.</summary>
+    [Key(2)]
+    public string Team { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether this is a player character.</summary>
+    [Key(3)]
+    public bool IsPlayerCharacter { get; set; }
+
+    /// <summary>Gets or sets monster id when applicable.</summary>
+    [Key(4)]
+    public string? MonsterId { get; set; }
+
+    /// <summary>Gets or sets current hit points.</summary>
+    [Key(5)]
+    public int Hp { get; set; }
+
+    /// <summary>Gets or sets maximum hit points.</summary>
+    [Key(6)]
+    public int MaxHp { get; set; }
+
+    /// <summary>Gets or sets armor class.</summary>
+    [Key(7)]
+    public int ArmorClass { get; set; }
+
+    /// <summary>Gets or sets initiative total.</summary>
+    [Key(8)]
+    public int Initiative { get; set; }
+
+    /// <summary>Gets or sets grid x coordinate.</summary>
+    [Key(9)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid y coordinate.</summary>
+    [Key(10)]
+    public int Y { get; set; }
+
+    /// <summary>Gets or sets elevation in feet.</summary>
+    [Key(11)]
+    public int Elevation { get; set; }
+
+    /// <summary>Gets or sets whether it is this combatant's turn.</summary>
+    [Key(12)]
+    public bool IsCurrentTurn { get; set; }
+
+    /// <summary>Gets or sets remaining actions.</summary>
+    [Key(13)]
+    public int Actions { get; set; }
+
+    /// <summary>Gets or sets remaining bonus actions.</summary>
+    [Key(14)]
+    public int BonusActions { get; set; }
+
+    /// <summary>Gets or sets remaining reactions.</summary>
+    [Key(15)]
+    public int Reactions { get; set; }
+
+    /// <summary>Gets or sets remaining movement in feet.</summary>
+    [Key(16)]
+    public int MovementFeet { get; set; }
+
+    /// <summary>Gets or sets whether the combatant is dead.</summary>
+    [Key(17)]
+    public bool IsDead { get; set; }
+
+    /// <summary>Gets or sets whether the combatant is dodging.</summary>
+    [Key(18)]
+    public bool IsDodging { get; set; }
+}
+
+/// <summary>Combat state snapshot for the TUI combat view.</summary>
+[MessagePackObject]
+public sealed class GameCombatSnapshotMessage
+{
+    /// <summary>Gets or sets combat id.</summary>
+    [Key(0)]
+    public Guid CombatId { get; set; }
+
+    /// <summary>Gets or sets round number.</summary>
+    [Key(1)]
+    public int Round { get; set; }
+
+    /// <summary>Gets or sets combat phase int value.</summary>
+    [Key(2)]
+    public int Phase { get; set; }
+
+    /// <summary>Gets or sets current actor id.</summary>
+    [Key(3)]
+    public Guid? CurrentActorId { get; set; }
+
+    /// <summary>Gets or sets combatants ordered by initiative.</summary>
+    [Key(4)]
+    public GameCombatantSnapshotMessage[] Combatants { get; set; } = Array.Empty<GameCombatantSnapshotMessage>();
 }
 
 /// <summary>Result of an exploration/game action plus refreshed snapshot.</summary>

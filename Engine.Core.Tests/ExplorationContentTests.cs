@@ -19,7 +19,7 @@ public sealed class ExplorationContentTests
         Assert.Equal(4, content.LightSources.Count);
         Assert.Equal(7, content.Hazards.Count);
         Assert.Equal(2, content.Traps.Count);
-        Assert.Single(content.EncounterTables);
+        Assert.Equal(2, content.EncounterTables.Count);
         Assert.Single(content.Scenes);
     }
 
@@ -67,16 +67,18 @@ public sealed class ExplorationContentTests
         var content = await this.LoadAsync();
         var scene = content.Scenes["collapsed-watchtower"];
 
-        Assert.Equal(6, scene.Width);
-        Assert.Equal(4, scene.Height);
-        Assert.Equal(4, scene.TerrainRows.Count);
-        Assert.All(scene.TerrainRows, row => Assert.Equal(6, row.Length));
+        Assert.Equal(11, scene.Width);
+        Assert.Equal(8, scene.Height);
+        Assert.Equal(8, scene.TerrainRows.Count);
+        Assert.All(scene.TerrainRows, row => Assert.Equal(11, row.Length));
         Assert.Equal("wall", scene.TerrainLegend["#"]);
         Assert.Equal("floor", scene.TerrainLegend["."]);
         Assert.Contains(scene.Lights, l => l.LightSourceId == "torch" && l.IsLit);
         Assert.Contains(scene.Doors, d => d.Id == "entry-door" && d.Locked);
+        Assert.Contains(scene.Doors, d => d.Id == "secret-passage" && d.Secret);
         Assert.Contains("spike-trap", scene.TrapIds);
-        Assert.Equal("goblin-warrens", scene.EncounterTableId);
+        Assert.Contains("poison-needle-trap", scene.TrapIds);
+        Assert.Equal("watchtower-patrol", scene.EncounterTableId);
         Assert.Contains(scene.Triggers, t => t.Event == "enter-scene");
         Assert.Contains(scene.Lights, l => content.LightSources.ContainsKey(l.LightSourceId));
         Assert.All(scene.TrapIds, id => Assert.Contains(id, content.Traps.Keys));

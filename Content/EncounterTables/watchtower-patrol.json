@@ -1,0 +1,20 @@
+{
+  "id": "watchtower-patrol",
+  "name": "Watchtower Patrol",
+  "description": "A small goblin patrol left behind in the ruined watchtower.",
+  "entries": [
+    {
+      "monsterId": "goblin-minion",
+      "weight": 1,
+      "minCount": 1,
+      "maxCount": 1,
+      "minLevel": 1,
+      "maxLevel": 2
+    }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": [
+    "ruin",
+    "dungeon"
+  ]
+}

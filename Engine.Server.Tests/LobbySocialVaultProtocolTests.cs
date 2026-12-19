@@ -240,6 +240,40 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.Equal("pick", door.Action);
         var trap = RoundTrip(new ExplorationDisarmTrapRequest { PlayerId = playerId, GameId = gameId, TrapId = "spike-trap" });
         Assert.Equal("spike-trap", trap.TrapId);
+        var combat = RoundTrip(new GameCombatSnapshotMessage
+        {
+            CombatId = Guid.NewGuid(),
+            Round = 2,
+            Phase = 0,
+            CurrentActorId = characterId,
+            Combatants = new[]
+            {
+                new GameCombatantSnapshotMessage
+                {
+                    Id = characterId,
+                    Name = "Aria",
+                    Team = "party",
+                    IsPlayerCharacter = true,
+                    Hp = 12,
+                    MaxHp = 12,
+                    ArmorClass = 16,
+                    Initiative = 19,
+                    X = 1,
+                    Y = 1,
+                    Elevation = 0,
+                    IsCurrentTurn = true,
+                    Actions = 1,
+                    BonusActions = 1,
+                    Reactions = 1,
+                    MovementFeet = 30,
+                },
+            },
+        });
+        Assert.Equal(2, combat.Round);
+        Assert.True(combat.Combatants[0].IsCurrentTurn);
+        Assert.Equal(characterId, RoundTrip(new CombatAttackRequest { PlayerId = playerId, GameId = gameId, TargetId = characterId }).TargetId);
+        Assert.Equal(1, RoundTrip(new CombatMoveRequest { PlayerId = playerId, GameId = gameId, Dx = 1, Dy = 0 }).Dx);
+        Assert.Equal(playerId, RoundTrip(new CombatEndTurnRequest { PlayerId = playerId, GameId = gameId }).PlayerId);
     }
 
     [Fact]

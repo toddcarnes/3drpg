@@ -132,30 +132,23 @@ public sealed class TuiClientEndToEndTests : IDisposable
             GameId = started.GameId,
         }));
         Assert.Equal("collapsed-watchtower", snapshot.SceneId);
-        Assert.Equal(6, snapshot.Width);
-        Assert.Equal(4, snapshot.Height);
+        Assert.Equal(11, snapshot.Width);
+        Assert.Equal(8, snapshot.Height);
         Assert.Contains(snapshot.Doors, door => door.DoorId == "entry-door" && door.Locked && !door.Unlocked);
-        Assert.Contains(snapshot.Traps, trap => trap.TrapId == "spike-trap" && trap.DisarmDC == 13 && trap.X == 2 && trap.Y == 2);
+        Assert.Contains(snapshot.Doors, door => door.DoorId == "secret-passage" && door.Secret);
+        Assert.Contains(snapshot.Traps, trap => trap.TrapId == "spike-trap" && trap.DisarmDC == 13 && trap.X == 2 && trap.Y == 3);
+        Assert.Contains(snapshot.Traps, trap => trap.TrapId == "poison-needle-trap" && trap.X == 7 && trap.Y == 3);
         Assert.Equal(0, snapshot.ActiveParty[0].Elevation);
-        var hero = Assert.Single(snapshot.ActiveParty);
-        var directions = new[] { (1, 0), (-1, 0), (0, 1), (0, -1) };
-        var step = directions.First(direction =>
-            hero.Y + direction.Item2 >= 0 &&
-            hero.Y + direction.Item2 < snapshot.TerrainRows.Length &&
-            hero.X + direction.Item1 >= 0 &&
-            hero.X + direction.Item1 < snapshot.TerrainRows[hero.Y + direction.Item2].Length &&
-            snapshot.TerrainRows[hero.Y + direction.Item2][hero.X + direction.Item1] == '.');
-        var moved = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationMoveRequest
+        Assert.True(snapshot.InCombat);
+        Assert.NotNull(snapshot.Combat);
+        var enemy = Assert.Single(snapshot.Combat!.Combatants, c => !c.IsPlayerCharacter && !c.IsDead);
+        var attack = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatAttackRequest
         {
             PlayerId = profile.PlayerId,
             GameId = started.GameId,
-            Dx = step.Item1,
-            Dy = step.Item2,
+            TargetId = enemy.Id,
         }));
-        Assert.True(moved.Success, moved.Message);
-        var movedHero = Assert.Single(moved.Snapshot.ActiveParty);
-        Assert.Equal(hero.X + step.Item1, movedHero.X);
-        Assert.Equal(hero.Y + step.Item2, movedHero.Y);
+        Assert.True(attack.Success, attack.Message);
 
         await server.StopAsync();
     }

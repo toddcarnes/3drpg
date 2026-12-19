@@ -876,16 +876,65 @@ internal sealed class TuiApplication
                 ? "Session started. No active scene."
                 : $"Entered {snapshot.SceneName}: {snapshot.SceneDescription}",
         };
+        if (snapshot.Combat is not null)
+        {
+            var enemyNames = string.Join(", ", snapshot.Combat.Combatants.Where(c => !c.IsPlayerCharacter).Select(c => c.Name));
+            log.Add($"Combat started! Enemies: {enemyNames}");
+        }
         var logScroll = 0;
+        Guid? combatTargetId = null;
         while (true)
         {
+            var inCombat = snapshot.InCombat && snapshot.Combat is not null;
+            var enemies = snapshot.Combat?.Combatants
+                .Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
+                .ToArray() ?? Array.Empty<GameCombatantSnapshotMessage>();
+            if (enemies.Length > 0 && (combatTargetId is null || enemies.All(enemy => enemy.Id != combatTargetId)))
+            {
+                combatTargetId = enemies[0].Id;
+            }
+
             ClearScreen();
-            this.RenderGameDashboard(snapshot, log, logScroll);
+            this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId);
             var key = Console.ReadKey(intercept: true);
             var dx = 0;
             var dy = 0;
             switch (key.Key)
             {
+                case ConsoleKey.Spacebar:
+                case ConsoleKey.Enter:
+                    if (!inCombat || combatTargetId is null)
+                    {
+                        continue;
+                    }
+
+                    var attack = await this.client.SendAsync(new CombatAttackRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        TargetId = combatTargetId.Value,
+                    });
+                    if (attack is GameActionResponse attackAction)
+                    {
+                        snapshot = attackAction.Snapshot;
+                        log.Add(attackAction.Message);
+                    }
+                    else
+                    {
+                        log.Add(FormatGameError(attack));
+                    }
+
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.Tab:
+                    if (inCombat && enemies.Length > 1)
+                    {
+                        var currentIndex = Array.FindIndex(enemies, enemy => enemy.Id == combatTargetId);
+                        combatTargetId = enemies[(currentIndex + 1) % enemies.Length].Id;
+                    }
+
+                    continue;
                 case ConsoleKey.UpArrow:
                 case ConsoleKey.W:
                     dy = -1;
@@ -915,6 +964,24 @@ internal sealed class TuiApplication
                     logScroll = 0;
                     continue;
                 case ConsoleKey.E:
+                    if (inCombat)
+                    {
+                        var endTurn = await this.client.SendAsync(new CombatEndTurnRequest { PlayerId = this.playerId.Value, GameId = gameId });
+                        if (endTurn is GameActionResponse endTurnAction)
+                        {
+                            snapshot = endTurnAction.Snapshot;
+                            log.Add(endTurnAction.Message);
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(endTurn));
+                        }
+
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
                     await this.HandleDoorInteractionAsync(gameId, snapshot, log, updated =>
                     {
                         snapshot = updated;
@@ -923,6 +990,14 @@ internal sealed class TuiApplication
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.T:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot disarm traps during combat.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
                     await this.HandleTrapInteractionAsync(gameId, snapshot, log, updated =>
                     {
                         snapshot = updated;
@@ -931,6 +1006,14 @@ internal sealed class TuiApplication
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.F:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot search during combat.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
                     var search = await this.client.SendAsync(new ExplorationSearchRequest { PlayerId = this.playerId.Value, GameId = gameId });
                     if (search is GameActionResponse searchAction)
                     {
@@ -962,14 +1045,22 @@ internal sealed class TuiApplication
                     continue;
             }
 
-            var move = await this.client.SendAsync(new ExplorationMoveRequest
-            {
-                PlayerId = this.playerId.Value,
-                GameId = gameId,
-                Dx = dx,
-                Dy = dy,
-            });
-            if (move is GameActionResponse moveAction)
+            var moveResponse = snapshot.InCombat && snapshot.Combat is not null
+                ? await this.client.SendAsync(new CombatMoveRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    Dx = dx,
+                    Dy = dy,
+                })
+                : await this.client.SendAsync(new ExplorationMoveRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    Dx = dx,
+                    Dy = dy,
+                });
+            if (moveResponse is GameActionResponse moveAction)
             {
                 snapshot = moveAction.Snapshot;
                 if (!moveAction.Success)
@@ -980,7 +1071,7 @@ internal sealed class TuiApplication
             }
             else
             {
-                log.Add(FormatGameError(move));
+                log.Add(FormatGameError(moveResponse));
                 logScroll = 0;
             }
 
@@ -1113,10 +1204,12 @@ internal sealed class TuiApplication
         }
     }
 
-    private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log, int logScroll)
+    private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log, int logScroll, Guid? selectedTargetId)
     {
         var sceneTitle = string.IsNullOrWhiteSpace(snapshot.SceneName) ? "No Scene" : snapshot.SceneName;
         var clock = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss");
+        var combat = snapshot.Combat;
+        var currentCombatant = combat?.Combatants.FirstOrDefault(c => c.IsCurrentTurn);
         var root = new Layout("Root")
             .SplitRows(
                 new Layout("Header").Size(3),
@@ -1128,7 +1221,10 @@ internal sealed class TuiApplication
                 new Layout("Viewport"),
                 new Layout("Log").Size(11)),
             new Layout("Actions").Size(34));
-        root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  Scene: {(snapshot.InCombat ? "Combat" : "Exploration")}")
+        var headerText = combat is not null
+            ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "—")}"
+            : "Exploration";
+        root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  {headerText}")
         {
             Border = BoxBorder.Rounded,
             Expand = true,
@@ -1194,6 +1290,17 @@ internal sealed class TuiApplication
                 }
             }
 
+            var enemyIndex = 0;
+            foreach (var enemy in snapshot.Combat?.Combatants.Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0) ?? Array.Empty<GameCombatantSnapshotMessage>())
+            {
+                if (enemy.Y >= 0 && enemy.Y < grid.Length && enemy.X >= 0 && enemy.X < grid[enemy.Y].Length)
+                {
+                    grid[enemy.Y][enemy.X] = (char)('a' + Math.Min(25, enemyIndex));
+                }
+
+                enemyIndex++;
+            }
+
             for (var y = 0; y < grid.Length; y++)
             {
                 var topLine = new System.Text.StringBuilder();
@@ -1212,6 +1319,7 @@ internal sealed class TuiApplication
                         '\'' => "green",
                         'x' => "green",
                         _ when cell is >= 'A' and <= 'Z' => "bold cyan",
+                        _ when cell is >= 'a' and <= 'z' => "bold red",
                         _ => "grey",
                     };
                     topLine.Append(cell == '#' ? $"[on {background}]        [/]" : $"[{foreground} on {background}]   {Markup.Escape(cell.ToString())}    [/]");
@@ -1225,7 +1333,9 @@ internal sealed class TuiApplication
 
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
-            Header = new PanelHeader("MAP  —  @ you  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"),
+            Header = new PanelHeader(combat is null
+                ? "MAP  —  @ you  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"
+                : "MAP  —  @ you  A ally  a-z enemies  # wall  . floor"),
             Border = BoxBorder.Rounded,
             Expand = true,
         });
@@ -1262,33 +1372,84 @@ internal sealed class TuiApplication
             Expand = true,
         });
 
-        var doorLines = snapshot.Doors
-            .Where(door => !(door.Secret && !door.Discovered))
-            .Select(door =>
-            {
-                var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "unlocked";
-                return $"  Door {door.DoorId} ({door.X},{door.Y}) — {state}";
-            })
-            .ToList();
-        var actionLines = new List<string>
+        var actionLines = new List<string>();
+        string commandText;
+        if (combat is not null)
         {
-            "[bold yellow]EXPLORATION[/]",
-            string.Empty,
-            "Move: arrows or W/A/S/D",
-            "Interact with door: E",
-            "Disarm detected trap: T",
-            "Search: F",
-            "Character summary: C",
-            "Scroll log: PgUp/PgDn/Home/End",
-            "Leave game: Q / Esc",
-            string.Empty,
-            $"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]",
-        };
-        if (doorLines.Count > 0)
-        {
+            actionLines.Add($"[bold red]COMBAT — ROUND {combat.Round}[/]");
             actionLines.Add(string.Empty);
-            actionLines.Add("[bold]DOORS[/]");
-            actionLines.AddRange(doorLines.Select(Markup.Escape));
+            actionLines.Add("[bold]INITIATIVE[/]");
+            foreach (var combatant in combat.Combatants)
+            {
+                var marker = combatant.IsCurrentTurn ? "[bold yellow]>[/]" : " ";
+                var vitals = combatant.IsDead ? "[grey]dead[/]" : $"{combatant.Hp}/{combatant.MaxHp} HP";
+                actionLines.Add($"{marker} {combatant.Initiative,2} {Markup.Escape(combatant.Name)} ({Markup.Escape(combatant.Team)}) {vitals}");
+            }
+
+            actionLines.Add(string.Empty);
+            if (currentCombatant is not null)
+            {
+                actionLines.Add($"[bold]ACTIVE[/] {Markup.Escape(currentCombatant.Name)}  Action {currentCombatant.Actions}  Bonus {currentCombatant.BonusActions}  Move {currentCombatant.MovementFeet} ft");
+            }
+
+            var target = combat.Combatants.FirstOrDefault(combatant => combatant.Id == selectedTargetId);
+            if (target is not null)
+            {
+                actionLines.Add($"[bold]TARGET (Tab)[/] {Markup.Escape(target.Name)}  HP {target.Hp}/{target.MaxHp}  AC {target.ArmorClass}");
+            }
+
+            actionLines.Add(string.Empty);
+            actionLines.Add("Move: arrows or W/A/S/D");
+            actionLines.Add("Attack target: Space or Enter");
+            actionLines.Add("Cycle target: Tab");
+            actionLines.Add("End turn: E");
+            actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
+            actionLines.Add("Leave game: Q / Esc");
+            commandText = "[bold]Combat[/]: [[Arrows/WASD]] Move  [[Space/Enter]] Attack  [[Tab]] Target  [[E]] End Turn  [[PgUp/PgDn]] Log  [[Q/Esc]] Leave";
+        }
+        else
+        {
+            actionLines.Add("[bold yellow]EXPLORATION[/]");
+            actionLines.Add(string.Empty);
+            actionLines.Add("Move: arrows or W/A/S/D");
+            actionLines.Add("Interact with door: E");
+            actionLines.Add("Disarm detected trap: T");
+            actionLines.Add("Search: F");
+            actionLines.Add("Character summary: C");
+            actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
+            actionLines.Add("Leave game: Q / Esc");
+            actionLines.Add(string.Empty);
+            actionLines.Add($"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]");
+            var doorLines = snapshot.Doors
+                .Where(door => !(door.Secret && !door.Discovered))
+                .Select(door =>
+                {
+                    var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "unlocked";
+                    return $"  Door {door.DoorId} ({door.X},{door.Y}) — {state}";
+                })
+                .ToList();
+            if (doorLines.Count > 0)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add("[bold]DOORS[/]");
+                actionLines.AddRange(doorLines.Select(Markup.Escape));
+            }
+
+            var trapLines = snapshot.Traps
+                .Select(trap =>
+                {
+                    var state = trap.Disarmed ? "disarmed" : trap.Triggered ? "triggered" : trap.Detected ? $"detected (DC {trap.DisarmDC})" : "hidden";
+                    return $"  {trap.Name} ({trap.TrapId}) — {state}";
+                })
+                .ToList();
+            if (trapLines.Count > 0)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add("[bold]TRAPS[/]");
+                actionLines.AddRange(trapLines.Select(Markup.Escape));
+            }
+
+            commandText = "[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[C]] Character  [[PgUp/PgDn]] Log  [[I]] Inventory  [[Q/Esc]] Leave Game";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))
@@ -1299,21 +1460,7 @@ internal sealed class TuiApplication
             Expand = true,
         });
 
-        var trapLines = snapshot.Traps
-            .Select(trap =>
-            {
-                var state = trap.Disarmed ? "disarmed" : trap.Triggered ? "triggered" : trap.Detected ? $"detected (DC {trap.DisarmDC})" : "hidden";
-                return $"  {trap.Name} ({trap.TrapId}) — {state}";
-            })
-            .ToList();
-        if (trapLines.Count > 0)
-        {
-            actionLines.Add(string.Empty);
-            actionLines.Add("[bold]TRAPS[/]");
-            actionLines.AddRange(trapLines.Select(Markup.Escape));
-        }
-
-        root["CommandBar"].Update(new Panel("[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[C]] Character  [[PgUp/PgDn]] Log  [[I]] Inventory  [[Q/Esc]] Leave Game")
+        root["CommandBar"].Update(new Panel(commandText)
         {
             Border = BoxBorder.Rounded,
             Expand = true,

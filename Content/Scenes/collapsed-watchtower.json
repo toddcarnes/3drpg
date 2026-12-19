@@ -1,14 +1,18 @@
 {
   "id": "collapsed-watchtower",
   "name": "Collapsed Watchtower",
-  "description": "A small sample dungeon scene with terrain, light, a locked door, a trap, encounter table, and scene trigger.",
-  "width": 6,
-  "height": 4,
+  "description": "A ruined watchtower with two chambers, a hidden passage, locked and secret doors, two traps, and a goblin patrol. Search carefully and choose your route.",
+  "width": 11,
+  "height": 8,
   "terrainRows": [
-    "######",
-    "#....#",
-    "#....#",
-    "##.###"
+    "###########",
+    "#....#....#",
+    "#....+....#",
+    "#....#....#",
+    "#....D....#",
+    "#....#....#",
+    "#.........#",
+    "###########"
   ],
   "terrainLegend": {
     "#": "wall",
@@ -20,37 +24,74 @@
       "x": 1,
       "y": 1,
       "isLit": true
+    },
+    {
+      "lightSourceId": "candle",
+      "x": 8,
+      "y": 2,
+      "isLit": true
+    },
+    {
+      "lightSourceId": "torch",
+      "x": 4,
+      "y": 6,
+      "isLit": true
     }
   ],
   "doors": [
     {
+      "id": "guard-door",
+      "x": 5,
+      "y": 2,
+      "secret": false,
+      "locked": false,
+      "detectionDC": 10,
+      "unlockDC": 10
+    },
+    {
       "id": "entry-door",
-      "x": 2,
-      "y": 3,
+      "x": 5,
+      "y": 4,
       "secret": false,
       "locked": true,
       "detectionDC": 10,
       "unlockDC": 12
+    },
+    {
+      "id": "secret-passage",
+      "x": 5,
+      "y": 6,
+      "secret": true,
+      "locked": false,
+      "detectionDC": 12,
+      "unlockDC": 10
     }
   ],
   "trapIds": [
-    "spike-trap"
+    "spike-trap",
+    "poison-needle-trap"
   ],
   "trapPlacements": [
     {
       "trapId": "spike-trap",
       "x": 2,
-      "y": 2,
+      "y": 3,
+      "elevation": 0
+    },
+    {
+      "trapId": "poison-needle-trap",
+      "x": 7,
+      "y": 3,
       "elevation": 0
     }
   ],
-  "encounterTableId": "goblin-warrens",
+  "encounterTableId": "watchtower-patrol",
   "triggers": [
     {
       "id": "entry-encounter",
       "event": "enter-scene",
       "condition": "scene:collapsed-watchtower",
-      "effect": "roll-encounter:goblin-warrens"
+      "effect": "roll-encounter:watchtower-patrol"
     }
   ]
 }

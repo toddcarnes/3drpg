@@ -164,6 +164,9 @@ public sealed class GameServerRuntime
             ExplorationSearchRequest request => this.HandleExplorationSearch(request),
             ExplorationDoorActionRequest request => this.HandleExplorationDoorAction(request),
             ExplorationDisarmTrapRequest request => this.HandleExplorationDisarmTrap(request),
+            CombatAttackRequest request => this.HandleCombatAttack(request),
+            CombatMoveRequest request => this.HandleCombatMove(request),
+            CombatEndTurnRequest request => this.HandleCombatEndTurn(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
             TransferLobbyHostRequest request => this.HandleTransferHost(request),
             InviteToLobbyRequest request => this.HandleInviteToLobby(request),
@@ -240,7 +243,18 @@ public sealed class GameServerRuntime
                 positions[active[i].CharacterId] = freeCells[i];
             }
 
-            state = ExplorationRules.EnterScene(state, this.Content, lobby.Settings.SceneId, positions).State;
+            var entered = ExplorationRules.EnterScene(state, this.Content, lobby.Settings.SceneId, positions);
+            state = entered.State;
+            var spawns = BuildEncounterSpawns(entered.Events, scene, positions);
+            if (spawns.Count > 0)
+            {
+                var combat = CombatRules.StartCombat(state, this.Content, spawns);
+                if (combat.Success)
+                {
+                    state = state with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+                    state = this.RunAutomaticMonsterTurns(state, new List<string>());
+                }
+            }
         }
 
         var created = new GameSession(
@@ -254,6 +268,56 @@ public sealed class GameServerRuntime
         this.sessions[created.SessionId] = created;
         this.sessionPlayers[created.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
         return created;
+    }
+
+    private static List<MonsterSpawn> BuildEncounterSpawns(
+        IReadOnlyList<ExplorationEvent>? events,
+        SceneDefinition scene,
+        IReadOnlyDictionary<Guid, GridPosition> partyPositions)
+    {
+        var spawns = new List<MonsterSpawn>();
+        if (events is null)
+        {
+            return spawns;
+        }
+
+        var used = partyPositions.Values.ToHashSet();
+        var origin = partyPositions.Values.FirstOrDefault();
+        var freeCells = new List<GridPosition>();
+        for (var y = 0; y < scene.Height; y++)
+        {
+            for (var x = 0; x < scene.Width; x++)
+            {
+                var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
+                var cell = new GridPosition(x, y);
+                if (!ExplorationRules.IsBlockingTerrain(terrain) && !used.Contains(cell))
+                {
+                    freeCells.Add(cell);
+                }
+            }
+        }
+
+        var orderedCells = freeCells
+            .OrderBy(cell => Math.Max(Math.Abs(cell.X - origin.X), Math.Abs(cell.Y - origin.Y)))
+            .ToList();
+        foreach (var encounter in events.Where(ev => ev.Kind == "encounter_rolled" && !string.IsNullOrWhiteSpace(ev.SubjectId)))
+        {
+            var count = 1;
+            if (!string.IsNullOrWhiteSpace(encounter.Message))
+            {
+                var prefix = encounter.Message.Split('x')[0];
+                _ = int.TryParse(prefix, out count);
+            }
+
+            for (var i = 0; i < Math.Max(1, count) && orderedCells.Count > 0; i++)
+            {
+                var cell = orderedCells[0];
+                orderedCells.RemoveAt(0);
+                spawns.Add(new MonsterSpawn(encounter.SubjectId!, cell));
+            }
+        }
+
+        return spawns;
     }
 
     private static RngState CreateRandomRng()
@@ -848,6 +912,303 @@ public sealed class GameServerRuntime
         return ActionResult(false, $"Unsupported door action '{request.Action}'.", this.BuildGameSnapshot(state));
     }
 
+    private object HandleCombatAttack(CombatAttackRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is null)
+        {
+            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to attack.", this.BuildGameSnapshot(state));
+        }
+
+        var (updated, message, success) = this.ApplyCombatAndAdvance(
+            state,
+            new CombatAction(CombatActionKind.Attack, actorId, TargetId: request.TargetId == Guid.Empty ? null : request.TargetId));
+        session.SetState(updated);
+        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleCombatMove(CombatMoveRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is null)
+        {
+            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+        }
+
+        if (Math.Abs(request.Dx) > 1 || Math.Abs(request.Dy) > 1 || (request.Dx == 0 && request.Dy == 0))
+        {
+            return ActionResult(false, "Move one grid step at a time.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.ActiveCombat.Combatants.TryGetValue(actorId, out var actor))
+        {
+            return ActionResult(false, "No active character available to move.", this.BuildGameSnapshot(state));
+        }
+
+        var destination = new GridPosition(actor.Position.X + request.Dx, actor.Position.Y + request.Dy, actor.Position.Elevation);
+        var (updated, message, success) = this.ApplyCombatAndAdvance(
+            state,
+            new CombatAction(CombatActionKind.Move, actorId, Destination: destination));
+        session.SetState(updated);
+        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleCombatEndTurn(CombatEndTurnRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is null)
+        {
+            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to end turn.", this.BuildGameSnapshot(state));
+        }
+
+        var (updated, message, success) = this.ApplyCombatAndAdvance(
+            state,
+            new CombatAction(CombatActionKind.EndTurn, actorId));
+        session.SetState(updated);
+        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private (GameState State, string Message, bool Success) ApplyCombatAndAdvance(GameState state, CombatAction action)
+    {
+        if (state.ActiveCombat is null)
+        {
+            return (state, "No active combat.", false);
+        }
+
+        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var found)
+            ? found
+            : null;
+        var result = CombatRules.Apply(state.ActiveCombat, action, new CombatContext(this.Content, scene), state.Rng);
+        if (!result.Success)
+        {
+            return (state, result.Error ?? "Combat action failed.", false);
+        }
+
+        var messages = new List<string>();
+        messages.AddRange(DescribeCombatEvents(result.Events, result.State));
+        var updated = ApplyCombatResult(state, result.State, result.Rng);
+        if (result.State.Phase != CombatPhase.Ended)
+        {
+            updated = this.RunAutomaticMonsterTurns(updated, messages);
+        }
+
+        if (state.ActiveCombat is not null && updated.ActiveCombat is null)
+        {
+            messages.Add("Combat ended.");
+        }
+
+        return (updated, messages.Count == 0 ? "Action resolved." : string.Join(" ", messages.Distinct()), true);
+    }
+
+    private GameState ApplyCombatResult(GameState state, CombatState combat, RngState rng)
+    {
+        var updates = CombatRules.GetCharacterUpdates(combat);
+        var characters = new Dictionary<Guid, Character>(state.Characters);
+        foreach (var update in updates)
+        {
+            characters[update.Key] = update.Value;
+        }
+
+        var exploration = state.Exploration;
+        if (exploration is not null)
+        {
+            var positions = new Dictionary<Guid, GridPosition>(exploration.Positions);
+            foreach (var combatant in combat.Combatants.Values.Where(c => c.IsPlayerCharacter))
+            {
+                positions[combatant.Id] = combatant.Position;
+            }
+
+            exploration = exploration with { Positions = positions };
+        }
+
+        return state with
+        {
+            ActiveCombat = combat.Phase == CombatPhase.Ended ? null : combat,
+            Rng = rng,
+            Characters = characters,
+            Exploration = exploration,
+        };
+    }
+
+    private GameState RunAutomaticMonsterTurns(GameState state, List<string> messages)
+    {
+        for (var guard = 0; guard < 24; guard++)
+        {
+            var combat = state.ActiveCombat;
+            if (combat is null || combat.Phase == CombatPhase.Ended)
+            {
+                break;
+            }
+
+            var actorId = combat.CurrentActorId;
+            if (actorId is null || !combat.Combatants.TryGetValue(actorId.Value, out var actor) || actor.IsPlayerCharacter || actor.IsDead || actor.Hp <= 0)
+            {
+                break;
+            }
+
+            var target = combat.Combatants.Values
+                .Where(c => c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
+                .OrderBy(c => GridDistance(c.Position, actor.Position))
+                .ThenBy(c => c.Id)
+                .FirstOrDefault();
+            if (target is null)
+            {
+                break;
+            }
+
+            if (GridDistance(actor.Position, target.Position) > 1)
+            {
+                var dx = Math.Sign(target.Position.X - actor.Position.X);
+                var dy = Math.Sign(target.Position.Y - actor.Position.Y);
+                var candidates = new[]
+                {
+                    new GridPosition(actor.Position.X + dx, actor.Position.Y + dy),
+                    new GridPosition(actor.Position.X + dx, actor.Position.Y),
+                    new GridPosition(actor.Position.X, actor.Position.Y + dy),
+                };
+                foreach (var candidate in candidates)
+                {
+                    var moveResult = CombatRules.Apply(combat, new CombatAction(CombatActionKind.Move, actor.Id, Destination: candidate), new CombatContext(this.Content, this.GetScene(state)), state.Rng);
+                    if (moveResult.Success)
+                    {
+                        messages.AddRange(DescribeCombatEvents(moveResult.Events, moveResult.State));
+                        state = this.ApplyCombatResult(state, moveResult.State, moveResult.Rng);
+                        break;
+                    }
+                }
+            }
+
+            combat = state.ActiveCombat;
+            if (combat is null || combat.Phase == CombatPhase.Ended || combat.CurrentActorId != actorId)
+            {
+                if (state.ActiveCombat is null)
+                {
+                    break;
+                }
+
+                continue;
+            }
+
+            actor = combat.Combatants[actorId.Value];
+            target = combat.Combatants.Values
+                .Where(c => c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
+                .OrderBy(c => GridDistance(c.Position, actor.Position))
+                .ThenBy(c => c.Id)
+                .FirstOrDefault();
+            if (target is not null && GridDistance(actor.Position, target.Position) <= 1 && combat.Allowances.TryGetValue(actor.Id, out var allowances) && allowances.Actions > 0)
+            {
+                var actionId = actor.MonsterId is not null && this.Content.Monsters.TryGetValue(actor.MonsterId, out var monster)
+                    ? (monster.Actions.FirstOrDefault(a => a.Mechanics?.AttackBonus is not null || a.Mechanics?.SaveDC is not null)?.Id ?? monster.Actions.FirstOrDefault()?.Id)
+                    : null;
+                if (!string.IsNullOrWhiteSpace(actionId))
+                {
+                    var attackResult = CombatRules.Apply(
+                        combat,
+                        new CombatAction(CombatActionKind.Attack, actor.Id, TargetId: target.Id, ActionName: actionId),
+                        new CombatContext(this.Content, this.GetScene(state)),
+                        state.Rng);
+                    if (attackResult.Success)
+                    {
+                        messages.AddRange(DescribeCombatEvents(attackResult.Events, attackResult.State));
+                        state = this.ApplyCombatResult(state, attackResult.State, attackResult.Rng);
+                    }
+                }
+            }
+
+            combat = state.ActiveCombat;
+            if (combat is null || combat.Phase == CombatPhase.Ended)
+            {
+                break;
+            }
+
+            var endTurn = CombatRules.Apply(combat, new CombatAction(CombatActionKind.EndTurn, actorId.Value), new CombatContext(this.Content, this.GetScene(state)), state.Rng);
+            if (!endTurn.Success)
+            {
+                break;
+            }
+
+            messages.AddRange(DescribeCombatEvents(endTurn.Events, endTurn.State));
+            state = this.ApplyCombatResult(state, endTurn.State, endTurn.Rng);
+        }
+
+        return state;
+    }
+
+    private SceneDefinition? GetScene(GameState state)
+        => !string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var scene)
+            ? scene
+            : null;
+
+    private static int GridDistance(GridPosition a, GridPosition b)
+        => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
+
+    private static IEnumerable<string> DescribeCombatEvents(IReadOnlyList<CombatEvent>? events, CombatState combat)
+    {
+        if (events is null)
+        {
+            yield break;
+        }
+
+        foreach (var ev in events)
+        {
+            var actorName = ev.ActorId is { } actorId && combat.Combatants.TryGetValue(actorId, out var actor) ? actor.Name : "Someone";
+            var targetName = ev.TargetId is { } targetId && combat.Combatants.TryGetValue(targetId, out var target) ? target.Name : "target";
+            var message = ev.Kind switch
+            {
+                "attack_roll" => $"{actorName} attacks {targetName}: {ev.Message ?? "resolved"}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
+                "spell_attack_roll" => $"{actorName} casts at {targetName}: {ev.Message ?? "resolved"}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
+                "damage" => $"{targetName} takes {ev.Amount} {ev.Message} damage.",
+                "moved" => $"{actorName} moves to {ev.Message}.",
+                "turn_started" => $"{actorName}'s turn.",
+                "round_started" => $"Round {ev.Amount}.",
+                "saving_throw" => $"{actorName} {(ev.Message == "success" ? "succeeds" : "fails")} save ({ev.Amount}).",
+                "healed" => $"{targetName} regains {ev.Amount} HP.",
+                "dodging" => $"{actorName} takes the Dodge action.",
+                "dashed" => $"{actorName} Dashes.",
+                "disengaged" => $"{actorName} Disengages.",
+                "helped" => $"{actorName} helps {targetName}.",
+                "death_save" => $"{actorName} death save {ev.Message}.",
+                "condition_applied" => $"{targetName} gains condition {ev.Message}.",
+                "combat_started" => "Combat started!",
+                "concentration_started" => $"{actorName} concentrates on {ev.Message}.",
+                "concentration_ended" => $"{actorName} loses concentration on {ev.Message}.",
+                _ => $"{actorName}: {ev.Kind}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
+            };
+            yield return message;
+        }
+    }
+
     private object HandleExplorationDisarmTrap(ExplorationDisarmTrapRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
@@ -905,6 +1266,7 @@ public sealed class GameServerRuntime
             SceneId = state.CurrentSceneId,
             ElapsedSeconds = state.Clock.ElapsedSeconds,
             InCombat = state.ActiveCombat is not null,
+            Combat = BuildCombatSnapshot(state.ActiveCombat),
         };
         if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
         {
@@ -965,7 +1327,10 @@ public sealed class GameServerRuntime
             }
 
             var sheet = state.GetCharacterSheet(character.Id);
-            var position = positions.TryGetValue(member.CharacterId, out var located) ? located : default(GridPosition);
+            var combatant = state.ActiveCombat is not null && state.ActiveCombat.Combatants.TryGetValue(member.CharacterId, out var activeCombatant)
+                ? activeCombatant
+                : null;
+            var position = combatant?.Position ?? (positions.TryGetValue(member.CharacterId, out var located) ? located : default(GridPosition));
             party.Add(new GamePartyMemberSnapshotMessage
             {
                 CharacterId = member.CharacterId,
@@ -973,9 +1338,9 @@ public sealed class GameServerRuntime
                 Name = character.Name,
                 ClassId = character.ClassId,
                 Level = character.Level,
-                CurrentHp = sheet.CurrentHp,
-                MaxHp = sheet.MaxHp,
-                ArmorClass = sheet.ArmorClass ?? 10,
+                CurrentHp = combatant?.Hp ?? sheet.CurrentHp,
+                MaxHp = combatant?.MaxHp ?? sheet.MaxHp,
+                ArmorClass = combatant?.ArmorClass ?? sheet.ArmorClass ?? 10,
                 X = position.X,
                 Y = position.Y,
                 Elevation = position.Elevation,
@@ -984,6 +1349,56 @@ public sealed class GameServerRuntime
 
         snapshot.ActiveParty = party.ToArray();
         return snapshot;
+    }
+
+    private static GameCombatSnapshotMessage? BuildCombatSnapshot(CombatState? combat)
+    {
+        if (combat is null)
+        {
+            return null;
+        }
+
+        var combatants = new List<GameCombatantSnapshotMessage>();
+        foreach (var id in combat.InitiativeOrder)
+        {
+            if (!combat.Combatants.TryGetValue(id, out var combatant))
+            {
+                continue;
+            }
+
+            var allowance = combat.Allowances.TryGetValue(id, out var foundAllowance) ? foundAllowance : CombatantAllowances.None;
+            combatants.Add(new GameCombatantSnapshotMessage
+            {
+                Id = combatant.Id,
+                Name = combatant.Name,
+                Team = combatant.Team,
+                IsPlayerCharacter = combatant.IsPlayerCharacter,
+                MonsterId = combatant.MonsterId,
+                Hp = combatant.Hp,
+                MaxHp = combatant.MaxHp,
+                ArmorClass = combatant.ArmorClass,
+                Initiative = combatant.Initiative,
+                X = combatant.Position.X,
+                Y = combatant.Position.Y,
+                Elevation = combatant.Position.Elevation,
+                IsCurrentTurn = combat.CurrentActorId == id,
+                Actions = allowance.Actions,
+                BonusActions = allowance.BonusActions,
+                Reactions = allowance.Reactions,
+                MovementFeet = allowance.MovementFeet,
+                IsDead = combatant.IsDead,
+                IsDodging = combatant.IsDodging,
+            });
+        }
+
+        return new GameCombatSnapshotMessage
+        {
+            CombatId = combat.CombatId,
+            Round = combat.Round,
+            Phase = (int)combat.Phase,
+            CurrentActorId = combat.CurrentActorId,
+            Combatants = combatants.ToArray(),
+        };
     }
 
     private object HandleKickLobbyMember(KickLobbyMemberRequest request)
