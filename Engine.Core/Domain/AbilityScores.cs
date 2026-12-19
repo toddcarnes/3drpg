@@ -93,7 +93,7 @@ public readonly record struct AbilityScores
     /// </summary>
     /// <param name="ability">Ability to get modifier for.</param>
     /// <returns>Modifier value (score - 10) / 2.</returns>
-    public int Modifier(Ability ability) => (this[ability] - 10) / 2;
+    public int Modifier(Ability ability) => (int)Math.Floor((this[ability] - 10) / 2.0);
 
     /// <summary>Standard array (15, 14, 13, 12, 10, 8).</summary>
     public static AbilityScores StandardArray => new(15, 14, 13, 12, 10, 8);
