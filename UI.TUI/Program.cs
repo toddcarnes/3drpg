@@ -276,7 +276,12 @@ internal sealed class TuiApplication
                 }
                 else
                 {
-                    var skills = this.PromptMultiOptions(step.Options, "Choose skills by number (comma separated, e.g. 1,4)");
+                    var skills = this.PromptMultiOptions(
+                        step.Options,
+                        step.Prompt ?? "Choose class skills.",
+                        step.MinSelections,
+                        step.MinSelections,
+                        step.MaxSelections);
                     return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 2, Ids = skills.ToArray() };
                 }
 
@@ -325,12 +330,24 @@ internal sealed class TuiApplication
             case "Spells":
                 var cantrips = step.Options.Where(o => o.Metadata?.GetValueOrDefault("level") == "0").ToArray();
                 var levelOne = step.Options.Where(o => o.Metadata?.GetValueOrDefault("level") == "1").ToArray();
-                var chosenCantrips = this.PromptMultiOptions(cantrips, "Choose cantrips by number (comma separated)", Math.Min(3, cantrips.Length));
-                var chosenPrepared = this.PromptMultiOptions(levelOne, "Choose prepared/known level-1 spells by number (comma separated)", Math.Min(4, levelOne.Length));
+                var cantripLimit = GetStepMetadataInt(step, "cantripChoices", Math.Min(3, cantrips.Length));
+                var preparedLimit = GetStepMetadataInt(step, "preparedChoices", Math.Min(4, levelOne.Length));
+                var spellbookMinimum = GetStepMetadataInt(step, "spellbookChoices", 0);
+                var chosenCantrips = cantripLimit > 0
+                    ? this.PromptMultiOptions(cantrips, $"Choose up to {cantripLimit} cantrips.", Math.Min(cantripLimit, cantrips.Length), 0, cantripLimit)
+                    : Array.Empty<string>();
+                var chosenPrepared = preparedLimit > 0
+                    ? this.PromptMultiOptions(levelOne, $"Choose up to {preparedLimit} level-1 spells.", Math.Min(preparedLimit, levelOne.Length), 0, preparedLimit)
+                    : Array.Empty<string>();
                 IReadOnlyList<string>? spellbook = null;
-                if (string.Equals(this.creationClassId, "wizard", StringComparison.OrdinalIgnoreCase))
+                if (spellbookMinimum > 0)
                 {
-                    spellbook = this.PromptMultiOptions(levelOne, "Choose spellbook spells by number (comma separated, 6 level-1)", Math.Min(6, levelOne.Length));
+                    spellbook = this.PromptMultiOptions(
+                        levelOne,
+                        $"Choose at least {spellbookMinimum} level-1 spells for your spellbook.",
+                        Math.Min(spellbookMinimum, levelOne.Length),
+                        spellbookMinimum,
+                        levelOne.Length);
                 }
 
                 return new CreationChoiceRequest
@@ -772,6 +789,11 @@ internal sealed class TuiApplication
     private void RenderCreationStep(CreationStepResponse step)
     {
         AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/6: {Markup.Escape(step.StepName)}[/]").LeftJustified());
+        if (!string.IsNullOrWhiteSpace(step.Prompt))
+        {
+            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(step.Prompt)}[/]");
+        }
+
         if (step.Options.Length == 0)
         {
             return;
@@ -799,31 +821,94 @@ internal sealed class TuiApplication
         return options[index];
     }
 
-    private IReadOnlyList<string> PromptMultiOptions(IReadOnlyList<CreationOptionMessage> options, string title, int defaultCount = 0)
+    private static int GetStepMetadataInt(CreationStepResponse step, string key, int fallback)
+    {
+        if (step.Metadata is not null &&
+            step.Metadata.TryGetValue(key, out var raw) &&
+            int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+        {
+            return value;
+        }
+
+        return fallback;
+    }
+
+    private IReadOnlyList<string> PromptMultiOptions(
+        IReadOnlyList<CreationOptionMessage> options,
+        string title,
+        int defaultCount = 0,
+        int minCount = 0,
+        int maxCount = int.MaxValue)
     {
         if (options.Count == 0)
         {
             return Array.Empty<string>();
         }
 
-        var defaultIds = options.Take(defaultCount > 0 ? defaultCount : Math.Min(2, options.Count)).Select(o => o.Id);
-        var raw = AskText(title, string.Join(",", defaultIds));
-        var tokens = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var result = new List<string>();
-        foreach (var token in tokens)
+        var effectiveMax = Math.Min(maxCount, options.Count);
+        var effectiveMin = Math.Min(minCount, effectiveMax);
+        var count = defaultCount > 0 ? Math.Min(defaultCount, effectiveMax) : Math.Min(Math.Min(2, options.Count), effectiveMax);
+        if (count < effectiveMin)
         {
-            if (int.TryParse(token, out var index) && index >= 1 && index <= options.Count)
-            {
-                result.Add(options[index - 1].Id);
-            }
-            else
-            {
-                var match = options.FirstOrDefault(o => string.Equals(o.Id, token, StringComparison.OrdinalIgnoreCase));
-                result.Add(match?.Id ?? token);
-            }
+            count = effectiveMin;
         }
 
-        return result;
+        var defaultNumbers = string.Join(",", Enumerable.Range(1, count));
+        var cleanTitle = title.TrimEnd('.');
+        var instruction = effectiveMin == effectiveMax
+            ? $"{cleanTitle}. Enter {effectiveMin} number{(effectiveMin == 1 ? string.Empty : "s")} (comma separated)"
+            : effectiveMin > 0
+                ? $"{cleanTitle}. Enter {effectiveMin}-{effectiveMax} numbers (comma separated)"
+                : $"{cleanTitle}. Enter up to {effectiveMax} numbers (comma separated)";
+        while (true)
+        {
+            var raw = AskText(instruction, defaultNumbers);
+            var tokens = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var result = new List<string>();
+            var invalid = false;
+            foreach (var token in tokens)
+            {
+                if (int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var index) &&
+                    index >= 1 &&
+                    index <= options.Count)
+                {
+                    result.Add(options[index - 1].Id);
+                    continue;
+                }
+
+                var match = options.FirstOrDefault(o => string.Equals(o.Id, token, StringComparison.OrdinalIgnoreCase));
+                if (match is null)
+                {
+                    invalid = true;
+                    break;
+                }
+
+                result.Add(match.Id);
+            }
+
+            if (invalid)
+            {
+                AnsiConsole.MarkupLine("[red]Invalid choice. Use the listed item numbers.[/]");
+                continue;
+            }
+
+            if (result.Distinct(StringComparer.OrdinalIgnoreCase).Count() != result.Count)
+            {
+                AnsiConsole.MarkupLine("[red]Do not choose the same item twice.[/]");
+                continue;
+            }
+
+            if (result.Count < effectiveMin || result.Count > effectiveMax)
+            {
+                var message = effectiveMin == effectiveMax
+                    ? $"Choose exactly {effectiveMin} item{(effectiveMin == 1 ? string.Empty : "s")}."
+                    : $"Choose between {effectiveMin} and {effectiveMax} items.";
+                AnsiConsole.MarkupLine($"[red]{message}[/]");
+                continue;
+            }
+
+            return result;
+        }
     }
 
     private VaultCharacterSummaryMessage PromptVaultCharacter(VaultCharacterSummaryMessage[] characters, string title)

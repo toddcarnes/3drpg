@@ -89,6 +89,10 @@ public sealed class ProtocolRoundTripTests
             },
             CompletedSteps = new[] { 0, 1 },
             IsComplete = false,
+            Prompt = "Choose a class.",
+            MinSelections = 1,
+            MaxSelections = 1,
+            Metadata = new Dictionary<string, string> { ["source"] = "test" },
         };
 
         var result = RoundTrip(message);
@@ -98,6 +102,10 @@ public sealed class ProtocolRoundTripTests
         Assert.Equal("fighter", result.Options[0].Id);
         Assert.Equal("10", result.Options[0].Metadata!["hitDie"]);
         Assert.Equal(new[] { 0, 1 }, result.CompletedSteps);
+        Assert.Equal("Choose a class.", result.Prompt);
+        Assert.Equal(1, result.MinSelections);
+        Assert.Equal(1, result.MaxSelections);
+        Assert.Equal("test", result.Metadata!["source"]);
     }
 
     [Fact]

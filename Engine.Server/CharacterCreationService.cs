@@ -293,6 +293,10 @@ public sealed class CharacterCreationService
             }).ToArray(),
             CompletedSteps = options.CompletedSteps.Select(s => (int)s).ToArray(),
             IsComplete = state.IsReadyToComplete,
+            Prompt = options.Prompt,
+            MinSelections = options.MinSelections,
+            MaxSelections = options.MaxSelections,
+            Metadata = options.Metadata is null ? null : new Dictionary<string, string>(options.Metadata),
         };
     }
 

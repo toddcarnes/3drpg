@@ -42,11 +42,16 @@ public static class CharacterCreationRules
         ArgumentNullException.ThrowIfNull(content);
         var step = state.CurrentStep;
         var options = new List<CreationOption>();
+        string? prompt = null;
+        var minSelections = 1;
+        var maxSelections = 1;
+        IReadOnlyDictionary<string, string>? metadata = null;
         switch (step)
         {
             case CreationStep.Class:
                 if (string.IsNullOrWhiteSpace(state.ClassId))
                 {
+                    prompt = "Choose a class.";
                     foreach (var cls in content.Classes.Values.OrderBy(c => c.Id, StringComparer.Ordinal))
                     {
                         options.Add(new CreationOption(
@@ -64,10 +69,30 @@ public static class CharacterCreationRules
                 }
                 else if (content.Classes.TryGetValue(state.ClassId, out var selectedClass))
                 {
+                    prompt = $"Choose {selectedClass.SkillChoices} class skills.";
+                    minSelections = selectedClass.SkillChoices;
+                    maxSelections = selectedClass.SkillChoices;
+                    metadata = new Dictionary<string, string>
+                    {
+                        ["skillChoices"] = selectedClass.SkillChoices.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    };
                     foreach (var skillId in selectedClass.SkillOptions.OrderBy(s => s, StringComparer.Ordinal))
                     {
-                        var name = content.Skills.TryGetValue(skillId, out var skill) ? skill.Name : skillId;
-                        options.Add(new CreationOption(skillId, name));
+                        if (content.Skills.TryGetValue(skillId, out var skill))
+                        {
+                            options.Add(new CreationOption(
+                                skillId,
+                                skill.Name,
+                                skill.Description,
+                                new Dictionary<string, string>
+                                {
+                                    ["ability"] = skill.DefaultAbility.ToString(),
+                                }));
+                        }
+                        else
+                        {
+                            options.Add(new CreationOption(skillId, skillId));
+                        }
                     }
                 }
 
@@ -75,6 +100,7 @@ public static class CharacterCreationRules
             case CreationStep.Species:
                 if (string.IsNullOrWhiteSpace(state.SpeciesId))
                 {
+                    prompt = "Choose a species.";
                     foreach (var species in content.Species.Values.OrderBy(s => s.Id, StringComparer.Ordinal))
                     {
                         options.Add(new CreationOption(
@@ -94,6 +120,7 @@ public static class CharacterCreationRules
                          selectedSpecies.Lineages is { Count: > 0 } &&
                          string.IsNullOrWhiteSpace(state.LineageId))
                 {
+                    prompt = $"Choose a {selectedSpecies.Name} lineage.";
                     foreach (var lineage in selectedSpecies.Lineages.OrderBy(l => l.Id, StringComparer.Ordinal))
                     {
                         options.Add(new CreationOption(lineage.Id, lineage.Name, lineage.Description));
@@ -102,6 +129,7 @@ public static class CharacterCreationRules
 
                 break;
             case CreationStep.Background:
+                prompt = "Choose a background.";
                 foreach (var background in content.Backgrounds.Values.OrderBy(b => b.Id, StringComparer.Ordinal))
                 {
                     options.Add(new CreationOption(
@@ -117,6 +145,7 @@ public static class CharacterCreationRules
 
                 break;
             case CreationStep.AbilityScores:
+                prompt = "Choose an ability score method.";
                 foreach (var method in Enum.GetValues<AbilityScoreMethod>().OrderBy(m => m.ToString(), StringComparer.Ordinal))
                 {
                     var desc = method switch
@@ -131,6 +160,9 @@ public static class CharacterCreationRules
 
                 break;
             case CreationStep.Equipment:
+                prompt = "Choose one class equipment option and one background equipment option.";
+                minSelections = 2;
+                maxSelections = 2;
                 if (!string.IsNullOrWhiteSpace(state.ClassId) && content.Classes.TryGetValue(state.ClassId, out var classForGear))
                 {
                     foreach (var option in classForGear.StartingEquipment.OrderBy(o => o.Id, StringComparer.Ordinal))
@@ -181,6 +213,20 @@ public static class CharacterCreationRules
                         BackgroundId = state.BackgroundId ?? "soldier",
                         Progression = ProgressionInputs.LevelOne(spellClass.Id),
                     };
+                    var cantripLimit = SpellRules.GetMaxCantrips(draftCharacter, content, spellClass.Id);
+                    var preparedLimit = SpellRules.GetMaxPreparedSpells(draftCharacter, content, spellClass.Id);
+                    var usesSpellbook = SpellRules.UsesSpellbook(spellClass);
+                    const int spellbookMinimum = 6;
+                    prompt = $"Choose up to {cantripLimit} cantrips and up to {preparedLimit} level-1 spells." +
+                        (usesSpellbook ? $" Include {spellbookMinimum} level-1 spells in your spellbook." : string.Empty);
+                    minSelections = 0;
+                    maxSelections = cantripLimit + preparedLimit + (usesSpellbook ? spellbookMinimum : 0);
+                    metadata = new Dictionary<string, string>
+                    {
+                        ["cantripChoices"] = cantripLimit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        ["preparedChoices"] = preparedLimit.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        ["spellbookChoices"] = (usesSpellbook ? spellbookMinimum : 0).ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    };
                     var classSpells = SpellRules.GetSpellList(draftCharacter, content, spellClass.Id)
                         .Where(s => s.Level <= 1)
                         .OrderBy(s => s.Id, StringComparer.Ordinal);
@@ -197,6 +243,12 @@ public static class CharacterCreationRules
                             }));
                     }
                 }
+                else
+                {
+                    prompt = "No spells to choose; press Enter to continue.";
+                    minSelections = 0;
+                    maxSelections = 0;
+                }
 
                 break;
         }
@@ -206,7 +258,11 @@ public static class CharacterCreationRules
             GetStepNumber(step),
             step.ToString(),
             options.OrderBy(o => o.Id, StringComparer.Ordinal).ToArray(),
-            state.Completed);
+            state.Completed,
+            prompt,
+            minSelections,
+            maxSelections,
+            metadata);
     }
 
     /// <summary>
@@ -561,9 +617,9 @@ public static class CharacterCreationRules
         }
 
         var ids = choice.Ids ?? Array.Empty<string>();
-        if (ids.Count < 1 || ids.Count > classDefinition.SkillChoices)
+        if (ids.Count != classDefinition.SkillChoices)
         {
-            return Fail(state, rng, "invalid_selection", $"Choose between 1 and {classDefinition.SkillChoices} class skills.");
+            return Fail(state, rng, "invalid_selection", $"Choose exactly {classDefinition.SkillChoices} class skills.");
         }
 
         if (ids.Distinct(StringComparer.OrdinalIgnoreCase).Count() != ids.Count)

@@ -110,6 +110,10 @@ public sealed class CharacterCreationTests
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"), content)).State;
         Assert.Equal(CreationStep.Class, state.CurrentStep);
         var skillOptions = CharacterCreationRules.GetStepOptions(state, content);
+        Assert.Equal("Choose 2 class skills.", skillOptions.Prompt);
+        Assert.Equal(2, skillOptions.MinSelections);
+        Assert.Equal(2, skillOptions.MaxSelections);
+        Assert.All(skillOptions.Options, o => Assert.False(string.IsNullOrWhiteSpace(o.Description)));
         Assert.Contains(skillOptions.Options, o => o.Id == SkillIds.Athletics);
 
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }), content)).State;
@@ -168,6 +172,11 @@ public sealed class CharacterCreationTests
         var spellOptions = CharacterCreationRules.GetStepOptions(state, content);
         Assert.Equal("Spells", spellOptions.StepName);
         Assert.NotEmpty(spellOptions.Options);
+        Assert.Contains("3 cantrips", spellOptions.Prompt);
+        Assert.Contains("4 level-1 spells", spellOptions.Prompt);
+        Assert.Equal("3", spellOptions.Metadata!["cantripChoices"]);
+        Assert.Equal("4", spellOptions.Metadata["preparedChoices"]);
+        Assert.Equal("6", spellOptions.Metadata["spellbookChoices"]);
         Assert.All(spellOptions.Options, option => Assert.True(int.Parse(option.Metadata!["level"]) <= 1));
 
         var invalid = Apply(
@@ -351,6 +360,12 @@ public sealed class CharacterCreationTests
             new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Arcana }),
             content);
         Assert.Equal("invalid_selection", invalidSkills.Error!.Code);
+
+        var tooFewSkills = Apply(
+            CharacterCreationRules.CreateDraft(Guid.NewGuid()) with { ClassId = "fighter", CurrentStep = CreationStep.Class },
+            new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics }),
+            content);
+        Assert.Equal("invalid_selection", tooFewSkills.Error!.Code);
 
         var skillCount = Apply(
             CharacterCreationRules.CreateDraft(Guid.NewGuid()) with { ClassId = "fighter", CurrentStep = CreationStep.Class },

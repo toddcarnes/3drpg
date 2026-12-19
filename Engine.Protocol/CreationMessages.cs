@@ -146,6 +146,22 @@ public sealed class CreationStepResponse
     /// <summary>Gets or sets whether the draft is ready to complete.</summary>
     [Key(6)]
     public bool IsComplete { get; set; }
+
+    /// <summary>Gets or sets the client-facing instruction for the current step.</summary>
+    [Key(7)]
+    public string? Prompt { get; set; }
+
+    /// <summary>Gets or sets the minimum number of selections for the step.</summary>
+    [Key(8)]
+    public int MinSelections { get; set; } = 1;
+
+    /// <summary>Gets or sets the maximum number of selections for the step.</summary>
+    [Key(9)]
+    public int MaxSelections { get; set; } = 1;
+
+    /// <summary>Gets or sets optional extra step metadata.</summary>
+    [Key(10)]
+    public Dictionary<string, string>? Metadata { get; set; }
 }
 
 /// <summary>Server confirmation that a creation selection was accepted.</summary>

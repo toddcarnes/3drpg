@@ -191,9 +191,17 @@ public sealed record CreationOption(
 /// <param name="StepName">Step name.</param>
 /// <param name="Options">Options for the current step.</param>
 /// <param name="CompletedSteps">Completed steps.</param>
+/// <param name="Prompt">Optional client-facing instruction for the step.</param>
+/// <param name="MinSelections">Minimum number of options to select in this step.</param>
+/// <param name="MaxSelections">Maximum number of options to select in this step.</param>
+/// <param name="Metadata">Optional extra metadata for clients.</param>
 public sealed record StepOptions(
     CreationStep Step,
     int StepNumber,
     string StepName,
     IReadOnlyList<CreationOption> Options,
-    IReadOnlyList<CreationStep> CompletedSteps);
+    IReadOnlyList<CreationStep> CompletedSteps,
+    string? Prompt = null,
+    int MinSelections = 1,
+    int MaxSelections = 1,
+    IReadOnlyDictionary<string, string>? Metadata = null);
