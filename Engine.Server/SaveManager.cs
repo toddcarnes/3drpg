@@ -1,0 +1,623 @@
+// <copyright file="SaveManager.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Server;
+
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Engine.Core.Abstractions;
+using Engine.Core.Domain;
+using Engine.Core.Save;
+using Microsoft.Data.Sqlite;
+
+/// <summary>
+/// SQLite save manager implementing one WAL-mode file per campaign save, queryable metadata,
+/// current+backup snapshot generations, checksum validation/recovery, bounded journal, and content validation.
+/// </summary>
+public sealed class SaveManager : ISaveManager
+{
+    private static readonly Regex SaveIdPattern = new("^[A-Za-z0-9._-]+$", RegexOptions.Compiled);
+    private readonly string savesDirectory;
+    private readonly GameContent? content;
+    private readonly int backupRetention;
+    private readonly int maxJournalEntries;
+    private readonly IReadOnlyList<ISaveUpcaster> upcasters;
+    private readonly bool compressSnapshots;
+    private readonly Dictionary<string, SemaphoreSlim> fileLocks = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="SaveManager"/> class.
+    /// </summary>
+    /// <param name="savesDirectory">Directory containing SQLite save files.</param>
+    /// <param name="content">Optional loaded content for reference validation on save/load.</param>
+    /// <param name="backupRetention">Number of previous generations retained in addition to current (default 1).</param>
+    /// <param name="maxJournalEntries">Maximum journal rows retained per save.</param>
+    /// <param name="upcasters">Optional snapshot upcasters for older schema versions.</param>
+    /// <param name="compressSnapshots">Whether snapshot payloads are GZip compressed.</param>
+    public SaveManager(
+        string savesDirectory,
+        GameContent? content = null,
+        int backupRetention = 1,
+        int maxJournalEntries = 1000,
+        IEnumerable<ISaveUpcaster>? upcasters = null,
+        bool compressSnapshots = false)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(savesDirectory);
+        if (backupRetention < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(backupRetention));
+        }
+
+        if (maxJournalEntries < 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxJournalEntries));
+        }
+
+        this.savesDirectory = savesDirectory;
+        this.content = content;
+        this.backupRetention = backupRetention;
+        this.maxJournalEntries = maxJournalEntries;
+        this.upcasters = upcasters?.ToArray() ?? Array.Empty<ISaveUpcaster>();
+        this.compressSnapshots = compressSnapshots;
+        Directory.CreateDirectory(savesDirectory);
+    }
+
+    /// <summary>Gets the saves directory.</summary>
+    public string SavesDirectory => this.savesDirectory;
+
+    /// <summary>Gets the backup retention count.</summary>
+    public int BackupRetention => this.backupRetention;
+
+    /// <inheritdoc/>
+    public async Task SaveAsync(GameState state, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var saveId = state.GameId.ToString("N");
+        var existing = await this.TryReadMetaAsync(saveId, cancellationToken);
+        var now = DateTime.UtcNow;
+        var metadata = new SaveMetadata(
+            saveId,
+            existing?.DisplayName ?? $"Campaign {saveId[..8]}",
+            existing?.CreatedAt ?? now,
+            now,
+            state.Clock.ElapsedSeconds,
+            state.GameId,
+            state.CurrentSceneId,
+            BuildPartySummary(state),
+            this.content?.Version.Hash ?? string.Empty,
+            SaveCodec.CurrentSchemaVersion);
+        var result = await this.SaveSlotAsync(state, metadata, cancellationToken);
+        if (!result.Success)
+        {
+            throw new InvalidOperationException(result.Error ?? "Save failed.");
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<SaveOperationResult> SaveSlotAsync(GameState state, SaveMetadata metadata, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(metadata);
+        if (!SaveIdPattern.IsMatch(metadata.SaveId))
+        {
+            return new SaveOperationResult(false, metadata, SaveErrorCode.Io, $"Invalid save id '{metadata.SaveId}'.");
+        }
+
+        if (this.content is not null)
+        {
+            var errors = SaveCodec.ValidateContentReferences(state, this.content);
+            if (errors.Count > 0)
+            {
+                return new SaveOperationResult(false, metadata, SaveErrorCode.MissingContent, string.Join("; ", errors));
+            }
+        }
+
+        byte[] envelope;
+        try
+        {
+            envelope = SaveCodec.Serialize(state, metadata.ContentFingerprint, this.compressSnapshots);
+        }
+        catch (Exception ex)
+        {
+            return new SaveOperationResult(false, metadata, SaveErrorCode.Io, $"Serialization failed: {ex.Message}");
+        }
+
+        var gate = this.GetLock(metadata.SaveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(metadata.SaveId);
+            await using var connection = await OpenConnectionAsync(path, create: true, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            var existingCreatedAt = await ReadMetaValueAsync(connection, transaction, "created_at", cancellationToken);
+            var createdAt = metadata.CreatedAt == default
+                ? DateTime.UtcNow
+                : metadata.CreatedAt;
+            var updatedAt = metadata.UpdatedAt == default ? DateTime.UtcNow : metadata.UpdatedAt;
+            await InsertSnapshotAsync(connection, transaction, envelope, updatedAt, cancellationToken);
+            await PruneBackupsAsync(connection, transaction, cancellationToken);
+            await SetMetaAsync(connection, transaction, "schema_version", SaveCodec.CurrentSchemaVersion.ToString(CultureInfo.InvariantCulture), cancellationToken);
+            await SetMetaAsync(connection, transaction, "game_id", state.GameId.ToString(), cancellationToken);
+            await SetMetaAsync(connection, transaction, "content_fingerprint", metadata.ContentFingerprint ?? string.Empty, cancellationToken);
+            await SetMetaAsync(connection, transaction, "created_at", existingCreatedAt ?? createdAt.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
+            await SetMetaAsync(connection, transaction, "updated_at", updatedAt.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
+            await SetMetaAsync(connection, transaction, "display_name", metadata.DisplayName ?? metadata.SaveId, cancellationToken);
+            await SetMetaAsync(connection, transaction, "scene_id", metadata.SceneId ?? string.Empty, cancellationToken);
+            await SetMetaAsync(connection, transaction, "elapsed_seconds", state.Clock.ElapsedSeconds.ToString(CultureInfo.InvariantCulture), cancellationToken);
+            await SetMetaAsync(connection, transaction, "party_summary", metadata.PartySummary ?? string.Empty, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new SaveOperationResult(true, metadata with { CreatedAt = createdAt, UpdatedAt = updatedAt });
+        }
+        catch (Exception ex)
+        {
+            return new SaveOperationResult(false, metadata, SaveErrorCode.Io, ex.Message);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<SaveLoadOutcome> LoadAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        return await this.LoadCoreAsync(saveId, preferBackup: false, cancellationToken);
+    }
+
+    /// <summary>
+    /// Explicitly loads the previous generation backup snapshot for a save slot.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Load outcome.</returns>
+    public async Task<SaveLoadOutcome> LoadBackupAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        return await this.LoadCoreAsync(saveId, preferBackup: true, cancellationToken);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IReadOnlyList<SaveMetadata>> ListSavesAsync(CancellationToken cancellationToken = default)
+    {
+        var saves = new List<SaveMetadata>();
+        if (!Directory.Exists(this.savesDirectory))
+        {
+            return saves;
+        }
+
+        foreach (var file in Directory.GetFiles(this.savesDirectory, "*.db").OrderBy(f => f, StringComparer.Ordinal))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var saveId = Path.GetFileNameWithoutExtension(file);
+            var metadata = await this.TryReadMetaAsync(saveId, cancellationToken);
+            if (metadata is null)
+            {
+                var info = new FileInfo(file);
+                saves.Add(new SaveMetadata(saveId, saveId, info.CreationTimeUtc, info.LastWriteTimeUtc, 0, Guid.Empty, null, string.Empty, string.Empty, 0, Corrupt: true));
+                continue;
+            }
+
+            var corrupt = false;
+            try
+            {
+                await using var connection = await OpenConnectionAsync(file, create: false, cancellationToken);
+                var latest = await ReadLatestEnvelopeAsync(connection, null, 0, cancellationToken);
+                if (latest is null)
+                {
+                    corrupt = true;
+                }
+                else
+                {
+                    _ = SaveCodec.Decode(latest, this.upcasters);
+                }
+            }
+            catch (Exception)
+            {
+                corrupt = true;
+            }
+
+            saves.Add(metadata with
+            {
+                Corrupt = corrupt,
+                NeedsMigration = metadata.SchemaVersion < SaveCodec.CurrentSchemaVersion,
+            });
+        }
+
+        return saves.OrderByDescending(m => m.UpdatedAt).ToArray();
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> DeleteSaveAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            return false;
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(saveId);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            SqliteConnection.ClearAllPools();
+            File.Delete(path);
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                var sidecar = path + suffix;
+                if (File.Exists(sidecar))
+                {
+                    File.Delete(sidecar);
+                }
+            }
+
+            this.fileLocks.Remove(saveId);
+            return true;
+        }
+        catch (IOException)
+        {
+            return false;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Appends a bounded non-authoritative journal entry to a save slot.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="elapsedSeconds">Game clock elapsed seconds.</param>
+    /// <param name="kind">Event kind.</param>
+    /// <param name="summary">Summary text.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing the write.</returns>
+    public async Task AppendJournalAsync(
+        string saveId,
+        long elapsedSeconds,
+        string kind,
+        string summary,
+        CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            throw new ArgumentException($"Invalid save id '{saveId}'.", nameof(saveId));
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(saveId);
+            await using var connection = await OpenConnectionAsync(path, create: true, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            await using (var insert = connection.CreateCommand())
+            {
+                insert.Transaction = transaction;
+                insert.CommandText = "INSERT INTO journal (elapsed_seconds, kind, summary, created_at) VALUES ($elapsed, $kind, $summary, $created)";
+                insert.Parameters.AddWithValue("$elapsed", elapsedSeconds);
+                insert.Parameters.AddWithValue("$kind", kind);
+                insert.Parameters.AddWithValue("$summary", summary);
+                insert.Parameters.AddWithValue("$created", DateTime.UtcNow.Ticks);
+                await insert.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            if (this.maxJournalEntries >= 0)
+            {
+                await using var trim = connection.CreateCommand();
+                trim.Transaction = transaction;
+                trim.CommandText = "DELETE FROM journal WHERE id NOT IN (SELECT id FROM journal ORDER BY id DESC LIMIT $max)";
+                trim.Parameters.AddWithValue("$max", this.maxJournalEntries);
+                await trim.ExecuteNonQueryAsync(cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Reads journal entries in chronological order.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Journal entries.</returns>
+    public async Task<IReadOnlyList<SaveJournalEntry>> ReadJournalAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        var path = this.GetSavePath(saveId);
+        if (!File.Exists(path))
+        {
+            return Array.Empty<SaveJournalEntry>();
+        }
+
+        var entries = new List<SaveJournalEntry>();
+        await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT id, elapsed_seconds, kind, summary, created_at FROM journal ORDER BY id";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            entries.Add(new SaveJournalEntry(
+                reader.GetInt64(0),
+                reader.GetInt64(1),
+                reader.GetString(2),
+                reader.GetString(3),
+                new DateTime(reader.GetInt64(4), DateTimeKind.Utc)));
+        }
+
+        return entries;
+    }
+
+    private async Task<SaveLoadOutcome> LoadCoreAsync(string saveId, bool preferBackup, CancellationToken cancellationToken)
+    {
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            return new SaveLoadOutcome(false, Code: SaveErrorCode.NotFound, Error: $"Invalid save id '{saveId}'.");
+        }
+
+        var path = this.GetSavePath(saveId);
+        if (!File.Exists(path))
+        {
+            return new SaveLoadOutcome(false, Code: SaveErrorCode.NotFound, Error: $"Save slot '{saveId}' was not found.");
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var metadata = await this.TryReadMetaAsync(saveId, cancellationToken) ?? new SaveMetadata(saveId, saveId, DateTime.UtcNow, DateTime.UtcNow, 0, Guid.Empty, null, string.Empty, string.Empty, 0);
+            await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+            var generations = new List<(long Generation, byte[] Envelope)>();
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT generation, envelope FROM snapshots ORDER BY generation DESC";
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    generations.Add((reader.GetInt64(0), (byte[])reader[1]));
+                }
+            }
+
+            if (generations.Count == 0)
+            {
+                return new SaveLoadOutcome(false, Metadata: metadata with { Corrupt = true }, Code: SaveErrorCode.Corrupt, Error: "Save contains no snapshot generations.");
+            }
+
+            var candidates = preferBackup ? generations.Skip(1).ToList() : generations;
+            if (candidates.Count == 0)
+            {
+                return new SaveLoadOutcome(false, Metadata: metadata with { Corrupt = true }, Code: SaveErrorCode.Corrupt, Error: "No backup snapshot generation is available.");
+            }
+
+            var newestGeneration = generations[0].Generation;
+            Exception? lastError = null;
+            foreach (var candidate in candidates)
+            {
+                try
+                {
+                    var decoded = SaveCodec.Decode(candidate.Envelope, this.upcasters);
+                    if (this.content is not null)
+                    {
+                        var errors = SaveCodec.ValidateContentReferences(decoded.State, this.content);
+                        if (errors.Count > 0)
+                        {
+                            return new SaveLoadOutcome(
+                                false,
+                                Metadata: metadata,
+                                Code: SaveErrorCode.MissingContent,
+                                Error: string.Join("; ", errors),
+                                Warnings: decoded.Warnings);
+                        }
+                    }
+
+                    var warnings = decoded.Warnings.ToList();
+                    var recovered = candidate.Generation != newestGeneration || preferBackup;
+                    if (recovered)
+                    {
+                        warnings.Add($"Recovered from backup snapshot generation {candidate.Generation}.");
+                    }
+
+                    var loadedMetadata = metadata with
+                    {
+                        SchemaVersion = decoded.Envelope.SchemaVersion,
+                        ContentFingerprint = decoded.Envelope.ContentFingerprint,
+                        UpdatedAt = metadata.UpdatedAt,
+                        Corrupt = false,
+                        Recovered = recovered,
+                        NeedsMigration = decoded.Envelope.SchemaVersion < SaveCodec.CurrentSchemaVersion,
+                    };
+                    return new SaveLoadOutcome(true, decoded.State, loadedMetadata, SaveErrorCode.None, null, recovered, warnings);
+                }
+                catch (InvalidDataException ex)
+                {
+                    lastError = ex;
+                }
+            }
+
+            var message = lastError?.Message ?? "Save snapshot is corrupt.";
+            var code = message.Contains("newer than supported", StringComparison.OrdinalIgnoreCase)
+                ? SaveErrorCode.VersionTooNew
+                : SaveErrorCode.Corrupt;
+            return new SaveLoadOutcome(false, Metadata: metadata with { Corrupt = true }, Code: code, Error: message);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task<SaveMetadata?> TryReadMetaAsync(string saveId, CancellationToken cancellationToken)
+    {
+        var path = this.GetSavePath(saveId);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+            var meta = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            await using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT key, value FROM meta";
+                await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+                while (await reader.ReadAsync(cancellationToken))
+                {
+                    meta[reader.GetString(0)] = reader.GetString(1);
+                }
+            }
+
+            if (meta.Count == 0)
+            {
+                return null;
+            }
+
+            var createdAt = DateTime.TryParse(meta.GetValueOrDefault("created_at"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var created) ? created : DateTime.UtcNow;
+            var updatedAt = DateTime.TryParse(meta.GetValueOrDefault("updated_at"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var updated) ? updated : createdAt;
+            var gameId = Guid.TryParse(meta.GetValueOrDefault("game_id"), out var parsedGameId) ? parsedGameId : Guid.Empty;
+            var elapsed = long.TryParse(meta.GetValueOrDefault("elapsed_seconds"), CultureInfo.InvariantCulture, out var parsedElapsed) ? parsedElapsed : 0;
+            var schema = int.TryParse(meta.GetValueOrDefault("schema_version"), CultureInfo.InvariantCulture, out var parsedSchema) ? parsedSchema : 0;
+            var scene = meta.GetValueOrDefault("scene_id");
+            return new SaveMetadata(
+                saveId,
+                meta.GetValueOrDefault("display_name") ?? saveId,
+                createdAt,
+                updatedAt,
+                elapsed,
+                gameId,
+                string.IsNullOrWhiteSpace(scene) ? null : scene,
+                meta.GetValueOrDefault("party_summary") ?? string.Empty,
+                meta.GetValueOrDefault("content_fingerprint") ?? string.Empty,
+                schema);
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private SemaphoreSlim GetLock(string saveId)
+    {
+        lock (this.fileLocks)
+        {
+            if (!this.fileLocks.TryGetValue(saveId, out var gate))
+            {
+                gate = new SemaphoreSlim(1, 1);
+                this.fileLocks[saveId] = gate;
+            }
+
+            return gate;
+        }
+    }
+
+    private string GetSavePath(string saveId) => Path.Combine(this.savesDirectory, saveId + ".db");
+
+    private static async Task<SqliteConnection> OpenConnectionAsync(string path, bool create, CancellationToken cancellationToken)
+    {
+        var mode = create ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite;
+        var connection = new SqliteConnection($"Data Source={path};Mode={mode}");
+        await connection.OpenAsync(cancellationToken);
+        await using (var pragma = connection.CreateCommand())
+        {
+            pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL; PRAGMA busy_timeout=5000;";
+            await pragma.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        return connection;
+    }
+
+    private static async Task EnsureSchemaAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.CommandText = @"
+            CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS snapshots (generation INTEGER PRIMARY KEY AUTOINCREMENT, created_at INTEGER NOT NULL, envelope BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS journal (id INTEGER PRIMARY KEY AUTOINCREMENT, elapsed_seconds INTEGER NOT NULL, kind TEXT NOT NULL, summary TEXT NOT NULL, created_at INTEGER NOT NULL);";
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task InsertSnapshotAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        byte[] envelope,
+        DateTime createdAt,
+        CancellationToken cancellationToken)
+    {
+        await using var insert = connection.CreateCommand();
+        insert.Transaction = transaction;
+        insert.CommandText = "INSERT INTO snapshots (created_at, envelope) VALUES ($created, $envelope)";
+        insert.Parameters.AddWithValue("$created", createdAt.Ticks);
+        insert.Parameters.AddWithValue("$envelope", envelope);
+        await insert.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private async Task PruneBackupsAsync(SqliteConnection connection, SqliteTransaction transaction, CancellationToken cancellationToken)
+    {
+        await using var prune = connection.CreateCommand();
+        prune.Transaction = transaction;
+        prune.CommandText = "DELETE FROM snapshots WHERE generation NOT IN (SELECT generation FROM snapshots ORDER BY generation DESC LIMIT $keep)";
+        prune.Parameters.AddWithValue("$keep", this.backupRetention + 1);
+        await prune.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<string?> ReadMetaValueAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string key,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT value FROM meta WHERE key = $key";
+        command.Parameters.AddWithValue("$key", key);
+        return await command.ExecuteScalarAsync(cancellationToken) as string;
+    }
+
+    private static async Task SetMetaAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string key,
+        string value,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "INSERT INTO meta (key, value) VALUES ($key, $value) ON CONFLICT(key) DO UPDATE SET value = excluded.value";
+        command.Parameters.AddWithValue("$key", key);
+        command.Parameters.AddWithValue("$value", value);
+        await command.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<byte[]?> ReadLatestEnvelopeAsync(
+        SqliteConnection connection,
+        SqliteTransaction? transaction,
+        int skip,
+        CancellationToken cancellationToken)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = "SELECT envelope FROM snapshots ORDER BY generation DESC LIMIT 1 OFFSET $skip";
+        command.Parameters.AddWithValue("$skip", skip);
+        return await command.ExecuteScalarAsync(cancellationToken) as byte[];
+    }
+
+    private static string BuildPartySummary(GameState state)
+    {
+        var names = state.Party.Active
+            .Where(m => state.Characters.ContainsKey(m.CharacterId))
+            .Select(m => $"{state.Characters[m.CharacterId].Name} (L{state.Characters[m.CharacterId].Level} {state.Characters[m.CharacterId].ClassId})");
+        return string.Join(", ", names);
+    }
+}

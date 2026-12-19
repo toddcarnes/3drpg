@@ -6,9 +6,76 @@
 namespace Engine.Server;
 
 using Engine.Core.Domain;
+using Engine.Core.Save;
+
+/// <summary>Structured save/load failure codes.</summary>
+public enum SaveErrorCode
+{
+    /// <summary>No error.</summary>
+    None,
+
+    /// <summary>Save slot not found.</summary>
+    NotFound,
+
+    /// <summary>Snapshot is corrupt or checksum failed.</summary>
+    Corrupt,
+
+    /// <summary>Save version is newer than supported.</summary>
+    VersionTooNew,
+
+    /// <summary>Snapshot requires missing content references.</summary>
+    MissingContent,
+
+    /// <summary>Migration/upcast failed.</summary>
+    MigrationFailed,
+
+    /// <summary>I/O or SQLite failure.</summary>
+    Io,
+}
+
+/// <summary>Result of a save operation.</summary>
+/// <param name="Success">Whether the operation succeeded.</param>
+/// <param name="Metadata">Saved metadata when available.</param>
+/// <param name="Code">Failure code.</param>
+/// <param name="Error">Error message.</param>
+public sealed record SaveOperationResult(
+    bool Success,
+    SaveMetadata? Metadata = null,
+    SaveErrorCode Code = SaveErrorCode.None,
+    string? Error = null);
+
+/// <summary>Result of a load operation.</summary>
+/// <param name="Success">Whether load succeeded.</param>
+/// <param name="State">Restored game state.</param>
+/// <param name="Metadata">Loaded save metadata.</param>
+/// <param name="Code">Failure code.</param>
+/// <param name="Error">Error message.</param>
+/// <param name="Recovered">Whether a backup generation was used.</param>
+/// <param name="Warnings">Migration/recovery warnings.</param>
+public sealed record SaveLoadOutcome(
+    bool Success,
+    GameState? State = null,
+    SaveMetadata? Metadata = null,
+    SaveErrorCode Code = SaveErrorCode.None,
+    string? Error = null,
+    bool Recovered = false,
+    IReadOnlyList<string>? Warnings = null);
+
+/// <summary>Bounded non-authoritative save journal entry.</summary>
+/// <param name="Id">Journal entry id.</param>
+/// <param name="ElapsedSeconds">Game clock elapsed seconds.</param>
+/// <param name="Kind">Event kind.</param>
+/// <param name="Summary">Human-readable summary.</param>
+/// <param name="CreatedAtUtc">Creation UTC time.</param>
+public sealed record SaveJournalEntry(
+    long Id,
+    long ElapsedSeconds,
+    string Kind,
+    string Summary,
+    DateTime CreatedAtUtc);
 
 /// <summary>
-/// Minimal save-manager seam used by server services; SQLite implementation lands with the save/load phase.
+/// Save-manager seam used by server services. The SQLite implementation is <see cref="SaveManager"/>.
 /// </summary>
 public interface ISaveManager
 {
@@ -19,4 +86,32 @@ public interface ISaveManager
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>A task representing the save.</returns>
     Task SaveAsync(GameState state, CancellationToken cancellationToken = default);
+
+    /// <summary>Persists a save slot with explicit metadata.</summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="metadata">Save slot metadata.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save operation result.</returns>
+    Task<SaveOperationResult> SaveSlotAsync(GameState state, SaveMetadata metadata, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This save manager does not support slot saves.");
+
+    /// <summary>Loads a save slot (with backup recovery when needed).</summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Load outcome.</returns>
+    Task<SaveLoadOutcome> LoadAsync(string saveId, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This save manager does not support loading.");
+
+    /// <summary>Lists saves in the saves directory.</summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save metadata list.</returns>
+    Task<IReadOnlyList<SaveMetadata>> ListSavesAsync(CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This save manager does not support listing saves.");
+
+    /// <summary>Deletes a save slot and its SQLite sidecar files.</summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>True when a file was removed.</returns>
+    Task<bool> DeleteSaveAsync(string saveId, CancellationToken cancellationToken = default)
+        => throw new NotSupportedException("This save manager does not support deleting saves.");
 }
