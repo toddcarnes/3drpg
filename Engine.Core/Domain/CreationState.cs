@@ -80,11 +80,15 @@ public enum CreationChoiceKind
 
     /// <summary>Select a pending level-1 feature or language choice.</summary>
     SelectFeatureChoice,
+
+    /// <summary>Set character alignment.</summary>
+    SetAlignment,
 }
 
 /// <summary>Immutable partial character-creation draft held in memory only.</summary>
 /// <param name="PlayerId">Creating player id.</param>
 /// <param name="CharacterName">Chosen character name.</param>
+/// <param name="Alignment">Chosen character alignment.</param>
 /// <param name="ClassId">Chosen class id.</param>
 /// <param name="ChosenSkills">Chosen class skill ids.</param>
 /// <param name="SpeciesId">Chosen species id.</param>
@@ -105,6 +109,7 @@ public enum CreationChoiceKind
 public sealed record CreationState(
     Guid PlayerId,
     string? CharacterName = null,
+    CharacterAlignment? Alignment = null,
     string? ClassId = null,
     IReadOnlyList<string>? ChosenSkills = null,
     string? SpeciesId = null,

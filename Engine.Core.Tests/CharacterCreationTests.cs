@@ -19,7 +19,7 @@ public sealed class CharacterCreationTests
     private static CreationState CreateFighterDraft(GameContent content, Guid playerId)
     {
         var state = CharacterCreationRules.CreateDraft(playerId);
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Aria"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Aria", SecondaryId: "LawfulGood"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"), content)).State;
@@ -27,6 +27,7 @@ public sealed class CharacterCreationTests
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
         state = AssertSuccess(Apply(
@@ -114,6 +115,7 @@ public sealed class CharacterCreationTests
         Assert.Equal("invalid_step", Apply(state, new CreationChoice(CreationChoiceKind.NavigateBack), content).Error!.Code);
 
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Aria"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetAlignment, Id: "Lawful Good"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"), content)).State;
         Assert.Equal(CreationStep.Class, state.CurrentStep);
         var skillOptions = CharacterCreationRules.GetStepOptions(state, content);
@@ -131,6 +133,7 @@ public sealed class CharacterCreationTests
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
         Assert.Equal(CreationStep.AbilityScores, state.CurrentStep);
@@ -151,6 +154,19 @@ public sealed class CharacterCreationTests
         var character = completed.Character!;
         var sheet = completed.Sheet!;
         Assert.Equal("Aria", character.Name);
+        Assert.Equal(CharacterAlignment.LawfulGood, character.Alignment);
+        Assert.Equal(CharacterAlignment.LawfulGood, sheet.Alignment);
+        Assert.Equal(12, sheet.PassivePerception);
+        Assert.Contains("dragonchess", sheet.Proficiencies.Tools);
+        Assert.Contains("Simple weapons", sheet.Proficiencies.Weapons);
+        Assert.Contains("Martial weapons", sheet.Proficiencies.Weapons);
+        Assert.Contains("Heavy", sheet.Proficiencies.Armor);
+        Assert.Contains("Shields", sheet.Proficiencies.Armor);
+        var greatswordAttack = Assert.Single(sheet.WeaponAttacks, a => a.ItemId == "greatsword");
+        Assert.Equal(5, greatswordAttack.AttackBonus);
+        Assert.Equal("2d6+3 Slashing", greatswordAttack.DamageSummary);
+        Assert.True(greatswordAttack.Proficient);
+        Assert.Equal("Graze", greatswordAttack.MasteryProperty);
         Assert.Equal(playerId, character.OwnerId);
         Assert.Equal("fighter", character.ClassId);
         Assert.Equal("human", character.SpeciesId);
@@ -585,5 +601,52 @@ public sealed class CharacterCreationTests
         var character = completed.Character!;
         Assert.Equal(new[] { "common", "druidic", "dwarvish", "elvish" }, character.Languages);
         Assert.Contains("class:druid:primal-order-1:warden", character.Progression.FeatureChoices);
+    }
+
+    [Fact]
+    public async Task AlignmentWeaponArmorTrainingAndPassivePerception_WorkAndRoundTrip()
+    {
+        var content = await this.LoadContentAsync();
+        var draft = CharacterCreationRules.CreateDraft(Guid.NewGuid());
+
+        var badAlignment = Apply(draft, new CreationChoice(CreationChoiceKind.SetAlignment, Id: "Chaotic Awesome"), content);
+        Assert.False(badAlignment.Success);
+
+        var fighterDraft = CreateFighterDraft(content, Guid.NewGuid());
+        var fighter = AssertSuccess(CharacterCreationRules.Complete(fighterDraft, content, characterId: Guid.NewGuid())).Character!;
+        var fighterSheet = CharacterSheet.FromCharacter(fighter, content);
+
+        Assert.Equal(CharacterAlignment.LawfulGood, fighter.Alignment);
+        Assert.True(SkillRules.IsProficientWithWeapon(fighterSheet.Proficiencies, content.Items["greatsword"]));
+        Assert.True(SkillRules.IsProficientWithWeapon(fighterSheet.Proficiencies, content.Items["dagger"]));
+        Assert.True(SkillRules.HasArmorTraining(fighterSheet.Proficiencies, content.Items["chain-mail"]));
+        Assert.True(SkillRules.HasArmorTraining(fighterSheet.Proficiencies, content.Items["shield"]));
+
+        var wizardDraft = CreateWizardDraft(content, Guid.NewGuid());
+        wizardDraft = AssertSuccess(Apply(wizardDraft, new CreationChoice(CreationChoiceKind.SetAlignment, Id: "ChaoticNeutral"), content)).State;
+        wizardDraft = AssertSuccess(Apply(
+            wizardDraft,
+            new CreationChoice(
+                CreationChoiceKind.SetSpells,
+                Cantrips: new[] { "fire-bolt", "light", "mage-hand" },
+                PreparedSpells: new[] { "magic-missile", "shield", "mage-armor", "detect-magic" },
+                Spellbook: new[] { "magic-missile", "shield", "mage-armor", "detect-magic", "find-familiar", "sleep" }),
+            content)).State;
+        var wizard = AssertSuccess(CharacterCreationRules.Complete(wizardDraft, content, characterId: Guid.NewGuid())).Character!;
+        var wizardSheet = CharacterSheet.FromCharacter(wizard, content);
+
+        Assert.Equal(CharacterAlignment.ChaoticNeutral, wizard.Alignment);
+        Assert.False(SkillRules.IsProficientWithWeapon(wizardSheet.Proficiencies, content.Items["greatsword"]));
+        Assert.True(SkillRules.IsProficientWithWeapon(wizardSheet.Proficiencies, content.Items["dagger"]));
+        Assert.False(SkillRules.HasArmorTraining(wizardSheet.Proficiencies, content.Items["chain-mail"]));
+        Assert.Equal(13, wizardSheet.PassivePerception); // Wis 12 (+1) + Perception prof (+2)
+
+        // Save/Load round-trip preserves Alignment and Weapon/Armor proficiencies
+        var bytes = Engine.Core.Save.SaveCodec.SerializeCharacter(fighter);
+        var loaded = Engine.Core.Save.SaveCodec.DeserializeCharacter(bytes);
+        Assert.Equal(CharacterAlignment.LawfulGood, loaded.Alignment);
+        var loadedProf = SkillRules.DeriveProficiencies(loaded.ProficiencyGrants);
+        Assert.Contains("Martial weapons", loadedProf.Weapons);
+        Assert.Contains("Heavy", loadedProf.Armor);
     }
 }

@@ -8,6 +8,60 @@ namespace Engine.Core.Domain;
 using Engine.Core.Rules;
 
 /// <summary>
+/// SRD 5.2.1 nine-point player character alignment.
+/// </summary>
+public enum CharacterAlignment
+{
+    /// <summary>Lawful Good.</summary>
+    LawfulGood,
+
+    /// <summary>Neutral Good.</summary>
+    NeutralGood,
+
+    /// <summary>Chaotic Good.</summary>
+    ChaoticGood,
+
+    /// <summary>Lawful Neutral.</summary>
+    LawfulNeutral,
+
+    /// <summary>Neutral.</summary>
+    Neutral,
+
+    /// <summary>Chaotic Neutral.</summary>
+    ChaoticNeutral,
+
+    /// <summary>Lawful Evil.</summary>
+    LawfulEvil,
+
+    /// <summary>Neutral Evil.</summary>
+    NeutralEvil,
+
+    /// <summary>Chaotic Evil.</summary>
+    ChaoticEvil,
+}
+
+/// <summary>Display helpers for <see cref="CharacterAlignment"/>.</summary>
+public static class CharacterAlignmentFormatting
+{
+    /// <summary>Formats a <see cref="CharacterAlignment"/> as human-readable SRD text.</summary>
+    /// <param name="alignment">Alignment value.</param>
+    /// <returns>Display name.</returns>
+    public static string ToDisplayName(CharacterAlignment alignment) => alignment switch
+    {
+        CharacterAlignment.LawfulGood => "Lawful Good",
+        CharacterAlignment.NeutralGood => "Neutral Good",
+        CharacterAlignment.ChaoticGood => "Chaotic Good",
+        CharacterAlignment.LawfulNeutral => "Lawful Neutral",
+        CharacterAlignment.Neutral => "Neutral",
+        CharacterAlignment.ChaoticNeutral => "Chaotic Neutral",
+        CharacterAlignment.LawfulEvil => "Lawful Evil",
+        CharacterAlignment.NeutralEvil => "Neutral Evil",
+        CharacterAlignment.ChaoticEvil => "Chaotic Evil",
+        _ => alignment.ToString(),
+    };
+}
+
+/// <summary>
 /// A player-owned adventurer described by canonical state; derived values come from pure queries.
 /// </summary>
 public sealed record Character
@@ -20,6 +74,9 @@ public sealed record Character
 
     /// <summary>Gets character name.</summary>
     public required string Name { get; init; }
+
+    /// <summary>Gets optional character alignment.</summary>
+    public CharacterAlignment? Alignment { get; init; }
 
     /// <summary>Gets class content id.</summary>
     public required string ClassId { get; init; }

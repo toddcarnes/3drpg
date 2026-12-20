@@ -459,6 +459,7 @@ public static class SaveCodec
         VaultBaseVersion = character.VaultBaseVersion,
         Languages = character.Languages.ToList(),
         WeaponMasteries = character.WeaponMasteries.ToList(),
+        Alignment = character.Alignment is { } alignment ? (int)alignment : null,
     };
 
     private static Character FromCharacterDto(CharacterDto dto)
@@ -515,6 +516,7 @@ public static class SaveCodec
             VaultBaseVersion = dto.VaultBaseVersion,
             Languages = (dto.Languages ?? new List<string>()).ToArray(),
             WeaponMasteries = (dto.WeaponMasteries ?? new List<string>()).ToArray(),
+            Alignment = dto.Alignment is { } alignmentValue ? (CharacterAlignment)alignmentValue : null,
         };
     }
 

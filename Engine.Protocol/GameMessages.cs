@@ -734,6 +734,46 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets skill ids with Expertise.</summary>
     [Key(32)]
     public string[] ExpertiseSkills { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets character alignment display name.</summary>
+    [Key(33)]
+    public string? Alignment { get; set; }
+
+    /// <summary>Gets or sets Passive Perception score.</summary>
+    [Key(34)]
+    public int PassivePerception { get; set; } = 10;
+
+    /// <summary>Gets or sets spell save DC when character is a caster.</summary>
+    [Key(35)]
+    public int? SpellSaveDC { get; set; }
+
+    /// <summary>Gets or sets spell attack bonus when character is a caster.</summary>
+    [Key(36)]
+    public int? SpellAttackBonus { get; set; }
+
+    /// <summary>Gets or sets tool proficiency names.</summary>
+    [Key(37)]
+    public string[] ToolProficiencies { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets weapon proficiency entries.</summary>
+    [Key(38)]
+    public string[] WeaponProficiencies { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets armor training entries.</summary>
+    [Key(39)]
+    public string[] ArmorTraining { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets feat names (Origin feat, Fighting Style, ASI feats).</summary>
+    [Key(40)]
+    public string[] Feats { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets species and lineage trait names.</summary>
+    [Key(41)]
+    public string[] Traits { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets formatted weapon attack and damage lines.</summary>
+    [Key(42)]
+    public string[] WeaponAttacks { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>Request equipping an inventory item.</summary>

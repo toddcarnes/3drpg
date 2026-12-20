@@ -1409,6 +1409,26 @@ public sealed class GameServerRuntime
                 })
                 .ToArray(),
             ExpertiseSkills = sheet.Proficiencies.ExpertiseSkills.OrderBy(s => s, StringComparer.Ordinal).ToArray(),
+            Alignment = character.Alignment is { } alignment ? CharacterAlignmentFormatting.ToDisplayName(alignment) : null,
+            PassivePerception = sheet.PassivePerception,
+            SpellSaveDC = sheet.SpellSaveDC,
+            SpellAttackBonus = sheet.SpellAttackBonus,
+            ToolProficiencies = sheet.Proficiencies.Tools
+                .Select(id => this.Content.Items.TryGetValue(id, out var tool) ? tool.Name : id)
+                .OrderBy(n => n, StringComparer.Ordinal)
+                .ToArray(),
+            WeaponProficiencies = sheet.Proficiencies.Weapons.OrderBy(w => w, StringComparer.Ordinal).ToArray(),
+            ArmorTraining = sheet.Proficiencies.Armor.OrderBy(a => a, StringComparer.Ordinal).ToArray(),
+            Feats = character.Progression.FeatIds
+                .Select(id => this.Content.Feats.TryGetValue(id, out var feat) ? feat.Name : id)
+                .ToArray(),
+            Traits = (species?.Traits ?? Array.Empty<TraitDefinition>())
+                .Concat(species?.Lineages?.FirstOrDefault(l => string.Equals(l.Id, character.LineageId, StringComparison.OrdinalIgnoreCase))?.Traits ?? Array.Empty<TraitDefinition>())
+                .Select(t => t.Name)
+                .ToArray(),
+            WeaponAttacks = sheet.WeaponAttacks
+                .Select(a => $"{a.WeaponName}: {a.AttackBonus:+0;-0;0} to hit, {a.DamageSummary}" + (a.MasteryProperty is not null ? $" [{a.MasteryProperty}]" : string.Empty))
+                .ToArray(),
         };
     }
 

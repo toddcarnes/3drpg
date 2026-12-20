@@ -208,6 +208,12 @@ public enum ProficiencyKind
 
     /// <summary>Saving throw proficiency.</summary>
     SavingThrow,
+
+    /// <summary>Weapon proficiency (category or specific weapon id).</summary>
+    Weapon,
+
+    /// <summary>Armor or shield training (Light, Medium, Heavy, Shields).</summary>
+    Armor,
 }
 
 /// <summary>
@@ -238,6 +244,12 @@ public sealed record DerivedProficiencies(
     IReadOnlySet<string> ExpertiseTools,
     IReadOnlySet<Ability> SavingThrows)
 {
+    /// <summary>Gets weapon proficiency entries (categories or weapon ids).</summary>
+    public IReadOnlySet<string> Weapons { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets armor training entries (Light, Medium, Heavy, Shields).</summary>
+    public IReadOnlySet<string> Armor { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Gets empty derived proficiencies.</summary>
     public static DerivedProficiencies Empty { get; } = new(
         new HashSet<string>(StringComparer.OrdinalIgnoreCase),
@@ -340,6 +352,8 @@ public static class SkillRules
         var skills = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var tools = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var savingThrows = new HashSet<Ability>();
+        var weapons = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var armor = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var expertiseSkills = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var expertiseTools = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
@@ -376,13 +390,104 @@ public static class SkillRules
                     }
 
                     break;
+                case ProficiencyKind.Weapon:
+                    weapons.Add(grant.Id);
+                    break;
+                case ProficiencyKind.Armor:
+                    armor.Add(grant.Id);
+                    break;
             }
         }
 
         // Expertise requires proficiency in the same skill/tool.
         expertiseSkills.IntersectWith(skills);
         expertiseTools.IntersectWith(tools);
-        return new DerivedProficiencies(skills, expertiseSkills, tools, expertiseTools, savingThrows);
+        return new DerivedProficiencies(skills, expertiseSkills, tools, expertiseTools, savingThrows)
+        {
+            Weapons = weapons,
+            Armor = armor,
+        };
+    }
+
+    /// <summary>
+    /// Checks whether a creature's derived proficiencies include proficiency with the given weapon item.
+    /// </summary>
+    /// <param name="proficiencies">Derived proficiencies.</param>
+    /// <param name="item">Weapon item definition.</param>
+    /// <returns>True when proficient with the weapon.</returns>
+    public static bool IsProficientWithWeapon(DerivedProficiencies proficiencies, Engine.Core.Content.ItemDefinition item)
+    {
+        ArgumentNullException.ThrowIfNull(proficiencies);
+        ArgumentNullException.ThrowIfNull(item);
+        var weapon = item.Mechanics?.Weapon;
+        if (weapon is null)
+        {
+            return false;
+        }
+
+        var isSimple = weapon.Category.StartsWith("Simple", StringComparison.OrdinalIgnoreCase);
+        var isMartial = weapon.Category.StartsWith("Martial", StringComparison.OrdinalIgnoreCase);
+        var props = weapon.Properties ?? Array.Empty<Engine.Core.Content.WeaponProperty>();
+
+        foreach (var prof in proficiencies.Weapons)
+        {
+            if (string.Equals(prof, item.Id, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(prof, item.Name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (string.Equals(prof, "Simple weapons", StringComparison.OrdinalIgnoreCase) && isSimple)
+            {
+                return true;
+            }
+
+            if (string.Equals(prof, "Martial weapons", StringComparison.OrdinalIgnoreCase) && isMartial)
+            {
+                return true;
+            }
+
+            if (isMartial &&
+                prof.Contains("Finesse", StringComparison.OrdinalIgnoreCase) &&
+                props.Contains(Engine.Core.Content.WeaponProperty.Finesse))
+            {
+                return true;
+            }
+
+            if (isMartial &&
+                prof.Contains("Light", StringComparison.OrdinalIgnoreCase) &&
+                props.Contains(Engine.Core.Content.WeaponProperty.Light))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Checks whether a creature's derived proficiencies include training with the given armor or shield item.
+    /// </summary>
+    /// <param name="proficiencies">Derived proficiencies.</param>
+    /// <param name="item">Armor or shield item definition.</param>
+    /// <returns>True when trained in the armor category.</returns>
+    public static bool HasArmorTraining(DerivedProficiencies proficiencies, Engine.Core.Content.ItemDefinition item)
+    {
+        ArgumentNullException.ThrowIfNull(proficiencies);
+        ArgumentNullException.ThrowIfNull(item);
+        var armorType = item.Mechanics?.Armor?.ArmorType ?? item.Properties?.ArmorType?.ToString();
+        if (string.IsNullOrWhiteSpace(armorType))
+        {
+            return false;
+        }
+
+        if (string.Equals(armorType, "Shield", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(armorType, "Shields", StringComparison.OrdinalIgnoreCase))
+        {
+            return proficiencies.Armor.Contains("Shields") || proficiencies.Armor.Contains("Shield");
+        }
+
+        return proficiencies.Armor.Contains(armorType);
     }
 
     /// <summary>Resolves a plain ability check.</summary>

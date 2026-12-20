@@ -56,7 +56,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "TuiTester", Password = "secret" }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
-        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Aria", Id = "Aria" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Aria", Id = "Aria", SecondaryId = "LawfulGood" }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "fighter" }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "athletics", "perception" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "human" }));
@@ -65,6 +65,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:skillful", Ids = new[] { "survival" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:versatile", Ids = new[] { "skilled" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "standard-languages", Ids = new[] { "dwarvish", "elvish" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
         var scores = new Dictionary<string, int>
@@ -151,8 +152,16 @@ public sealed class TuiClientEndToEndTests : IDisposable
             GameId = started.GameId,
         }));
         Assert.Equal("Aria", detail.Name);
+        Assert.Equal("Lawful Good", detail.Alignment);
+        Assert.Equal(12, detail.PassivePerception);
         Assert.Equal(new[] { "Common", "Dwarvish", "Elvish" }, detail.Languages);
         Assert.Equal(new[] { "Flail (Sap)", "Greatsword (Graze)", "Javelin (Slow)" }, detail.WeaponMasteries);
+        Assert.Contains("Heavy", detail.ArmorTraining);
+        Assert.Contains("Martial weapons", detail.WeaponProficiencies);
+        Assert.Contains("Dragonchess", detail.ToolProficiencies);
+        Assert.Contains("Savage Attacker", detail.Feats);
+        Assert.Contains("Resourceful", detail.Traits);
+        Assert.Contains("Greatsword: +5 to hit, 2d6+3 Slashing [Graze]", detail.WeaponAttacks);
         Assert.NotEmpty(detail.Inventory);
         Assert.NotEmpty(detail.Equipped);
         Assert.True(detail.CarryCapacity > 0);

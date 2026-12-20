@@ -198,6 +198,10 @@ public sealed class CharacterDto
     /// <summary>Gets or sets mastered weapon item ids.</summary>
     [Key(20)]
     public List<string> WeaponMasteries { get; set; } = new();
+
+    /// <summary>Gets or sets optional character alignment enum value.</summary>
+    [Key(21)]
+    public int? Alignment { get; set; }
 }
 
 /// <summary>Ability scores DTO.</summary>

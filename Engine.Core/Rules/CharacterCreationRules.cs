@@ -344,6 +344,7 @@ public static class CharacterCreationRules
             return choice.Kind switch
             {
                 CreationChoiceKind.SetName => ApplyName(state, choice, rng),
+                CreationChoiceKind.SetAlignment => ApplyAlignment(state, choice, rng),
                 CreationChoiceKind.NavigateBack => NavigateBack(state, rng),
                 CreationChoiceKind.NavigateToStep => NavigateTo(state, choice, rng),
                 CreationChoiceKind.SelectClass => ApplyClass(state, choice, content, rng),
@@ -572,6 +573,7 @@ public static class CharacterCreationRules
             Id = characterId ?? Guid.NewGuid(),
             OwnerId = state.PlayerId,
             Name = state.CharacterName!.Trim(),
+            Alignment = state.Alignment ?? CharacterAlignment.Neutral,
             ClassId = classDefinition.Id,
             SpeciesId = species.Id,
             LineageId = state.LineageId,
@@ -621,7 +623,34 @@ public static class CharacterCreationRules
             return Fail(state, rng, "name_required", "Character name cannot be empty.");
         }
 
-        return new CreationResult(true, state with { CharacterName = choice.Id.Trim() }, null, rng);
+        var alignment = state.Alignment;
+        if (!string.IsNullOrWhiteSpace(choice.SecondaryId))
+        {
+            if (!TryParseAlignment(choice.SecondaryId, out var parsed))
+            {
+                return Fail(state, rng, "invalid_selection", $"Unknown alignment '{choice.SecondaryId}'.");
+            }
+
+            alignment = parsed;
+        }
+
+        return new CreationResult(true, state with { CharacterName = choice.Id.Trim(), Alignment = alignment }, null, rng);
+    }
+
+    private static CreationResult ApplyAlignment(CreationState state, CreationChoice choice, RngState rng)
+    {
+        if (string.IsNullOrWhiteSpace(choice.Id) || !TryParseAlignment(choice.Id, out var parsed))
+        {
+            return Fail(state, rng, "invalid_selection", $"Unknown alignment '{choice.Id}'.");
+        }
+
+        return new CreationResult(true, state with { Alignment = parsed }, null, rng);
+    }
+
+    private static bool TryParseAlignment(string raw, out CharacterAlignment alignment)
+    {
+        var normalized = raw.Trim().Replace(" ", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal);
+        return Enum.TryParse(normalized, ignoreCase: true, out alignment) && Enum.IsDefined(alignment);
     }
 
     private static CreationResult NavigateBack(CreationState state, RngState rng)
@@ -1214,7 +1243,18 @@ public static class CharacterCreationRules
                 ChoiceFilter: "Standard"));
         }
 
-        // 3. Level-1 Class feature choices (excluding invocations handled in Spells step)
+        // 3. Tool proficiency category/choose picks from Background & Class
+        if (!string.IsNullOrWhiteSpace(state.BackgroundId) && content.Backgrounds.TryGetValue(state.BackgroundId, out var bgForTools))
+        {
+            AddToolChoices(list, bgForTools.ToolProficiencies, $"background:{bgForTools.Id}", bgForTools.Name);
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.ClassId) && content.Classes.TryGetValue(state.ClassId, out var clsForTools))
+        {
+            AddToolChoices(list, clsForTools.ToolProficiencies, $"class:{clsForTools.Id}", clsForTools.Name);
+        }
+
+        // 4. Level-1 Class feature choices (excluding invocations handled in Spells step)
         if (!string.IsNullOrWhiteSpace(state.ClassId) &&
             content.Classes.TryGetValue(state.ClassId, out var cls) &&
             cls.LevelFeatures.TryGetValue(1, out var levelOne))
@@ -1257,6 +1297,41 @@ public static class CharacterCreationRules
         }
 
         return list;
+    }
+
+    private static void AddToolChoices(
+        List<PendingFeatureChoice> list,
+        IReadOnlyList<ToolProficiencyReference> toolRefs,
+        string sourcePrefix,
+        string sourceLabel)
+    {
+        for (var i = 0; i < toolRefs.Count; i++)
+        {
+            var tool = toolRefs[i];
+            if (!string.IsNullOrWhiteSpace(tool.ToolId))
+            {
+                continue;
+            }
+
+            var categories = tool.AnyCategory is { Count: > 0 }
+                ? tool.AnyCategory
+                : (!string.IsNullOrWhiteSpace(tool.Category) ? new[] { tool.Category } : Array.Empty<string>());
+            if (categories.Count == 0)
+            {
+                continue;
+            }
+
+            var count = tool.Choose ?? 1;
+            var categoryLabel = string.Join(" or ", categories);
+            list.Add(new PendingFeatureChoice(
+                $"{sourcePrefix}:tool:{i}",
+                $"{sourceLabel} Tool Proficiency",
+                $"{sourceLabel}: Choose {count} tool proficiency ({categoryLabel}).",
+                "tool-proficiency",
+                count,
+                sourcePrefix,
+                ChoiceOptions: categories));
+        }
     }
 
     private static void AddTraitChoices(List<PendingFeatureChoice> list, IReadOnlyList<TraitDefinition> traits, string sourcePrefix)
@@ -1418,6 +1493,29 @@ public static class CharacterCreationRules
                 {
                     var label = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(optionId.Replace('-', ' '));
                     options.Add(new CreationOption(optionId, label, $"{pending.Title}: {label}"));
+                }
+
+                break;
+
+            case "tool-proficiency":
+                var knownTools = GetCurrentProficientTools(state, content);
+                var allowedCategories = new HashSet<string>(pending.ChoiceOptions ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+                foreach (var tool in content.Items.Values
+                    .Where(i => i.Type == ItemType.Tool &&
+                                !string.IsNullOrWhiteSpace(i.Mechanics?.ToolCategory) &&
+                                allowedCategories.Contains(i.Mechanics!.ToolCategory!))
+                    .Where(i => !knownTools.Contains(i.Mechanics!.ToolProficiencyId ?? i.Id))
+                    .OrderBy(i => i.Id, StringComparer.Ordinal))
+                {
+                    var profId = tool.Mechanics!.ToolProficiencyId ?? tool.Id;
+                    options.Add(new CreationOption(
+                        profId,
+                        tool.Name,
+                        tool.Description,
+                        new Dictionary<string, string>
+                        {
+                            ["category"] = tool.Mechanics.ToolCategory ?? string.Empty,
+                        }));
                 }
 
                 break;
@@ -1761,9 +1859,69 @@ public static class CharacterCreationRules
             }
         }
 
+        foreach (var pending in pendingChoices.Where(p => string.Equals(p.ChoiceKind, "tool-proficiency", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (state.ResolvedFeatureChoices.TryGetValue(pending.Key, out var picked))
+            {
+                foreach (var toolId in picked)
+                {
+                    grants.Add(new ProficiencyGrant(ProficiencyKind.Tool, toolId, pending.Source));
+                }
+            }
+        }
+
+        foreach (var weaponProf in classDefinition.WeaponProficiencies)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Weapon, weaponProf, $"class:{classDefinition.Id}"));
+        }
+
+        foreach (var armorProf in classDefinition.ArmorTraining)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Armor, armorProf, $"class:{classDefinition.Id}"));
+        }
+
         _ = species;
         _ = content;
         return grants;
+    }
+
+    private static HashSet<string> GetCurrentProficientTools(CreationState state, GameContent content)
+    {
+        var tools = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(state.BackgroundId) && content.Backgrounds.TryGetValue(state.BackgroundId, out var background))
+        {
+            foreach (var tool in background.ToolProficiencies)
+            {
+                if (!string.IsNullOrWhiteSpace(tool.ToolId))
+                {
+                    tools.Add(tool.ToolId);
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.ClassId) && content.Classes.TryGetValue(state.ClassId, out var cls))
+        {
+            foreach (var tool in cls.ToolProficiencies)
+            {
+                if (!string.IsNullOrWhiteSpace(tool.ToolId))
+                {
+                    tools.Add(tool.ToolId);
+                }
+            }
+        }
+
+        foreach (var kvp in state.ResolvedFeatureChoices)
+        {
+            if (kvp.Key.Contains(":tool:", StringComparison.Ordinal))
+            {
+                foreach (var id in kvp.Value)
+                {
+                    tools.Add(id);
+                }
+            }
+        }
+
+        return tools;
     }
 
     private static CreationResult Fail(CreationState state, RngState rng, string code, string message)

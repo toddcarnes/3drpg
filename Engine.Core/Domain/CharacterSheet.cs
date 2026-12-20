@@ -9,6 +9,21 @@ using Engine.Core.Abstractions;
 using Engine.Core.Content;
 using Engine.Core.Rules;
 
+/// <summary>Derived weapon attack/damage line for a character sheet.</summary>
+/// <param name="ItemId">Weapon item id.</param>
+/// <param name="WeaponName">Weapon display name.</param>
+/// <param name="AttackBonus">Derived attack roll bonus.</param>
+/// <param name="DamageSummary">Derived damage expression with modifier and damage type.</param>
+/// <param name="Proficient">Whether the character is proficient with this weapon.</param>
+/// <param name="MasteryProperty">Optional weapon mastery property name when mastered.</param>
+public sealed record WeaponAttackSummary(
+    string ItemId,
+    string WeaponName,
+    int AttackBonus,
+    string DamageSummary,
+    bool Proficient,
+    string? MasteryProperty = null);
+
 /// <summary>
 /// Derived character summary computed from canonical state; not separately persisted.
 /// </summary>
@@ -89,6 +104,15 @@ public sealed record CharacterSheet(
     /// <summary>Gets mastered weapon item ids.</summary>
     public IReadOnlyList<string> WeaponMasteries { get; init; } = Array.Empty<string>();
 
+    /// <summary>Gets optional character alignment.</summary>
+    public CharacterAlignment? Alignment { get; init; }
+
+    /// <summary>Gets derived Passive Perception score.</summary>
+    public int PassivePerception { get; init; } = 10;
+
+    /// <summary>Gets derived weapon attack/damage lines for carried weapons.</summary>
+    public IReadOnlyList<WeaponAttackSummary> WeaponAttacks { get; init; } = Array.Empty<WeaponAttackSummary>();
+
     /// <summary>
     /// Derives a character sheet from canonical character state without content-derived extras.
     /// </summary>
@@ -98,6 +122,12 @@ public sealed record CharacterSheet(
     {
         ArgumentNullException.ThrowIfNull(character);
         var level = character.Level;
+        var pb = Engine.Core.Rules.ProficiencyBonus.ForLevel(level);
+        var proficiencies = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
+        var perceptionBonus = character.AbilityScores.Modifier(Ability.Wisdom)
+            + (proficiencies.ExpertiseSkills.Contains(SkillIds.Perception)
+                ? pb * 2
+                : (proficiencies.Skills.Contains(SkillIds.Perception) ? pb : 0));
         return new CharacterSheet(
             character.Id,
             character.OwnerId,
@@ -108,15 +138,17 @@ public sealed record CharacterSheet(
             character.BackgroundId,
             level,
             character.AbilityScores,
-            Engine.Core.Rules.ProficiencyBonus.ForLevel(level),
+            pb,
             character.MaxHp,
             character.CurrentHp,
             character.TemporaryHp,
-            SkillRules.DeriveProficiencies(character.ProficiencyGrants),
+            proficiencies,
             character.Progression.FeatIds)
         {
             Languages = character.Languages,
             WeaponMasteries = character.WeaponMasteries,
+            Alignment = character.Alignment,
+            PassivePerception = 10 + perceptionBonus,
         };
     }
 
@@ -163,7 +195,59 @@ public sealed record CharacterSheet(
             HitDie = classDefinition?.HitDie,
             FeatureIds = ProgressionRules.GetUnlockedFeatures(character, content).Select(f => f.Feature.Id).ToArray(),
             TraitIds = traitIds,
+            WeaponAttacks = BuildWeaponAttacks(character, basic, content),
         };
+    }
+
+    private static IReadOnlyList<WeaponAttackSummary> BuildWeaponAttacks(
+        Character character,
+        CharacterSheet basic,
+        GameContent content)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var mastered = new HashSet<string>(character.WeaponMasteries, StringComparer.OrdinalIgnoreCase);
+        var attacks = new List<WeaponAttackSummary>();
+
+        foreach (var entry in character.Inventory.Items)
+        {
+            if (!seen.Add(entry.ItemId) ||
+                !content.Items.TryGetValue(entry.ItemId, out var item) ||
+                item.Type != ItemType.Weapon ||
+                item.Mechanics?.Weapon is not { } weapon)
+            {
+                continue;
+            }
+
+            var isRanged = weapon.Category.Contains("Ranged", StringComparison.OrdinalIgnoreCase);
+            var isFinesse = weapon.Properties?.Contains(WeaponProperty.Finesse) == true;
+            var strMod = character.AbilityScores.Modifier(Ability.Strength);
+            var dexMod = character.AbilityScores.Modifier(Ability.Dexterity);
+            var abilityMod = isRanged
+                ? dexMod
+                : (isFinesse ? Math.Max(strMod, dexMod) : strMod);
+            var proficient = SkillRules.IsProficientWithWeapon(basic.Proficiencies, item);
+            var attackBonus = abilityMod + (proficient ? basic.ProficiencyBonus : 0);
+            var totalDamageMod = (weapon.Damage?.Modifier ?? 0) + abilityMod;
+            var dicePart = weapon.Damage is { Count: > 0 } dice
+                ? $"{dice.Count}d{dice.Sides}"
+                : string.Empty;
+            var modSuffix = totalDamageMod == 0
+                ? (string.IsNullOrEmpty(dicePart) ? "0" : string.Empty)
+                : (totalDamageMod > 0
+                    ? (string.IsNullOrEmpty(dicePart) ? totalDamageMod.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"+{totalDamageMod}")
+                    : totalDamageMod.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            var damageType = weapon.DamageType?.ToString() ?? string.Empty;
+            var damageSummary = string.IsNullOrWhiteSpace(damageType)
+                ? $"{dicePart}{modSuffix}"
+                : $"{dicePart}{modSuffix} {damageType}";
+            var mastery = mastered.Contains(item.Id) && weapon.MasteryProperty is { } m
+                ? m.ToString()
+                : null;
+
+            attacks.Add(new WeaponAttackSummary(item.Id, item.Name, attackBonus, damageSummary, proficient, mastery));
+        }
+
+        return attacks;
     }
 
     /// <summary>

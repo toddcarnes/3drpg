@@ -305,12 +305,18 @@ internal sealed class TuiApplication
         }
 
         var name = AskText("Character name:");
+        var alignmentChoices = Enum.GetValues<CharacterAlignment>()
+            .Select(a => (Value: a, Label: CharacterAlignmentFormatting.ToDisplayName(a)))
+            .ToArray();
+        var alignmentIndex = ChooseIndex("Alignment", alignmentChoices.Select(a => a.Label).ToArray());
+        var selectedAlignment = alignmentChoices[alignmentIndex].Value.ToString();
         var nameResponse = await this.client.SendAsync(new CreationChoiceRequest
         {
             PlayerId = this.playerId.Value,
             Kind = 0,
             CharacterName = name,
             Id = name,
+            SecondaryId = selectedAlignment,
         });
         if (nameResponse is not CreationStepResponse currentStep)
         {
@@ -1183,21 +1189,39 @@ internal sealed class TuiApplication
         var summary = new Table().AddColumn("Attribute").AddColumn("Value");
         summary.AddRow("Class", $"{Markup.Escape(detail.ClassName)} {detail.Level} (Hit Die d{detail.HitDie})");
         summary.AddRow("Species / Background", $"{Markup.Escape(detail.SpeciesName)} / {Markup.Escape(detail.BackgroundName)}");
+        summary.AddRow("Alignment", Markup.Escape(string.IsNullOrWhiteSpace(detail.Alignment) ? "-" : detail.Alignment));
         summary.AddRow("HP", $"{detail.CurrentHp}/{detail.MaxHp}" + (detail.TemporaryHp > 0 ? $" (+{detail.TemporaryHp} temp)" : string.Empty));
         summary.AddRow("AC / Initiative / Speed", $"{detail.ArmorClass} / {detail.Initiative:+0;-0;0} / {detail.Speed} ft");
-        summary.AddRow("Proficiency Bonus", $"{detail.ProficiencyBonus:+0;-0;0}");
+        summary.AddRow("Proficiency / Passive Perc.", $"{detail.ProficiencyBonus:+0;-0;0} / {detail.PassivePerception}");
         summary.AddRow("Saving Throws", Markup.Escape(detail.SavingThrows.Length == 0 ? "-" : string.Join(", ", detail.SavingThrows)));
         var expertiseSet = new HashSet<string>(detail.ExpertiseSkills ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
         var skillLabels = detail.Skills
             .Select(s => expertiseSet.Contains(s) ? $"{s} (Expertise)" : s)
             .ToArray();
         summary.AddRow("Skills", Markup.Escape(skillLabels.Length == 0 ? "-" : string.Join(", ", skillLabels)));
+        summary.AddRow("Armor Training", Markup.Escape(detail.ArmorTraining.Length == 0 ? "None" : string.Join(", ", detail.ArmorTraining)));
+        summary.AddRow("Weapon Proficiencies", Markup.Escape(detail.WeaponProficiencies.Length == 0 ? "None" : string.Join(", ", detail.WeaponProficiencies)));
+        summary.AddRow("Tool Proficiencies", Markup.Escape(detail.ToolProficiencies.Length == 0 ? "None" : string.Join(", ", detail.ToolProficiencies)));
         summary.AddRow("Languages", Markup.Escape(detail.Languages.Length == 0 ? "-" : string.Join(", ", detail.Languages)));
         if (detail.WeaponMasteries.Length > 0)
         {
             summary.AddRow("Weapon Masteries", Markup.Escape(string.Join(", ", detail.WeaponMasteries)));
         }
+        if (detail.Feats.Length > 0)
+        {
+            summary.AddRow("Feats", Markup.Escape(string.Join(", ", detail.Feats)));
+        }
+        if (detail.Traits.Length > 0)
+        {
+            summary.AddRow("Species Traits", Markup.Escape(string.Join(", ", detail.Traits)));
+        }
         AnsiConsole.Write(summary);
+
+        if (detail.WeaponAttacks.Length > 0)
+        {
+            var attackLines = detail.WeaponAttacks.Select(Markup.Escape);
+            AnsiConsole.Write(new Panel(string.Join('\n', attackLines)) { Header = new PanelHeader("ATTACKS"), Expand = true });
+        }
 
         var abilities = new Table().AddColumn("STR").AddColumn("DEX").AddColumn("CON").AddColumn("INT").AddColumn("WIS").AddColumn("CHA");
         var order = new[] { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
@@ -1216,9 +1240,14 @@ internal sealed class TuiApplication
             AnsiConsole.Write(new Panel(featureTable) { Header = new PanelHeader("FEATURES"), Expand = true });
         }
 
-        if (detail.Cantrips.Length + detail.PreparedSpells.Length + detail.Spellbook.Length > 0)
+        if (detail.SpellSaveDC is not null || detail.Cantrips.Length + detail.PreparedSpells.Length + detail.Spellbook.Length > 0)
         {
             var spellLines = new List<string>();
+            if (detail.SpellSaveDC is { } dc && detail.SpellAttackBonus is { } atk)
+            {
+                spellLines.Add($"Spell Save DC: {dc}  |  Spell Attack Bonus: {atk:+0;-0;0}");
+            }
+
             if (detail.Cantrips.Length > 0)
             {
                 spellLines.Add($"Cantrips: {Markup.Escape(string.Join(", ", detail.Cantrips))}");
