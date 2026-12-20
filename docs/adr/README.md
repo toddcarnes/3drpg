@@ -1,0 +1,29 @@
+# Architecture Decision Records (ADRs)
+
+This directory contains the Architecture Decision Records for 3DRPG. Use [template.md](template.md) when adding a new ADR.
+
+| ADR | Title |
+|-----|-------|
+| [0001](0001-engine-as-server-architecture.md) | Engine as Headless Server with Client Connections |
+| [0002](0002-hybrid-state-model.md) | Hybrid State Model (Domain Objects + ECS-lite) |
+| [0003](0003-pure-functional-rules-engine.md) | Pure Functional Rules Engine with Pattern Matching |
+| [0004](0004-messagepack-tcp-protocol.md) | MessagePack over TCP for Network Protocol |
+| [0005](0005-rules-engine-core-architecture.md) | Rules Engine Core Architecture |
+| [0006](0006-network-protocol-schema.md) | Network Protocol Schema (MessagePack/TCP) |
+| [0007](0007-engine-server-lifecycle.md) | Engine.Server Lifecycle & Game Loop |
+| [0008](0008-party-composition-model.md) | Party Composition Model |
+| [0009](0009-combat-engine-architecture.md) | Combat Engine Architecture |
+| [0010](0010-spell-system-architecture.md) | Spell System Architecture |
+| [0011](0011-exploration-system-architecture.md) | Exploration System Architecture |
+| [0012](0012-inventory-equipment-architecture.md) | Inventory and Equipment Architecture |
+| [0013](0013-progression-system-architecture.md) | Progression System Architecture |
+| [0014](0014-skills-ability-checks-architecture.md) | Skills and Ability Checks Architecture |
+| [0015](0015-save-load-system-architecture.md) | Save/Load System Architecture |
+| [0016](0016-lobby-friends-vault-architecture.md) | Lobby, Friends, Chat, and Character Vault Architecture |
+| [0017](0017-procedural-content-generation-architecture.md) | Procedural Content Generation Architecture |
+| [0018](0018-dialogue-branching-quests-world-state-architecture.md) | Dialogue, Branching Quests, and World State Architecture |
+| [0019](0019-factions-guilds-reputation-architecture.md) | Factions, Guilds, and Reputation Architecture |
+| [0020](0020-crime-witnesses-justice-architecture.md) | Crime, Witnesses, and Justice Architecture |
+| [0021](0021-merchants-shops-economy-architecture.md) | Merchants, Shops, and Economy Architecture |
+| [0022](0022-developer-console-admin-commands-architecture.md) | In-Game Developer Console and Admin Commands Architecture |
+| [0023](0023-mod-playtest-live-world-editing-architecture.md) | Mod Playtest and Live World Editing Architecture |

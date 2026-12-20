@@ -7,6 +7,7 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 ### Engine.Core
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
+| MessagePack | 4.1.1 | MIT | Binary serialization for compiled content and state |
 | Newtonsoft.Json | 13.0.4 | MIT | JSON serialization (legacy/compatibility) |
 | System.Text.Json | 8.0.5 (pinned) | MIT | JSON serialization (primary) |
 
@@ -19,7 +20,7 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | MessagePack | 4.1.1 | MIT | Binary serialization |
-| Microsoft.Data.Sqlite | 8.0.10 | MIT | SQLite database for saves |
+| Microsoft.Data.Sqlite | 8.0.10 | MIT | SQLite database for saves and profiles |
 | Microsoft.Extensions.Hosting | 8.0.1 | MIT | Generic Host for service lifecycle |
 | Microsoft.Extensions.* | 8.0.x | MIT | Configuration, DI, Logging |
 
@@ -38,52 +39,65 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 ### ContentPipeline
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| NJsonSchema | 11.6.2 | MIT | JSON Schema validation (Draft 2020-12) |
+| NJsonSchema | 11.6.2 | MIT | JSON Schema validation (Draft-07) |
 | MessagePack | 4.1.1 | MIT | Binary serialization for compiled content |
 
-## Transitive Dependencies (Key)
+### SRDExtractor
+| Package | Version | License | Purpose |
+|---------|---------|---------|---------|
+| PdfPig | 0.1.16 | Apache-2.0 | Spatial PDF text & table extraction for SRD 5.2.1 |
+| NJsonSchema | 11.6.2 | MIT | Schema validation of extracted SRD JSON |
+
+## Pinned Shared Transitive Dependencies (`Directory.Build.props`)
+
+| Package | Version | License | Notes |
+|---------|---------|---------|-------|
+| System.Text.Json | 8.0.5 | MIT | Pinned for `net8.0` compatibility |
+| System.Text.Encodings.Web | 8.0.0 | MIT | Pinned for `net8.0` compatibility |
+| System.IO.Pipelines | 8.0.0 | MIT | Pinned for `net8.0` compatibility |
+| Microsoft.Bcl.AsyncInterfaces | 8.0.0 | MIT | Pinned for `net8.0` compatibility |
+| System.Memory | 4.5.5 | MIT | Pinned for `net8.0` compatibility |
+| System.Buffers | 4.5.1 | MIT | Pinned for `net8.0` compatibility |
+| System.Threading.Tasks.Extensions | 4.5.4 | MIT | Pinned for `net8.0` compatibility |
+
+## Key Transitive Dependencies
 
 | Package | License | Notes |
 |---------|---------|-------|
-| System.Text.Json | 8.0.5 | MIT - Pinned for net8.0 compatibility |
-| System.Text.Encodings.Web | 8.0.0 | MIT |
-| System.IO.Pipelines | 8.0.0 | MIT |
-| Microsoft.Bcl.AsyncInterfaces | 8.0.0 | MIT |
-| System.Memory | 4.5.5 | MIT |
-| NJsonSchema.Annotations | 11.6.2 | MIT |
-| Namotion.Reflection | 3.5.0 | MIT |
-| Newtonsoft.Json | 13.0.3 | MIT (via NJsonSchema) |
-| SQLitePCLRaw.* | MIT | SQLite native bindings |
+| NJsonSchema.Annotations | MIT | Via NJsonSchema |
+| Namotion.Reflection | MIT | Via NJsonSchema |
+| SQLitePCLRaw.* | Apache-2.0 | SQLite native bindings |
 | SkiaSharp | MIT | 2D graphics (Avalonia) |
 | HarfBuzzSharp | MIT | Text shaping (Avalonia) |
 
-## Development Dependencies
+## Development & Test Dependencies
 
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
-| Microsoft.CodeAnalysis.NetAnalyzers | 9.0.0 | MIT | Roslyn analyzers |
-| StyleCop.Analyzers | 1.1.118 | MIT | Code style enforcement |
-| xUnit | (planned) | Apache-2.0 | Unit testing |
-| FsCheck | (planned) | Apache-2.0 | Property-based testing |
-| coverlet | (planned) | Apache-2.0 | Code coverage |
+| Microsoft.CodeAnalysis.NetAnalyzers | 9.0.0 | MIT | Roslyn code analyzers |
+| StyleCop.Analyzers | 1.1.118 | Apache-2.0 | Code style enforcement |
+| Microsoft.NET.Test.Sdk | 17.12.0 | MIT | .NET test host and runner |
+| xunit | 2.9.2 | Apache-2.0 | Unit, server, and integration testing |
+| xunit.runner.visualstudio | 2.8.2 | Apache-2.0 | xUnit test adapter |
+| FsCheck | 2.16.6 | BSD-3-Clause | Property-based testing for rules invariants |
+| FsCheck.Xunit | 2.16.6 | BSD-3-Clause | xUnit integration for FsCheck |
+| coverlet.collector | 6.0.2 | MIT | Cross-platform Cobertura code coverage |
 
 ## License Compliance
 
 All packages use permissive licenses compatible with MIT:
-- **MIT**: Most packages
-- **Apache-2.0**: NJsonSchema, xUnit, FsCheck, coverlet
+- **MIT**: Core .NET packages, MessagePack, Spectre.Console, Avalonia, NJsonSchema, Coverlet
+- **Apache-2.0**: PdfPig, xUnit, StyleCop.Analyzers, SQLitePCLRaw
+- **BSD-3-Clause**: FsCheck
 
-No GPL, AGPL, or copyleft licenses in the dependency tree.
+No GPL, AGPL, LGPL, or copyleft licenses are in the dependency tree.
 
 ## Verification
 
 To verify licenses locally:
 
 ```bash
-# Install license checker
-dotnet tool install --global NuGetPackageExplorer
-
-# Or use dotnet-licenses (community tool)
+# Install community license checker
 dotnet tool install --global dotnet-licenses
 dotnet licenses list
 ```
@@ -92,7 +106,7 @@ dotnet licenses list
 
 Before adding a new NuGet package:
 
-1. Check license at nuget.org or GitHub repo
-2. Ensure it's MIT, Apache-2.0, BSD, or similar permissive
-3. Avoid GPL, AGPL, LGPL, or commercial-only licenses
-4. Document in this file with version and purpose
+1. Check license at nuget.org or the upstream GitHub repo.
+2. Ensure it is MIT, Apache-2.0, BSD, or similar permissive license.
+3. Avoid GPL, AGPL, LGPL, or commercial-only licenses.
+4. Document the package in this file with its version and purpose.

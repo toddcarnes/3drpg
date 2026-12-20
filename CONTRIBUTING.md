@@ -4,17 +4,18 @@ Thank you for contributing to 3DRPG!
 
 ## Code Style
 
-- **C# 12 / .NET 8** - Use modern language features
-- **StyleCop** - Enforced via analyzers (warnings only in early dev)
-- **Nullable** - Enabled, treat warnings as errors
-- **Documentation** - Public APIs must have XML docs
+- **C# 12+ / .NET 8** — Use modern language features (`LangVersion=latest`, `TargetFramework=net8.0`).
+- **Analyzers & StyleCop** — `Microsoft.CodeAnalysis.NetAnalyzers` and `StyleCop.Analyzers` are enabled with `TreatWarningsAsErrors=true` in `Directory.Build.props`. Builds must pass with **0 warnings and 0 errors**.
+- **Nullable** — Enabled project-wide (`<Nullable>enable</Nullable>`).
+- **Documentation** — Public APIs should have clear XML docs where helpful; keep domain terms aligned with [GLOSSARY.md](GLOSSARY.md).
 
-## Branching
+## Branching & Merging
 
-- `main` - Protected, only merge via PR with review
-- `feat/*` - Feature branches
-- `fix/*` - Bug fixes
-- `docs/*` - Documentation updates
+- `main` — Protected branch; merge only via PR or reviewed true merge.
+- `feat/*` — Feature branches.
+- `fix/*` — Bug fixes.
+- `docs/*` — Documentation updates.
+- **Merge strategy**: All merges to `main` must use a **true merge commit (`git merge --no-ff`)** to preserve full branch topology and history. Squash merges and fast-forward merges are prohibited on `main`.
 
 ## Commit Messages
 
@@ -28,7 +29,7 @@ type(scope): description
 [optional footer]
 ```
 
-Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `perf`
+Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`, `perf`
 
 Example:
 ```
@@ -42,43 +43,46 @@ Closes #8
 
 ## Pull Requests
 
-1. Create feature branch from `main`
-2. Write tests for new functionality
-3. Ensure `dotnet build` and `dotnet test` pass
-4. Open PR with description linking issue
-5. Wait for review and CI
-6. Squash merge to `main` (no fast-forward)
+1. Create a feature branch from `main`.
+2. Write unit, property-based, or integration tests for new functionality.
+3. Ensure `dotnet build RPGEngine.slnx -c Release`, `ContentPipeline`, and `dotnet test RPGEngine.slnx -c Release` all pass.
+4. Ensure `Engine.Core` line coverage stays at or above the 75% CI floor (`./scripts/check-coverage.ps1`).
+5. Open a PR with a description linking the relevant issue.
+6. Wait for review and green CI across Linux, Windows, and macOS.
+7. Merge to `main` using a true merge commit (`git merge --no-ff`).
 
 ## Testing
 
-- **Unit tests**: `Engine.Core.Tests` - pure function tests
-- **Integration tests**: `Engine.Server.Tests` - full server scenarios
-- **Property tests**: FsCheck for rules engine invariants
+- **Unit & Property Tests**: `Engine.Core.Tests` — pure rules engine tests, SRD scenario fixtures, and FsCheck property-based invariants.
+- **Server Tests**: `Engine.Server.Tests` — server lifecycle, SQLite persistence, lobby, character vault, and protocol tests.
+- **Integration Tests**: `Engine.Integration.Tests` — end-to-end TCP server + TUI client integration tests.
 
-Run tests:
+Run tests with coverage:
 ```bash
-dotnet test
+dotnet test RPGEngine.slnx -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+pwsh ./scripts/check-coverage.ps1 -ResultsDirectory TestResults -PackageName Engine.Core -MinLineCoveragePercent 75
 ```
 
 ## Architecture Decisions
 
-All significant decisions recorded as ADRs in `docs/adr/`. See [ADR Index](docs/adr/README.md).
+All significant architectural decisions are recorded as ADRs in `docs/adr/`. See the [ADR Index](docs/adr/README.md).
 
 When making a decision that is:
 - Hard to reverse
 - Surprising without context
-- Result of a real trade-off
+- The result of a real trade-off
 
-Create an ADR using the template in `docs/adr/template.md`.
+Create a new ADR using [docs/adr/template.md](docs/adr/template.md).
 
 ## Content Pipeline
 
 When adding new content types:
 
-1. Add JSON Schema to `Content/Schemas/`
-2. Add content files to `Content/<Type>/`
-3. Update ContentPipeline to handle new type
-4. Update cross-reference validation
+1. Add a Draft-07 JSON Schema (`#/definitions/...`) to `Content/Schemas/`.
+2. Add C# models and loader support in `Engine.Core`.
+3. Add a pure validator in `Engine.Core` and wire it into `ContentPipeline`.
+4. Add content files to `Content/<Type>/` and verify with `dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled`.
+5. Add unit tests covering valid content and negative validation cases.
 
 ## License
 
