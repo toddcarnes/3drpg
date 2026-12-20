@@ -1,0 +1,197 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/service.schema.json",
+  "title": "Service Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "category",
+    "baseCostCopper",
+    "costUnit"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "schemaVersion": { "type": "integer", "minimum": 1, "default": 1 },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Spellcasting",
+        "Hireling",
+        "Messenger",
+        "Lodging",
+        "Lifestyle",
+        "FoodAndDrink",
+        "Repair",
+        "Healing",
+        "Identification",
+        "Training",
+        "GuildService",
+        "Transport",
+        "Laundering",
+        "Custom"
+      ]
+    },
+    "baseCostCopper": { "type": "integer", "minimum": 0 },
+    "costUnit": {
+      "type": "string",
+      "enum": ["Flat", "PerDay", "PerMile", "PerHour", "PerItemValueFraction", "PerSpellLevel"]
+    },
+    "itemValueCostFraction": { "type": "number", "minimum": 0.0, "maximum": 5.0 },
+    "spellComponentCostMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+    "spellcasting": { "$ref": "#/definitions/spellcastingService" },
+    "training": { "$ref": "#/definitions/trainingService" },
+    "durationHours": { "type": "number", "minimum": 0.0, "default": 0.0 },
+    "cooldownHours": { "type": "number", "minimum": 0.0, "default": 0.0 },
+    "maxUsesPerCharacter": { "type": "integer", "minimum": 1 },
+    "minSettlementSize": { "$ref": "#/definitions/settlementSize" },
+    "requiredFactionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "minReputationScore": { "type": "integer" },
+    "requiredGuildRankId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "requiredSkillId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "requiredSkillDc": { "type": "integer", "minimum": 1, "maximum": 35 },
+    "availabilityCondition": { "$ref": "#/definitions/conditionExpression" },
+    "effects": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/effectAction" }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/serviceMigration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "settlementSize": {
+      "type": "string",
+      "enum": ["Outpost", "Hamlet", "Village", "Town", "City", "Metropolis", "Traveling"]
+    },
+    "spellcastingService": {
+      "type": "object",
+      "required": ["spellLevel"],
+      "properties": {
+        "spellId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "spellLevel": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "minSettlementSize": { "$ref": "#/definitions/settlementSize" },
+        "requiresMaterialComponents": { "type": "boolean", "default": false },
+        "consumedComponentCostCopper": { "type": "integer", "minimum": 0, "default": 0 },
+        "castingTimeMinutes": { "type": "integer", "minimum": 0, "default": 1 }
+      },
+      "additionalProperties": false
+    },
+    "trainingService": {
+      "type": "object",
+      "required": ["trainingType", "targetId", "requiredDays"],
+      "properties": {
+        "trainingType": {
+          "type": "string",
+          "enum": [
+            "SkillProficiency",
+            "ToolProficiency",
+            "Language",
+            "WeaponProficiency",
+            "ArmorProficiency",
+            "SpellFormula",
+            "Feat",
+            "GuildRank",
+            "Custom"
+          ]
+        },
+        "targetId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "requiredDays": { "type": "integer", "minimum": 1 },
+        "costPerDayCopper": { "type": "integer", "minimum": 0, "default": 0 },
+        "requiredAbilityCheckSkillId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "abilityCheckDc": { "type": "integer", "minimum": 1, "maximum": 35 },
+        "minLevel": { "type": "integer", "minimum": 1, "maximum": 20, "default": 1 },
+        "maxLevel": { "type": "integer", "minimum": 1, "maximum": 20 }
+      },
+      "additionalProperties": false
+    },
+    "serviceMigration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "serviceIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "conditionExpression": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/conditionExpression" }
+        },
+        "child": { "$ref": "#/definitions/conditionExpression" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "effectAction": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude",
+            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
+            "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
+            "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/conditionExpression" },
+        "thenEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        },
+        "elseEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,177 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/crafting-recipe.schema.json",
+  "title": "Crafting Recipe & Special Order Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "recipeKind",
+    "outputItemId",
+    "outputQuantity",
+    "rawMaterialCostCopper"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "schemaVersion": { "type": "integer", "minimum": 1, "default": 1 },
+    "recipeKind": {
+      "type": "string",
+      "enum": [
+        "NonmagicalCrafting",
+        "PotionBrewing",
+        "ScrollScribing",
+        "MagicItemCrafting",
+        "SpecialOrder",
+        "Commission",
+        "Repair",
+        "Custom"
+      ]
+    },
+    "outputItemId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "outputQuantity": { "type": "integer", "minimum": 1, "default": 1 },
+    "outputSpellId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "outputCharges": { "type": "integer", "minimum": 1 },
+    "ingredients": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/recipeIngredient" }
+    },
+    "requiredToolItemIds": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "requiredSkillId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "checkDc": { "type": "integer", "minimum": 1, "maximum": 35 },
+    "minCasterLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "requiredSpellId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "rawMaterialCostCopper": { "type": "integer", "minimum": 0 },
+    "commissionFeeCopper": { "type": "integer", "minimum": 0, "default": 0 },
+    "depositFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.5 },
+    "cancellationRefundFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.5 },
+    "craftingDays": { "type": "number", "minimum": 0.0, "default": 1.0 },
+    "craftingHours": { "type": "number", "minimum": 0.0, "default": 0.0 },
+    "allowPlayerCrafting": { "type": "boolean", "default": true },
+    "allowMerchantCommission": { "type": "boolean", "default": true },
+    "minSettlementSize": { "$ref": "#/definitions/settlementSize" },
+    "failurePolicy": {
+      "type": "string",
+      "enum": ["LoseMaterials", "RetryAllowed", "PartialRefund", "DelayOnly"],
+      "default": "RetryAllowed"
+    },
+    "availabilityCondition": { "$ref": "#/definitions/conditionExpression" },
+    "onCompleteEffects": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/effectAction" }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/recipeMigration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "settlementSize": {
+      "type": "string",
+      "enum": ["Outpost", "Hamlet", "Village", "Town", "City", "Metropolis", "Traveling"]
+    },
+    "recipeIngredient": {
+      "type": "object",
+      "required": ["itemId", "quantity"],
+      "properties": {
+        "itemId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "quantity": { "type": "integer", "minimum": 1 },
+        "consumed": { "type": "boolean", "default": true }
+      },
+      "additionalProperties": false
+    },
+    "recipeMigration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "recipeIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "itemIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "conditionExpression": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/conditionExpression" }
+        },
+        "child": { "$ref": "#/definitions/conditionExpression" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "effectAction": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude",
+            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
+            "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
+            "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/conditionExpression" },
+        "thenEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        },
+        "elseEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

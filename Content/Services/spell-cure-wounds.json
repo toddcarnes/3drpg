@@ -1,0 +1,21 @@
+{
+  "id": "spell-cure-wounds",
+  "name": "Spellcasting Service: Cure Wounds",
+  "description": "A local temple healer casts Cure Wounds (1st-level spell) at the standard SRD 5.2.1 spellcasting service rate.",
+  "schemaVersion": 1,
+  "category": "Spellcasting",
+  "baseCostCopper": 5000,
+  "costUnit": "Flat",
+  "spellcasting": {
+    "spellId": "cure-wounds",
+    "spellLevel": 1,
+    "minSettlementSize": "Village",
+    "requiresMaterialComponents": false,
+    "consumedComponentCostCopper": 0,
+    "castingTimeMinutes": 1
+  },
+  "durationHours": 0.0,
+  "cooldownHours": 0.0,
+  "minSettlementSize": "Village",
+  "tags": ["srd", "healing", "spellcasting"]
+}

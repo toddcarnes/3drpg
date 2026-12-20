@@ -1,0 +1,107 @@
+{
+  "id": "frontier-fence",
+  "name": "Sable the Cellar Broker",
+  "description": "A discreet frontier fence who buys stolen and contraband goods, sells illicit tools, and launders hot items for a fee.",
+  "schemaVersion": 1,
+  "merchantType": "Fence",
+  "specializations": ["Contraband", "Tool", "Valuable"],
+  "regionId": "watchtower-outskirts",
+  "jurisdictionId": "watchtower-frontier",
+  "settlementSize": "Outpost",
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 15000,
+    "maxCopper": 35000,
+    "restockCopperDelta": 7500,
+    "restockTargetCopper": 15000
+  },
+  "stockEntries": [
+    {
+      "entryId": "fence-thieves-tools",
+      "itemId": "thieves-tools",
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 3,
+      "restockBehavior": "Chance",
+      "restockChance": 0.5,
+      "isContraband": true
+    },
+    {
+      "entryId": "fence-poisoners-kit",
+      "itemId": "poisoners-kit",
+      "minQuantity": 1,
+      "maxQuantity": 1,
+      "weight": 1,
+      "unique": true,
+      "limited": true,
+      "restockBehavior": "None",
+      "isContraband": true
+    },
+    {
+      "entryId": "fence-alchemists-fire",
+      "itemId": "alchemists-fire",
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "weight": 2,
+      "restockBehavior": "Incremental",
+      "restockAmount": 1,
+      "isStolen": true
+    }
+  ],
+  "restockSchedule": {
+    "mode": "IntervalHours",
+    "intervalHours": 72,
+    "clearPlayerSoldItemsOnRestock": true
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 20,
+    "closeHour": 4,
+    "accessCondition": {
+      "kind": "Discovery",
+      "targetId": "watchtower.hidden_passage"
+    }
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.15,
+    "sellEquipmentFraction": 0.35,
+    "sellValuablesFraction": 0.8,
+    "sellMagicItemFraction": 0.4,
+    "acceptsStolenGoods": true,
+    "acceptsContraband": true,
+    "reportsStolenAttempt": false
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 14,
+    "allowedSkills": ["persuasion", "deception", "intimidation"],
+    "maxAttemptsPerVisit": 2,
+    "maxDiscountPercent": 0.15,
+    "maxSellBonusPercent": 0.15,
+    "successDiscountStep": 0.08,
+    "failureMarkupStep": 0.08,
+    "refuseTradeOnCriticalFail": true,
+    "cooldownHours": 48,
+    "attitudeDeltaOnFail": -10
+  },
+  "fence": {
+    "isBlackMarket": true,
+    "stolenSellFraction": 0.3,
+    "contrabandSellFraction": 0.45,
+    "acceptedStolenCategories": ["Weapon", "Armor", "Valuable", "AdventuringGear"],
+    "acceptedContrabandCategories": ["Tool", "Poison", "Consumable"],
+    "launderingEnabled": true,
+    "launderingFeeFraction": 0.2,
+    "launderingMinFeeCopper": 100,
+    "launderingDurationHours": 24,
+    "heatRiskPerTransaction": 0.08,
+    "stingRiskChance": 0.03,
+    "exposureCrimeId": "contraband-possession",
+    "discoveryCondition": {
+      "kind": "Discovery",
+      "targetId": "watchtower.hidden_passage"
+    }
+  },
+  "economyPolicyId": "srd-default-economy",
+  "tags": ["watchtower", "fence", "black-market"]
+}

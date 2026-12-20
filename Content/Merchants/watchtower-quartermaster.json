@@ -1,0 +1,151 @@
+{
+  "id": "watchtower-quartermaster",
+  "name": "Watchtower Garrison Quartermaster",
+  "description": "Supplies frontier patrols and adventurers with weapons, rations, torches, and standard adventuring gear.",
+  "schemaVersion": 1,
+  "merchantType": "GuildQuartermaster",
+  "specializations": ["Weapon", "Armor", "AdventuringGear"],
+  "npcId": "captain-bren",
+  "regionId": "watchtower-outskirts",
+  "sceneId": "collapsed-watchtower",
+  "jurisdictionId": "watchtower-frontier",
+  "factionId": "watch-guard",
+  "settlementSize": "Outpost",
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 25000,
+    "maxCopper": 50000,
+    "restockCopperDelta": 10000,
+    "restockTargetCopper": 25000
+  },
+  "stockEntries": [
+    {
+      "entryId": "stock-torch",
+      "itemId": "torch",
+      "minQuantity": 5,
+      "maxQuantity": 20,
+      "weight": 5,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-rations",
+      "itemId": "rations",
+      "minQuantity": 5,
+      "maxQuantity": 15,
+      "weight": 5,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-arrows",
+      "itemId": "arrows",
+      "minQuantity": 2,
+      "maxQuantity": 6,
+      "weight": 4,
+      "restockBehavior": "Incremental",
+      "restockAmount": 2
+    },
+    {
+      "entryId": "stock-dagger",
+      "itemId": "dagger",
+      "minQuantity": 2,
+      "maxQuantity": 4,
+      "weight": 3,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-shortsword",
+      "itemId": "shortsword",
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "weight": 2,
+      "restockBehavior": "Chance",
+      "restockChance": 0.6
+    },
+    {
+      "entryId": "stock-shield",
+      "itemId": "shield",
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-leather-armor",
+      "itemId": "leather-armor",
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-rope",
+      "itemId": "rope",
+      "minQuantity": 2,
+      "maxQuantity": 5,
+      "weight": 3,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-crowbar",
+      "itemId": "crowbar",
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 1,
+      "unique": false,
+      "limited": true,
+      "restockBehavior": "Chance",
+      "restockChance": 0.5
+    }
+  ],
+  "stockProfiles": [
+    {
+      "profileId": "frontier-gear-roll",
+      "categories": ["AdventuringGear", "Weapon"],
+      "rarities": ["Common"],
+      "minLevel": 1,
+      "maxLevel": 4,
+      "minRolls": 1,
+      "maxRolls": 3,
+      "budgetCopper": 5000,
+      "allowedItemIds": ["bedroll", "healers-kit", "longsword"]
+    }
+  ],
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 6,
+    "closeHour": 21,
+    "greetingDialogueId": "captain-bren-watchtower"
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": false,
+    "minBuyValueCopper": 1
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 13,
+    "allowedSkills": ["persuasion", "intimidation"],
+    "maxAttemptsPerVisit": 2,
+    "maxDiscountPercent": 0.15,
+    "maxSellBonusPercent": 0.1,
+    "successDiscountStep": 0.08,
+    "failureMarkupStep": 0.05,
+    "refuseTradeOnCriticalFail": false,
+    "cooldownHours": 24,
+    "attitudeDeltaOnFail": -5
+  },
+  "serviceIds": ["lodging-modest", "hireling-skilled"],
+  "recipeIds": ["forge-longsword"],
+  "economyPolicyId": "srd-default-economy",
+  "tags": ["watchtower", "frontier", "garrison"]
+}

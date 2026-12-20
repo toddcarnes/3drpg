@@ -46,7 +46,11 @@ internal static class Program
         "Localizations",
         "Factions",
         "Crimes",
-        "Jurisdictions"
+        "Jurisdictions",
+        "Merchants",
+        "Services",
+        "CraftingRecipes",
+        "EconomyPolicies"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -72,7 +76,11 @@ internal static class Program
         ["Localizations"] = "localization.schema.json",
         ["Factions"] = "faction.schema.json",
         ["Crimes"] = "crime.schema.json",
-        ["Jurisdictions"] = "jurisdiction.schema.json"
+        ["Jurisdictions"] = "jurisdiction.schema.json",
+        ["Merchants"] = "merchant.schema.json",
+        ["Services"] = "service.schema.json",
+        ["CraftingRecipes"] = "crafting-recipe.schema.json",
+        ["EconomyPolicies"] = "economy-policy.schema.json"
     };
 
     /// <summary>
@@ -167,12 +175,13 @@ internal static class Program
 
             if (allErrors.Count == 0)
             {
-                Console.WriteLine("Running dialogue, quest graph, world-state, faction/guild, and crime/justice validation...");
+                Console.WriteLine("Running dialogue, quest graph, world-state, faction/guild, crime/justice, and merchant/economy validation...");
                 var loader = new JsonContentLoader(contentRoot);
                 var loadedContent = await loader.LoadAsync();
                 allErrors.AddRange(DialogueQuestContentValidator.Validate(loadedContent));
                 allErrors.AddRange(FactionGuildContentValidator.Validate(loadedContent));
                 allErrors.AddRange(CrimeJusticeContentValidator.Validate(loadedContent));
+                allErrors.AddRange(MerchantEconomyContentValidator.Validate(loadedContent));
             }
 
             if (allErrors.Count > 0)

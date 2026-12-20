@@ -1,0 +1,13 @@
+{
+  "id": "hireling-skilled",
+  "name": "Skilled Hireling (Per Day)",
+  "description": "Hire a trained specialist (guide, smith, scribe, or mercenary) at the SRD 5.2.1 rate of 2 GP per day.",
+  "schemaVersion": 1,
+  "category": "Hireling",
+  "baseCostCopper": 200,
+  "costUnit": "PerDay",
+  "durationHours": 24.0,
+  "cooldownHours": 0.0,
+  "minSettlementSize": "Outpost",
+  "tags": ["srd", "hireling"]
+}

@@ -1,0 +1,191 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/economy-policy.schema.json",
+  "title": "Economy Policy & Pricing Table Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "settings"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "schemaVersion": { "type": "integer", "minimum": 1, "default": 1 },
+    "isDefault": { "type": "boolean", "default": false },
+    "settings": { "$ref": "#/definitions/economySettings" },
+    "spellcastingServiceTable": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/spellcastingServiceTier" }
+    },
+    "reputationPriceModifiers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/reputationPriceModifier" }
+    },
+    "attitudePriceModifiers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/attitudePriceModifier" }
+    },
+    "priceModifiers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/priceModifierRule" }
+    },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/economyPolicyMigration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "settlementSize": {
+      "type": "string",
+      "enum": ["Outpost", "Hamlet", "Village", "Town", "City", "Metropolis", "Traveling"]
+    },
+    "economySettings": {
+      "type": "object",
+      "required": [
+        "defaultBuyPriceMultiplier",
+        "defaultEquipmentSellFraction",
+        "defaultValuablesSellFraction",
+        "minPriceMultiplier",
+        "maxPriceMultiplier"
+      ],
+      "properties": {
+        "hagglingEnabled": { "type": "boolean", "default": true },
+        "finiteMerchantWealth": { "type": "boolean", "default": true },
+        "defaultBuyPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0, "default": 1.0 },
+        "defaultEquipmentSellFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 0.5 },
+        "defaultValuablesSellFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 1.0 },
+        "defaultMagicItemSellFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 0.5 },
+        "minPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0, "default": 0.25 },
+        "maxPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0, "default": 4.0 },
+        "enforceContrabandConfiscation": { "type": "boolean", "default": true },
+        "allowFenceLaundering": { "type": "boolean", "default": true },
+        "roundingMode": {
+          "type": "string",
+          "enum": ["NearestCopper", "RoundUpCopper", "RoundDownCopper"],
+          "default": "NearestCopper"
+        }
+      },
+      "additionalProperties": false
+    },
+    "spellcastingServiceTier": {
+      "type": "object",
+      "required": ["spellLevel", "baseCostCopper", "minSettlementSize"],
+      "properties": {
+        "spellLevel": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "baseCostCopper": { "type": "integer", "minimum": 0 },
+        "minSettlementSize": { "$ref": "#/definitions/settlementSize" },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "reputationPriceModifier": {
+      "type": "object",
+      "required": ["reputationTierId"],
+      "properties": {
+        "reputationTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "factionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "buyMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0, "default": 0.0 },
+        "sellMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0, "default": 0.0 },
+        "serviceMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0, "default": 0.0 }
+      },
+      "additionalProperties": false
+    },
+    "attitudePriceModifier": {
+      "type": "object",
+      "required": ["attitude"],
+      "properties": {
+        "attitude": {
+          "type": "string",
+          "enum": ["Hostile", "Unfriendly", "Indifferent", "Friendly", "Helpful", "Charmed"]
+        },
+        "buyMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0, "default": 0.0 },
+        "sellMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0, "default": 0.0 },
+        "serviceMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0, "default": 0.0 },
+        "haggleDcDelta": { "type": "integer", "minimum": -10, "maximum": 15, "default": 0 }
+      },
+      "additionalProperties": false
+    },
+    "priceModifierRule": {
+      "type": "object",
+      "required": ["id", "name", "scope"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "enum": ["Buy", "Sell", "Service", "All"] },
+        "multiplierDelta": { "type": "number", "minimum": -0.95, "maximum": 5.0, "default": 0.0 },
+        "flatCopperDelta": { "type": "integer", "default": 0 },
+        "priority": { "type": "integer", "default": 0 },
+        "regionIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "factionIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "itemTypes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "itemTags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "condition": { "$ref": "#/definitions/conditionExpression" },
+        "visibleToPlayer": { "type": "boolean", "default": true },
+        "displayLabel": { "type": "string" },
+        "displayLabelKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" }
+      },
+      "additionalProperties": false
+    },
+    "economyPolicyMigration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "policyIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "conditionExpression": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/conditionExpression" }
+        },
+        "child": { "$ref": "#/definitions/conditionExpression" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

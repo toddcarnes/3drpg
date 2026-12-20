@@ -104,6 +104,18 @@ public sealed record GameContent
     /// <summary>Jurisdiction and legal code definitions (wanted scales, laws, contraband, witnesses, authorities, prisons, trials).</summary>
     public IReadOnlyDictionary<string, JurisdictionDefinition> Jurisdictions { get; init; } = new Dictionary<string, JurisdictionDefinition>();
 
+    /// <summary>Merchant and shop definitions (stock tables, restock schedules, wealth, trade/haggle policies, fences).</summary>
+    public IReadOnlyDictionary<string, MerchantDefinition> Merchants { get; init; } = new Dictionary<string, MerchantDefinition>();
+
+    /// <summary>Service definitions (SRD spellcasting, hirelings, lodging, repairs, healing, identification, training, guild services).</summary>
+    public IReadOnlyDictionary<string, ServiceDefinition> Services { get; init; } = new Dictionary<string, ServiceDefinition>();
+
+    /// <summary>Crafting recipe and merchant special order/commission definitions.</summary>
+    public IReadOnlyDictionary<string, CraftingRecipeDefinition> CraftingRecipes { get; init; } = new Dictionary<string, CraftingRecipeDefinition>();
+
+    /// <summary>Economy policy and pricing table definitions (SRD baselines, spellcasting tables, reputation/attitude/regional modifiers).</summary>
+    public IReadOnlyDictionary<string, EconomyPolicyDefinition> EconomyPolicies { get; init; } = new Dictionary<string, EconomyPolicyDefinition>();
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

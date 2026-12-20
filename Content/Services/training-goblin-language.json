@@ -1,0 +1,22 @@
+{
+  "id": "training-goblin-language",
+  "name": "Language Training: Goblin",
+  "description": "Downtime language instruction in Goblin from a frontier scout or scholar.",
+  "schemaVersion": 1,
+  "category": "Training",
+  "baseCostCopper": 100,
+  "costUnit": "PerDay",
+  "training": {
+    "trainingType": "Language",
+    "targetId": "goblin",
+    "requiredDays": 250,
+    "costPerDayCopper": 100,
+    "minLevel": 1,
+    "maxLevel": 20
+  },
+  "durationHours": 8.0,
+  "cooldownHours": 0.0,
+  "maxUsesPerCharacter": 1,
+  "minSettlementSize": "Outpost",
+  "tags": ["srd", "training", "language"]
+}

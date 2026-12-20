@@ -1,0 +1,416 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/merchant.schema.json",
+  "title": "Merchant / Shop Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "merchantType",
+    "wealth",
+    "tradePolicy"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "schemaVersion": { "type": "integer", "minimum": 1, "default": 1 },
+    "merchantType": {
+      "type": "string",
+      "enum": [
+        "GeneralStore",
+        "Blacksmith",
+        "Armorer",
+        "Apothecary",
+        "Alchemist",
+        "ArcaneShop",
+        "Tavern",
+        "Inn",
+        "Temple",
+        "Stable",
+        "GuildQuartermaster",
+        "TravelingMerchant",
+        "Fence",
+        "BlackMarket",
+        "Trainer",
+        "Artisan",
+        "Custom"
+      ]
+    },
+    "specializations": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "npcId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "monsterTemplateId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "regionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "sceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "jurisdictionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "factionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "settlementSize": { "$ref": "#/definitions/settlementSize" },
+    "wealth": { "$ref": "#/definitions/merchantWealth" },
+    "stockEntries": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/merchantStockEntry" }
+    },
+    "stockProfiles": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/stockTableProfile" }
+    },
+    "restockSchedule": { "$ref": "#/definitions/restockSchedule" },
+    "operatingHours": { "$ref": "#/definitions/shopSchedule" },
+    "tradePolicy": { "$ref": "#/definitions/merchantTradePolicy" },
+    "haggling": { "$ref": "#/definitions/merchantHagglePolicy" },
+    "fence": { "$ref": "#/definitions/fencePolicy" },
+    "serviceIds": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "recipeIds": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "economyPolicyId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "priceModifiers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/priceModifierRule" }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/merchantMigration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "settlementSize": {
+      "type": "string",
+      "enum": ["Outpost", "Hamlet", "Village", "Town", "City", "Metropolis", "Traveling"]
+    },
+    "merchantWealth": {
+      "type": "object",
+      "required": ["startingCopper"],
+      "properties": {
+        "unlimited": { "type": "boolean", "default": false },
+        "startingCopper": { "type": "integer", "minimum": 0 },
+        "maxCopper": { "type": "integer", "minimum": 0 },
+        "restockCopperDelta": { "type": "integer", "minimum": 0, "default": 0 },
+        "restockTargetCopper": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "merchantStockEntry": {
+      "type": "object",
+      "required": ["entryId", "itemId", "minQuantity", "maxQuantity"],
+      "properties": {
+        "entryId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "itemId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "minQuantity": { "type": "integer", "minimum": 0 },
+        "maxQuantity": { "type": "integer", "minimum": 1 },
+        "weight": { "type": "integer", "minimum": 1, "default": 1 },
+        "unique": { "type": "boolean", "default": false },
+        "limited": { "type": "boolean", "default": false },
+        "initialCharges": { "type": "integer", "minimum": 0 },
+        "restockBehavior": {
+          "type": "string",
+          "enum": ["Full", "Incremental", "None", "Chance"],
+          "default": "Full"
+        },
+        "restockChance": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 1.0 },
+        "restockAmount": { "type": "integer", "minimum": 0, "default": 0 },
+        "priceMultiplierOverride": { "type": "number", "exclusiveMinimum": 0.0 },
+        "availabilityCondition": { "$ref": "#/definitions/conditionExpression" },
+        "isContraband": { "type": "boolean", "default": false },
+        "isStolen": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "stockTableProfile": {
+      "type": "object",
+      "required": ["profileId", "minRolls", "maxRolls"],
+      "properties": {
+        "profileId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "categories": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "rarities": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "minLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maxLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "minRolls": { "type": "integer", "minimum": 0 },
+        "maxRolls": { "type": "integer", "minimum": 1 },
+        "budgetCopper": { "type": "integer", "minimum": 0 },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "allowedItemIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "excludedItemIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "lootTableId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "restockSchedule": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["Never", "DailyDawn", "OnLongRest", "IntervalHours", "IntervalDays", "OnWorldEvent"]
+        },
+        "intervalHours": { "type": "integer", "minimum": 0, "default": 24 },
+        "triggerEventKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "restockCondition": { "$ref": "#/definitions/conditionExpression" },
+        "clearPlayerSoldItemsOnRestock": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "shopSchedule": {
+      "type": "object",
+      "properties": {
+        "alwaysOpen": { "type": "boolean", "default": false },
+        "openHour": { "type": "integer", "minimum": 0, "maximum": 23, "default": 8 },
+        "closeHour": { "type": "integer", "minimum": 1, "maximum": 24, "default": 20 },
+        "closedDays": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "accessCondition": { "$ref": "#/definitions/conditionExpression" },
+        "requiredFactionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "minReputationScore": { "type": "integer" },
+        "requiredGuildRankId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "greetingDialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "closedDialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "merchantTradePolicy": {
+      "type": "object",
+      "required": ["buyPriceMultiplier", "sellEquipmentFraction", "sellValuablesFraction"],
+      "properties": {
+        "buyPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0, "default": 1.0 },
+        "sellEquipmentFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 0.5 },
+        "sellValuablesFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 1.0 },
+        "sellMagicItemFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 0.5 },
+        "acceptedItemTypes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "refusedItemTypes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "acceptedItemIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "refusedItemIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "acceptsStolenGoods": { "type": "boolean", "default": false },
+        "acceptsContraband": { "type": "boolean", "default": false },
+        "reportsStolenAttempt": { "type": "boolean", "default": false },
+        "minBuyValueCopper": { "type": "integer", "minimum": 0, "default": 0 },
+        "maxBuyValueCopper": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "merchantHagglePolicy": {
+      "type": "object",
+      "properties": {
+        "allowHaggling": { "type": "boolean", "default": true },
+        "baseDc": { "type": "integer", "minimum": 1, "maximum": 35, "default": 12 },
+        "allowedSkills": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "maxAttemptsPerVisit": { "type": "integer", "minimum": 0, "maximum": 20, "default": 2 },
+        "maxDiscountPercent": { "type": "number", "minimum": 0.0, "maximum": 0.75, "default": 0.2 },
+        "maxSellBonusPercent": { "type": "number", "minimum": 0.0, "maximum": 0.75, "default": 0.15 },
+        "successDiscountStep": { "type": "number", "minimum": 0.0, "maximum": 0.5, "default": 0.1 },
+        "failureMarkupStep": { "type": "number", "minimum": 0.0, "maximum": 0.5, "default": 0.05 },
+        "refuseTradeOnCriticalFail": { "type": "boolean", "default": false },
+        "cooldownHours": { "type": "integer", "minimum": 0, "default": 24 },
+        "attitudeDeltaOnFail": { "type": "integer", "minimum": -100, "maximum": 0, "default": -5 },
+        "onHaggleSuccessEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        },
+        "onHaggleFailureEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "fencePolicy": {
+      "type": "object",
+      "required": ["stolenSellFraction", "contrabandSellFraction"],
+      "properties": {
+        "isBlackMarket": { "type": "boolean", "default": false },
+        "stolenSellFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "contrabandSellFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "acceptedStolenCategories": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "acceptedContrabandCategories": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "launderingEnabled": { "type": "boolean", "default": true },
+        "launderingFeeFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.2 },
+        "launderingMinFeeCopper": { "type": "integer", "minimum": 0, "default": 100 },
+        "launderingDurationHours": { "type": "integer", "minimum": 0, "default": 24 },
+        "heatRiskPerTransaction": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.05 },
+        "stingRiskChance": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.0 },
+        "exposureCrimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "exposureEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        },
+        "discoveryCondition": { "$ref": "#/definitions/conditionExpression" },
+        "contactNpcId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "priceModifierRule": {
+      "type": "object",
+      "required": ["id", "name", "scope"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "enum": ["Buy", "Sell", "Service", "All"] },
+        "multiplierDelta": { "type": "number", "minimum": -0.95, "maximum": 5.0, "default": 0.0 },
+        "flatCopperDelta": { "type": "integer", "default": 0 },
+        "priority": { "type": "integer", "default": 0 },
+        "regionIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "factionIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "itemTypes": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "itemTags": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "condition": { "$ref": "#/definitions/conditionExpression" },
+        "visibleToPlayer": { "type": "boolean", "default": true },
+        "displayLabel": { "type": "string" },
+        "displayLabelKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" }
+      },
+      "additionalProperties": false
+    },
+    "merchantMigration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "merchantIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "itemIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "serviceIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "recipeIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "conditionExpression": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/conditionExpression" }
+        },
+        "child": { "$ref": "#/definitions/conditionExpression" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "effectAction": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude",
+            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
+            "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
+            "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/conditionExpression" },
+        "thenEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        },
+        "elseEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

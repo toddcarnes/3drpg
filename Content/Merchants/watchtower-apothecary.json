@@ -1,0 +1,99 @@
+{
+  "id": "watchtower-apothecary",
+  "name": "Frontier Apothecary & Field Healer",
+  "description": "Offers healing draughts, antitoxins, herbalism supplies, spellcasting services, and frontier language instruction.",
+  "schemaVersion": 1,
+  "merchantType": "Apothecary",
+  "specializations": ["Potion", "Consumable", "Tool"],
+  "npcId": "scout-elara",
+  "regionId": "watchtower-outskirts",
+  "jurisdictionId": "watchtower-frontier",
+  "factionId": "frontier-explorers-guild",
+  "settlementSize": "Village",
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 20000,
+    "maxCopper": 40000,
+    "restockCopperDelta": 8000,
+    "restockTargetCopper": 20000
+  },
+  "stockEntries": [
+    {
+      "entryId": "stock-potion-healing",
+      "itemId": "potion-of-healing",
+      "minQuantity": 2,
+      "maxQuantity": 5,
+      "weight": 5,
+      "restockBehavior": "Incremental",
+      "restockAmount": 2
+    },
+    {
+      "entryId": "stock-healers-kit",
+      "itemId": "healers-kit",
+      "minQuantity": 1,
+      "maxQuantity": 4,
+      "weight": 4,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-antitoxin",
+      "itemId": "antitoxin",
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "weight": 3,
+      "restockBehavior": "Chance",
+      "restockChance": 0.7
+    },
+    {
+      "entryId": "stock-herbalism-kit",
+      "itemId": "herbalism-kit",
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "restockBehavior": "Full"
+    },
+    {
+      "entryId": "stock-vial",
+      "itemId": "vial",
+      "minQuantity": 5,
+      "maxQuantity": 12,
+      "weight": 4,
+      "restockBehavior": "Full"
+    }
+  ],
+  "restockSchedule": {
+    "mode": "IntervalDays",
+    "intervalHours": 48,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 7,
+    "closeHour": 20
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": false
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 12,
+    "allowedSkills": ["persuasion", "deception"],
+    "maxAttemptsPerVisit": 2,
+    "maxDiscountPercent": 0.2,
+    "maxSellBonusPercent": 0.15,
+    "successDiscountStep": 0.1,
+    "failureMarkupStep": 0.05,
+    "cooldownHours": 24,
+    "attitudeDeltaOnFail": -5
+  },
+  "serviceIds": ["spell-cure-wounds", "spell-identify", "training-goblin-language"],
+  "recipeIds": ["brew-potion-of-healing"],
+  "economyPolicyId": "srd-default-economy",
+  "tags": ["watchtower", "apothecary", "healer"]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "spell-identify",
+  "name": "Spellcasting Service: Identify",
+  "description": "An arcane scholar casts Identify (1st-level spell) to reveal the magical properties of an item.",
+  "schemaVersion": 1,
+  "category": "Spellcasting",
+  "baseCostCopper": 5000,
+  "costUnit": "Flat",
+  "spellcasting": {
+    "spellId": "identify",
+    "spellLevel": 1,
+    "minSettlementSize": "Village",
+    "requiresMaterialComponents": true,
+    "consumedComponentCostCopper": 0,
+    "castingTimeMinutes": 11
+  },
+  "durationHours": 0.2,
+  "cooldownHours": 0.0,
+  "minSettlementSize": "Village",
+  "tags": ["srd", "identification", "spellcasting"]
+}

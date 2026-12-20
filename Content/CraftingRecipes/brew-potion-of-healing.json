@@ -1,0 +1,26 @@
+{
+  "id": "brew-potion-of-healing",
+  "name": "Brew Potion of Healing",
+  "description": "Brew a standard Potion of Healing using an Herbalism Kit and 25 GP of raw herbs (SRD 5.2.1 downtime crafting).",
+  "schemaVersion": 1,
+  "recipeKind": "PotionBrewing",
+  "outputItemId": "potion-of-healing",
+  "outputQuantity": 1,
+  "ingredients": [
+    { "itemId": "vial", "quantity": 1, "consumed": true }
+  ],
+  "requiredToolItemIds": ["herbalism-kit"],
+  "requiredSkillId": "medicine",
+  "checkDc": 12,
+  "rawMaterialCostCopper": 2500,
+  "commissionFeeCopper": 1000,
+  "depositFraction": 0.5,
+  "cancellationRefundFraction": 0.5,
+  "craftingDays": 1.0,
+  "craftingHours": 8.0,
+  "allowPlayerCrafting": true,
+  "allowMerchantCommission": true,
+  "minSettlementSize": "Outpost",
+  "failurePolicy": "RetryAllowed",
+  "tags": ["srd", "alchemy", "healing"]
+}

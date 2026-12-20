@@ -1,0 +1,13 @@
+{
+  "id": "lodging-modest",
+  "name": "Modest Lodging (Per Night)",
+  "description": "A clean, modest room and warm meal for one night, per SRD 5.2.1 lodging rates (5 SP).",
+  "schemaVersion": 1,
+  "category": "Lodging",
+  "baseCostCopper": 50,
+  "costUnit": "PerDay",
+  "durationHours": 8.0,
+  "cooldownHours": 0.0,
+  "minSettlementSize": "Outpost",
+  "tags": ["srd", "lodging", "rest"]
+}
