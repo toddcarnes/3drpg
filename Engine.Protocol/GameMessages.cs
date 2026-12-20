@@ -802,9 +802,17 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets castable spells (cantrips and prepared spells) with metadata.</summary>
     [Key(45)]
     public GameSpellOptionMessage[] CastableSpells { get; set; } = Array.Empty<GameSpellOptionMessage>();
+
+    /// <summary>Gets or sets all known/spellbook spells with readied/prepared status and full descriptions.</summary>
+    [Key(46)]
+    public GameSpellOptionMessage[] KnownSpells { get; set; } = Array.Empty<GameSpellOptionMessage>();
+
+    /// <summary>Gets or sets maximum spell slots by spell level.</summary>
+    [Key(47)]
+    public Dictionary<int, int> MaxSpellSlots { get; set; } = new();
 }
 
-/// <summary>Summary of one castable spell for UI spell pickers.</summary>
+/// <summary>Summary of one spell for UI spell pickers and spellbooks.</summary>
 [MessagePackObject]
 public sealed class GameSpellOptionMessage
 {
@@ -827,6 +835,38 @@ public sealed class GameSpellOptionMessage
     /// <summary>Gets or sets whether the spell targets self or heals an ally.</summary>
     [Key(4)]
     public bool TargetsSelfOrAlly { get; set; }
+
+    /// <summary>Gets or sets spell school display name.</summary>
+    [Key(5)]
+    public string School { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets spell range summary.</summary>
+    [Key(6)]
+    public string Range { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets spell duration summary.</summary>
+    [Key(7)]
+    public string Duration { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets spell components summary (e.g. V, S, M).</summary>
+    [Key(8)]
+    public string Components { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets full spell description.</summary>
+    [Key(9)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether this spell is currently prepared/readied (always true for cantrips).</summary>
+    [Key(10)]
+    public bool IsPrepared { get; set; }
+
+    /// <summary>Gets or sets whether this spell requires Concentration.</summary>
+    [Key(11)]
+    public bool Concentration { get; set; }
+
+    /// <summary>Gets or sets whether this spell can be cast as a Ritual.</summary>
+    [Key(12)]
+    public bool Ritual { get; set; }
 }
 
 /// <summary>Request casting a spell during combat.</summary>

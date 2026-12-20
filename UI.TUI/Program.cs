@@ -1696,6 +1696,9 @@ internal sealed class TuiApplication
                 case ConsoleKey.I:
                     await this.ShowInventoryAsync(gameId);
                     continue;
+                case ConsoleKey.M:
+                    await this.ShowSpellbookAsync(gameId, log);
+                    continue;
                 case ConsoleKey.Z:
                     if (inCombat && !this.IsMyCombatTurn(snapshot, out var spellTurnActor))
                     {
@@ -2408,11 +2411,18 @@ internal sealed class TuiApplication
                     ? "Cantrip"
                     : $"Level {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots left)";
                 var target = s.TargetsSelfOrAlly ? "Self/Ally" : "Enemy";
-                return $"{lvl} | {s.CastingTime} | Target: {target}";
+                return $"{lvl} | {s.CastingTime} | {s.Range} | Target: {target}";
+            })
+            .ToArray();
+        var fullDetails = spellList
+            .Select(s =>
+            {
+                var lvl = s.Level == 0 ? "Cantrip" : $"Level {s.Level}";
+                return $"{s.Name} ({lvl} {s.School}) — {s.CastingTime} | Range: {s.Range} | Components: {s.Components} | Duration: {s.Duration}\n{s.Description}";
             })
             .ToArray();
         ClearScreen();
-        var idx = ChooseTableOptionIndex("Cast Spell", labels, descriptions, allowEscape: true);
+        var idx = ChooseTableOptionIndex("Cast Spell", labels, descriptions, fullDetails, allowEscape: true);
         if (idx < 0)
         {
             return;
@@ -2459,6 +2469,89 @@ internal sealed class TuiApplication
         {
             log.Add(FormatGameError(castResponse));
         }
+    }
+
+    private async Task ShowSpellbookAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (detailResponse is not GameCharacterDetailResponse detail)
+        {
+            log.Add(FormatGameError(detailResponse));
+            return;
+        }
+
+        var spells = detail.KnownSpells.Length > 0 ? detail.KnownSpells : detail.CastableSpells;
+        if (spells.Length == 0)
+        {
+            log.Add("You do not know any spells.");
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — Spellbook[/]").LeftJustified());
+        var statsParts = new List<string>();
+        if (detail.SpellSaveDC is { } dc)
+        {
+            statsParts.Add($"Spell Save DC: [cyan]{dc}[/]");
+        }
+
+        if (detail.SpellAttackBonus is { } atk)
+        {
+            statsParts.Add($"Spell Attack: [cyan]{atk:+0;-0;0}[/]");
+        }
+
+        var slotLevels = detail.MaxSpellSlots.Keys.Union(detail.SpellSlots.Keys).OrderBy(l => l).ToArray();
+        if (slotLevels.Length > 0)
+        {
+            var slotSummary = string.Join(
+                ", ",
+                slotLevels.Select(lvl => $"L{lvl}: {detail.SpellSlots.GetValueOrDefault(lvl)}/{detail.MaxSpellSlots.GetValueOrDefault(lvl, detail.SpellSlots.GetValueOrDefault(lvl))}"));
+            statsParts.Add($"Slots: [green]{slotSummary}[/]");
+        }
+
+        if (statsParts.Count > 0)
+        {
+            AnsiConsole.MarkupLine(string.Join("   ", statsParts));
+        }
+
+        var labels = spells
+            .Select(s =>
+            {
+                var status = s.Level == 0
+                    ? "[Cantrip]"
+                    : s.IsPrepared ? "[Readied]" : "[Not Readied]";
+                return $"{status} {s.Name}";
+            })
+            .ToArray();
+        var descriptions = spells
+            .Select(s =>
+            {
+                var lvl = s.Level == 0 ? "Cantrip" : $"Lvl {s.Level}";
+                return $"{lvl} {s.School} | {s.CastingTime} | {s.Range} | {s.Components}";
+            })
+            .ToArray();
+        var fullDetails = spells
+            .Select(s =>
+            {
+                var lvl = s.Level == 0 ? "Cantrip" : $"Level {s.Level}";
+                var readyLabel = s.Level == 0
+                    ? "Always Ready (Cantrip)"
+                    : s.IsPrepared ? "Readied (Prepared)" : "In Spellbook (Not Readied)";
+                var ritualTag = s.Ritual ? " | Ritual" : string.Empty;
+                return $"{s.Name} — {lvl} {s.School} [{readyLabel}]\nCasting Time: {s.CastingTime} | Range: {s.Range} | Components: {s.Components} | Duration: {s.Duration}{ritualTag}\n{s.Description}";
+            })
+            .ToArray();
+
+        _ = ChooseTableOptionIndex("Press Up/Down to inspect spells, PgUp/PgDn to scroll description, Esc or Enter to close", labels, descriptions, fullDetails, allowEscape: true);
     }
 
     private async Task PromptAndUseItemAsync(
@@ -2947,7 +3040,7 @@ internal sealed class TuiApplication
             actionLines.Add("Move: arrows or W/A/S/D");
             actionLines.Add("Attack target: Space or Enter");
             actionLines.Add("Combat actions: X (Dash/Dodge/Disengage/Shove/Grapple)");
-            actionLines.Add("Bonus action: B  |  Cast spell: Z  |  Use item: U");
+            actionLines.Add("Bonus action: B  |  Cast: Z  |  Spellbook: M  |  Item: U");
             actionLines.Add("Cycle target: Tab");
             actionLines.Add("End turn: E");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
@@ -2962,7 +3055,7 @@ internal sealed class TuiApplication
             actionLines.Add("Interact with door: E");
             actionLines.Add("Disarm detected trap: T");
             actionLines.Add("Search: F");
-            actionLines.Add("Cast spell: Z  |  Use item: U  |  Rest: R");
+            actionLines.Add("Cast: Z  |  Spellbook: M  |  Item: U  |  Rest: R");
             actionLines.Add("Character summary: C  |  Inventory: I");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
             actionLines.Add("Leave game: Q / Esc");
@@ -2997,7 +3090,7 @@ internal sealed class TuiApplication
                 actionLines.AddRange(trapLines.Select(Markup.Escape));
             }
 
-            commandText = "[bold]Commands[/]: [[Arrows/WASD]] Move  [[E]] Door  [[T]] Trap  [[F]] Search  [[Z]] Cast  [[U]] Item  [[R]] Rest  [[C]] Sheet  [[I]] Inv  [[Q/Esc]] Leave";
+            commandText = "[bold]Commands[/]: [[Arrows/WASD]] Move  [[E]] Door  [[T]] Trap  [[F]] Search  [[Z]] Cast  [[M]] Spellbook  [[U]] Item  [[R]] Rest  [[C]] Sheet  [[I]] Inv  [[Q/Esc]] Leave";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))

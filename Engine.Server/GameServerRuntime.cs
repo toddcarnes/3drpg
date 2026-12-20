@@ -1785,27 +1785,82 @@ public sealed class GameServerRuntime
                     kvp => string.Join(", ", kvp.Value),
                     StringComparer.Ordinal),
             SpellSlots = new Dictionary<int, int>(character.Spellcasting.SlotsRemaining),
+            MaxSpellSlots = sheet.SpellSlots is not null ? new Dictionary<int, int>(sheet.SpellSlots) : new Dictionary<int, int>(),
             CastableSpells = character.Spellcasting.Cantrips
                 .Concat(character.Spellcasting.PreparedSpells)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
                 .Where(id => this.Content.Spells.ContainsKey(id))
+                .Select(id => BuildSpellOptionMessage(this.Content.Spells[id], isPrepared: true))
+                .OrderBy(s => s.Level)
+                .ThenBy(s => s.Name, StringComparer.Ordinal)
+                .ToArray(),
+            KnownSpells = character.Spellcasting.Cantrips
+                .Concat(character.Spellcasting.PreparedSpells)
+                .Concat(character.Spellcasting.Spellbook)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(id => this.Content.Spells.ContainsKey(id))
                 .Select(id =>
                 {
-                    var spell = this.Content.Spells[id];
-                    var selfOrHeal = spell.Mechanics?.Targeting.Kind is SpellTargetKind.Self ||
-                                     (spell.Mechanics?.Effects.Any(e => string.Equals(e.Kind, "healing", StringComparison.OrdinalIgnoreCase)) == true);
-                    return new GameSpellOptionMessage
-                    {
-                        SpellId = spell.Id,
-                        Name = spell.Name,
-                        Level = spell.Level,
-                        CastingTime = spell.CastingTime.Type.ToString(),
-                        TargetsSelfOrAlly = selfOrHeal,
-                    };
+                    var isPrepared = character.Spellcasting.Cantrips.Contains(id, StringComparer.OrdinalIgnoreCase) ||
+                                     character.Spellcasting.PreparedSpells.Contains(id, StringComparer.OrdinalIgnoreCase);
+                    return BuildSpellOptionMessage(this.Content.Spells[id], isPrepared);
                 })
                 .OrderBy(s => s.Level)
                 .ThenBy(s => s.Name, StringComparer.Ordinal)
                 .ToArray(),
+        };
+    }
+
+    private static GameSpellOptionMessage BuildSpellOptionMessage(SpellDefinition spell, bool isPrepared)
+    {
+        var selfOrHeal = spell.Mechanics?.Targeting.Kind is SpellTargetKind.Self ||
+                         (spell.Mechanics?.Effects.Any(e => string.Equals(e.Kind, "healing", StringComparison.OrdinalIgnoreCase)) == true) ||
+                         (spell.Mechanics?.Effects.All(e => !string.Equals(e.Kind, "damage", StringComparison.OrdinalIgnoreCase)) == true);
+        var components = new List<string>();
+        if (spell.Components.Verbal)
+        {
+            components.Add("V");
+        }
+
+        if (spell.Components.Somatic)
+        {
+            components.Add("S");
+        }
+
+        if (spell.Components.Material)
+        {
+            components.Add("M");
+        }
+
+        var range = spell.Range.Type switch
+        {
+            RangeType.Self => "Self",
+            RangeType.Touch => "Touch",
+            RangeType.Feet => $"{spell.Range.Value} ft",
+            RangeType.Miles => $"{spell.Range.Value} mi",
+            _ => spell.Range.Type.ToString(),
+        };
+        var duration = spell.Duration.Type switch
+        {
+            Engine.Core.Content.DurationType.Instantaneous => "Instantaneous",
+            Engine.Core.Content.DurationType.UntilDispelled => "Until dispelled",
+            _ => $"{(spell.Concentration ? "Concentration, " : string.Empty)}{spell.Duration.Value} {spell.Duration.Type}",
+        };
+        return new GameSpellOptionMessage
+        {
+            SpellId = spell.Id,
+            Name = spell.Name,
+            Level = spell.Level,
+            CastingTime = spell.CastingTime.Type.ToString(),
+            TargetsSelfOrAlly = selfOrHeal,
+            School = spell.School.ToString(),
+            Range = range,
+            Duration = duration,
+            Components = string.Join(", ", components),
+            Description = spell.Description,
+            IsPrepared = isPrepared,
+            Concentration = spell.Concentration,
+            Ritual = spell.Ritual,
         };
     }
 
