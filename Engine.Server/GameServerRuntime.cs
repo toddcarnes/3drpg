@@ -62,6 +62,7 @@ public sealed class GameServerRuntime
     private readonly Dictionary<Guid, GameSession> sessions = new();
     private readonly Dictionary<Guid, HashSet<Guid>> sessionPlayers = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
+    private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
 
     /// <summary>
@@ -156,7 +157,7 @@ public sealed class GameServerRuntime
             UpdateLobbySettingsRequest request => this.HandleUpdateLobbySettings(request),
             SetLobbyRoleRequest request => this.HandleSetLobbyRole(request),
             SetLobbyReadyRequest request => this.HandleSetLobbyReady(request),
-            AssignLobbyCharacterRequest request => this.HandleAssignLobbyCharacter(request),
+            AssignLobbyCharacterRequest request => await this.HandleAssignLobbyCharacterAsync(request, cancellationToken),
             SetFollowTargetRequest request => this.HandleSetFollowTarget(request),
             StartLobbyRequest request => this.HandleStartLobby(request),
             GetGameSnapshotRequest request => this.HandleGetGameSnapshot(request),
@@ -181,6 +182,8 @@ public sealed class GameServerRuntime
             ListVaultCharactersRequest request => await this.HandleListVaultAsync(request, cancellationToken),
             DeleteVaultCharacterRequest request => await this.HandleDeleteVaultAsync(request, cancellationToken),
             ImportVaultCharacterRequest request => await this.HandleImportVaultAsync(request, cancellationToken),
+            StartCharacterRepairRequest request => await this.HandleStartCharacterRepairAsync(request, cancellationToken),
+            SubmitCharacterRepairChoiceRequest request => await this.HandleSubmitCharacterRepairChoiceAsync(request, cancellationToken),
             _ => new LobbyErrorEvent { Code = "unsupported_message", Message = $"Unsupported message '{message.GetType().Name}'." },
         };
     }
@@ -682,12 +685,168 @@ public sealed class GameServerRuntime
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
-    private object HandleAssignLobbyCharacter(AssignLobbyCharacterRequest request)
+    private async Task<object> HandleAssignLobbyCharacterAsync(AssignLobbyCharacterRequest request, CancellationToken cancellationToken)
     {
+        if (request.CharacterId is { } characterId)
+        {
+            var vaultCheck = await this.Vault.GetAsync(request.TargetPlayerId, characterId, cancellationToken: cancellationToken);
+            if (vaultCheck.Success && vaultCheck.Character is not null && vaultCheck.Summary is not null)
+            {
+                var audit = CharacterAuditRules.Audit(vaultCheck.Character, this.Content);
+                if (audit.NeedsPlayerInput)
+                {
+                    return Error(
+                        "character_incomplete",
+                        $"Character '{vaultCheck.Character.Name}' is missing required fields ({audit.MissingChoices.Count} choice(s) needed). Repair the character before staging.");
+                }
+
+                if (audit.HasDeterministicRepairs)
+                {
+                    var repaired = CharacterAuditRules.ApplyDeterministicRepairs(vaultCheck.Character, this.Content);
+                    await this.Vault.SyncFromCampaignAsync(
+                        request.TargetPlayerId,
+                        characterId,
+                        repaired,
+                        vaultCheck.Summary.CurrentVersion,
+                        cancellationToken);
+                }
+            }
+        }
+
         var result = this.Lobbies.AssignCharacter(request.LobbyId, request.PlayerId, request.TargetPlayerId, request.CharacterId);
         return result.Success && result.Lobby is not null
             ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private async Task<object> HandleStartCharacterRepairAsync(StartCharacterRepairRequest request, CancellationToken cancellationToken)
+    {
+        var loaded = await this.Vault.GetAsync(request.PlayerId, request.VaultCharacterId, cancellationToken: cancellationToken);
+        if (!loaded.Success || loaded.Character is null || loaded.Summary is null)
+        {
+            return Error("vault_not_found", loaded.Error ?? "Vault character was not found.");
+        }
+
+        var initialAudit = CharacterAuditRules.Audit(loaded.Character, this.Content);
+        var autoSummaries = initialAudit.DeterministicRepairSummaries.ToArray();
+        var repaired = initialAudit.HasDeterministicRepairs
+            ? CharacterAuditRules.ApplyDeterministicRepairs(loaded.Character, this.Content)
+            : loaded.Character;
+        var postAudit = CharacterAuditRules.Audit(repaired, this.Content);
+
+        if (postAudit.IsComplete)
+        {
+            if (initialAudit.HasDeterministicRepairs)
+            {
+                await this.Vault.SyncFromCampaignAsync(
+                    request.PlayerId,
+                    request.VaultCharacterId,
+                    repaired,
+                    loaded.Summary.CurrentVersion,
+                    cancellationToken);
+            }
+
+            this.repairDrafts.Remove((request.PlayerId, request.VaultCharacterId));
+            return new CharacterRepairStepResponse
+            {
+                VaultCharacterId = request.VaultCharacterId,
+                CharacterName = repaired.Name,
+                IsComplete = true,
+                AutoAppliedSummaries = autoSummaries,
+                RemainingChoices = 0,
+                Options = Array.Empty<CreationOptionMessage>(),
+            };
+        }
+
+        this.repairDrafts[(request.PlayerId, request.VaultCharacterId)] = (repaired, loaded.Summary.CurrentVersion, autoSummaries);
+        return BuildRepairStepResponse(request.VaultCharacterId, repaired.Name, postAudit, autoSummaries);
+    }
+
+    private async Task<object> HandleSubmitCharacterRepairChoiceAsync(SubmitCharacterRepairChoiceRequest request, CancellationToken cancellationToken)
+    {
+        var key = (request.PlayerId, request.VaultCharacterId);
+        if (!this.repairDrafts.TryGetValue(key, out var entry))
+        {
+            var loaded = await this.Vault.GetAsync(request.PlayerId, request.VaultCharacterId, cancellationToken: cancellationToken);
+            if (!loaded.Success || loaded.Character is null || loaded.Summary is null)
+            {
+                return Error("vault_not_found", loaded.Error ?? "Vault character was not found.");
+            }
+
+            var initialAudit = CharacterAuditRules.Audit(loaded.Character, this.Content);
+            entry = (
+                CharacterAuditRules.ApplyDeterministicRepairs(loaded.Character, this.Content),
+                loaded.Summary.CurrentVersion,
+                initialAudit.DeterministicRepairSummaries.ToArray());
+        }
+
+        var result = CharacterAuditRules.ApplyRepairChoice(
+            entry.Draft,
+            request.ChoiceKey,
+            request.Ids ?? Array.Empty<string>(),
+            this.Content);
+        if (!result.Success)
+        {
+            return Error(result.ErrorCode ?? "invalid_selection", result.ErrorMessage ?? "Invalid repair choice.");
+        }
+
+        if (result.Audit.IsComplete)
+        {
+            var sync = await this.Vault.SyncFromCampaignAsync(
+                request.PlayerId,
+                request.VaultCharacterId,
+                result.Character,
+                entry.BaseVersion,
+                cancellationToken);
+            if (!sync.Success)
+            {
+                return Error("vault_sync_failed", sync.Error ?? "Failed to save repaired character.");
+            }
+
+            this.repairDrafts.Remove(key);
+            return new CharacterRepairStepResponse
+            {
+                VaultCharacterId = request.VaultCharacterId,
+                CharacterName = result.Character.Name,
+                IsComplete = true,
+                AutoAppliedSummaries = entry.AutoSummaries,
+                RemainingChoices = 0,
+                Options = Array.Empty<CreationOptionMessage>(),
+            };
+        }
+
+        this.repairDrafts[key] = (result.Character, entry.BaseVersion, entry.AutoSummaries);
+        return BuildRepairStepResponse(request.VaultCharacterId, result.Character.Name, result.Audit, Array.Empty<string>());
+    }
+
+    private static CharacterRepairStepResponse BuildRepairStepResponse(
+        Guid vaultCharacterId,
+        string characterName,
+        CharacterAuditReport audit,
+        string[] autoSummaries)
+    {
+        var next = audit.MissingChoices[0];
+        return new CharacterRepairStepResponse
+        {
+            VaultCharacterId = vaultCharacterId,
+            CharacterName = characterName,
+            IsComplete = false,
+            AutoAppliedSummaries = autoSummaries,
+            ChoiceKey = next.Key,
+            ChoiceTitle = next.Title,
+            ChoiceKind = next.ChoiceKind,
+            Prompt = next.Prompt,
+            MinSelections = next.Count,
+            MaxSelections = next.Count,
+            RemainingChoices = audit.MissingChoices.Count,
+            Options = next.Options.Select(o => new CreationOptionMessage
+            {
+                Id = o.Id,
+                Label = o.Label,
+                Description = o.Description,
+                Metadata = o.Metadata is null ? null : new Dictionary<string, string>(o.Metadata),
+            }).ToArray(),
+        };
     }
 
     private object HandleSetFollowTarget(SetFollowTargetRequest request)

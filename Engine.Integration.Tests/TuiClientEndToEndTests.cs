@@ -3,6 +3,8 @@ namespace Engine.Integration.Tests;
 using System.Net;
 using System.Net.Sockets;
 using Engine.Core.Content;
+using Engine.Core.Domain;
+using Engine.Core.Rules;
 using Engine.Protocol;
 using Engine.Server;
 using Microsoft.Data.Sqlite;
@@ -233,6 +235,112 @@ public sealed class TuiClientEndToEndTests : IDisposable
             using var probe = new TcpClient();
             await probe.ConnectAsync(IPAddress.Loopback, port);
         });
+    }
+
+    [Fact]
+    public async Task TuiClient_LegacyVaultCharacter_BlockedOnStageUntilRepairedAndSaved()
+    {
+        var contentRoot = FindContentRoot();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            Path.Combine(this.tempDirectory, "saves-repair"),
+            Path.Combine(this.tempDirectory, "profiles-repair.db"),
+            rng: RngState.Create(99));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "LegacyPlayer", Password = "secret" }));
+        var legacyChar = new Character
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = profile.PlayerId,
+            Name = "LegacyAria",
+            Alignment = null,
+            ClassId = "fighter",
+            SpeciesId = "human",
+            BackgroundId = "soldier",
+            AbilityScores = new AbilityScores(17, 14, 14, 12, 10, 8),
+            Progression = ProgressionInputs.LevelOne("fighter") with
+            {
+                HitPointGains = new[] { 10 },
+                FeatIds = new[] { "savage-attacker" },
+            },
+            CurrentHp = 12,
+            MaxHp = 12,
+            ProficiencyGrants = new[]
+            {
+                new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Athletics, "class:fighter"),
+                new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Perception, "class:fighter"),
+                new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Intimidation, "background:soldier"),
+                new ProficiencyGrant(ProficiencyKind.SavingThrow, "Strength", "class:fighter"),
+                new ProficiencyGrant(ProficiencyKind.SavingThrow, "Constitution", "class:fighter"),
+            },
+            Languages = Array.Empty<string>(),
+            WeaponMasteries = Array.Empty<string>(),
+        };
+        var stored = await runtime.Vault.CreateAsync(profile.PlayerId, legacyChar);
+        Assert.True(stored.Success, stored.Error);
+        var vaultCharId = stored.Summary!.VaultCharacterId;
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = profile.DisplayName,
+            Settings = new LobbySettingsMessage { Name = "Repair Table", SceneId = "collapsed-watchtower" },
+        }));
+
+        // Staging incomplete legacy character is blocked with character_incomplete
+        var blocked = Assert.IsType<LobbyErrorEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = vaultCharId,
+        }));
+        Assert.Equal("character_incomplete", blocked.Code);
+
+        // Run interactive repair flow over TCP until complete
+        var step = Assert.IsType<CharacterRepairStepResponse>(await client.SendAsync(new StartCharacterRepairRequest
+        {
+            PlayerId = profile.PlayerId,
+            VaultCharacterId = vaultCharId,
+        }));
+        Assert.False(step.IsComplete);
+        Assert.NotEmpty(step.AutoAppliedSummaries);
+
+        var guard = 0;
+        while (!step.IsComplete && guard++ < 15)
+        {
+            var picked = step.Options.Take(step.MinSelections).Select(o => o.Id).ToArray();
+            step = Assert.IsType<CharacterRepairStepResponse>(await client.SendAsync(new SubmitCharacterRepairChoiceRequest
+            {
+                PlayerId = profile.PlayerId,
+                VaultCharacterId = vaultCharId,
+                ChoiceKey = step.ChoiceKey!,
+                Ids = picked,
+            }));
+        }
+
+        Assert.True(step.IsComplete);
+
+        // Staging now succeeds and Vault version incremented to 2
+        var staged = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = vaultCharId,
+        }));
+        Assert.Equal(vaultCharId, staged.Lobby.Members.Single(m => m.PlayerId == profile.PlayerId).StagedCharacterId);
+
+        var reloaded = await runtime.Vault.GetAsync(profile.PlayerId, vaultCharId);
+        Assert.True(reloaded.Success);
+        Assert.Equal(2, reloaded.Summary!.CurrentVersion);
+        Assert.NotNull(reloaded.Character!.Alignment);
+        Assert.Contains("common", reloaded.Character.Languages);
+        Assert.Equal(3, reloaded.Character.WeaponMasteries.Count);
     }
 
     private static string FindContentRoot()

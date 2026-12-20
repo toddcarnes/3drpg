@@ -830,6 +830,32 @@ internal sealed class TuiApplication
         {
             this.currentLobby = updated.Lobby;
         }
+        else if (response is LobbyErrorEvent err && string.Equals(err.Code, "character_incomplete", StringComparison.Ordinal))
+        {
+            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(err.Message)}[/]");
+            if (Confirm($"Repair {selected.Name} now?"))
+            {
+                var repaired = await this.RepairVaultCharacterAsync(selected.VaultCharacterId);
+                if (repaired)
+                {
+                    var retry = await this.client.SendAsync(new AssignLobbyCharacterRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        LobbyId = this.currentLobby.LobbyId,
+                        TargetPlayerId = this.playerId.Value,
+                        CharacterId = selected.VaultCharacterId,
+                    });
+                    if (retry is LobbyStateUpdatedEvent retryUpdated)
+                    {
+                        this.currentLobby = retryUpdated.Lobby;
+                    }
+                    else
+                    {
+                        this.ShowError(retry);
+                    }
+                }
+            }
+        }
         else
         {
             this.ShowError(response);
@@ -2132,7 +2158,7 @@ internal sealed class TuiApplication
 
             this.RenderVault(vault.Characters);
             this.RenderPendingNotice();
-            var choice = Choose("Character Vault", new[] { "Delete Character", "Back" });
+            var choice = Choose("Character Vault", new[] { "Audit / Repair Character", "Delete Character", "Back" });
             if (choice == "Back")
             {
                 return;
@@ -2140,6 +2166,13 @@ internal sealed class TuiApplication
 
             if (vault.Characters.Length == 0)
             {
+                continue;
+            }
+
+            if (choice == "Audit / Repair Character")
+            {
+                var toRepair = this.PromptVaultCharacter(vault.Characters, "Choose vault character to audit/repair");
+                await this.RepairVaultCharacterAsync(toRepair.VaultCharacterId);
                 continue;
             }
 
@@ -2162,6 +2195,80 @@ internal sealed class TuiApplication
             {
                 this.ShowError(deleted);
             }
+        }
+    }
+
+    private async Task<bool> RepairVaultCharacterAsync(Guid vaultCharacterId)
+    {
+        if (this.playerId is null)
+        {
+            return false;
+        }
+
+        var response = await this.client.SendAsync(new StartCharacterRepairRequest
+        {
+            PlayerId = this.playerId.Value,
+            VaultCharacterId = vaultCharacterId,
+        });
+        if (response is not CharacterRepairStepResponse current)
+        {
+            this.ShowError(response);
+            return false;
+        }
+
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]Repair Character: {Markup.Escape(current.CharacterName)}[/]").LeftJustified());
+            if (current.AutoAppliedSummaries.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[green]Auto-restored:[/] {Markup.Escape(string.Join(", ", current.AutoAppliedSummaries))}");
+            }
+
+            if (current.IsComplete)
+            {
+                this.pendingNotice = $"[green]{Markup.Escape(current.CharacterName)} is complete and saved to Vault.[/]";
+                return true;
+            }
+
+            AnsiConsole.MarkupLine($"[dim]{current.RemainingChoices} missing choice(s) remaining.[/]");
+            if (!string.IsNullOrWhiteSpace(current.Prompt))
+            {
+                AnsiConsole.MarkupLine($"[bold]{Markup.Escape(current.Prompt)}[/]");
+            }
+
+            string[] selectedIds;
+            if (current.MinSelections == 1 && current.MaxSelections == 1)
+            {
+                var picked = this.PromptOption(current.Options, current.ChoiceTitle ?? "Choose option");
+                selectedIds = new[] { picked.Id };
+            }
+            else
+            {
+                var picked = this.PromptMultiOptions(
+                    current.Options,
+                    current.Prompt ?? $"Choose {current.MinSelections} option(s).",
+                    current.MinSelections,
+                    current.MinSelections,
+                    current.MaxSelections);
+                selectedIds = picked.ToArray();
+            }
+
+            var next = await this.client.SendAsync(new SubmitCharacterRepairChoiceRequest
+            {
+                PlayerId = this.playerId.Value,
+                VaultCharacterId = vaultCharacterId,
+                ChoiceKey = current.ChoiceKey ?? string.Empty,
+                Ids = selectedIds,
+            });
+            if (next is CharacterRepairStepResponse nextStep)
+            {
+                current = nextStep;
+                continue;
+            }
+
+            this.ShowError(next);
+            return false;
         }
     }
 
