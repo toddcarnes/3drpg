@@ -299,7 +299,21 @@ internal sealed class TuiApplication
             }
 
             mainMenu.AddRange(new[] { "Character Vault", "Friends", "Settings", "Quit" });
-            var choice = Choose("Main Menu", mainMenu);
+            var isConnectedAndSignedIn = this.client.IsConnected && this.playerId is not null;
+            HashSet<int>? disabledIndices = null;
+            if (!isConnectedAndSignedIn)
+            {
+                disabledIndices = new HashSet<int>();
+                for (var i = 0; i < mainMenu.Count; i++)
+                {
+                    if (mainMenu[i] is "Character Vault" or "Friends")
+                    {
+                        disabledIndices.Add(i);
+                    }
+                }
+            }
+
+            var choice = Choose("Main Menu", mainMenu, disabledIndices: disabledIndices);
             switch (choice)
             {
                 case "Play Solo":
@@ -331,18 +345,10 @@ internal sealed class TuiApplication
                     await this.LobbyMenuAsync();
                     break;
                 case "Character Vault":
-                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
-                    {
-                        await this.VaultMenuAsync();
-                    }
-
+                    await this.VaultMenuAsync();
                     break;
                 case "Friends":
-                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
-                    {
-                        await this.FriendsMenuAsync();
-                    }
-
+                    await this.FriendsMenuAsync();
                     break;
                 case "Settings":
                     ClearScreen();
@@ -3621,13 +3627,13 @@ internal sealed class TuiApplication
         Console.WriteLine();
     }
 
-    private static string Choose(string title, IReadOnlyList<string> choices, bool allowEscape = false)
+    private static string Choose(string title, IReadOnlyList<string> choices, bool allowEscape = false, IReadOnlySet<int>? disabledIndices = null)
     {
-        var index = ChooseIndex(title, choices, null, allowEscape);
+        var index = ChooseIndex(title, choices, null, allowEscape, disabledIndices);
         return index >= 0 ? choices[index] : string.Empty;
     }
 
-    private static int ChooseIndex(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details = null, bool allowEscape = false)
+    private static int ChooseIndex(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details = null, bool allowEscape = false, IReadOnlySet<int>? disabledIndices = null)
     {
         if (choices.Count == 0)
         {
@@ -3636,18 +3642,27 @@ internal sealed class TuiApplication
 
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
-            return ChooseIndexLine(title, choices, details);
+            return ChooseIndexLine(title, choices, details, disabledIndices);
         }
 
-        return ChooseIndexInteractive(title, choices, details, allowEscape);
+        return ChooseIndexInteractive(title, choices, details, allowEscape, disabledIndices);
     }
 
-    private static int ChooseIndexLine(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details)
+    private static int ChooseIndexLine(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details, IReadOnlySet<int>? disabledIndices = null)
     {
         AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
         for (var i = 0; i < choices.Count; i++)
         {
-            AnsiConsole.MarkupLine($"  [yellow]{i + 1}[/]. {Markup.Escape(choices[i])}");
+            var isDisabled = disabledIndices?.Contains(i) == true;
+            if (isDisabled)
+            {
+                AnsiConsole.MarkupLine($"  [grey]{i + 1}. {Markup.Escape(choices[i])} (unavailable until connected)[/]");
+            }
+            else
+            {
+                AnsiConsole.MarkupLine($"  [yellow]{i + 1}[/]. {Markup.Escape(choices[i])}");
+            }
+
             if (details is not null && i < details.Count && !string.IsNullOrWhiteSpace(details[i]))
             {
                 foreach (var line in details[i].Replace("\r\n", "\n").Split('\n'))
@@ -3663,11 +3678,25 @@ internal sealed class TuiApplication
             var raw = Console.ReadLine();
             if (string.IsNullOrWhiteSpace(raw))
             {
+                for (var i = 0; i < choices.Count; i++)
+                {
+                    if (disabledIndices?.Contains(i) != true)
+                    {
+                        return i;
+                    }
+                }
+
                 return 0;
             }
 
             if (int.TryParse(raw.Trim(), out var index) && index >= 1 && index <= choices.Count)
             {
+                if (disabledIndices?.Contains(index - 1) == true)
+                {
+                    AnsiConsole.MarkupLine("[grey]That option is unavailable until connected to a server.[/]");
+                    continue;
+                }
+
                 return index - 1;
             }
 
@@ -3681,7 +3710,7 @@ internal sealed class TuiApplication
                 }
             }
 
-            if (exactIndex >= 0)
+            if (exactIndex >= 0 && disabledIndices?.Contains(exactIndex) != true)
             {
                 return exactIndex;
             }
@@ -4222,7 +4251,7 @@ internal sealed class TuiApplication
         return text.PadRight(width);
     }
 
-    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details, bool allowEscape)
+    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details, bool allowEscape, IReadOnlySet<int>? disabledIndices = null)
     {
         if (!string.IsNullOrWhiteSpace(title))
         {
@@ -4231,6 +4260,23 @@ internal sealed class TuiApplication
 
         var listTop = Console.CursorTop;
         var state = new ChoiceSelection(choices.Count);
+        bool IsDisabled(int idx) => disabledIndices?.Contains(idx) == true;
+        if (IsDisabled(state.SelectedIndex))
+        {
+            for (var i = 0; i < choices.Count; i++)
+            {
+                if (!IsDisabled(i))
+                {
+                    state.MoveFirst();
+                    for (var step = 0; step < i; step++)
+                    {
+                        state.MoveNext();
+                    }
+
+                    break;
+                }
+            }
+        }
         var windowHeight = GetConsoleWindowHeight();
         if (listTop > windowHeight - 4)
         {
@@ -4282,14 +4328,22 @@ internal sealed class TuiApplication
                 for (var row = 0; row < visibleCount; row++)
                 {
                     var choiceIndex = windowStart + row;
-                    var selected = choiceIndex == state.SelectedIndex;
+                    var disabled = IsDisabled(choiceIndex);
+                    var selected = choiceIndex == state.SelectedIndex && !disabled;
                     var prefix = selected ? "> " : "  ";
-                    var line = FitLine($"{prefix}{choiceIndex + 1}. {choices[choiceIndex]}", width);
+                    var labelText = disabled ? $"{choices[choiceIndex]} (connect first)" : choices[choiceIndex];
+                    var line = FitLine($"{prefix}{choiceIndex + 1}. {labelText}", width);
                     Console.SetCursorPosition(0, listTop + row);
                     if (selected)
                     {
                         Console.BackgroundColor = ConsoleColor.DarkYellow;
                         Console.ForegroundColor = ConsoleColor.Black;
+                        Console.Write(line);
+                        Console.ResetColor();
+                    }
+                    else if (disabled)
+                    {
+                        Console.ForegroundColor = ConsoleColor.DarkGray;
                         Console.Write(line);
                         Console.ResetColor();
                     }
@@ -4333,16 +4387,42 @@ internal sealed class TuiApplication
                 switch (key.Key)
                 {
                     case ConsoleKey.UpArrow:
-                        state.MovePrevious();
+                        for (var tries = 0; tries < choices.Count; tries++)
+                        {
+                            state.MovePrevious();
+                            if (!IsDisabled(state.SelectedIndex))
+                            {
+                                break;
+                            }
+                        }
+
                         break;
                     case ConsoleKey.DownArrow:
-                        state.MoveNext();
+                        for (var tries = 0; tries < choices.Count; tries++)
+                        {
+                            state.MoveNext();
+                            if (!IsDisabled(state.SelectedIndex))
+                            {
+                                break;
+                            }
+                        }
+
                         break;
                     case ConsoleKey.Home:
                         state.MoveFirst();
+                        for (var tries = 0; tries < choices.Count && IsDisabled(state.SelectedIndex); tries++)
+                        {
+                            state.MoveNext();
+                        }
+
                         break;
                     case ConsoleKey.End:
                         state.MoveLast();
+                        for (var tries = 0; tries < choices.Count && IsDisabled(state.SelectedIndex); tries++)
+                        {
+                            state.MovePrevious();
+                        }
+
                         break;
                     case ConsoleKey.Backspace:
                         state.Backspace();
@@ -4353,6 +4433,11 @@ internal sealed class TuiApplication
                         Console.SetCursorPosition(0, hintTop);
                         return -1;
                     case ConsoleKey.Enter:
+                        if (IsDisabled(state.SelectedIndex))
+                        {
+                            break;
+                        }
+
                         Console.SetCursorPosition(0, hintTop);
                         Console.Write(new string(' ', width));
                         Console.SetCursorPosition(0, hintTop);
@@ -4360,7 +4445,16 @@ internal sealed class TuiApplication
                     default:
                         if (key.KeyChar is >= '0' and <= '9')
                         {
+                            var before = state.SelectedIndex;
                             state.AppendDigit(key.KeyChar);
+                            if (IsDisabled(state.SelectedIndex))
+                            {
+                                state.MoveFirst();
+                                for (var step = 0; step < before; step++)
+                                {
+                                    state.MoveNext();
+                                }
+                            }
                         }
 
                         break;
