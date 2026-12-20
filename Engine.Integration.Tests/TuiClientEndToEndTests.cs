@@ -688,7 +688,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         }
 
         var invWithPotion = InventoryRules.AddItem(invWithFreeHand, runtime.Content.Items, "potion-of-healing", 1).Inventory;
-        var injuredWiz = wiz with { CurrentHp = 2, Inventory = invWithPotion };
+        var injuredWiz = wiz with { CurrentHp = 2, IsDead = false, Inventory = invWithPotion };
         var preCombatState = session.State with
         {
             Characters = new Dictionary<Guid, Character> { [injuredWiz.Id] = injuredWiz },
@@ -892,6 +892,109 @@ public sealed class TuiClientEndToEndTests : IDisposable
         }
 
         Assert.NotNull(pushedSnapshot);
+    }
+
+    [Fact]
+    public async Task CombatVictory_AwardsXpAndLoot_PickupAndLevelUpWorkOverTcp()
+    {
+        var contentRoot = FindContentRoot();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            Path.Combine(this.tempDirectory, "saves-loot"),
+            Path.Combine(this.tempDirectory, "profiles-loot.db"),
+            rng: RngState.Create(123));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "LootHero", Password = "secret" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "fighter" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "athletics", "perception" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 4, Id = "soldier" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "human" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 5,
+            AbilityScoreMethod = 0,
+            AbilityScores = new Dictionary<string, int> { ["Strength"] = 15, ["Dexterity"] = 14, ["Constitution"] = 13, ["Intelligence"] = 12, ["Wisdom"] = 10, ["Charisma"] = 8 },
+            BackgroundIncreases = new Dictionary<string, int> { ["Strength"] = 2, ["Constitution"] = 1 },
+        }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 6, ClassEquipmentOptionId = "a", BackgroundEquipmentOptionId = "a" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:skillful", Ids = new[] { "survival" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:versatile", Ids = new[] { "skilled" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "standard-languages", Ids = new[] { "dwarvish", "elvish" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
+        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Conan", Id = "Conan", SecondaryId = "ChaoticGood" }));
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Loot Table", SceneId = "collapsed-watchtower" } }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
+
+        // Weakening the goblin to 1 HP & adjacent so one attack ends combat and triggers XP + loot
+        var session = runtime.Sessions.Values.Single();
+        var combat = session.State.ActiveCombat!;
+        var pc = combat.Combatants.Values.Single(c => c.IsPlayerCharacter);
+        var goblin = combat.Combatants.Values.Single(c => !c.IsPlayerCharacter);
+        var updatedCombatants = new Dictionary<Guid, CombatantState>(combat.Combatants)
+        {
+            [goblin.Id] = goblin with { Hp = 1, ArmorClass = 5, Position = new GridPosition(pc.Position.X + 1, pc.Position.Y) },
+        };
+        var pcIndex = combat.InitiativeOrder.ToList().IndexOf(pc.Id);
+        session.SetState(
+            session.State with
+            {
+                ActiveCombat = combat with { Combatants = updatedCombatants, CurrentTurnIndex = pcIndex },
+            },
+            markDirty: false);
+
+        var attack = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatAttackRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            TargetId = goblin.Id,
+        }));
+        Assert.True(attack.Success, attack.Message);
+        Assert.False(attack.Snapshot.InCombat);
+        Assert.True(attack.Snapshot.ActiveParty[0].ExperiencePoints > 0);
+        Assert.NotEmpty(attack.Snapshot.Loot);
+
+        // Pick up the dropped loot
+        var drop = attack.Snapshot.Loot[0];
+        var pickup = Assert.IsType<GameActionResponse>(await client.SendAsync(new PickupLootRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            LootId = drop.LootId,
+        }));
+        Assert.True(pickup.Success, pickup.Message);
+        Assert.Empty(pickup.Snapshot.Loot);
+
+        // Award enough XP to reach Level 2 (300 XP) and level up over TCP
+        var hero = session.State.Characters[pc.Id];
+        var boosted = ProgressionRules.AwardExperience(hero.Progression, 300).Progression;
+        session.SetState(
+            session.State with
+            {
+                Characters = new Dictionary<Guid, Character>(session.State.Characters) { [pc.Id] = hero with { Progression = boosted } },
+            },
+            markDirty: false);
+
+        var levelUp = Assert.IsType<GameActionResponse>(await client.SendAsync(new LevelUpCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            HitPointGainMode = 0,
+        }));
+        Assert.True(levelUp.Success, levelUp.Message);
+        Assert.Equal(2, levelUp.Snapshot.ActiveParty[0].Level);
+        Assert.True(levelUp.Snapshot.ActiveParty[0].MaxHp > created.MaxHp);
+        Assert.Contains("Level 2", levelUp.Message);
     }
 
     private static string FindContentRoot()

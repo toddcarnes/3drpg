@@ -237,6 +237,18 @@ public sealed class GamePartyMemberSnapshotMessage
     /// <summary>Gets or sets total Hit Dice for this character.</summary>
     [Key(13)]
     public int HitDiceTotal { get; set; }
+
+    /// <summary>Gets or sets current experience points.</summary>
+    [Key(14)]
+    public int ExperiencePoints { get; set; }
+
+    /// <summary>Gets or sets XP required for the next level.</summary>
+    [Key(15)]
+    public int NextLevelXp { get; set; }
+
+    /// <summary>Gets or sets number of pending level-ups available.</summary>
+    [Key(16)]
+    public int PendingLevelUps { get; set; }
 }
 
 /// <summary>Authoritative game snapshot for the TUI game screen.</summary>
@@ -298,6 +310,89 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets recent shared session event log lines.</summary>
     [Key(13)]
     public string[] RecentLog { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets unclaimed loot drops in the current scene.</summary>
+    [Key(14)]
+    public GameLootDropMessage[] Loot { get; set; } = Array.Empty<GameLootDropMessage>();
+}
+
+/// <summary>One unclaimed loot drop in the current scene.</summary>
+[MessagePackObject]
+public sealed class GameLootDropMessage
+{
+    /// <summary>Gets or sets loot drop id.</summary>
+    [Key(0)]
+    public Guid LootId { get; set; }
+
+    /// <summary>Gets or sets display label for the loot drop.</summary>
+    [Key(1)]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional item content id.</summary>
+    [Key(2)]
+    public string? ItemId { get; set; }
+
+    /// <summary>Gets or sets item quantity (0 when coins only).</summary>
+    [Key(3)]
+    public int Quantity { get; set; }
+
+    /// <summary>Gets or sets coins in copper pieces.</summary>
+    [Key(4)]
+    public int CurrencyCopper { get; set; }
+
+    /// <summary>Gets or sets grid x coordinate.</summary>
+    [Key(5)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid y coordinate.</summary>
+    [Key(6)]
+    public int Y { get; set; }
+}
+
+/// <summary>Request picking up an unclaimed loot drop in the current scene.</summary>
+[MessagePackObject]
+public sealed class PickupLootRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets loot drop id to pick up.</summary>
+    [Key(2)]
+    public Guid LootId { get; set; }
+}
+
+/// <summary>Request leveling up the player's active character by one level.</summary>
+[MessagePackObject]
+public sealed class LevelUpCharacterRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets Hit Point gain mode (0 = FixedAverage, 1 = Rolled).</summary>
+    [Key(2)]
+    public int HitPointGainMode { get; set; }
+
+    /// <summary>Gets or sets optional subclass id when reaching subclass level.</summary>
+    [Key(3)]
+    public string? SubclassId { get; set; }
+
+    /// <summary>Gets or sets optional ASI ability score increases by ability name.</summary>
+    [Key(4)]
+    public Dictionary<string, int>? AbilityScoreIncreases { get; set; }
+
+    /// <summary>Gets or sets optional feat id when choosing a feat at an ASI level.</summary>
+    [Key(5)]
+    public string? FeatId { get; set; }
 }
 
 /// <summary>Request making a basic weapon/unarmed attack with the current combat actor.</summary>

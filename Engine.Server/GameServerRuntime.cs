@@ -68,6 +68,8 @@ public sealed class GameServerRuntime
     private readonly ConcurrentDictionary<Guid, Guid> lobbyGameIds = new();
     private readonly ConcurrentDictionary<Guid, List<string>> sessionLogs = new();
     private readonly object sessionLogLock = new();
+    private readonly ConcurrentDictionary<Guid, List<GameLootDropMessage>> sessionLoot = new();
+    private readonly object sessionLootLock = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
@@ -205,6 +207,8 @@ public sealed class GameServerRuntime
             CombatBonusActionRequest request => this.HandleCombatBonusAction(request),
             CombatCastSpellRequest request => this.HandleCombatCastSpell(request),
             UseItemRequest request => this.HandleUseItem(request),
+            PickupLootRequest request => this.HandlePickupLoot(request),
+            LevelUpCharacterRequest request => this.HandleLevelUpCharacter(request),
             GetCharacterDetailRequest request => this.HandleGetCharacterDetail(request),
             EquipInventoryItemRequest request => this.HandleEquipInventoryItem(request),
             UnequipInventoryItemRequest request => this.HandleUnequipInventoryItem(request),
@@ -2105,6 +2109,7 @@ public sealed class GameServerRuntime
         if (state.ActiveCombat is not null && updated.ActiveCombat is null)
         {
             messages.Add("Combat ended.");
+            updated = this.AwardPostCombatXpAndLoot(updated, state.ActiveCombat, result.State, messages);
         }
 
         return (updated, messages.Count == 0 ? "Action resolved." : string.Join(" ", messages.Distinct()), true);
@@ -2437,10 +2442,14 @@ public sealed class GameServerRuntime
                 IsDead = combatant?.IsDead ?? character.IsDead,
                 HitDiceTotal = character.Progression.TotalLevel,
                 HitDiceRemaining = Math.Max(0, character.Progression.TotalLevel - character.Progression.HitDiceSpent.Values.Sum()),
+                ExperiencePoints = character.Progression.ExperiencePoints,
+                NextLevelXp = character.Level < 20 ? ProgressionRules.GetXpThreshold(character.Level + 1) : character.Progression.ExperiencePoints,
+                PendingLevelUps = ProgressionRules.GetPendingLevelUps(character.Progression),
             });
         }
 
         snapshot.ActiveParty = party.ToArray();
+        snapshot.Loot = this.GetSessionLootSnapshot(state.GameId);
         snapshot.RecentLog = this.GetOrInitSessionLog(state, snapshot.SceneName, snapshot.SceneDescription, snapshot.Combat);
         return snapshot;
     }
@@ -3369,6 +3378,282 @@ public sealed class GameServerRuntime
             Rng = nextRng,
         };
         session.SetState(updatedState);
+        return this.ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
+    }
+
+    private GameLootDropMessage[] GetSessionLootSnapshot(Guid gameId)
+    {
+        lock (this.sessionLootLock)
+        {
+            return this.sessionLoot.TryGetValue(gameId, out var list) ? list.ToArray() : Array.Empty<GameLootDropMessage>();
+        }
+    }
+
+    private GameState AwardPostCombatXpAndLoot(GameState state, CombatState initialCombat, CombatState finalCombat, List<string> messages)
+    {
+        var defeatedEnemies = finalCombat.Combatants.Values
+            .Where(c => !c.IsPlayerCharacter && (c.IsDead || c.Hp <= 0))
+            .ToArray();
+        if (defeatedEnemies.Length == 0)
+        {
+            _ = initialCombat;
+            return state;
+        }
+
+        var totalXp = 0;
+        var rng = state.Rng;
+        var newDrops = new List<GameLootDropMessage>();
+        foreach (var enemy in defeatedEnemies)
+        {
+            var cr = enemy.MonsterId is not null && this.Content.Monsters.TryGetValue(enemy.MonsterId, out var def)
+                ? def.ChallengeRating
+                : "1/4";
+            var enemyXp = ProgressionRules.GetExperienceForChallengeRating(cr);
+            totalXp += enemyXp;
+
+            var (coinRoll, afterCoin) = rng.NextDie(6);
+            rng = afterCoin;
+            var copper = Math.Max(10, (enemyXp / 5) + (coinRoll * 10));
+            var (itemRoll, afterItem) = rng.NextDie(10);
+            rng = afterItem;
+            string? dropItemId = null;
+            var dropQty = 0;
+            if (itemRoll >= 6 && this.Content.Items.ContainsKey("potion-of-healing"))
+            {
+                dropItemId = "potion-of-healing";
+                dropQty = 1;
+            }
+            else if (itemRoll <= 2 && this.Content.Items.ContainsKey("torch"))
+            {
+                dropItemId = "torch";
+                dropQty = 1;
+            }
+
+            var itemName = dropItemId is not null && this.Content.Items.TryGetValue(dropItemId, out var itemDef)
+                ? itemDef.Name
+                : null;
+            var coinLabel = FormatCopperLabel(copper);
+            var label = itemName is not null
+                ? $"{enemy.Name}'s Spoils: {itemName} + {coinLabel}"
+                : $"{enemy.Name}'s Spoils: {coinLabel}";
+            newDrops.Add(new GameLootDropMessage
+            {
+                LootId = Guid.NewGuid(),
+                Label = label,
+                ItemId = dropItemId,
+                Quantity = dropQty,
+                CurrencyCopper = copper,
+                X = enemy.Position.X,
+                Y = enemy.Position.Y,
+            });
+        }
+
+        if (newDrops.Count > 0)
+        {
+            lock (this.sessionLootLock)
+            {
+                if (!this.sessionLoot.TryGetValue(state.GameId, out var list))
+                {
+                    list = new List<GameLootDropMessage>();
+                    this.sessionLoot[state.GameId] = list;
+                }
+
+                list.AddRange(newDrops);
+            }
+
+            messages.Add($"Loot dropped ({newDrops.Count} pile{(newDrops.Count == 1 ? string.Empty : "s")}) — press [G] to collect.");
+        }
+
+        var livingRecipients = state.Party.Active
+            .Where(m => state.Characters.TryGetValue(m.CharacterId, out var c) && !c.IsDead)
+            .Select(m => m.CharacterId)
+            .ToArray();
+        var updatedCharacters = new Dictionary<Guid, Character>(state.Characters);
+        if (totalXp > 0 && livingRecipients.Length > 0)
+        {
+            var share = ProgressionRules.SplitExperience(totalXp, livingRecipients.Length);
+            if (share > 0)
+            {
+                messages.Add($"Victory! Party gains {totalXp} XP ({share} XP each).");
+                foreach (var recipientId in livingRecipients)
+                {
+                    var ch = updatedCharacters[recipientId];
+                    var awarded = ProgressionRules.AwardExperience(ch.Progression, share);
+                    updatedCharacters[recipientId] = ch with { Progression = awarded.Progression };
+                    if (awarded.PendingLevelUps > 0)
+                    {
+                        messages.Add($"{ch.Name} has enough XP to level up! Press [L] to level up.");
+                    }
+                }
+            }
+        }
+
+        return state with { Characters = updatedCharacters, Rng = rng };
+    }
+
+    private static string FormatCopperLabel(int copper)
+    {
+        var gp = copper / 100;
+        var sp = (copper % 100) / 10;
+        var cp = copper % 10;
+        var parts = new List<string>();
+        if (gp > 0)
+        {
+            parts.Add($"{gp} gp");
+        }
+
+        if (sp > 0)
+        {
+            parts.Add($"{sp} sp");
+        }
+
+        if (cp > 0 || parts.Count == 0)
+        {
+            parts.Add($"{cp} cp");
+        }
+
+        return string.Join(" ", parts);
+    }
+
+    private object HandlePickupLoot(PickupLootRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return this.ActionResult(false, "No active character available to pick up loot.", this.BuildGameSnapshot(state));
+        }
+
+        if (TryGetIncapacitatedError(state, actorId, out var downedError))
+        {
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
+        GameLootDropMessage? drop = null;
+        lock (this.sessionLootLock)
+        {
+            if (this.sessionLoot.TryGetValue(state.GameId, out var list))
+            {
+                var idx = list.FindIndex(d => d.LootId == request.LootId);
+                if (idx >= 0)
+                {
+                    drop = list[idx];
+                    list.RemoveAt(idx);
+                }
+            }
+        }
+
+        if (drop is null)
+        {
+            return this.ActionResult(false, "That loot has already been claimed.", this.BuildGameSnapshot(state));
+        }
+
+        var inventory = actor.Inventory;
+        if (drop.CurrencyCopper > 0)
+        {
+            inventory = InventoryRules.AddCurrency(inventory, Currency.FromCopper(drop.CurrencyCopper));
+        }
+
+        if (!string.IsNullOrWhiteSpace(drop.ItemId) && drop.Quantity > 0 && this.Content.Items.ContainsKey(drop.ItemId))
+        {
+            inventory = InventoryRules.AddItem(inventory, this.Content.Items, drop.ItemId, drop.Quantity).Inventory;
+        }
+
+        var updatedActor = actor with { Inventory = inventory };
+        var updatedCharacters = new Dictionary<Guid, Character>(state.Characters)
+        {
+            [actorId] = updatedActor,
+        };
+        var updatedState = state with { Characters = updatedCharacters };
+        session.SetState(updatedState);
+        return this.ActionResult(true, $"{actor.Name} collected {drop.Label}.", this.BuildGameSnapshot(updatedState));
+    }
+
+    private object HandleLevelUpCharacter(LevelUpCharacterRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is not null)
+        {
+            return this.ActionResult(false, "Cannot level up during combat.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return this.ActionResult(false, "No active character available to level up.", this.BuildGameSnapshot(state));
+        }
+
+        if (actor.IsDead)
+        {
+            return this.ActionResult(false, $"{actor.Name} is dead and cannot level up.", this.BuildGameSnapshot(state));
+        }
+
+        var pending = ProgressionRules.GetPendingLevelUps(actor.Progression);
+        if (pending <= 0)
+        {
+            var nextXp = actor.Level < 20 ? ProgressionRules.GetXpThreshold(actor.Level + 1) : actor.Progression.ExperiencePoints;
+            return this.ActionResult(false, $"{actor.Name} needs {Math.Max(0, nextXp - actor.Progression.ExperiencePoints)} more XP to reach level {actor.Level + 1}.", this.BuildGameSnapshot(state));
+        }
+
+        Dictionary<Ability, int>? asi = null;
+        if (request.AbilityScoreIncreases is { Count: > 0 })
+        {
+            asi = new Dictionary<Ability, int>();
+            foreach (var kvp in request.AbilityScoreIncreases)
+            {
+                if (Enum.TryParse<Ability>(kvp.Key, ignoreCase: true, out var ability))
+                {
+                    asi[ability] = kvp.Value;
+                }
+            }
+        }
+
+        var hpMode = request.HitPointGainMode == 1 ? HitPointGainMode.Rolled : HitPointGainMode.FixedAverage;
+        var choices = new LevelUpChoices(
+            ClassId: actor.ClassId,
+            HitPointGainMode: hpMode,
+            SubclassId: request.SubclassId,
+            AbilityScoreIncreases: asi,
+            FeatId: request.FeatId);
+
+        LevelUpResult levelUp;
+        try
+        {
+            levelUp = ProgressionRules.LevelUp(actor, this.Content, choices, state.Rng);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            return this.ActionResult(false, ex.Message, this.BuildGameSnapshot(state));
+        }
+
+        var updatedCharacters = new Dictionary<Guid, Character>(state.Characters)
+        {
+            [actorId] = levelUp.Character,
+        };
+        var updatedState = state with
+        {
+            Characters = updatedCharacters,
+            Rng = levelUp.Rng,
+        };
+        session.SetState(updatedState);
+        var hpGained = levelUp.Character.MaxHp - actor.MaxHp;
+        var unlockedNames = levelUp.UnlockedFeatures.Select(f => f.Feature.Name).Distinct().ToArray();
+        var unlockedText = unlockedNames.Length > 0
+            ? $" Unlocked: {string.Join(", ", unlockedNames)}."
+            : string.Empty;
+        var msg = $"{actor.Name} reached Level {levelUp.Character.Level}! Max HP +{hpGained} ({levelUp.Character.MaxHp} HP).{unlockedText}";
         return this.ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
     }
 

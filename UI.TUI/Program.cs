@@ -1699,6 +1699,18 @@ internal sealed class TuiApplication
                 case ConsoleKey.M:
                     await this.ShowSpellbookAsync(gameId, log);
                     continue;
+                case ConsoleKey.G:
+                    await this.PromptAndPickupLootAsync(gameId, snapshot, next => snapshot = next, log);
+                    continue;
+                case ConsoleKey.L:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot level up during combat.");
+                        continue;
+                    }
+
+                    await this.PromptAndLevelUpAsync(gameId, snapshot, next => snapshot = next, log);
+                    continue;
                 case ConsoleKey.Z:
                     if (inCombat && !this.IsMyCombatTurn(snapshot, out var spellTurnActor))
                     {
@@ -2560,6 +2572,107 @@ internal sealed class TuiApplication
         _ = ChooseTableOptionIndex("Press Up/Down to inspect spells, PgUp/PgDn to scroll description, Esc or Enter to close", labels, descriptions, fullDetails, allowEscape: true);
     }
 
+    private async Task PromptAndPickupLootAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        if (snapshot.Loot.Length == 0)
+        {
+            log.Add("No unclaimed loot in this area.");
+            return;
+        }
+
+        var labels = snapshot.Loot.Select(l => l.Label).ToArray();
+        var descriptions = snapshot.Loot
+            .Select(l => $"Location ({l.X}, {l.Y})" + (l.Quantity > 0 ? $" | Item x{l.Quantity}" : string.Empty) + (l.CurrencyCopper > 0 ? $" | {l.CurrencyCopper} cp" : string.Empty))
+            .ToArray();
+        ClearScreen();
+        var idx = ChooseTableOptionIndex("Collect Loot", labels, descriptions, descriptions, allowEscape: true);
+        if (idx < 0)
+        {
+            return;
+        }
+
+        var chosen = snapshot.Loot[idx];
+        var response = await this.client.SendAsync(new PickupLootRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            LootId = chosen.LootId,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
+    }
+
+    private async Task PromptAndLevelUpAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
+        if (controlled is null)
+        {
+            log.Add("No active character found.");
+            return;
+        }
+
+        if (controlled.PendingLevelUps <= 0)
+        {
+            log.Add($"{controlled.Name} needs {Math.Max(0, controlled.NextLevelXp - controlled.ExperiencePoints)} more XP to reach Level {controlled.Level + 1}.");
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[yellow]Level Up: {Markup.Escape(controlled.Name)} (Level {controlled.Level} -> {controlled.Level + 1})[/]").LeftJustified());
+        var hpLabels = new[] { "Fixed Average HP", "Roll Hit Die" };
+        var hpDescs = new[]
+        {
+            "Take the safe SRD fixed average Hit Point gain for your class plus your Constitution modifier.",
+            "Roll your class Hit Die on the server plus your Constitution modifier (minimum 1 HP).",
+        };
+        var hpMode = ChooseTableOptionIndex("Hit Point Gain Method", hpLabels, hpDescs, hpDescs, allowEscape: true);
+        if (hpMode < 0)
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new LevelUpCharacterRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            HitPointGainMode = hpMode,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
+    }
+
     private async Task PromptAndUseItemAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
@@ -2874,8 +2987,10 @@ internal sealed class TuiApplication
             var color = PartyColors[i % PartyColors.Length];
             var hpColor = member.CurrentHp <= 0 ? "red" : "green";
             var statusTag = member.IsDead ? " [bold red](DEAD)[/]" : member.CurrentHp <= 0 ? " [yellow](0 HP)[/]" : string.Empty;
+            var levelUpTag = member.PendingLevelUps > 0 ? " [bold green]LEVEL UP! [[L]][/]" : string.Empty;
             partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
             partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
+            partyLines.Add($"[grey]XP {member.ExperiencePoints}/{member.NextLevelXp}[/]{levelUpTag}");
             partyLines.Add($"[grey]Position ({member.X}, {member.Y}, {member.Elevation})[/]");
             partyLines.Add(string.Empty);
         }
@@ -2921,6 +3036,14 @@ internal sealed class TuiApplication
                 }
             }
 
+            foreach (var drop in snapshot.Loot)
+            {
+                if (drop.Y >= 0 && drop.Y < grid.Length && drop.X >= 0 && drop.X < grid[drop.Y].Length)
+                {
+                    grid[drop.Y][drop.X] = '$';
+                }
+            }
+
             var partyColorAt = new Dictionary<(int X, int Y), string>();
             for (var i = 0; i < snapshot.ActiveParty.Length; i++)
             {
@@ -2960,6 +3083,7 @@ internal sealed class TuiApplication
                             '!' => "bold red",
                             '*' => "bold orange1",
                             '+' => "yellow",
+                            '$' => "bold gold1",
                             '\'' => "green",
                             'x' => "green",
                             _ when cell is >= 'a' and <= 'z' => "bold red",
@@ -2977,8 +3101,8 @@ internal sealed class TuiApplication
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(combat is null
-                ? "MAP  —  @ party  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"
-                : "MAP  —  @ party  a-z enemies  # wall  . floor"),
+                ? "MAP  —  @ party  $ loot  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"
+                : "MAP  —  @ party  $ loot  a-z enemies  # wall  . floor"),
             Border = BoxBorder.Rounded,
             Expand = true,
         });
@@ -3094,7 +3218,7 @@ internal sealed class TuiApplication
             actionLines.Add("Disarm detected trap: T");
             actionLines.Add("Search: F");
             actionLines.Add("Cast: Z  |  Spellbook: M  |  Item: U  |  Rest: R");
-            actionLines.Add("Character summary: C  |  Inventory: I");
+            actionLines.Add("Loot: G  |  Level Up: L  |  Sheet: C  |  Inv: I");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
             actionLines.Add("Leave game: Q / Esc");
             actionLines.Add(string.Empty);
@@ -3128,7 +3252,17 @@ internal sealed class TuiApplication
                 actionLines.AddRange(trapLines.Select(Markup.Escape));
             }
 
-            commandText = "[bold]Commands[/]: [[Arrows/WASD]] Move  [[E]] Door  [[T]] Trap  [[F]] Search  [[Z]] Cast  [[M]] Spellbook  [[U]] Item  [[R]] Rest  [[C]] Sheet  [[I]] Inv  [[Q/Esc]] Leave";
+            if (snapshot.Loot.Length > 0)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add("[bold gold1]LOOT (G)[/]");
+                foreach (var drop in snapshot.Loot.Take(4))
+                {
+                    actionLines.Add($"  {Markup.Escape(drop.Label)} ({drop.X},{drop.Y})");
+                }
+            }
+
+            commandText = "[bold]Commands[/]: [[Arrows/WASD]] Move  [[E]] Door  [[T]] Trap  [[F]] Search  [[G]] Loot  [[L]] Level Up  [[Z]] Cast  [[M]] Spellbook  [[U]] Item  [[R]] Rest  [[C]] Sheet  [[I]] Inv  [[Q/Esc]] Leave";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))
