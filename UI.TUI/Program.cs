@@ -884,7 +884,12 @@ internal sealed class TuiApplication
                 lobbyOptions = new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" };
             }
 
-            var choice = Choose("Lobby", lobbyOptions);
+            var choice = await this.ChooseLobbyActionAsync(lobbyOptions);
+            if (choice is null)
+            {
+                continue;
+            }
+
             switch (choice)
             {
                 case "Enter Game":
@@ -1016,24 +1021,170 @@ internal sealed class TuiApplication
             return;
         }
 
-        var channelName = Choose("Channel", new[] { "Lobby", "Observer", "Party" });
-        var channel = channelName == "Lobby" ? 0 : channelName == "Observer" ? 1 : 2;
-        var text = AskText("Message:");
+        var text = AskText("Chat message (blank to cancel):");
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
         var response = await this.client.SendAsync(new LobbyChatRequest
         {
             PlayerId = this.playerId.Value,
             LobbyId = this.currentLobby.LobbyId,
-            Channel = channel,
-            Text = text,
+            Channel = 0,
+            Text = text.Trim(),
         });
-        if (response is LobbyChatMessageEvent chat)
-        {
-            this.pendingNotice = $"[grey]\\[{chat.Channel}] {Markup.Escape(chat.SenderName)}: {Markup.Escape(chat.Text)}[/]";
-        }
-        else
+        if (response is not LobbyChatMessageEvent)
         {
             this.ShowError(response);
         }
+    }
+
+    private async Task<string?> ChooseLobbyActionAsync(IReadOnlyList<string> options)
+    {
+        if (Console.IsInputRedirected || Console.IsOutputRedirected || this.playerId is null || this.currentLobby is null)
+        {
+            return Choose("Lobby", options);
+        }
+
+        AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](auto-refreshes every 2s)[/]");
+        var listTop = Console.CursorTop;
+        var windowHeight = GetConsoleWindowHeight();
+        if (listTop + options.Count >= windowHeight)
+        {
+            AnsiConsole.Clear();
+            AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](auto-refreshes every 2s)[/]");
+            listTop = Console.CursorTop;
+        }
+
+        var state = new ChoiceSelection(options.Count);
+        var width = GetConsoleWidth();
+        var hintTop = listTop + options.Count;
+        var baselineSignature = BuildLobbySignature(this.currentLobby);
+        var lastPoll = DateTime.UtcNow;
+
+        var hiddenCursor = false;
+        try
+        {
+            Console.CursorVisible = false;
+            hiddenCursor = true;
+        }
+        catch (IOException)
+        {
+        }
+
+        try
+        {
+            while (true)
+            {
+                width = GetConsoleWidth();
+                for (var row = 0; row < options.Count; row++)
+                {
+                    var selected = row == state.SelectedIndex;
+                    var prefix = selected ? "> " : "  ";
+                    var line = FitLine($"{prefix}{row + 1}. {options[row]}", width);
+                    Console.SetCursorPosition(0, listTop + row);
+                    if (selected)
+                    {
+                        Console.BackgroundColor = ConsoleColor.DarkYellow;
+                        Console.ForegroundColor = ConsoleColor.Black;
+                        Console.Write(line);
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.Write(line);
+                    }
+                }
+
+                Console.SetCursorPosition(0, hintTop);
+                Console.Write(FitLine($"Select 1-{options.Count} (Up/Down then Enter, or type number): {state.DigitBuffer}", width));
+
+                while (!Console.KeyAvailable)
+                {
+                    if ((DateTime.UtcNow - lastPoll).TotalMilliseconds >= 2000)
+                    {
+                        lastPoll = DateTime.UtcNow;
+                        try
+                        {
+                            var poll = await this.client.SendAsync(new GetLobbyStateRequest
+                            {
+                                PlayerId = this.playerId.Value,
+                                LobbyId = this.currentLobby.LobbyId,
+                            });
+                            if (poll is LobbyStateUpdatedEvent updated)
+                            {
+                                if (BuildLobbySignature(updated.Lobby) != baselineSignature)
+                                {
+                                    return null;
+                                }
+                            }
+                        }
+                        catch (Exception ex) when (ex is IOException or SocketException)
+                        {
+                            // Ignore transient poll errors; next action will surface connection issues.
+                        }
+                    }
+
+                    await Task.Delay(100);
+                }
+
+                var key = Console.ReadKey(intercept: true);
+                switch (key.Key)
+                {
+                    case ConsoleKey.UpArrow:
+                        state.MovePrevious();
+                        break;
+                    case ConsoleKey.DownArrow:
+                        state.MoveNext();
+                        break;
+                    case ConsoleKey.Home:
+                        state.MoveFirst();
+                        break;
+                    case ConsoleKey.End:
+                        state.MoveLast();
+                        break;
+                    case ConsoleKey.Backspace:
+                        state.Backspace();
+                        break;
+                    case ConsoleKey.Enter:
+                        Console.SetCursorPosition(0, hintTop);
+                        Console.Write(new string(' ', width));
+                        Console.SetCursorPosition(0, hintTop);
+                        return options[state.SelectedIndex];
+                    default:
+                        if (key.KeyChar is >= '0' and <= '9')
+                        {
+                            state.AppendDigit(key.KeyChar);
+                        }
+
+                        break;
+                }
+            }
+        }
+        finally
+        {
+            Console.ResetColor();
+            if (hiddenCursor)
+            {
+                try
+                {
+                    Console.CursorVisible = true;
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+    }
+
+    private static string BuildLobbySignature(LobbyStateMessage lobby)
+    {
+        var members = string.Join(
+            "|",
+            lobby.Members.Select(m => $"{m.PlayerId}:{m.Role}:{m.IsReady}:{m.IsOnline}:{m.StagedCharacterId}:{m.StagedCharacterName}"));
+        var lastChat = lobby.RecentChat.Length > 0 ? lobby.RecentChat[^1].MessageId.ToString() : string.Empty;
+        return $"{lobby.Status}:{lobby.ActiveGameId}:{lobby.RecentChat.Length}:{lastChat}:{members}";
     }
 
     private async Task StartGameAsync()
@@ -3038,20 +3189,82 @@ internal sealed class TuiApplication
         AnsiConsole.Write(new Rule($"[yellow]Lobby: {Markup.Escape(lobby.Settings.Name)} ({Markup.Escape(lobby.JoinCode)})[/]").LeftJustified());
         AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  LobbyId: {lobby.LobbyId}");
         this.RenderPendingFriendRequestIndicator();
-        var table = new Table().AddColumn("Name").AddColumn("Role").AddColumn("Ready").AddColumn("Host").AddColumn("On").AddColumn("Character");
+        var table = new Table().AddColumn("Player").AddColumn("Role").AddColumn("Ready").AddColumn("Host").AddColumn("On").AddColumn("Character");
         foreach (var member in lobby.Members)
         {
-            var staged = member.StagedCharacterId is null ? "-" : member.StagedCharacterId.Value.ToString()[..8];
+            var staged = !string.IsNullOrWhiteSpace(member.StagedCharacterName)
+                ? $"{member.StagedCharacterName} (L{member.StagedCharacterLevel ?? 1} {member.StagedCharacterClassId})"
+                : member.StagedCharacterId is null
+                    ? "-"
+                    : member.StagedCharacterId.Value.ToString()[..8];
             table.AddRow(
                 Markup.Escape(member.DisplayName),
                 member.Role == 0 ? "Player" : member.Role == 1 ? "Spectator" : "LobbyOnly",
                 member.IsReady ? "Yes" : "No",
                 member.IsHost ? "Yes" : "No",
                 member.IsOnline ? "Yes" : "No",
-                staged);
+                Markup.Escape(staged));
         }
 
         AnsiConsole.Write(table);
+
+        var stagedMembers = lobby.Members.Where(m => m.StagedCharacterId is not null).ToArray();
+        if (stagedMembers.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[grey]Characters in lobby: none staged yet.[/]");
+        }
+        else
+        {
+            var charTable = new Table()
+                .Title("[yellow]Characters in Lobby[/]")
+                .AddColumn("Character")
+                .AddColumn("Level")
+                .AddColumn("Class")
+                .AddColumn("Species")
+                .AddColumn("Player")
+                .AddColumn("Ready");
+            foreach (var member in stagedMembers)
+            {
+                charTable.AddRow(
+                    Markup.Escape(member.StagedCharacterName ?? member.StagedCharacterId!.Value.ToString()[..8]),
+                    (member.StagedCharacterLevel ?? 1).ToString(CultureInfo.InvariantCulture),
+                    Markup.Escape(member.StagedCharacterClassId ?? "-"),
+                    Markup.Escape(member.StagedCharacterSpeciesId ?? "-"),
+                    Markup.Escape(member.DisplayName),
+                    member.IsReady ? "[green]Yes[/]" : "[grey]No[/]");
+            }
+
+            AnsiConsole.Write(charTable);
+        }
+
+        var chatLines = new List<string>();
+        if (lobby.RecentChat.Length == 0)
+        {
+            chatLines.Add("[grey]No chat messages yet. Select \"Send Chat\" to message the lobby.[/]");
+        }
+        else
+        {
+            foreach (var msg in lobby.RecentChat.TakeLast(8))
+            {
+                var time = msg.TimestampUtcTicks > 0
+                    ? new DateTime(msg.TimestampUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
+                    : "--:--";
+                var channelTag = msg.Channel switch
+                {
+                    1 => "[Observer] ",
+                    2 => "[Party] ",
+                    _ => string.Empty,
+                };
+                chatLines.Add($"[grey]{time}[/] [cyan]{Markup.Escape(channelTag)}{Markup.Escape(msg.SenderName)}:[/] {Markup.Escape(msg.Text)}");
+            }
+        }
+
+        AnsiConsole.Write(new Panel(string.Join('\n', chatLines))
+        {
+            Header = new PanelHeader("LOBBY CHAT"),
+            Border = BoxBorder.Rounded,
+            Expand = true,
+        });
     }
 
     private void RenderFriends(FriendProfileMessage[] friends)

@@ -957,7 +957,7 @@ public sealed class GameServerRuntime
             return Error("not_a_member", "You are not a member of this lobby.");
         }
 
-        return new LobbyStateUpdatedEvent { Lobby = this.ToMessage(lobby) };
+        return new LobbyStateUpdatedEvent { Lobby = this.ToMessage(lobby, request.PlayerId) };
     }
 
     private object HandleGetGameSnapshot(GetGameSnapshotRequest request)
@@ -2441,27 +2441,71 @@ public sealed class GameServerRuntime
             ContentPackIds = settings.ContentPackIds?.ToArray(),
         };
 
-    private LobbyStateMessage ToMessage(LobbyState lobby)
-        => new()
+    private LobbyStateMessage ToMessage(LobbyState lobby, Guid? viewerId = null)
+    {
+        var effectiveViewerId = viewerId ?? lobby.Members.FirstOrDefault()?.PlayerId;
+        var recentChat = effectiveViewerId is { } vid
+            ? this.Lobbies.GetChatHistory(lobby.LobbyId, vid)
+                .TakeLast(20)
+                .Select(message => new LobbyChatMessageEvent
+                {
+                    MessageId = message.MessageId,
+                    LobbyId = message.LobbyId,
+                    SenderId = message.SenderId,
+                    SenderName = message.SenderName,
+                    SenderRole = (int)message.SenderRole,
+                    Channel = (int)message.Channel,
+                    Text = message.Text,
+                    TimestampUtcTicks = message.TimestampUtc.Ticks,
+                })
+                .ToArray()
+            : Array.Empty<LobbyChatMessageEvent>();
+
+        return new LobbyStateMessage
         {
             LobbyId = lobby.LobbyId,
             JoinCode = lobby.JoinCode,
             Status = (int)lobby.Status,
             Settings = ToMessageSettings(lobby.Settings),
-            Members = lobby.Members.Select(m => new LobbyMemberMessage
+            Members = lobby.Members.Select(m =>
             {
-                PlayerId = m.PlayerId,
-                DisplayName = m.DisplayName,
-                Role = (int)m.Role,
-                IsReady = m.IsReady,
-                IsHost = m.IsHost,
-                IsOnline = m.IsOnline,
-                JoinOrder = m.JoinOrder,
-                StagedCharacterId = m.StagedCharacterId,
-                FollowCharacterId = m.FollowCharacterId,
+                string? charName = null;
+                string? charClass = null;
+                string? charSpecies = null;
+                int? charLevel = null;
+                if (m.StagedCharacterId is { } charId)
+                {
+                    var vaultResult = this.Vault.GetAsync(m.PlayerId, charId).GetAwaiter().GetResult();
+                    if (vaultResult.Success && vaultResult.Summary is not null)
+                    {
+                        charName = vaultResult.Summary.Name;
+                        charClass = vaultResult.Summary.ClassId;
+                        charSpecies = vaultResult.Summary.SpeciesId;
+                        charLevel = vaultResult.Summary.Level;
+                    }
+                }
+
+                return new LobbyMemberMessage
+                {
+                    PlayerId = m.PlayerId,
+                    DisplayName = m.DisplayName,
+                    Role = (int)m.Role,
+                    IsReady = m.IsReady,
+                    IsHost = m.IsHost,
+                    IsOnline = m.IsOnline,
+                    JoinOrder = m.JoinOrder,
+                    StagedCharacterId = m.StagedCharacterId,
+                    FollowCharacterId = m.FollowCharacterId,
+                    StagedCharacterName = charName,
+                    StagedCharacterClassId = charClass,
+                    StagedCharacterSpeciesId = charSpecies,
+                    StagedCharacterLevel = charLevel,
+                };
             }).ToArray(),
             ActiveGameId = this.lobbyGameIds.TryGetValue(lobby.LobbyId, out var gameId) ? gameId : null,
+            RecentChat = recentChat,
         };
+    }
 
     private static VaultCharacterSummaryMessage ToVaultSummaryMessage(VaultCharacterSummary summary)
         => new()

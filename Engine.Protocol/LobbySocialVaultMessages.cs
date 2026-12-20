@@ -171,6 +171,22 @@ public sealed class LobbyMemberMessage
     /// <summary>Gets or sets spectator follow target character id.</summary>
     [Key(8)]
     public Guid? FollowCharacterId { get; set; }
+
+    /// <summary>Gets or sets staged character display name.</summary>
+    [Key(9)]
+    public string? StagedCharacterName { get; set; }
+
+    /// <summary>Gets or sets staged character class id.</summary>
+    [Key(10)]
+    public string? StagedCharacterClassId { get; set; }
+
+    /// <summary>Gets or sets staged character species id.</summary>
+    [Key(11)]
+    public string? StagedCharacterSpeciesId { get; set; }
+
+    /// <summary>Gets or sets staged character level.</summary>
+    [Key(12)]
+    public int? StagedCharacterLevel { get; set; }
 }
 
 /// <summary>Full lobby state DTO.</summary>
@@ -200,6 +216,10 @@ public sealed class LobbyStateMessage
     /// <summary>Gets or sets active game id when the lobby is in game.</summary>
     [Key(5)]
     public Guid? ActiveGameId { get; set; }
+
+    /// <summary>Gets or sets recent visible lobby chat messages.</summary>
+    [Key(6)]
+    public LobbyChatMessageEvent[] RecentChat { get; set; } = Array.Empty<LobbyChatMessageEvent>();
 }
 
 /// <summary>Request fetching the latest state of a lobby.</summary>
