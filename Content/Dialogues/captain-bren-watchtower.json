@@ -1,0 +1,196 @@
+{
+  "id": "captain-bren-watchtower",
+  "name": "Captain Bren — Watchtower Briefing",
+  "description": "Branching conversation with Captain Bren about clearing the Collapsed Watchtower, negotiating hazard pay, and turning in the quest.",
+  "npcId": "captain-bren",
+  "entryNodeId": "greeting",
+  "onEnterEffects": [
+    {
+      "kind": "SetFlag",
+      "key": "watchtower.met_captain_bren",
+      "boolValue": true
+    }
+  ],
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "Captain Bren",
+      "text": "Well met, {speaker.name}. A {speaker.class} with steady nerves is just what the Watch needs right now.",
+      "localizationKey": "watchtower.bren.greeting",
+      "choices": [
+        {
+          "id": "ask-situation",
+          "text": "What happened to the watchtower?",
+          "localizationKey": "watchtower.bren.choice.ask_situation",
+          "condition": {
+            "kind": "QuestStatus",
+            "targetId": "clear-the-watchtower",
+            "stringValue": "Available"
+          },
+          "visibilityWhenUnavailable": "Hide",
+          "nextNodeId": "briefing"
+        },
+        {
+          "id": "report-victory",
+          "text": "The goblin patrol is cleared. The watchtower is safe.",
+          "localizationKey": "watchtower.bren.choice.report_victory",
+          "condition": {
+            "kind": "And",
+            "children": [
+              {
+                "kind": "QuestStatus",
+                "targetId": "clear-the-watchtower",
+                "stringValue": "Active"
+              },
+              {
+                "kind": "Flag",
+                "key": "watchtower.goblin_patrol_cleared",
+                "boolValue": true
+              }
+            ]
+          },
+          "visibilityWhenUnavailable": "ShowDisabled",
+          "disabledReason": "Clear the goblin patrol inside the watchtower first.",
+          "nextNodeId": "turn-in"
+        },
+        {
+          "id": "leave-early",
+          "text": "I'll return when I'm ready.",
+          "localizationKey": "watchtower.bren.choice.leave",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "briefing",
+      "speaker": "Captain Bren",
+      "text": "Goblin raiders seized the Collapsed Watchtower before dawn. Clear them out and the Watch Guard will pay 25 gold and a healing draught.",
+      "localizationKey": "watchtower.bren.briefing",
+      "choices": [
+        {
+          "id": "accept-standard",
+          "text": "Consider it done. I'll clear the tower.",
+          "localizationKey": "watchtower.bren.choice.accept_standard",
+          "nextNodeId": "quest-accepted",
+          "effects": [
+            {
+              "kind": "StartQuest",
+              "targetId": "clear-the-watchtower"
+            }
+          ]
+        },
+        {
+          "id": "negotiate-pay",
+          "text": "[Persuasion DC 13] Goblins and traps are risky work. Sweeten the offer.",
+          "localizationKey": "watchtower.bren.choice.negotiate_pay",
+          "skillCheck": {
+            "ability": "Charisma",
+            "skillId": "persuasion",
+            "dc": 13,
+            "influenceRetryHours": 24,
+            "successNodeId": "negotiate-success",
+            "failureNodeId": "negotiate-failure",
+            "successEffects": [
+              {
+                "kind": "SetFlag",
+                "key": "watchtower.negotiated_bonus_pay",
+                "boolValue": true
+              },
+              {
+                "kind": "SetNpcAttitude",
+                "targetId": "captain-bren",
+                "stringValue": "Friendly"
+              },
+              {
+                "kind": "StartQuest",
+                "targetId": "clear-the-watchtower"
+              }
+            ],
+            "failureEffects": [
+              {
+                "kind": "StartQuest",
+                "targetId": "clear-the-watchtower"
+              }
+            ]
+          }
+        },
+        {
+          "id": "decline-briefing",
+          "text": "I need more time to prepare.",
+          "localizationKey": "watchtower.bren.choice.decline",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "negotiate-success",
+      "speaker": "Captain Bren",
+      "text": "Fair enough, {speaker.name}. Bring me proof the tower is clear and I'll add an extra 15 gold from the garrison purse.",
+      "localizationKey": "watchtower.bren.negotiate_success",
+      "endsDialogue": true
+    },
+    {
+      "id": "negotiate-failure",
+      "speaker": "Captain Bren",
+      "text": "The garrison coffers are thin as it is. The standard bounty stands — take it and watch your step inside.",
+      "localizationKey": "watchtower.bren.negotiate_failure",
+      "endsDialogue": true
+    },
+    {
+      "id": "quest-accepted",
+      "speaker": "Captain Bren",
+      "text": "Good hunting, {speaker.name}. Watch for snares near the eastern doorway.",
+      "localizationKey": "watchtower.bren.quest_accepted",
+      "endsDialogue": true
+    },
+    {
+      "id": "turn-in",
+      "speaker": "Captain Bren",
+      "text": "Fine work, {speaker.name}! With {counter.watchtower.goblins_defeated} raiders accounted for, the frontier road is open again.",
+      "localizationKey": "watchtower.bren.turn_in",
+      "onEnterEffects": [
+        {
+          "kind": "CompleteQuest",
+          "targetId": "clear-the-watchtower"
+        },
+        {
+          "kind": "SetRegionState",
+          "targetId": "watchtower-outskirts",
+          "stringValue": "secured"
+        },
+        {
+          "kind": "ModifyFactionReputation",
+          "targetId": "watch-guard",
+          "intValue": 15
+        },
+        {
+          "kind": "Conditional",
+          "condition": {
+            "kind": "Flag",
+            "key": "watchtower.negotiated_bonus_pay",
+            "boolValue": true
+          },
+          "thenEffects": [
+            {
+              "kind": "GrantCurrency",
+              "intValue": 1500
+            },
+            {
+              "kind": "SetVariable",
+              "key": "watchtower.outcome",
+              "stringValue": "cleared_pragmatic"
+            }
+          ],
+          "elseEffects": [
+            {
+              "kind": "SetVariable",
+              "key": "watchtower.outcome",
+              "stringValue": "cleared_heroic"
+            }
+          ]
+        }
+      ],
+      "endsDialogue": true
+    }
+  ]
+}

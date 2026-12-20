@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/quest.schema.json",
+  "title": "Quest Graph Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "entryStageId", "stages"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "localizationKey": { "type": "string", "minLength": 1 },
+    "entryStageId": { "type": "string", "minLength": 1 },
+    "entryConditions": { "$ref": "#/definitions/condition" },
+    "repeatable": { "type": "boolean" },
+    "cooldownSeconds": { "type": "integer", "minimum": 0 },
+    "expirySeconds": { "type": "integer", "minimum": 0 },
+    "chainNextQuestId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "description"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string", "minLength": 1 },
+          "localizationKey": { "type": "string", "minLength": 1 },
+          "isTerminal": { "type": "boolean" },
+          "outcome": { "type": "string", "enum": ["Completed", "Failed", "Expired"] },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "description", "kind"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "description": { "type": "string", "minLength": 1 },
+                "localizationKey": { "type": "string", "minLength": 1 },
+                "kind": {
+                  "type": "string",
+                  "enum": ["Kill", "Visit", "Collect", "Deliver", "Interact", "DialogueChoice", "SkillCheck", "WorldFlag", "Custom"]
+                },
+                "targetId": { "type": "string" },
+                "requiredCount": { "type": "integer", "minimum": 1 },
+                "optional": { "type": "boolean" },
+                "blocking": { "type": "boolean" }
+              },
+              "additionalProperties": false
+            }
+          },
+          "transitions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["toStageId"],
+              "properties": {
+                "toStageId": { "type": "string", "minLength": 1 },
+                "condition": { "$ref": "#/definitions/condition" },
+                "effects": {
+                  "type": "array",
+                  "items": { "$ref": "#/definitions/effect" }
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "onEnterEffects": {
+            "type": "array",
+            "items": { "$ref": "#/definitions/effect" }
+          },
+          "rewards": {
+            "type": "object",
+            "properties": {
+              "xp": { "type": "integer", "minimum": 0 },
+              "gold": { "type": "integer", "minimum": 0 },
+              "silver": { "type": "integer", "minimum": 0 },
+              "copper": { "type": "integer", "minimum": 0 },
+              "itemIds": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+              },
+              "factionReputation": {
+                "type": "object",
+                "additionalProperties": { "type": "integer" }
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "condition": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/condition" }
+        },
+        "child": { "$ref": "#/definitions/condition" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "effect": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude",
+            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
+            "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
+            "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/condition" },
+        "thenEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        },
+        "elseEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

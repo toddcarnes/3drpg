@@ -1,0 +1,114 @@
+{
+  "id": "watchtower-world",
+  "name": "Watchtower Frontier World State",
+  "description": "Canonical world-state keys, factions, NPCs, regions, discoveries, and migrations for the Collapsed Watchtower frontier.",
+  "namespace": "watchtower",
+  "version": 2,
+  "flags": [
+    {
+      "key": "watchtower.met_captain_bren",
+      "description": "True once the party has spoken with Captain Bren.",
+      "defaultValue": false,
+      "visibility": "Party"
+    },
+    {
+      "key": "watchtower.negotiated_bonus_pay",
+      "description": "True if the party persuaded Captain Bren to offer bonus coin for clearing the watchtower.",
+      "defaultValue": false,
+      "visibility": "Party"
+    },
+    {
+      "key": "watchtower.goblin_patrol_cleared",
+      "description": "True once the goblin patrol inside the Collapsed Watchtower has been defeated.",
+      "defaultValue": false,
+      "visibility": "Public"
+    },
+    {
+      "key": "watchtower.ledger_recovered",
+      "description": "True if the party recovered the watchtower garrison ledger.",
+      "defaultValue": false,
+      "visibility": "Party"
+    }
+  ],
+  "counters": [
+    {
+      "key": "watchtower.goblins_defeated",
+      "description": "Total goblins defeated around the Collapsed Watchtower.",
+      "defaultValue": 0,
+      "minValue": 0,
+      "maxValue": 1000,
+      "visibility": "Public"
+    }
+  ],
+  "variables": [
+    {
+      "key": "watchtower.outcome",
+      "description": "Recorded resolution of the Collapsed Watchtower crisis.",
+      "defaultValue": "unresolved",
+      "allowedValues": ["unresolved", "cleared_heroic", "cleared_pragmatic", "abandoned"],
+      "visibility": "Public"
+    }
+  ],
+  "factions": [
+    {
+      "id": "watch-guard",
+      "name": "Frontier Watch Guard",
+      "description": "Local militia tasked with keeping the road and watchtowers safe.",
+      "defaultReputation": 0,
+      "minReputation": -100,
+      "maxReputation": 100
+    },
+    {
+      "id": "goblin-raiders",
+      "name": "Cragmaw Goblin Raiders",
+      "description": "Band of goblin raiders occupying the ruined watchtower.",
+      "defaultReputation": -25,
+      "minReputation": -100,
+      "maxReputation": 100
+    }
+  ],
+  "npcs": [
+    {
+      "id": "captain-bren",
+      "name": "Captain Bren",
+      "title": "Watch Captain",
+      "factionId": "watch-guard",
+      "defaultAttitude": "Indifferent",
+      "sceneId": "collapsed-watchtower",
+      "defaultDialogueId": "captain-bren-watchtower"
+    },
+    {
+      "id": "scout-elara",
+      "name": "Scout Elara",
+      "title": "Frontier Outrider",
+      "factionId": "watch-guard",
+      "defaultAttitude": "Friendly",
+      "sceneId": "collapsed-watchtower"
+    }
+  ],
+  "regions": [
+    {
+      "id": "watchtower-outskirts",
+      "name": "Watchtower Outskirts",
+      "defaultState": "contested",
+      "allowedStates": ["contested", "secured", "overrun"],
+      "sceneIds": ["collapsed-watchtower"]
+    }
+  ],
+  "discoveries": [
+    {
+      "id": "watchtower.hidden_passage",
+      "name": "Watchtower Hidden Passage",
+      "description": "A concealed stone corridor bypassing the main goblin ambush."
+    }
+  ],
+  "migrations": [
+    {
+      "fromVersion": 1,
+      "toVersion": 2,
+      "keyRemaps": {
+        "watchtower.bren_met": "watchtower.met_captain_bren"
+      }
+    }
+  ]
+}

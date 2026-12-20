@@ -90,11 +90,25 @@ public sealed class JsonContentLoader : IContentLoader
         return result;
     }
 
+    private static IReadOnlyDictionary<string, T> LoadOptionalType<T>(string contentRoot, string typeName, JsonSerializerSettings settings)
+        where T : ContentDefinition
+    {
+        var directory = Path.Combine(contentRoot, typeName);
+        if (!Directory.Exists(directory))
+        {
+            return new SortedDictionary<string, T>(StringComparer.Ordinal);
+        }
+
+        return LoadType<T>(contentRoot, typeName, settings);
+    }
+
     private static string ComputeContentHash(string contentRoot, IEnumerable<string> folders)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         foreach (var file in folders
-            .SelectMany(f => Directory.GetFiles(Path.Combine(contentRoot, f), "*.json"))
+            .Select(f => Path.Combine(contentRoot, f))
+            .Where(Directory.Exists)
+            .SelectMany(d => Directory.GetFiles(d, "*.json"))
             .OrderBy(f => f, StringComparer.Ordinal))
         {
             var relative = Path.GetRelativePath(contentRoot, file).Replace('\\', '/');
@@ -116,6 +130,7 @@ public sealed class JsonContentLoader : IContentLoader
         {
             "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Skills", "Languages", "Conditions",
             "Scenes", "LightSources", "Traps", "EncounterTables", "Hazards",
+            "WorldStates", "Dialogues", "Quests", "Localizations",
         };
         var hash = ComputeContentHash(this.contentRoot, folders);
         return new GameContent
@@ -135,6 +150,10 @@ public sealed class JsonContentLoader : IContentLoader
             Traps = LoadType<TrapDefinition>(this.contentRoot, "Traps", this.settings),
             EncounterTables = LoadType<EncounterTableDefinition>(this.contentRoot, "EncounterTables", this.settings),
             Hazards = LoadType<HazardDefinition>(this.contentRoot, "Hazards", this.settings),
+            WorldStates = LoadOptionalType<WorldStateCatalogDefinition>(this.contentRoot, "WorldStates", this.settings),
+            Dialogues = LoadOptionalType<DialogueDefinition>(this.contentRoot, "Dialogues", this.settings),
+            Quests = LoadOptionalType<QuestDefinition>(this.contentRoot, "Quests", this.settings),
+            Localizations = LoadOptionalType<LocalizationTableDefinition>(this.contentRoot, "Localizations", this.settings),
             Version = new ContentVersion(1, 0, 0, hash),
             LoadedAt = DateTime.UtcNow,
         };

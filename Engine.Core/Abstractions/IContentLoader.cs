@@ -83,6 +83,18 @@ public sealed record GameContent
     /// <summary>Environmental hazard definitions.</summary>
     public required IReadOnlyDictionary<string, HazardDefinition> Hazards { get; init; }
 
+    /// <summary>World-state catalog definitions (typed flags, counters, variables, factions, NPCs, regions, migrations).</summary>
+    public IReadOnlyDictionary<string, WorldStateCatalogDefinition> WorldStates { get; init; } = new Dictionary<string, WorldStateCatalogDefinition>();
+
+    /// <summary>Dialogue graph definitions.</summary>
+    public IReadOnlyDictionary<string, DialogueDefinition> Dialogues { get; init; } = new Dictionary<string, DialogueDefinition>();
+
+    /// <summary>Quest graph definitions.</summary>
+    public IReadOnlyDictionary<string, QuestDefinition> Quests { get; init; } = new Dictionary<string, QuestDefinition>();
+
+    /// <summary>Localization text table definitions.</summary>
+    public IReadOnlyDictionary<string, LocalizationTableDefinition> Localizations { get; init; } = new Dictionary<string, LocalizationTableDefinition>();
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

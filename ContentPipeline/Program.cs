@@ -10,6 +10,8 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
+using Engine.Core.Content;
+using Engine.Core.Rules;
 using MessagePack;
 using NJsonSchema;
 
@@ -37,7 +39,11 @@ internal static class Program
         "LightSources",
         "Traps",
         "EncounterTables",
-        "Hazards"
+        "Hazards",
+        "WorldStates",
+        "Dialogues",
+        "Quests",
+        "Localizations"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -56,7 +62,11 @@ internal static class Program
         ["LightSources"] = "light-source.schema.json",
         ["Traps"] = "trap.schema.json",
         ["EncounterTables"] = "encounter-table.schema.json",
-        ["Hazards"] = "hazard.schema.json"
+        ["Hazards"] = "hazard.schema.json",
+        ["WorldStates"] = "world-state.schema.json",
+        ["Dialogues"] = "dialogue.schema.json",
+        ["Quests"] = "quest.schema.json",
+        ["Localizations"] = "localization.schema.json"
     };
 
     /// <summary>
@@ -148,6 +158,14 @@ internal static class Program
             Console.WriteLine("Running cross-reference validation...");
             var crossRefErrors = ValidateCrossReferences(allContent);
             allErrors.AddRange(crossRefErrors);
+
+            if (allErrors.Count == 0)
+            {
+                Console.WriteLine("Running dialogue, quest graph, and world-state validation...");
+                var loader = new JsonContentLoader(contentRoot);
+                var loadedContent = await loader.LoadAsync();
+                allErrors.AddRange(DialogueQuestContentValidator.Validate(loadedContent));
+            }
 
             if (allErrors.Count > 0)
             {

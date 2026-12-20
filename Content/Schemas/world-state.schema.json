@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/world-state.schema.json",
+  "title": "World State Catalog Definition",
+  "type": "object",
+  "required": ["id", "name", "namespace", "flags", "counters", "variables", "factions", "npcs", "regions"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "namespace": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "defaultValue"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+          "description": { "type": "string" },
+          "defaultValue": { "type": "boolean" },
+          "visibility": { "type": "string", "enum": ["Public", "Party", "Hidden"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "counters": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "defaultValue"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+          "description": { "type": "string" },
+          "defaultValue": { "type": "integer" },
+          "minValue": { "type": "integer" },
+          "maxValue": { "type": "integer" },
+          "visibility": { "type": "string", "enum": ["Public", "Party", "Hidden"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key", "defaultValue"],
+        "properties": {
+          "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+          "description": { "type": "string" },
+          "defaultValue": { "type": "string" },
+          "allowedValues": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "visibility": { "type": "string", "enum": ["Public", "Party", "Hidden"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "defaultReputation"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" },
+          "defaultReputation": { "type": "integer" },
+          "minReputation": { "type": "integer" },
+          "maxReputation": { "type": "integer" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "npcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "defaultAttitude"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "title": { "type": "string" },
+          "factionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "defaultAttitude": { "type": "string", "enum": ["Friendly", "Indifferent", "Hostile"] },
+          "sceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "defaultDialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "regions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "defaultState"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "defaultState": { "type": "string", "minLength": 1 },
+          "allowedStates": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          },
+          "sceneIds": {
+            "type": "array",
+            "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "discoveries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9._:-]+$" },
+          "name": { "type": "string", "minLength": 1 },
+          "description": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "migrations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["fromVersion", "toVersion", "keyRemaps"],
+        "properties": {
+          "fromVersion": { "type": "integer", "minimum": 1 },
+          "toVersion": { "type": "integer", "minimum": 2 },
+          "keyRemaps": {
+            "type": "object",
+            "additionalProperties": { "type": "string", "minLength": 1 }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

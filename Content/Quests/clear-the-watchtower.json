@@ -1,0 +1,146 @@
+{
+  "id": "clear-the-watchtower",
+  "name": "Clear the Collapsed Watchtower",
+  "description": "Drive the goblin raiders out of the Collapsed Watchtower and report back to Captain Bren.",
+  "localizationKey": "watchtower.quest.title",
+  "entryStageId": "clear-goblins",
+  "repeatable": false,
+  "stages": [
+    {
+      "id": "clear-goblins",
+      "name": "Clear the Goblin Patrol",
+      "description": "Enter the Collapsed Watchtower and defeat the goblin patrol occupying the ruins.",
+      "localizationKey": "watchtower.quest.stage.clear_goblins",
+      "objectives": [
+        {
+          "id": "defeat-goblin-warrior",
+          "description": "Defeat the Goblin Warrior leading the patrol.",
+          "localizationKey": "watchtower.quest.obj.defeat_goblin_warrior",
+          "kind": "Kill",
+          "targetId": "goblin-warrior",
+          "requiredCount": 1,
+          "optional": false,
+          "blocking": true
+        },
+        {
+          "id": "recover-ledger",
+          "description": "(Optional) Recover the garrison ledger from the watchtower.",
+          "localizationKey": "watchtower.quest.obj.recover_ledger",
+          "kind": "WorldFlag",
+          "targetId": "watchtower.ledger_recovered",
+          "requiredCount": 1,
+          "optional": true,
+          "blocking": false
+        }
+      ],
+      "transitions": [
+        {
+          "toStageId": "report-to-bren",
+          "condition": {
+            "kind": "ObjectiveComplete",
+            "targetId": "clear-the-watchtower",
+            "secondaryId": "defeat-goblin-warrior"
+          },
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "watchtower.goblin_patrol_cleared",
+              "boolValue": true
+            }
+          ]
+        },
+        {
+          "toStageId": "abandoned",
+          "condition": {
+            "kind": "Variable",
+            "key": "watchtower.outcome",
+            "stringValue": "abandoned"
+          }
+        }
+      ]
+    },
+    {
+      "id": "report-to-bren",
+      "name": "Report to Captain Bren",
+      "description": "Return to Captain Bren to claim your reward and secure the watchtower outskirts.",
+      "localizationKey": "watchtower.quest.stage.report_to_bren",
+      "objectives": [
+        {
+          "id": "speak-with-bren",
+          "description": "Report the cleared watchtower to Captain Bren.",
+          "localizationKey": "watchtower.quest.obj.speak_with_bren",
+          "kind": "DialogueChoice",
+          "targetId": "report-victory",
+          "requiredCount": 1,
+          "optional": false,
+          "blocking": true
+        }
+      ],
+      "transitions": [
+        {
+          "toStageId": "completed-heroic",
+          "condition": {
+            "kind": "Variable",
+            "key": "watchtower.outcome",
+            "stringValue": "cleared_heroic"
+          }
+        },
+        {
+          "toStageId": "completed-pragmatic",
+          "condition": {
+            "kind": "Variable",
+            "key": "watchtower.outcome",
+            "stringValue": "cleared_pragmatic"
+          }
+        }
+      ]
+    },
+    {
+      "id": "completed-heroic",
+      "name": "Watchtower Secured (Heroic)",
+      "description": "You cleared the Collapsed Watchtower without haggling over coin, earning the Watch Guard's lasting gratitude.",
+      "localizationKey": "watchtower.quest.stage.completed_heroic",
+      "isTerminal": true,
+      "outcome": "Completed",
+      "rewards": {
+        "xp": 150,
+        "gold": 25,
+        "itemIds": ["potion-of-healing"],
+        "factionReputation": {
+          "watch-guard": 10
+        }
+      }
+    },
+    {
+      "id": "completed-pragmatic",
+      "name": "Watchtower Secured (Negotiated)",
+      "description": "You cleared the Collapsed Watchtower and collected the negotiated hazard pay from Captain Bren.",
+      "localizationKey": "watchtower.quest.stage.completed_pragmatic",
+      "isTerminal": true,
+      "outcome": "Completed",
+      "rewards": {
+        "xp": 150,
+        "gold": 25,
+        "itemIds": ["potion-of-healing"],
+        "factionReputation": {
+          "watch-guard": 5
+        }
+      }
+    },
+    {
+      "id": "abandoned",
+      "name": "Watchtower Abandoned",
+      "description": "The watchtower was left to the goblin raiders.",
+      "localizationKey": "watchtower.quest.stage.abandoned",
+      "isTerminal": true,
+      "outcome": "Failed",
+      "onEnterEffects": [
+        {
+          "kind": "SetRegionState",
+          "targetId": "watchtower-outskirts",
+          "stringValue": "overrun"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "en-us-watchtower",
+  "name": "English (US) — Watchtower Frontier",
+  "description": "Localization strings for Captain Bren's dialogue and the Clear the Collapsed Watchtower quest.",
+  "locale": "en-US",
+  "entries": {
+    "watchtower.bren.greeting": "Well met, {speaker.name}. A {speaker.class} with steady nerves is just what the Watch needs right now.",
+    "watchtower.bren.choice.ask_situation": "What happened to the watchtower?",
+    "watchtower.bren.choice.report_victory": "The goblin patrol is cleared. The watchtower is safe.",
+    "watchtower.bren.choice.leave": "I'll return when I'm ready.",
+    "watchtower.bren.briefing": "Goblin raiders seized the Collapsed Watchtower before dawn. Clear them out and the Watch Guard will pay 25 gold and a healing draught.",
+    "watchtower.bren.choice.accept_standard": "Consider it done. I'll clear the tower.",
+    "watchtower.bren.choice.negotiate_pay": "[Persuasion DC 13] Goblins and traps are risky work. Sweeten the offer.",
+    "watchtower.bren.choice.decline": "I need more time to prepare.",
+    "watchtower.bren.negotiate_success": "Fair enough, {speaker.name}. Bring me proof the tower is clear and I'll add an extra 15 gold from the garrison purse.",
+    "watchtower.bren.negotiate_failure": "The garrison coffers are thin as it is. The standard bounty stands — take it and watch your step inside.",
+    "watchtower.bren.quest_accepted": "Good hunting, {speaker.name}. Watch for snares near the eastern doorway.",
+    "watchtower.bren.turn_in": "Fine work, {speaker.name}! With {counter.watchtower.goblins_defeated} raiders accounted for, the frontier road is open again.",
+    "watchtower.quest.title": "Clear the Collapsed Watchtower",
+    "watchtower.quest.stage.clear_goblins": "Enter the Collapsed Watchtower and defeat the goblin patrol occupying the ruins.",
+    "watchtower.quest.obj.defeat_goblin_warrior": "Defeat the Goblin Warrior leading the patrol.",
+    "watchtower.quest.obj.recover_ledger": "(Optional) Recover the garrison ledger from the watchtower.",
+    "watchtower.quest.stage.report_to_bren": "Return to Captain Bren to claim your reward and secure the watchtower outskirts.",
+    "watchtower.quest.obj.speak_with_bren": "Report the cleared watchtower to Captain Bren.",
+    "watchtower.quest.stage.completed_heroic": "You cleared the Collapsed Watchtower without haggling over coin, earning the Watch Guard's lasting gratitude.",
+    "watchtower.quest.stage.completed_pragmatic": "You cleared the Collapsed Watchtower and collected the negotiated hazard pay from Captain Bren.",
+    "watchtower.quest.stage.abandoned": "The watchtower was left to the goblin raiders."
+  }
+}
