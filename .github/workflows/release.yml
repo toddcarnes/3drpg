@@ -1,0 +1,294 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.1.0); defaults to tag name without leading 'v'"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  verify:
+    name: Verify (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: true
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Restore
+        run: dotnet restore RPGEngine.slnx
+
+      - name: Build
+        run: dotnet build RPGEngine.slnx --no-restore -c Release
+
+      - name: Validate and compile content
+        run: dotnet run --project ContentPipeline/ContentPipeline.csproj --no-build -c Release -- Content Content/Compiled
+
+      - name: Test
+        run: dotnet test RPGEngine.slnx --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      - name: Check coverage threshold
+        shell: pwsh
+        run: ./scripts/check-coverage.ps1 -ResultsDirectory TestResults -PackageName Engine.Core -MinLineCoveragePercent 75
+
+  publish-binaries:
+    name: Publish Binaries (${{ matrix.rid }})
+    needs: verify
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            archive: tar.gz
+          - os: windows-latest
+            rid: win-x64
+            archive: zip
+          - os: macos-latest
+            rid: osx-x64
+            archive: tar.gz
+          - os: macos-latest
+            rid: osx-arm64
+            archive: tar.gz
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Resolve release version
+        id: version
+        shell: pwsh
+        run: |
+          $raw = "${{ inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($raw)) {
+            $raw = "${{ github.ref_name }}" -replace '^v', ''
+          }
+          if ($raw -notmatch '^\d+\.\d+\.\d+') {
+            $raw = "0.1.0"
+          }
+          "value=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Write-Host "Release version: $raw"
+
+      - name: Compile content pack
+        run: dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled
+
+      - name: Publish Engine.Server, UI.TUI, and Tools.ModTool
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.value }}"
+          $rid = "${{ matrix.rid }}"
+          dotnet publish Engine.Server/Engine.Server.csproj -c Release /p:PublishProfile=$rid /p:Version=$ver -o dist/server
+          Copy-Item -Path Content -Destination dist/server/Content -Recurse -Force
+          dotnet publish UI.TUI/UI.TUI.csproj -c Release /p:PublishProfile=$rid /p:Version=$ver -o dist/tui
+          dotnet publish Tools.ModTool/Tools.ModTool.csproj -c Release /p:PublishProfile=$rid /p:Version=$ver -o dist/modtool
+
+      - name: Package archives
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.value }}"
+          $rid = "${{ matrix.rid }}"
+          New-Item -ItemType Directory -Path release-assets -Force | Out-Null
+
+          $apps = @("server", "tui", "modtool")
+          foreach ($app in $apps) {
+            $baseName = "3drpg-$app-$ver-$rid"
+            if ("${{ matrix.archive }}" -eq "zip") {
+              Compress-Archive -Path "dist/$app/*" -DestinationPath "release-assets/$baseName.zip" -Force
+            } else {
+              tar -czf "release-assets/$baseName.tar.gz" -C "dist/$app" .
+            }
+          }
+
+      - name: Upload release binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-binaries-${{ matrix.rid }}
+          path: release-assets/*
+
+  godot2d-export:
+    name: Export Godot 2D Client
+    needs: verify
+    runs-on: ubuntu-latest
+    env:
+      GODOT_VERSION: "4.3-stable"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for Godot 2D project
+        id: check
+        shell: bash
+        run: |
+          if [ -f "UI.Godot2D/project.godot" ] && [ -f "UI.Godot2D/export_presets.cfg" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "### Godot 2D Export Skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "No \`UI.Godot2D/project.godot\` and \`UI.Godot2D/export_presets.cfg\` found yet. This job will automatically export Linux, Windows, and macOS builds once the Godot 2D client is initialized." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Setup .NET
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Resolve release version
+        if: steps.check.outputs.exists == 'true'
+        id: version
+        shell: bash
+        run: |
+          RAW="${{ inputs.version }}"
+          if [ -z "$RAW" ]; then
+            RAW="${GITHUB_REF_NAME#v}"
+          fi
+          echo "value=${RAW:-0.1.0}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Godot .NET and Export Templates
+        if: steps.check.outputs.exists == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/godot "$HOME/.local/share/godot/export_templates/${GODOT_VERSION//-/.}.mono"
+          curl -fsSL -o /tmp/godot/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_mono_linux_x86_64.zip"
+          unzip -q /tmp/godot/godot.zip -d /tmp/godot
+          curl -fsSL -o /tmp/godot/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_mono_export_templates.tpz"
+          unzip -q /tmp/godot/templates.tpz -d /tmp/godot/templates
+          mv /tmp/godot/templates/templates/* "$HOME/.local/share/godot/export_templates/${GODOT_VERSION//-/.}.mono/"
+
+      - name: Export Godot 2D presets
+        if: steps.check.outputs.exists == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${{ steps.version.outputs.value }}"
+          GODOT_BIN="/tmp/godot/Godot_v${GODOT_VERSION}_mono_linux_x86_64/Godot_v${GODOT_VERSION}_mono_linux.x86_64"
+          mkdir -p dist/godot-linux dist/godot-win dist/godot-macos release-assets
+
+          "$GODOT_BIN" --headless --path UI.Godot2D --export-release "Linux" "../dist/godot-linux/3drpg-godot2d.x86_64"
+          "$GODOT_BIN" --headless --path UI.Godot2D --export-release "Windows Desktop" "../dist/godot-win/3drpg-godot2d.exe"
+          "$GODOT_BIN" --headless --path UI.Godot2D --export-release "macOS" "../dist/godot-macos/3drpg-godot2d.zip"
+
+          tar -czf "release-assets/3drpg-godot2d-${VER}-linux-x64.tar.gz" -C dist/godot-linux .
+          (cd dist/godot-win && zip -qr "../../release-assets/3drpg-godot2d-${VER}-win-x64.zip" .)
+          cp dist/godot-macos/3drpg-godot2d.zip "release-assets/3drpg-godot2d-${VER}-osx-universal.zip"
+
+      - name: Upload Godot 2D release assets
+        if: steps.check.outputs.exists == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-godot2d
+          path: release-assets/*
+
+  publish-nuget:
+    name: Pack & Publish NuGet Packages
+    needs: verify
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Resolve release version
+        id: version
+        shell: pwsh
+        run: |
+          $raw = "${{ inputs.version }}"
+          if ([string]::IsNullOrWhiteSpace($raw)) {
+            $raw = "${{ github.ref_name }}" -replace '^v', ''
+          }
+          if ($raw -notmatch '^\d+\.\d+\.\d+') {
+            $raw = "0.1.0"
+          }
+          "value=$raw" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Pack Engine.Core and Engine.Protocol
+        shell: pwsh
+        run: |
+          $ver = "${{ steps.version.outputs.value }}"
+          New-Item -ItemType Directory -Path nupkgs -Force | Out-Null
+          dotnet pack Engine.Core/Engine.Core.csproj -c Release /p:Version=$ver -o nupkgs
+          dotnet pack Engine.Protocol/Engine.Protocol.csproj -c Release /p:Version=$ver -o nupkgs
+
+      - name: Push to NuGet.org (if API key configured and version not yet published)
+        shell: pwsh
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:NUGET_API_KEY)) {
+            Write-Host "NUGET_API_KEY secret is not configured; skipping NuGet.org push. Packages are still attached to the GitHub Release."
+            exit 0
+          }
+          dotnet nuget push "nupkgs/*.nupkg" --api-key $env:NUGET_API_KEY --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+      - name: Upload NuGet artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-nuget
+          path: nupkgs/*
+
+  create-release:
+    name: Create GitHub Release
+    needs: [publish-binaries, godot2d-export, publish-nuget]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download all release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-all
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        shell: bash
+        run: |
+          cd release-all
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          files: release-all/*

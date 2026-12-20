@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-test:
@@ -12,7 +17,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+          - os: macos-latest
+            rid: osx-arm64
 
     steps:
       - name: Checkout
@@ -31,6 +42,9 @@ jobs:
       - name: Build
         run: dotnet build RPGEngine.slnx --no-restore -c Release
 
+      - name: Validate and compile content
+        run: dotnet run --project ContentPipeline/ContentPipeline.csproj --no-build -c Release -- Content Content/Compiled
+
       - name: Test
         run: dotnet test RPGEngine.slnx --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
 
@@ -45,3 +59,21 @@ jobs:
           name: coverage-${{ matrix.os }}
           path: TestResults/**/coverage.cobertura.xml
           if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Publish build artifacts
+        shell: pwsh
+        run: |
+          dotnet publish Engine.Server/Engine.Server.csproj -c Release /p:PublishProfile=${{ matrix.rid }} -o artifacts/Engine.Server
+          dotnet publish UI.TUI/UI.TUI.csproj -c Release /p:PublishProfile=${{ matrix.rid }} -o artifacts/UI.TUI
+          dotnet publish Tools.ModTool/Tools.ModTool.csproj -c Release /p:PublishProfile=${{ matrix.rid }} -o artifacts/Tools.ModTool
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-artifacts-${{ matrix.rid }}
+          path: |
+            artifacts/Engine.Server
+            artifacts/UI.TUI
+            artifacts/Tools.ModTool
+          retention-days: 7
