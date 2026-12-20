@@ -218,4 +218,3 @@ public sealed class FactionGuildContentTests
         throw new DirectoryNotFoundException("Could not locate Content/Factions directory.");
     }
 }
-

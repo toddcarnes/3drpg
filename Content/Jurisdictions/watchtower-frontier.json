@@ -1,0 +1,276 @@
+{
+  "id": "watchtower-frontier",
+  "name": "Watchtower Frontier Jurisdiction",
+  "description": "Frontier road and watchtower legal code enforced by the Frontier Watch Guard.",
+  "scope": "Outpost",
+  "controllingFactionId": "watch-guard",
+  "regionIds": [
+    "watchtower-outskirts"
+  ],
+  "sceneIds": [
+    "collapsed-watchtower"
+  ],
+  "wantedScale": {
+    "minHeat": 0,
+    "maxHeat": 100,
+    "maxCriminalHistory": 250,
+    "tiers": [
+      {
+        "id": "unaware",
+        "name": "Unaware",
+        "minHeat": 0,
+        "maxHeat": 9,
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "vendorAccess": true,
+        "dialogueBlocked": false,
+        "postsWarrants": false
+      },
+      {
+        "id": "suspect",
+        "name": "Suspect",
+        "minHeat": 10,
+        "maxHeat": 34,
+        "guardResponse": "Question",
+        "priceModifierPercent": 15,
+        "vendorAccess": true,
+        "dialogueBlocked": false,
+        "postsWarrants": false
+      },
+      {
+        "id": "wanted",
+        "name": "Wanted",
+        "minHeat": 35,
+        "maxHeat": 74,
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 35,
+        "vendorAccess": false,
+        "dialogueBlocked": false,
+        "postsWarrants": true
+      },
+      {
+        "id": "hunted",
+        "name": "Hunted",
+        "minHeat": 75,
+        "maxHeat": 100,
+        "guardResponse": "Subdue",
+        "priceModifierPercent": 100,
+        "vendorAccess": false,
+        "dialogueBlocked": true,
+        "postsWarrants": true
+      }
+    ]
+  },
+  "decayPolicy": {
+    "heatDecayPerDay": 5,
+    "outOfRegionDecayMultiplier": 2.0,
+    "bountyDecayPerDayCopper": 50,
+    "minDaysBeforeDecay": 1,
+    "witnessMemoryFadeDays": 14,
+    "coldCaseDays": 30,
+    "clearOnSentenceServed": true,
+    "clearOnFinePaid": true,
+    "allowBribeClearance": true,
+    "bribeMultiplier": 1.5
+  },
+  "legalCode": [
+    {
+      "crimeId": "petty-theft",
+      "legalStatus": "Illegal",
+      "allowBail": true,
+      "bailMultiplier": 1.5,
+      "requiresTrial": false
+    },
+    {
+      "crimeId": "trespassing",
+      "legalStatus": "Restricted",
+      "allowBail": true,
+      "bailMultiplier": 1.0,
+      "requiresTrial": false
+    },
+    {
+      "crimeId": "assault",
+      "legalStatus": "Illegal",
+      "allowBail": true,
+      "bailMultiplier": 1.5,
+      "requiresTrial": false
+    },
+    {
+      "crimeId": "murder",
+      "legalStatus": "CapitalOffense",
+      "allowBail": false,
+      "bailMultiplier": 0.0,
+      "requiresTrial": true
+    },
+    {
+      "crimeId": "contraband-possession",
+      "legalStatus": "Restricted",
+      "allowBail": true,
+      "bailMultiplier": 1.25,
+      "requiresTrial": false
+    },
+    {
+      "crimeId": "jailbreak",
+      "legalStatus": "Illegal",
+      "allowBail": false,
+      "bailMultiplier": 0.0,
+      "requiresTrial": true
+    }
+  ],
+  "contrabandRules": [
+    {
+      "id": "frontier-poisons-and-forgery",
+      "name": "Restricted Poisons and Forgery Kits",
+      "itemIds": [
+        "poison-basic",
+        "forgery-kit"
+      ],
+      "legality": "PermitRequired",
+      "crimeId": "contraband-possession",
+      "permitCondition": {
+        "kind": "FactionReputation",
+        "targetId": "watch-guard",
+        "operator": ">=",
+        "intValue": 25
+      },
+      "fenceMarkupPercent": 25,
+      "confiscateOnInspection": true
+    },
+    {
+      "id": "stolen-watch-goods",
+      "name": "Stolen Frontier Property",
+      "itemTags": [
+        "stolen"
+      ],
+      "legality": "StolenOnly",
+      "crimeId": "petty-theft",
+      "fenceMarkupPercent": -40,
+      "confiscateOnInspection": true
+    }
+  ],
+  "propertyZones": [
+    {
+      "id": "watchtower-garrison-stores",
+      "name": "Watchtower Garrison Stores",
+      "sceneId": "collapsed-watchtower",
+      "ownerFactionId": "watch-guard",
+      "ownerNpcId": "captain-bren",
+      "accessMode": "Private",
+      "trespassCrimeId": "trespassing",
+      "theftCrimeId": "petty-theft",
+      "accessCondition": {
+        "kind": "FactionReputation",
+        "targetId": "watch-guard",
+        "operator": ">=",
+        "intValue": 25
+      }
+    }
+  ],
+  "witnessRules": {
+    "basePerceptionRangeFeet": 60,
+    "shoutAlarmRangeFeet": 90,
+    "baseReportDelayMinutes": 5,
+    "rumorSpreadIntervalMinutes": 60,
+    "maxRumorHops": 3,
+    "minConfidenceToReport": 50,
+    "disguiseDeceptionDc": 13,
+    "intimidationSuppressDc": 14,
+    "allowAnonymousTips": true,
+    "evidenceWeightThreshold": 2
+  },
+  "authorities": [
+    {
+      "id": "watch-command",
+      "name": "Watchtower Command",
+      "role": "Captain",
+      "npcIds": [
+        "captain-bren"
+      ],
+      "scheduleTags": [
+        "day",
+        "night"
+      ],
+      "patrolSceneIds": [
+        "collapsed-watchtower"
+      ],
+      "preferNonlethalCapture": true,
+      "corruptible": false,
+      "bribeSkillId": "persuasion",
+      "bribeDc": 20,
+      "alertEscalationMinutes": 5,
+      "backupCount": 2,
+      "confrontationDialogueId": "captain-bren-watchtower"
+    },
+    {
+      "id": "watch-outriders",
+      "name": "Frontier Road Outriders",
+      "role": "PatrolGuard",
+      "npcIds": [
+        "scout-elara"
+      ],
+      "scheduleTags": [
+        "day"
+      ],
+      "patrolSceneIds": [
+        "collapsed-watchtower"
+      ],
+      "preferNonlethalCapture": true,
+      "corruptible": true,
+      "bribeSkillId": "persuasion",
+      "bribeDc": 15,
+      "alertEscalationMinutes": 10,
+      "backupCount": 2
+    }
+  ],
+  "prisons": [
+    {
+      "id": "watchtower-holding-cell",
+      "name": "Watchtower Holding Cell",
+      "sceneId": "collapsed-watchtower",
+      "wardenNpcId": "captain-bren",
+      "capacity": 4,
+      "securityLevel": 2,
+      "escapeLockDc": 14,
+      "escapeStealthDc": 13,
+      "confiscatesInventory": true,
+      "evidenceContainerTag": "watch-evidence-chest",
+      "allowBail": true,
+      "allowPartyVisit": true,
+      "jailbreakCrimeId": "jailbreak"
+    }
+  ],
+  "trialProcedure": {
+    "mode": "MagistrateHearing",
+    "magistrateNpcId": "captain-bren",
+    "trialSceneId": "collapsed-watchtower",
+    "trialDialogueId": "captain-bren-watchtower",
+    "defenseSkillIds": [
+      "persuasion",
+      "deception",
+      "insight"
+    ],
+    "baseDefenseDc": 12,
+    "evidenceDcModifierPerPoint": 2,
+    "allowLegalAdvocate": true,
+    "allowAppeal": true,
+    "maxDetentionHoursBeforeTrial": 24
+  },
+  "questHooks": [
+    {
+      "questId": "clear-the-watchtower",
+      "hookKind": "Amnesty",
+      "minWantedTierId": "suspect"
+    }
+  ],
+  "tags": ["frontier", "militia-law"],
+  "version": 2,
+  "migrations": [
+    {
+      "fromVersion": 1,
+      "toVersion": 2,
+      "jurisdictionIdRemaps": {
+        "watchtower-district": "watchtower-frontier"
+      }
+    }
+  ]
+}

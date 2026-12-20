@@ -1,0 +1,54 @@
+{
+  "id": "assault",
+  "name": "Assault",
+  "description": "Unlawful physical violence or nonlethal battery against a protected person.",
+  "category": "Assault",
+  "severity": "Misdemeanor",
+  "baseBountyCopper": 500,
+  "baseHeat": 25,
+  "baseReputationPenalty": -10,
+  "baseJailHours": 24,
+  "reportingPriority": "High",
+  "victimScope": "Citizen",
+  "requiresWitness": true,
+  "minWitnessCount": 1,
+  "minEvidenceWeight": 1,
+  "canBeDiscoveredLater": true,
+  "justifications": [
+    {
+      "id": "self-defense",
+      "name": "Self-Defense",
+      "description": "Force used to repel an unprovoked unlawful attack.",
+      "kind": "SelfDefense",
+      "negatesCrime": true,
+      "bountyMultiplier": 0.0
+    },
+    {
+      "id": "defense-of-others",
+      "name": "Defense of Others",
+      "description": "Force used to protect another creature from imminent unlawful harm.",
+      "kind": "DefenseOfOthers",
+      "negatesCrime": true,
+      "bountyMultiplier": 0.0
+    }
+  ],
+  "repeatOffense": {
+    "lookbackDays": 30,
+    "maxStacks": 5,
+    "bountyEscalationPercentPerStack": 40,
+    "heatBonusPerStack": 10,
+    "severityEscalationAfterStacks": 2
+  },
+  "defaultPenalties": {
+    "fineCopper": 500,
+    "restitutionMultiplier": 1.0,
+    "jailHours": 24,
+    "communityServiceHours": 16,
+    "confiscateStolenItems": true,
+    "confiscateContraband": true,
+    "exileDays": 0,
+    "reputationPenalty": -10
+  },
+  "tags": ["violence", "nonlethal"],
+  "version": 1
+}

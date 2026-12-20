@@ -439,4 +439,3 @@ public sealed record FactionDefinition(
     IReadOnlyList<string>? OwnershipTags = null,
     IReadOnlyList<FactionDeedDefinition>? Deeds = null,
     IReadOnlyList<FactionMigrationDefinition>? Migrations = null) : ContentDefinition(Id, Name, Description);
-

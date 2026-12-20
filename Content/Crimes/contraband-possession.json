@@ -1,0 +1,45 @@
+{
+  "id": "contraband-possession",
+  "name": "Contraband Possession",
+  "description": "Carrying restricted poisons, forgery instruments, or banned goods through a guarded checkpoint without a permit.",
+  "category": "Contraband",
+  "severity": "Misdemeanor",
+  "baseBountyCopper": 400,
+  "baseHeat": 20,
+  "baseReputationPenalty": -8,
+  "baseJailHours": 16,
+  "reportingPriority": "Normal",
+  "victimScope": "Authority",
+  "requiresWitness": true,
+  "minWitnessCount": 1,
+  "minEvidenceWeight": 1,
+  "canBeDiscoveredLater": false,
+  "justifications": [
+    {
+      "id": "watch-permit",
+      "name": "Watch Inspection Exemption",
+      "description": "Authorized frontier scouts may carry restricted field gear.",
+      "kind": "LawfulAuthority",
+      "condition": {
+        "kind": "FactionReputation",
+        "targetId": "watch-guard",
+        "operator": ">=",
+        "intValue": 25
+      },
+      "negatesCrime": true,
+      "bountyMultiplier": 0.0
+    }
+  ],
+  "defaultPenalties": {
+    "fineCopper": 400,
+    "restitutionMultiplier": 0.0,
+    "jailHours": 16,
+    "communityServiceHours": 8,
+    "confiscateStolenItems": true,
+    "confiscateContraband": true,
+    "exileDays": 0,
+    "reputationPenalty": -8
+  },
+  "tags": ["contraband", "smuggling"],
+  "version": 1
+}

@@ -1,0 +1,386 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/jurisdiction.schema.json",
+  "title": "Jurisdiction and Legal Code Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "scope",
+    "controllingFactionId",
+    "wantedScale",
+    "decayPolicy",
+    "legalCode",
+    "witnessRules",
+    "trialProcedure"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "scope": {
+      "type": "string",
+      "enum": ["Settlement", "Town", "City", "Region", "FactionTerritory", "Outpost", "Custom"]
+    },
+    "controllingFactionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "regionIds": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "sceneIds": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "wantedScale": { "$ref": "#/definitions/wantedScale" },
+    "decayPolicy": { "$ref": "#/definitions/decayPolicy" },
+    "legalCode": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/lawEntry" }
+    },
+    "contrabandRules": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/contrabandRule" }
+    },
+    "propertyZones": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/propertyZone" }
+    },
+    "witnessRules": { "$ref": "#/definitions/witnessRules" },
+    "authorities": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/authorityTemplate" }
+    },
+    "prisons": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/prisonFacility" }
+    },
+    "trialProcedure": { "$ref": "#/definitions/trialProcedure" },
+    "interJurisdictionAgreements": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/jurisdictionAgreement" }
+    },
+    "questHooks": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/questHook" }
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "version": { "type": "integer", "minimum": 1 },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/migration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "wantedScale": {
+      "type": "object",
+      "required": ["minHeat", "maxHeat", "tiers"],
+      "properties": {
+        "minHeat": { "type": "integer", "minimum": 0 },
+        "maxHeat": { "type": "integer", "minimum": 1 },
+        "maxCriminalHistory": { "type": "integer", "minimum": 0 },
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/wantedTier" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "wantedTier": {
+      "type": "object",
+      "required": ["id", "name", "minHeat", "maxHeat", "guardResponse"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "minHeat": { "type": "integer", "minimum": 0 },
+        "maxHeat": { "type": "integer", "minimum": 0 },
+        "guardResponse": {
+          "type": "string",
+          "enum": ["Ignore", "Monitor", "Question", "FineOrArrest", "Subdue", "AttackOnSight"]
+        },
+        "priceModifierPercent": { "type": "integer", "minimum": -50, "maximum": 200 },
+        "vendorAccess": { "type": "boolean" },
+        "dialogueBlocked": { "type": "boolean" },
+        "postsWarrants": { "type": "boolean" },
+        "noticeKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" }
+      },
+      "additionalProperties": false
+    },
+    "decayPolicy": {
+      "type": "object",
+      "required": [
+        "heatDecayPerDay",
+        "outOfRegionDecayMultiplier",
+        "bountyDecayPerDayCopper",
+        "witnessMemoryFadeDays",
+        "coldCaseDays"
+      ],
+      "properties": {
+        "heatDecayPerDay": { "type": "integer", "minimum": 0 },
+        "outOfRegionDecayMultiplier": { "type": "number", "minimum": 1.0, "maximum": 10.0 },
+        "bountyDecayPerDayCopper": { "type": "integer", "minimum": 0 },
+        "minDaysBeforeDecay": { "type": "integer", "minimum": 0 },
+        "witnessMemoryFadeDays": { "type": "integer", "minimum": 1 },
+        "coldCaseDays": { "type": "integer", "minimum": 1 },
+        "clearOnSentenceServed": { "type": "boolean" },
+        "clearOnFinePaid": { "type": "boolean" },
+        "allowBribeClearance": { "type": "boolean" },
+        "bribeMultiplier": { "type": "number", "minimum": 0.0, "maximum": 5.0 }
+      },
+      "additionalProperties": false
+    },
+    "lawEntry": {
+      "type": "object",
+      "required": ["crimeId", "legalStatus"],
+      "properties": {
+        "crimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "legalStatus": {
+          "type": "string",
+          "enum": ["Illegal", "Restricted", "Permitted", "CapitalOffense"]
+        },
+        "bountyOverrideCopper": { "type": "integer", "minimum": 0 },
+        "heatOverride": { "type": "integer", "minimum": 0 },
+        "jailHoursOverride": { "type": "integer", "minimum": 0 },
+        "allowBail": { "type": "boolean" },
+        "bailMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+        "requiresTrial": { "type": "boolean" },
+        "condition": { "$ref": "#/definitions/condition" }
+      },
+      "additionalProperties": false
+    },
+    "contrabandRule": {
+      "type": "object",
+      "required": ["id", "name", "legality", "crimeId"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "itemIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "itemTags": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "legality": {
+          "type": "string",
+          "enum": ["Banned", "PermitRequired", "Taxed", "StolenOnly"]
+        },
+        "crimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "permitCondition": { "$ref": "#/definitions/condition" },
+        "fenceMarkupPercent": { "type": "integer", "minimum": -90, "maximum": 300 },
+        "confiscateOnInspection": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "propertyZone": {
+      "type": "object",
+      "required": ["id", "name", "sceneId", "accessMode", "trespassCrimeId"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "sceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "ownerFactionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "ownerNpcId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "accessMode": {
+          "type": "string",
+          "enum": ["Public", "RestrictedHours", "Private", "HighSecurity"]
+        },
+        "trespassCrimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "theftCrimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "accessCondition": { "$ref": "#/definitions/condition" }
+      },
+      "additionalProperties": false
+    },
+    "witnessRules": {
+      "type": "object",
+      "required": [
+        "basePerceptionRangeFeet",
+        "shoutAlarmRangeFeet",
+        "baseReportDelayMinutes",
+        "rumorSpreadIntervalMinutes",
+        "maxRumorHops",
+        "minConfidenceToReport",
+        "evidenceWeightThreshold"
+      ],
+      "properties": {
+        "basePerceptionRangeFeet": { "type": "integer", "minimum": 5, "maximum": 300 },
+        "shoutAlarmRangeFeet": { "type": "integer", "minimum": 0, "maximum": 300 },
+        "baseReportDelayMinutes": { "type": "integer", "minimum": 0 },
+        "rumorSpreadIntervalMinutes": { "type": "integer", "minimum": 1 },
+        "maxRumorHops": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "minConfidenceToReport": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "disguiseDeceptionDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "intimidationSuppressDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "allowAnonymousTips": { "type": "boolean" },
+        "evidenceWeightThreshold": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "authorityTemplate": {
+      "type": "object",
+      "required": ["id", "name", "role"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "role": {
+          "type": "string",
+          "enum": ["PatrolGuard", "CheckpointSentry", "Investigator", "Warden", "Captain", "Magistrate", "BountyHunter"]
+        },
+        "npcIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "monsterTemplateId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "scheduleTags": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "patrolSceneIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "preferNonlethalCapture": { "type": "boolean" },
+        "corruptible": { "type": "boolean" },
+        "bribeSkillId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "bribeDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "alertEscalationMinutes": { "type": "integer", "minimum": 1 },
+        "backupCount": { "type": "integer", "minimum": 0, "maximum": 20 },
+        "confrontationDialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "prisonFacility": {
+      "type": "object",
+      "required": ["id", "name", "sceneId", "capacity", "securityLevel"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "sceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "wardenNpcId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "capacity": { "type": "integer", "minimum": 1 },
+        "securityLevel": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "escapeLockDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "escapeStealthDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "confiscatesInventory": { "type": "boolean" },
+        "evidenceContainerTag": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "allowBail": { "type": "boolean" },
+        "allowPartyVisit": { "type": "boolean" },
+        "jailbreakCrimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "trialProcedure": {
+      "type": "object",
+      "required": ["mode", "baseDefenseDc"],
+      "properties": {
+        "mode": {
+          "type": "string",
+          "enum": ["SimplifiedFine", "MagistrateHearing", "FormalTrial", "FactionTribunal"]
+        },
+        "magistrateNpcId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "trialSceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "trialDialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "defenseSkillIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "baseDefenseDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "evidenceDcModifierPerPoint": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "allowLegalAdvocate": { "type": "boolean" },
+        "allowAppeal": { "type": "boolean" },
+        "maxDetentionHoursBeforeTrial": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "jurisdictionAgreement": {
+      "type": "object",
+      "required": ["targetJurisdictionId", "sharesWantedRecords", "extraditionEnabled"],
+      "properties": {
+        "targetJurisdictionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "sharesWantedRecords": { "type": "boolean" },
+        "extraditionEnabled": { "type": "boolean" },
+        "minSeverityForExtradition": {
+          "type": "string",
+          "enum": ["Infraction", "Misdemeanor", "Felony", "Capital"]
+        },
+        "syncDelayHours": { "type": "integer", "minimum": 0 },
+        "condition": { "$ref": "#/definitions/condition" }
+      },
+      "additionalProperties": false
+    },
+    "questHook": {
+      "type": "object",
+      "required": ["questId", "hookKind"],
+      "properties": {
+        "questId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "hookKind": {
+          "type": "string",
+          "enum": ["BountyContract", "Amnesty", "Pardon", "Jailbreak", "Investigation"]
+        },
+        "minWantedTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "migration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "jurisdictionIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "wantedTierIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "crimeIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/condition" }
+        },
+        "child": { "$ref": "#/definitions/condition" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

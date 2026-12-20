@@ -983,4 +983,3 @@ public static class FactionGuildContentValidator
         }
     }
 }
-

@@ -130,7 +130,7 @@ public sealed class JsonContentLoader : IContentLoader
         {
             "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Skills", "Languages", "Conditions",
             "Scenes", "LightSources", "Traps", "EncounterTables", "Hazards",
-            "WorldStates", "Dialogues", "Quests", "Localizations", "Factions",
+            "WorldStates", "Dialogues", "Quests", "Localizations", "Factions", "Crimes", "Jurisdictions",
         };
         var hash = ComputeContentHash(this.contentRoot, folders);
         return new GameContent
@@ -155,6 +155,8 @@ public sealed class JsonContentLoader : IContentLoader
             Quests = LoadOptionalType<QuestDefinition>(this.contentRoot, "Quests", this.settings),
             Localizations = LoadOptionalType<LocalizationTableDefinition>(this.contentRoot, "Localizations", this.settings),
             Factions = LoadOptionalType<FactionDefinition>(this.contentRoot, "Factions", this.settings),
+            Crimes = LoadOptionalType<CrimeDefinition>(this.contentRoot, "Crimes", this.settings),
+            Jurisdictions = LoadOptionalType<JurisdictionDefinition>(this.contentRoot, "Jurisdictions", this.settings),
             Version = new ContentVersion(1, 0, 0, hash),
             LoadedAt = DateTime.UtcNow,
         };

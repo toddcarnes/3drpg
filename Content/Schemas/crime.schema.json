@@ -1,0 +1,259 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/crime.schema.json",
+  "title": "Crime Definition",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "description",
+    "category",
+    "severity",
+    "baseBountyCopper",
+    "baseHeat",
+    "reportingPriority",
+    "victimScope",
+    "defaultPenalties"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Theft",
+        "Pickpocket",
+        "Burglary",
+        "Trespass",
+        "Assault",
+        "AttemptedMurder",
+        "Murder",
+        "Vandalism",
+        "Smuggling",
+        "Contraband",
+        "Fraud",
+        "Impersonation",
+        "Poaching",
+        "DisturbingPeace",
+        "Bribery",
+        "Jailbreak",
+        "AidingEscape",
+        "ResistingArrest",
+        "FalseAccusation",
+        "Custom"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["Infraction", "Misdemeanor", "Felony", "Capital"]
+    },
+    "baseBountyCopper": { "type": "integer", "minimum": 0 },
+    "baseHeat": { "type": "integer", "minimum": 0 },
+    "baseReputationPenalty": { "type": "integer", "maximum": 0 },
+    "baseJailHours": { "type": "integer", "minimum": 0 },
+    "reportingPriority": {
+      "type": "string",
+      "enum": ["Low", "Normal", "High", "Emergency"]
+    },
+    "victimScope": {
+      "type": "string",
+      "enum": [
+        "Any",
+        "Citizen",
+        "Authority",
+        "FactionMember",
+        "PropertyOwner",
+        "PublicProperty",
+        "RestrictedZone"
+      ]
+    },
+    "requiresWitness": { "type": "boolean" },
+    "minWitnessCount": { "type": "integer", "minimum": 0 },
+    "minEvidenceWeight": { "type": "integer", "minimum": 0 },
+    "canBeDiscoveredLater": { "type": "boolean" },
+    "nonlethalAlternativeCrimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "aggravators": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/aggravator" }
+    },
+    "justifications": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/justification" }
+    },
+    "repeatOffense": { "$ref": "#/definitions/repeatOffense" },
+    "defaultPenalties": { "$ref": "#/definitions/penalties" },
+    "hooks": { "$ref": "#/definitions/storyHooks" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "version": { "type": "integer", "minimum": 1 },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/migration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "aggravator": {
+      "type": "object",
+      "required": ["id", "name", "description"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "condition": { "$ref": "#/definitions/condition" },
+        "bountyMultiplier": { "type": "number", "minimum": 1.0, "maximum": 10.0 },
+        "heatBonus": { "type": "integer", "minimum": 0 },
+        "severitySteps": { "type": "integer", "minimum": 0, "maximum": 3 }
+      },
+      "additionalProperties": false
+    },
+    "justification": {
+      "type": "object",
+      "required": ["id", "name", "description", "kind"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SelfDefense",
+            "DefenseOfOthers",
+            "LawfulAuthority",
+            "OwnerConsent",
+            "Accidental",
+            "MindControl",
+            "Custom"
+          ]
+        },
+        "condition": { "$ref": "#/definitions/condition" },
+        "negatesCrime": { "type": "boolean" },
+        "severityReductionSteps": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "bountyMultiplier": { "type": "number", "minimum": 0.0, "maximum": 1.0 }
+      },
+      "additionalProperties": false
+    },
+    "repeatOffense": {
+      "type": "object",
+      "required": ["lookbackDays", "maxStacks", "bountyEscalationPercentPerStack"],
+      "properties": {
+        "lookbackDays": { "type": "integer", "minimum": 1 },
+        "maxStacks": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "bountyEscalationPercentPerStack": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "heatBonusPerStack": { "type": "integer", "minimum": 0 },
+        "severityEscalationAfterStacks": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "penalties": {
+      "type": "object",
+      "required": ["fineCopper", "jailHours"],
+      "properties": {
+        "fineCopper": { "type": "integer", "minimum": 0 },
+        "restitutionMultiplier": { "type": "number", "minimum": 0.0, "maximum": 5.0 },
+        "jailHours": { "type": "integer", "minimum": 0 },
+        "communityServiceHours": { "type": "integer", "minimum": 0 },
+        "confiscateStolenItems": { "type": "boolean" },
+        "confiscateContraband": { "type": "boolean" },
+        "exileDays": { "type": "integer", "minimum": 0 },
+        "reputationPenalty": { "type": "integer", "maximum": 0 },
+        "onConvictionEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "storyHooks": {
+      "type": "object",
+      "properties": {
+        "dialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "questId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "noticeKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" }
+      },
+      "additionalProperties": false
+    },
+    "migration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "crimeIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/condition" }
+        },
+        "child": { "$ref": "#/definitions/condition" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "effect": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude",
+            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
+            "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
+            "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/condition" },
+        "thenEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        },
+        "elseEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

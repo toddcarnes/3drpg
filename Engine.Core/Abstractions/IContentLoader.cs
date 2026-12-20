@@ -98,6 +98,12 @@ public sealed record GameContent
     /// <summary>Faction and guild definitions (reputation scales, memberships, ranks, relations, services, deeds).</summary>
     public IReadOnlyDictionary<string, FactionDefinition> Factions { get; init; } = new Dictionary<string, FactionDefinition>();
 
+    /// <summary>Crime definitions (categories, severity, aggravators, justifications, repeat policies, penalties).</summary>
+    public IReadOnlyDictionary<string, CrimeDefinition> Crimes { get; init; } = new Dictionary<string, CrimeDefinition>();
+
+    /// <summary>Jurisdiction and legal code definitions (wanted scales, laws, contraband, witnesses, authorities, prisons, trials).</summary>
+    public IReadOnlyDictionary<string, JurisdictionDefinition> Jurisdictions { get; init; } = new Dictionary<string, JurisdictionDefinition>();
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

@@ -1,0 +1,36 @@
+{
+  "id": "jailbreak",
+  "name": "Jailbreak",
+  "description": "Escaping lawful detention or breaking another prisoner out of custody.",
+  "category": "Jailbreak",
+  "severity": "Felony",
+  "baseBountyCopper": 1500,
+  "baseHeat": 45,
+  "baseReputationPenalty": -20,
+  "baseJailHours": 72,
+  "reportingPriority": "Emergency",
+  "victimScope": "Authority",
+  "requiresWitness": false,
+  "minWitnessCount": 0,
+  "minEvidenceWeight": 1,
+  "canBeDiscoveredLater": true,
+  "repeatOffense": {
+    "lookbackDays": 90,
+    "maxStacks": 3,
+    "bountyEscalationPercentPerStack": 50,
+    "heatBonusPerStack": 15,
+    "severityEscalationAfterStacks": 2
+  },
+  "defaultPenalties": {
+    "fineCopper": 1500,
+    "restitutionMultiplier": 0.0,
+    "jailHours": 72,
+    "communityServiceHours": 0,
+    "confiscateStolenItems": true,
+    "confiscateContraband": true,
+    "exileDays": 7,
+    "reputationPenalty": -20
+  },
+  "tags": ["custody", "felony"],
+  "version": 1
+}
