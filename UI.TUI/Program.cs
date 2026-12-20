@@ -853,9 +853,9 @@ internal sealed class TuiApplication
             return;
         }
 
+        Guid? lastAutoEnteredGameId = null;
         while (this.currentLobby is not null)
         {
-            var wasPreGame = this.currentLobby.Status == 0;
             var latestLobby = await this.client.SendAsync(new GetLobbyStateRequest
             {
                 PlayerId = this.playerId.Value,
@@ -870,8 +870,11 @@ internal sealed class TuiApplication
                 }
             }
 
-            if (wasPreGame && this.currentLobby.Status == 1 && this.activeGameId is { } autoGameId)
+            if (this.currentLobby.Status == 1 &&
+                this.activeGameId is { } autoGameId &&
+                lastAutoEnteredGameId != autoGameId)
             {
+                lastAutoEnteredGameId = autoGameId;
                 await this.RunGameAsync(autoGameId);
                 continue;
             }
@@ -1063,13 +1066,13 @@ internal sealed class TuiApplication
             return Choose("Lobby", options);
         }
 
-        AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](auto-refreshes every 2s)[/]");
+        AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](live updates enabled)[/]");
         var listTop = Console.CursorTop;
         var windowHeight = GetConsoleWindowHeight();
         if (listTop + options.Count + 2 >= windowHeight)
         {
             AnsiConsole.Clear();
-            AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](auto-refreshes every 2s)[/]");
+            AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](live updates enabled)[/]");
             listTop = Console.CursorTop;
             windowHeight = GetConsoleWindowHeight();
         }
@@ -1079,8 +1082,6 @@ internal sealed class TuiApplication
         var hintTop = listTop + options.Count;
         var chatTop = hintTop + 1;
         var chatMaxBodyLines = Math.Min(LobbyChatVisibleLines, Math.Max(0, windowHeight - chatTop - 3));
-        var baselineSignature = BuildLobbySignature(this.currentLobby);
-        var lastPoll = DateTime.UtcNow;
 
         var hiddenCursor = false;
         try
@@ -1173,31 +1174,12 @@ internal sealed class TuiApplication
 
                 while (!Console.KeyAvailable)
                 {
-                    if ((DateTime.UtcNow - lastPoll).TotalMilliseconds >= 2000)
+                    if (this.DrainLobbyPushUpdates())
                     {
-                        lastPoll = DateTime.UtcNow;
-                        try
-                        {
-                            var poll = await this.client.SendAsync(new GetLobbyStateRequest
-                            {
-                                PlayerId = this.playerId.Value,
-                                LobbyId = this.currentLobby.LobbyId,
-                            });
-                            if (poll is LobbyStateUpdatedEvent updated)
-                            {
-                                if (BuildLobbySignature(updated.Lobby) != baselineSignature)
-                                {
-                                    return null;
-                                }
-                            }
-                        }
-                        catch (Exception ex) when (ex is IOException or SocketException)
-                        {
-                            // Ignore transient poll errors; next action will surface connection issues.
-                        }
+                        return null;
                     }
 
-                    await Task.Delay(100);
+                    await Task.Delay(50);
                 }
 
                 var key = Console.ReadKey(intercept: true);
@@ -1284,13 +1266,37 @@ internal sealed class TuiApplication
         });
     }
 
-    private static string BuildLobbySignature(LobbyStateMessage lobby)
+    private bool DrainLobbyPushUpdates()
     {
-        var members = string.Join(
-            "|",
-            lobby.Members.Select(m => $"{m.PlayerId}:{m.Role}:{m.IsReady}:{m.IsOnline}:{m.StagedCharacterId}:{m.StagedCharacterName}"));
-        var lastChat = lobby.RecentChat.Length > 0 ? lobby.RecentChat[^1].MessageId.ToString() : string.Empty;
-        return $"{lobby.Status}:{lobby.ActiveGameId}:{lobby.RecentChat.Length}:{lastChat}:{members}";
+        var changed = false;
+        while (this.client.TryDequeuePush(out var pushed))
+        {
+            switch (pushed)
+            {
+                case LobbyStartedEvent started when this.currentLobby is not null && started.Lobby.LobbyId == this.currentLobby.LobbyId:
+                    this.currentLobby = started.Lobby;
+                    this.activeGameId = started.GameId;
+                    changed = true;
+                    break;
+                case LobbyStateUpdatedEvent updated when this.currentLobby is not null && updated.Lobby.LobbyId == this.currentLobby.LobbyId:
+                    this.currentLobby = updated.Lobby;
+                    if (updated.Lobby.ActiveGameId is not null)
+                    {
+                        this.activeGameId = updated.Lobby.ActiveGameId;
+                    }
+
+                    changed = true;
+                    break;
+                case LobbyClosedEvent closed when this.currentLobby is not null && closed.LobbyId == this.currentLobby.LobbyId:
+                    this.currentLobby = null;
+                    this.activeGameId = null;
+                    this.pendingNotice = "[yellow]Lobby was closed by the host.[/]";
+                    changed = true;
+                    break;
+            }
+        }
+
+        return changed;
     }
 
     private async Task StartGameAsync()
@@ -2584,49 +2590,27 @@ internal sealed class TuiApplication
             return (Console.ReadKey(intercept: true), null);
         }
 
-        var baseline = BuildGameSignature(currentSnapshot);
-        var lastPoll = DateTime.UtcNow;
+        _ = currentSnapshot;
         while (!Console.KeyAvailable)
         {
-            if ((DateTime.UtcNow - lastPoll).TotalMilliseconds >= 1000)
+            GameSnapshotResponse? latestSnapshot = null;
+            while (this.client.TryDequeuePush(out var pushed))
             {
-                lastPoll = DateTime.UtcNow;
-                try
+                if (pushed is GameSnapshotResponse snapshot && snapshot.GameId == gameId)
                 {
-                    var response = await this.client.SendAsync(new GetGameSnapshotRequest
-                    {
-                        PlayerId = this.playerId.Value,
-                        GameId = gameId,
-                    });
-                    if (response is GameSnapshotResponse updated && BuildGameSignature(updated) != baseline)
-                    {
-                        return (null, updated);
-                    }
-                }
-                catch (Exception ex) when (ex is IOException or SocketException)
-                {
-                    // Ignore transient poll errors; next player action will surface connection issues.
+                    latestSnapshot = snapshot;
                 }
             }
 
-            await Task.Delay(100);
+            if (latestSnapshot is not null)
+            {
+                return (null, latestSnapshot);
+            }
+
+            await Task.Delay(50);
         }
 
         return (Console.ReadKey(intercept: true), null);
-    }
-
-    private static string BuildGameSignature(GameSnapshotResponse snapshot)
-    {
-        var party = string.Join(
-            "|",
-            snapshot.ActiveParty.Select(m => $"{m.CharacterId}:{m.CurrentHp}/{m.MaxHp}:{m.IsDead}:{m.X},{m.Y}"));
-        var combat = snapshot.Combat is null
-            ? "none"
-            : $"{snapshot.Combat.Round}:{snapshot.Combat.CurrentActorId}:" + string.Join(
-                "|",
-                snapshot.Combat.Combatants.Select(c => $"{c.Id}:{c.Hp}/{c.MaxHp}:{c.IsDead}:{c.X},{c.Y}:{c.Actions}:{c.BonusActions}:{c.MovementFeet}"));
-        var lastLog = snapshot.RecentLog.Length > 0 ? snapshot.RecentLog[^1] : string.Empty;
-        return $"{snapshot.ElapsedSeconds}:{snapshot.InCombat}:{snapshot.RecentLog.Length}:{lastLog}:{party}:{combat}";
     }
 
     private static void TrimGameLog(List<string> log)

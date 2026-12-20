@@ -17,7 +17,7 @@ public sealed class TcpGameServer : IAsyncDisposable
 {
     private readonly GameServerRuntime runtime;
     private readonly ServerOptions options;
-    private readonly ConcurrentDictionary<int, TcpClient> clients = new();
+    private readonly ConcurrentDictionary<int, ClientConnection> clients = new();
     private TcpListener? listener;
     private CancellationTokenSource? cts;
     private Task? acceptTask;
@@ -84,11 +84,11 @@ public sealed class TcpGameServer : IAsyncDisposable
         {
         }
 
-        foreach (var client in this.clients.Values)
+        foreach (var connection in this.clients.Values)
         {
             try
             {
-                client.Close();
+                connection.Client.Close();
             }
             catch (ObjectDisposedException)
             {
@@ -154,25 +154,26 @@ public sealed class TcpGameServer : IAsyncDisposable
             }
 
             var clientId = Interlocked.Increment(ref this.nextClientId);
-            this.clients[clientId] = client;
+            var connection = new ClientConnection(clientId, client, client.GetStream());
+            this.clients[clientId] = connection;
             _ = Task.Run(async () =>
             {
                 try
                 {
-                    await this.HandleClientAsync(client, cancellationToken);
+                    await this.HandleClientAsync(connection, cancellationToken);
                 }
                 finally
                 {
                     this.clients.TryRemove(clientId, out _);
-                    client.Dispose();
+                    connection.Dispose();
                 }
             });
         }
     }
 
-    private async Task HandleClientAsync(TcpClient client, CancellationToken cancellationToken)
+    private async Task HandleClientAsync(ClientConnection connection, CancellationToken cancellationToken)
     {
-        using var stream = client.GetStream();
+        var stream = connection.Stream;
         while (!cancellationToken.IsCancellationRequested)
         {
             byte[]? frame;
@@ -191,12 +192,16 @@ public sealed class TcpGameServer : IAsyncDisposable
             }
 
             Guid requestId = Guid.Empty;
+            object? requestMessage = null;
             object? response;
             try
             {
                 var (id, _, message) = ProtocolPacketCodec.Unpack(frame);
                 requestId = id;
+                requestMessage = message;
+                BindPlayerIdFromRequest(connection, message);
                 response = await this.runtime.HandleAsync(message, cancellationToken);
+                BindPlayerIdFromResponse(connection, response);
             }
             catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
             {
@@ -215,12 +220,197 @@ public sealed class TcpGameServer : IAsyncDisposable
             try
             {
                 var responseBytes = ProtocolPacketCodec.Pack(response, requestId);
-                await MessageFraming.WriteFrameAsync(stream, responseBytes, cancellationToken);
+                await connection.SendFrameAsync(responseBytes, cancellationToken);
             }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
             {
                 break;
             }
+
+            if (requestMessage is not null)
+            {
+                await this.BroadcastMutationAsync(connection, requestMessage, response, cancellationToken);
+            }
+        }
+    }
+
+    private static void BindPlayerIdFromRequest(ClientConnection connection, object request)
+    {
+        var playerIdProp = request.GetType().GetProperty("PlayerId");
+        if (playerIdProp is not null && playerIdProp.PropertyType == typeof(Guid))
+        {
+            var value = (Guid)playerIdProp.GetValue(request)!;
+            if (value != Guid.Empty)
+            {
+                connection.PlayerId = value;
+            }
+        }
+    }
+
+    private static void BindPlayerIdFromResponse(ClientConnection connection, object? response)
+    {
+        switch (response)
+        {
+            case CreateProfileResponse created when created.PlayerId != Guid.Empty:
+                connection.PlayerId = created.PlayerId;
+                break;
+            case ProfileAuthenticatedResponse authed when authed.PlayerId != Guid.Empty:
+                connection.PlayerId = authed.PlayerId;
+                break;
+        }
+    }
+
+    private async Task BroadcastMutationAsync(
+        ClientConnection sender,
+        object request,
+        object response,
+        CancellationToken cancellationToken)
+    {
+        switch (response)
+        {
+            case GameActionResponse action when action.Success && action.Snapshot.GameId != Guid.Empty:
+            {
+                var playerIds = this.runtime.GetSessionPlayerIds(action.Snapshot.GameId);
+                var payload = ProtocolPacketCodec.Pack(action.Snapshot, Guid.Empty);
+                await this.PushToPlayersAsync(playerIds, sender.ClientId, payload, cancellationToken);
+                break;
+            }
+
+            case LobbyStartedEvent started:
+            {
+                var memberIds = started.Lobby.Members.Select(m => m.PlayerId).ToArray();
+                var payload = ProtocolPacketCodec.Pack(started, Guid.Empty);
+                await this.PushToPlayersAsync(memberIds, sender.ClientId, payload, cancellationToken);
+                break;
+            }
+
+            case LobbyStateUpdatedEvent updated when request is not GetLobbyStateRequest:
+            {
+                foreach (var member in updated.Lobby.Members)
+                {
+                    var tailored = this.runtime.GetLobbyStateForPlayer(updated.Lobby.LobbyId, member.PlayerId) ?? updated.Lobby;
+                    var payload = ProtocolPacketCodec.Pack(new LobbyStateUpdatedEvent { Lobby = tailored }, Guid.Empty);
+                    await this.PushToPlayersAsync(new[] { member.PlayerId }, sender.ClientId, payload, cancellationToken);
+                }
+
+                break;
+            }
+
+            case LobbyChatMessageEvent chat:
+            {
+                var lobby = this.runtime.Lobbies.GetLobby(chat.LobbyId);
+                if (lobby is not null)
+                {
+                    foreach (var member in lobby.Members)
+                    {
+                        var tailored = this.runtime.GetLobbyStateForPlayer(chat.LobbyId, member.PlayerId);
+                        if (tailored is not null)
+                        {
+                            var payload = ProtocolPacketCodec.Pack(new LobbyStateUpdatedEvent { Lobby = tailored }, Guid.Empty);
+                            await this.PushToPlayersAsync(new[] { member.PlayerId }, sender.ClientId, payload, cancellationToken);
+                        }
+                    }
+                }
+
+                break;
+            }
+
+            case LobbyClosedEvent closed:
+            {
+                var payload = ProtocolPacketCodec.Pack(closed, Guid.Empty);
+                await this.PushToAllExceptAsync(sender.ClientId, payload, cancellationToken);
+                break;
+            }
+        }
+    }
+
+    private async Task PushToPlayersAsync(
+        IReadOnlyCollection<Guid> targetPlayerIds,
+        int excludeClientId,
+        byte[] frame,
+        CancellationToken cancellationToken)
+    {
+        if (targetPlayerIds.Count == 0)
+        {
+            return;
+        }
+
+        var targets = targetPlayerIds as HashSet<Guid> ?? new HashSet<Guid>(targetPlayerIds);
+        foreach (var connection in this.clients.Values)
+        {
+            if (connection.ClientId == excludeClientId ||
+                connection.PlayerId is not { } pid ||
+                !targets.Contains(pid))
+            {
+                continue;
+            }
+
+            try
+            {
+                await connection.SendFrameAsync(frame, cancellationToken);
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
+            {
+            }
+        }
+    }
+
+    private async Task PushToAllExceptAsync(int excludeClientId, byte[] frame, CancellationToken cancellationToken)
+    {
+        foreach (var connection in this.clients.Values)
+        {
+            if (connection.ClientId == excludeClientId)
+            {
+                continue;
+            }
+
+            try
+            {
+                await connection.SendFrameAsync(frame, cancellationToken);
+            }
+            catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
+            {
+            }
+        }
+    }
+
+    private sealed class ClientConnection : IDisposable
+    {
+        private readonly SemaphoreSlim writeLock = new(1, 1);
+
+        public ClientConnection(int clientId, TcpClient client, NetworkStream stream)
+        {
+            this.ClientId = clientId;
+            this.Client = client;
+            this.Stream = stream;
+        }
+
+        public int ClientId { get; }
+
+        public TcpClient Client { get; }
+
+        public NetworkStream Stream { get; }
+
+        public Guid? PlayerId { get; set; }
+
+        public async Task SendFrameAsync(byte[] frame, CancellationToken cancellationToken)
+        {
+            await this.writeLock.WaitAsync(cancellationToken);
+            try
+            {
+                await MessageFraming.WriteFrameAsync(this.Stream, frame, cancellationToken);
+            }
+            finally
+            {
+                this.writeLock.Release();
+            }
+        }
+
+        public void Dispose()
+        {
+            this.Stream.Dispose();
+            this.Client.Dispose();
+            this.writeLock.Dispose();
         }
     }
 }

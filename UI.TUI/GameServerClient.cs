@@ -5,16 +5,23 @@
 
 namespace UI.TUI;
 
+using System.Collections.Concurrent;
 using System.Net.Sockets;
 using Engine.Protocol;
 
 /// <summary>
-/// TCP MessagePack client used by the TUI to send typed protocol requests and receive typed responses.
+/// TCP MessagePack client used by the TUI to send typed protocol requests, receive typed responses,
+/// and consume unsolicited real-time server-push broadcasts.
 /// </summary>
 public sealed class GameServerClient : IAsyncDisposable
 {
+    private readonly SemaphoreSlim writeLock = new(1, 1);
+    private readonly ConcurrentDictionary<Guid, TaskCompletionSource<object>> pendingRequests = new();
+    private readonly ConcurrentQueue<object> pushedMessages = new();
     private TcpClient? tcpClient;
     private NetworkStream? stream;
+    private CancellationTokenSource? receiveCts;
+    private Task? receiveTask;
 
     /// <summary>Gets whether the client is connected.</summary>
     public bool IsConnected => this.tcpClient?.Connected == true && this.stream is not null;
@@ -26,7 +33,7 @@ public sealed class GameServerClient : IAsyncDisposable
     public int Port { get; private set; }
 
     /// <summary>
-    /// Connects to the game server.
+    /// Connects to the game server and starts the background receive loop for responses and server pushes.
     /// </summary>
     /// <param name="host">Server host.</param>
     /// <param name="port">Server port.</param>
@@ -41,10 +48,12 @@ public sealed class GameServerClient : IAsyncDisposable
         this.stream = this.tcpClient.GetStream();
         this.Host = host;
         this.Port = port;
+        this.receiveCts = new CancellationTokenSource();
+        this.receiveTask = Task.Run(() => this.ReceiveLoopAsync(this.stream, this.receiveCts.Token));
     }
 
     /// <summary>
-    /// Sends one typed request and waits for the typed response/event.
+    /// Sends one typed request and waits for the matching typed response/event.
     /// </summary>
     /// <param name="request">Protocol request DTO.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
@@ -58,28 +67,117 @@ public sealed class GameServerClient : IAsyncDisposable
         }
 
         var requestId = Guid.NewGuid();
-        var wire = ProtocolPacketCodec.Pack(request, requestId);
-        await MessageFraming.WriteFrameAsync(this.stream, wire, cancellationToken);
-        var responseFrame = await MessageFraming.ReadFrameAsync(this.stream, cancellationToken: cancellationToken)
-            ?? throw new IOException("Server closed the connection.");
-        var (responseId, _, message) = ProtocolPacketCodec.Unpack(responseFrame);
-        _ = responseId;
-        return message;
+        var tcs = new TaskCompletionSource<object>(TaskCreationOptions.RunContinuationsAsynchronously);
+        this.pendingRequests[requestId] = tcs;
+
+        using var reg = cancellationToken.Register(() =>
+        {
+            if (this.pendingRequests.TryRemove(requestId, out var pending))
+            {
+                pending.TrySetCanceled(cancellationToken);
+            }
+        });
+
+        try
+        {
+            var wire = ProtocolPacketCodec.Pack(request, requestId);
+            await this.writeLock.WaitAsync(cancellationToken);
+            try
+            {
+                if (this.stream is null)
+                {
+                    throw new IOException("Client disconnected.");
+                }
+
+                await MessageFraming.WriteFrameAsync(this.stream, wire, cancellationToken);
+            }
+            finally
+            {
+                this.writeLock.Release();
+            }
+
+            return await tcs.Task;
+        }
+        catch
+        {
+            this.pendingRequests.TryRemove(requestId, out _);
+            throw;
+        }
     }
+
+    /// <summary>
+    /// Attempts to dequeue the next unsolicited server-pushed broadcast message.
+    /// </summary>
+    /// <param name="message">Dequeued broadcast message when available.</param>
+    /// <returns>True when a broadcast message was dequeued.</returns>
+    public bool TryDequeuePush(out object message)
+        => this.pushedMessages.TryDequeue(out message!);
 
     /// <summary>Disconnects the client.</summary>
     public void Disconnect()
     {
+        this.receiveCts?.Cancel();
         this.stream?.Dispose();
         this.tcpClient?.Dispose();
         this.stream = null;
         this.tcpClient = null;
+        this.receiveCts?.Dispose();
+        this.receiveCts = null;
+        this.receiveTask = null;
+        this.FailAllPending(new IOException("Client disconnected."));
+        while (this.pushedMessages.TryDequeue(out _))
+        {
+        }
     }
 
     /// <inheritdoc/>
     public ValueTask DisposeAsync()
     {
         this.Disconnect();
+        this.writeLock.Dispose();
         return ValueTask.CompletedTask;
+    }
+
+    private async Task ReceiveLoopAsync(NetworkStream activeStream, CancellationToken cancellationToken)
+    {
+        try
+        {
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                var frame = await MessageFraming.ReadFrameAsync(activeStream, cancellationToken: cancellationToken);
+                if (frame is null)
+                {
+                    break;
+                }
+
+                var (responseId, _, message) = ProtocolPacketCodec.Unpack(frame);
+                if (responseId != Guid.Empty && this.pendingRequests.TryRemove(responseId, out var pending))
+                {
+                    pending.TrySetResult(message);
+                }
+                else
+                {
+                    this.pushedMessages.Enqueue(message);
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or EndOfStreamException or ObjectDisposedException or OperationCanceledException)
+        {
+        }
+        finally
+        {
+            this.FailAllPending(new IOException("Server closed the connection."));
+        }
+    }
+
+    private void FailAllPending(Exception exception)
+    {
+        foreach (var kvp in this.pendingRequests)
+        {
+            if (this.pendingRequests.TryRemove(kvp.Key, out var pending))
+            {
+                pending.TrySetException(exception);
+            }
+        }
     }
 }

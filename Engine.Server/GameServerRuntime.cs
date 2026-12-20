@@ -115,6 +115,29 @@ public sealed class GameServerRuntime
     /// <summary>Gets running game sessions keyed by session id.</summary>
     public IReadOnlyDictionary<Guid, GameSession> Sessions => this.sessions;
 
+    /// <summary>Gets player ids participating in an active game session.</summary>
+    /// <param name="gameId">Game id.</param>
+    /// <returns>Player ids in the session.</returns>
+    public IReadOnlyCollection<Guid> GetSessionPlayerIds(Guid gameId)
+        => this.sessionPlayers.TryGetValue(gameId, out var players)
+            ? players.ToArray()
+            : Array.Empty<Guid>();
+
+    /// <summary>Gets the current lobby state tailored for a specific member, or null if not found.</summary>
+    /// <param name="lobbyId">Lobby id.</param>
+    /// <param name="playerId">Viewing player id.</param>
+    /// <returns>Lobby state DTO or null.</returns>
+    public LobbyStateMessage? GetLobbyStateForPlayer(Guid lobbyId, Guid playerId)
+    {
+        var lobby = this.Lobbies.GetLobby(lobbyId);
+        if (lobby is null || !lobby.Members.Any(m => m.PlayerId == playerId))
+        {
+            return null;
+        }
+
+        return this.ToMessage(lobby, playerId);
+    }
+
     /// <summary>Gets a running session by id.</summary>
     /// <param name="sessionId">Session id.</param>
     /// <returns>Session or null.</returns>

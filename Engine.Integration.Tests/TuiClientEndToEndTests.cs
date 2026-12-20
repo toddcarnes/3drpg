@@ -721,6 +721,167 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal(1, detailAfter.SpellSlots[1]);
     }
 
+    [Fact]
+    public async Task CoopServerPush_BroadcastsChatLobbyStartAndInGameActionsToOtherClients()
+    {
+        var contentRoot = FindContentRoot();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            Path.Combine(this.tempDirectory, "saves-push"),
+            Path.Combine(this.tempDirectory, "profiles-push.db"),
+            rng: RngState.Create(99));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+
+        await using var hostClient = new GameServerClient();
+        await using var guestClient = new GameServerClient();
+        await hostClient.ConnectAsync("127.0.0.1", port);
+        await guestClient.ConnectAsync("127.0.0.1", port);
+
+        var host = Assert.IsType<CreateProfileResponse>(await hostClient.SendAsync(new CreateProfileRequest { Username = "PushHost", Password = "secret" }));
+        var guest = Assert.IsType<CreateProfileResponse>(await guestClient.SendAsync(new CreateProfileRequest { Username = "PushGuest", Password = "secret" }));
+
+        static async Task<CharacterCreatedMessage> CreateFighterOverTcpAsync(GameServerClient c, Guid playerId, string name)
+        {
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationStartRequest { PlayerId = playerId }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 1, Id = "fighter" }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 2, Ids = new[] { "athletics", "perception" } }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 4, Id = "soldier" }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 3, Id = "human" }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest
+            {
+                PlayerId = playerId,
+                Kind = 5,
+                AbilityScoreMethod = 0,
+                AbilityScores = new Dictionary<string, int> { ["Strength"] = 15, ["Dexterity"] = 14, ["Constitution"] = 13, ["Intelligence"] = 12, ["Wisdom"] = 10, ["Charisma"] = 8 },
+                BackgroundIncreases = new Dictionary<string, int> { ["Strength"] = 2, ["Constitution"] = 1 },
+            }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 6, ClassEquipmentOptionId = "a", BackgroundEquipmentOptionId = "a" }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "species:human:skillful", Ids = new[] { "survival" } }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "species:human:versatile", Ids = new[] { "skilled" } }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "standard-languages", Ids = new[] { "dwarvish", "elvish" } }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
+            Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
+            return Assert.IsType<CharacterCreatedMessage>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 0, CharacterName = name, Id = name, SecondaryId = "Neutral" }));
+        }
+
+        var hostChar = await CreateFighterOverTcpAsync(hostClient, host.PlayerId, "HostHero");
+        var guestChar = await CreateFighterOverTcpAsync(guestClient, guest.PlayerId, "GuestHero");
+
+        var createdLobby = Assert.IsType<LobbyStateUpdatedEvent>(await hostClient.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = host.PlayerId,
+            DisplayName = host.DisplayName,
+            Settings = new LobbySettingsMessage { Name = "Push Coop", SceneId = "collapsed-watchtower", Visibility = 0, MaxPlayers = 4 },
+        }));
+        var lobbyId = createdLobby.Lobby.LobbyId;
+        Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new JoinLobbyRequest
+        {
+            PlayerId = guest.PlayerId,
+            DisplayName = guest.DisplayName,
+            JoinCode = createdLobby.Lobby.JoinCode,
+        }));
+
+        // 1. Host sends lobby chat -> Guest receives pushed LobbyStateUpdatedEvent with RecentChat
+        Assert.IsType<LobbyChatMessageEvent>(await hostClient.SendAsync(new LobbyChatRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+            Channel = 0,
+            Text = "Ready to roll?",
+        }));
+
+        LobbyStateUpdatedEvent? pushedChat = null;
+        for (var i = 0; i < 40 && pushedChat is null; i++)
+        {
+            while (guestClient.TryDequeuePush(out var msg))
+            {
+                if (msg is LobbyStateUpdatedEvent ev && ev.Lobby.RecentChat.Any(c => c.Text == "Ready to roll?"))
+                {
+                    pushedChat = ev;
+                }
+            }
+
+            if (pushedChat is null)
+            {
+                await Task.Delay(25);
+            }
+        }
+
+        Assert.NotNull(pushedChat);
+
+        // Stage characters and ready up
+        Assert.IsType<LobbyStateUpdatedEvent>(await hostClient.SendAsync(new AssignLobbyCharacterRequest { PlayerId = host.PlayerId, LobbyId = lobbyId, TargetPlayerId = host.PlayerId, CharacterId = hostChar.CharacterId }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new AssignLobbyCharacterRequest { PlayerId = guest.PlayerId, LobbyId = lobbyId, TargetPlayerId = guest.PlayerId, CharacterId = guestChar.CharacterId }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await hostClient.SendAsync(new SetLobbyReadyRequest { PlayerId = host.PlayerId, LobbyId = lobbyId, Ready = true }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new SetLobbyReadyRequest { PlayerId = guest.PlayerId, LobbyId = lobbyId, Ready = true }));
+
+        // 2. Host starts game -> Guest receives pushed LobbyStartedEvent
+        var started = Assert.IsType<LobbyStartedEvent>(await hostClient.SendAsync(new StartLobbyRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+            ActivePartyCharacterIds = new[] { hostChar.CharacterId, guestChar.CharacterId },
+        }));
+
+        LobbyStartedEvent? pushedStart = null;
+        for (var i = 0; i < 40 && pushedStart is null; i++)
+        {
+            while (guestClient.TryDequeuePush(out var msg))
+            {
+                if (msg is LobbyStartedEvent ev && ev.GameId == started.GameId)
+                {
+                    pushedStart = ev;
+                }
+            }
+
+            if (pushedStart is null)
+            {
+                await Task.Delay(25);
+            }
+        }
+
+        Assert.NotNull(pushedStart);
+
+        // 3. Active player performs a combat action -> other client immediately receives pushed GameSnapshotResponse
+        var session = runtime.Sessions.Values.Single();
+        var currentActorId = session.State.ActiveCombat!.CurrentActorId;
+        var hostIsActive = currentActorId is { } actorGuid &&
+            session.State.Characters.TryGetValue(actorGuid, out var activeCharacter) &&
+            activeCharacter.OwnerId == host.PlayerId;
+        var activeClient = hostIsActive ? hostClient : guestClient;
+        var activePlayerId = hostIsActive ? host.PlayerId : guest.PlayerId;
+        var observerClient = hostIsActive ? guestClient : hostClient;
+
+        var dodge = Assert.IsType<GameActionResponse>(await activeClient.SendAsync(new CombatSpecialActionRequest
+        {
+            PlayerId = activePlayerId,
+            GameId = started.GameId,
+            Action = "dodge",
+        }));
+        Assert.True(dodge.Success, dodge.Message);
+
+        GameSnapshotResponse? pushedSnapshot = null;
+        for (var i = 0; i < 40 && pushedSnapshot is null; i++)
+        {
+            while (observerClient.TryDequeuePush(out var msg))
+            {
+                if (msg is GameSnapshotResponse snap && snap.GameId == started.GameId && snap.RecentLog.Any(l => l.Contains("Dodge", StringComparison.OrdinalIgnoreCase)))
+                {
+                    pushedSnapshot = snap;
+                }
+            }
+
+            if (pushedSnapshot is null)
+            {
+                await Task.Delay(25);
+            }
+        }
+
+        Assert.NotNull(pushedSnapshot);
+    }
+
     private static string FindContentRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
