@@ -767,8 +767,7 @@ public sealed class GameServerRuntime
         {
             foreach (var placement in scene.TrapPlacements.Where(item => item.X == target.X && item.Y == target.Y && item.Elevation == target.Elevation))
             {
-                if (!this.Content.Traps.TryGetValue(placement.TrapId, out var trap) ||
-                    !string.Equals(trap.Trigger, "enter-square", StringComparison.OrdinalIgnoreCase))
+                if (!this.Content.Traps.TryGetValue(placement.TrapId, out var trap))
                 {
                     continue;
                 }
