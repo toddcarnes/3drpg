@@ -1018,6 +1018,103 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal(0, detailAfterLevelUp.PendingLevelUps);
     }
 
+    [Fact]
+    public async Task StarterVillage_FullGameplayLoop_DialogueQuestMerchantTravelFactionsAndSave()
+    {
+        var contentRoot = FindContentRoot();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            Path.Combine(this.tempDirectory, "saves-village"),
+            Path.Combine(this.tempDirectory, "profiles-village.db"),
+            rng: RngState.Create(55));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "villager", Password = "secret" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "fighter" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "athletics", "perception" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 4, Id = "soldier" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "human" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 5,
+            AbilityScoreMethod = 0,
+            AbilityScores = new Dictionary<string, int>
+            {
+                ["Strength"] = 15,
+                ["Dexterity"] = 14,
+                ["Constitution"] = 13,
+                ["Intelligence"] = 12,
+                ["Wisdom"] = 10,
+                ["Charisma"] = 8,
+            },
+            BackgroundIncreases = new Dictionary<string, int> { ["Strength"] = 2, ["Constitution"] = 1 },
+        }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 6, ClassEquipmentOptionId = "a", BackgroundEquipmentOptionId = "a" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:skillful", Ids = new[] { "survival" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:versatile", Ids = new[] { "skilled" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "standard-languages", Ids = new[] { "dwarvish", "elvish" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
+        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Bram", Id = "Bram", SecondaryId = "LawfulGood" }));
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "Villager",
+            Settings = TuiApplication.CreateSoloLobbySettings("Villager", "watchtower-frontier"),
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId }));
+
+        // 1. Starts in Watchtower Village with NPCs, Merchants, and Exit
+        var snap = Assert.IsType<GameSnapshotResponse>(await client.SendAsync(new GetGameSnapshotRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.Equal("watchtower-village", snap.SceneId);
+        Assert.Contains(snap.Npcs, n => n.NpcId == "captain-bren");
+        Assert.Contains(snap.Merchants, m => m.MerchantId == "watchtower-quartermaster");
+        Assert.Contains(snap.Exits, e => e.TargetSceneId == "collapsed-watchtower");
+
+        // 2. Talk to Captain Bren & accept quest
+        var dlg1 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new StartDialogueRequest { PlayerId = profile.PlayerId, GameId = started.GameId, NpcId = "captain-bren" }));
+        Assert.Contains(dlg1.Choices, c => c.ChoiceId == "ask-situation" && c.Available);
+        var dlg2 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new ChooseDialogueOptionRequest { PlayerId = profile.PlayerId, GameId = started.GameId, DialogueId = dlg1.DialogueId, ChoiceId = "ask-situation" }));
+        var dlg3 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new ChooseDialogueOptionRequest { PlayerId = profile.PlayerId, GameId = started.GameId, DialogueId = dlg2.DialogueId, ChoiceId = "accept-standard" }));
+        Assert.Contains(dlg3.Feedback, f => f.Contains("Clear the Collapsed Watchtower", StringComparison.OrdinalIgnoreCase));
+
+        // 3. Quest Journal shows active quest
+        var journal = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        var quest = Assert.Single(journal.Quests, q => q.QuestId == "clear-the-watchtower");
+        Assert.Equal("Active", quest.Status);
+
+        // 4. Merchant inventory & buy item
+        var shop = Assert.IsType<MerchantInventoryResponse>(await client.SendAsync(new GetMerchantInventoryRequest { PlayerId = profile.PlayerId, GameId = started.GameId, MerchantId = "watchtower-quartermaster" }));
+        Assert.Contains(shop.Stock, s => s.ItemId == "torch");
+        var buy = Assert.IsType<GameActionResponse>(await client.SendAsync(new MerchantTradeRequest { PlayerId = profile.PlayerId, GameId = started.GameId, MerchantId = "watchtower-quartermaster", Action = "buy", TargetId = "torch", Quantity = 1 }));
+        Assert.True(buy.Success, buy.Message);
+
+        // 5. Factions & Law status
+        var factions = Assert.IsType<FactionsAndBountyResponse>(await client.SendAsync(new GetFactionsAndBountyRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.Contains(factions.Factions, f => f.FactionId == "watch-guard");
+        Assert.Contains(factions.Jurisdictions, j => j.JurisdictionId == "watchtower-frontier");
+
+        // 6. Save Game manually
+        var saved = Assert.IsType<SaveCompletedEvent>(await client.SendAsync(new SaveGameRequest { PlayerId = profile.PlayerId, GameId = started.GameId, SaveId = "village-e2e", DisplayName = "Village E2E" }));
+        Assert.Equal("village-e2e", saved.SaveId);
+
+        // 7. Travel through North Gate to Collapsed Watchtower
+        var travel = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationTravelRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TargetSceneId = "collapsed-watchtower" }));
+        Assert.True(travel.Success, travel.Message);
+        Assert.Equal("collapsed-watchtower", travel.Snapshot.SceneId);
+
+        await server.StopAsync();
+    }
+
     private static string FindContentRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

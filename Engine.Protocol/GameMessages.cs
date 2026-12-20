@@ -314,6 +314,18 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets unclaimed loot drops in the current scene.</summary>
     [Key(14)]
     public GameLootDropMessage[] Loot { get; set; } = Array.Empty<GameLootDropMessage>();
+
+    /// <summary>Gets or sets visible exits leading to other scenes.</summary>
+    [Key(15)]
+    public SceneExitSnapshotMessage[] Exits { get; set; } = Array.Empty<SceneExitSnapshotMessage>();
+
+    /// <summary>Gets or sets NPCs present in the current scene.</summary>
+    [Key(16)]
+    public SceneNpcSnapshotMessage[] Npcs { get; set; } = Array.Empty<SceneNpcSnapshotMessage>();
+
+    /// <summary>Gets or sets merchants present in the current scene.</summary>
+    [Key(17)]
+    public SceneMerchantSnapshotMessage[] Merchants { get; set; } = Array.Empty<SceneMerchantSnapshotMessage>();
 }
 
 /// <summary>One unclaimed loot drop in the current scene.</summary>

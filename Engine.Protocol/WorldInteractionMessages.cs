@@ -1,0 +1,490 @@
+// <copyright file="WorldInteractionMessages.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Protocol;
+
+using MessagePack;
+
+/// <summary>Visible exit trigger in the current scene.</summary>
+[MessagePackObject]
+public sealed class SceneExitSnapshotMessage
+{
+    /// <summary>Gets or sets trigger id.</summary>
+    [Key(0)]
+    public string TriggerId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets destination scene id.</summary>
+    [Key(1)]
+    public string TargetSceneId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets destination scene display name.</summary>
+    [Key(2)]
+    public string TargetSceneName { get; set; } = string.Empty;
+}
+
+/// <summary>NPC present in the current scene.</summary>
+[MessagePackObject]
+public sealed class SceneNpcSnapshotMessage
+{
+    /// <summary>Gets or sets NPC id.</summary>
+    [Key(0)]
+    public string NpcId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets NPC display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional title.</summary>
+    [Key(2)]
+    public string? Title { get; set; }
+
+    /// <summary>Gets or sets current attitude (Friendly, Indifferent, Hostile).</summary>
+    [Key(3)]
+    public string Attitude { get; set; } = "Indifferent";
+
+    /// <summary>Gets or sets optional default dialogue id.</summary>
+    [Key(4)]
+    public string? DialogueId { get; set; }
+}
+
+/// <summary>Merchant present in the current scene.</summary>
+[MessagePackObject]
+public sealed class SceneMerchantSnapshotMessage
+{
+    /// <summary>Gets or sets merchant id.</summary>
+    [Key(0)]
+    public string MerchantId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets merchant display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets merchant type (e.g., GuildQuartermaster, Apothecary, Fence).</summary>
+    [Key(2)]
+    public string MerchantType { get; set; } = string.Empty;
+}
+
+/// <summary>Request to travel from the current scene through a scene exit trigger.</summary>
+[MessagePackObject]
+public sealed class ExplorationTravelRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets destination scene id.</summary>
+    [Key(2)]
+    public string TargetSceneId { get; set; } = string.Empty;
+}
+
+/// <summary>Request to initiate dialogue with an NPC in the current scene.</summary>
+[MessagePackObject]
+public sealed class StartDialogueRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets NPC id (or explicit dialogue id).</summary>
+    [Key(2)]
+    public string NpcId { get; set; } = string.Empty;
+}
+
+/// <summary>Request to choose an option in the currently active dialogue.</summary>
+[MessagePackObject]
+public sealed class ChooseDialogueOptionRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets dialogue id.</summary>
+    [Key(2)]
+    public string DialogueId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets choice id.</summary>
+    [Key(3)]
+    public string ChoiceId { get; set; } = string.Empty;
+}
+
+/// <summary>One choice displayed in a dialogue node.</summary>
+[MessagePackObject]
+public sealed class DialogueChoiceMessage
+{
+    /// <summary>Gets or sets choice id.</summary>
+    [Key(0)]
+    public string ChoiceId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets rendered choice text.</summary>
+    [Key(1)]
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether this choice is currently selectable.</summary>
+    [Key(2)]
+    public bool Available { get; set; } = true;
+
+    /// <summary>Gets or sets optional reason when unavailable.</summary>
+    [Key(3)]
+    public string? DisabledReason { get; set; }
+
+    /// <summary>Gets or sets whether this choice ends the conversation.</summary>
+    [Key(4)]
+    public bool EndsDialogue { get; set; }
+}
+
+/// <summary>Server response representing the current dialogue node state.</summary>
+[MessagePackObject]
+public sealed class DialogueStateResponse
+{
+    /// <summary>Gets or sets dialogue id.</summary>
+    [Key(0)]
+    public string DialogueId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets node id.</summary>
+    [Key(1)]
+    public string NodeId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets speaker display name.</summary>
+    [Key(2)]
+    public string Speaker { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets interpolated node text.</summary>
+    [Key(3)]
+    public string Text { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets choices to display.</summary>
+    [Key(4)]
+    public DialogueChoiceMessage[] Choices { get; set; } = Array.Empty<DialogueChoiceMessage>();
+
+    /// <summary>Gets or sets whether the conversation has ended.</summary>
+    [Key(5)]
+    public bool Ended { get; set; }
+
+    /// <summary>Gets or sets feedback messages (skill check rolls, quest updates, rewards).</summary>
+    [Key(6)]
+    public string[] Feedback { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets updated game snapshot.</summary>
+    [Key(7)]
+    public GameSnapshotResponse? Snapshot { get; set; }
+}
+
+/// <summary>Request to fetch the party's quest journal.</summary>
+[MessagePackObject]
+public sealed class GetQuestJournalRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
+/// <summary>One quest objective entry in the journal.</summary>
+[MessagePackObject]
+public sealed class QuestObjectiveMessage
+{
+    /// <summary>Gets or sets objective id.</summary>
+    [Key(0)]
+    public string ObjectiveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets description.</summary>
+    [Key(1)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets current progress count.</summary>
+    [Key(2)]
+    public int CurrentCount { get; set; }
+
+    /// <summary>Gets or sets required count.</summary>
+    [Key(3)]
+    public int RequiredCount { get; set; }
+
+    /// <summary>Gets or sets whether completed.</summary>
+    [Key(4)]
+    public bool Completed { get; set; }
+
+    /// <summary>Gets or sets whether optional.</summary>
+    [Key(5)]
+    public bool Optional { get; set; }
+}
+
+/// <summary>One quest entry in the quest journal.</summary>
+[MessagePackObject]
+public sealed class QuestJournalEntryMessage
+{
+    /// <summary>Gets or sets quest id.</summary>
+    [Key(0)]
+    public string QuestId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quest title.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quest description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets status (Active, Completed, Failed).</summary>
+    [Key(3)]
+    public string Status { get; set; } = "Active";
+
+    /// <summary>Gets or sets current stage name.</summary>
+    [Key(4)]
+    public string StageName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets current stage description.</summary>
+    [Key(5)]
+    public string StageDescription { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets objectives for the current stage.</summary>
+    [Key(6)]
+    public QuestObjectiveMessage[] Objectives { get; set; } = Array.Empty<QuestObjectiveMessage>();
+}
+
+/// <summary>Server response listing active and completed quests.</summary>
+[MessagePackObject]
+public sealed class QuestJournalResponse
+{
+    /// <summary>Gets or sets quest entries.</summary>
+    [Key(0)]
+    public QuestJournalEntryMessage[] Quests { get; set; } = Array.Empty<QuestJournalEntryMessage>();
+}
+
+/// <summary>Request to inspect a merchant's stock, buy/sell prices, and services.</summary>
+[MessagePackObject]
+public sealed class GetMerchantInventoryRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets merchant id.</summary>
+    [Key(2)]
+    public string MerchantId { get; set; } = string.Empty;
+}
+
+/// <summary>One item available for purchase from a merchant.</summary>
+[MessagePackObject]
+public sealed class MerchantStockItemMessage
+{
+    /// <summary>Gets or sets item id.</summary>
+    [Key(0)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets available quantity.</summary>
+    [Key(2)]
+    public int Quantity { get; set; }
+
+    /// <summary>Gets or sets buy price in copper pieces.</summary>
+    [Key(3)]
+    public int PriceCopper { get; set; }
+}
+
+/// <summary>One player item eligible to sell to a merchant.</summary>
+[MessagePackObject]
+public sealed class MerchantSellableItemMessage
+{
+    /// <summary>Gets or sets item id.</summary>
+    [Key(0)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity owned by player.</summary>
+    [Key(2)]
+    public int Quantity { get; set; }
+
+    /// <summary>Gets or sets sell price in copper pieces per unit.</summary>
+    [Key(3)]
+    public int SellPriceCopper { get; set; }
+}
+
+/// <summary>One service offered by a merchant (lodging, spellcasting, healing, etc.).</summary>
+[MessagePackObject]
+public sealed class MerchantServiceMessage
+{
+    /// <summary>Gets or sets service id.</summary>
+    [Key(0)]
+    public string ServiceId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets service name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets service description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets cost in copper pieces.</summary>
+    [Key(3)]
+    public int CostCopper { get; set; }
+}
+
+/// <summary>Server response describing a merchant's inventory, services, and player coin balance.</summary>
+[MessagePackObject]
+public sealed class MerchantInventoryResponse
+{
+    /// <summary>Gets or sets merchant id.</summary>
+    [Key(0)]
+    public string MerchantId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets merchant display name.</summary>
+    [Key(1)]
+    public string MerchantName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets merchant description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets merchant available copper pieces.</summary>
+    [Key(3)]
+    public int MerchantCopper { get; set; }
+
+    /// <summary>Gets or sets player available copper pieces.</summary>
+    [Key(4)]
+    public int PlayerCopper { get; set; }
+
+    /// <summary>Gets or sets items stocked by the merchant.</summary>
+    [Key(5)]
+    public MerchantStockItemMessage[] Stock { get; set; } = Array.Empty<MerchantStockItemMessage>();
+
+    /// <summary>Gets or sets player items that can be sold.</summary>
+    [Key(6)]
+    public MerchantSellableItemMessage[] SellableItems { get; set; } = Array.Empty<MerchantSellableItemMessage>();
+
+    /// <summary>Gets or sets services offered by the merchant.</summary>
+    [Key(7)]
+    public MerchantServiceMessage[] Services { get; set; } = Array.Empty<MerchantServiceMessage>();
+}
+
+/// <summary>Request to buy an item, sell an item, or purchase a service from a merchant.</summary>
+[MessagePackObject]
+public sealed class MerchantTradeRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets merchant id.</summary>
+    [Key(2)]
+    public string MerchantId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets action: "buy", "sell", or "service".</summary>
+    [Key(3)]
+    public string Action { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item id or service id.</summary>
+    [Key(4)]
+    public string TargetId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity (default 1).</summary>
+    [Key(5)]
+    public int Quantity { get; set; } = 1;
+}
+
+/// <summary>Request to view faction reputations and local jurisdiction law/bounty status.</summary>
+[MessagePackObject]
+public sealed class GetFactionsAndBountyRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
+/// <summary>One faction standing summary.</summary>
+[MessagePackObject]
+public sealed class FactionStandingMessage
+{
+    /// <summary>Gets or sets faction id.</summary>
+    [Key(0)]
+    public string FactionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets faction name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets numeric reputation.</summary>
+    [Key(2)]
+    public int Reputation { get; set; }
+
+    /// <summary>Gets or sets resolved tier name.</summary>
+    [Key(3)]
+    public string TierName { get; set; } = "Neutral";
+
+    /// <summary>Gets or sets guard response at current tier.</summary>
+    [Key(4)]
+    public string GuardResponse { get; set; } = "Neutral";
+}
+
+/// <summary>One jurisdiction law/bounty summary.</summary>
+[MessagePackObject]
+public sealed class JurisdictionStatusMessage
+{
+    /// <summary>Gets or sets jurisdiction id.</summary>
+    [Key(0)]
+    public string JurisdictionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets jurisdiction name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets current heat.</summary>
+    [Key(2)]
+    public int Heat { get; set; }
+
+    /// <summary>Gets or sets current bounty in copper pieces.</summary>
+    [Key(3)]
+    public int BountyCopper { get; set; }
+
+    /// <summary>Gets or sets wanted tier name.</summary>
+    [Key(4)]
+    public string WantedTier { get; set; } = "Unaware";
+}
+
+/// <summary>Server response reporting faction standings and local jurisdiction law status.</summary>
+[MessagePackObject]
+public sealed class FactionsAndBountyResponse
+{
+    /// <summary>Gets or sets faction standings.</summary>
+    [Key(0)]
+    public FactionStandingMessage[] Factions { get; set; } = Array.Empty<FactionStandingMessage>();
+
+    /// <summary>Gets or sets jurisdiction statuses.</summary>
+    [Key(1)]
+    public JurisdictionStatusMessage[] Jurisdictions { get; set; } = Array.Empty<JurisdictionStatusMessage>();
+}

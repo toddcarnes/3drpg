@@ -1996,6 +1996,9 @@ internal sealed class TuiApplication
                 case ConsoleKey.B:
                     if (!inCombat)
                     {
+                        await this.PromptMerchantMenuAsync(gameId, snapshot, next => snapshot = next, log);
+                        logScroll = 0;
+                        TrimGameLog(log);
                         continue;
                     }
 
@@ -2004,6 +2007,43 @@ internal sealed class TuiApplication
                         snapshot = updated;
                         logScroll = 0;
                     });
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.N:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot talk to NPCs during combat.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
+                    await this.PromptTalkToNpcAsync(gameId, snapshot, next => snapshot = next, log);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.O:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot travel during combat.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
+                    await this.PromptTravelExitAsync(gameId, snapshot, next => snapshot = next, log);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.J:
+                    await this.ShowQuestJournalAsync(gameId);
+                    continue;
+                case ConsoleKey.K:
+                    await this.ShowFactionsAndLawAsync(gameId);
+                    continue;
+                case ConsoleKey.V:
+                    await this.PromptSaveGameAsync(gameId, log);
+                    logScroll = 0;
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.E:
@@ -3168,6 +3208,475 @@ internal sealed class TuiApplication
         }
     }
 
+    private async Task PromptTalkToNpcAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var talkable = snapshot.Npcs.Where(n => !string.IsNullOrWhiteSpace(n.DialogueId)).ToArray();
+        if (talkable.Length == 0)
+        {
+            log.Add("There is no one here with a conversation available.");
+            return;
+        }
+
+        SceneNpcSnapshotMessage npc;
+        if (talkable.Length == 1)
+        {
+            npc = talkable[0];
+        }
+        else
+        {
+            ClearScreen();
+            var labels = talkable.Select(n => $"{n.Name} ({n.Attitude})").Append("Cancel").ToList();
+            var pick = Choose("Talk to NPC", labels);
+            if (pick == "Cancel")
+            {
+                return;
+            }
+
+            npc = talkable[labels.IndexOf(pick)];
+        }
+
+        var startResp = await this.client.SendAsync(new StartDialogueRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            NpcId = npc.NpcId,
+        });
+        if (startResp is not DialogueStateResponse state)
+        {
+            log.Add(FormatGameError(startResp));
+            return;
+        }
+
+        while (true)
+        {
+            if (state.Snapshot is not null)
+            {
+                onUpdated(state.Snapshot);
+            }
+
+            foreach (var fb in state.Feedback)
+            {
+                log.Add(fb);
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold cyan]{Markup.Escape(state.Speaker)}[/]").LeftJustified());
+            AnsiConsole.Write(new Panel(Markup.Escape(state.Text)) { Border = BoxBorder.Rounded });
+            if (state.Feedback.Length > 0)
+            {
+                foreach (var fb in state.Feedback)
+                {
+                    AnsiConsole.MarkupLine($"[yellow]• {Markup.Escape(fb)}[/]");
+                }
+            }
+
+            if (state.Ended || state.Choices.Length == 0)
+            {
+                Pause();
+                return;
+            }
+
+            var disabled = new HashSet<int>();
+            var options = new List<string>();
+            for (var i = 0; i < state.Choices.Length; i++)
+            {
+                var c = state.Choices[i];
+                if (c.Available)
+                {
+                    options.Add(c.Text);
+                }
+                else
+                {
+                    disabled.Add(i);
+                    options.Add($"{c.Text} [Unavailable: {c.DisabledReason ?? "Requirements not met"}]");
+                }
+            }
+
+            var chosenIdx = ChooseIndex("Choose a response", options, disabledIndices: disabled);
+            var chosen = state.Choices[chosenIdx];
+            var nextResp = await this.client.SendAsync(new ChooseDialogueOptionRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+                DialogueId = state.DialogueId,
+                ChoiceId = chosen.ChoiceId,
+            });
+            if (nextResp is not DialogueStateResponse nextState)
+            {
+                log.Add(FormatGameError(nextResp));
+                return;
+            }
+
+            state = nextState;
+        }
+    }
+
+    private async Task PromptMerchantMenuAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        if (snapshot.Merchants.Length == 0)
+        {
+            log.Add("There are no merchants in this area.");
+            return;
+        }
+
+        SceneMerchantSnapshotMessage selected;
+        if (snapshot.Merchants.Length == 1)
+        {
+            selected = snapshot.Merchants[0];
+        }
+        else
+        {
+            ClearScreen();
+            var labels = snapshot.Merchants.Select(m => $"{m.Name} ({m.MerchantType})").Append("Back").ToList();
+            var pick = Choose("Visit Merchant", labels);
+            if (pick == "Back")
+            {
+                return;
+            }
+
+            selected = snapshot.Merchants[labels.IndexOf(pick)];
+        }
+
+        while (true)
+        {
+            var invResp = await this.client.SendAsync(new GetMerchantInventoryRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+                MerchantId = selected.MerchantId,
+            });
+            if (invResp is not MerchantInventoryResponse inv)
+            {
+                log.Add(FormatGameError(invResp));
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)}[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(inv.Description)}[/]");
+            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}   [yellow]Merchant Coin:[/] {FormatCopperCoins(inv.MerchantCopper)}");
+            AnsiConsole.WriteLine();
+
+            var mode = Choose("Merchant Actions", new[] { "Buy Items", "Sell Items", "Services", "Leave Shop" });
+            if (mode == "Leave Shop")
+            {
+                return;
+            }
+
+            if (mode == "Buy Items")
+            {
+                if (inv.Stock.Length == 0)
+                {
+                    AnsiConsole.MarkupLine("[grey]Nothing currently in stock.[/]");
+                    Pause();
+                    continue;
+                }
+
+                var labels = inv.Stock.Select(s => $"{s.Name} (x{s.Quantity}) — {FormatCopperCoins(s.PriceCopper)}").Append("Back").ToList();
+                var pick = Choose("Buy Item", labels);
+                if (pick == "Back")
+                {
+                    continue;
+                }
+
+                var item = inv.Stock[labels.IndexOf(pick)];
+                var trade = await this.client.SendAsync(new MerchantTradeRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    MerchantId = inv.MerchantId,
+                    Action = "buy",
+                    TargetId = item.ItemId,
+                    Quantity = 1,
+                });
+                if (trade is GameActionResponse act)
+                {
+                    onUpdated(act.Snapshot);
+                    log.Add(act.Message);
+                    AnsiConsole.MarkupLine($"[{(act.Success ? "green" : "red")}]{Markup.Escape(act.Message)}[/]");
+                    Pause();
+                }
+            }
+            else if (mode == "Sell Items")
+            {
+                if (inv.SellableItems.Length == 0)
+                {
+                    AnsiConsole.MarkupLine("[grey]You have no items to sell.[/]");
+                    Pause();
+                    continue;
+                }
+
+                var labels = inv.SellableItems.Select(s => $"{s.Name} (x{s.Quantity}) — {FormatCopperCoins(s.SellPriceCopper)}").Append("Back").ToList();
+                var pick = Choose("Sell Item", labels);
+                if (pick == "Back")
+                {
+                    continue;
+                }
+
+                var item = inv.SellableItems[labels.IndexOf(pick)];
+                var trade = await this.client.SendAsync(new MerchantTradeRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    MerchantId = inv.MerchantId,
+                    Action = "sell",
+                    TargetId = item.ItemId,
+                    Quantity = 1,
+                });
+                if (trade is GameActionResponse act)
+                {
+                    onUpdated(act.Snapshot);
+                    log.Add(act.Message);
+                    AnsiConsole.MarkupLine($"[{(act.Success ? "green" : "red")}]{Markup.Escape(act.Message)}[/]");
+                    Pause();
+                }
+            }
+            else if (mode == "Services")
+            {
+                if (inv.Services.Length == 0)
+                {
+                    AnsiConsole.MarkupLine("[grey]This merchant offers no services.[/]");
+                    Pause();
+                    continue;
+                }
+
+                var labels = inv.Services.Select(s => $"{s.Name} — {FormatCopperCoins(s.CostCopper)} ({s.Description})").Append("Back").ToList();
+                var pick = Choose("Purchase Service", labels);
+                if (pick == "Back")
+                {
+                    continue;
+                }
+
+                var svc = inv.Services[labels.IndexOf(pick)];
+                var trade = await this.client.SendAsync(new MerchantTradeRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    MerchantId = inv.MerchantId,
+                    Action = "service",
+                    TargetId = svc.ServiceId,
+                    Quantity = 1,
+                });
+                if (trade is GameActionResponse act)
+                {
+                    onUpdated(act.Snapshot);
+                    log.Add(act.Message);
+                    AnsiConsole.MarkupLine($"[{(act.Success ? "green" : "red")}]{Markup.Escape(act.Message)}[/]");
+                    Pause();
+                }
+            }
+        }
+    }
+
+    private async Task PromptTravelExitAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        if (snapshot.Exits.Length == 0)
+        {
+            log.Add("There are no exits to travel through in this scene.");
+            return;
+        }
+
+        ClearScreen();
+        var labels = snapshot.Exits.Select(e => $"Travel to {e.TargetSceneName} ({e.TargetSceneId})").Append("Cancel").ToList();
+        var pick = Choose("Scene Exits", labels);
+        if (pick == "Cancel")
+        {
+            return;
+        }
+
+        var exit = snapshot.Exits[labels.IndexOf(pick)];
+        var resp = await this.client.SendAsync(new ExplorationTravelRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            TargetSceneId = exit.TargetSceneId,
+        });
+        if (resp is GameActionResponse act)
+        {
+            onUpdated(act.Snapshot);
+            log.Add(act.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(resp));
+        }
+    }
+
+    private async Task ShowQuestJournalAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var resp = await this.client.SendAsync(new GetQuestJournalRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[bold yellow]Quest Journal[/]").LeftJustified());
+        if (resp is not QuestJournalResponse journal)
+        {
+            this.ShowError(resp);
+            Pause();
+            return;
+        }
+
+        if (journal.Quests.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[grey]No quests yet. Talk to NPCs (N) to discover quests.[/]");
+            Pause();
+            return;
+        }
+
+        foreach (var q in journal.Quests)
+        {
+            var statusColor = q.Status switch { "Completed" => "green", "Failed" => "red", _ => "yellow" };
+            var lines = new List<string>
+            {
+                $"[{statusColor}]Status: {Markup.Escape(q.Status)}[/]  |  Stage: [bold]{Markup.Escape(q.StageName)}[/]",
+                $"[grey]{Markup.Escape(q.StageDescription)}[/]",
+            };
+            foreach (var obj in q.Objectives)
+            {
+                var mark = obj.Completed ? "[green]✓[/]" : "[grey]○[/]";
+                var opt = obj.Optional ? " (Optional)" : string.Empty;
+                lines.Add($"  {mark} {Markup.Escape(obj.Description)} ({obj.CurrentCount}/{obj.RequiredCount}){opt}");
+            }
+
+            AnsiConsole.Write(new Panel(string.Join('\n', lines))
+            {
+                Header = new PanelHeader(Markup.Escape(q.Name)),
+                Border = BoxBorder.Rounded,
+            });
+        }
+
+        Pause();
+    }
+
+    private async Task ShowFactionsAndLawAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var resp = await this.client.SendAsync(new GetFactionsAndBountyRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[bold yellow]Factions & Law[/]").LeftJustified());
+        if (resp is not FactionsAndBountyResponse data)
+        {
+            this.ShowError(resp);
+            Pause();
+            return;
+        }
+
+        var fTable = new Table().AddColumn("Faction").AddColumn("Reputation").AddColumn("Tier").AddColumn("Guards");
+        foreach (var f in data.Factions)
+        {
+            fTable.AddRow(Markup.Escape(f.Name), f.Reputation.ToString(CultureInfo.InvariantCulture), Markup.Escape(f.TierName), Markup.Escape(f.GuardResponse));
+        }
+
+        AnsiConsole.Write(fTable);
+
+        if (data.Jurisdictions.Length > 0)
+        {
+            AnsiConsole.WriteLine();
+            var jTable = new Table().AddColumn("Jurisdiction").AddColumn("Wanted Tier").AddColumn("Heat").AddColumn("Bounty");
+            foreach (var j in data.Jurisdictions)
+            {
+                jTable.AddRow(Markup.Escape(j.Name), Markup.Escape(j.WantedTier), j.Heat.ToString(CultureInfo.InvariantCulture), FormatCopperCoins(j.BountyCopper));
+            }
+
+            AnsiConsole.Write(jTable);
+        }
+
+        Pause();
+    }
+
+    private async Task PromptSaveGameAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[bold yellow]Save Game[/]").LeftJustified());
+        var saveId = AskText("Save slot id (letters/numbers/hyphens, blank for current slot)", string.Empty).Trim();
+        var displayName = AskText("Save display name", $"{this.displayName ?? "Hero"} Save").Trim();
+        var resp = await this.client.SendAsync(new SaveGameRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            SaveId = saveId,
+            DisplayName = displayName,
+        });
+        if (resp is SaveCompletedEvent completed)
+        {
+            var msg = $"Saved game '{completed.DisplayName}' (slot: {completed.SaveId}).";
+            log.Add(msg);
+            AnsiConsole.MarkupLine($"[green]{Markup.Escape(msg)}[/]");
+        }
+        else if (resp is SaveFailedEvent failed)
+        {
+            AnsiConsole.MarkupLine($"[red]Save failed ({Markup.Escape(failed.Code)}): {Markup.Escape(failed.Message)}[/]");
+        }
+        else
+        {
+            this.ShowError(resp);
+        }
+
+        Pause();
+    }
+
+    private static string FormatCopperCoins(int copper)
+    {
+        if (copper >= 100 && copper % 100 == 0)
+        {
+            return $"{copper / 100} gp";
+        }
+
+        if (copper >= 10 && copper % 10 == 0)
+        {
+            return $"{copper / 10} sp";
+        }
+
+        return $"{copper} cp";
+    }
+
     private async Task HandleDoorInteractionAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
@@ -3617,15 +4126,43 @@ internal sealed class TuiApplication
             actionLines.Add("[bold yellow]EXPLORATION[/]");
             actionLines.Add(string.Empty);
             actionLines.Add("Move: arrows or W/A/S/D");
-            actionLines.Add("Interact with door: E");
-            actionLines.Add("Disarm detected trap: T");
-            actionLines.Add("Search: F");
-            actionLines.Add("Cast: Z  |  Spellbook: M  |  Item: U  |  Rest: R");
-            actionLines.Add("Loot: G  |  Level Up: L  |  Sheet: C  |  Inv: I");
-            actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
-            actionLines.Add("Leave game: Q / Esc");
+            actionLines.Add("Interact with door: E  |  Trap: T  |  Search: F");
+            actionLines.Add("Talk: N  |  Shop: B  |  Travel: O  |  Quests: J  |  Factions: K");
+            actionLines.Add("Cast: Z  |  Spellbook: M  |  Item: U  |  Rest: R  |  Save: V");
+            actionLines.Add("Loot: G  |  Level Up: L  |  Sheet: C  |  Inv: I  |  Leave: Q/Esc");
             actionLines.Add(string.Empty);
             actionLines.Add($"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]");
+
+            if (snapshot.Npcs.Length > 0)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add("[bold cyan]NPCS (N)[/]");
+                foreach (var npc in snapshot.Npcs)
+                {
+                    var title = string.IsNullOrWhiteSpace(npc.Title) ? string.Empty : $", {npc.Title}";
+                    actionLines.Add($"  {Markup.Escape(npc.Name)}{Markup.Escape(title)} ({Markup.Escape(npc.Attitude)})");
+                }
+            }
+
+            if (snapshot.Merchants.Length > 0)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add("[bold green]MERCHANTS (B)[/]");
+                foreach (var m in snapshot.Merchants)
+                {
+                    actionLines.Add($"  {Markup.Escape(m.Name)} ({Markup.Escape(m.MerchantType)})");
+                }
+            }
+
+            if (snapshot.Exits.Length > 0)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add("[bold yellow]EXITS (O)[/]");
+                foreach (var ex in snapshot.Exits)
+                {
+                    actionLines.Add($"  -> {Markup.Escape(ex.TargetSceneName)}");
+                }
+            }
             var doorLines = snapshot.Doors
                 .Where(door => !(door.Secret && !door.Discovered))
                 .Select(door =>
@@ -3665,7 +4202,7 @@ internal sealed class TuiApplication
                 }
             }
 
-            commandText = "[bold]Commands[/]: [[Arrows/WASD]] Move  [[E]] Door  [[T]] Trap  [[F]] Search  [[G]] Loot  [[L]] Level Up  [[Z]] Cast  [[M]] Spellbook  [[U]] Item  [[R]] Rest  [[C]] Sheet  [[I]] Inv  [[Q/Esc]] Leave";
+            commandText = "[bold]Explore[/]: [[WASD]] Move [[N]] Talk [[B]] Shop [[O]] Travel [[J]] Quests [[K]] Factions [[E]] Door [[F]] Search [[R]] Rest [[C]] Sheet [[I]] Inv [[V]] Save [[Q]] Leave";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))

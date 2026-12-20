@@ -76,6 +76,7 @@ public sealed class GameServerRuntime
     private readonly object sessionLogLock = new();
     private readonly ConcurrentDictionary<Guid, List<GameLootDropMessage>> sessionLoot = new();
     private readonly object sessionLootLock = new();
+    private readonly ConcurrentDictionary<Guid, SessionWorldRuntime> sessionWorlds = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
@@ -257,6 +258,13 @@ public sealed class GameServerRuntime
             SaveGameRequest request => await this.HandleSaveGameAsync(request, cancellationToken),
             LoadGameRequest request => await this.HandleLoadGameAsync(request, cancellationToken),
             DeleteSaveRequest request => await this.HandleDeleteSaveAsync(request, cancellationToken),
+            ExplorationTravelRequest request => this.HandleExplorationTravel(request),
+            StartDialogueRequest request => this.HandleStartDialogue(request),
+            ChooseDialogueOptionRequest request => this.HandleChooseDialogueOption(request),
+            GetQuestJournalRequest request => this.HandleGetQuestJournal(request),
+            GetMerchantInventoryRequest request => this.HandleGetMerchantInventory(request),
+            MerchantTradeRequest request => this.HandleMerchantTrade(request),
+            GetFactionsAndBountyRequest request => this.HandleGetFactionsAndBounty(request),
             _ => new LobbyErrorEvent { Code = "unsupported_message", Message = $"Unsupported message '{message.GetType().Name}'." },
         };
     }
@@ -2235,6 +2243,21 @@ public sealed class GameServerRuntime
         {
             messages.Add("Combat ended.");
             updated = this.AwardPostCombatXpAndLoot(updated, state.ActiveCombat, result.State, messages);
+            var world = this.GetWorldRuntime(updated.GameId, sessionContent);
+            var leader = updated.Party.Active
+                .Select(m => updated.Characters.GetValueOrDefault(m.CharacterId))
+                .FirstOrDefault(c => c is not null);
+            if (leader is not null)
+            {
+                foreach (var deadEnemy in result.State.Combatants.Values.Where(c => !c.IsPlayerCharacter && (c.IsDead || c.Hp <= 0)))
+                {
+                    var monsterId = deadEnemy.MonsterId ?? string.Empty;
+                    if (!string.IsNullOrWhiteSpace(monsterId))
+                    {
+                        (updated, leader) = world.RecordMonsterKill(monsterId, updated, leader, sessionContent, messages);
+                    }
+                }
+            }
         }
 
         return (updated, messages.Count == 0 ? "Action resolved." : string.Join(" ", messages.Distinct()), true);
@@ -2518,10 +2541,10 @@ public sealed class GameServerRuntime
             }).ToArray();
             var trapStates = state.Exploration?.Traps ?? new Dictionary<string, TrapRuntimeState>();
             snapshot.Traps = scene.TrapIds
-                .Where(id => this.Content.Traps.ContainsKey(id))
+                .Where(id => sessionContent.Traps.ContainsKey(id))
                 .Select(id =>
                 {
-                    var definition = this.Content.Traps[id];
+                    var definition = sessionContent.Traps[id];
                     var runtime = trapStates.TryGetValue(id, out var existing) ? existing : new TrapRuntimeState(id);
                     var placement = scene.TrapPlacements?.FirstOrDefault(item => string.Equals(item.TrapId, id, StringComparison.OrdinalIgnoreCase));
                     return new GameTrapSnapshotMessage
@@ -2537,6 +2560,45 @@ public sealed class GameServerRuntime
                         Y = placement?.Y ?? -1,
                         Elevation = placement?.Elevation ?? 0,
                     };
+                })
+                .ToArray();
+
+            var world = this.GetWorldRuntime(state.GameId, sessionContent);
+            snapshot.Exits = scene.Triggers
+                .Where(t => !string.IsNullOrWhiteSpace(t.Effect) && t.Effect.StartsWith("travel-scene:", StringComparison.OrdinalIgnoreCase))
+                .Select(t =>
+                {
+                    var targetId = t.Effect["travel-scene:".Length..].Trim();
+                    var targetName = sessionContent.Scenes.TryGetValue(targetId, out var targetScene) ? targetScene.Name : targetId;
+                    return new SceneExitSnapshotMessage
+                    {
+                        TriggerId = t.Id,
+                        TargetSceneId = targetId,
+                        TargetSceneName = targetName,
+                    };
+                })
+                .ToArray();
+
+            snapshot.Npcs = sessionContent.WorldStates.Values
+                .SelectMany(ws => ws.Npcs ?? Array.Empty<WorldNpcDefinition>())
+                .Where(npc => string.Equals(npc.SceneId, scene.Id, StringComparison.OrdinalIgnoreCase))
+                .Select(npc => new SceneNpcSnapshotMessage
+                {
+                    NpcId = npc.Id,
+                    Name = npc.Name,
+                    Title = npc.Title,
+                    Attitude = world.NpcAttitudes.GetValueOrDefault(npc.Id, npc.DefaultAttitude).ToString(),
+                    DialogueId = npc.DefaultDialogueId,
+                })
+                .ToArray();
+
+            snapshot.Merchants = sessionContent.Merchants.Values
+                .Where(m => string.Equals(m.SceneId, scene.Id, StringComparison.OrdinalIgnoreCase))
+                .Select(m => new SceneMerchantSnapshotMessage
+                {
+                    MerchantId = m.Id,
+                    Name = m.Name,
+                    MerchantType = m.MerchantType.ToString(),
                 })
                 .ToArray();
         }
@@ -4309,6 +4371,621 @@ public sealed class GameServerRuntime
         this.sessions[session.SessionId] = session;
         this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
         return session;
+    }
+
+    private SessionWorldRuntime GetWorldRuntime(Guid gameId, GameContent content)
+        => this.sessionWorlds.GetOrAdd(gameId, _ => SessionWorldRuntime.Create(content));
+
+    private Character? ResolveControlledCharacter(GameState state, Guid playerId)
+    {
+        var member = state.Party.Active.FirstOrDefault(m => m.OwnerId == playerId)
+            ?? state.Party.Active.FirstOrDefault();
+        return member is not null && state.Characters.TryGetValue(member.CharacterId, out var character)
+            ? character
+            : null;
+    }
+
+    private object HandleExplorationTravel(ExplorationTravelRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is not null)
+        {
+            return this.ActionResult(false, "Cannot travel to another scene while in combat.", this.BuildGameSnapshot(state));
+        }
+
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        if (string.IsNullOrWhiteSpace(request.TargetSceneId) || !sessionContent.Scenes.TryGetValue(request.TargetSceneId, out var targetScene))
+        {
+            return this.ActionResult(false, $"Destination scene '{request.TargetSceneId}' was not found.", this.BuildGameSnapshot(state));
+        }
+
+        var freeCells = new List<GridPosition>();
+        for (var y = 0; y < targetScene.Height; y++)
+        {
+            for (var x = 0; x < targetScene.Width; x++)
+            {
+                if (!ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(targetScene, x, y)))
+                {
+                    freeCells.Add(new GridPosition(x, y));
+                }
+            }
+        }
+
+        var positions = new Dictionary<Guid, GridPosition>();
+        for (var i = 0; i < state.Party.Active.Count && i < freeCells.Count; i++)
+        {
+            positions[state.Party.Active[i].CharacterId] = freeCells[i];
+        }
+
+        var entered = ExplorationRules.EnterScene(state, sessionContent, targetScene.Id, positions);
+        var updated = entered.State;
+        var patrolCleared = updated.WorldState?.Flags.TryGetValue("watchtower.goblin_patrol_cleared", out var cleared) == true && cleared;
+        var msg = $"Traveled to {targetScene.Name}.";
+
+        if (!patrolCleared)
+        {
+            var spawns = BuildEncounterSpawns(entered.Events, targetScene, positions);
+            if (spawns.Count > 0)
+            {
+                var combat = CombatRules.StartCombat(updated, sessionContent, spawns);
+                if (combat.Success)
+                {
+                    updated = updated with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+                    var monsterMessages = new List<string>();
+                    updated = this.RunAutomaticMonsterTurns(updated, monsterMessages);
+                    msg = $"Traveled to {targetScene.Name}. Hostiles spotted — combat started!";
+                }
+            }
+        }
+
+        session.SetState(updated);
+        this.AppendSessionLog(updated.GameId, msg);
+        return this.ActionResult(true, msg, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleStartDialogue(StartDialogueRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var actor = this.ResolveControlledCharacter(state, request.PlayerId);
+        if (actor is null)
+        {
+            return Error("character_not_found", "Controlled character not found.");
+        }
+
+        DialogueDefinition? dialogue = null;
+        if (sessionContent.Dialogues.TryGetValue(request.NpcId, out var direct))
+        {
+            dialogue = direct;
+        }
+        else
+        {
+            dialogue = sessionContent.Dialogues.Values.FirstOrDefault(d => string.Equals(d.NpcId, request.NpcId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (dialogue is null)
+        {
+            return Error("dialogue_not_found", $"No dialogue found for '{request.NpcId}'.");
+        }
+
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        var feedback = new List<string>();
+        (state, actor) = world.ApplyEffects(dialogue.OnEnterEffects, state, actor, sessionContent, feedback);
+        var entryNode = dialogue.Nodes.FirstOrDefault(n => string.Equals(n.Id, dialogue.EntryNodeId, StringComparison.OrdinalIgnoreCase));
+        if (entryNode is null)
+        {
+            return Error("dialogue_node_not_found", $"Dialogue '{dialogue.Id}' entry node '{dialogue.EntryNodeId}' not found.");
+        }
+
+        (state, actor) = world.ApplyEffects(entryNode.OnEnterEffects, state, actor, sessionContent, feedback);
+        world.ActiveDialogues[request.PlayerId] = (dialogue.Id, entryNode.Id);
+        session.SetState(state);
+        foreach (var line in feedback)
+        {
+            this.AppendSessionLog(state.GameId, line);
+        }
+
+        return this.BuildDialogueResponse(dialogue, entryNode, world, state, actor, sessionContent, feedback, entryNode.EndsDialogue);
+    }
+
+    private object HandleChooseDialogueOption(ChooseDialogueOptionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var actor = this.ResolveControlledCharacter(state, request.PlayerId);
+        if (actor is null)
+        {
+            return Error("character_not_found", "Controlled character not found.");
+        }
+
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        if (!world.ActiveDialogues.TryGetValue(request.PlayerId, out var active) ||
+            !sessionContent.Dialogues.TryGetValue(active.DialogueId, out var dialogue))
+        {
+            return Error("no_active_dialogue", "No active dialogue.");
+        }
+
+        var currentNode = dialogue.Nodes.FirstOrDefault(n => string.Equals(n.Id, active.NodeId, StringComparison.OrdinalIgnoreCase));
+        var choice = currentNode?.Choices?.FirstOrDefault(c => string.Equals(c.Id, request.ChoiceId, StringComparison.OrdinalIgnoreCase));
+        if (choice is null)
+        {
+            return Error("choice_not_found", $"Dialogue choice '{request.ChoiceId}' is not available.");
+        }
+
+        if (!world.EvaluateCondition(choice.Condition, state, actor))
+        {
+            return Error("choice_unavailable", choice.DisabledReason ?? "Choice requirements are not met.");
+        }
+
+        var feedback = new List<string>();
+        string? nextNodeId = choice.NextNodeId;
+        var ended = choice.EndsDialogue;
+
+        if (choice.SkillCheck is { } check)
+        {
+            var score = check.Ability switch
+            {
+                Ability.Strength => actor.AbilityScores.Strength,
+                Ability.Dexterity => actor.AbilityScores.Dexterity,
+                Ability.Constitution => actor.AbilityScores.Constitution,
+                Ability.Intelligence => actor.AbilityScores.Intelligence,
+                Ability.Wisdom => actor.AbilityScores.Wisdom,
+                _ => actor.AbilityScores.Charisma,
+            };
+            var mod = (int)Math.Floor((score - 10) / 2.0);
+            if (!string.IsNullOrWhiteSpace(check.SkillId))
+            {
+                var grants = actor.ProficiencyGrants.Where(g => string.Equals(g.Id, check.SkillId, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (grants.Length > 0)
+                {
+                    var pb = ProficiencyBonus.ForLevel(actor.Level);
+                    mod += grants.Any(g => g.GrantsExpertise) ? pb * 2 : pb;
+                }
+            }
+
+            var (r1, rng1) = state.Rng.NextInt(1, 21);
+            var roll = r1;
+            var nextRng = rng1;
+            if (check.Advantage && !check.Disadvantage)
+            {
+                var (r2, rng2) = rng1.NextInt(1, 21);
+                roll = Math.Max(r1, r2);
+                nextRng = rng2;
+            }
+            else if (check.Disadvantage && !check.Advantage)
+            {
+                var (r2, rng2) = rng1.NextInt(1, 21);
+                roll = Math.Min(r1, r2);
+                nextRng = rng2;
+            }
+
+            state = state with { Rng = nextRng };
+            var total = roll + mod;
+            var passed = total >= check.Dc;
+            var label = string.IsNullOrWhiteSpace(check.SkillId) ? check.Ability.ToString() : check.SkillId;
+            feedback.Add($"[{label} Check DC {check.Dc}] Rolled {roll} {(mod >= 0 ? "+" : string.Empty)}{mod} = {total} -> {(passed ? "SUCCESS" : "FAILURE")}");
+            nextNodeId = passed ? check.SuccessNodeId : check.FailureNodeId;
+            (state, actor) = world.ApplyEffects(passed ? check.SuccessEffects : check.FailureEffects, state, actor, sessionContent, feedback);
+        }
+
+        (state, actor) = world.ApplyEffects(choice.Effects, state, actor, sessionContent, feedback);
+        (state, actor) = world.RecordDialogueChoice(choice.Id, state, actor, sessionContent, feedback);
+
+        DialogueNodeDefinition? nextNode = null;
+        if (!ended && !string.IsNullOrWhiteSpace(nextNodeId))
+        {
+            nextNode = dialogue.Nodes.FirstOrDefault(n => string.Equals(n.Id, nextNodeId, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (nextNode is null || nextNode.EndsDialogue)
+        {
+            if (nextNode is not null)
+            {
+                (state, actor) = world.ApplyEffects(nextNode.OnEnterEffects, state, actor, sessionContent, feedback);
+            }
+
+            (state, actor) = world.ApplyEffects(dialogue.OnExitEffects, state, actor, sessionContent, feedback);
+            world.ActiveDialogues.Remove(request.PlayerId);
+            session.SetState(state);
+            foreach (var line in feedback)
+            {
+                this.AppendSessionLog(state.GameId, line);
+            }
+
+            return new DialogueStateResponse
+            {
+                DialogueId = dialogue.Id,
+                NodeId = nextNode?.Id ?? currentNode!.Id,
+                Speaker = nextNode?.Speaker ?? currentNode!.Speaker,
+                Text = nextNode is not null ? SessionWorldRuntime.InterpolateText(nextNode.Text, actor, sessionContent) : "Conversation ended.",
+                Choices = Array.Empty<DialogueChoiceMessage>(),
+                Ended = true,
+                Feedback = feedback.ToArray(),
+                Snapshot = this.BuildGameSnapshot(state),
+            };
+        }
+
+        (state, actor) = world.ApplyEffects(nextNode.OnEnterEffects, state, actor, sessionContent, feedback);
+        world.ActiveDialogues[request.PlayerId] = (dialogue.Id, nextNode.Id);
+        session.SetState(state);
+        foreach (var line in feedback)
+        {
+            this.AppendSessionLog(state.GameId, line);
+        }
+
+        return this.BuildDialogueResponse(dialogue, nextNode, world, state, actor, sessionContent, feedback, ended: false);
+    }
+
+    private DialogueStateResponse BuildDialogueResponse(
+        DialogueDefinition dialogue,
+        DialogueNodeDefinition node,
+        SessionWorldRuntime world,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback,
+        bool ended)
+    {
+        var choices = new List<DialogueChoiceMessage>();
+        if (node.Choices is not null)
+        {
+            foreach (var c in node.Choices)
+            {
+                var available = world.EvaluateCondition(c.Condition, state, actor);
+                if (!available && c.VisibilityWhenUnavailable == ChoiceUnavailableVisibility.Hide)
+                {
+                    continue;
+                }
+
+                choices.Add(new DialogueChoiceMessage
+                {
+                    ChoiceId = c.Id,
+                    Text = SessionWorldRuntime.InterpolateText(c.Text, actor, content),
+                    Available = available,
+                    DisabledReason = available ? null : c.DisabledReason,
+                    EndsDialogue = c.EndsDialogue,
+                });
+            }
+        }
+
+        return new DialogueStateResponse
+        {
+            DialogueId = dialogue.Id,
+            NodeId = node.Id,
+            Speaker = node.Speaker,
+            Text = SessionWorldRuntime.InterpolateText(node.Text, actor, content),
+            Choices = choices.ToArray(),
+            Ended = ended || choices.Count == 0,
+            Feedback = feedback.ToArray(),
+            Snapshot = this.BuildGameSnapshot(state),
+        };
+    }
+
+    private object HandleGetQuestJournal(GetQuestJournalRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
+        var entries = new List<QuestJournalEntryMessage>();
+        foreach (var q in world.Quests.Values)
+        {
+            if (!sessionContent.Quests.TryGetValue(q.QuestId, out var def))
+            {
+                continue;
+            }
+
+            var stage = def.Stages.FirstOrDefault(s => string.Equals(s.Id, q.StageId, StringComparison.OrdinalIgnoreCase));
+            var objectives = stage?.Objectives?.Select(o =>
+            {
+                var count = q.ObjectiveCounts.GetValueOrDefault(o.Id);
+                return new QuestObjectiveMessage
+                {
+                    ObjectiveId = o.Id,
+                    Description = o.Description,
+                    CurrentCount = count,
+                    RequiredCount = o.RequiredCount,
+                    Completed = count >= o.RequiredCount,
+                    Optional = o.Optional,
+                };
+            }).ToArray() ?? Array.Empty<QuestObjectiveMessage>();
+
+            entries.Add(new QuestJournalEntryMessage
+            {
+                QuestId = def.Id,
+                Name = def.Name,
+                Description = def.Description,
+                Status = q.Status,
+                StageName = stage?.Name ?? q.StageId,
+                StageDescription = stage?.Description ?? string.Empty,
+                Objectives = objectives,
+            });
+        }
+
+        return new QuestJournalResponse { Quests = entries.ToArray() };
+    }
+
+    private object HandleGetMerchantInventory(GetMerchantInventoryRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        if (!sessionContent.Merchants.TryGetValue(request.MerchantId, out var merchant))
+        {
+            return Error("merchant_not_found", $"Merchant '{request.MerchantId}' was not found.");
+        }
+
+        var actor = this.ResolveControlledCharacter(session.State, request.PlayerId);
+        if (actor is null)
+        {
+            return Error("character_not_found", "Controlled character not found.");
+        }
+
+        var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
+        var mState = world.Merchants.GetValueOrDefault(merchant.Id) ?? new MerchantRuntimeState { MerchantId = merchant.Id, Copper = 25000 };
+        var buyMult = merchant.TradePolicy?.BuyPriceMultiplier ?? 1.0;
+        var sellMult = merchant.TradePolicy?.SellEquipmentFraction ?? 0.5;
+
+        var stock = mState.Stock
+            .Where(kvp => kvp.Value > 0 && sessionContent.Items.ContainsKey(kvp.Key))
+            .Select(kvp =>
+            {
+                var item = sessionContent.Items[kvp.Key];
+                var price = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * buyMult));
+                return new MerchantStockItemMessage
+                {
+                    ItemId = item.Id,
+                    Name = item.Name,
+                    Quantity = kvp.Value,
+                    PriceCopper = price,
+                };
+            })
+            .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var sellable = actor.Inventory.Items
+            .Where(e => sessionContent.Items.ContainsKey(e.ItemId))
+            .GroupBy(e => e.ItemId, StringComparer.OrdinalIgnoreCase)
+            .Select(g =>
+            {
+                var item = sessionContent.Items[g.Key];
+                var sellPrice = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * sellMult));
+                return new MerchantSellableItemMessage
+                {
+                    ItemId = item.Id,
+                    Name = item.Name,
+                    Quantity = g.Sum(x => x.Quantity),
+                    SellPriceCopper = sellPrice,
+                };
+            })
+            .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+        var services = (merchant.ServiceIds ?? Array.Empty<string>())
+            .Where(id => sessionContent.Services.ContainsKey(id))
+            .Select(id =>
+            {
+                var svc = sessionContent.Services[id];
+                return new MerchantServiceMessage
+                {
+                    ServiceId = svc.Id,
+                    Name = svc.Name,
+                    Description = svc.Description,
+                    CostCopper = svc.BaseCostCopper,
+                };
+            })
+            .ToArray();
+
+        return new MerchantInventoryResponse
+        {
+            MerchantId = merchant.Id,
+            MerchantName = merchant.Name,
+            Description = merchant.Description,
+            MerchantCopper = mState.Copper,
+            PlayerCopper = (int)Math.Min(int.MaxValue, actor.Inventory.Currency.TotalCopper),
+            Stock = stock,
+            SellableItems = sellable,
+            Services = services,
+        };
+    }
+
+    private object HandleMerchantTrade(MerchantTradeRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        if (!sessionContent.Merchants.TryGetValue(request.MerchantId, out var merchant))
+        {
+            return this.ActionResult(false, $"Merchant '{request.MerchantId}' not found.", this.BuildGameSnapshot(state));
+        }
+
+        var actor = this.ResolveControlledCharacter(state, request.PlayerId);
+        if (actor is null)
+        {
+            return this.ActionResult(false, "Controlled character not found.", this.BuildGameSnapshot(state));
+        }
+
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        var mState = world.Merchants.GetValueOrDefault(merchant.Id);
+        if (mState is null)
+        {
+            return this.ActionResult(false, "Merchant stock unavailable.", this.BuildGameSnapshot(state));
+        }
+
+        var qty = Math.Max(1, request.Quantity);
+        var buyMult = merchant.TradePolicy?.BuyPriceMultiplier ?? 1.0;
+        var sellMult = merchant.TradePolicy?.SellEquipmentFraction ?? 0.5;
+
+        if (string.Equals(request.Action, "buy", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!sessionContent.Items.TryGetValue(request.TargetId, out var item))
+            {
+                return this.ActionResult(false, $"Unknown item '{request.TargetId}'.", this.BuildGameSnapshot(state));
+            }
+
+            if (mState.Stock.GetValueOrDefault(item.Id) < qty)
+            {
+                return this.ActionResult(false, $"{merchant.Name} does not have {qty}x {item.Name} in stock.", this.BuildGameSnapshot(state));
+            }
+
+            var totalCost = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * buyMult)) * qty;
+            var payment = InventoryRules.PayCurrency(actor.Inventory, totalCost);
+            if (!payment.Success)
+            {
+                return this.ActionResult(false, $"Not enough coin to buy {qty}x {item.Name} (need {totalCost} cp).", this.BuildGameSnapshot(state));
+            }
+
+            var updatedInv = InventoryRules.AddItem(payment.Inventory, sessionContent.Items, item.Id, qty).Inventory;
+            mState.Stock[item.Id] -= qty;
+            mState.Copper += totalCost;
+            var updatedActor = actor with { Inventory = updatedInv };
+            var updatedChars = new Dictionary<Guid, Character>(state.Characters) { [updatedActor.Id] = updatedActor };
+            state = state with { Characters = updatedChars };
+            session.SetState(state);
+            var msg = $"Bought {qty}x {item.Name} from {merchant.Name} for {totalCost} cp.";
+            this.AppendSessionLog(state.GameId, msg);
+            return this.ActionResult(true, msg, this.BuildGameSnapshot(state));
+        }
+
+        if (string.Equals(request.Action, "sell", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!sessionContent.Items.TryGetValue(request.TargetId, out var item))
+            {
+                return this.ActionResult(false, $"Unknown item '{request.TargetId}'.", this.BuildGameSnapshot(state));
+            }
+
+            var entry = actor.Inventory.Items.FirstOrDefault(e => string.Equals(e.ItemId, item.Id, StringComparison.OrdinalIgnoreCase) && e.Quantity >= qty);
+            if (entry is null)
+            {
+                return this.ActionResult(false, $"You do not have {qty}x {item.Name} to sell.", this.BuildGameSnapshot(state));
+            }
+
+            var payout = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * sellMult)) * qty;
+            if (mState.Copper < payout)
+            {
+                return this.ActionResult(false, $"{merchant.Name} does not have enough coin ({mState.Copper} cp).", this.BuildGameSnapshot(state));
+            }
+
+            var removedInv = InventoryRules.RemoveItem(actor.Inventory, sessionContent.Items, entry.InstanceId ?? entry.ItemId, qty);
+            var paidInv = InventoryRules.AddCurrency(removedInv, Currency.FromCopper(payout));
+            mState.Copper -= payout;
+            mState.Stock[item.Id] = mState.Stock.GetValueOrDefault(item.Id) + qty;
+            var updatedActor = actor with { Inventory = paidInv };
+            var updatedChars = new Dictionary<Guid, Character>(state.Characters) { [updatedActor.Id] = updatedActor };
+            state = state with { Characters = updatedChars };
+            session.SetState(state);
+            var msg = $"Sold {qty}x {item.Name} to {merchant.Name} for {payout} cp.";
+            this.AppendSessionLog(state.GameId, msg);
+            return this.ActionResult(true, msg, this.BuildGameSnapshot(state));
+        }
+
+        if (string.Equals(request.Action, "service", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!sessionContent.Services.TryGetValue(request.TargetId, out var svc))
+            {
+                return this.ActionResult(false, $"Unknown service '{request.TargetId}'.", this.BuildGameSnapshot(state));
+            }
+
+            var payment = InventoryRules.PayCurrency(actor.Inventory, svc.BaseCostCopper);
+            if (!payment.Success)
+            {
+                return this.ActionResult(false, $"Not enough coin for {svc.Name} (need {svc.BaseCostCopper} cp).", this.BuildGameSnapshot(state));
+            }
+
+            var updatedActor = actor with { Inventory = payment.Inventory };
+            var sheet = state.GetCharacterSheet(updatedActor.Id);
+            if (svc.Id.Contains("lodging", StringComparison.OrdinalIgnoreCase) || svc.Id.Contains("cure", StringComparison.OrdinalIgnoreCase))
+            {
+                updatedActor = updatedActor with { CurrentHp = sheet.MaxHp };
+            }
+
+            mState.Copper += svc.BaseCostCopper;
+            var updatedChars = new Dictionary<Guid, Character>(state.Characters) { [updatedActor.Id] = updatedActor };
+            state = state with { Characters = updatedChars };
+            session.SetState(state);
+            var msg = $"Purchased service '{svc.Name}' from {merchant.Name} for {svc.BaseCostCopper} cp.";
+            this.AppendSessionLog(state.GameId, msg);
+            return this.ActionResult(true, msg, this.BuildGameSnapshot(state));
+        }
+
+        return this.ActionResult(false, $"Unknown merchant trade action '{request.Action}'.", this.BuildGameSnapshot(state));
+    }
+
+    private object HandleGetFactionsAndBounty(GetFactionsAndBountyRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
+
+        var factions = sessionContent.Factions.Values.Select(f =>
+        {
+            var rep = world.FactionReputations.GetValueOrDefault(f.Id, 0);
+            var tier = f.ReputationScale?.Tiers?.FirstOrDefault(t => rep >= t.MinValue && rep <= t.MaxValue);
+            return new FactionStandingMessage
+            {
+                FactionId = f.Id,
+                Name = f.Name,
+                Reputation = rep,
+                TierName = tier?.Name ?? "Neutral",
+                GuardResponse = tier?.GuardResponse.ToString() ?? "Neutral",
+            };
+        }).OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+
+        var jurisdictions = sessionContent.Jurisdictions.Values.Select(j =>
+        {
+            var (heat, bounty) = world.Jurisdictions.GetValueOrDefault(j.Id, (0, 0));
+            var tier = j.WantedScale?.Tiers?.FirstOrDefault(t => heat >= t.MinHeat && heat <= t.MaxHeat);
+            return new JurisdictionStatusMessage
+            {
+                JurisdictionId = j.Id,
+                Name = j.Name,
+                Heat = heat,
+                BountyCopper = bounty,
+                WantedTier = tier?.Name ?? "Unaware",
+            };
+        }).OrderBy(j => j.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+
+        return new FactionsAndBountyResponse
+        {
+            Factions = factions,
+            Jurisdictions = jurisdictions,
+        };
     }
 
     private static LobbyErrorEvent Error(string code, string? message)
