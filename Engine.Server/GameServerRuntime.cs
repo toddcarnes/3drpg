@@ -1161,7 +1161,14 @@ public sealed class GameServerRuntime
         }
 
         var target = new GridPosition(current.X + request.Dx, current.Y + request.Dy, current.Elevation);
-        var result = ExplorationRules.MoveCharacter(state, this.Content, characterId, new[] { target });
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var blockingOccupant = FindSceneOccupantAt(sessionContent, state.CurrentSceneId, target);
+        if (blockingOccupant is not null)
+        {
+            return this.ActionResult(false, $"{blockingOccupant} is standing at ({target.X},{target.Y},{target.Elevation}).", snapshot);
+        }
+
+        var result = ExplorationRules.MoveCharacter(state, sessionContent, characterId, new[] { target });
         if (!result.Success)
         {
             return this.ActionResult(false, result.Error ?? "Cannot move there.", snapshot);
@@ -4515,6 +4522,20 @@ public sealed class GameServerRuntime
             return Error("dialogue_not_found", $"No dialogue found for '{request.NpcId}'.");
         }
 
+        var npcDef = sessionContent.WorldStates.Values
+            .SelectMany(ws => ws.Npcs ?? Array.Empty<WorldNpcDefinition>())
+            .FirstOrDefault(n => string.Equals(n.Id, dialogue.NpcId, StringComparison.OrdinalIgnoreCase));
+        if (npcDef is not null && npcDef.X.HasValue && npcDef.Y.HasValue &&
+            state.Exploration is not null &&
+            state.Exploration.Positions.TryGetValue(actor.Id, out var actorPos))
+        {
+            var npcZ = npcDef.Z ?? 0;
+            if (!IsAdjacent(actorPos, npcDef.X.Value, npcDef.Y.Value, npcZ))
+            {
+                return Error("too_far", $"Move next to {npcDef.Name} ({npcDef.X.Value},{npcDef.Y.Value},{npcZ}) to talk.");
+            }
+        }
+
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
         var feedback = new List<string>();
         (state, actor) = world.ApplyEffects(dialogue.OnEnterEffects, state, actor, sessionContent, feedback);
@@ -4783,6 +4804,17 @@ public sealed class GameServerRuntime
             return Error("character_not_found", "Controlled character not found.");
         }
 
+        if (merchant.X.HasValue && merchant.Y.HasValue &&
+            session.State.Exploration is not null &&
+            session.State.Exploration.Positions.TryGetValue(actor.Id, out var shopperPos))
+        {
+            var merchantZ = merchant.Z ?? 0;
+            if (!IsAdjacent(shopperPos, merchant.X.Value, merchant.Y.Value, merchantZ))
+            {
+                return Error("too_far", $"Move next to {merchant.Name} ({merchant.X.Value},{merchant.Y.Value},{merchantZ}) to trade.");
+            }
+        }
+
         var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
         var mState = world.Merchants.GetValueOrDefault(merchant.Id) ?? new MerchantRuntimeState { MerchantId = merchant.Id, Copper = 25000 };
         var buyMult = merchant.TradePolicy?.BuyPriceMultiplier ?? 1.0;
@@ -4870,6 +4902,17 @@ public sealed class GameServerRuntime
         if (actor is null)
         {
             return this.ActionResult(false, "Controlled character not found.", this.BuildGameSnapshot(state));
+        }
+
+        if (merchant.X.HasValue && merchant.Y.HasValue &&
+            state.Exploration is not null &&
+            state.Exploration.Positions.TryGetValue(actor.Id, out var traderPos))
+        {
+            var merchantZ = merchant.Z ?? 0;
+            if (!IsAdjacent(traderPos, merchant.X.Value, merchant.Y.Value, merchantZ))
+            {
+                return this.ActionResult(false, $"Move next to {merchant.Name} ({merchant.X.Value},{merchant.Y.Value},{merchantZ}) to trade.", this.BuildGameSnapshot(state));
+            }
         }
 
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
@@ -5022,6 +5065,36 @@ public sealed class GameServerRuntime
             Factions = factions,
             Jurisdictions = jurisdictions,
         };
+    }
+
+    private static bool IsAdjacent(GridPosition pos, int targetX, int targetY, int targetZ)
+        => pos.Elevation == targetZ && Math.Max(Math.Abs(pos.X - targetX), Math.Abs(pos.Y - targetY)) <= 1;
+
+    private static string? FindSceneOccupantAt(GameContent content, string? sceneId, GridPosition target)
+    {
+        if (string.IsNullOrWhiteSpace(sceneId))
+        {
+            return null;
+        }
+
+        var npc = content.WorldStates.Values
+            .SelectMany(ws => ws.Npcs ?? Array.Empty<WorldNpcDefinition>())
+            .FirstOrDefault(n =>
+                string.Equals(n.SceneId, sceneId, StringComparison.OrdinalIgnoreCase) &&
+                n.X == target.X &&
+                n.Y == target.Y &&
+                (n.Z ?? 0) == target.Elevation);
+        if (npc is not null)
+        {
+            return npc.Name;
+        }
+
+        var merchant = content.Merchants.Values.FirstOrDefault(m =>
+            string.Equals(m.SceneId, sceneId, StringComparison.OrdinalIgnoreCase) &&
+            m.X == target.X &&
+            m.Y == target.Y &&
+            (m.Z ?? 0) == target.Elevation);
+        return merchant?.Name;
     }
 
     private static LobbyErrorEvent Error(string code, string? message)

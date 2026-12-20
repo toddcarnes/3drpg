@@ -3243,6 +3243,22 @@ internal sealed class TuiApplication
             return;
         }
 
+        var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
+        if (controlled is not null)
+        {
+            var adjacent = talkable.Where(n =>
+                n.X < 0 || n.Y < 0 ||
+                (n.Z == controlled.Elevation && Math.Max(Math.Abs(controlled.X - n.X), Math.Abs(controlled.Y - n.Y)) <= 1)).ToArray();
+            if (adjacent.Length == 0)
+            {
+                var nearest = talkable[0];
+                log.Add($"Move next to {nearest.Name} ({nearest.X},{nearest.Y},{nearest.Z}) to talk.");
+                return;
+            }
+
+            talkable = adjacent;
+        }
+
         SceneNpcSnapshotMessage npc;
         if (talkable.Length == 1)
         {
@@ -3354,22 +3370,39 @@ internal sealed class TuiApplication
             return;
         }
 
-        SceneMerchantSnapshotMessage selected;
-        if (snapshot.Merchants.Length == 1)
+        var merchants = snapshot.Merchants;
+        var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
+        if (controlled is not null)
         {
-            selected = snapshot.Merchants[0];
+            var adjacent = merchants.Where(m =>
+                m.X < 0 || m.Y < 0 ||
+                (m.Z == controlled.Elevation && Math.Max(Math.Abs(controlled.X - m.X), Math.Abs(controlled.Y - m.Y)) <= 1)).ToArray();
+            if (adjacent.Length == 0)
+            {
+                var nearest = merchants[0];
+                log.Add($"Move next to a merchant (e.g., {nearest.Name} at ({nearest.X},{nearest.Y},{nearest.Z})) to trade.");
+                return;
+            }
+
+            merchants = adjacent;
+        }
+
+        SceneMerchantSnapshotMessage selected;
+        if (merchants.Length == 1)
+        {
+            selected = merchants[0];
         }
         else
         {
             ClearScreen();
-            var labels = snapshot.Merchants.Select(m => $"{m.Name} ({m.MerchantType})").Append("Back").ToList();
+            var labels = merchants.Select(m => $"{m.Name} ({m.MerchantType})").Append("Back").ToList();
             var pick = Choose("Visit Merchant", labels);
             if (pick == "Back")
             {
                 return;
             }
 
-            selected = snapshot.Merchants[labels.IndexOf(pick)];
+            selected = merchants[labels.IndexOf(pick)];
         }
 
         while (true)

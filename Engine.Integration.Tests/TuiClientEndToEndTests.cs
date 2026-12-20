@@ -1096,7 +1096,31 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Contains(snap.Merchants, m => m.MerchantId == "watchtower-quartermaster");
         Assert.Contains(snap.Exits, e => e.TargetSceneId == "collapsed-watchtower");
 
-        // 2. Talk to Captain Bren & accept quest
+        // 1b. Verify adjacency enforcement & NPC collision
+        var tooFarTalk = Assert.IsType<LobbyErrorEvent>(await client.SendAsync(new StartDialogueRequest { PlayerId = profile.PlayerId, GameId = started.GameId, NpcId = "captain-bren" }));
+        Assert.Equal("too_far", tooFarTalk.Code);
+        var tooFarShop = Assert.IsType<LobbyErrorEvent>(await client.SendAsync(new GetMerchantInventoryRequest { PlayerId = profile.PlayerId, GameId = started.GameId, MerchantId = "watchtower-quartermaster" }));
+        Assert.Equal("too_far", tooFarShop.Code);
+
+        // Position player adjacent to Captain Bren (2,2,0) & Quartermaster (3,2,0) at (2,3,0)
+        var villageSession = runtime.Sessions.Values.Single(s => s.State.GameId == started.GameId);
+        var villagePcId = villageSession.State.Party.Active[0].CharacterId;
+        villageSession.SetState(
+            villageSession.State with
+            {
+                Exploration = villageSession.State.Exploration! with
+                {
+                    Positions = new Dictionary<Guid, GridPosition> { [villagePcId] = new GridPosition(2, 3, 0) },
+                },
+            },
+            markDirty: false);
+
+        // Walking directly onto Captain Bren's tile (2,2,0) is blocked by NPC collision
+        var blockedMove = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationMoveRequest { PlayerId = profile.PlayerId, GameId = started.GameId, Dx = 0, Dy = -1 }));
+        Assert.False(blockedMove.Success);
+        Assert.Contains("Captain Bren", blockedMove.Message);
+
+        // 2. Talk to Captain Bren & accept quest (now adjacent!)
         var dlg1 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new StartDialogueRequest { PlayerId = profile.PlayerId, GameId = started.GameId, NpcId = "captain-bren" }));
         Assert.Contains(dlg1.Choices, c => c.ChoiceId == "ask-situation" && c.Available);
         var dlg2 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new ChooseDialogueOptionRequest { PlayerId = profile.PlayerId, GameId = started.GameId, DialogueId = dlg1.DialogueId, ChoiceId = "ask-situation" }));
@@ -1159,9 +1183,18 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var qMid = Assert.Single(journalMid.Quests, q => q.QuestId == "clear-the-watchtower");
         Assert.Equal("Report to Captain Bren", qMid.StageName);
 
-        // 10. Return to Watchtower Village and turn in quest to Captain Bren
+        // 10. Return to Watchtower Village, move adjacent to Captain Bren, and turn in quest
         var ret = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationTravelRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TargetSceneId = "watchtower-village" }));
         Assert.Equal("watchtower-village", ret.Snapshot.SceneId);
+        villageSession.SetState(
+            villageSession.State with
+            {
+                Exploration = villageSession.State.Exploration! with
+                {
+                    Positions = new Dictionary<Guid, GridPosition> { [villagePcId] = new GridPosition(2, 3, 0) },
+                },
+            },
+            markDirty: false);
         var turnIn1 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new StartDialogueRequest { PlayerId = profile.PlayerId, GameId = started.GameId, NpcId = "captain-bren" }));
         Assert.Contains(turnIn1.Choices, c => c.ChoiceId == "report-victory" && c.Available);
         var turnIn2 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new ChooseDialogueOptionRequest { PlayerId = profile.PlayerId, GameId = started.GameId, DialogueId = turnIn1.DialogueId, ChoiceId = "report-victory" }));
