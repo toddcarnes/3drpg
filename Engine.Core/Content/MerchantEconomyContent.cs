@@ -531,7 +531,10 @@ public sealed record MerchantDefinition(
     string? EconomyPolicyId = null,
     IReadOnlyList<PriceModifierRuleDefinition>? PriceModifiers = null,
     IReadOnlyList<string>? Tags = null,
-    IReadOnlyList<MerchantMigrationDefinition>? Migrations = null)
+    IReadOnlyList<MerchantMigrationDefinition>? Migrations = null,
+    int? X = null,
+    int? Y = null,
+    int? Z = null)
     : ContentDefinition(Id, Name, Description);
 
 /// <summary>

@@ -1189,7 +1189,7 @@ public sealed class GameServerRuntime
         }
 
         session.SetState(updatedState);
-        var message = trapMessages.Count > 0 ? string.Join(" ", trapMessages) : $"Moved to ({target.X},{target.Y}).";
+        var message = trapMessages.Count > 0 ? string.Join(" ", trapMessages) : string.Empty;
         return this.ActionResult(true, message, this.BuildGameSnapshot(updatedState));
     }
 
@@ -2531,6 +2531,7 @@ public sealed class GameServerRuntime
                     DoorId = door.Id,
                     X = door.X,
                     Y = door.Y,
+                    Z = door.Z,
                     Secret = door.Secret,
                     Locked = door.Locked,
                     Unlocked = runtime.Unlocked,
@@ -2575,6 +2576,9 @@ public sealed class GameServerRuntime
                         TriggerId = t.Id,
                         TargetSceneId = targetId,
                         TargetSceneName = targetName,
+                        X = t.X ?? -1,
+                        Y = t.Y ?? -1,
+                        Z = t.Z ?? 0,
                     };
                 })
                 .ToArray();
@@ -2589,6 +2593,9 @@ public sealed class GameServerRuntime
                     Title = npc.Title,
                     Attitude = world.NpcAttitudes.GetValueOrDefault(npc.Id, npc.DefaultAttitude).ToString(),
                     DialogueId = npc.DefaultDialogueId,
+                    X = npc.X ?? -1,
+                    Y = npc.Y ?? -1,
+                    Z = npc.Z ?? 0,
                 })
                 .ToArray();
 
@@ -2599,6 +2606,9 @@ public sealed class GameServerRuntime
                     MerchantId = m.Id,
                     Name = m.Name,
                     MerchantType = m.MerchantType.ToString(),
+                    X = m.X ?? -1,
+                    Y = m.Y ?? -1,
+                    Z = m.Z ?? 0,
                 })
                 .ToArray();
         }

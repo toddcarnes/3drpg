@@ -7,6 +7,9 @@
   "specializations": ["Contraband", "Tool", "Valuable"],
   "regionId": "watchtower-outskirts",
   "sceneId": "watchtower-village",
+  "x": 12,
+  "y": 8,
+  "z": 0,
   "jurisdictionId": "watchtower-frontier",
   "settlementSize": "Outpost",
   "wealth": {

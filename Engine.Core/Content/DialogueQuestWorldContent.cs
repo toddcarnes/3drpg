@@ -297,7 +297,10 @@ public sealed record WorldNpcDefinition(
     string? Title = null,
     string? FactionId = null,
     string? SceneId = null,
-    string? DefaultDialogueId = null);
+    string? DefaultDialogueId = null,
+    int? X = null,
+    int? Y = null,
+    int? Z = null);
 
 /// <summary>Declared region state machine definition.</summary>
 public sealed record WorldRegionDefinition(

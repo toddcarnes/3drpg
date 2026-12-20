@@ -35,6 +35,7 @@
           "id": { "type": "string" },
           "x": { "type": "integer", "minimum": 0 },
           "y": { "type": "integer", "minimum": 0 },
+          "z": { "type": "integer" },
           "secret": { "type": "boolean" },
           "locked": { "type": "boolean" },
           "detectionDC": { "type": "integer", "minimum": 0 },
@@ -68,7 +69,10 @@
           "id": { "type": "string" },
           "event": { "type": "string" },
           "effect": { "type": "string" },
-          "condition": { "type": "string" }
+          "condition": { "type": "string" },
+          "x": { "type": "integer", "minimum": 0 },
+          "y": { "type": "integer", "minimum": 0 },
+          "z": { "type": "integer" }
         },
         "additionalProperties": false
       }

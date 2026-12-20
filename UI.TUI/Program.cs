@@ -3948,6 +3948,30 @@ internal sealed class TuiApplication
                 }
             }
 
+            foreach (var exit in snapshot.Exits)
+            {
+                if (exit.Y >= 0 && exit.Y < grid.Length && exit.X >= 0 && exit.X < grid[exit.Y].Length)
+                {
+                    grid[exit.Y][exit.X] = '>';
+                }
+            }
+
+            foreach (var merchant in snapshot.Merchants)
+            {
+                if (merchant.Y >= 0 && merchant.Y < grid.Length && merchant.X >= 0 && merchant.X < grid[merchant.Y].Length)
+                {
+                    grid[merchant.Y][merchant.X] = 'M';
+                }
+            }
+
+            foreach (var npc in snapshot.Npcs)
+            {
+                if (npc.Y >= 0 && npc.Y < grid.Length && npc.X >= 0 && npc.X < grid[npc.Y].Length)
+                {
+                    grid[npc.Y][npc.X] = 'N';
+                }
+            }
+
             foreach (var drop in snapshot.Loot)
             {
                 if (drop.Y >= 0 && drop.Y < grid.Length && drop.X >= 0 && drop.X < grid[drop.Y].Length)
@@ -3991,6 +4015,9 @@ internal sealed class TuiApplication
                         : cell switch
                         {
                             '@' => "bold yellow",
+                            'N' => "bold cyan",
+                            'M' => "bold green",
+                            '>' => "bold yellow",
                             'D' => "bold red",
                             '!' => "bold red",
                             '*' => "bold orange1",
@@ -4013,7 +4040,7 @@ internal sealed class TuiApplication
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(combat is null
-                ? "MAP  —  @ party  $ loot  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"
+                ? "MAP  —  @ party  N npc  M merchant  > exit  $ loot  # wall  . floor  D locked  + door  ' open  ! trap"
                 : "MAP  —  @ party  $ loot  a-z enemies  # wall  . floor"),
             Border = BoxBorder.Rounded,
             Expand = true,
@@ -4140,7 +4167,8 @@ internal sealed class TuiApplication
                 foreach (var npc in snapshot.Npcs)
                 {
                     var title = string.IsNullOrWhiteSpace(npc.Title) ? string.Empty : $", {npc.Title}";
-                    actionLines.Add($"  {Markup.Escape(npc.Name)}{Markup.Escape(title)} ({Markup.Escape(npc.Attitude)})");
+                    var pos = npc.X >= 0 && npc.Y >= 0 ? $" ({npc.X},{npc.Y},{npc.Z})" : string.Empty;
+                    actionLines.Add($"  {Markup.Escape(npc.Name)}{Markup.Escape(title)}{pos} ({Markup.Escape(npc.Attitude)})");
                 }
             }
 
@@ -4150,7 +4178,8 @@ internal sealed class TuiApplication
                 actionLines.Add("[bold green]MERCHANTS (B)[/]");
                 foreach (var m in snapshot.Merchants)
                 {
-                    actionLines.Add($"  {Markup.Escape(m.Name)} ({Markup.Escape(m.MerchantType)})");
+                    var pos = m.X >= 0 && m.Y >= 0 ? $" ({m.X},{m.Y},{m.Z})" : string.Empty;
+                    actionLines.Add($"  {Markup.Escape(m.Name)}{pos} ({Markup.Escape(m.MerchantType)})");
                 }
             }
 
@@ -4160,7 +4189,8 @@ internal sealed class TuiApplication
                 actionLines.Add("[bold yellow]EXITS (O)[/]");
                 foreach (var ex in snapshot.Exits)
                 {
-                    actionLines.Add($"  -> {Markup.Escape(ex.TargetSceneName)}");
+                    var pos = ex.X >= 0 && ex.Y >= 0 ? $" ({ex.X},{ex.Y},{ex.Z})" : string.Empty;
+                    actionLines.Add($"  -> {Markup.Escape(ex.TargetSceneName)}{pos}");
                 }
             }
             var doorLines = snapshot.Doors
@@ -4168,7 +4198,7 @@ internal sealed class TuiApplication
                 .Select(door =>
                 {
                     var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "unlocked";
-                    return $"  Door {door.DoorId} ({door.X},{door.Y}) — {state}";
+                    return $"  Door {door.DoorId} ({door.X},{door.Y},{door.Z}) — {state}";
                 })
                 .ToList();
             if (doorLines.Count > 0)
@@ -4198,7 +4228,7 @@ internal sealed class TuiApplication
                 actionLines.Add("[bold gold1]LOOT (G)[/]");
                 foreach (var drop in snapshot.Loot.Take(4))
                 {
-                    actionLines.Add($"  {Markup.Escape(drop.Label)} ({drop.X},{drop.Y})");
+                    actionLines.Add($"  {Markup.Escape(drop.Label)} ({drop.X},{drop.Y},{drop.Z})");
                 }
             }
 

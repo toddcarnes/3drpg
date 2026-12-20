@@ -176,6 +176,10 @@ public sealed class GameDoorSnapshotMessage
     /// <summary>Gets or sets unlock DC when defined.</summary>
     [Key(8)]
     public int UnlockDC { get; set; }
+
+    /// <summary>Gets or sets 3D vertical level Z (0 = ground, positive = up, negative = down).</summary>
+    [Key(9)]
+    public int Z { get; set; }
 }
 
 /// <summary>Active party member snapshot for TUI/game clients.</summary>
@@ -359,6 +363,10 @@ public sealed class GameLootDropMessage
     /// <summary>Gets or sets grid y coordinate.</summary>
     [Key(6)]
     public int Y { get; set; }
+
+    /// <summary>Gets or sets 3D vertical level Z (0 = ground, positive = up, negative = down).</summary>
+    [Key(7)]
+    public int Z { get; set; }
 }
 
 /// <summary>Request picking up an unclaimed loot drop in the current scene.</summary>

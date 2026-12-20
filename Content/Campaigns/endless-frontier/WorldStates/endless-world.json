@@ -41,7 +41,10 @@
       "title": "Expedition Quartermaster",
       "factionId": "watch-guard",
       "defaultAttitude": "Friendly",
-      "sceneId": "frontier-camp"
+      "sceneId": "frontier-camp",
+      "x": 3,
+      "y": 4,
+      "z": 0
     }
   ],
   "regions": [

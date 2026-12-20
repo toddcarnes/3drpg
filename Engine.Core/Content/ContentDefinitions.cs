@@ -871,9 +871,10 @@ public sealed record SceneDoor(
     bool Secret = false,
     bool Locked = false,
     int? DetectionDC = null,
-    int? UnlockDC = null);
+    int? UnlockDC = null,
+    int Z = 0);
 
-public sealed record SceneTrigger(string Id, string Event, string Effect, string? Condition = null);
+public sealed record SceneTrigger(string Id, string Event, string Effect, string? Condition = null, int? X = null, int? Y = null, int? Z = null);
 
 /// <summary>Placement of a trap on a scene grid cell.</summary>
 /// <param name="TrapId">Trap content id.</param>

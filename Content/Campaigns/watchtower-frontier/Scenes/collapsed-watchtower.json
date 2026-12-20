@@ -97,7 +97,10 @@
       "id": "south-road-to-village",
       "event": "interact-exit",
       "condition": "exit:south-road",
-      "effect": "travel-scene:watchtower-village"
+      "effect": "travel-scene:watchtower-village",
+      "x": 5,
+      "y": 6,
+      "z": 0
     }
   ]
 }

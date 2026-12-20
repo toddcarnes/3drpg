@@ -75,7 +75,10 @@
       "factionId": "watch-guard",
       "defaultAttitude": "Indifferent",
       "sceneId": "watchtower-village",
-      "defaultDialogueId": "captain-bren-watchtower"
+      "defaultDialogueId": "captain-bren-watchtower",
+      "x": 2,
+      "y": 2,
+      "z": 0
     },
     {
       "id": "scout-elara",
@@ -83,7 +86,10 @@
       "title": "Frontier Outrider",
       "factionId": "watch-guard",
       "defaultAttitude": "Friendly",
-      "sceneId": "watchtower-village"
+      "sceneId": "watchtower-village",
+      "x": 12,
+      "y": 2,
+      "z": 0
     }
   ],
   "regions": [

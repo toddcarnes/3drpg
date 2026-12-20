@@ -104,7 +104,10 @@
       "id": "north-gate-to-watchtower",
       "event": "interact-exit",
       "condition": "exit:north-gate",
-      "effect": "travel-scene:collapsed-watchtower"
+      "effect": "travel-scene:collapsed-watchtower",
+      "x": 7,
+      "y": 0,
+      "z": 0
     },
     {
       "id": "talk-captain-bren",

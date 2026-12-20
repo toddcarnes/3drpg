@@ -22,6 +22,18 @@ public sealed class SceneExitSnapshotMessage
     /// <summary>Gets or sets destination scene display name.</summary>
     [Key(2)]
     public string TargetSceneName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets 3D grid X coordinate (-1 when unplaced).</summary>
+    [Key(3)]
+    public int X { get; set; } = -1;
+
+    /// <summary>Gets or sets 3D grid Y coordinate (-1 when unplaced).</summary>
+    [Key(4)]
+    public int Y { get; set; } = -1;
+
+    /// <summary>Gets or sets 3D vertical level Z (0 = ground, positive = up, negative = down).</summary>
+    [Key(5)]
+    public int Z { get; set; }
 }
 
 /// <summary>NPC present in the current scene.</summary>
@@ -47,6 +59,18 @@ public sealed class SceneNpcSnapshotMessage
     /// <summary>Gets or sets optional default dialogue id.</summary>
     [Key(4)]
     public string? DialogueId { get; set; }
+
+    /// <summary>Gets or sets 3D grid X coordinate (-1 when unplaced).</summary>
+    [Key(5)]
+    public int X { get; set; } = -1;
+
+    /// <summary>Gets or sets 3D grid Y coordinate (-1 when unplaced).</summary>
+    [Key(6)]
+    public int Y { get; set; } = -1;
+
+    /// <summary>Gets or sets 3D vertical level Z (0 = ground, positive = up, negative = down).</summary>
+    [Key(7)]
+    public int Z { get; set; }
 }
 
 /// <summary>Merchant present in the current scene.</summary>
@@ -64,6 +88,18 @@ public sealed class SceneMerchantSnapshotMessage
     /// <summary>Gets or sets merchant type (e.g., GuildQuartermaster, Apothecary, Fence).</summary>
     [Key(2)]
     public string MerchantType { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets 3D grid X coordinate (-1 when unplaced).</summary>
+    [Key(3)]
+    public int X { get; set; } = -1;
+
+    /// <summary>Gets or sets 3D grid Y coordinate (-1 when unplaced).</summary>
+    [Key(4)]
+    public int Y { get; set; } = -1;
+
+    /// <summary>Gets or sets 3D vertical level Z (0 = ground, positive = up, negative = down).</summary>
+    [Key(5)]
+    public int Z { get; set; }
 }
 
 /// <summary>Request to travel from the current scene through a scene exit trigger.</summary>
