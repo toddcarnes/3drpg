@@ -1071,7 +1071,8 @@ public static class InventoryRules
             throw new InvalidOperationException($"Container '{container.ItemId}' only accepts {containerMechanics.AllowedItemType} items.");
         }
 
-        if (!containerMechanics.Extradimensional &&
+        if (!inventory.EffectiveSettings.IgnoreItemSizeLimits &&
+            !containerMechanics.Extradimensional &&
             containerMechanics.MaxItemSize is { } maxItemSize &&
             GetItemSize(itemDefinition) > maxItemSize)
         {
@@ -1357,7 +1358,7 @@ public static class InventoryRules
         var errors = new List<string>();
         ValidateCurrency(inventory.Currency, nameof(inventory.Currency), errors);
         var seenIds = new HashSet<string>(StringComparer.Ordinal);
-        ValidateEntries(inventory.Items, items, seenIds, errors, isTopLevel: true);
+        ValidateEntries(inventory.Items, items, seenIds, errors, isTopLevel: true, inventory.EffectiveSettings);
         foreach (var equipped in inventory.Equipped)
         {
             var entry = FindTopLevelEntry(inventory, equipped.EntryId);
@@ -1672,7 +1673,8 @@ public static class InventoryRules
         IReadOnlyDictionary<string, ItemDefinition> items,
         HashSet<string> seenIds,
         List<string> errors,
-        bool isTopLevel)
+        bool isTopLevel,
+        InventorySettings settings)
     {
         foreach (var entry in entries)
         {
@@ -1732,7 +1734,7 @@ public static class InventoryRules
                         }
                     }
 
-                    if (!container.Extradimensional && container.MaxItemSize is { } maxSize)
+                    if (!settings.IgnoreItemSizeLimits && !container.Extradimensional && container.MaxItemSize is { } maxSize)
                     {
                         foreach (var content in entry.Contents)
                         {
@@ -1744,7 +1746,7 @@ public static class InventoryRules
                     }
                 }
 
-                ValidateEntries(entry.Contents!, items, seenIds, errors, isTopLevel: false);
+                ValidateEntries(entry.Contents!, items, seenIds, errors, isTopLevel: false, settings);
             }
         }
     }

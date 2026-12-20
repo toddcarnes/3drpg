@@ -422,6 +422,10 @@ public sealed class InventorySettingsDto
     /// <summary>Gets or sets max attuned items.</summary>
     [Key(2)]
     public int MaxAttunedItems { get; set; } = 3;
+
+    /// <summary>Gets or sets whether engine item-size container limits are ignored.</summary>
+    [Key(3)]
+    public bool IgnoreItemSizeLimits { get; set; }
 }
 
 /// <summary>Item entry DTO.</summary>

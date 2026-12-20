@@ -366,6 +366,14 @@ public sealed class InventoryRulesTests
         var bagWithSword = InventoryRules.AddItem(bag.Inventory, items, "longsword");
         var bagInserted = InventoryRules.InsertIntoContainer(bagWithSword.Inventory, items, bag.EntryIds[0], bagWithSword.EntryIds[0]);
         Assert.Single(bagInserted.Items.Single(e => e.InstanceId == bag.EntryIds[0]).Contents!);
+
+        var strictSrdPouch = InventoryRules.AddItem(InventoryState.Empty, items, "pouch").Inventory with
+        {
+            Settings = new InventorySettings(IgnoreItemSizeLimits: true),
+        };
+        var strictSrdSword = InventoryRules.AddItem(strictSrdPouch, items, "longsword");
+        var strictInserted = InventoryRules.InsertIntoContainer(strictSrdSword.Inventory, items, "pouch#1", "longsword#1");
+        Assert.Single(strictInserted.Items.Single(e => e.InstanceId == "pouch#1").Contents!);
     }
 
     [FsCheck.Xunit.Property(MaxTest = 100)]

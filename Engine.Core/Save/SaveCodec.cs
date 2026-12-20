@@ -478,7 +478,7 @@ public static class SaveCodec
             new Currency(dto.Inventory.Currency.Copper, dto.Inventory.Currency.Silver, dto.Inventory.Currency.Electrum, dto.Inventory.Currency.Gold, dto.Inventory.Currency.Platinum),
             dto.Inventory.Equipment.Select(e => new EquippedItem((EquipmentSlot)e.Slot, e.EntryId)).ToArray(),
             dto.Inventory.AttunedEntryIds.ToArray(),
-            dto.Inventory.Settings is null ? null : new InventorySettings(dto.Inventory.Settings.WeightlessCoins, dto.Inventory.Settings.EncumbranceVariant, dto.Inventory.Settings.MaxAttunedItems));
+            dto.Inventory.Settings is null ? null : new InventorySettings(dto.Inventory.Settings.WeightlessCoins, dto.Inventory.Settings.EncumbranceVariant, dto.Inventory.Settings.MaxAttunedItems, dto.Inventory.Settings.IgnoreItemSizeLimits));
         var spellcasting = new SpellcastingState(
             dto.Spellcasting.Cantrips.ToArray(),
             dto.Spellcasting.PreparedSpells.ToArray(),
@@ -551,6 +551,7 @@ public static class SaveCodec
             WeightlessCoins = inventory.Settings.WeightlessCoins,
             EncumbranceVariant = inventory.Settings.EncumbranceVariant,
             MaxAttunedItems = inventory.Settings.MaxAttunedItems,
+            IgnoreItemSizeLimits = inventory.Settings.IgnoreItemSizeLimits,
         },
     };
 

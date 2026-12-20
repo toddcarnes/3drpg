@@ -115,10 +115,12 @@ public sealed record EquippedItem(EquipmentSlot Slot, string EntryId);
 /// <param name="WeightlessCoins">Whether coins are excluded from carried weight.</param>
 /// <param name="EncumbranceVariant">Whether the optional encumbrance speed penalties apply.</param>
 /// <param name="MaxAttunedItems">Maximum number of attuned items (3 by default).</param>
+/// <param name="IgnoreItemSizeLimits">Whether to ignore engine item-size tags for strict SRD container behavior.</param>
 public sealed record InventorySettings(
     bool WeightlessCoins = false,
     bool EncumbranceVariant = false,
-    int MaxAttunedItems = 3)
+    int MaxAttunedItems = 3,
+    bool IgnoreItemSizeLimits = false)
 {
     /// <summary>Gets strict SRD default settings.</summary>
     public static InventorySettings Default { get; } = new();
