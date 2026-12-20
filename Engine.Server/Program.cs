@@ -39,6 +39,10 @@ internal static class Program
                 case "--profiles" when i + 1 < args.Length:
                     options.ProfileDatabasePath = args[++i];
                     break;
+                case "--idle-shutdown-seconds" when i + 1 < args.Length && int.TryParse(args[i + 1], out var idleSeconds) && idleSeconds > 0:
+                    options.IdleShutdownTimeout = TimeSpan.FromSeconds(idleSeconds);
+                    i++;
+                    break;
             }
         }
 
@@ -51,6 +55,11 @@ internal static class Program
         Console.CancelKeyPress += (_, eventArgs) =>
         {
             eventArgs.Cancel = true;
+            shutdown.Set();
+        };
+        server.IdleShutdownTriggered += () =>
+        {
+            Console.WriteLine("Idle shutdown timeout reached with no connected clients. Shutting down...");
             shutdown.Set();
         };
         var boundPort = server.StartAsync().GetAwaiter().GetResult();

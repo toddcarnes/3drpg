@@ -49,6 +49,9 @@ public sealed class ServerOptions
 
     /// <summary>Gets or sets client timeout.</summary>
     public TimeSpan ClientTimeout { get; set; } = TimeSpan.FromSeconds(30);
+
+    /// <summary>Gets or sets optional idle shutdown timeout after the last client disconnects (Zero disables).</summary>
+    public TimeSpan IdleShutdownTimeout { get; set; } = TimeSpan.Zero;
 }
 
 /// <summary>

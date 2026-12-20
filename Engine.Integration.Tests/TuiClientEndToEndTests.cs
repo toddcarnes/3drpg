@@ -224,16 +224,28 @@ public sealed class TuiClientEndToEndTests : IDisposable
             port,
             contentRoot,
             Path.Combine(this.tempDirectory, "saves"),
-            Path.Combine(this.tempDirectory, "profiles.db"));
+            Path.Combine(this.tempDirectory, "profiles.db"),
+            autoStartServer: true,
+            idleShutdownSeconds: 2);
         await app.EnsureConnectedAsync();
         Assert.True(app.Client.IsConnected);
         Assert.True(app.IsHostingLocalServer);
         var created = Assert.IsType<CreateProfileResponse>(await app.Client.SendAsync(new CreateProfileRequest { Username = "LocalHost", Password = "secret" }));
         Assert.Equal("LocalHost", created.Username);
 
+        // A second client connects while the host is connected
+        await using var secondClient = new GameServerClient();
+        await secondClient.ConnectAsync("127.0.0.1", port);
+
+        // Host exits its TUI — standalone server stays alive for the second client!
         await app.ShutdownAsync();
         Assert.False(app.Client.IsConnected);
-        Assert.False(app.IsHostingLocalServer);
+        var secondProfile = Assert.IsType<CreateProfileResponse>(await secondClient.SendAsync(new CreateProfileRequest { Username = "Survivor", Password = "secret" }));
+        Assert.Equal("Survivor", secondProfile.Username);
+
+        // Once the last client disconnects, the standalone server shuts itself down after idleShutdownSeconds (2s)
+        await secondClient.DisposeAsync();
+        await Task.Delay(3500);
         await Assert.ThrowsAnyAsync<Exception>(async () =>
         {
             using var probe = new TcpClient();

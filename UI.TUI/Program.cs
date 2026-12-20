@@ -7,7 +7,6 @@ namespace UI.TUI;
 
 using System.Globalization;
 using System.Net.Sockets;
-using Engine.Core.Domain;
 using Engine.Protocol;
 using Spectre.Console;
 
@@ -131,14 +130,15 @@ internal sealed class TuiApplication
         string? contentPath = null,
         string? savesPath = null,
         string? profilesPath = null,
-        bool autoStartServer = true)
+        bool autoStartServer = true,
+        int idleShutdownSeconds = 60)
     {
         this.host = host;
         this.port = port;
         this.contentPath = contentPath;
         this.savesPath = savesPath;
         this.profilesPath = profilesPath;
-        this.localServer = autoStartServer ? new LocalGameServerHost() : null;
+        this.localServer = autoStartServer ? new LocalGameServerHost(idleShutdownSeconds) : null;
     }
 
     internal GameServerClient Client => this.client;
@@ -1876,7 +1876,7 @@ internal sealed class TuiApplication
             var table = new Table().AddColumn("Item").AddColumn("Qty").AddColumn("Equipped").AddColumn("Attuned").AddColumn("Weight").AddColumn("Charges").AddColumn("Description");
             foreach (var entry in detail.Inventory)
             {
-                var equipped = entry.EquippedSlot is { } slot ? ((EquipmentSlot)slot).ToString() : "-";
+                var equipped = entry.EquippedSlot is { } slot ? FormatEquipmentSlot(slot) : "-";
                 table.AddRow(
                     Markup.Escape(entry.Name),
                     entry.Quantity.ToString(CultureInfo.InvariantCulture),
@@ -1903,7 +1903,7 @@ internal sealed class TuiApplication
             AnsiConsole.MarkupLine($"[bold]Carried[/] {detail.TotalWeight:0.##}/{detail.CarryCapacity:0.##} lb   [bold]Coins[/] {money.GetValueOrDefault("pp")} pp, {money.GetValueOrDefault("gp")} gp, {money.GetValueOrDefault("ep")} ep, {money.GetValueOrDefault("sp")} sp, {money.GetValueOrDefault("cp")} cp");
             if (detail.Equipped.Length > 0)
             {
-                AnsiConsole.MarkupLine("[bold]Equipped:[/] " + Markup.Escape(string.Join(", ", detail.Equipped.Select(item => $"{(EquipmentSlot)item.Slot}: {item.Name}"))));
+                AnsiConsole.MarkupLine("[bold]Equipped:[/] " + Markup.Escape(string.Join(", ", detail.Equipped.Select(item => $"{FormatEquipmentSlot(item.Slot)}: {item.Name}"))));
             }
 
             var labels = new List<string>();
@@ -3627,6 +3627,25 @@ internal sealed class TuiApplication
             AnsiConsole.MarkupLine("[red]Invalid choice.[/]");
         }
     }
+
+    private static string FormatEquipmentSlot(int slot) => slot switch
+    {
+        0 => "Armor",
+        1 => "MainHand",
+        2 => "OffHand",
+        3 => "Head",
+        4 => "Neck",
+        5 => "Cloak",
+        6 => "Wrists",
+        7 => "Hands",
+        8 => "Waist",
+        9 => "Legs",
+        10 => "Feet",
+        11 => "Ring1",
+        12 => "Ring2",
+        13 => "Container",
+        _ => $"Slot {slot}",
+    };
 
     private static string FormatGroupedEquipment(IReadOnlyList<string> itemIds)
     {

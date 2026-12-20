@@ -21,8 +21,14 @@ public sealed class TcpGameServer : IAsyncDisposable
     private TcpListener? listener;
     private CancellationTokenSource? cts;
     private Task? acceptTask;
+    private Task? idleMonitorTask;
     private int nextClientId;
     private bool started;
+    private bool hasHadClient;
+    private long lastClientDisconnectedTicks;
+
+    /// <summary>Raised when the server's idle shutdown timeout elapses after the last client disconnects.</summary>
+    public event Action? IdleShutdownTriggered;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="TcpGameServer"/> class.
@@ -60,6 +66,11 @@ public sealed class TcpGameServer : IAsyncDisposable
         this.cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         this.started = true;
         this.acceptTask = this.AcceptLoopAsync(this.cts.Token);
+        if (this.options.IdleShutdownTimeout > TimeSpan.Zero)
+        {
+            this.idleMonitorTask = this.IdleMonitorLoopAsync(this.cts.Token);
+        }
+
         return Task.FromResult(this.Port);
     }
 
@@ -106,6 +117,17 @@ public sealed class TcpGameServer : IAsyncDisposable
             }
         }
 
+        if (this.idleMonitorTask is not null)
+        {
+            try
+            {
+                await this.idleMonitorTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
         foreach (var session in this.runtime.Sessions.Values)
         {
             await session.ShutdownAsync();
@@ -115,6 +137,7 @@ public sealed class TcpGameServer : IAsyncDisposable
         this.cts = null;
         this.listener = null;
         this.acceptTask = null;
+        this.idleMonitorTask = null;
     }
 
     /// <inheritdoc/>
@@ -156,6 +179,8 @@ public sealed class TcpGameServer : IAsyncDisposable
             var clientId = Interlocked.Increment(ref this.nextClientId);
             var connection = new ClientConnection(clientId, client, client.GetStream());
             this.clients[clientId] = connection;
+            this.hasHadClient = true;
+            Interlocked.Exchange(ref this.lastClientDisconnectedTicks, 0);
             _ = Task.Run(async () =>
             {
                 try
@@ -165,9 +190,73 @@ public sealed class TcpGameServer : IAsyncDisposable
                 finally
                 {
                     this.clients.TryRemove(clientId, out _);
+                    if (connection.PlayerId is { } disconnectedPlayerId)
+                    {
+                        var disc = this.runtime.Lobbies.DisconnectMember(disconnectedPlayerId);
+                        if (disc.Success && disc.Lobby is not null)
+                        {
+                            foreach (var member in disc.Lobby.Members)
+                            {
+                                var tailored = this.runtime.GetLobbyStateForPlayer(disc.Lobby.LobbyId, member.PlayerId);
+                                if (tailored is not null)
+                                {
+                                    var payload = ProtocolPacketCodec.Pack(new LobbyStateUpdatedEvent { Lobby = tailored }, Guid.Empty);
+                                    await this.PushToPlayersAsync(new[] { member.PlayerId }, clientId, payload, CancellationToken.None);
+                                }
+                            }
+                        }
+                    }
+
+                    if (this.clients.IsEmpty)
+                    {
+                        Interlocked.Exchange(ref this.lastClientDisconnectedTicks, DateTime.UtcNow.Ticks);
+                    }
+
                     connection.Dispose();
                 }
             });
+        }
+    }
+
+    private async Task IdleMonitorLoopAsync(CancellationToken cancellationToken)
+    {
+        while (!cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                await Task.Delay(500, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+
+            var expiredEvents = this.runtime.Lobbies.ExpireDisconnectedMembers();
+            foreach (var expired in expiredEvents)
+            {
+                if (expired.Lobby is not null)
+                {
+                    foreach (var member in expired.Lobby.Members)
+                    {
+                        var tailored = this.runtime.GetLobbyStateForPlayer(expired.Lobby.LobbyId, member.PlayerId);
+                        if (tailored is not null)
+                        {
+                            var payload = ProtocolPacketCodec.Pack(new LobbyStateUpdatedEvent { Lobby = tailored }, Guid.Empty);
+                            await this.PushToPlayersAsync(new[] { member.PlayerId }, -1, payload, cancellationToken);
+                        }
+                    }
+                }
+            }
+
+            var lastTicks = Interlocked.Read(ref this.lastClientDisconnectedTicks);
+            if (this.hasHadClient &&
+                this.clients.IsEmpty &&
+                lastTicks > 0 &&
+                (DateTime.UtcNow - new DateTime(lastTicks, DateTimeKind.Utc)) >= this.options.IdleShutdownTimeout)
+            {
+                this.IdleShutdownTriggered?.Invoke();
+                break;
+            }
         }
     }
 
