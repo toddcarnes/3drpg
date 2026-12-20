@@ -1239,6 +1239,52 @@ internal sealed class TuiApplication
                 case ConsoleKey.I:
                     await this.ShowInventoryAsync(gameId);
                     continue;
+                case ConsoleKey.R:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot rest during combat.");
+                        continue;
+                    }
+
+                    var restChoice = Choose("Rest", new[] { "Short Rest (1 hour, spend Hit Dice)", "Long Rest (8 hours, full recovery)", "Cancel" });
+                    if (restChoice == "Cancel")
+                    {
+                        continue;
+                    }
+
+                    var isShortRest = restChoice.StartsWith("Short Rest", StringComparison.Ordinal);
+                    var hitDiceToSpend = 0;
+                    if (isShortRest)
+                    {
+                        var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
+                        var available = controlled?.HitDiceRemaining ?? 0;
+                        if (available > 0)
+                        {
+                            var diceOptions = Enumerable.Range(0, available + 1)
+                                .Select(n => n == 0 ? "0 Hit Dice" : $"{n} Hit {(n == 1 ? "Die" : "Dice")}")
+                                .ToArray();
+                            hitDiceToSpend = ChooseIndex($"Spend Hit Dice ({available} remaining)", diceOptions);
+                        }
+                    }
+
+                    var restResponse = await this.client.SendAsync(new ExplorationRestRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        RestKind = isShortRest ? 0 : 1,
+                        HitDiceToSpend = hitDiceToSpend,
+                    });
+                    if (restResponse is GameActionResponse restAction)
+                    {
+                        snapshot = restAction.Snapshot;
+                        log.Add(restAction.Message);
+                    }
+                    else
+                    {
+                        this.ShowError(restResponse);
+                    }
+
+                    continue;
                 case ConsoleKey.Q:
                 case ConsoleKey.Escape:
                     return;
@@ -2177,7 +2223,7 @@ internal sealed class TuiApplication
                 actionLines.AddRange(trapLines.Select(Markup.Escape));
             }
 
-            commandText = "[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[C]] Character  [[PgUp/PgDn]] Log  [[I]] Inventory  [[Q/Esc]] Leave Game";
+            commandText = "[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[R]] Rest  [[C]] Character  [[PgUp/PgDn]] Log  [[I]] Inventory  [[Q/Esc]] Leave Game";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))

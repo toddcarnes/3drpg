@@ -507,6 +507,101 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.True(deadRecover.Snapshot.ActiveParty[0].IsDead);
     }
 
+    [Fact]
+    public async Task ExplorationRest_ShortRestSpendsHitDiceAndLongRestRestoresAndEnforcesCooldown()
+    {
+        var contentRoot = FindContentRoot();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            Path.Combine(this.tempDirectory, "saves-rest"),
+            Path.Combine(this.tempDirectory, "profiles-rest.db"),
+            rng: RngState.Create(77));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "RestTester", Password = "secret" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Rested", Id = "Rested", SecondaryId = "Neutral" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "fighter" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "athletics", "perception" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "human" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 4, Id = "soldier" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:skillful", Ids = new[] { "survival" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:versatile", Ids = new[] { "skilled" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "standard-languages", Ids = new[] { "dwarvish", "elvish" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 5,
+            AbilityScoreMethod = 0,
+            AbilityScores = new Dictionary<string, int> { ["Strength"] = 15, ["Dexterity"] = 14, ["Constitution"] = 13, ["Intelligence"] = 12, ["Wisdom"] = 10, ["Charisma"] = 8 },
+            BackgroundIncreases = new Dictionary<string, int> { ["Strength"] = 2, ["Constitution"] = 1 },
+        }));
+        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 6, ClassEquipmentOptionId = "a", BackgroundEquipmentOptionId = "a" }));
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Rest Table", SceneId = "collapsed-watchtower" } }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
+
+        // Injure character to 4 HP out of combat
+        var session = runtime.Sessions.Values.Single();
+        var ch = session.State.Characters.Values.Single();
+        session.SetState(
+            session.State with
+            {
+                ActiveCombat = null,
+                Characters = new Dictionary<Guid, Character> { [ch.Id] = ch with { CurrentHp = 4 } },
+            },
+            markDirty: false);
+
+        // Short Rest spending 1 Hit Die heals and consumes 1 Hit Die
+        var shortRest = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            RestKind = 0,
+            HitDiceToSpend = 1,
+        }));
+        Assert.True(shortRest.Success, shortRest.Message);
+        Assert.True(shortRest.Snapshot.ActiveParty[0].CurrentHp > 4);
+        Assert.Equal(0, shortRest.Snapshot.ActiveParty[0].HitDiceRemaining);
+        Assert.Equal(1, shortRest.Snapshot.ActiveParty[0].HitDiceTotal);
+
+        // Injure again, then Long Rest restores full HP and Hit Dice
+        ch = session.State.Characters.Values.Single();
+        session.SetState(
+            session.State with
+            {
+                Characters = new Dictionary<Guid, Character> { [ch.Id] = ch with { CurrentHp = 5 } },
+            },
+            markDirty: false);
+        var longRest = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            RestKind = 1,
+        }));
+        Assert.True(longRest.Success, longRest.Message);
+        Assert.Equal(longRest.Snapshot.ActiveParty[0].MaxHp, longRest.Snapshot.ActiveParty[0].CurrentHp);
+        Assert.Equal(1, longRest.Snapshot.ActiveParty[0].HitDiceRemaining);
+
+        // Immediate second Long Rest is blocked by SRD 16-hour cooldown
+        var tooSoon = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            RestKind = 1,
+        }));
+        Assert.False(tooSoon.Success);
+        Assert.Contains("16", tooSoon.Message);
+    }
+
     private static string FindContentRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

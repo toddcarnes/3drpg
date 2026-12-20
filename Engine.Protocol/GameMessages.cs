@@ -229,6 +229,14 @@ public sealed class GamePartyMemberSnapshotMessage
     /// <summary>Gets or sets whether this party member is dead.</summary>
     [Key(11)]
     public bool IsDead { get; set; }
+
+    /// <summary>Gets or sets remaining unspent Hit Dice for this character.</summary>
+    [Key(12)]
+    public int HitDiceRemaining { get; set; }
+
+    /// <summary>Gets or sets total Hit Dice for this character.</summary>
+    [Key(13)]
+    public int HitDiceTotal { get; set; }
 }
 
 /// <summary>Authoritative game snapshot for the TUI game screen.</summary>
@@ -795,6 +803,27 @@ public sealed class ExplorationRecoverStableRequest
     /// <summary>Gets or sets game id.</summary>
     [Key(1)]
     public Guid GameId { get; set; }
+}
+
+/// <summary>Request taking a Short Rest (1 hour, optional Hit Dice) or Long Rest (8 hours) out of combat.</summary>
+[MessagePackObject]
+public sealed class ExplorationRestRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets RestKind integer value (0 = ShortRest, 1 = LongRest).</summary>
+    [Key(2)]
+    public int RestKind { get; set; }
+
+    /// <summary>Gets or sets number of Hit Dice to spend during a Short Rest.</summary>
+    [Key(3)]
+    public int HitDiceToSpend { get; set; }
 }
 
 /// <summary>Request equipping an inventory item.</summary>

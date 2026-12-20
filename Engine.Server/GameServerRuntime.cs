@@ -166,6 +166,7 @@ public sealed class GameServerRuntime
             ExplorationDoorActionRequest request => this.HandleExplorationDoorAction(request),
             ExplorationDisarmTrapRequest request => this.HandleExplorationDisarmTrap(request),
             ExplorationRecoverStableRequest request => this.HandleExplorationRecoverStable(request),
+            ExplorationRestRequest request => this.HandleExplorationRest(request),
             CombatAttackRequest request => this.HandleCombatAttack(request),
             CombatMoveRequest request => this.HandleCombatMove(request),
             CombatEndTurnRequest request => this.HandleCombatEndTurn(request),
@@ -2195,6 +2196,8 @@ public sealed class GameServerRuntime
                 Y = position.Y,
                 Elevation = position.Elevation,
                 IsDead = combatant?.IsDead ?? character.IsDead,
+                HitDiceTotal = character.Progression.TotalLevel,
+                HitDiceRemaining = Math.Max(0, character.Progression.TotalLevel - character.Progression.HitDiceSpent.Values.Sum()),
             });
         }
 
@@ -2453,6 +2456,109 @@ public sealed class GameServerRuntime
         session.SetState(result.State);
         var message = result.Events?.FirstOrDefault()?.Message ?? "Regained consciousness with 1 HP.";
         return ActionResult(true, message, this.BuildGameSnapshot(result.State));
+    }
+
+    private object HandleExplorationRest(ExplorationRestRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is not null)
+        {
+            return ActionResult(false, "Cannot rest during combat.", this.BuildGameSnapshot(state));
+        }
+
+        var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to rest.", this.BuildGameSnapshot(state));
+        }
+
+        if (TryGetIncapacitatedError(state, characterId, out var downedError))
+        {
+            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
+        if (!Enum.IsDefined(typeof(RestKind), request.RestKind))
+        {
+            return ActionResult(false, "Invalid rest kind.", this.BuildGameSnapshot(state));
+        }
+
+        var kind = (RestKind)request.RestKind;
+        var started = ExplorationRules.StartRest(state, this.Content, kind);
+        if (!started.Success)
+        {
+            return ActionResult(false, started.Error ?? "Could not start rest.", this.BuildGameSnapshot(state));
+        }
+
+        var working = started.State;
+        var notes = new List<string>();
+        if (kind == RestKind.ShortRest)
+        {
+            var requestedDice = Math.Max(0, request.HitDiceToSpend);
+            for (var i = 0; i < requestedDice; i++)
+            {
+                var spent = ExplorationRules.SpendHitDie(working, this.Content, characterId);
+                if (!spent.Success)
+                {
+                    break;
+                }
+
+                working = spent.State;
+                var detail = spent.Events?.FirstOrDefault()?.Message;
+                if (!string.IsNullOrWhiteSpace(detail))
+                {
+                    notes.Add($"Hit Die: {detail}");
+                }
+            }
+
+            working = ExplorationRules.AdvanceTime(working, 3600L);
+        }
+        else
+        {
+            working = ExplorationRules.AdvanceTime(working, 8 * 3600L);
+        }
+
+        var completed = ExplorationRules.CompleteRest(working, this.Content);
+        if (!completed.Success)
+        {
+            return ActionResult(false, completed.Error ?? "Could not complete rest.", this.BuildGameSnapshot(state));
+        }
+
+        // In co-op, any Stable 0 HP non-dead teammate also regains 1 HP after a Long Rest (8h >= 1d4h).
+        var finalState = completed.State;
+        if (kind == RestKind.LongRest)
+        {
+            foreach (var member in finalState.Party.Active)
+            {
+                if (finalState.Characters.TryGetValue(member.CharacterId, out var ch) &&
+                    ch.CurrentHp <= 0 &&
+                    !ch.IsDead)
+                {
+                    var wake = ExplorationRules.RecoverFromStable(finalState, member.CharacterId);
+                    if (wake.Success)
+                    {
+                        finalState = wake.State;
+                        var msg = wake.Events?.FirstOrDefault()?.Message;
+                        if (!string.IsNullOrWhiteSpace(msg))
+                        {
+                            notes.Add(msg);
+                        }
+                    }
+                }
+            }
+        }
+
+        session.SetState(finalState);
+        var label = kind == RestKind.ShortRest ? "Short Rest (1h)" : "Long Rest (8h)";
+        var summary = notes.Count > 0
+            ? $"{label} completed: {string.Join("; ", notes)}."
+            : $"{label} completed.";
+        return ActionResult(true, summary, this.BuildGameSnapshot(finalState));
     }
 
     private static bool TryGetIncapacitatedError(GameState state, Guid characterId, out string message)
