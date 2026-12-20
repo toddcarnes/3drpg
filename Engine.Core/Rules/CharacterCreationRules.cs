@@ -1500,12 +1500,19 @@ public static class CharacterCreationRules
             case "tool-proficiency":
                 var knownTools = GetCurrentProficientTools(state, content);
                 var allowedCategories = new HashSet<string>(pending.ChoiceOptions ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
-                foreach (var tool in content.Items.Values
+                var matchingTools = content.Items.Values
                     .Where(i => i.Type == ItemType.Tool &&
                                 !string.IsNullOrWhiteSpace(i.Mechanics?.ToolCategory) &&
                                 allowedCategories.Contains(i.Mechanics!.ToolCategory!))
                     .Where(i => !knownTools.Contains(i.Mechanics!.ToolProficiencyId ?? i.Id))
-                    .OrderBy(i => i.Id, StringComparer.Ordinal))
+                    .OrderBy(i => i.Id, StringComparer.Ordinal)
+                    .ToList();
+                if (matchingTools.Any(i => i.Value > 0))
+                {
+                    matchingTools = matchingTools.Where(i => i.Value > 0).ToList();
+                }
+
+                foreach (var tool in matchingTools)
                 {
                     var profId = tool.Mechanics!.ToolProficiencyId ?? tool.Id;
                     options.Add(new CreationOption(

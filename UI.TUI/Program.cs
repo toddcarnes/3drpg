@@ -252,7 +252,7 @@ internal sealed class TuiApplication
                 mainMenu.Add("Return to Current Lobby");
             }
 
-            mainMenu.AddRange(new[] { "Character Vault", "Create Character", "Friends", "Settings", "Quit" });
+            mainMenu.AddRange(new[] { "Character Vault", "Friends", "Settings", "Quit" });
             var choice = Choose("Main Menu", mainMenu);
             switch (choice)
             {
@@ -270,9 +270,6 @@ internal sealed class TuiApplication
                     break;
                 case "Character Vault":
                     await this.VaultMenuAsync();
-                    break;
-                case "Create Character":
-                    await this.RunCreationWizardAsync();
                     break;
                 case "Friends":
                     await this.FriendsMenuAsync();
@@ -374,7 +371,7 @@ internal sealed class TuiApplication
 
                 if (step.Options.Any(o => o.Metadata?.ContainsKey("hitDie") == true))
                 {
-                    var cls = this.PromptOption(step.Options, "Choose class");
+                    var cls = this.PromptOption(step.Options, null);
                     this.creationClassId = cls.Id;
                     return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 1, Id = cls.Id };
                 }
@@ -382,6 +379,7 @@ internal sealed class TuiApplication
                 {
                     var skills = this.PromptMultiOptions(
                         step.Options,
+                        null,
                         step.Prompt ?? "Choose class skills.",
                         step.MinSelections,
                         step.MinSelections,
@@ -390,7 +388,7 @@ internal sealed class TuiApplication
                 }
 
             case "Species":
-                var species = this.PromptOption(step.Options, "Choose species");
+                var species = this.PromptOption(step.Options, null);
                 string? lineage = null;
                 if (species.Metadata is not null &&
                     species.Metadata.TryGetValue("hasLineages", out var has) && has == "true" &&
@@ -415,7 +413,7 @@ internal sealed class TuiApplication
                     ClearScreen();
                     AnsiConsole.Write(new Rule($"[yellow]Step 2/7: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
                     AnsiConsole.MarkupLine($"[bold]Choose a {Markup.Escape(species.Label)} lineage.[/]");
-                    var lineageIndex = ChooseIndex("Lineage", lineageLabels);
+                    var lineageIndex = ChooseIndex(string.Empty, lineageLabels);
                     lineage = lineageIds[lineageIndex];
                 }
 
@@ -428,7 +426,7 @@ internal sealed class TuiApplication
                 };
 
             case "Background":
-                var background = this.PromptOption(step.Options, "Choose background");
+                var background = this.PromptOption(step.Options, null);
                 if (background.Metadata is not null && background.Metadata.TryGetValue("abilityScores", out var abilities))
                 {
                     this.backgroundAbilities = abilities.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -438,10 +436,9 @@ internal sealed class TuiApplication
 
             case "FeaturesAndLanguages":
                 var choiceKey = step.Metadata?.GetValueOrDefault("choiceKey");
-                var choiceTitle = step.Metadata?.GetValueOrDefault("choiceTitle") ?? "Choose feature option";
                 if (step.MinSelections == 1 && step.MaxSelections == 1)
                 {
-                    var selected = this.PromptOption(step.Options, choiceTitle);
+                    var selected = this.PromptOption(step.Options, null);
                     return new CreationChoiceRequest
                     {
                         PlayerId = this.playerId.Value,
@@ -454,6 +451,7 @@ internal sealed class TuiApplication
                 {
                     var selected = this.PromptMultiOptions(
                         step.Options,
+                        null,
                         step.Prompt ?? $"Choose {step.MinSelections} option(s).",
                         step.MinSelections,
                         step.MinSelections,
@@ -471,8 +469,10 @@ internal sealed class TuiApplication
                 return this.BuildAbilityScoreRequest(step);
 
             case "Equipment":
-                var classOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "class").ToArray(), "Choose class equipment option");
-                var backgroundOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "background").ToArray(), "Choose background equipment option");
+                var classOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "class").ToArray(), "Class Equipment");
+                ClearScreen();
+                this.RenderCreationStep(step);
+                var backgroundOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "background").ToArray(), "Background Equipment");
                 return new CreationChoiceRequest
                 {
                     PlayerId = this.playerId.Value,
@@ -488,16 +488,25 @@ internal sealed class TuiApplication
                 var preparedLimit = GetStepMetadataInt(step, "preparedChoices", Math.Min(4, levelOne.Length));
                 var spellbookMinimum = GetStepMetadataInt(step, "spellbookChoices", 0);
                 var chosenCantrips = cantripLimit > 0
-                    ? this.PromptMultiOptions(cantrips, $"Choose up to {cantripLimit} cantrips.", Math.Min(cantripLimit, cantrips.Length), 0, cantripLimit)
+                    ? this.PromptMultiOptions(cantrips, $"Cantrips (up to {cantripLimit})", $"Choose up to {cantripLimit} cantrips.", Math.Min(cantripLimit, cantrips.Length), 0, cantripLimit)
                     : Array.Empty<string>();
+                if (preparedLimit > 0)
+                {
+                    ClearScreen();
+                    this.RenderCreationStep(step);
+                }
+
                 var chosenPrepared = preparedLimit > 0
-                    ? this.PromptMultiOptions(levelOne, $"Choose up to {preparedLimit} level-1 spells.", Math.Min(preparedLimit, levelOne.Length), 0, preparedLimit)
+                    ? this.PromptMultiOptions(levelOne, $"Level-1 Prepared Spells (up to {preparedLimit})", $"Choose up to {preparedLimit} level-1 spells.", Math.Min(preparedLimit, levelOne.Length), 0, preparedLimit)
                     : Array.Empty<string>();
                 IReadOnlyList<string>? spellbook = null;
                 if (spellbookMinimum > 0)
                 {
+                    ClearScreen();
+                    this.RenderCreationStep(step);
                     spellbook = this.PromptMultiOptions(
                         levelOne,
+                        $"Spellbook (at least {spellbookMinimum} level-1 spells)",
                         $"Choose at least {spellbookMinimum} level-1 spells for your spellbook.",
                         Math.Min(spellbookMinimum, levelOne.Length),
                         spellbookMinimum,
@@ -2438,10 +2447,16 @@ internal sealed class TuiApplication
 
             this.RenderVault(vault.Characters);
             this.RenderPendingNotice();
-            var choice = Choose("Character Vault", new[] { "Audit / Repair Character", "Delete Character", "Back" });
+            var choice = Choose("Character Vault", new[] { "Create Character", "Audit / Repair Character", "Delete Character", "Back" });
             if (choice == "Back")
             {
                 return;
+            }
+
+            if (choice == "Create Character")
+            {
+                await this.RunCreationWizardAsync();
+                continue;
             }
 
             if (vault.Characters.Length == 0)
@@ -2512,33 +2527,22 @@ internal sealed class TuiApplication
             }
 
             AnsiConsole.MarkupLine($"[dim]{current.RemainingChoices} missing choice(s) remaining.[/]");
+            if (!string.IsNullOrWhiteSpace(current.Prompt))
+            {
+                AnsiConsole.MarkupLine($"[bold]{Markup.Escape(current.Prompt)}[/]");
+            }
 
             string[] selectedIds;
             if (current.MinSelections == 1 && current.MaxSelections == 1)
             {
-                if (!string.IsNullOrWhiteSpace(current.Prompt))
-                {
-                    AnsiConsole.MarkupLine($"[bold]{Markup.Escape(current.Prompt)}[/]");
-                }
-
-                var picked = this.PromptOption(current.Options, current.ChoiceTitle ?? "Choose option");
+                var picked = this.PromptOption(current.Options, null);
                 selectedIds = new[] { picked.Id };
             }
             else
             {
-                var optionTable = new Table().AddColumn("#").AddColumn("Label").AddColumn("Description");
-                for (var i = 0; i < current.Options.Length; i++)
-                {
-                    var option = current.Options[i];
-                    optionTable.AddRow(
-                        (i + 1).ToString(CultureInfo.InvariantCulture),
-                        Markup.Escape(option.Label),
-                        Markup.Escape(option.Description ?? string.Empty));
-                }
-
-                AnsiConsole.Write(optionTable);
                 var picked = this.PromptMultiOptions(
                     current.Options,
+                    null,
                     current.Prompt ?? $"Choose {current.MinSelections} option(s).",
                     current.MinSelections,
                     current.MinSelections,
@@ -2728,33 +2732,9 @@ internal sealed class TuiApplication
         {
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(step.Prompt)}[/]");
         }
-
-        if (step.Options.Length == 0 || UsesOptionDetailSelector(step))
-        {
-            return;
-        }
-
-        var table = new Table().AddColumn("#").AddColumn("Label").AddColumn("Description");
-        for (var i = 0; i < step.Options.Length; i++)
-        {
-            var option = step.Options[i];
-            table.AddRow((i + 1).ToString(CultureInfo.InvariantCulture), Markup.Escape(option.Label), Markup.Escape(option.Description ?? string.Empty));
-        }
-
-        AnsiConsole.Write(table);
     }
 
-    private static bool UsesOptionDetailSelector(CreationStepResponse step)
-        => step.StepName switch
-        {
-            "Species" => true,
-            "Background" => true,
-            "Equipment" => true,
-            "Class" => step.Options.Any(o => o.Metadata?.ContainsKey("hitDie") == true),
-            _ => false,
-        };
-
-    private CreationOptionMessage PromptOption(IReadOnlyList<CreationOptionMessage> options, string title)
+    private CreationOptionMessage PromptOption(IReadOnlyList<CreationOptionMessage> options, string? title)
     {
         if (options.Count == 0)
         {
@@ -2762,13 +2742,14 @@ internal sealed class TuiApplication
         }
 
         var labels = options.Select(o => o.Label).ToArray();
+        var descriptions = options.Select(o => o.Description ?? string.Empty).ToArray();
         var details = options.Select(o =>
             o.Metadata is not null &&
             o.Metadata.TryGetValue("details", out var detail) &&
             !string.IsNullOrWhiteSpace(detail)
                 ? detail
                 : o.Description ?? string.Empty).ToArray();
-        var index = ChooseIndex(title, labels, details);
+        var index = ChooseTableOptionIndex(title, labels, descriptions, details);
         return options[index];
     }
 
@@ -2786,7 +2767,8 @@ internal sealed class TuiApplication
 
     private IReadOnlyList<string> PromptMultiOptions(
         IReadOnlyList<CreationOptionMessage> options,
-        string title,
+        string? title,
+        string fallbackPrompt,
         int defaultCount = 0,
         int minCount = 0,
         int maxCount = int.MaxValue)
@@ -2798,6 +2780,27 @@ internal sealed class TuiApplication
 
         var effectiveMax = Math.Min(maxCount, options.Count);
         var effectiveMin = Math.Min(minCount, effectiveMax);
+        if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
+        {
+            var labels = options.Select(o => o.Label).ToArray();
+            var descriptions = options.Select(o => o.Description ?? string.Empty).ToArray();
+            var details = options.Select(o =>
+                o.Metadata is not null &&
+                o.Metadata.TryGetValue("details", out var detail) &&
+                !string.IsNullOrWhiteSpace(detail)
+                    ? detail
+                    : o.Description ?? string.Empty).ToArray();
+            var pickedIndices = ChooseMultiTableIndices(title, labels, descriptions, details, effectiveMin, effectiveMax);
+            return pickedIndices.Select(i => options[i].Id).ToArray();
+        }
+
+        var table = new Table().AddColumn("#").AddColumn("Label").AddColumn("Description");
+        for (var i = 0; i < options.Count; i++)
+        {
+            table.AddRow((i + 1).ToString(CultureInfo.InvariantCulture), Markup.Escape(options[i].Label), Markup.Escape(options[i].Description ?? string.Empty));
+        }
+
+        AnsiConsole.Write(table);
         var count = defaultCount > 0 ? Math.Min(defaultCount, effectiveMax) : Math.Min(Math.Min(2, options.Count), effectiveMax);
         if (count < effectiveMin)
         {
@@ -2805,7 +2808,7 @@ internal sealed class TuiApplication
         }
 
         var defaultNumbers = string.Join(",", Enumerable.Range(1, count));
-        var cleanTitle = title.TrimEnd('.');
+        var cleanTitle = fallbackPrompt.TrimEnd('.');
         var instruction = effectiveMin == effectiveMax
             ? $"{cleanTitle}. Enter {effectiveMin} number{(effectiveMin == 1 ? string.Empty : "s")} (comma separated)"
             : effectiveMin > 0
@@ -2941,7 +2944,7 @@ internal sealed class TuiApplication
         table.AddRow("HP", $"{created.CurrentHp}/{created.MaxHp}");
         table.AddRow("AC", created.ArmorClass.ToString(CultureInfo.InvariantCulture));
         table.AddRow("Proficiency", created.ProficiencyBonus.ToString(CultureInfo.InvariantCulture));
-        table.AddRow("Equipment", Markup.Escape(string.Join(", ", created.EquipmentItemIds)));
+        table.AddRow("Equipment", Markup.Escape(FormatGroupedEquipment(created.EquipmentItemIds)));
         table.AddRow("Currency (cp)", created.CurrencyCopper.ToString(CultureInfo.InvariantCulture));
         AnsiConsole.Write(new Panel(table)
         {
@@ -3058,16 +3061,498 @@ internal sealed class TuiApplication
         }
     }
 
+    private static string FormatGroupedEquipment(IReadOnlyList<string> itemIds)
+    {
+        if (itemIds.Count == 0)
+        {
+            return "None";
+        }
+
+        var order = new List<string>();
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in itemIds)
+        {
+            if (counts.TryGetValue(id, out var existing))
+            {
+                counts[id] = existing + 1;
+            }
+            else
+            {
+                counts[id] = 1;
+                order.Add(id);
+            }
+        }
+
+        return string.Join(", ", order.Select(id => counts[id] > 1 ? $"{id} (x{counts[id]})" : id));
+    }
+
+    private static int ChooseTableOptionIndex(
+        string? title,
+        IReadOnlyList<string> labels,
+        IReadOnlyList<string> descriptions,
+        IReadOnlyList<string>? fullDetails = null,
+        bool allowEscape = false)
+    {
+        if (labels.Count == 0)
+        {
+            return -1;
+        }
+
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+        {
+            return ChooseIndexLine(title ?? "Select option", labels, fullDetails ?? descriptions);
+        }
+
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+        }
+
+        var tableTop = Console.CursorTop;
+        var windowHeight = GetConsoleWindowHeight();
+        if (tableTop > windowHeight - 8)
+        {
+            AnsiConsole.Clear();
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+            }
+
+            tableTop = Console.CursorTop;
+            windowHeight = GetConsoleWindowHeight();
+        }
+
+        var details = fullDetails ?? descriptions;
+        var hasDetails = details.Any(d => !string.IsNullOrWhiteSpace(d));
+        // 3 border/header lines + 1 bottom border + 1 hint line = 5 overhead lines
+        var availableLines = Math.Max(4, windowHeight - tableTop - 5);
+        var detailLines = hasDetails ? Math.Clamp(availableLines / 3, 2, 6) : 0;
+        var visibleCount = Math.Min(labels.Count, Math.Max(1, availableLines - detailLines));
+        var state = new ChoiceSelection(labels.Count);
+
+        var hiddenCursor = false;
+        try
+        {
+            Console.CursorVisible = false;
+            hiddenCursor = true;
+        }
+        catch (IOException)
+        {
+        }
+
+        try
+        {
+            while (true)
+            {
+                var width = GetConsoleWidth();
+                var numColWidth = Math.Max(4, labels.Count.ToString(CultureInfo.InvariantCulture).Length + 2);
+                var maxLabelLen = labels.Max(l => l.Length);
+                var labelColWidth = Math.Clamp(maxLabelLen + 2, 12, Math.Max(12, Math.Min(32, width / 3)));
+                var descColWidth = Math.Max(10, width - numColWidth - labelColWidth - 4);
+                var totalWidth = numColWidth + labelColWidth + descColWidth + 4;
+                if (totalWidth > width)
+                {
+                    descColWidth = Math.Max(4, descColWidth - (totalWidth - width));
+                }
+
+                var topBorder = $"┌{new string('─', numColWidth)}┬{new string('─', labelColWidth)}┬{new string('─', descColWidth)}┐";
+                var headerRow = $"│{FitCell(" #", numColWidth)}│{FitCell(" Option", labelColWidth)}│{FitCell(" Description", descColWidth)}│";
+                var midBorder = $"├{new string('─', numColWidth)}┼{new string('─', labelColWidth)}┼{new string('─', descColWidth)}┤";
+                var botBorder = $"└{new string('─', numColWidth)}┴{new string('─', labelColWidth)}┴{new string('─', descColWidth)}┘";
+
+                Console.SetCursorPosition(0, tableTop);
+                Console.Write(FitLine(topBorder, width));
+                Console.SetCursorPosition(0, tableTop + 1);
+                Console.Write(FitLine(headerRow, width));
+                Console.SetCursorPosition(0, tableTop + 2);
+                Console.Write(FitLine(midBorder, width));
+
+                var windowStart = visibleCount >= labels.Count
+                    ? 0
+                    : Math.Clamp(state.SelectedIndex - (visibleCount / 2), 0, labels.Count - visibleCount);
+
+                for (var row = 0; row < visibleCount; row++)
+                {
+                    var idx = windowStart + row;
+                    var selected = idx == state.SelectedIndex;
+                    var numText = selected
+                        ? $">{(idx + 1).ToString(CultureInfo.InvariantCulture).PadLeft(numColWidth - 2)} "
+                        : $" {(idx + 1).ToString(CultureInfo.InvariantCulture).PadLeft(numColWidth - 2)} ";
+                    var singleLineDesc = (idx < descriptions.Count ? descriptions[idx] : string.Empty)
+                        .Replace("\r\n", " ")
+                        .Replace("\n", " ");
+                    var line = $"│{FitCell(numText, numColWidth)}│{FitCell(" " + labels[idx], labelColWidth)}│{FitCell(" " + singleLineDesc, descColWidth)}│";
+                    Console.SetCursorPosition(0, tableTop + 3 + row);
+                    if (selected)
+                    {
+                        Console.BackgroundColor = ConsoleColor.DarkYellow;
+                        Console.ForegroundColor = ConsoleColor.Black;
+                        Console.Write(FitLine(line, width));
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.Write(FitLine(line, width));
+                    }
+                }
+
+                var botRow = tableTop + 3 + visibleCount;
+                Console.SetCursorPosition(0, botRow);
+                Console.Write(FitLine(botBorder, width));
+
+                var detailTop = botRow + 1;
+                if (detailLines > 0)
+                {
+                    var detailText = state.SelectedIndex < details.Count ? details[state.SelectedIndex] : string.Empty;
+                    var wrapped = WrapText(detailText, Math.Max(1, width - 2));
+                    for (var row = 0; row < detailLines; row++)
+                    {
+                        var text = row < wrapped.Count ? " " + wrapped[row] : string.Empty;
+                        if (row == detailLines - 1 && wrapped.Count > detailLines)
+                        {
+                            text = " ...";
+                        }
+
+                        Console.SetCursorPosition(0, detailTop + row);
+                        Console.ForegroundColor = ConsoleColor.Gray;
+                        Console.Write(FitLine(text, width));
+                        Console.ResetColor();
+                    }
+                }
+
+                var hintTop = detailTop + detailLines;
+                var hint = $"Select 1-{labels.Count} (Up/Down then Enter, or type number{(allowEscape ? ", Esc back" : string.Empty)}): {state.DigitBuffer}";
+                if (visibleCount < labels.Count)
+                {
+                    hint += $" [{state.SelectedIndex + 1}/{labels.Count}]";
+                }
+
+                Console.SetCursorPosition(0, hintTop);
+                Console.Write(FitLine(hint, width));
+
+                var key = Console.ReadKey(intercept: true);
+                switch (key.Key)
+                {
+                    case ConsoleKey.UpArrow:
+                        state.MovePrevious();
+                        break;
+                    case ConsoleKey.DownArrow:
+                        state.MoveNext();
+                        break;
+                    case ConsoleKey.Home:
+                        state.MoveFirst();
+                        break;
+                    case ConsoleKey.End:
+                        state.MoveLast();
+                        break;
+                    case ConsoleKey.Backspace:
+                        state.Backspace();
+                        break;
+                    case ConsoleKey.Escape when allowEscape:
+                        Console.SetCursorPosition(0, hintTop);
+                        Console.Write(new string(' ', width));
+                        Console.SetCursorPosition(0, hintTop);
+                        return -1;
+                    case ConsoleKey.Enter:
+                        Console.SetCursorPosition(0, hintTop);
+                        Console.Write(new string(' ', width));
+                        Console.SetCursorPosition(0, hintTop);
+                        return state.SelectedIndex;
+                    default:
+                        if (key.KeyChar is >= '0' and <= '9')
+                        {
+                            state.AppendDigit(key.KeyChar);
+                        }
+
+                        break;
+                }
+            }
+        }
+        finally
+        {
+            Console.ResetColor();
+            if (hiddenCursor)
+            {
+                try
+                {
+                    Console.CursorVisible = true;
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+    }
+
+    private static IReadOnlyList<int> ChooseMultiTableIndices(
+        string? title,
+        IReadOnlyList<string> labels,
+        IReadOnlyList<string> descriptions,
+        IReadOnlyList<string>? fullDetails,
+        int minCount,
+        int maxCount)
+    {
+        if (labels.Count == 0)
+        {
+            return Array.Empty<int>();
+        }
+
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+        }
+
+        var tableTop = Console.CursorTop;
+        var windowHeight = GetConsoleWindowHeight();
+        if (tableTop > windowHeight - 8)
+        {
+            AnsiConsole.Clear();
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+            }
+
+            tableTop = Console.CursorTop;
+            windowHeight = GetConsoleWindowHeight();
+        }
+
+        var details = fullDetails ?? descriptions;
+        var hasDetails = details.Any(d => !string.IsNullOrWhiteSpace(d));
+        var availableLines = Math.Max(4, windowHeight - tableTop - 5);
+        var detailLines = hasDetails ? Math.Clamp(availableLines / 3, 2, 5) : 0;
+        var visibleCount = Math.Min(labels.Count, Math.Max(1, availableLines - detailLines));
+        var state = new ChoiceSelection(labels.Count);
+        var selectedSet = new HashSet<int>();
+        string? statusError = null;
+
+        var hiddenCursor = false;
+        try
+        {
+            Console.CursorVisible = false;
+            hiddenCursor = true;
+        }
+        catch (IOException)
+        {
+        }
+
+        try
+        {
+            while (true)
+            {
+                var width = GetConsoleWidth();
+                var numColWidth = Math.Max(8, labels.Count.ToString(CultureInfo.InvariantCulture).Length + 6);
+                var maxLabelLen = labels.Max(l => l.Length);
+                var labelColWidth = Math.Clamp(maxLabelLen + 2, 12, Math.Max(12, Math.Min(32, width / 3)));
+                var descColWidth = Math.Max(10, width - numColWidth - labelColWidth - 4);
+                var totalWidth = numColWidth + labelColWidth + descColWidth + 4;
+                if (totalWidth > width)
+                {
+                    descColWidth = Math.Max(4, descColWidth - (totalWidth - width));
+                }
+
+                var topBorder = $"┌{new string('─', numColWidth)}┬{new string('─', labelColWidth)}┬{new string('─', descColWidth)}┐";
+                var headerRow = $"│{FitCell(" Pick", numColWidth)}│{FitCell(" Option", labelColWidth)}│{FitCell(" Description", descColWidth)}│";
+                var midBorder = $"├{new string('─', numColWidth)}┼{new string('─', labelColWidth)}┼{new string('─', descColWidth)}┤";
+                var botBorder = $"└{new string('─', numColWidth)}┴{new string('─', labelColWidth)}┴{new string('─', descColWidth)}┘";
+
+                Console.SetCursorPosition(0, tableTop);
+                Console.Write(FitLine(topBorder, width));
+                Console.SetCursorPosition(0, tableTop + 1);
+                Console.Write(FitLine(headerRow, width));
+                Console.SetCursorPosition(0, tableTop + 2);
+                Console.Write(FitLine(midBorder, width));
+
+                var windowStart = visibleCount >= labels.Count
+                    ? 0
+                    : Math.Clamp(state.SelectedIndex - (visibleCount / 2), 0, labels.Count - visibleCount);
+
+                for (var row = 0; row < visibleCount; row++)
+                {
+                    var idx = windowStart + row;
+                    var highlighted = idx == state.SelectedIndex;
+                    var picked = selectedSet.Contains(idx);
+                    var marker = highlighted ? ">" : " ";
+                    var box = picked ? "[x]" : "[ ]";
+                    var numText = $"{marker}{box}{(idx + 1).ToString(CultureInfo.InvariantCulture).PadLeft(numColWidth - 5)} ";
+                    var singleLineDesc = (idx < descriptions.Count ? descriptions[idx] : string.Empty)
+                        .Replace("\r\n", " ")
+                        .Replace("\n", " ");
+                    var line = $"│{FitCell(numText, numColWidth)}│{FitCell(" " + labels[idx], labelColWidth)}│{FitCell(" " + singleLineDesc, descColWidth)}│";
+                    Console.SetCursorPosition(0, tableTop + 3 + row);
+                    if (highlighted)
+                    {
+                        Console.BackgroundColor = ConsoleColor.DarkYellow;
+                        Console.ForegroundColor = ConsoleColor.Black;
+                        Console.Write(FitLine(line, width));
+                        Console.ResetColor();
+                    }
+                    else if (picked)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Green;
+                        Console.Write(FitLine(line, width));
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.Write(FitLine(line, width));
+                    }
+                }
+
+                var botRow = tableTop + 3 + visibleCount;
+                Console.SetCursorPosition(0, botRow);
+                Console.Write(FitLine(botBorder, width));
+
+                var detailTop = botRow + 1;
+                if (detailLines > 0)
+                {
+                    var detailText = state.SelectedIndex < details.Count ? details[state.SelectedIndex] : string.Empty;
+                    var wrapped = WrapText(detailText, Math.Max(1, width - 2));
+                    for (var row = 0; row < detailLines; row++)
+                    {
+                        var text = row < wrapped.Count ? " " + wrapped[row] : string.Empty;
+                        if (row == detailLines - 1 && wrapped.Count > detailLines)
+                        {
+                            text = " ...";
+                        }
+
+                        Console.SetCursorPosition(0, detailTop + row);
+                        Console.ForegroundColor = ConsoleColor.Gray;
+                        Console.Write(FitLine(text, width));
+                        Console.ResetColor();
+                    }
+                }
+
+                var hintTop = detailTop + detailLines;
+                var rangeText = minCount == maxCount
+                    ? $"{selectedSet.Count}/{minCount}"
+                    : $"{selectedSet.Count} (need {minCount}-{maxCount})";
+                var hint = statusError is not null
+                    ? $"{statusError}  [Selected: {rangeText}]"
+                    : $"Selected: {rangeText} — Up/Down move, Space toggle, Enter confirm";
+                if (visibleCount < labels.Count)
+                {
+                    hint += $" [{state.SelectedIndex + 1}/{labels.Count}]";
+                }
+
+                Console.SetCursorPosition(0, hintTop);
+                if (statusError is not null)
+                {
+                    Console.ForegroundColor = ConsoleColor.Red;
+                    Console.Write(FitLine(hint, width));
+                    Console.ResetColor();
+                }
+                else
+                {
+                    Console.Write(FitLine(hint, width));
+                }
+
+                var key = Console.ReadKey(intercept: true);
+                statusError = null;
+                switch (key.Key)
+                {
+                    case ConsoleKey.UpArrow:
+                        state.MovePrevious();
+                        break;
+                    case ConsoleKey.DownArrow:
+                        state.MoveNext();
+                        break;
+                    case ConsoleKey.Home:
+                        state.MoveFirst();
+                        break;
+                    case ConsoleKey.End:
+                        state.MoveLast();
+                        break;
+                    case ConsoleKey.Spacebar:
+                        if (!selectedSet.Remove(state.SelectedIndex))
+                        {
+                            if (selectedSet.Count < maxCount)
+                            {
+                                selectedSet.Add(state.SelectedIndex);
+                            }
+                            else
+                            {
+                                statusError = $"You can select at most {maxCount}. Uncheck one first.";
+                            }
+                        }
+
+                        break;
+                    case ConsoleKey.Enter:
+                        if (selectedSet.Count < minCount)
+                        {
+                            var remaining = minCount - selectedSet.Count;
+                            statusError = $"Press Space to select {remaining} more option{(remaining == 1 ? string.Empty : "s")} before pressing Enter.";
+                            break;
+                        }
+
+                        Console.SetCursorPosition(0, hintTop);
+                        Console.Write(new string(' ', width));
+                        Console.SetCursorPosition(0, hintTop);
+                        return selectedSet.OrderBy(i => i).ToArray();
+                    default:
+                        if (key.KeyChar is >= '0' and <= '9')
+                        {
+                            state.AppendDigit(key.KeyChar);
+                        }
+
+                        break;
+                }
+            }
+        }
+        finally
+        {
+            Console.ResetColor();
+            if (hiddenCursor)
+            {
+                try
+                {
+                    Console.CursorVisible = true;
+                }
+                catch (IOException)
+                {
+                }
+            }
+        }
+    }
+
+    private static string FitCell(string text, int width)
+    {
+        if (width <= 0)
+        {
+            return string.Empty;
+        }
+
+        if (text.Length > width)
+        {
+            if (width == 1)
+            {
+                return text[..1];
+            }
+
+            var cut = width - 1;
+            return text[..cut] + "…";
+        }
+
+        return text.PadRight(width);
+    }
+
     private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details, bool allowEscape)
     {
-        AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+        }
+
         var listTop = Console.CursorTop;
         var state = new ChoiceSelection(choices.Count);
         var windowHeight = GetConsoleWindowHeight();
         if (listTop > windowHeight - 4)
         {
             AnsiConsole.Clear();
-            AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+            if (!string.IsNullOrWhiteSpace(title))
+            {
+                AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+            }
+
             listTop = Console.CursorTop;
             windowHeight = GetConsoleWindowHeight();
         }
