@@ -96,6 +96,16 @@ public sealed class GameServerClient : IAsyncDisposable
                 this.writeLock.Release();
             }
 
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(15));
+            using var timeoutReg = timeoutCts.Token.Register(() =>
+            {
+                if (this.pendingRequests.TryRemove(requestId, out var pending))
+                {
+                    pending.TrySetException(new TimeoutException("Timed out waiting for server response."));
+                }
+            });
+
             return await tcs.Task;
         }
         catch
@@ -161,11 +171,12 @@ public sealed class GameServerClient : IAsyncDisposable
                 }
             }
         }
-        catch (Exception ex) when (ex is IOException or EndOfStreamException or ObjectDisposedException or OperationCanceledException)
+        catch (Exception)
         {
         }
         finally
         {
+            this.stream = null;
             this.FailAllPending(new IOException("Server closed the connection."));
         }
     }

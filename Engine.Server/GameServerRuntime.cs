@@ -5,6 +5,7 @@
 
 namespace Engine.Server;
 
+using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using Engine.Core.Abstractions;
 using Engine.Core.Content;
@@ -59,10 +60,11 @@ public sealed class GameServerRuntime
     private readonly IContentLoader contentLoader;
     private readonly SaveManager saveManager;
     private readonly Func<LobbyState, GameSession?>? sessionFactory;
-    private readonly Dictionary<Guid, GameSession> sessions = new();
-    private readonly Dictionary<Guid, HashSet<Guid>> sessionPlayers = new();
-    private readonly Dictionary<Guid, Guid> lobbyGameIds = new();
-    private readonly Dictionary<Guid, List<string>> sessionLogs = new();
+    private readonly ConcurrentDictionary<Guid, GameSession> sessions = new();
+    private readonly ConcurrentDictionary<Guid, HashSet<Guid>> sessionPlayers = new();
+    private readonly ConcurrentDictionary<Guid, Guid> lobbyGameIds = new();
+    private readonly ConcurrentDictionary<Guid, List<string>> sessionLogs = new();
+    private readonly object sessionLogLock = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
@@ -1069,47 +1071,58 @@ public sealed class GameServerRuntime
 
     private void AppendSessionLog(Guid gameId, string message)
     {
-        if (!this.sessionLogs.TryGetValue(gameId, out var list))
+        lock (this.sessionLogLock)
         {
-            list = new List<string>();
-            this.sessionLogs[gameId] = list;
-        }
+            if (!this.sessionLogs.TryGetValue(gameId, out var list))
+            {
+                list = new List<string>();
+                this.sessionLogs[gameId] = list;
+            }
 
-        list.Add(message);
-        if (list.Count > 100)
-        {
-            list.RemoveRange(0, list.Count - 100);
+            list.Add(message);
+            if (list.Count > 100)
+            {
+                list.RemoveRange(0, list.Count - 100);
+            }
         }
     }
 
     private string[] GetSessionLogSnapshot(Guid gameId)
-        => this.sessionLogs.TryGetValue(gameId, out var list) ? list.ToArray() : Array.Empty<string>();
+    {
+        lock (this.sessionLogLock)
+        {
+            return this.sessionLogs.TryGetValue(gameId, out var list) ? list.ToArray() : Array.Empty<string>();
+        }
+    }
 
     private string[] GetOrInitSessionLog(GameState state, string sceneName, string sceneDescription, GameCombatSnapshotMessage? combat)
     {
-        if (!this.sessionLogs.TryGetValue(state.GameId, out var list))
+        lock (this.sessionLogLock)
         {
-            list = new List<string>
+            if (!this.sessionLogs.TryGetValue(state.GameId, out var list))
             {
-                string.IsNullOrWhiteSpace(sceneDescription)
-                    ? "Session started. No active scene."
-                    : $"Entered {sceneName}: {sceneDescription}",
-            };
-            if (combat is not null)
-            {
-                var enemyNames = string.Join(", ", combat.Combatants.Where(c => !c.IsPlayerCharacter).Select(c => c.Name));
-                list.Add($"Combat started! Enemies: {enemyNames}");
-                var firstActor = combat.Combatants.FirstOrDefault(c => c.IsCurrentTurn);
-                if (firstActor is not null)
+                list = new List<string>
                 {
-                    list.Add($"Round {combat.Round} — {firstActor.Name}'s turn.");
+                    string.IsNullOrWhiteSpace(sceneDescription)
+                        ? "Session started. No active scene."
+                        : $"Entered {sceneName}: {sceneDescription}",
+                };
+                if (combat is not null)
+                {
+                    var enemyNames = string.Join(", ", combat.Combatants.Where(c => !c.IsPlayerCharacter).Select(c => c.Name));
+                    list.Add($"Combat started! Enemies: {enemyNames}");
+                    var firstActor = combat.Combatants.FirstOrDefault(c => c.IsCurrentTurn);
+                    if (firstActor is not null)
+                    {
+                        list.Add($"Round {combat.Round} — {firstActor.Name}'s turn.");
+                    }
                 }
+
+                this.sessionLogs[state.GameId] = list;
             }
 
-            this.sessionLogs[state.GameId] = list;
+            return list.ToArray();
         }
-
-        return list.ToArray();
     }
 
     private object HandleExplorationSearch(ExplorationSearchRequest request)
@@ -2151,6 +2164,7 @@ public sealed class GameServerRuntime
             var message = ev.Kind switch
             {
                 "attack_roll" => $"{actorName} attacks {targetName}: {ev.Message ?? "resolved"}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
+                "spell_cast" => $"{actorName} casts {ev.Message ?? "a spell"}.",
                 "spell_attack_roll" => $"{actorName} casts at {targetName}: {ev.Message ?? "resolved"}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
                 "damage" => $"{targetName} takes {ev.Amount} {ev.Message} damage.",
                 "moved" => $"{actorName} moves to {ev.Message}.",

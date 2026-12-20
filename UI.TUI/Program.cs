@@ -2765,17 +2765,32 @@ internal sealed class TuiApplication
             Expand = true,
         });
 
+        var logInnerWidth = Math.Max(20, GetConsoleWidth() - 32 - 34 - 4);
+        var wrappedAll = new List<string>();
+        foreach (var entry in log)
+        {
+            var wrapped = WrapText(entry, logInnerWidth);
+            if (wrapped.Count == 0)
+            {
+                wrappedAll.Add(string.Empty);
+            }
+            else
+            {
+                wrappedAll.AddRange(wrapped);
+            }
+        }
+
         var visibleLines = new List<string>();
-        if (log.Count == 0)
+        if (wrappedAll.Count == 0)
         {
             visibleLines.Add("[grey]No events yet.[/]");
         }
         else
         {
-            var maxScroll = Math.Max(0, log.Count - GameLogVisibleLines);
+            var maxScroll = Math.Max(0, wrappedAll.Count - GameLogVisibleLines);
             var offset = Math.Clamp(logScroll, 0, maxScroll);
-            var start = Math.Max(0, log.Count - GameLogVisibleLines - offset);
-            var slice = log.Skip(start).Take(GameLogVisibleLines).ToList();
+            var start = Math.Max(0, wrappedAll.Count - GameLogVisibleLines - offset);
+            var slice = wrappedAll.Skip(start).Take(GameLogVisibleLines).ToList();
             for (var i = slice.Count; i < GameLogVisibleLines; i++)
             {
                 visibleLines.Add(string.Empty);
@@ -2784,12 +2799,12 @@ internal sealed class TuiApplication
             visibleLines.AddRange(slice.Select(line => Markup.Escape(line)));
         }
 
-        var maxScrollValue = Math.Max(0, log.Count - GameLogVisibleLines);
+        var maxScrollValue = Math.Max(0, wrappedAll.Count - GameLogVisibleLines);
         var clampedScroll = Math.Clamp(logScroll, 0, maxScrollValue);
-        var firstShown = log.Count == 0 ? 0 : Math.Max(1, log.Count - GameLogVisibleLines - clampedScroll + 1);
-        var lastShown = log.Count == 0 ? 0 : Math.Min(log.Count, firstShown + GameLogVisibleLines - 1);
+        var firstShown = wrappedAll.Count == 0 ? 0 : Math.Max(1, wrappedAll.Count - GameLogVisibleLines - clampedScroll + 1);
+        var lastShown = wrappedAll.Count == 0 ? 0 : Math.Min(wrappedAll.Count, firstShown + GameLogVisibleLines - 1);
         var scrollLabel = clampedScroll > 0 ? $"scrolled up {clampedScroll} line(s)" : "showing newest";
-        visibleLines.Add($"[grey]Log {firstShown}-{lastShown} of {log.Count} • {scrollLabel} • PgUp/PgDn scroll • End newest[/]");
+        visibleLines.Add($"[grey]Log {firstShown}-{lastShown} of {wrappedAll.Count} • {scrollLabel} • PgUp/PgDn scroll • End newest[/]");
         root["Center"]["Log"].Update(new Panel(string.Join('\n', visibleLines))
         {
             Header = new PanelHeader("LOG"),

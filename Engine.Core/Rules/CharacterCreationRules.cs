@@ -542,6 +542,11 @@ public static class CharacterCreationRules
 
             foreach (var slot in InventoryRules.GetAllowedEquipmentSlots(definition))
             {
+                if (slot == EquipmentSlot.OffHand && classDefinition.Spellcasting is not null && definition.Type == ItemType.Weapon)
+                {
+                    continue;
+                }
+
                 if (slot != EquipmentSlot.Container && inventory.Equipped.Any(e => e.Slot == slot))
                 {
                     continue;
