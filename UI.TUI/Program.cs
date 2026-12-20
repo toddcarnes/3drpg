@@ -107,12 +107,12 @@ internal sealed class TuiApplication
         "bold white",
     };
 
-    private readonly string host;
     private readonly GameServerClient client = new();
     private readonly LocalGameServerHost? localServer;
     private readonly string? contentPath;
     private readonly string? savesPath;
     private readonly string? profilesPath;
+    private string host;
     private int port;
     private Guid? playerId;
     private string? displayName;
@@ -149,16 +149,6 @@ internal sealed class TuiApplication
     {
         try
         {
-            ClearScreen();
-            AnsiConsole.Write(new Rule("[yellow]RPG Engine TUI[/]").LeftJustified());
-            AnsiConsole.MarkupLine($"Connecting to [green]{this.host}:{this.port}[/]...");
-            await this.EnsureConnectedAsync();
-            AnsiConsole.MarkupLine("[green]Connected.[/]");
-            if (!await this.LoginLoopAsync())
-            {
-                return;
-            }
-
             await this.MainMenuLoopAsync();
         }
         finally
@@ -167,18 +157,63 @@ internal sealed class TuiApplication
         }
     }
 
-    internal async Task EnsureConnectedAsync()
+    internal async Task EnsureConnectedAsync(bool allowAutoStartLocalServer = true)
     {
         try
         {
             await this.client.ConnectAsync(this.host, this.port);
         }
-        catch (SocketException) when (this.localServer is not null && IsLoopbackHost(this.host))
+        catch (SocketException) when (allowAutoStartLocalServer && this.localServer is not null && IsLoopbackHost(this.host))
         {
-            AnsiConsole.MarkupLine($"[yellow]No server listening at {this.host}:{this.port}. Starting a local server...[/]");
+            AnsiConsole.MarkupLine($"[yellow]No server listening at {this.host}:{this.port}. Starting standalone local server...[/]");
             this.port = await this.localServer.StartAsync(this.port, this.contentPath, this.savesPath, this.profilesPath);
             await this.client.ConnectAsync("127.0.0.1", this.port);
         }
+    }
+
+    private async Task<bool> EnsureConnectedAndAuthenticatedAsync(
+        bool allowAutoStartLocalServer,
+        string? targetHost = null,
+        int? targetPort = null)
+    {
+        var desiredHost = string.IsNullOrWhiteSpace(targetHost) ? this.host : targetHost.Trim();
+        var desiredPort = targetPort ?? this.port;
+        if (this.client.IsConnected &&
+            (!string.Equals(this.host, desiredHost, StringComparison.OrdinalIgnoreCase) || this.port != desiredPort))
+        {
+            this.client.Disconnect();
+            this.playerId = null;
+            this.displayName = null;
+            this.friendTag = null;
+            this.currentLobby = null;
+            this.activeGameId = null;
+        }
+
+        this.host = desiredHost;
+        this.port = desiredPort;
+
+        if (!this.client.IsConnected)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[yellow]RPG Engine TUI[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"Connecting to [green]{Markup.Escape(this.host)}:{this.port}[/]...");
+            try
+            {
+                await this.EnsureConnectedAsync(allowAutoStartLocalServer);
+            }
+            catch (Exception ex) when (ex is SocketException or IOException or TimeoutException)
+            {
+                this.pendingNotice = $"[red]Could not connect to {Markup.Escape(this.host)}:{this.port} ({Markup.Escape(ex.Message)}).[/]";
+                return false;
+            }
+        }
+
+        if (this.playerId is null)
+        {
+            return await this.LoginLoopAsync();
+        }
+
+        return true;
     }
 
     internal async Task ShutdownAsync()
@@ -201,8 +236,8 @@ internal sealed class TuiApplication
         while (true)
         {
             this.RenderPendingNotice();
-            var choice = Choose("Profile", new[] { "Create Account", "Login", "Quit" });
-            if (choice == "Quit")
+            var choice = Choose("Profile", new[] { "Create Account", "Login", "Back" });
+            if (choice == "Back")
             {
                 return false;
             }
@@ -268,22 +303,46 @@ internal sealed class TuiApplication
             switch (choice)
             {
                 case "Play Solo":
-                    await this.PlaySoloAsync();
+                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
+                    {
+                        await this.PlaySoloAsync();
+                    }
+
                     break;
                 case "Join Co-op Game":
-                    await this.JoinLobbyAsync();
+                    ClearScreen();
+                    AnsiConsole.Write(new Rule("[yellow]Join Co-op Game[/]").LeftJustified());
+                    var joinHost = AskText("Server host (localhost or LAN/Tailscale IP)", this.host);
+                    var joinPort = AskInt("Server port", this.port);
+                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: false, joinHost, joinPort))
+                    {
+                        await this.JoinLobbyAsync();
+                    }
+
                     break;
                 case "Host Co-op Game":
-                    await this.CreateLobbyAsync();
+                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
+                    {
+                        await this.CreateLobbyAsync();
+                    }
+
                     break;
                 case "Return to Current Lobby":
                     await this.LobbyMenuAsync();
                     break;
                 case "Character Vault":
-                    await this.VaultMenuAsync();
+                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
+                    {
+                        await this.VaultMenuAsync();
+                    }
+
                     break;
                 case "Friends":
-                    await this.FriendsMenuAsync();
+                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
+                    {
+                        await this.FriendsMenuAsync();
+                    }
+
                     break;
                 case "Settings":
                     ClearScreen();
@@ -3276,7 +3335,10 @@ internal sealed class TuiApplication
 
     private void RenderHeader()
     {
-        AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(this.displayName ?? "Player")} ({Markup.Escape(this.friendTag ?? string.Empty)})[/]").LeftJustified());
+        var title = this.playerId is not null
+            ? $"{Markup.Escape(this.displayName ?? "Player")} ({Markup.Escape(this.friendTag ?? string.Empty)}) — {Markup.Escape(this.host)}:{this.port}"
+            : "RPG Engine TUI";
+        AnsiConsole.Write(new Rule($"[yellow]{title}[/]").LeftJustified());
         this.RenderPendingFriendRequestIndicator();
     }
 
