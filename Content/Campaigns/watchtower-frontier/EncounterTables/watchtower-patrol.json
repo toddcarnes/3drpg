@@ -5,11 +5,19 @@
   "entries": [
     {
       "monsterId": "goblin-warrior",
-      "weight": 1,
+      "weight": 4,
       "minCount": 1,
       "maxCount": 1,
       "minLevel": 1,
       "maxLevel": 3
+    },
+    {
+      "monsterId": "goblin-minion",
+      "weight": 2,
+      "minCount": 1,
+      "maxCount": 1,
+      "minLevel": 1,
+      "maxLevel": 2
     }
   ],
   "checkFrequency": "hour",

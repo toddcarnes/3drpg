@@ -3976,6 +3976,11 @@ internal sealed class TuiApplication
             {
                 if (door.Secret && !door.Discovered)
                 {
+                    if (door.Y >= 0 && door.Y < grid.Length && door.X >= 0 && door.X < grid[door.Y].Length)
+                    {
+                        grid[door.Y][door.X] = '#';
+                    }
+
                     continue;
                 }
 

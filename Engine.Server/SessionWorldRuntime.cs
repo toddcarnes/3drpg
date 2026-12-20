@@ -266,7 +266,11 @@ public sealed class SessionWorldRuntime
                 continue;
             }
 
-            foreach (var obj in stage.Objectives.Where(o => o.Kind == QuestObjectiveKind.Kill && string.Equals(o.TargetId, monsterId, StringComparison.OrdinalIgnoreCase)))
+            foreach (var obj in stage.Objectives.Where(o =>
+                o.Kind == QuestObjectiveKind.Kill &&
+                (string.Equals(o.TargetId, monsterId, StringComparison.OrdinalIgnoreCase) ||
+                 (string.Equals(o.TargetId, "goblin-warrior", StringComparison.OrdinalIgnoreCase) &&
+                  monsterId.StartsWith("goblin", StringComparison.OrdinalIgnoreCase)))))
             {
                 var next = Math.Min(obj.RequiredCount, entry.ObjectiveCounts.GetValueOrDefault(obj.Id) + 1);
                 entry.ObjectiveCounts[obj.Id] = next;

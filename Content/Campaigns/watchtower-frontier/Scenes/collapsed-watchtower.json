@@ -63,7 +63,7 @@
       "y": 6,
       "secret": true,
       "locked": false,
-      "detectionDC": 12,
+      "detectionDC": 15,
       "unlockDC": 10
     }
   ],
