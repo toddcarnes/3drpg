@@ -220,7 +220,15 @@
 
 **Host**: The player with override authority over party composition.
 
-**Campaign**: A game session's persistent world and party saved as one Game Save; the unit of loading and resuming play.
+**Base Rules**: The core SRD 5.2.1 ruleset foundation (classes, species, backgrounds, spells, items, monsters, conditions, skills, and core tables) on top of which every Campaign and Mod loads.
+
+**Campaign**: An authored, playable world or adventure content package that layers on top of Base Rules and defines a starting point, scenes or worldgen configuration, quests, NPCs, merchants, factions, and initial World State.
+
+**Mod**: An optional add-on content package that layers on top of Base Rules and/or a Campaign to add or override content (such as items, spells, monsters, quests, or scenes) without necessarily being a standalone playable world.
+
+**Content Pack**: The unified package format shared by Base Rules, Campaigns, and Mods, consisting of a manifest and standard content-type directories.
+
+**Load Order**: The deterministic sequence in which Content Packs are layered (`Base Rules → Campaign → ordered Mods`), where later packs override earlier records with the same ID (last-loaded wins).
 
 **Lobby**: A transient server-side pre-game room where players gather, chat, choose roles, create or import characters, configure campaign settings, and ready up before a Game Session starts.
 
@@ -400,7 +408,7 @@
 
 ## Technical
 
-**Game Save**: A SQLite save file holding a campaign or session's authoritative snapshot, metadata, backup generation, and bounded journal.
+**Game Save**: A persisted instance of a party playing a specific Campaign (and any active Mods), stored as a SQLite save file holding the authoritative snapshot, metadata, backup generation, and bounded journal.
 
 **Save Slot**: A named or identified save file representing a campaign branch; autosave writes the active slot, while a manual save-as creates another slot.
 

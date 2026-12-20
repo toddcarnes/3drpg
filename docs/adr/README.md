@@ -27,3 +27,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0021](0021-merchants-shops-economy-architecture.md) | Merchants, Shops, and Economy Architecture |
 | [0022](0022-developer-console-admin-commands-architecture.md) | In-Game Developer Console and Admin Commands Architecture |
 | [0023](0023-mod-playtest-live-world-editing-architecture.md) | Mod Playtest and Live World Editing Architecture |
+| [0024](0024-campaigns-content-layering-and-save-lifecycle.md) | Campaigns, Content Layering & Save/Lobby Lifecycle |
