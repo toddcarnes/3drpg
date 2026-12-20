@@ -774,6 +774,10 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets formatted weapon attack and damage lines.</summary>
     [Key(42)]
     public string[] WeaponAttacks { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets generic data-driven key/value rows for content/mod attributes.</summary>
+    [Key(43)]
+    public Dictionary<string, string> ExtraSheetRows { get; set; } = new();
 }
 
 /// <summary>Request equipping an inventory item.</summary>

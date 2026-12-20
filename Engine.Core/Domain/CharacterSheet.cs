@@ -113,6 +113,10 @@ public sealed record CharacterSheet(
     /// <summary>Gets derived weapon attack/damage lines for carried weapons.</summary>
     public IReadOnlyList<WeaponAttackSummary> WeaponAttacks { get; init; } = Array.Empty<WeaponAttackSummary>();
 
+    /// <summary>Gets generic content/mod-defined character choices.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> CustomChoices { get; init; }
+        = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
     /// <summary>
     /// Derives a character sheet from canonical character state without content-derived extras.
     /// </summary>
@@ -149,6 +153,7 @@ public sealed record CharacterSheet(
             WeaponMasteries = character.WeaponMasteries,
             Alignment = character.Alignment,
             PassivePerception = 10 + perceptionBonus,
+            CustomChoices = character.CustomChoices,
         };
     }
 

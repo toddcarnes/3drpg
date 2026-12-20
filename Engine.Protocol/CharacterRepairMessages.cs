@@ -15,9 +15,13 @@ public sealed class StartCharacterRepairRequest
     [Key(0)]
     public Guid PlayerId { get; set; }
 
-    /// <summary>Gets or sets Vault character id.</summary>
+    /// <summary>Gets or sets Vault character id (or campaign character id when GameId is specified).</summary>
     [Key(1)]
     public Guid VaultCharacterId { get; set; }
+
+    /// <summary>Gets or sets optional active campaign game id when repairing a character in a loaded session.</summary>
+    [Key(2)]
+    public Guid? GameId { get; set; }
 }
 
 /// <summary>Client request submitting one missing choice during character repair.</summary>
@@ -39,6 +43,10 @@ public sealed class SubmitCharacterRepairChoiceRequest
     /// <summary>Gets or sets selected option ids.</summary>
     [Key(3)]
     public string[] Ids { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets optional active campaign game id when repairing a character in a loaded session.</summary>
+    [Key(4)]
+    public Guid? GameId { get; set; }
 }
 
 /// <summary>Server response describing either the next required repair choice or repair completion.</summary>

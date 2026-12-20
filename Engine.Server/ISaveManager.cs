@@ -52,6 +52,7 @@ public sealed record SaveOperationResult(
 /// <param name="Error">Error message.</param>
 /// <param name="Recovered">Whether a backup generation was used.</param>
 /// <param name="Warnings">Migration/recovery warnings.</param>
+/// <param name="IncompleteCharacterIds">Character ids requiring interactive repair after load.</param>
 public sealed record SaveLoadOutcome(
     bool Success,
     GameState? State = null,
@@ -59,7 +60,8 @@ public sealed record SaveLoadOutcome(
     SaveErrorCode Code = SaveErrorCode.None,
     string? Error = null,
     bool Recovered = false,
-    IReadOnlyList<string>? Warnings = null);
+    IReadOnlyList<string>? Warnings = null,
+    IReadOnlyList<Guid>? IncompleteCharacterIds = null);
 
 /// <summary>Bounded non-authoritative save journal entry.</summary>
 /// <param name="Id">Journal entry id.</param>

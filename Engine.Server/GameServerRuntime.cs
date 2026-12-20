@@ -721,29 +721,58 @@ public sealed class GameServerRuntime
 
     private async Task<object> HandleStartCharacterRepairAsync(StartCharacterRepairRequest request, CancellationToken cancellationToken)
     {
-        var loaded = await this.Vault.GetAsync(request.PlayerId, request.VaultCharacterId, cancellationToken: cancellationToken);
-        if (!loaded.Success || loaded.Character is null || loaded.Summary is null)
+        Character targetCharacter;
+        var baseVersion = 0;
+        if (request.GameId is { } gameId)
         {
-            return Error("vault_not_found", loaded.Error ?? "Vault character was not found.");
+            if (!this.sessions.TryGetValue(gameId, out var session))
+            {
+                return Error("session_not_found", $"Game session '{gameId}' was not found.");
+            }
+
+            if (!session.State.Characters.TryGetValue(request.VaultCharacterId, out var sessionChar))
+            {
+                return Error("character_not_found", $"Character '{request.VaultCharacterId}' was not found in session.");
+            }
+
+            targetCharacter = sessionChar;
+        }
+        else
+        {
+            var loaded = await this.Vault.GetAsync(request.PlayerId, request.VaultCharacterId, cancellationToken: cancellationToken);
+            if (!loaded.Success || loaded.Character is null || loaded.Summary is null)
+            {
+                return Error("vault_not_found", loaded.Error ?? "Vault character was not found.");
+            }
+
+            targetCharacter = loaded.Character;
+            baseVersion = loaded.Summary.CurrentVersion;
         }
 
-        var initialAudit = CharacterAuditRules.Audit(loaded.Character, this.Content);
+        var initialAudit = CharacterAuditRules.Audit(targetCharacter, this.Content);
         var autoSummaries = initialAudit.DeterministicRepairSummaries.ToArray();
         var repaired = initialAudit.HasDeterministicRepairs
-            ? CharacterAuditRules.ApplyDeterministicRepairs(loaded.Character, this.Content)
-            : loaded.Character;
+            ? CharacterAuditRules.ApplyDeterministicRepairs(targetCharacter, this.Content)
+            : targetCharacter;
         var postAudit = CharacterAuditRules.Audit(repaired, this.Content);
 
         if (postAudit.IsComplete)
         {
             if (initialAudit.HasDeterministicRepairs)
             {
-                await this.Vault.SyncFromCampaignAsync(
-                    request.PlayerId,
-                    request.VaultCharacterId,
-                    repaired,
-                    loaded.Summary.CurrentVersion,
-                    cancellationToken);
+                if (request.GameId is { } gid && this.sessions.TryGetValue(gid, out var session))
+                {
+                    await this.UpdateSessionCharacterAsync(session, repaired, cancellationToken);
+                }
+                else
+                {
+                    await this.Vault.SyncFromCampaignAsync(
+                        request.PlayerId,
+                        request.VaultCharacterId,
+                        repaired,
+                        baseVersion,
+                        cancellationToken);
+                }
             }
 
             this.repairDrafts.Remove((request.PlayerId, request.VaultCharacterId));
@@ -758,7 +787,7 @@ public sealed class GameServerRuntime
             };
         }
 
-        this.repairDrafts[(request.PlayerId, request.VaultCharacterId)] = (repaired, loaded.Summary.CurrentVersion, autoSummaries);
+        this.repairDrafts[(request.PlayerId, request.VaultCharacterId)] = (repaired, baseVersion, autoSummaries);
         return BuildRepairStepResponse(request.VaultCharacterId, repaired.Name, postAudit, autoSummaries);
     }
 
@@ -767,17 +796,30 @@ public sealed class GameServerRuntime
         var key = (request.PlayerId, request.VaultCharacterId);
         if (!this.repairDrafts.TryGetValue(key, out var entry))
         {
-            var loaded = await this.Vault.GetAsync(request.PlayerId, request.VaultCharacterId, cancellationToken: cancellationToken);
-            if (!loaded.Success || loaded.Character is null || loaded.Summary is null)
+            if (request.GameId is { } gameId &&
+                this.sessions.TryGetValue(gameId, out var session) &&
+                session.State.Characters.TryGetValue(request.VaultCharacterId, out var sessionChar))
             {
-                return Error("vault_not_found", loaded.Error ?? "Vault character was not found.");
+                var initialAudit = CharacterAuditRules.Audit(sessionChar, this.Content);
+                entry = (
+                    CharacterAuditRules.ApplyDeterministicRepairs(sessionChar, this.Content),
+                    0,
+                    initialAudit.DeterministicRepairSummaries.ToArray());
             }
+            else
+            {
+                var loaded = await this.Vault.GetAsync(request.PlayerId, request.VaultCharacterId, cancellationToken: cancellationToken);
+                if (!loaded.Success || loaded.Character is null || loaded.Summary is null)
+                {
+                    return Error("vault_not_found", loaded.Error ?? "Vault character was not found.");
+                }
 
-            var initialAudit = CharacterAuditRules.Audit(loaded.Character, this.Content);
-            entry = (
-                CharacterAuditRules.ApplyDeterministicRepairs(loaded.Character, this.Content),
-                loaded.Summary.CurrentVersion,
-                initialAudit.DeterministicRepairSummaries.ToArray());
+                var initialAudit = CharacterAuditRules.Audit(loaded.Character, this.Content);
+                entry = (
+                    CharacterAuditRules.ApplyDeterministicRepairs(loaded.Character, this.Content),
+                    loaded.Summary.CurrentVersion,
+                    initialAudit.DeterministicRepairSummaries.ToArray());
+            }
         }
 
         var result = CharacterAuditRules.ApplyRepairChoice(
@@ -792,15 +834,22 @@ public sealed class GameServerRuntime
 
         if (result.Audit.IsComplete)
         {
-            var sync = await this.Vault.SyncFromCampaignAsync(
-                request.PlayerId,
-                request.VaultCharacterId,
-                result.Character,
-                entry.BaseVersion,
-                cancellationToken);
-            if (!sync.Success)
+            if (request.GameId is { } gid && this.sessions.TryGetValue(gid, out var session))
             {
-                return Error("vault_sync_failed", sync.Error ?? "Failed to save repaired character.");
+                await this.UpdateSessionCharacterAsync(session, result.Character, cancellationToken);
+            }
+            else
+            {
+                var sync = await this.Vault.SyncFromCampaignAsync(
+                    request.PlayerId,
+                    request.VaultCharacterId,
+                    result.Character,
+                    entry.BaseVersion,
+                    cancellationToken);
+                if (!sync.Success)
+                {
+                    return Error("vault_sync_failed", sync.Error ?? "Failed to save repaired character.");
+                }
             }
 
             this.repairDrafts.Remove(key);
@@ -817,6 +866,16 @@ public sealed class GameServerRuntime
 
         this.repairDrafts[key] = (result.Character, entry.BaseVersion, entry.AutoSummaries);
         return BuildRepairStepResponse(request.VaultCharacterId, result.Character.Name, result.Audit, Array.Empty<string>());
+    }
+
+    private async Task UpdateSessionCharacterAsync(GameSession session, Character updatedCharacter, CancellationToken cancellationToken)
+    {
+        var updatedCharacters = new Dictionary<Guid, Character>(session.State.Characters)
+        {
+            [updatedCharacter.Id] = updatedCharacter,
+        };
+        session.SetState(session.State with { Characters = updatedCharacters }, markDirty: true);
+        await session.SaveAsync("character_repair", $"Repaired character '{updatedCharacter.Name}'.", cancellationToken);
     }
 
     private static CharacterRepairStepResponse BuildRepairStepResponse(
@@ -1588,6 +1647,12 @@ public sealed class GameServerRuntime
             WeaponAttacks = sheet.WeaponAttacks
                 .Select(a => $"{a.WeaponName}: {a.AttackBonus:+0;-0;0} to hit, {a.DamageSummary}" + (a.MasteryProperty is not null ? $" [{a.MasteryProperty}]" : string.Empty))
                 .ToArray(),
+            ExtraSheetRows = character.CustomChoices
+                .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+                .ToDictionary(
+                    kvp => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(kvp.Key.Replace('-', ' ').Replace(':', ' ')),
+                    kvp => string.Join(", ", kvp.Value),
+                    StringComparer.Ordinal),
         };
     }
 

@@ -132,6 +132,10 @@ public sealed record Character
     /// <summary>Gets mastered weapon item ids.</summary>
     public IReadOnlyList<string> WeaponMasteries { get; init; } = Array.Empty<string>();
 
+    /// <summary>Gets generic content/mod-defined character choices keyed by attribute/choice key.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> CustomChoices { get; init; }
+        = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
     /// <summary>Gets total character level derived from class levels.</summary>
     public int Level => this.Progression.TotalLevel;
 }

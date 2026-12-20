@@ -57,6 +57,32 @@ public interface ISaveUpcaster
     GameStateDto Upcast(GameStateDto dto);
 }
 
+/// <summary>Upcaster migrating a standalone Vault character DTO from an older schema version to a newer one.</summary>
+public interface ICharacterUpcaster
+{
+    /// <summary>Gets source schema version.</summary>
+    int FromSchemaVersion { get; }
+
+    /// <summary>Gets destination schema version.</summary>
+    int ToSchemaVersion { get; }
+
+    /// <summary>Upcasts a character DTO.</summary>
+    /// <param name="dto">Old character DTO.</param>
+    /// <returns>Upcasted character DTO.</returns>
+    CharacterDto Upcast(CharacterDto dto);
+}
+
+/// <summary>Result of decoding a versioned Vault character envelope.</summary>
+/// <param name="Character">Restored canonical character.</param>
+/// <param name="Dto">Restored character DTO.</param>
+/// <param name="Envelope">Envelope metadata.</param>
+/// <param name="Warnings">Upgrade/diagnostic warnings.</param>
+public sealed record CharacterDecodeResult(
+    Character Character,
+    CharacterDto Dto,
+    SaveEnvelope Envelope,
+    IReadOnlyList<string> Warnings);
+
 /// <summary>Result of decoding a versioned save envelope.</summary>
 /// <param name="State">Restored canonical game state.</param>
 /// <param name="Dto">Restored snapshot DTO.</param>
@@ -212,12 +238,24 @@ public static class SaveCodec
     }
 
     /// <summary>
-    /// Deserializes and validates a single character envelope produced by <see cref="SerializeCharacter"/>.
+    /// Deserializes and validates a single character envelope produced by <see cref="SerializeCharacter"/>,
+    /// applying optional schema upcasters in order.
     /// </summary>
     /// <param name="bytes">Envelope bytes.</param>
+    /// <param name="upcasters">Optional character schema upcasters.</param>
     /// <returns>Restored character.</returns>
     /// <exception cref="InvalidDataException">Thrown when envelope/version/checksum is invalid.</exception>
-    public static Character DeserializeCharacter(byte[] bytes)
+    public static Character DeserializeCharacter(byte[] bytes, IEnumerable<ICharacterUpcaster>? upcasters = null)
+        => DecodeCharacter(bytes, upcasters).Character;
+
+    /// <summary>
+    /// Decodes and validates a single character envelope, applying schema upcasters in order and returning diagnostics.
+    /// </summary>
+    /// <param name="bytes">Envelope bytes.</param>
+    /// <param name="upcasters">Optional character schema upcasters.</param>
+    /// <returns>Decoded character result.</returns>
+    /// <exception cref="InvalidDataException">Thrown when envelope/version/checksum is invalid.</exception>
+    public static CharacterDecodeResult DecodeCharacter(byte[] bytes, IEnumerable<ICharacterUpcaster>? upcasters = null)
     {
         ArgumentNullException.ThrowIfNull(bytes);
         SaveEnvelope envelope;
@@ -249,16 +287,34 @@ public static class SaveCodec
             throw new InvalidDataException("Character snapshot checksum mismatch.");
         }
 
+        CharacterDto dto;
         try
         {
-            var dto = MessagePackSerializer.Deserialize<CharacterDto>(payload)
+            dto = MessagePackSerializer.Deserialize<CharacterDto>(payload)
                 ?? throw new InvalidDataException("Character payload was empty.");
-            return FromCharacterDto(dto);
         }
         catch (Exception ex) when (ex is not InvalidDataException)
         {
             throw new InvalidDataException("Character payload could not be deserialized.", ex);
         }
+
+        var warnings = new List<string>();
+        var schemaVersion = envelope.SchemaVersion;
+        var chain = (upcasters ?? Array.Empty<ICharacterUpcaster>()).OrderBy(u => u.FromSchemaVersion).ToList();
+        while (schemaVersion < CurrentSchemaVersion)
+        {
+            var next = chain.FirstOrDefault(u => u.FromSchemaVersion == schemaVersion);
+            if (next is null || next.ToSchemaVersion <= schemaVersion)
+            {
+                throw new InvalidDataException($"No character upcaster available from schema version {schemaVersion} to {CurrentSchemaVersion}.");
+            }
+
+            dto = next.Upcast(dto);
+            warnings.Add($"Upcast character schema {schemaVersion} -> {next.ToSchemaVersion}.");
+            schemaVersion = next.ToSchemaVersion;
+        }
+
+        return new CharacterDecodeResult(FromCharacterDto(dto), dto, envelope, warnings);
     }
 
     /// <summary>
@@ -460,6 +516,9 @@ public static class SaveCodec
         Languages = character.Languages.ToList(),
         WeaponMasteries = character.WeaponMasteries.ToList(),
         Alignment = character.Alignment is { } alignment ? (int)alignment : null,
+        CustomChoices = character.CustomChoices
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToList(), StringComparer.Ordinal),
     };
 
     private static Character FromCharacterDto(CharacterDto dto)
@@ -517,6 +576,11 @@ public static class SaveCodec
             Languages = (dto.Languages ?? new List<string>()).ToArray(),
             WeaponMasteries = (dto.WeaponMasteries ?? new List<string>()).ToArray(),
             Alignment = dto.Alignment is { } alignmentValue ? (CharacterAlignment)alignmentValue : null,
+            CustomChoices = (dto.CustomChoices ?? new Dictionary<string, List<string>>())
+                .ToDictionary(
+                    kvp => kvp.Key,
+                    kvp => (IReadOnlyList<string>)(kvp.Value ?? new List<string>()).ToArray(),
+                    StringComparer.Ordinal),
         };
     }
 

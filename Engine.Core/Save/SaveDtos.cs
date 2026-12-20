@@ -202,6 +202,10 @@ public sealed class CharacterDto
     /// <summary>Gets or sets optional character alignment enum value.</summary>
     [Key(21)]
     public int? Alignment { get; set; }
+
+    /// <summary>Gets or sets generic content/mod-defined character choices.</summary>
+    [Key(22)]
+    public Dictionary<string, List<string>> CustomChoices { get; set; } = new();
 }
 
 /// <summary>Ability scores DTO.</summary>

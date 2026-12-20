@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using Engine.Core.Content;
 using Engine.Core.Domain;
 using Engine.Core.Rules;
+using Engine.Core.Save;
 using Engine.Protocol;
 using Engine.Server;
 using Microsoft.Data.Sqlite;
@@ -341,6 +342,79 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.NotNull(reloaded.Character!.Alignment);
         Assert.Contains("common", reloaded.Character.Languages);
         Assert.Equal(3, reloaded.Character.WeaponMasteries.Count);
+    }
+
+    [Fact]
+    public async Task SaveManager_LoadAsync_AuditsAutoRepairsAndFlagsIncompleteCharacters()
+    {
+        var contentRoot = FindContentRoot();
+        var content = await new JsonContentLoader(contentRoot).LoadAsync();
+        var savesDir = Path.Combine(this.tempDirectory, "saves-audit");
+        var saveManager = new SaveManager(savesDir, content);
+
+        var ownerId = Guid.NewGuid();
+        var legacyChar = new Character
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = ownerId,
+            Name = "SavedLegacy",
+            Alignment = null,
+            ClassId = "fighter",
+            SpeciesId = "human",
+            BackgroundId = "soldier",
+            AbilityScores = new AbilityScores(16, 14, 14, 10, 12, 8),
+            Progression = ProgressionInputs.LevelOne("fighter") with
+            {
+                HitPointGains = new[] { 10 },
+                FeatIds = new[] { "savage-attacker" },
+            },
+            CurrentHp = 12,
+            MaxHp = 12,
+            ProficiencyGrants = new[]
+            {
+                new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Athletics, "class:fighter"),
+                new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Perception, "class:fighter"),
+                new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Intimidation, "background:soldier"),
+                new ProficiencyGrant(ProficiencyKind.SavingThrow, "Strength", "class:fighter"),
+                new ProficiencyGrant(ProficiencyKind.SavingThrow, "Constitution", "class:fighter"),
+            },
+            Languages = Array.Empty<string>(),
+            WeaponMasteries = Array.Empty<string>(),
+            CustomChoices = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["guild-rank"] = new[] { "Initiate" },
+            },
+        };
+
+        var state = new GameState(
+            Guid.NewGuid(),
+            new Party(new[] { new PartyMember(legacyChar.Id, ownerId) }, new[] { new PartyMember(legacyChar.Id, ownerId) }),
+            new Dictionary<Guid, Character> { [legacyChar.Id] = legacyChar },
+            GameClock.Zero,
+            RngState.Create(5),
+            CurrentSceneId: "collapsed-watchtower",
+            Timestamp: DateTime.UtcNow);
+
+        var now = DateTime.UtcNow;
+        var saveResult = await saveManager.SaveSlotAsync(
+            state,
+            new SaveMetadata("legacy-slot", "Legacy Save", now, now, 0, state.GameId, "collapsed-watchtower", "SavedLegacy", content.Version.Hash, 1));
+        Assert.True(saveResult.Success, saveResult.Error);
+
+        var loaded = await saveManager.LoadAsync("legacy-slot");
+        Assert.True(loaded.Success, loaded.Error);
+        Assert.NotNull(loaded.State);
+        Assert.True(loaded.Metadata!.NeedsMigration);
+        Assert.Contains(legacyChar.Id, loaded.IncompleteCharacterIds!);
+        Assert.Contains(loaded.Warnings!, w => w.Contains("Auto-repaired deterministic grants", StringComparison.Ordinal));
+        Assert.Contains(loaded.Warnings!, w => w.Contains("needs repair", StringComparison.Ordinal));
+
+        var restored = loaded.State!.Characters[legacyChar.Id];
+        Assert.Contains("common", restored.Languages);
+        Assert.Equal(new[] { "Initiate" }, restored.CustomChoices["guild-rank"]);
+        var derived = SkillRules.DeriveProficiencies(restored.ProficiencyGrants);
+        Assert.Contains("Martial weapons", derived.Weapons);
+        Assert.Contains("Heavy", derived.Armor);
     }
 
     private static string FindContentRoot()

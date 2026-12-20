@@ -146,4 +146,53 @@ public sealed class CharacterAuditTests
         Assert.Equal(new[] { "abyssal", "common", "dwarvish", "elvish", "thieves-cant" }, done.Character.Languages);
         Assert.Equal(new[] { "dagger", "shortbow" }, done.Character.WeaponMasteries);
     }
+
+    [Fact]
+    public void CharacterUpcaster_MigratesOlderSchemaVersionAndPreservesCustomChoices()
+    {
+        var original = new Character
+        {
+            Id = Guid.NewGuid(),
+            OwnerId = Guid.NewGuid(),
+            Name = "ModHero",
+            Alignment = CharacterAlignment.NeutralGood,
+            ClassId = "fighter",
+            SpeciesId = "human",
+            BackgroundId = "soldier",
+            AbilityScores = new AbilityScores(16, 14, 14, 10, 12, 8),
+            Progression = ProgressionInputs.LevelOne("fighter"),
+            CurrentHp = 12,
+            MaxHp = 12,
+            CustomChoices = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+            {
+                ["patron-boon"] = new[] { "Archfey" },
+            },
+        };
+
+        var oldSchemaBytes = Engine.Core.Save.SaveCodec.SerializeCharacter(original, schemaVersion: 0);
+        Assert.Throws<InvalidDataException>(() => Engine.Core.Save.SaveCodec.DecodeCharacter(oldSchemaBytes));
+
+        var upcaster = new TestCharacterUpcaster();
+        var decoded = Engine.Core.Save.SaveCodec.DecodeCharacter(oldSchemaBytes, new[] { upcaster });
+        Assert.Single(decoded.Warnings);
+        Assert.Contains("0 -> 1", decoded.Warnings[0]);
+        Assert.Equal("ModHero (Migrated)", decoded.Character.Name);
+        Assert.Equal(new[] { "Archfey" }, decoded.Character.CustomChoices["patron-boon"]);
+
+        var sheet = CharacterSheet.FromCharacter(decoded.Character);
+        Assert.Equal(new[] { "Archfey" }, sheet.CustomChoices["patron-boon"]);
+    }
+
+    private sealed class TestCharacterUpcaster : Engine.Core.Save.ICharacterUpcaster
+    {
+        public int FromSchemaVersion => 0;
+
+        public int ToSchemaVersion => 1;
+
+        public Engine.Core.Save.CharacterDto Upcast(Engine.Core.Save.CharacterDto dto)
+        {
+            dto.Name += " (Migrated)";
+            return dto;
+        }
+    }
 }

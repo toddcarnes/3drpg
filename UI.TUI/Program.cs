@@ -1241,6 +1241,13 @@ internal sealed class TuiApplication
         {
             summary.AddRow("Species Traits", Markup.Escape(string.Join(", ", detail.Traits)));
         }
+        if (detail.ExtraSheetRows is { Count: > 0 })
+        {
+            foreach (var row in detail.ExtraSheetRows.OrderBy(kvp => kvp.Key, StringComparer.Ordinal))
+            {
+                summary.AddRow(Markup.Escape(row.Key), Markup.Escape(row.Value));
+            }
+        }
         AnsiConsole.Write(summary);
 
         if (detail.WeaponAttacks.Length > 0)

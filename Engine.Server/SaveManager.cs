@@ -9,6 +9,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Engine.Core.Abstractions;
 using Engine.Core.Domain;
+using Engine.Core.Rules;
 using Engine.Core.Save;
 using Microsoft.Data.Sqlite;
 
@@ -428,6 +429,35 @@ public sealed class SaveManager : ISaveManager
                         warnings.Add($"Recovered from backup snapshot generation {candidate.Generation}.");
                     }
 
+                    var restoredState = decoded.State;
+                    var incompleteCharacterIds = new List<Guid>();
+                    if (this.content is not null && restoredState.Characters.Count > 0)
+                    {
+                        var updatedCharacters = new Dictionary<Guid, Character>(restoredState.Characters);
+                        var anyAutoRepaired = false;
+                        foreach (var kvp in restoredState.Characters)
+                        {
+                            var audit = CharacterAuditRules.Audit(kvp.Value, this.content);
+                            if (audit.HasDeterministicRepairs)
+                            {
+                                updatedCharacters[kvp.Key] = CharacterAuditRules.ApplyDeterministicRepairs(kvp.Value, this.content);
+                                anyAutoRepaired = true;
+                                warnings.Add($"Auto-repaired deterministic grants for '{kvp.Value.Name}'.");
+                            }
+
+                            if (audit.NeedsPlayerInput)
+                            {
+                                incompleteCharacterIds.Add(kvp.Key);
+                                warnings.Add($"Character '{kvp.Value.Name}' needs repair ({audit.MissingChoices.Count} missing choice(s)).");
+                            }
+                        }
+
+                        if (anyAutoRepaired)
+                        {
+                            restoredState = restoredState with { Characters = updatedCharacters };
+                        }
+                    }
+
                     var loadedMetadata = metadata with
                     {
                         SchemaVersion = decoded.Envelope.SchemaVersion,
@@ -435,9 +465,17 @@ public sealed class SaveManager : ISaveManager
                         UpdatedAt = metadata.UpdatedAt,
                         Corrupt = false,
                         Recovered = recovered,
-                        NeedsMigration = decoded.Envelope.SchemaVersion < SaveCodec.CurrentSchemaVersion,
+                        NeedsMigration = decoded.Envelope.SchemaVersion < SaveCodec.CurrentSchemaVersion || incompleteCharacterIds.Count > 0,
                     };
-                    return new SaveLoadOutcome(true, decoded.State, loadedMetadata, SaveErrorCode.None, null, recovered, warnings);
+                    return new SaveLoadOutcome(
+                        true,
+                        restoredState,
+                        loadedMetadata,
+                        SaveErrorCode.None,
+                        null,
+                        recovered,
+                        warnings,
+                        incompleteCharacterIds);
                 }
                 catch (InvalidDataException ex)
                 {
