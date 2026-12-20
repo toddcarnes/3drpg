@@ -733,7 +733,7 @@ public sealed record ActionDefinition(
     SpellEffect? Effect = null,
     MonsterActionMechanics? Mechanics = null);
 
-public sealed record MonsterDamagePart(string Dice, DamageType DamageType);
+public sealed record MonsterDamagePart(string Dice, DamageType DamageType, bool RequiresAdvantage = false);
 
 public sealed record MonsterActionMechanics(
     string Kind,

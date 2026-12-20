@@ -310,7 +310,7 @@ public static class CombatRules
             {
                 foreach (var part in mechanics.Damage)
                 {
-                    damageParts.Add(new CombatDamagePart(part.Dice, part.DamageType));
+                    damageParts.Add(new CombatDamagePart(part.Dice, part.DamageType, part.RequiresAdvantage));
                 }
             }
 
@@ -422,6 +422,11 @@ public static class CombatRules
         var totalDamage = 0;
         foreach (var part in damageParts)
         {
+            if (part.RequiresAdvantage && advantage != AdvantageState.Advantage)
+            {
+                continue;
+            }
+
             var expression = DiceExpression.Parse(part.Dice);
             if (isCrit)
             {

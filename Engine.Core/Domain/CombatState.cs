@@ -47,7 +47,8 @@ public sealed record CombatantAllowances(
 /// <summary>Damage part used by combat actions.</summary>
 /// <param name="Dice">Dice expression string.</param>
 /// <param name="DamageType">Damage type.</param>
-public sealed record CombatDamagePart(string Dice, DamageType DamageType);
+/// <param name="RequiresAdvantage">Whether this bonus damage only applies when the attack roll had Advantage.</param>
+public sealed record CombatDamagePart(string Dice, DamageType DamageType, bool RequiresAdvantage = false);
 
 /// <summary>State of one combatant.</summary>
 public sealed record CombatantState

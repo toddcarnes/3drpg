@@ -79,7 +79,8 @@
       "required": ["dice", "damageType"],
       "properties": {
         "dice": { "type": "string", "pattern": "^\\d+d\\d+([+-]\\d+)?$" },
-        "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] }
+        "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] },
+        "requiresAdvantage": { "type": "boolean" }
       },
       "additionalProperties": false
     },
