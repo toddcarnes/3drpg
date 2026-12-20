@@ -97,6 +97,7 @@ internal static class Program
 internal sealed class TuiApplication
 {
     private const int GameLogVisibleLines = 8;
+    private const int LobbyChatVisibleLines = 5;
     private readonly string host;
     private readonly GameServerClient client = new();
     private readonly LocalGameServerHost? localServer;
@@ -1044,22 +1045,30 @@ internal sealed class TuiApplication
     {
         if (Console.IsInputRedirected || Console.IsOutputRedirected || this.playerId is null || this.currentLobby is null)
         {
+            if (this.currentLobby is not null)
+            {
+                RenderLobbyChatBox(this.currentLobby);
+            }
+
             return Choose("Lobby", options);
         }
 
         AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](auto-refreshes every 2s)[/]");
         var listTop = Console.CursorTop;
         var windowHeight = GetConsoleWindowHeight();
-        if (listTop + options.Count >= windowHeight)
+        if (listTop + options.Count + 2 >= windowHeight)
         {
             AnsiConsole.Clear();
             AnsiConsole.MarkupLine("[cyan]Lobby Actions[/] [grey](auto-refreshes every 2s)[/]");
             listTop = Console.CursorTop;
+            windowHeight = GetConsoleWindowHeight();
         }
 
         var state = new ChoiceSelection(options.Count);
         var width = GetConsoleWidth();
         var hintTop = listTop + options.Count;
+        var chatTop = hintTop + 1;
+        var chatMaxBodyLines = Math.Min(LobbyChatVisibleLines, Math.Max(0, windowHeight - chatTop - 3));
         var baselineSignature = BuildLobbySignature(this.currentLobby);
         var lastPoll = DateTime.UtcNow;
 
@@ -1099,6 +1108,58 @@ internal sealed class TuiApplication
 
                 Console.SetCursorPosition(0, hintTop);
                 Console.Write(FitLine($"Select 1-{options.Count} (Up/Down then Enter, or type number): {state.DigitBuffer}", width));
+
+                if (chatMaxBodyLines > 0)
+                {
+                    var innerWidth = Math.Max(10, width - 4);
+                    var totalChat = this.currentLobby.RecentChat.Length;
+                    var headerLabel = totalChat > chatMaxBodyLines
+                        ? $" LOBBY CHAT (latest {chatMaxBodyLines} of {totalChat}) "
+                        : " LOBBY CHAT ";
+                    var topBarFill = Math.Max(0, width - 2 - headerLabel.Length);
+                    var topBorder = $"┌{headerLabel}{new string('─', topBarFill)}┐";
+                    var botBorder = $"└{new string('─', Math.Max(0, width - 2))}┘";
+                    Console.SetCursorPosition(0, chatTop);
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.Write(FitLine(topBorder, width));
+                    Console.ResetColor();
+
+                    var visibleMsgs = this.currentLobby.RecentChat.TakeLast(chatMaxBodyLines).ToArray();
+                    for (var r = 0; r < chatMaxBodyLines; r++)
+                    {
+                        string content;
+                        if (visibleMsgs.Length == 0 && r == 0)
+                        {
+                            content = "No chat messages yet. Choose \"Send Chat\" to message the lobby.";
+                        }
+                        else if (r < visibleMsgs.Length)
+                        {
+                            var msg = visibleMsgs[r];
+                            var time = msg.TimestampUtcTicks > 0
+                                ? new DateTime(msg.TimestampUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
+                                : "--:--";
+                            var channelTag = msg.Channel switch
+                            {
+                                1 => "[Observer] ",
+                                2 => "[Party] ",
+                                _ => string.Empty,
+                            };
+                            content = $"{time} {channelTag}{msg.SenderName}: {msg.Text}";
+                        }
+                        else
+                        {
+                            content = string.Empty;
+                        }
+
+                        Console.SetCursorPosition(0, chatTop + 1 + r);
+                        Console.Write(FitLine($"│ {FitCell(content, innerWidth)} │", width));
+                    }
+
+                    Console.SetCursorPosition(0, chatTop + 1 + chatMaxBodyLines);
+                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.Write(FitLine(botBorder, width));
+                    Console.ResetColor();
+                }
 
                 while (!Console.KeyAvailable)
                 {
@@ -1148,9 +1209,12 @@ internal sealed class TuiApplication
                         state.Backspace();
                         break;
                     case ConsoleKey.Enter:
-                        Console.SetCursorPosition(0, hintTop);
-                        Console.Write(new string(' ', width));
-                        Console.SetCursorPosition(0, hintTop);
+                        var clearRow = chatMaxBodyLines > 0 ? chatTop + 2 + chatMaxBodyLines : hintTop;
+                        if (clearRow < windowHeight)
+                        {
+                            Console.SetCursorPosition(0, clearRow);
+                        }
+
                         return options[state.SelectedIndex];
                     default:
                         if (key.KeyChar is >= '0' and <= '9')
@@ -1176,6 +1240,38 @@ internal sealed class TuiApplication
                 }
             }
         }
+    }
+
+    private static void RenderLobbyChatBox(LobbyStateMessage lobby)
+    {
+        var chatLines = new List<string>();
+        if (lobby.RecentChat.Length == 0)
+        {
+            chatLines.Add("[grey]No chat messages yet. Select \"Send Chat\" to message the lobby.[/]");
+        }
+        else
+        {
+            foreach (var msg in lobby.RecentChat.TakeLast(LobbyChatVisibleLines))
+            {
+                var time = msg.TimestampUtcTicks > 0
+                    ? new DateTime(msg.TimestampUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
+                    : "--:--";
+                var channelTag = msg.Channel switch
+                {
+                    1 => "[Observer] ",
+                    2 => "[Party] ",
+                    _ => string.Empty,
+                };
+                chatLines.Add($"[grey]{time}[/] [cyan]{Markup.Escape(channelTag)}{Markup.Escape(msg.SenderName)}:[/] {Markup.Escape(msg.Text)}");
+            }
+        }
+
+        AnsiConsole.Write(new Panel(string.Join('\n', chatLines))
+        {
+            Header = new PanelHeader("LOBBY CHAT"),
+            Border = BoxBorder.Rounded,
+            Expand = true,
+        });
     }
 
     private static string BuildLobbySignature(LobbyStateMessage lobby)
@@ -1520,6 +1616,12 @@ internal sealed class TuiApplication
                         continue;
                     }
 
+                    if (!this.IsMyCombatTurn(snapshot, out var spellTurnActor))
+                    {
+                        log.Add($"It is currently {spellTurnActor}'s turn.");
+                        continue;
+                    }
+
                     await this.PromptAndCastSpellAsync(gameId, combatTargetId, next => snapshot = next, log);
                     continue;
                 case ConsoleKey.U:
@@ -1532,19 +1634,26 @@ internal sealed class TuiApplication
                         continue;
                     }
 
-                    var restChoice = Choose("Rest", new[]
+                    var restLabels = new[]
                     {
-                        "Short Rest (1 hour, spend Hit Dice)",
-                        "Long Rest (8 hours, full recovery)",
+                        "Short Rest",
+                        "Long Rest",
                         "Long Rest + Swap Weapon Mastery",
-                        "Cancel",
-                    });
-                    if (restChoice == "Cancel")
+                    };
+                    var restDescs = new[]
+                    {
+                        "1 hour of light downtime. Spend Hit Point Dice to heal and recharge Short-Rest features.",
+                        "8 hours of rest. Restores all HP, spent Hit Dice, spell slots, and Long-Rest features (16h cooldown).",
+                        "Take a Long Rest and swap one of your mastered weapons for another proficient weapon.",
+                    };
+                    ClearScreen();
+                    var restIdx = ChooseTableOptionIndex("Rest", restLabels, restDescs, allowEscape: true);
+                    if (restIdx < 0)
                     {
                         continue;
                     }
 
-                    var isShortRest = restChoice.StartsWith("Short Rest", StringComparison.Ordinal);
+                    var isShortRest = restIdx == 0;
                     var hitDiceToSpend = 0;
                     string? swapOutId = null;
                     string? swapInId = null;
@@ -1560,7 +1669,7 @@ internal sealed class TuiApplication
                             hitDiceToSpend = ChooseIndex($"Spend Hit Dice ({available} remaining)", diceOptions);
                         }
                     }
-                    else if (restChoice == "Long Rest + Swap Weapon Mastery")
+                    else if (restIdx == 2)
                     {
                         swapOutId = AskText("Weapon id to replace (e.g. flail):");
                         swapInId = AskText("New mastered weapon id (e.g. longsword):");
@@ -2049,29 +2158,36 @@ internal sealed class TuiApplication
             return;
         }
 
-        var choices = new List<string> { "Dash", "Dodge", "Disengage" };
-        if (targetId is not null)
+        if (!this.IsMyCombatTurn(snapshot, out var currentActorName))
         {
-            choices.Add("Shove target");
-            choices.Add("Grapple target");
+            log.Add($"It is currently {currentActorName}'s turn.");
+            return;
         }
 
-        choices.Add("Cancel");
-        var choice = Choose("Combat Actions", choices);
-        if (choice == "Cancel")
+        var actionSpecs = new List<(string Id, string Label, string Description)>
+        {
+            ("dash", "Dash", "Gain extra movement equal to your Speed for the current turn."),
+            ("dodge", "Dodge", "Until your next turn, attacks against you have Disadvantage and you have Advantage on Dexterity saves."),
+            ("disengage", "Disengage", "Your movement doesn't provoke Opportunity Attacks for the rest of the current turn."),
+        };
+        if (targetId is not null)
+        {
+            actionSpecs.Add(("shove", "Shove Target", "Use an Unarmed Strike to push the target 5 feet away or knock it Prone."));
+            actionSpecs.Add(("grapple", "Grapple Target", "Use an Unarmed Strike to impose the Grappled condition (Speed becomes 0)."));
+        }
+
+        ClearScreen();
+        var idx = ChooseTableOptionIndex(
+            "Combat Actions",
+            actionSpecs.Select(a => a.Label).ToArray(),
+            actionSpecs.Select(a => a.Description).ToArray(),
+            allowEscape: true);
+        if (idx < 0)
         {
             return;
         }
 
-        var action = choice switch
-        {
-            "Dash" => "dash",
-            "Dodge" => "dodge",
-            "Disengage" => "disengage",
-            "Shove target" => "shove",
-            "Grapple target" => "grapple",
-            _ => string.Empty,
-        };
+        var action = actionSpecs[idx].Id;
         var response = await this.client.SendAsync(new CombatSpecialActionRequest
         {
             PlayerId = this.playerId.Value,
@@ -2101,6 +2217,12 @@ internal sealed class TuiApplication
             return;
         }
 
+        if (!this.IsMyCombatTurn(snapshot, out var currentActorName))
+        {
+            log.Add($"It is currently {currentActorName}'s turn.");
+            return;
+        }
+
         var available = snapshot.Combat?.AvailableBonusActions ?? Array.Empty<string>();
         if (available.Length == 0)
         {
@@ -2108,22 +2230,27 @@ internal sealed class TuiApplication
             return;
         }
 
-        static string LabelFor(string id) => id switch
+        static (string Label, string Description) DescribeBonusAction(string id) => id switch
         {
-            "second-wind" => "Second Wind",
-            "cunning-dash" => "Cunning Action: Dash",
-            "cunning-disengage" => "Cunning Action: Disengage",
-            _ => id,
+            "second-wind" => ("Second Wind", "Regain Hit Points equal to 1d10 + your Fighter level as a Bonus Action."),
+            "cunning-dash" => ("Cunning Action: Dash", "Take the Dash action as a Bonus Action, gaining extra movement equal to your Speed this turn."),
+            "cunning-disengage" => ("Cunning Action: Disengage", "Take the Disengage action as a Bonus Action so your movement doesn't provoke Opportunity Attacks this turn."),
+            _ => (id, "Class or feature Bonus Action."),
         };
-        var labels = available.Select(LabelFor).ToList();
-        labels.Add("Cancel");
-        var choice = Choose("Bonus Actions", labels);
-        if (choice == "Cancel")
+
+        var specs = available.Select(id => (Id: id, Info: DescribeBonusAction(id))).ToArray();
+        ClearScreen();
+        var idx = ChooseTableOptionIndex(
+            "Bonus Actions",
+            specs.Select(s => s.Info.Label).ToArray(),
+            specs.Select(s => s.Info.Description).ToArray(),
+            allowEscape: true);
+        if (idx < 0)
         {
             return;
         }
 
-        var actionId = available[labels.IndexOf(choice)];
+        var actionId = specs[idx].Id;
         var response = await this.client.SendAsync(new CombatBonusActionRequest
         {
             PlayerId = this.playerId.Value,
@@ -2139,6 +2266,24 @@ internal sealed class TuiApplication
         {
             log.Add(FormatGameError(response));
         }
+    }
+
+    private bool IsMyCombatTurn(GameSnapshotResponse snapshot, out string currentActorName)
+    {
+        currentActorName = "another combatant";
+        if (snapshot.Combat is null || this.playerId is null)
+        {
+            return false;
+        }
+
+        var current = snapshot.Combat.Combatants.FirstOrDefault(c => c.Id == snapshot.Combat.CurrentActorId);
+        if (current is not null)
+        {
+            currentActorName = current.Name;
+        }
+
+        var partyMember = snapshot.ActiveParty.FirstOrDefault(m => m.CharacterId == snapshot.Combat.CurrentActorId);
+        return partyMember is not null && partyMember.OwnerId == this.playerId;
     }
 
     private async Task PromptAndCastSpellAsync(
@@ -2169,18 +2314,20 @@ internal sealed class TuiApplication
             return;
         }
 
-        var labels = detail.CastableSpells
+        var labels = detail.CastableSpells.Select(s => s.Name).ToArray();
+        var descriptions = detail.CastableSpells
             .Select(s =>
             {
                 var lvl = s.Level == 0
                     ? "Cantrip"
-                    : $"Lvl {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots)";
-                return $"{s.Name} — {lvl}, {s.CastingTime}";
+                    : $"Level {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots left)";
+                var target = s.TargetsSelfOrAlly ? "Self/Ally" : "Enemy";
+                return $"{lvl} | {s.CastingTime} | Target: {target}";
             })
-            .Concat(new[] { "Cancel" })
             .ToArray();
-        var idx = ChooseIndex("Cast Spell", labels);
-        if (idx >= detail.CastableSpells.Length)
+        ClearScreen();
+        var idx = ChooseTableOptionIndex("Cast Spell", labels, descriptions, allowEscape: true);
+        if (idx < 0)
         {
             return;
         }
@@ -2235,12 +2382,13 @@ internal sealed class TuiApplication
             return;
         }
 
-        var labels = usable
-            .Select(i => $"{i.Name} (x{i.Quantity})")
-            .Concat(new[] { "Cancel" })
+        var labels = usable.Select(i => $"{i.Name} (x{i.Quantity})").ToArray();
+        var descriptions = usable
+            .Select(i => $"Consumable potion — drink as a Bonus Action in combat (or anytime during exploration) to restore Hit Points.")
             .ToArray();
-        var idx = ChooseIndex("Use Item", labels);
-        if (idx >= usable.Length)
+        ClearScreen();
+        var idx = ChooseTableOptionIndex("Use Item", labels, descriptions, allowEscape: true);
+        if (idx < 0)
         {
             return;
         }
@@ -2584,16 +2732,23 @@ internal sealed class TuiApplication
             }
 
             actionLines.Add(string.Empty);
-            var bonusText = combat.AvailableBonusActions.Length == 0
-                ? "none available (class/level features)"
-                : string.Join(", ", combat.AvailableBonusActions.Select(id => id switch
-                {
-                    "second-wind" => "Second Wind",
-                    "cunning-dash" => "Cunning Action: Dash",
-                    "cunning-disengage" => "Cunning Action: Disengage",
-                    _ => id,
-                }));
-            actionLines.Add($"[bold]BONUS ACTION (B)[/] {Markup.Escape(bonusText)}");
+            if (this.IsMyCombatTurn(snapshot, out var turnOwner))
+            {
+                var bonusText = combat.AvailableBonusActions.Length == 0
+                    ? "none available (class/level features)"
+                    : string.Join(", ", combat.AvailableBonusActions.Select(id => id switch
+                    {
+                        "second-wind" => "Second Wind",
+                        "cunning-dash" => "Cunning Action: Dash",
+                        "cunning-disengage" => "Cunning Action: Disengage",
+                        _ => id,
+                    }));
+                actionLines.Add($"[bold]BONUS ACTION (B)[/] {Markup.Escape(bonusText)}");
+            }
+            else
+            {
+                actionLines.Add($"[grey]Waiting for {Markup.Escape(turnOwner)}'s turn...[/]");
+            }
             actionLines.Add(string.Empty);
             actionLines.Add("Move: arrows or W/A/S/D");
             actionLines.Add("Attack target: Space or Enter");
@@ -3214,35 +3369,6 @@ internal sealed class TuiApplication
         }
 
         AnsiConsole.Write(table);
-
-        var chatLines = new List<string>();
-        if (lobby.RecentChat.Length == 0)
-        {
-            chatLines.Add("[grey]No chat messages yet. Select \"Send Chat\" to message the lobby.[/]");
-        }
-        else
-        {
-            foreach (var msg in lobby.RecentChat.TakeLast(8))
-            {
-                var time = msg.TimestampUtcTicks > 0
-                    ? new DateTime(msg.TimestampUtcTicks, DateTimeKind.Utc).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture)
-                    : "--:--";
-                var channelTag = msg.Channel switch
-                {
-                    1 => "[Observer] ",
-                    2 => "[Party] ",
-                    _ => string.Empty,
-                };
-                chatLines.Add($"[grey]{time}[/] [cyan]{Markup.Escape(channelTag)}{Markup.Escape(msg.SenderName)}:[/] {Markup.Escape(msg.Text)}");
-            }
-        }
-
-        AnsiConsole.Write(new Panel(string.Join('\n', chatLines))
-        {
-            Header = new PanelHeader("LOBBY CHAT"),
-            Border = BoxBorder.Rounded,
-            Expand = true,
-        });
     }
 
     private void RenderFriends(FriendProfileMessage[] friends)
