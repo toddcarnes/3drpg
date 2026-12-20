@@ -1524,4 +1524,70 @@ public static class ExplorationRules
             null,
             new[] { new ExplorationEvent("stable_recovered", characterId.ToString(), message) });
     }
+
+    /// <summary>
+    /// Swaps one mastered weapon for another eligible proficient weapon on a Long Rest (SRD 5.2.1).
+    /// </summary>
+    /// <param name="character">Character with Weapon Mastery.</param>
+    /// <param name="removeWeaponId">Existing mastered weapon item id to replace.</param>
+    /// <param name="addWeaponId">New proficient weapon item id with a mastery property.</param>
+    /// <param name="content">Loaded game content.</param>
+    /// <returns>Tuple of success, updated character, and optional error.</returns>
+    public static (bool Success, Character Character, string? Error) SwapWeaponMastery(
+        Character character,
+        string removeWeaponId,
+        string addWeaponId,
+        GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (character.WeaponMasteries.Count == 0)
+        {
+            return (false, character, $"{character.Name} has no Weapon Masteries to swap.");
+        }
+
+        if (!character.WeaponMasteries.Contains(removeWeaponId, StringComparer.OrdinalIgnoreCase))
+        {
+            return (false, character, $"Weapon '{removeWeaponId}' is not in {character.Name}'s current Weapon Masteries.");
+        }
+
+        if (character.WeaponMasteries.Contains(addWeaponId, StringComparer.OrdinalIgnoreCase))
+        {
+            return (false, character, $"{character.Name} already has Weapon Mastery for '{addWeaponId}'.");
+        }
+
+        if (!content.Items.TryGetValue(addWeaponId, out var newWeapon) ||
+            newWeapon.Type != ItemType.Weapon ||
+            newWeapon.Mechanics?.Weapon?.MasteryProperty is null)
+        {
+            return (false, character, $"Item '{addWeaponId}' is not a valid weapon with a Mastery property.");
+        }
+
+        var proficiencies = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
+        if (!SkillRules.IsProficientWithWeapon(proficiencies, newWeapon))
+        {
+            return (false, character, $"{character.Name} is not proficient with '{newWeapon.Name}'.");
+        }
+
+        if (content.Classes.TryGetValue(character.ClassId, out var cls) &&
+            cls.LevelFeatures.TryGetValue(1, out var levelOne))
+        {
+            var masteryFeature = levelOne.Features.FirstOrDefault(f =>
+                string.Equals(f.Mechanics?.ChoiceKind, "weapon-mastery", StringComparison.OrdinalIgnoreCase));
+            if (string.Equals(masteryFeature?.Mechanics?.ChoiceFilter, "Melee", StringComparison.OrdinalIgnoreCase) &&
+                !newWeapon.Mechanics.Weapon.Category.Contains("Melee", StringComparison.OrdinalIgnoreCase))
+            {
+                return (false, character, $"{cls.Name} Weapon Mastery requires a Melee weapon.");
+            }
+        }
+
+        var updatedMasteries = character.WeaponMasteries
+            .Where(id => !string.Equals(id, removeWeaponId, StringComparison.OrdinalIgnoreCase))
+            .Append(newWeapon.Id)
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToArray();
+
+        return (true, character with { WeaponMasteries = updatedMasteries }, null);
+    }
 }

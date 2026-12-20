@@ -2045,6 +2045,7 @@ public sealed class GameServerRuntime
                 "death_save" => ev.Amount == 20
                     ? $"{actorName} rolled a Natural 20 on Death Save and regained 1 HP!"
                     : $"{actorName} rolled Death Save ({ev.Amount}): {ev.Message} (successes/failures).",
+                "weapon_mastery" => $"{actorName} [{ev.Message}].",
                 "condition_applied" => $"{targetName} gains condition {ev.Message}.",
                 "combat_started" => "Combat started!",
                 "concentration_started" => $"{actorName} concentrates on {ev.Message}.",
@@ -2533,6 +2534,30 @@ public sealed class GameServerRuntime
         var finalState = completed.State;
         if (kind == RestKind.LongRest)
         {
+            if (!string.IsNullOrWhiteSpace(request.SwapOutWeaponMasteryId) &&
+                !string.IsNullOrWhiteSpace(request.SwapInWeaponMasteryId) &&
+                finalState.Characters.TryGetValue(characterId, out var swapTarget))
+            {
+                var swapped = ExplorationRules.SwapWeaponMastery(
+                    swapTarget,
+                    request.SwapOutWeaponMasteryId,
+                    request.SwapInWeaponMasteryId,
+                    this.Content);
+                if (!swapped.Success)
+                {
+                    return ActionResult(false, swapped.Error ?? "Could not swap Weapon Mastery.", this.BuildGameSnapshot(state));
+                }
+
+                var updatedChars = new Dictionary<Guid, Character>(finalState.Characters)
+                {
+                    [characterId] = swapped.Character,
+                };
+                finalState = finalState with { Characters = updatedChars };
+                var oldName = this.Content.Items.TryGetValue(request.SwapOutWeaponMasteryId, out var oldW) ? oldW.Name : request.SwapOutWeaponMasteryId;
+                var newName = this.Content.Items.TryGetValue(request.SwapInWeaponMasteryId, out var newW) ? newW.Name : request.SwapInWeaponMasteryId;
+                notes.Add($"Swapped Weapon Mastery: {oldName} -> {newName}");
+            }
+
             foreach (var member in finalState.Party.Active)
             {
                 if (finalState.Characters.TryGetValue(member.CharacterId, out var ch) &&

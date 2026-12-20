@@ -321,16 +321,20 @@ public static class CombatRules
 
             rangeFeet ??= mechanics.RangeNormalFeet ?? mechanics.ReachFeet;
         }
-        else if (attackBonus is null && saveDc is null && damageParts.Count == 0)
-        {
-            if (actor.Character is null)
-            {
-                return Fail(state, rng, "Attack parameters are required for this combatant.");
-            }
+        WeaponMasteryProperty? activeMastery = null;
+        ItemDefinition? activeWeaponDef = null;
+        var weaponAbilityMod = 0;
+        var weaponDamageType = DamageType.Bludgeoning;
+        DiceExpression? weaponBaseDamage = null;
 
+        if (actor.Character is not null && attackBonus is null && saveDc is null && damageParts.Count == 0)
+        {
             var weapon = InventoryRules.GetEquippedWeapon(actor.Character.Inventory, content.Items);
             if (weapon is not null)
             {
+                activeWeaponDef = weapon.Definition;
+                weaponBaseDamage = weapon.Damage;
+                weaponDamageType = weapon.DamageType;
                 damageParts.Add(new CombatDamagePart(weapon.Damage.ToString(), weapon.DamageType));
                 var strength = actor.AbilityScores.Modifier(Ability.Strength);
                 var dexterity = actor.AbilityScores.Modifier(Ability.Dexterity);
@@ -339,8 +343,15 @@ public static class CombatRules
                 var abilityMod = weaponProps.Contains(WeaponProperty.Finesse)
                     ? Math.Max(strength, dexterity)
                     : category.Contains("Ranged", StringComparison.OrdinalIgnoreCase) ? dexterity : strength;
+                weaponAbilityMod = abilityMod;
                 attackBonus = ProficiencyBonus.ForLevel(actor.Character.Level) + abilityMod;
-                rangeFeet ??= weapon.Definition.Mechanics?.Weapon?.RangeNormalFeet;
+                rangeFeet ??= weapon.Definition.Mechanics?.Weapon?.RangeNormalFeet ?? (weaponProps.Contains(WeaponProperty.Reach) ? 10 : 5);
+
+                if (actor.Character.WeaponMasteries.Contains(weapon.Definition.Id, StringComparer.OrdinalIgnoreCase) &&
+                    weapon.Definition.Mechanics?.Weapon?.MasteryProperty is { } mastery)
+                {
+                    activeMastery = mastery;
+                }
             }
             else
             {
@@ -349,6 +360,10 @@ public static class CombatRules
                 attackBonus = ProficiencyBonus.ForLevel(actor.Character.Level) + actor.AbilityScores.Modifier(Ability.Strength);
                 rangeFeet ??= 5;
             }
+        }
+        else if (attackBonus is null && saveDc is null && damageParts.Count == 0)
+        {
+            return Fail(state, rng, "Attack parameters are required for this combatant.");
         }
 
         var distanceFeet = GridDistanceFeet(actor.Position, target.Position);
@@ -367,7 +382,15 @@ public static class CombatRules
 
         var advantage = GetAttackAdvantage(actor, target, content);
         var effectiveBonus = (attackBonus ?? 0) - (actor.Exhaustion * 2);
-        var updatedActor = actor with { HasHelpAdvantage = false };
+        var consumedVex = actor.VexTargetId == target.Id;
+        var updatedActor = actor with
+        {
+            HasHelpAdvantage = false,
+            HasSapDisadvantage = false,
+            SapSourceId = null,
+            VexTargetId = consumedVex ? null : actor.VexTargetId,
+            VexSetRound = consumedVex ? null : actor.VexSetRound,
+        };
         var (roll, nextRng) = rng.RollD20(advantage, effectiveBonus);
         var natural = roll.Rolls[0];
         var isCrit = natural == 20 || (IsParalyzedOrUnconscious(target, content) && distanceFeet <= 5);
@@ -377,13 +400,26 @@ public static class CombatRules
             new("attack_roll", actor.Id, target.Id, roll.Total, isHit ? (isCrit ? "critical" : "hit") : "miss"),
         };
         state = ReplaceCombatant(state, updatedActor);
+        var currentRng = nextRng;
         if (!isHit)
         {
-            return new CombatResult(CheckCombatEnd(state), nextRng, true, null, events);
+            if (activeMastery == WeaponMasteryProperty.Graze && weaponAbilityMod > 0)
+            {
+                state = ApplyDamageToState(state, target.Id, weaponAbilityMod, weaponDamageType, content, out var grazeDamage);
+                events.Add(new CombatEvent("damage", actor.Id, target.Id, grazeDamage, weaponDamageType.ToString()));
+                events.Add(new CombatEvent("weapon_mastery", actor.Id, target.Id, grazeDamage, $"Graze: dealt {grazeDamage} {weaponDamageType} damage on miss"));
+                state = CheckConcentrationOnDamage(state, target.Id, grazeDamage, content, ref currentRng, events);
+            }
+
+            if (activeMastery == WeaponMasteryProperty.Nick && activeWeaponDef is not null)
+            {
+                state = TryResolveNickExtraAttack(state, actor.Id, target.Id, activeWeaponDef, content, ref currentRng, events);
+            }
+
+            return new CombatResult(CheckCombatEnd(state), currentRng, true, null, events);
         }
 
         var totalDamage = 0;
-        var currentRng = nextRng;
         foreach (var part in damageParts)
         {
             var expression = DiceExpression.Parse(part.Dice);
@@ -409,6 +445,25 @@ public static class CombatRules
         }
 
         state = CheckConcentrationOnDamage(state, target.Id, totalDamage, content, ref currentRng, events);
+
+        if (activeMastery is { } masteryHit && activeWeaponDef is not null)
+        {
+            state = ApplyHitWeaponMastery(
+                state,
+                actor.Id,
+                target.Id,
+                masteryHit,
+                activeWeaponDef,
+                weaponBaseDamage,
+                weaponDamageType,
+                weaponAbilityMod,
+                totalDamage,
+                maxRange,
+                context,
+                ref currentRng,
+                events);
+        }
+
         state = CheckCombatEnd(state);
         return new CombatResult(state, currentRng, true, null, events);
     }
@@ -846,7 +901,10 @@ public static class CombatRules
                 IsDodging = false,
                 IsDisengaged = false,
                 HasHelpAdvantage = false,
+                UsedCleaveThisTurn = false,
+                UsedNickThisTurn = false,
             };
+            updated = ClearMasteryDebuffsFromSource(updated, startActor.Id);
             if (!startActor.IsDead && startActor.Hp <= 0 && !startActor.IsStable && startActor.IsPlayerCharacter)
             {
                 startActor = ResolveDeathSave(startActor, ref rng, events);
@@ -1114,6 +1172,16 @@ public static class CombatRules
             states.Add(AdvantageState.Advantage);
         }
 
+        if (actor.VexTargetId == target.Id)
+        {
+            states.Add(AdvantageState.Advantage);
+        }
+
+        if (actor.HasSapDisadvantage)
+        {
+            states.Add(AdvantageState.Disadvantage);
+        }
+
         return ModifierRules.AggregateAdvantage(states);
     }
 
@@ -1150,7 +1218,7 @@ public static class CombatRules
 
     private static int EffectiveSpeed(CombatantState combatant, GameContent? content)
     {
-        var speed = combatant.Speed - (combatant.Exhaustion * 5);
+        var speed = combatant.Speed - (combatant.Exhaustion * 5) - combatant.SlowPenaltyFeet;
         return Math.Max(0, speed);
     }
 
@@ -1298,6 +1366,292 @@ public static class CombatRules
 
     private static CombatResult Fail(CombatState state, RngState rng, string error)
         => new(state, rng, false, error, Array.Empty<CombatEvent>());
+
+    private static CombatState ClearMasteryDebuffsFromSource(CombatState state, Guid sourceId)
+    {
+        var changed = false;
+        var updated = new Dictionary<Guid, CombatantState>(state.Combatants);
+        foreach (var kvp in state.Combatants)
+        {
+            var c = kvp.Value;
+            var clearSap = c.SapSourceId == sourceId;
+            var clearSlow = c.SlowSourceId == sourceId;
+            var expireVex = c.Id == sourceId && c.VexSetRound is { } setRound && state.Round > setRound + 1;
+            if (clearSap || clearSlow || expireVex)
+            {
+                updated[kvp.Key] = c with
+                {
+                    HasSapDisadvantage = clearSap ? false : c.HasSapDisadvantage,
+                    SapSourceId = clearSap ? null : c.SapSourceId,
+                    SlowPenaltyFeet = clearSlow ? 0 : c.SlowPenaltyFeet,
+                    SlowSourceId = clearSlow ? null : c.SlowSourceId,
+                    VexTargetId = expireVex ? null : c.VexTargetId,
+                    VexSetRound = expireVex ? null : c.VexSetRound,
+                };
+                changed = true;
+            }
+        }
+
+        return changed ? state with { Combatants = updated } : state;
+    }
+
+    private static CombatState ApplyHitWeaponMastery(
+        CombatState state,
+        Guid actorId,
+        Guid targetId,
+        WeaponMasteryProperty mastery,
+        ItemDefinition weaponDef,
+        DiceExpression? weaponBaseDamage,
+        DamageType weaponDamageType,
+        int weaponAbilityMod,
+        int totalDamage,
+        int maxRangeFeet,
+        CombatContext context,
+        ref RngState rng,
+        List<CombatEvent> events)
+    {
+        var content = context.Content;
+        if (!state.Combatants.TryGetValue(actorId, out var actor) ||
+            !state.Combatants.TryGetValue(targetId, out var target))
+        {
+            return state;
+        }
+
+        switch (mastery)
+        {
+            case WeaponMasteryProperty.Push:
+                if (!target.IsDead && target.Size <= Size.Large)
+                {
+                    var dx = Math.Sign(target.Position.X - actor.Position.X);
+                    var dy = Math.Sign(target.Position.Y - actor.Position.Y);
+                    if (dx != 0 || dy != 0)
+                    {
+                        var pos = target.Position;
+                        var pushedCells = 0;
+                        for (var step = 0; step < 2; step++)
+                        {
+                            var next = new GridPosition(pos.X + dx, pos.Y + dy, pos.Elevation);
+                            var blockedByScene = context.Scene is { } sc &&
+                                (next.X < 0 || next.Y < 0 || next.X >= sc.Width || next.Y >= sc.Height ||
+                                 (next.Y < sc.TerrainRows.Count && next.X < sc.TerrainRows[next.Y].Length && sc.TerrainRows[next.Y][next.X] == '#'));
+                            var occupied = state.Combatants.Values.Any(c =>
+                                c.Id != target.Id && !c.IsDead && c.Hp > 0 && c.Position.X == next.X && c.Position.Y == next.Y);
+                            if (blockedByScene || occupied)
+                            {
+                                break;
+                            }
+
+                            pos = next;
+                            pushedCells++;
+                        }
+
+                        if (pushedCells > 0)
+                        {
+                            state = ReplaceCombatant(state, target with { Position = pos });
+                            events.Add(new CombatEvent("weapon_mastery", actorId, targetId, pushedCells * 5, $"Push: pushed {target.Name} {pushedCells * 5} ft"));
+                        }
+                    }
+                }
+
+                break;
+
+            case WeaponMasteryProperty.Sap:
+                if (!target.IsDead)
+                {
+                    state = ReplaceCombatant(state, target with { HasSapDisadvantage = true, SapSourceId = actorId });
+                    events.Add(new CombatEvent("weapon_mastery", actorId, targetId, null, $"Sap: {target.Name} has Disadvantage on its next attack roll"));
+                }
+
+                break;
+
+            case WeaponMasteryProperty.Slow:
+                if (!target.IsDead && totalDamage > 0)
+                {
+                    state = ReplaceCombatant(state, target with { SlowPenaltyFeet = 10, SlowSourceId = actorId });
+                    events.Add(new CombatEvent("weapon_mastery", actorId, targetId, 10, $"Slow: reduced {target.Name}'s Speed by 10 ft"));
+                }
+
+                break;
+
+            case WeaponMasteryProperty.Topple:
+                if (!target.IsDead && actor.Character is not null)
+                {
+                    var dc = 8 + weaponAbilityMod + ProficiencyBonus.ForLevel(actor.Character.Level);
+                    var saveBonus = target.SavingThrowBonuses.TryGetValue(Ability.Constitution, out var b)
+                        ? b
+                        : target.AbilityScores.Modifier(Ability.Constitution);
+                    var (saveRoll, afterSave) = rng.RollD20(AdvantageState.Normal, saveBonus);
+                    rng = afterSave;
+                    var failed = saveRoll.Total < dc;
+                    events.Add(new CombatEvent("saving_throw", targetId, actorId, saveRoll.Total, failed ? "failure" : "success"));
+                    if (failed)
+                    {
+                        var proneTarget = ApplyCondition(target, "prone", actorId, 10, content, persistent: true);
+                        state = ReplaceCombatant(state, proneTarget);
+                        events.Add(new CombatEvent("weapon_mastery", actorId, targetId, dc, $"Topple: {target.Name} failed Con save (DC {dc}) and fell Prone"));
+                    }
+                    else
+                    {
+                        events.Add(new CombatEvent("weapon_mastery", actorId, targetId, dc, $"Topple: {target.Name} succeeded Con save (DC {dc})"));
+                    }
+                }
+
+                break;
+
+            case WeaponMasteryProperty.Vex:
+                if (totalDamage > 0 && !target.IsDead)
+                {
+                    state = ReplaceCombatant(state, actor with { VexTargetId = targetId, VexSetRound = state.Round });
+                    events.Add(new CombatEvent("weapon_mastery", actorId, targetId, null, $"Vex: Advantage on next attack against {target.Name}"));
+                }
+
+                break;
+
+            case WeaponMasteryProperty.Cleave:
+                var category = weaponDef.Mechanics?.Weapon?.Category ?? string.Empty;
+                if (!actor.UsedCleaveThisTurn &&
+                    category.Contains("Melee", StringComparison.OrdinalIgnoreCase) &&
+                    actor.Character is not null &&
+                    weaponBaseDamage is { } cleaveDice)
+                {
+                    var secondTarget = state.Combatants.Values
+                        .Where(c => c.Id != targetId &&
+                                    !string.Equals(c.Team, actor.Team, StringComparison.OrdinalIgnoreCase) &&
+                                    !c.IsDead &&
+                                    c.Hp > 0 &&
+                                    GridDistanceFeet(c.Position, target.Position) <= 5 &&
+                                    GridDistanceFeet(c.Position, actor.Position) <= maxRangeFeet)
+                        .OrderBy(c => c.Id)
+                        .FirstOrDefault();
+                    if (secondTarget is not null)
+                    {
+                        state = ReplaceCombatant(state, actor with { UsedCleaveThisTurn = true });
+                        var cleaveBonus = ProficiencyBonus.ForLevel(actor.Character.Level) + weaponAbilityMod - (actor.Exhaustion * 2);
+                        var (cleaveRoll, afterCleaveRoll) = rng.RollD20(GetAttackAdvantage(actor, secondTarget, content), cleaveBonus);
+                        rng = afterCleaveRoll;
+                        var nat = cleaveRoll.Rolls[0];
+                        var cleaveHit = nat != 1 && (nat == 20 || cleaveRoll.Total >= secondTarget.ArmorClass);
+                        events.Add(new CombatEvent("attack_roll", actorId, secondTarget.Id, cleaveRoll.Total, cleaveHit ? "hit" : "miss"));
+                        if (cleaveHit)
+                        {
+                            // Cleave omits positive ability modifier on damage.
+                            var cleaveExpr = new DiceExpression(
+                                nat == 20 ? cleaveDice.Count * 2 : cleaveDice.Count,
+                                cleaveDice.Sides,
+                                Math.Min(0, weaponAbilityMod));
+                            var (dmgRoll, afterDmg) = rng.Roll(cleaveExpr);
+                            rng = afterDmg;
+                            state = ApplyDamageToState(state, secondTarget.Id, Math.Max(0, dmgRoll.Total), weaponDamageType, content, out var cleaveTaken);
+                            events.Add(new CombatEvent("damage", actorId, secondTarget.Id, cleaveTaken, weaponDamageType.ToString()));
+                            events.Add(new CombatEvent("weapon_mastery", actorId, secondTarget.Id, cleaveTaken, $"Cleave: hit {secondTarget.Name} for {cleaveTaken} {weaponDamageType} damage"));
+                            state = CheckConcentrationOnDamage(state, secondTarget.Id, cleaveTaken, content, ref rng, events);
+                        }
+                        else
+                        {
+                            events.Add(new CombatEvent("weapon_mastery", actorId, secondTarget.Id, null, $"Cleave: missed {secondTarget.Name}"));
+                        }
+                    }
+                }
+
+                break;
+
+            case WeaponMasteryProperty.Nick:
+                state = TryResolveNickExtraAttack(state, actorId, targetId, weaponDef, content, ref rng, events);
+                break;
+        }
+
+        return state;
+    }
+
+    private static CombatState TryResolveNickExtraAttack(
+        CombatState state,
+        Guid actorId,
+        Guid targetId,
+        ItemDefinition mainWeapon,
+        GameContent content,
+        ref RngState rng,
+        List<CombatEvent> events)
+    {
+        if (!state.Combatants.TryGetValue(actorId, out var actor) ||
+            !state.Combatants.TryGetValue(targetId, out var target) ||
+            actor.UsedNickThisTurn ||
+            actor.Character is null ||
+            target.IsDead ||
+            target.Hp <= 0)
+        {
+            return state;
+        }
+
+        var mainProps = mainWeapon.Mechanics?.Weapon?.Properties ?? Array.Empty<WeaponProperty>();
+        if (!mainProps.Contains(WeaponProperty.Light))
+        {
+            return state;
+        }
+
+        // Find a second Light weapon equipped in OffHand (or a second Light weapon carried).
+        ItemDefinition? offhandWeapon = null;
+        var offhandSlot = actor.Character.Inventory.Equipped.FirstOrDefault(e => e.Slot == EquipmentSlot.OffHand);
+        if (offhandSlot is not null)
+        {
+            var entry = actor.Character.Inventory.Items.FirstOrDefault(i => string.Equals(i.InstanceId, offhandSlot.EntryId, StringComparison.Ordinal));
+            if (entry is not null &&
+                content.Items.TryGetValue(entry.ItemId, out var item) &&
+                item.Mechanics?.Weapon?.Properties?.Contains(WeaponProperty.Light) == true)
+            {
+                offhandWeapon = item;
+            }
+        }
+
+        if (offhandWeapon is null)
+        {
+            // Fall back to a second Light weapon in inventory (e.g., 2 Daggers or Shortsword + Dagger).
+            var mainCount = actor.Character.Inventory.Items
+                .Where(i => string.Equals(i.ItemId, mainWeapon.Id, StringComparison.OrdinalIgnoreCase))
+                .Sum(i => i.Quantity);
+            offhandWeapon = actor.Character.Inventory.Items
+                .Select(i => content.Items.GetValueOrDefault(i.ItemId))
+                .FirstOrDefault(i => i is not null &&
+                                     i.Type == ItemType.Weapon &&
+                                     i.Mechanics?.Weapon?.Properties?.Contains(WeaponProperty.Light) == true &&
+                                     (!string.Equals(i.Id, mainWeapon.Id, StringComparison.OrdinalIgnoreCase) || mainCount >= 2));
+        }
+
+        if (offhandWeapon?.Mechanics?.Weapon?.Damage is not { } offDice)
+        {
+            return state;
+        }
+
+        state = ReplaceCombatant(state, actor with { UsedNickThisTurn = true });
+        var offProps = offhandWeapon.Mechanics.Weapon.Properties ?? Array.Empty<WeaponProperty>();
+        var str = actor.AbilityScores.Modifier(Ability.Strength);
+        var dex = actor.AbilityScores.Modifier(Ability.Dexterity);
+        var offMod = offProps.Contains(WeaponProperty.Finesse) ? Math.Max(str, dex) : str;
+        var hasTwf = actor.Character.Progression.FeatIds.Contains("two-weapon-fighting", StringComparer.OrdinalIgnoreCase);
+        var offBonus = ProficiencyBonus.ForLevel(actor.Character.Level) + offMod - (actor.Exhaustion * 2);
+        var (nickRoll, afterNick) = rng.RollD20(GetAttackAdvantage(actor, target, content), offBonus);
+        rng = afterNick;
+        var nat = nickRoll.Rolls[0];
+        var hit = nat != 1 && (nat == 20 || nickRoll.Total >= target.ArmorClass);
+        events.Add(new CombatEvent("attack_roll", actorId, targetId, nickRoll.Total, hit ? "hit" : "miss"));
+        if (hit)
+        {
+            var dmgMod = hasTwf ? offMod : Math.Min(0, offMod);
+            var dmgExpr = new DiceExpression(nat == 20 ? offDice.Count * 2 : offDice.Count, offDice.Sides, dmgMod);
+            var (dmgRoll, afterDmg) = rng.Roll(dmgExpr);
+            rng = afterDmg;
+            var dmgType = offhandWeapon.Mechanics.Weapon.DamageType ?? DamageType.Piercing;
+            state = ApplyDamageToState(state, targetId, Math.Max(0, dmgRoll.Total), dmgType, content, out var taken);
+            events.Add(new CombatEvent("damage", actorId, targetId, taken, dmgType.ToString()));
+            events.Add(new CombatEvent("weapon_mastery", actorId, targetId, taken, $"Nick: extra {offhandWeapon.Name} attack hit for {taken} {dmgType} damage (no Bonus Action used)"));
+            state = CheckConcentrationOnDamage(state, targetId, taken, content, ref rng, events);
+        }
+        else
+        {
+            events.Add(new CombatEvent("weapon_mastery", actorId, targetId, null, $"Nick: extra {offhandWeapon.Name} attack missed (no Bonus Action used)"));
+        }
+
+        return state;
+    }
 
     private static int GridDistanceFeet(GridPosition a, GridPosition b)
         => ChebyshevDistance(a, b) * 5;

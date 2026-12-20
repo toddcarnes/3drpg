@@ -133,6 +133,30 @@ public sealed record CombatantState
     /// <summary>Gets whether the combatant has Help advantage on their next attack.</summary>
     public bool HasHelpAdvantage { get; init; }
 
+    /// <summary>Gets whether the combatant has already used Cleave this turn.</summary>
+    public bool UsedCleaveThisTurn { get; init; }
+
+    /// <summary>Gets whether the combatant has already used Nick this turn.</summary>
+    public bool UsedNickThisTurn { get; init; }
+
+    /// <summary>Gets target id for Vex Advantage on the next attack roll against that target.</summary>
+    public Guid? VexTargetId { get; init; }
+
+    /// <summary>Gets combat round in which Vex was applied (expires at end of next turn).</summary>
+    public int? VexSetRound { get; init; }
+
+    /// <summary>Gets whether the combatant has Disadvantage on its next attack roll from Sap.</summary>
+    public bool HasSapDisadvantage { get; init; }
+
+    /// <summary>Gets source combatant id that applied Sap.</summary>
+    public Guid? SapSourceId { get; init; }
+
+    /// <summary>Gets speed reduction in feet from Slow (non-stacking, max 10).</summary>
+    public int SlowPenaltyFeet { get; init; }
+
+    /// <summary>Gets source combatant id that applied Slow.</summary>
+    public Guid? SlowSourceId { get; init; }
+
     /// <summary>Gets grid position.</summary>
     public GridPosition Position { get; init; }
 }

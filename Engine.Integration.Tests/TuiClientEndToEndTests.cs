@@ -586,10 +586,21 @@ public sealed class TuiClientEndToEndTests : IDisposable
             PlayerId = profile.PlayerId,
             GameId = started.GameId,
             RestKind = 1,
+            SwapOutWeaponMasteryId = "flail",
+            SwapInWeaponMasteryId = "longsword",
         }));
         Assert.True(longRest.Success, longRest.Message);
         Assert.Equal(longRest.Snapshot.ActiveParty[0].MaxHp, longRest.Snapshot.ActiveParty[0].CurrentHp);
         Assert.Equal(1, longRest.Snapshot.ActiveParty[0].HitDiceRemaining);
+        Assert.Contains("Longsword", longRest.Message);
+
+        var detailAfterSwap = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Contains("Longsword (Sap)", detailAfterSwap.WeaponMasteries);
+        Assert.DoesNotContain("Flail (Sap)", detailAfterSwap.WeaponMasteries);
 
         // Immediate second Long Rest is blocked by SRD 16-hour cooldown
         var tooSoon = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRestRequest

@@ -1246,7 +1246,13 @@ internal sealed class TuiApplication
                         continue;
                     }
 
-                    var restChoice = Choose("Rest", new[] { "Short Rest (1 hour, spend Hit Dice)", "Long Rest (8 hours, full recovery)", "Cancel" });
+                    var restChoice = Choose("Rest", new[]
+                    {
+                        "Short Rest (1 hour, spend Hit Dice)",
+                        "Long Rest (8 hours, full recovery)",
+                        "Long Rest + Swap Weapon Mastery",
+                        "Cancel",
+                    });
                     if (restChoice == "Cancel")
                     {
                         continue;
@@ -1254,6 +1260,8 @@ internal sealed class TuiApplication
 
                     var isShortRest = restChoice.StartsWith("Short Rest", StringComparison.Ordinal);
                     var hitDiceToSpend = 0;
+                    string? swapOutId = null;
+                    string? swapInId = null;
                     if (isShortRest)
                     {
                         var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
@@ -1266,6 +1274,11 @@ internal sealed class TuiApplication
                             hitDiceToSpend = ChooseIndex($"Spend Hit Dice ({available} remaining)", diceOptions);
                         }
                     }
+                    else if (restChoice == "Long Rest + Swap Weapon Mastery")
+                    {
+                        swapOutId = AskText("Weapon id to replace (e.g. flail):");
+                        swapInId = AskText("New mastered weapon id (e.g. longsword):");
+                    }
 
                     var restResponse = await this.client.SendAsync(new ExplorationRestRequest
                     {
@@ -1273,6 +1286,8 @@ internal sealed class TuiApplication
                         GameId = gameId,
                         RestKind = isShortRest ? 0 : 1,
                         HitDiceToSpend = hitDiceToSpend,
+                        SwapOutWeaponMasteryId = swapOutId,
+                        SwapInWeaponMasteryId = swapInId,
                     });
                     if (restResponse is GameActionResponse restAction)
                     {

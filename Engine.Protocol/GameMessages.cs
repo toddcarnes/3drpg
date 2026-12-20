@@ -824,6 +824,14 @@ public sealed class ExplorationRestRequest
     /// <summary>Gets or sets number of Hit Dice to spend during a Short Rest.</summary>
     [Key(3)]
     public int HitDiceToSpend { get; set; }
+
+    /// <summary>Gets or sets optional mastered weapon item id to replace on a Long Rest.</summary>
+    [Key(4)]
+    public string? SwapOutWeaponMasteryId { get; set; }
+
+    /// <summary>Gets or sets optional new weapon item id to master on a Long Rest.</summary>
+    [Key(5)]
+    public string? SwapInWeaponMasteryId { get; set; }
 }
 
 /// <summary>Request equipping an inventory item.</summary>
