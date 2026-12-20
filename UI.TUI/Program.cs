@@ -98,6 +98,16 @@ internal sealed class TuiApplication
 {
     private const int GameLogVisibleLines = 8;
     private const int LobbyChatVisibleLines = 5;
+    private static readonly string[] PartyColors =
+    {
+        "bold yellow",
+        "bold cyan",
+        "bold green",
+        "bold magenta",
+        "bold blue",
+        "bold white",
+    };
+
     private readonly string host;
     private readonly GameServerClient client = new();
     private readonly LocalGameServerHost? localServer;
@@ -1326,21 +1336,14 @@ internal sealed class TuiApplication
             return;
         }
 
-        var log = new List<string>
-        {
-            string.IsNullOrWhiteSpace(snapshot.SceneDescription)
-                ? "Session started. No active scene."
-                : $"Entered {snapshot.SceneName}: {snapshot.SceneDescription}",
-        };
-        if (snapshot.Combat is not null)
-        {
-            var enemyNames = string.Join(", ", snapshot.Combat.Combatants.Where(c => !c.IsPlayerCharacter).Select(c => c.Name));
-            log.Add($"Combat started! Enemies: {enemyNames}");
-        }
+        var log = new List<string>();
+        var syncedSharedCount = 0;
+        SyncSharedLog(log, snapshot, ref syncedSharedCount);
         var logScroll = 0;
         Guid? combatTargetId = null;
         while (true)
         {
+            SyncSharedLog(log, snapshot, ref syncedSharedCount);
             var inCombat = snapshot.InCombat && snapshot.Combat is not null;
             var enemies = snapshot.Combat?.Combatants
                 .Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
@@ -1429,7 +1432,20 @@ internal sealed class TuiApplication
                 return;
             }
 
-            var key = Console.ReadKey(intercept: true);
+            var (polledKey, polledSnapshot) = await this.ReadGameKeyOrPollAsync(gameId, snapshot);
+            if (polledSnapshot is not null)
+            {
+                snapshot = polledSnapshot;
+                SyncSharedLog(log, snapshot, ref syncedSharedCount);
+                logScroll = 0;
+                continue;
+            }
+
+            if (polledKey is not { } key)
+            {
+                continue;
+            }
+
             var dx = 0;
             var dy = 0;
             switch (key.Key)
@@ -2529,6 +2545,90 @@ internal sealed class TuiApplication
             ? $"Error ({error.Code}): {error.Message}"
             : $"Unexpected response: {response.GetType().Name}";
 
+    private static void SyncSharedLog(List<string> log, GameSnapshotResponse snapshot, ref int syncedSharedCount)
+    {
+        if (snapshot.RecentLog.Length == 0)
+        {
+            if (log.Count == 0)
+            {
+                log.Add(string.IsNullOrWhiteSpace(snapshot.SceneDescription)
+                    ? "Session started. No active scene."
+                    : $"Entered {snapshot.SceneName}: {snapshot.SceneDescription}");
+            }
+
+            return;
+        }
+
+        if (snapshot.RecentLog.Length < syncedSharedCount)
+        {
+            syncedSharedCount = 0;
+        }
+
+        for (var i = syncedSharedCount; i < snapshot.RecentLog.Length; i++)
+        {
+            var line = snapshot.RecentLog[i];
+            if (log.Count == 0 || !string.Equals(log[^1], line, StringComparison.Ordinal))
+            {
+                log.Add(line);
+            }
+        }
+
+        syncedSharedCount = snapshot.RecentLog.Length;
+        TrimGameLog(log);
+    }
+
+    private async Task<(ConsoleKeyInfo? Key, GameSnapshotResponse? UpdatedSnapshot)> ReadGameKeyOrPollAsync(Guid gameId, GameSnapshotResponse currentSnapshot)
+    {
+        if (Console.IsInputRedirected || this.playerId is null)
+        {
+            return (Console.ReadKey(intercept: true), null);
+        }
+
+        var baseline = BuildGameSignature(currentSnapshot);
+        var lastPoll = DateTime.UtcNow;
+        while (!Console.KeyAvailable)
+        {
+            if ((DateTime.UtcNow - lastPoll).TotalMilliseconds >= 1000)
+            {
+                lastPoll = DateTime.UtcNow;
+                try
+                {
+                    var response = await this.client.SendAsync(new GetGameSnapshotRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                    });
+                    if (response is GameSnapshotResponse updated && BuildGameSignature(updated) != baseline)
+                    {
+                        return (null, updated);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or SocketException)
+                {
+                    // Ignore transient poll errors; next player action will surface connection issues.
+                }
+            }
+
+            await Task.Delay(100);
+        }
+
+        return (Console.ReadKey(intercept: true), null);
+    }
+
+    private static string BuildGameSignature(GameSnapshotResponse snapshot)
+    {
+        var party = string.Join(
+            "|",
+            snapshot.ActiveParty.Select(m => $"{m.CharacterId}:{m.CurrentHp}/{m.MaxHp}:{m.IsDead}:{m.X},{m.Y}"));
+        var combat = snapshot.Combat is null
+            ? "none"
+            : $"{snapshot.Combat.Round}:{snapshot.Combat.CurrentActorId}:" + string.Join(
+                "|",
+                snapshot.Combat.Combatants.Select(c => $"{c.Id}:{c.Hp}/{c.MaxHp}:{c.IsDead}:{c.X},{c.Y}:{c.Actions}:{c.BonusActions}:{c.MovementFeet}"));
+        var lastLog = snapshot.RecentLog.Length > 0 ? snapshot.RecentLog[^1] : string.Empty;
+        return $"{snapshot.ElapsedSeconds}:{snapshot.InCombat}:{snapshot.RecentLog.Length}:{lastLog}:{party}:{combat}";
+    }
+
     private static void TrimGameLog(List<string> log)
     {
         while (log.Count > 300)
@@ -2555,7 +2655,9 @@ internal sealed class TuiApplication
                 new Layout("Log").Size(11)),
             new Layout("Actions").Size(34));
         var headerText = combat is not null
-            ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "—")}"
+            ? this.IsMyCombatTurn(snapshot, out _)
+                ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  [bold green]YOUR TURN ({Markup.Escape(currentCombatant?.Name ?? "—")})[/]"
+                : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "—")}"
             : "Exploration";
         root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  {headerText}")
         {
@@ -2567,8 +2669,11 @@ internal sealed class TuiApplication
         for (var i = 0; i < snapshot.ActiveParty.Length; i++)
         {
             var member = snapshot.ActiveParty[i];
-            partyLines.Add($"[bold yellow]{(i == 0 ? "@" : ((char)('A' + Math.Min(25, i))).ToString())} {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}");
-            partyLines.Add($"HP [green]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
+            var color = PartyColors[i % PartyColors.Length];
+            var hpColor = member.CurrentHp <= 0 ? "red" : "green";
+            var statusTag = member.IsDead ? " [bold red](DEAD)[/]" : member.CurrentHp <= 0 ? " [yellow](0 HP)[/]" : string.Empty;
+            partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
+            partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
             partyLines.Add($"[grey]Position ({member.X}, {member.Y}, {member.Elevation})[/]");
             partyLines.Add(string.Empty);
         }
@@ -2614,12 +2719,14 @@ internal sealed class TuiApplication
                 }
             }
 
+            var partyColorAt = new Dictionary<(int X, int Y), string>();
             for (var i = 0; i < snapshot.ActiveParty.Length; i++)
             {
                 var member = snapshot.ActiveParty[i];
                 if (member.Y >= 0 && member.Y < grid.Length && member.X >= 0 && member.X < grid[member.Y].Length)
                 {
-                    grid[member.Y][member.X] = i == 0 ? '@' : (char)('A' + Math.Min(25, i));
+                    grid[member.Y][member.X] = '@';
+                    partyColorAt[(member.X, member.Y)] = PartyColors[i % PartyColors.Length];
                 }
             }
 
@@ -2642,19 +2749,20 @@ internal sealed class TuiApplication
                 {
                     var cell = grid[y][x];
                     var background = cell == '#' ? "#4b5a68" : "#1b232b";
-                    var foreground = cell switch
-                    {
-                        '@' => "bold yellow",
-                        'D' => "bold red",
-                        '!' => "bold red",
-                        '*' => "bold orange1",
-                        '+' => "yellow",
-                        '\'' => "green",
-                        'x' => "green",
-                        _ when cell is >= 'A' and <= 'Z' => "bold cyan",
-                        _ when cell is >= 'a' and <= 'z' => "bold red",
-                        _ => "grey",
-                    };
+                    var foreground = cell == '@' && partyColorAt.TryGetValue((x, y), out var partyColor)
+                        ? partyColor
+                        : cell switch
+                        {
+                            '@' => "bold yellow",
+                            'D' => "bold red",
+                            '!' => "bold red",
+                            '*' => "bold orange1",
+                            '+' => "yellow",
+                            '\'' => "green",
+                            'x' => "green",
+                            _ when cell is >= 'a' and <= 'z' => "bold red",
+                            _ => "grey",
+                        };
                     topLine.Append(cell == '#' ? $"[on {background}]        [/]" : $"[{foreground} on {background}]   {Markup.Escape(cell.ToString())}    [/]");
                     bottomLine.Append($"[on {background}]        [/]");
                 }
@@ -2667,8 +2775,8 @@ internal sealed class TuiApplication
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(combat is null
-                ? "MAP  —  @ you  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"
-                : "MAP  —  @ you  A ally  a-z enemies  # wall  . floor"),
+                ? "MAP  —  @ party  # wall  . floor  D locked  + door  ' open  ! trap  x disarmed"
+                : "MAP  —  @ party  a-z enemies  # wall  . floor"),
             Border = BoxBorder.Rounded,
             Expand = true,
         });

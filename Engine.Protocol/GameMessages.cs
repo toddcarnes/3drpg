@@ -294,6 +294,10 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets active combat snapshot when in combat.</summary>
     [Key(12)]
     public GameCombatSnapshotMessage? Combat { get; set; }
+
+    /// <summary>Gets or sets recent shared session event log lines.</summary>
+    [Key(13)]
+    public string[] RecentLog { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>Request making a basic weapon/unarmed attack with the current combat actor.</summary>

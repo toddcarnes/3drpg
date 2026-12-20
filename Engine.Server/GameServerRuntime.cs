@@ -62,6 +62,7 @@ public sealed class GameServerRuntime
     private readonly Dictionary<Guid, GameSession> sessions = new();
     private readonly Dictionary<Guid, HashSet<Guid>> sessionPlayers = new();
     private readonly Dictionary<Guid, Guid> lobbyGameIds = new();
+    private readonly Dictionary<Guid, List<string>> sessionLogs = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
@@ -980,30 +981,30 @@ public sealed class GameServerRuntime
         var snapshot = this.BuildGameSnapshot(state);
         if (Math.Abs(request.Dx) + Math.Abs(request.Dy) != 1)
         {
-            return ActionResult(false, "Move one grid step at a time.", snapshot);
+            return this.ActionResult(false, "Move one grid step at a time.", snapshot);
         }
 
         var characterId = GetControlledCharacterId(state, request.PlayerId);
         if (characterId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to move.", snapshot);
+            return this.ActionResult(false, "No active character available to move.", snapshot);
         }
 
         if (TryGetIncapacitatedError(state, characterId, out var downedError))
         {
-            return ActionResult(false, downedError, snapshot);
+            return this.ActionResult(false, downedError, snapshot);
         }
 
         if (state.Exploration is null || !state.Exploration.Positions.TryGetValue(characterId, out var current))
         {
-            return ActionResult(false, "No active exploration scene position.", snapshot);
+            return this.ActionResult(false, "No active exploration scene position.", snapshot);
         }
 
         var target = new GridPosition(current.X + request.Dx, current.Y + request.Dy, current.Elevation);
         var result = ExplorationRules.MoveCharacter(state, this.Content, characterId, new[] { target });
         if (!result.Success)
         {
-            return ActionResult(false, result.Error ?? "Cannot move there.", snapshot);
+            return this.ActionResult(false, result.Error ?? "Cannot move there.", snapshot);
         }
 
         var updatedState = result.State;
@@ -1029,11 +1030,64 @@ public sealed class GameServerRuntime
 
         session.SetState(updatedState);
         var message = trapMessages.Count > 0 ? string.Join(" ", trapMessages) : $"Moved to ({target.X},{target.Y}).";
-        return ActionResult(true, message, this.BuildGameSnapshot(updatedState));
+        return this.ActionResult(true, message, this.BuildGameSnapshot(updatedState));
     }
 
-    private static GameActionResponse ActionResult(bool success, string message, GameSnapshotResponse snapshot)
-        => new() { Success = success, Message = message, Snapshot = snapshot };
+    private GameActionResponse ActionResult(bool success, string message, GameSnapshotResponse snapshot)
+    {
+        if (success && !string.IsNullOrWhiteSpace(message))
+        {
+            this.AppendSessionLog(snapshot.GameId, message);
+            snapshot.RecentLog = this.GetSessionLogSnapshot(snapshot.GameId);
+        }
+
+        return new GameActionResponse { Success = success, Message = message, Snapshot = snapshot };
+    }
+
+    private void AppendSessionLog(Guid gameId, string message)
+    {
+        if (!this.sessionLogs.TryGetValue(gameId, out var list))
+        {
+            list = new List<string>();
+            this.sessionLogs[gameId] = list;
+        }
+
+        list.Add(message);
+        if (list.Count > 100)
+        {
+            list.RemoveRange(0, list.Count - 100);
+        }
+    }
+
+    private string[] GetSessionLogSnapshot(Guid gameId)
+        => this.sessionLogs.TryGetValue(gameId, out var list) ? list.ToArray() : Array.Empty<string>();
+
+    private string[] GetOrInitSessionLog(GameState state, string sceneName, string sceneDescription, GameCombatSnapshotMessage? combat)
+    {
+        if (!this.sessionLogs.TryGetValue(state.GameId, out var list))
+        {
+            list = new List<string>
+            {
+                string.IsNullOrWhiteSpace(sceneDescription)
+                    ? "Session started. No active scene."
+                    : $"Entered {sceneName}: {sceneDescription}",
+            };
+            if (combat is not null)
+            {
+                var enemyNames = string.Join(", ", combat.Combatants.Where(c => !c.IsPlayerCharacter).Select(c => c.Name));
+                list.Add($"Combat started! Enemies: {enemyNames}");
+                var firstActor = combat.Combatants.FirstOrDefault(c => c.IsCurrentTurn);
+                if (firstActor is not null)
+                {
+                    list.Add($"Round {combat.Round} — {firstActor.Name}'s turn.");
+                }
+            }
+
+            this.sessionLogs[state.GameId] = list;
+        }
+
+        return list.ToArray();
+    }
 
     private object HandleExplorationSearch(ExplorationSearchRequest request)
     {
@@ -1047,18 +1101,18 @@ public sealed class GameServerRuntime
         var characterId = GetControlledCharacterId(state, request.PlayerId);
         if (characterId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to search.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to search.", this.BuildGameSnapshot(state));
         }
 
         if (TryGetIncapacitatedError(state, characterId, out var downedError))
         {
-            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
         }
 
         var result = ExplorationRules.SearchHiddenFeatures(state, this.Content, characterId);
         if (!result.Success)
         {
-            return ActionResult(false, result.Error ?? "Search failed.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, result.Error ?? "Search failed.", this.BuildGameSnapshot(state));
         }
 
         session.SetState(result.State);
@@ -1068,7 +1122,7 @@ public sealed class GameServerRuntime
             : "Search found: " + string.Join(", ", events.Select(ev => ev.Kind == "trap_detected"
                 ? $"trap {ev.SubjectId}"
                 : ev.Kind == "secret_door_discovered" ? $"secret door {ev.SubjectId}" : ev.Kind));
-        return ActionResult(true, message, this.BuildGameSnapshot(result.State));
+        return this.ActionResult(true, message, this.BuildGameSnapshot(result.State));
     }
 
     private object HandleExplorationDoorAction(ExplorationDoorActionRequest request)
@@ -1084,31 +1138,31 @@ public sealed class GameServerRuntime
             string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
             !this.Content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
         {
-            return ActionResult(false, "No active scene.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active scene.", this.BuildGameSnapshot(state));
         }
 
         var sceneDoor = scene.Doors.FirstOrDefault(door => string.Equals(door.Id, request.DoorId, StringComparison.OrdinalIgnoreCase));
         if (sceneDoor is null || !state.Exploration.Doors.TryGetValue(sceneDoor.Id, out var doorState))
         {
-            return ActionResult(false, "Unknown door.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "Unknown door.", this.BuildGameSnapshot(state));
         }
 
         if (sceneDoor.Secret && !doorState.Discovered)
         {
-            return ActionResult(false, "You have not discovered that door.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "You have not discovered that door.", this.BuildGameSnapshot(state));
         }
 
         var characterId = GetControlledCharacterId(state, request.PlayerId);
         if (characterId != Guid.Empty && TryGetIncapacitatedError(state, characterId, out var downedError))
         {
-            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
         }
 
         if (characterId == Guid.Empty ||
             !state.Exploration.Positions.TryGetValue(characterId, out var position) ||
             Math.Max(Math.Abs(position.X - sceneDoor.X), Math.Abs(position.Y - sceneDoor.Y)) > 1)
         {
-            return ActionResult(false, "Move next to the door first.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "Move next to the door first.", this.BuildGameSnapshot(state));
         }
 
         var action = request.Action.Trim().ToLowerInvariant();
@@ -1117,7 +1171,7 @@ public sealed class GameServerRuntime
         {
             if (!sceneDoor.Locked || doorState.Unlocked)
             {
-                return ActionResult(false, "The door is already unlocked.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "The door is already unlocked.", this.BuildGameSnapshot(state));
             }
 
             var character = state.Characters[characterId];
@@ -1128,24 +1182,24 @@ public sealed class GameServerRuntime
             if (!check.Success)
             {
                 session.SetState(advanced);
-                return ActionResult(false, $"Lockpick failed (Sleight of Hand {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
+                return this.ActionResult(false, $"Lockpick failed (Sleight of Hand {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
             }
 
             var unlocked = ExplorationRules.UnlockDoor(advanced, this.Content, sceneDoor.Id);
             if (!unlocked.Success)
             {
-                return ActionResult(false, unlocked.Error ?? "Could not unlock door.", this.BuildGameSnapshot(advanced));
+                return this.ActionResult(false, unlocked.Error ?? "Could not unlock door.", this.BuildGameSnapshot(advanced));
             }
 
             session.SetState(unlocked.State);
-            return ActionResult(true, $"Picked the lock (Sleight of Hand {check.Total} vs DC {dc}).", this.BuildGameSnapshot(unlocked.State));
+            return this.ActionResult(true, $"Picked the lock (Sleight of Hand {check.Total} vs DC {dc}).", this.BuildGameSnapshot(unlocked.State));
         }
 
         if (action == "bash")
         {
             if (!sceneDoor.Locked || doorState.Unlocked)
             {
-                return ActionResult(false, "The door is already unlocked.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "The door is already unlocked.", this.BuildGameSnapshot(state));
             }
 
             var character = state.Characters[characterId];
@@ -1156,18 +1210,18 @@ public sealed class GameServerRuntime
             if (!check.Success)
             {
                 session.SetState(advanced);
-                return ActionResult(false, $"Failed to bash the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
+                return this.ActionResult(false, $"Failed to bash the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(advanced));
             }
 
             var unlocked = ExplorationRules.UnlockDoor(advanced, this.Content, sceneDoor.Id);
             var opened = unlocked.Success ? ExplorationRules.OpenDoor(unlocked.State, this.Content, sceneDoor.Id) : unlocked;
             if (!opened.Success)
             {
-                return ActionResult(false, opened.Error ?? "Could not bash the door open.", this.BuildGameSnapshot(advanced));
+                return this.ActionResult(false, opened.Error ?? "Could not bash the door open.", this.BuildGameSnapshot(advanced));
             }
 
             session.SetState(opened.State);
-            return ActionResult(true, $"Bashed the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(opened.State));
+            return this.ActionResult(true, $"Bashed the door open (Strength {check.Total} vs DC {dc}).", this.BuildGameSnapshot(opened.State));
         }
 
         if (action == "open")
@@ -1175,11 +1229,11 @@ public sealed class GameServerRuntime
             var opened = ExplorationRules.OpenDoor(state, this.Content, sceneDoor.Id);
             if (!opened.Success)
             {
-                return ActionResult(false, opened.Error ?? "Could not open door.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, opened.Error ?? "Could not open door.", this.BuildGameSnapshot(state));
             }
 
             session.SetState(opened.State);
-            return ActionResult(true, "Opened the door.", this.BuildGameSnapshot(opened.State));
+            return this.ActionResult(true, "Opened the door.", this.BuildGameSnapshot(opened.State));
         }
 
         if (action == "close")
@@ -1187,14 +1241,14 @@ public sealed class GameServerRuntime
             var closed = ExplorationRules.CloseDoor(state, sceneDoor.Id);
             if (!closed.Success)
             {
-                return ActionResult(false, closed.Error ?? "Could not close door.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, closed.Error ?? "Could not close door.", this.BuildGameSnapshot(state));
             }
 
             session.SetState(closed.State);
-            return ActionResult(true, "Closed the door.", this.BuildGameSnapshot(closed.State));
+            return this.ActionResult(true, "Closed the door.", this.BuildGameSnapshot(closed.State));
         }
 
-        return ActionResult(false, $"Unsupported door action '{request.Action}'.", this.BuildGameSnapshot(state));
+        return this.ActionResult(false, $"Unsupported door action '{request.Action}'.", this.BuildGameSnapshot(state));
     }
 
     private object HandleCombatAttack(CombatAttackRequest request)
@@ -1208,20 +1262,20 @@ public sealed class GameServerRuntime
         var state = session.State;
         if (state.ActiveCombat is null)
         {
-            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
         }
 
         var actorId = GetControlledCharacterId(state, request.PlayerId);
         if (actorId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to attack.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to attack.", this.BuildGameSnapshot(state));
         }
 
         var (updated, message, success) = this.ApplyCombatAndAdvance(
             state,
             new CombatAction(CombatActionKind.Attack, actorId, TargetId: request.TargetId == Guid.Empty ? null : request.TargetId));
         session.SetState(updated);
-        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+        return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
 
     private object HandleCombatMove(CombatMoveRequest request)
@@ -1235,18 +1289,18 @@ public sealed class GameServerRuntime
         var state = session.State;
         if (state.ActiveCombat is null)
         {
-            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
         }
 
         if (Math.Abs(request.Dx) > 1 || Math.Abs(request.Dy) > 1 || (request.Dx == 0 && request.Dy == 0))
         {
-            return ActionResult(false, "Move one grid step at a time.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "Move one grid step at a time.", this.BuildGameSnapshot(state));
         }
 
         var actorId = GetControlledCharacterId(state, request.PlayerId);
         if (actorId == Guid.Empty || !state.ActiveCombat.Combatants.TryGetValue(actorId, out var actor))
         {
-            return ActionResult(false, "No active character available to move.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to move.", this.BuildGameSnapshot(state));
         }
 
         var destination = new GridPosition(actor.Position.X + request.Dx, actor.Position.Y + request.Dy, actor.Position.Elevation);
@@ -1254,7 +1308,7 @@ public sealed class GameServerRuntime
             state,
             new CombatAction(CombatActionKind.Move, actorId, Destination: destination));
         session.SetState(updated);
-        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+        return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
 
     private object HandleCombatEndTurn(CombatEndTurnRequest request)
@@ -1268,20 +1322,20 @@ public sealed class GameServerRuntime
         var state = session.State;
         if (state.ActiveCombat is null)
         {
-            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
         }
 
         var actorId = GetControlledCharacterId(state, request.PlayerId);
         if (actorId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to end turn.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to end turn.", this.BuildGameSnapshot(state));
         }
 
         var (updated, message, success) = this.ApplyCombatAndAdvance(
             state,
             new CombatAction(CombatActionKind.EndTurn, actorId));
         session.SetState(updated);
-        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+        return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
 
     private object HandleGetCharacterDetail(GetCharacterDetailRequest request)
@@ -1757,13 +1811,13 @@ public sealed class GameServerRuntime
         var state = session.State;
         if (state.ActiveCombat is null)
         {
-            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
         }
 
         var actorId = GetControlledCharacterId(state, request.PlayerId);
         if (actorId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to act.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to act.", this.BuildGameSnapshot(state));
         }
 
         var kind = request.Action.Trim().ToLowerInvariant() switch
@@ -1777,14 +1831,14 @@ public sealed class GameServerRuntime
         };
         if (kind is null)
         {
-            return ActionResult(false, $"Unsupported combat action '{request.Action}'.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, $"Unsupported combat action '{request.Action}'.", this.BuildGameSnapshot(state));
         }
 
         var (updated, message, success) = this.ApplyCombatAndAdvance(
             state,
             new CombatAction(kind.Value, actorId, TargetId: request.TargetId));
         session.SetState(updated);
-        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+        return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
 
     private object HandleCombatBonusAction(CombatBonusActionRequest request)
@@ -1799,24 +1853,24 @@ public sealed class GameServerRuntime
         var combat = state.ActiveCombat;
         if (combat is null)
         {
-            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
         }
 
         var actorId = GetControlledCharacterId(state, request.PlayerId);
         if (actorId == Guid.Empty || !combat.Combatants.TryGetValue(actorId, out var combatant) || !state.Characters.TryGetValue(actorId, out var character))
         {
-            return ActionResult(false, "No active character available for a bonus action.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available for a bonus action.", this.BuildGameSnapshot(state));
         }
 
         if (combat.CurrentActorId != actorId)
         {
-            return ActionResult(false, "It is not this combatant's turn.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "It is not this combatant's turn.", this.BuildGameSnapshot(state));
         }
 
         var allowance = combat.Allowances.TryGetValue(actorId, out var found) ? found : CombatantAllowances.None;
         if (allowance.BonusActions < 1)
         {
-            return ActionResult(false, "No Bonus Action remaining.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No Bonus Action remaining.", this.BuildGameSnapshot(state));
         }
 
         var action = request.Action.Trim().ToLowerInvariant();
@@ -1826,7 +1880,7 @@ public sealed class GameServerRuntime
             var secondWind = resources.FirstOrDefault(item => string.Equals(item.FeatureId, "second-wind-1", StringComparison.OrdinalIgnoreCase));
             if (secondWind is null || secondWind.RemainingUses <= 0)
             {
-                return ActionResult(false, "Second Wind has no uses remaining.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "Second Wind has no uses remaining.", this.BuildGameSnapshot(state));
             }
 
             var used = ProgressionRules.UseFeatureResource(character, this.Content, secondWind.FeatureId);
@@ -1843,7 +1897,7 @@ public sealed class GameServerRuntime
             var updatedCharacters = new Dictionary<Guid, Character>(state.Characters) { [actorId] = updatedCharacter };
             var updatedState = state with { ActiveCombat = updatedCombat, Characters = updatedCharacters, Rng = nextRng };
             session.SetState(updatedState);
-            return ActionResult(true, $"Second Wind heals {healed - combatant.Hp} HP ({secondWind.RemainingUses - 1} use(s) left).", this.BuildGameSnapshot(updatedState));
+            return this.ActionResult(true, $"Second Wind heals {healed - combatant.Hp} HP ({secondWind.RemainingUses - 1} use(s) left).", this.BuildGameSnapshot(updatedState));
         }
 
         if (action == "cunning-dash" || action == "cunning-disengage")
@@ -1852,7 +1906,7 @@ public sealed class GameServerRuntime
                 .Any(feature => string.Equals(feature.Feature.Name, "Cunning Action", StringComparison.OrdinalIgnoreCase));
             if (!hasCunningAction)
             {
-                return ActionResult(false, "Cunning Action is not available to this character.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "Cunning Action is not available to this character.", this.BuildGameSnapshot(state));
             }
 
             var updatedCombat = combat;
@@ -1880,10 +1934,10 @@ public sealed class GameServerRuntime
             var updatedState = state with { ActiveCombat = updatedCombat };
             session.SetState(updatedState);
             var verb = action == "cunning-dash" ? "Dashes as a Bonus Action" : "Disengages as a Bonus Action";
-            return ActionResult(true, $"{combatant.Name} {verb}.", this.BuildGameSnapshot(updatedState));
+            return this.ActionResult(true, $"{combatant.Name} {verb}.", this.BuildGameSnapshot(updatedState));
         }
 
-        return ActionResult(false, $"Unsupported bonus action '{request.Action}'.", this.BuildGameSnapshot(state));
+        return this.ActionResult(false, $"Unsupported bonus action '{request.Action}'.", this.BuildGameSnapshot(state));
     }
 
     private (GameState State, string Message, bool Success) ApplyCombatAndAdvance(GameState state, CombatAction action)
@@ -2084,12 +2138,14 @@ public sealed class GameServerRuntime
                 "dodging" => $"{actorName} takes the Dodge action.",
                 "dashed" => $"{actorName} Dashes.",
                 "disengaged" => $"{actorName} Disengages.",
+                "shove" => $"{actorName} attempts to shove {targetName} (DC {ev.Amount} {ev.Message} save).",
+                "grapple" => $"{actorName} attempts to grapple {targetName} (DC {ev.Amount} {ev.Message} save).",
                 "helped" => $"{actorName} helps {targetName}.",
                 "death_save" => ev.Amount == 20
                     ? $"{actorName} rolled a Natural 20 on Death Save and regained 1 HP!"
                     : $"{actorName} rolled Death Save ({ev.Amount}): {ev.Message} (successes/failures).",
                 "weapon_mastery" => $"{actorName} [{ev.Message}].",
-                "condition_applied" => $"{targetName} gains condition {ev.Message}.",
+                "condition_applied" => $"{targetName} is now {ev.Message}.",
                 "combat_started" => "Combat started!",
                 "concentration_started" => $"{actorName} concentrates on {ev.Message}.",
                 "concentration_ended" => $"{actorName} loses concentration on {ev.Message}.",
@@ -2111,25 +2167,25 @@ public sealed class GameServerRuntime
         var characterId = GetControlledCharacterId(state, request.PlayerId);
         if (characterId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to disarm traps.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to disarm traps.", this.BuildGameSnapshot(state));
         }
 
         if (TryGetIncapacitatedError(state, characterId, out var downedError))
         {
-            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
         }
 
         var result = ExplorationRules.DisarmTrap(state, this.Content, characterId, request.TrapId);
         if (!result.Success)
         {
-            return ActionResult(false, result.Error ?? "Could not disarm trap.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, result.Error ?? "Could not disarm trap.", this.BuildGameSnapshot(state));
         }
 
         session.SetState(result.State);
         var events = result.Events ?? Array.Empty<ExplorationEvent>();
         var disarmed = events.Any(ev => ev.Kind == "trap_disarmed");
         var message = disarmed ? $"Disarmed {request.TrapId}." : $"Failed to disarm {request.TrapId}.";
-        return ActionResult(disarmed, message, this.BuildGameSnapshot(result.State));
+        return this.ActionResult(disarmed, message, this.BuildGameSnapshot(result.State));
     }
 
     private GameSession? FindAuthorizedSession(Guid playerId, Guid gameId)
@@ -2246,6 +2302,7 @@ public sealed class GameServerRuntime
         }
 
         snapshot.ActiveParty = party.ToArray();
+        snapshot.RecentLog = this.GetOrInitSessionLog(state, snapshot.SceneName, snapshot.SceneDescription, snapshot.Combat);
         return snapshot;
     }
 
@@ -2533,18 +2590,18 @@ public sealed class GameServerRuntime
         var characterId = GetControlledCharacterId(state, request.PlayerId);
         if (characterId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to recover.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to recover.", this.BuildGameSnapshot(state));
         }
 
         var result = ExplorationRules.RecoverFromStable(state, characterId);
         if (!result.Success)
         {
-            return ActionResult(false, result.Error ?? "Could not recover.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, result.Error ?? "Could not recover.", this.BuildGameSnapshot(state));
         }
 
         session.SetState(result.State);
         var message = result.Events?.FirstOrDefault()?.Message ?? "Regained consciousness with 1 HP.";
-        return ActionResult(true, message, this.BuildGameSnapshot(result.State));
+        return this.ActionResult(true, message, this.BuildGameSnapshot(result.State));
     }
 
     private object HandleExplorationRest(ExplorationRestRequest request)
@@ -2558,30 +2615,30 @@ public sealed class GameServerRuntime
         var state = session.State;
         if (state.ActiveCombat is not null)
         {
-            return ActionResult(false, "Cannot rest during combat.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "Cannot rest during combat.", this.BuildGameSnapshot(state));
         }
 
         var characterId = GetControlledCharacterId(state, request.PlayerId);
         if (characterId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to rest.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to rest.", this.BuildGameSnapshot(state));
         }
 
         if (TryGetIncapacitatedError(state, characterId, out var downedError))
         {
-            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
         }
 
         if (!Enum.IsDefined(typeof(RestKind), request.RestKind))
         {
-            return ActionResult(false, "Invalid rest kind.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "Invalid rest kind.", this.BuildGameSnapshot(state));
         }
 
         var kind = (RestKind)request.RestKind;
         var started = ExplorationRules.StartRest(state, this.Content, kind);
         if (!started.Success)
         {
-            return ActionResult(false, started.Error ?? "Could not start rest.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, started.Error ?? "Could not start rest.", this.BuildGameSnapshot(state));
         }
 
         var working = started.State;
@@ -2615,7 +2672,7 @@ public sealed class GameServerRuntime
         var completed = ExplorationRules.CompleteRest(working, this.Content);
         if (!completed.Success)
         {
-            return ActionResult(false, completed.Error ?? "Could not complete rest.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, completed.Error ?? "Could not complete rest.", this.BuildGameSnapshot(state));
         }
 
         // In co-op, any Stable 0 HP non-dead teammate also regains 1 HP after a Long Rest (8h >= 1d4h).
@@ -2633,7 +2690,7 @@ public sealed class GameServerRuntime
                     this.Content);
                 if (!swapped.Success)
                 {
-                    return ActionResult(false, swapped.Error ?? "Could not swap Weapon Mastery.", this.BuildGameSnapshot(state));
+                    return this.ActionResult(false, swapped.Error ?? "Could not swap Weapon Mastery.", this.BuildGameSnapshot(state));
                 }
 
                 var updatedChars = new Dictionary<Guid, Character>(finalState.Characters)
@@ -2671,7 +2728,7 @@ public sealed class GameServerRuntime
         var summary = notes.Count > 0
             ? $"{label} completed: {string.Join("; ", notes)}."
             : $"{label} completed.";
-        return ActionResult(true, summary, this.BuildGameSnapshot(finalState));
+        return this.ActionResult(true, summary, this.BuildGameSnapshot(finalState));
     }
 
     private object HandleCombatCastSpell(CombatCastSpellRequest request)
@@ -2685,18 +2742,18 @@ public sealed class GameServerRuntime
         var state = session.State;
         if (state.ActiveCombat is null)
         {
-            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
         }
 
         var actorId = GetControlledCharacterId(state, request.PlayerId);
         if (actorId == Guid.Empty)
         {
-            return ActionResult(false, "No active character available to cast spells.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to cast spells.", this.BuildGameSnapshot(state));
         }
 
         if (string.IsNullOrWhiteSpace(request.SpellId))
         {
-            return ActionResult(false, "Spell id is required.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "Spell id is required.", this.BuildGameSnapshot(state));
         }
 
         SpellCastSource? source = request.SlotLevel is { } level
@@ -2711,7 +2768,7 @@ public sealed class GameServerRuntime
                 SpellId: request.SpellId,
                 SpellSource: source));
         session.SetState(updated);
-        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+        return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
 
     private object HandleUseItem(UseItemRequest request)
@@ -2726,32 +2783,32 @@ public sealed class GameServerRuntime
         var actorId = GetControlledCharacterId(state, request.PlayerId);
         if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
         {
-            return ActionResult(false, "No active character available to use items.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "No active character available to use items.", this.BuildGameSnapshot(state));
         }
 
         if (TryGetIncapacitatedError(state, actorId, out var downedError))
         {
-            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
         }
 
         if (string.IsNullOrWhiteSpace(request.ItemId) ||
             !this.Content.Items.TryGetValue(request.ItemId, out var item))
         {
-            return ActionResult(false, $"Unknown item '{request.ItemId}'.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, $"Unknown item '{request.ItemId}'.", this.BuildGameSnapshot(state));
         }
 
         var ownedEntry = actor.Inventory.Items.FirstOrDefault(i =>
             string.Equals(i.ItemId, item.Id, StringComparison.OrdinalIgnoreCase) && i.Quantity > 0);
         if (ownedEntry is null)
         {
-            return ActionResult(false, $"{actor.Name} does not have '{item.Name}'.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, $"{actor.Name} does not have '{item.Name}'.", this.BuildGameSnapshot(state));
         }
 
         var effects = item.Mechanics?.Effects ?? Array.Empty<string>();
         var healingTag = effects.FirstOrDefault(e => e.StartsWith("healing:", StringComparison.OrdinalIgnoreCase));
         if (healingTag is null)
         {
-            return ActionResult(false, $"'{item.Name}' cannot be used directly right now.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, $"'{item.Name}' cannot be used directly right now.", this.BuildGameSnapshot(state));
         }
 
         var usesBonusAction = effects.Any(e => string.Equals(e, "consume:bonus-action", StringComparison.OrdinalIgnoreCase));
@@ -2761,34 +2818,34 @@ public sealed class GameServerRuntime
             var combat = state.ActiveCombat!;
             if (combat.CurrentActorId != actorId)
             {
-                return ActionResult(false, "It is not your turn.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "It is not your turn.", this.BuildGameSnapshot(state));
             }
 
             if (!combat.Allowances.TryGetValue(actorId, out var allowances))
             {
-                return ActionResult(false, "No action allowances available.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "No action allowances available.", this.BuildGameSnapshot(state));
             }
 
             if (usesBonusAction && allowances.BonusActions < 1)
             {
-                return ActionResult(false, "No Bonus Action remaining.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "No Bonus Action remaining.", this.BuildGameSnapshot(state));
             }
 
             if (!usesBonusAction && allowances.Actions < 1)
             {
-                return ActionResult(false, "No Action remaining.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "No Action remaining.", this.BuildGameSnapshot(state));
             }
         }
 
         var targetId = request.TargetId ?? actorId;
         if (!state.Characters.TryGetValue(targetId, out var target))
         {
-            return ActionResult(false, "Invalid item target.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, "Invalid item target.", this.BuildGameSnapshot(state));
         }
 
         if (target.IsDead)
         {
-            return ActionResult(false, $"{target.Name} is dead and cannot be healed by '{item.Name}'.", this.BuildGameSnapshot(state));
+            return this.ActionResult(false, $"{target.Name} is dead and cannot be healed by '{item.Name}'.", this.BuildGameSnapshot(state));
         }
 
         var diceRaw = healingTag["healing:".Length..].Trim();
@@ -2865,7 +2922,7 @@ public sealed class GameServerRuntime
         var msg = targetId == actorId
             ? $"{actor.Name} used {item.Name} and regained {actualHealed} HP ({newHp}/{updatedTarget.MaxHp} HP)."
             : $"{actor.Name} used {item.Name} on {updatedTarget.Name}, restoring {actualHealed} HP ({newHp}/{updatedTarget.MaxHp} HP).";
-        return ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
+        return this.ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
     }
 
     private static bool TryGetIncapacitatedError(GameState state, Guid characterId, out string message)

@@ -661,12 +661,18 @@ public static class CombatRules
         var saveAbility = action.SaveAbility ?? Ability.Strength;
         state = WithAllowances(state, actor.Id, allowances with { Actions = allowances.Actions - 1 });
         var save = RollSavingThrow(target, saveAbility, dc, context.Content, rng);
-        var events = new List<CombatEvent> { new("saving_throw", target.Id, null, save.Total, save.Success ? "success" : "failure") };
+        var events = new List<CombatEvent>
+        {
+            new(prone ? "shove" : "grapple", actor.Id, target.Id, dc, saveAbility.ToString()),
+            new("saving_throw", target.Id, null, save.Total, save.Success ? "success" : "failure"),
+        };
         if (!save.Success)
         {
             if (state.Combatants.TryGetValue(target.Id, out var liveTarget))
             {
-                state = ReplaceCombatant(state, ApplyCondition(liveTarget, prone ? "prone" : "grappled", actor.Id, 10, context.Content));
+                var conditionId = prone ? "prone" : "grappled";
+                state = ReplaceCombatant(state, ApplyCondition(liveTarget, conditionId, actor.Id, 10, context.Content));
+                events.Add(new CombatEvent("condition_applied", actor.Id, target.Id, null, conditionId));
             }
         }
 
