@@ -7,20 +7,17 @@ namespace Engine.Core.Domain;
 
 using Engine.Core.Rules;
 
-/// <summary>Fixed character creation steps in server-enforced order.</summary>
+/// <summary>Fixed character creation steps in server-enforced SRD 5.2.1 order.</summary>
 public enum CreationStep
 {
     /// <summary>Choose class and class skill proficiencies.</summary>
     Class,
 
-    /// <summary>Choose species and optional lineage.</summary>
-    Species,
-
-    /// <summary>Choose background.</summary>
+    /// <summary>Choose background (origin part 1).</summary>
     Background,
 
-    /// <summary>Choose level-1 class/species feature choices and starting languages.</summary>
-    FeaturesAndLanguages,
+    /// <summary>Choose species and optional lineage (origin part 2).</summary>
+    Species,
 
     /// <summary>Choose ability score method, base scores, and background increases.</summary>
     AbilityScores,
@@ -28,8 +25,14 @@ public enum CreationStep
     /// <summary>Choose class and background starting equipment options.</summary>
     Equipment,
 
+    /// <summary>Choose level-1 class/species/background feature choices and starting languages.</summary>
+    FeaturesAndLanguages,
+
     /// <summary>Choose cantrips/spells for spellcasting classes.</summary>
     Spells,
+
+    /// <summary>Choose alignment and character name to finalize the character.</summary>
+    Details,
 }
 
 /// <summary>Supported ability score generation methods.</summary>
@@ -138,7 +141,7 @@ public sealed record CreationState(
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> EmptyFeatureChoices
         = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
-    /// <summary>Gets whether all seven steps are complete and the draft is ready for final validation.</summary>
+    /// <summary>Gets whether all creation steps are complete and the draft is ready for final validation.</summary>
     public bool IsReadyToComplete
         => Enum.GetValues<CreationStep>().All(step => this.Completed.Contains(step));
 }

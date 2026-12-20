@@ -38,17 +38,10 @@ public sealed class CharacterCreationServiceTests
     private static async Task<CharacterCreationUpdate> SubmitFighterAsync(CharacterCreationService service, Guid playerId, string name = "Aria")
     {
         await service.StartCreationAsync(playerId);
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SetName, Id: name));
         await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"));
         await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }));
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"));
         await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"));
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }));
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }));
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }));
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
-        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"));
         await service.SubmitChoiceAsync(
             playerId,
             new CreationChoice(
@@ -64,9 +57,16 @@ public sealed class CharacterCreationServiceTests
                     [Ability.Charisma] = 8,
                 },
                 BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 }));
-        return await service.SubmitChoiceAsync(
+        await service.SubmitChoiceAsync(
             playerId,
             new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
+        return await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
     }
 
     [Fact]
@@ -157,14 +157,8 @@ public sealed class CharacterCreationServiceTests
         var steps = players.Select(async player =>
         {
             await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }));
-            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"));
             await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"));
-            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }));
-            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }));
-            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }));
-            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
-            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
-            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"));
             await service.SubmitChoiceAsync(player, new CreationChoice(
                 CreationChoiceKind.SetAbilityScores,
                 AbilityScoreMethod: AbilityScoreMethod.StandardArray,
@@ -178,7 +172,14 @@ public sealed class CharacterCreationServiceTests
                     [Ability.Charisma] = 8,
                 },
                 BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 }));
-            return await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
+            return await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SetName, Id: $"Player-{player:N}", SecondaryId: "Neutral"));
         }).ToArray();
         var results = await Task.WhenAll(steps);
         Assert.All(results, r => Assert.True(r.Success, r.Error?.Message));

@@ -308,13 +308,27 @@ public static class CharacterCreationRules
                 }
 
                 break;
+            case CreationStep.Details:
+                prompt = "Choose your alignment and name your character.";
+                foreach (var alignment in Enum.GetValues<CharacterAlignment>())
+                {
+                    options.Add(new CreationOption(
+                        alignment.ToString(),
+                        CharacterAlignmentFormatting.ToDisplayName(alignment),
+                        GetAlignmentDescription(alignment)));
+                }
+
+                break;
         }
 
+        var orderedOptions = step == CreationStep.Details
+            ? options.ToArray()
+            : options.OrderBy(o => o.Id, StringComparer.Ordinal).ToArray();
         return new StepOptions(
             step,
             GetStepNumber(step),
             step.ToString(),
-            options.OrderBy(o => o.Id, StringComparer.Ordinal).ToArray(),
+            orderedOptions,
             state.Completed,
             prompt,
             minSelections,
@@ -480,7 +494,7 @@ public static class CharacterCreationRules
         ArgumentNullException.ThrowIfNull(content);
         if (!state.IsReadyToComplete)
         {
-            return Fail(state, rng, "missing_prerequisite", "All seven creation steps must be completed before finishing.");
+            return Fail(state, rng, "missing_prerequisite", "All creation steps must be completed before finishing.");
         }
 
         if (string.IsNullOrWhiteSpace(state.CharacterName))
@@ -634,8 +648,28 @@ public static class CharacterCreationRules
             alignment = parsed;
         }
 
-        return new CreationResult(true, state with { CharacterName = choice.Id.Trim(), Alignment = alignment }, null, rng);
+        var updated = state with { CharacterName = choice.Id.Trim(), Alignment = alignment };
+        if (state.CurrentStep == CreationStep.Details)
+        {
+            return Advance(updated, CreationStep.Details, rng);
+        }
+
+        return new CreationResult(true, updated, null, rng);
     }
+
+    private static string GetAlignmentDescription(CharacterAlignment alignment) => alignment switch
+    {
+        CharacterAlignment.LawfulGood => "Acts with compassion and honor within a code or society.",
+        CharacterAlignment.NeutralGood => "Does the best they can to help others according to their needs.",
+        CharacterAlignment.ChaoticGood => "Follows their conscience, valuing kindness and freedom over rules.",
+        CharacterAlignment.LawfulNeutral => "Acts in accordance with law, tradition, or personal codes.",
+        CharacterAlignment.Neutral => "Prefers balance or avoids taking strong moral or ethical sides.",
+        CharacterAlignment.ChaoticNeutral => "Follows whims and prizes personal freedom above all else.",
+        CharacterAlignment.LawfulEvil => "Methodically takes what they want within a code or hierarchy.",
+        CharacterAlignment.NeutralEvil => "Does whatever they can get away with without compassion or qualms.",
+        CharacterAlignment.ChaoticEvil => "Acts with arbitrary violence, spurred by greed, hatred, or bloodlust.",
+        _ => string.Empty,
+    };
 
     private static CreationResult ApplyAlignment(CreationState state, CreationChoice choice, RngState rng)
     {
@@ -870,9 +904,21 @@ public static class CharacterCreationRules
         var updated = state with { FeatureChoices = updatedMap };
 
         var hasMore = pendingChoices.Any(p => !updatedMap.ContainsKey(p.Key));
-        return hasMore
-            ? new CreationResult(true, updated, null, rng)
-            : Advance(updated, CreationStep.FeaturesAndLanguages, rng);
+        if (hasMore)
+        {
+            return new CreationResult(true, updated, null, rng);
+        }
+
+        var advanced = Advance(updated, CreationStep.FeaturesAndLanguages, rng);
+        if (advanced.Success &&
+            !string.IsNullOrWhiteSpace(updated.ClassId) &&
+            content.Classes.TryGetValue(updated.ClassId, out var classDefinition) &&
+            classDefinition.Spellcasting is null)
+        {
+            advanced = Advance(advanced.State, CreationStep.Spells, rng);
+        }
+
+        return advanced;
     }
 
     private static CreationResult ApplyAbilityScores(CreationState state, CreationChoice choice, GameContent content, RngState rng)
@@ -953,13 +999,7 @@ public static class CharacterCreationRules
             ClassEquipmentOptionId = classOption.Id,
             BackgroundEquipmentOptionId = backgroundOption.Id,
         };
-        var advanced = Advance(updated, CreationStep.Equipment, rng);
-        if (advanced.Success && classDefinition.Spellcasting is null)
-        {
-            advanced = Advance(advanced.State, CreationStep.Spells, rng);
-        }
-
-        return advanced;
+        return Advance(updated, CreationStep.Equipment, rng);
     }
 
     private static CreationResult ApplySpells(CreationState state, CreationChoice choice, GameContent content, RngState rng)
@@ -1077,7 +1117,7 @@ public static class CharacterCreationRules
             return new CreationResult(true, updated with { CurrentStep = StepOrder[stepNumber] }, null, rng);
         }
 
-        return new CreationResult(true, updated with { CurrentStep = CreationStep.Spells }, null, rng);
+        return new CreationResult(true, updated with { CurrentStep = StepOrder[^1] }, null, rng);
     }
 
     private static IReadOnlyDictionary<Ability, int> EmptyIncreases()
@@ -1444,6 +1484,7 @@ public static class CharacterCreationRules
             case "weapon-mastery":
                 if (!string.IsNullOrWhiteSpace(state.ClassId) && content.Classes.TryGetValue(state.ClassId, out var cls))
                 {
+                    var startingItemIds = GetChosenStartingEquipmentItemIds(state, content);
                     var meleeOnly = string.Equals(pending.ChoiceFilter, "Melee", StringComparison.OrdinalIgnoreCase);
                     foreach (var item in content.Items.Values
                         .Where(i => i.Type == ItemType.Weapon && i.Mechanics?.Weapon?.MasteryProperty is not null)
@@ -1452,10 +1493,11 @@ public static class CharacterCreationRules
                         .OrderBy(i => i.Id, StringComparer.Ordinal))
                     {
                         var mastery = item.Mechanics!.Weapon!.MasteryProperty!.Value.ToString();
+                        var ownedPrefix = startingItemIds.Contains(item.Id) ? "[In your starting equipment] " : string.Empty;
                         options.Add(new CreationOption(
                             item.Id,
                             $"{item.Name} ({mastery})",
-                            $"{item.Mechanics.Weapon.Category} — Mastery: {mastery}. {item.Description}",
+                            $"{ownedPrefix}{item.Mechanics.Weapon.Category} — Mastery: {mastery}. {item.Description}",
                             new Dictionary<string, string>
                             {
                                 ["masteryProperty"] = mastery,
@@ -1529,6 +1571,42 @@ public static class CharacterCreationRules
         }
 
         return options;
+    }
+
+    private static HashSet<string> GetChosenStartingEquipmentItemIds(CreationState state, GameContent content)
+    {
+        var ids = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!string.IsNullOrWhiteSpace(state.ClassId) &&
+            !string.IsNullOrWhiteSpace(state.ClassEquipmentOptionId) &&
+            content.Classes.TryGetValue(state.ClassId, out var cls))
+        {
+            var option = cls.StartingEquipment.FirstOrDefault(o =>
+                string.Equals(o.Id, state.ClassEquipmentOptionId, StringComparison.OrdinalIgnoreCase));
+            if (option is not null)
+            {
+                foreach (var item in option.Items)
+                {
+                    ids.Add(item.ItemId);
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.BackgroundId) &&
+            !string.IsNullOrWhiteSpace(state.BackgroundEquipmentOptionId) &&
+            content.Backgrounds.TryGetValue(state.BackgroundId, out var bg))
+        {
+            var option = bg.StartingEquipment.FirstOrDefault(o =>
+                string.Equals(o.Id, state.BackgroundEquipmentOptionId, StringComparison.OrdinalIgnoreCase));
+            if (option is not null)
+            {
+                foreach (var item in option.Items)
+                {
+                    ids.Add(item.ItemId);
+                }
+            }
+        }
+
+        return ids;
     }
 
     private static HashSet<string> GetCurrentProficientSkills(CreationState state, GameContent content)

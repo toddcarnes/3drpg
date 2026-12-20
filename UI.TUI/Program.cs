@@ -295,29 +295,9 @@ internal sealed class TuiApplication
         ClearScreen();
         this.creationClassId = null;
         var start = await this.client.SendAsync(new CreationStartRequest { PlayerId = this.playerId.Value });
-        if (start is not CreationStepResponse step)
+        if (start is not CreationStepResponse currentStep)
         {
             this.ShowError(start);
-            return;
-        }
-
-        var name = AskText("Character name:");
-        var alignmentChoices = Enum.GetValues<CharacterAlignment>()
-            .Select(a => (Value: a, Label: CharacterAlignmentFormatting.ToDisplayName(a)))
-            .ToArray();
-        var alignmentIndex = ChooseIndex("Alignment", alignmentChoices.Select(a => a.Label).ToArray());
-        var selectedAlignment = alignmentChoices[alignmentIndex].Value.ToString();
-        var nameResponse = await this.client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = this.playerId.Value,
-            Kind = 0,
-            CharacterName = name,
-            Id = name,
-            SecondaryId = selectedAlignment,
-        });
-        if (nameResponse is not CreationStepResponse currentStep)
-        {
-            this.ShowError(nameResponse);
             return;
         }
 
@@ -411,7 +391,7 @@ internal sealed class TuiApplication
                     }
 
                     ClearScreen();
-                    AnsiConsole.Write(new Rule($"[yellow]Step 2/7: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
+                    AnsiConsole.Write(new Rule($"[yellow]Step 3/8: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
                     AnsiConsole.MarkupLine($"[bold]Choose a {Markup.Escape(species.Label)} lineage.[/]");
                     var lineageIndex = ChooseIndex(string.Empty, lineageLabels);
                     lineage = lineageIds[lineageIndex];
@@ -520,6 +500,18 @@ internal sealed class TuiApplication
                     Cantrips = chosenCantrips.ToArray(),
                     PreparedSpells = chosenPrepared.ToArray(),
                     Spellbook = spellbook?.ToArray(),
+                };
+
+            case "Details":
+                var alignment = this.PromptOption(step.Options, "Alignment");
+                var characterName = AskText("Character name:");
+                return new CreationChoiceRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    Kind = 0,
+                    CharacterName = characterName,
+                    Id = characterName,
+                    SecondaryId = alignment.Id,
                 };
 
             default:
@@ -2727,7 +2719,7 @@ internal sealed class TuiApplication
 
     private void RenderCreationStep(CreationStepResponse step)
     {
-        AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/7: {Markup.Escape(step.StepName)}[/]").LeftJustified());
+        AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/8: {Markup.Escape(step.StepName)}[/]").LeftJustified());
         if (!string.IsNullOrWhiteSpace(step.Prompt))
         {
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(step.Prompt)}[/]");

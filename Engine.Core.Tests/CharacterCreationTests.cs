@@ -19,17 +19,10 @@ public sealed class CharacterCreationTests
     private static CreationState CreateFighterDraft(GameContent content, Guid playerId)
     {
         var state = CharacterCreationRules.CreateDraft(playerId);
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Aria", SecondaryId: "LawfulGood"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"), content)).State;
         state = AssertSuccess(Apply(
             state,
             new CreationChoice(
@@ -42,19 +35,23 @@ public sealed class CharacterCreationTests
             state,
             new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"),
             content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Aria", SecondaryId: "LawfulGood"), content)).State;
         return state;
     }
 
     private static CreationState CreateWizardDraft(GameContent content, Guid playerId)
     {
         var state = CharacterCreationRules.CreateDraft(playerId);
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Elara"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "wizard"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Arcana, SkillIds.History }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "elf", SecondaryId: "elf-highelf"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "sage"), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:elf:keen-senses", Ids: new[] { SkillIds.Perception }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "draconic", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "elf", SecondaryId: "elf-highelf"), content)).State;
         state = AssertSuccess(Apply(
             state,
             new CreationChoice(
@@ -67,6 +64,8 @@ public sealed class CharacterCreationTests
             state,
             new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"),
             content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:elf:keen-senses", Ids: new[] { SkillIds.Perception }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "draconic", "elvish" }), content)).State;
         return state;
     }
 
@@ -126,16 +125,10 @@ public sealed class CharacterCreationTests
         Assert.Contains(skillOptions.Options, o => o.Id == SkillIds.Athletics);
 
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }), content)).State;
+        Assert.Equal(CreationStep.Background, state.CurrentStep);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"), content)).State;
         Assert.Equal(CreationStep.Species, state.CurrentStep);
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"), content)).State;
-        Assert.Equal(CreationStep.FeaturesAndLanguages, state.CurrentStep);
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
         Assert.Equal(CreationStep.AbilityScores, state.CurrentStep);
         state = AssertSuccess(Apply(
             state,
@@ -147,8 +140,17 @@ public sealed class CharacterCreationTests
             content)).State;
         Assert.Equal(CreationStep.Equipment, state.CurrentStep);
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"), content)).State;
+        Assert.Equal(CreationStep.FeaturesAndLanguages, state.CurrentStep);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
+        Assert.Equal(CreationStep.Details, state.CurrentStep);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Aria", SecondaryId: "Lawful Good"), content)).State;
         Assert.True(state.IsReadyToComplete);
-        Assert.Equal(CreationStep.Spells, state.CurrentStep);
+        Assert.Equal(CreationStep.Details, state.CurrentStep);
 
         var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
         var character = completed.Character!;
@@ -246,6 +248,7 @@ public sealed class CharacterCreationTests
                 PreparedSpells: new[] { "magic-missile", "shield", "detect-magic", "charm-person" },
                 Spellbook: new[] { "magic-missile", "shield", "detect-magic", "charm-person", "burning-hands", "chromatic-orb" }),
             content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Elara", SecondaryId: "NeutralGood"), content)).State;
         var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
         var character = completed.Character!;
         var sheet = completed.Sheet!;
@@ -397,7 +400,7 @@ public sealed class CharacterCreationTests
         Assert.Equal("invalid_step", wrongStep.Error!.Code);
 
         var back = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.NavigateBack), content)).State;
-        Assert.Equal(CreationStep.Equipment, back.CurrentStep);
+        Assert.Equal(CreationStep.Spells, back.CurrentStep);
         var toAbility = AssertSuccess(Apply(back, new CreationChoice(CreationChoiceKind.NavigateToStep, TargetStep: CreationStep.AbilityScores), content)).State;
         Assert.Equal(CreationStep.AbilityScores, toAbility.CurrentStep);
         var forward = Apply(toAbility, new CreationChoice(CreationChoiceKind.NavigateToStep, TargetStep: CreationStep.Spells), content);
@@ -501,11 +504,19 @@ public sealed class CharacterCreationTests
     {
         var content = await this.LoadContentAsync();
         var state = CharacterCreationRules.CreateDraft(Guid.NewGuid());
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Vex"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "rogue"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Acrobatics, SkillIds.Deception, SkillIds.Investigation, SkillIds.Persuasion }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "elf", SecondaryId: "elf-woodelf"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "criminal"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "elf", SecondaryId: "elf-woodelf"), content)).State;
+        state = AssertSuccess(Apply(
+            state,
+            new CreationChoice(
+                CreationChoiceKind.SetAbilityScores,
+                AbilityScoreMethod: AbilityScoreMethod.StandardArray,
+                AbilityScores: StandardArrayAssignment(),
+                BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Intelligence] = 1 }),
+            content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"), content)).State;
 
         // 1. Elf Keen Senses
         var step1 = CharacterCreationRules.GetStepOptions(state, content);
@@ -534,17 +545,8 @@ public sealed class CharacterCreationTests
         var greatswordRejected = Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:weapon-mastery-1", Ids: new[] { "dagger", "greatsword" }), content);
         Assert.False(greatswordRejected.Success);
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:weapon-mastery-1", Ids: new[] { "dagger", "shortbow" }), content)).State;
-        Assert.Equal(CreationStep.AbilityScores, state.CurrentStep);
-
-        state = AssertSuccess(Apply(
-            state,
-            new CreationChoice(
-                CreationChoiceKind.SetAbilityScores,
-                AbilityScoreMethod: AbilityScoreMethod.StandardArray,
-                AbilityScores: StandardArrayAssignment(),
-                BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Intelligence] = 1 }),
-            content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"), content)).State;
+        Assert.Equal(CreationStep.Details, state.CurrentStep);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Vex", SecondaryId: "ChaoticNeutral"), content)).State;
 
         var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
         var character = completed.Character!;
@@ -570,16 +572,10 @@ public sealed class CharacterCreationTests
     {
         var content = await this.LoadContentAsync();
         var state = CharacterCreationRules.CreateDraft(Guid.NewGuid());
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Rowan"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "druid"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Nature, SkillIds.Perception }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "dwarf"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "acolyte"), content)).State;
-
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
-        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:druid:primal-order-1", Ids: new[] { "warden" }), content)).State;
-        Assert.Equal(CreationStep.AbilityScores, state.CurrentStep);
-
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "dwarf"), content)).State;
         state = AssertSuccess(Apply(
             state,
             new CreationChoice(
@@ -589,6 +585,9 @@ public sealed class CharacterCreationTests
                 BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Wisdom] = 2, [Ability.Intelligence] = 1 }),
             content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:druid:primal-order-1", Ids: new[] { "warden" }), content)).State;
+        Assert.Equal(CreationStep.Spells, state.CurrentStep);
         state = AssertSuccess(Apply(
             state,
             new CreationChoice(
@@ -596,6 +595,7 @@ public sealed class CharacterCreationTests
                 Cantrips: new[] { "druidcraft", "guidance" },
                 PreparedSpells: new[] { "cure-wounds", "entangle", "faerie-fire", "healing-word" }),
             content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Rowan", SecondaryId: "Neutral"), content)).State;
 
         var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
         var character = completed.Character!;
@@ -632,6 +632,7 @@ public sealed class CharacterCreationTests
                 PreparedSpells: new[] { "magic-missile", "shield", "mage-armor", "detect-magic" },
                 Spellbook: new[] { "magic-missile", "shield", "mage-armor", "detect-magic", "find-familiar", "sleep" }),
             content)).State;
+        wizardDraft = AssertSuccess(Apply(wizardDraft, new CreationChoice(CreationChoiceKind.SetName, Id: "Elara", SecondaryId: "ChaoticNeutral"), content)).State;
         var wizard = AssertSuccess(CharacterCreationRules.Complete(wizardDraft, content, characterId: Guid.NewGuid())).Character!;
         var wizardSheet = CharacterSheet.FromCharacter(wizard, content);
 
