@@ -310,6 +310,8 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.Equal(characterId, RoundTrip(new GetCharacterDetailRequest { PlayerId = playerId, GameId = gameId, CharacterId = characterId }).CharacterId);
         Assert.Equal("entry-0", RoundTrip(new EquipInventoryItemRequest { PlayerId = playerId, GameId = gameId, EntryId = "entry-0" }).EntryId);
         Assert.Equal("entry-0", RoundTrip(new UnequipInventoryItemRequest { PlayerId = playerId, GameId = gameId, EntryId = "entry-0", Slot = 1 }).EntryId);
+        Assert.Equal("quiver", RoundTrip(new InsertIntoContainerRequest { PlayerId = playerId, GameId = gameId, ContainerEntryId = "quiver", ItemEntryId = "arrows", Quantity = 20 }).ContainerEntryId);
+        Assert.Equal("arrows", RoundTrip(new ExtractFromContainerRequest { PlayerId = playerId, GameId = gameId, ContainerEntryId = "quiver", ContainedEntryId = "arrows", Quantity = 20 }).ContainedEntryId);
     }
 
     [Fact]

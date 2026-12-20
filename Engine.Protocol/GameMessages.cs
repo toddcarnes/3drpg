@@ -564,6 +564,18 @@ public sealed class GameInventoryEntryMessage
     /// <summary>Gets or sets remaining charges.</summary>
     [Key(8)]
     public int Charges { get; set; }
+
+    /// <summary>Gets or sets whether this item is a container.</summary>
+    [Key(9)]
+    public bool IsContainer { get; set; }
+
+    /// <summary>Gets or sets nested container contents.</summary>
+    [Key(10)]
+    public GameInventoryEntryMessage[] Contents { get; set; } = Array.Empty<GameInventoryEntryMessage>();
+
+    /// <summary>Gets or sets allowed equipment slot int values.</summary>
+    [Key(11)]
+    public int[] AllowedSlots { get; set; } = Array.Empty<int>();
 }
 
 /// <summary>Equipped item summary.</summary>
@@ -760,6 +772,64 @@ public sealed class UnequipInventoryItemRequest
     /// <summary>Gets or sets optional equipment slot int value.</summary>
     [Key(4)]
     public int? Slot { get; set; }
+}
+
+/// <summary>Request moving an inventory item into a container.</summary>
+[MessagePackObject]
+public sealed class InsertIntoContainerRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets container entry id.</summary>
+    [Key(3)]
+    public string ContainerEntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item entry id.</summary>
+    [Key(4)]
+    public string ItemEntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity to move.</summary>
+    [Key(5)]
+    public int Quantity { get; set; } = 1;
+}
+
+/// <summary>Request moving an item out of a container to the top-level inventory.</summary>
+[MessagePackObject]
+public sealed class ExtractFromContainerRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets container entry id.</summary>
+    [Key(3)]
+    public string ContainerEntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets contained entry id.</summary>
+    [Key(4)]
+    public string ContainedEntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity to extract.</summary>
+    [Key(5)]
+    public int Quantity { get; set; } = 1;
 }
 
 /// <summary>Result of equip/unequip plus refreshed character detail.</summary>

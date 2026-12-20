@@ -172,6 +172,8 @@ public sealed class GameServerRuntime
             GetCharacterDetailRequest request => this.HandleGetCharacterDetail(request),
             EquipInventoryItemRequest request => this.HandleEquipInventoryItem(request),
             UnequipInventoryItemRequest request => this.HandleUnequipInventoryItem(request),
+            InsertIntoContainerRequest request => this.HandleInsertIntoContainer(request),
+            ExtractFromContainerRequest request => this.HandleExtractFromContainer(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
             TransferLobbyHostRequest request => this.HandleTransferHost(request),
             InviteToLobbyRequest request => this.HandleInviteToLobby(request),
@@ -1154,6 +1156,116 @@ public sealed class GameServerRuntime
         }
     }
 
+    private object HandleInsertIntoContainer(InsertIntoContainerRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = "Cannot rearrange inventory during combat.",
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+
+        try
+        {
+            var updatedInventory = InventoryRules.InsertIntoContainer(
+                character.Inventory,
+                this.Content.Items,
+                request.ContainerEntryId,
+                request.ItemEntryId,
+                Math.Max(1, request.Quantity));
+            var updatedCharacter = character with { Inventory = updatedInventory };
+            var characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter };
+            var updatedState = state with { Characters = characters };
+            session.SetState(updatedState);
+            return new GameInventoryActionResponse
+            {
+                Success = true,
+                Message = "Moved item into container.",
+                Detail = this.BuildCharacterDetail(updatedState, updatedCharacter),
+            };
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = ex.Message,
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+    }
+
+    private object HandleExtractFromContainer(ExtractFromContainerRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = "Cannot rearrange inventory during combat.",
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+
+        try
+        {
+            var updatedInventory = InventoryRules.ExtractFromContainer(
+                character.Inventory,
+                this.Content.Items,
+                request.ContainerEntryId,
+                request.ContainedEntryId,
+                Math.Max(1, request.Quantity));
+            var updatedCharacter = character with { Inventory = updatedInventory };
+            var characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter };
+            var updatedState = state with { Characters = characters };
+            session.SetState(updatedState);
+            return new GameInventoryActionResponse
+            {
+                Success = true,
+                Message = "Moved item out of container.",
+                Detail = this.BuildCharacterDetail(updatedState, updatedCharacter),
+            };
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+            return new GameInventoryActionResponse
+            {
+                Success = false,
+                Message = ex.Message,
+                Detail = this.BuildCharacterDetail(state, character),
+            };
+        }
+    }
+
     private static Character? ResolveOwnedCharacter(GameState state, Guid playerId, Guid? requestedCharacterId)
     {
         if (requestedCharacterId is { } requested && requested != Guid.Empty)
@@ -1197,21 +1309,7 @@ public sealed class GameServerRuntime
         for (var i = 0; i < character.Inventory.Items.Count; i++)
         {
             var item = character.Inventory.Items[i];
-            var entryId = item.InstanceId ?? $"entry-{i}";
-            var definition = this.Content.Items.GetValueOrDefault(item.ItemId);
-            var weight = definition is null ? 0.0 : definition.Weight * item.Quantity;
-            entries.Add(new GameInventoryEntryMessage
-            {
-                EntryId = entryId,
-                ItemId = item.ItemId,
-                Name = definition?.Name ?? item.ItemId,
-                Quantity = item.Quantity,
-                Weight = weight,
-                Description = definition?.Description ?? string.Empty,
-                EquippedSlot = equippedByEntry.TryGetValue(entryId, out var slot) ? (int)slot : null,
-                Attuned = character.Inventory.AttunedIds.Contains(entryId, StringComparer.Ordinal),
-                Charges = item.Charges,
-            });
+            entries.Add(this.BuildInventoryEntryMessage(item, item.InstanceId ?? $"entry-{i}", equippedByEntry, character.Inventory.AttunedIds));
         }
 
         var equipped = character.Inventory.Equipped
@@ -1273,6 +1371,36 @@ public sealed class GameServerRuntime
             },
             TotalWeight = InventoryRules.GetTotalWeight(character.Inventory, this.Content.Items, character.Inventory.EffectiveSettings),
             CarryCapacity = carrying.CarryPounds,
+        };
+    }
+
+    private GameInventoryEntryMessage BuildInventoryEntryMessage(
+        ItemEntry item,
+        string entryId,
+        IReadOnlyDictionary<string, EquipmentSlot> equippedByEntry,
+        IReadOnlyList<string> attunedIds)
+    {
+        var definition = this.Content.Items.GetValueOrDefault(item.ItemId);
+        var allowedSlots = definition is null
+            ? Array.Empty<int>()
+            : InventoryRules.GetAllowedEquipmentSlots(definition).Select(slot => (int)slot).ToArray();
+        var contents = (item.Contents ?? Array.Empty<ItemEntry>())
+            .Select((content, index) => this.BuildInventoryEntryMessage(content, content.InstanceId ?? $"{entryId}-content-{index}", equippedByEntry, attunedIds))
+            .ToArray();
+        return new GameInventoryEntryMessage
+        {
+            EntryId = entryId,
+            ItemId = item.ItemId,
+            Name = definition?.Name ?? item.ItemId,
+            Quantity = item.Quantity,
+            Weight = definition is null ? 0.0 : definition.Weight * item.Quantity,
+            Description = definition?.Description ?? string.Empty,
+            EquippedSlot = equippedByEntry.TryGetValue(entryId, out var slot) ? (int)slot : null,
+            Attuned = attunedIds.Contains(entryId, StringComparer.Ordinal),
+            Charges = item.Charges,
+            IsContainer = definition?.Mechanics?.Container is not null,
+            Contents = contents,
+            AllowedSlots = allowedSlots,
         };
     }
 

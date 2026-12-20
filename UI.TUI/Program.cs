@@ -1223,6 +1223,17 @@ internal sealed class TuiApplication
                     $"{entry.Weight:0.##} lb",
                     entry.Charges > 0 ? entry.Charges.ToString(CultureInfo.InvariantCulture) : "-",
                     Markup.Escape(entry.Description));
+                foreach (var content in entry.Contents)
+                {
+                    table.AddRow(
+                        Markup.Escape($"  └ {content.Name}"),
+                        content.Quantity.ToString(CultureInfo.InvariantCulture),
+                        "-",
+                        content.Attuned ? "Yes" : "No",
+                        $"{content.Weight:0.##} lb",
+                        content.Charges > 0 ? content.Charges.ToString(CultureInfo.InvariantCulture) : "-",
+                        Markup.Escape(content.Description));
+                }
             }
 
             AnsiConsole.Write(table);
@@ -1233,22 +1244,44 @@ internal sealed class TuiApplication
                 AnsiConsole.MarkupLine("[bold]Equipped:[/] " + Markup.Escape(string.Join(", ", detail.Equipped.Select(item => $"{(EquipmentSlot)item.Slot}: {item.Name}"))));
             }
 
-            var choices = new List<string>();
+            var labels = new List<string>();
+            var actions = new List<(string Kind, GameInventoryEntryMessage Entry)>();
             foreach (var entry in detail.Inventory)
             {
-                choices.Add(entry.EquippedSlot is null ? $"Equip: {entry.Name}" : $"Unequip: {entry.Name}");
+                if (entry.IsContainer)
+                {
+                    labels.Add($"Manage container: {entry.Name} ({entry.Contents.Length} item type(s))");
+                    actions.Add(("container", entry));
+                }
+
+                if (entry.EquippedSlot is not null)
+                {
+                    labels.Add($"Unequip: {entry.Name}");
+                    actions.Add(("unequip", entry));
+                }
+                else if (entry.AllowedSlots.Length > 0)
+                {
+                    labels.Add($"Equip: {entry.Name}");
+                    actions.Add(("equip", entry));
+                }
             }
 
-            choices.Add("Back");
-            var choice = Choose("Inventory", choices);
-            if (choice == "Back")
+            labels.Add("Back");
+            var choiceIndex = ChooseIndex("Inventory (Esc backs out)", labels, null, true);
+            if (choiceIndex < 0 || choiceIndex == labels.Count - 1)
             {
                 return;
             }
 
-            var index = choices.IndexOf(choice);
-            var selected = detail.Inventory[index];
-            object result = selected.EquippedSlot is null
+            var action = actions[choiceIndex];
+            var selected = action.Entry;
+            if (action.Kind == "container")
+            {
+                detail = await this.ShowContainerAsync(gameId, detail, selected.EntryId);
+                continue;
+            }
+
+            object result = action.Kind == "equip"
                 ? await this.client.SendAsync(new EquipInventoryItemRequest
                 {
                     PlayerId = this.playerId.Value,
@@ -1263,10 +1296,116 @@ internal sealed class TuiApplication
                     EntryId = selected.EntryId,
                     Slot = selected.EquippedSlot,
                 });
-            if (result is GameInventoryActionResponse action)
+            if (result is GameInventoryActionResponse actionResponse)
             {
-                detail = action.Detail;
-                AnsiConsole.MarkupLine(action.Success ? $"[green]{Markup.Escape(action.Message)}[/]" : $"[red]{Markup.Escape(action.Message)}[/]");
+                detail = actionResponse.Detail;
+                AnsiConsole.MarkupLine(actionResponse.Success ? $"[green]{Markup.Escape(actionResponse.Message)}[/]" : $"[red]{Markup.Escape(actionResponse.Message)}[/]");
+                Pause();
+            }
+            else
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(FormatGameError(result))}[/]");
+                Pause();
+            }
+        }
+    }
+
+    private async Task<GameCharacterDetailResponse> ShowContainerAsync(Guid gameId, GameCharacterDetailResponse detail, string containerEntryId)
+    {
+        if (this.playerId is null)
+        {
+            return detail;
+        }
+
+        while (true)
+        {
+            var container = detail.Inventory.FirstOrDefault(entry => string.Equals(entry.EntryId, containerEntryId, StringComparison.Ordinal));
+            if (container is null)
+            {
+                return detail;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — {Markup.Escape(container.Name)}[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(container.Description)}[/]");
+            if (container.Contents.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]Container is empty.[/]");
+            }
+            else
+            {
+                var contentsTable = new Table().AddColumn("Contents").AddColumn("Qty").AddColumn("Weight").AddColumn("Description");
+                foreach (var content in container.Contents)
+                {
+                    contentsTable.AddRow(
+                        Markup.Escape(content.Name),
+                        content.Quantity.ToString(CultureInfo.InvariantCulture),
+                        $"{content.Weight:0.##} lb",
+                        Markup.Escape(content.Description));
+                }
+
+                AnsiConsole.Write(contentsTable);
+            }
+
+            var labels = new List<string> { "Put an item into container" };
+            labels.AddRange(container.Contents.Select(content => $"Take out: {content.Name} x{content.Quantity}"));
+            labels.Add("Back");
+            var choiceIndex = ChooseIndex($"Container: {container.Name} (Esc backs out)", labels, null, true);
+            if (choiceIndex < 0 || choiceIndex == labels.Count - 1)
+            {
+                return detail;
+            }
+
+            object result;
+            if (choiceIndex == 0)
+            {
+                var candidates = detail.Inventory
+                    .Where(entry => !string.Equals(entry.EntryId, containerEntryId, StringComparison.Ordinal) && !entry.IsContainer)
+                    .ToList();
+                if (candidates.Count == 0)
+                {
+                    AnsiConsole.MarkupLine("[yellow]No top-level items available to put in the container.[/]");
+                    Pause();
+                    continue;
+                }
+
+                var itemIndex = ChooseIndex("Choose item to put in container", candidates.Select(entry => $"{entry.Name} x{entry.Quantity}").ToArray(), null, true);
+                if (itemIndex < 0)
+                {
+                    continue;
+                }
+
+                var selected = candidates[itemIndex];
+                var quantity = AskInt($"Quantity (1-{selected.Quantity})", selected.Quantity);
+                quantity = Math.Clamp(quantity, 1, selected.Quantity);
+                result = await this.client.SendAsync(new InsertIntoContainerRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    ContainerEntryId = containerEntryId,
+                    ItemEntryId = selected.EntryId,
+                    Quantity = quantity,
+                });
+            }
+            else
+            {
+                var content = container.Contents[choiceIndex - 1];
+                var quantity = AskInt($"Quantity (1-{content.Quantity})", content.Quantity);
+                quantity = Math.Clamp(quantity, 1, content.Quantity);
+                result = await this.client.SendAsync(new ExtractFromContainerRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    ContainerEntryId = containerEntryId,
+                    ContainedEntryId = content.EntryId,
+                    Quantity = quantity,
+                });
+            }
+
+            if (result is GameInventoryActionResponse actionResponse)
+            {
+                detail = actionResponse.Detail;
+                AnsiConsole.MarkupLine(actionResponse.Success ? $"[green]{Markup.Escape(actionResponse.Message)}[/]" : $"[red]{Markup.Escape(actionResponse.Message)}[/]");
                 Pause();
             }
             else
@@ -2287,13 +2426,13 @@ internal sealed class TuiApplication
         Console.WriteLine();
     }
 
-    private static string Choose(string title, IReadOnlyList<string> choices)
+    private static string Choose(string title, IReadOnlyList<string> choices, bool allowEscape = false)
     {
-        var index = ChooseIndex(title, choices);
+        var index = ChooseIndex(title, choices, null, allowEscape);
         return index >= 0 ? choices[index] : string.Empty;
     }
 
-    private static int ChooseIndex(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details = null)
+    private static int ChooseIndex(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details = null, bool allowEscape = false)
     {
         if (choices.Count == 0)
         {
@@ -2305,7 +2444,7 @@ internal sealed class TuiApplication
             return ChooseIndexLine(title, choices, details);
         }
 
-        return ChooseIndexInteractive(title, choices, details);
+        return ChooseIndexInteractive(title, choices, details, allowEscape);
     }
 
     private static int ChooseIndexLine(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details)
@@ -2356,7 +2495,7 @@ internal sealed class TuiApplication
         }
     }
 
-    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details)
+    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details, bool allowEscape)
     {
         AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
         var listTop = Console.CursorTop;
@@ -2446,7 +2585,7 @@ internal sealed class TuiApplication
                     }
                 }
 
-                var hint = $"Select 1-{choices.Count} (Up/Down then Enter, or type number): {state.DigitBuffer}";
+                var hint = $"Select 1-{choices.Count} (Up/Down then Enter, or type number{(allowEscape ? ", Esc back" : string.Empty)}): {state.DigitBuffer}";
                 if (visibleCount < choices.Count)
                 {
                     hint += $" [{state.SelectedIndex + 1}/{choices.Count}]";
@@ -2473,6 +2612,11 @@ internal sealed class TuiApplication
                     case ConsoleKey.Backspace:
                         state.Backspace();
                         break;
+                    case ConsoleKey.Escape when allowEscape:
+                        Console.SetCursorPosition(0, hintTop);
+                        Console.Write(new string(' ', width));
+                        Console.SetCursorPosition(0, hintTop);
+                        return -1;
                     case ConsoleKey.Enter:
                         Console.SetCursorPosition(0, hintTop);
                         Console.Write(new string(' ', width));
