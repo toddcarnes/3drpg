@@ -467,6 +467,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         session.SetState(
             session.State with
             {
+                ActiveCombat = null,
                 Characters = new Dictionary<Guid, Character> { [ch.Id] = ch with { CurrentHp = 0 } },
             },
             markDirty: false);
@@ -486,6 +487,24 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var disarm = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationDisarmTrapRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TrapId = "spike-trap" }));
         Assert.False(disarm.Success);
         Assert.Contains("0 HP", disarm.Message);
+
+        // Stable 0 HP character can wait 1d4 hours to regain 1 HP
+        var recover = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRecoverStableRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.True(recover.Success, recover.Message);
+        Assert.Equal(1, recover.Snapshot.ActiveParty[0].CurrentHp);
+        Assert.False(recover.Snapshot.ActiveParty[0].IsDead);
+
+        // Dead character cannot recover
+        var currentCh = session.State.Characters.Values.Single();
+        session.SetState(
+            session.State with
+            {
+                Characters = new Dictionary<Guid, Character> { [currentCh.Id] = currentCh with { CurrentHp = 0, IsDead = true } },
+            },
+            markDirty: false);
+        var deadRecover = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRecoverStableRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.False(deadRecover.Success);
+        Assert.True(deadRecover.Snapshot.ActiveParty[0].IsDead);
     }
 
     private static string FindContentRoot()

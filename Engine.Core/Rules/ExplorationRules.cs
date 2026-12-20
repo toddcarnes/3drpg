@@ -1465,4 +1465,63 @@ public static class ExplorationRules
         var normalizedTool = inner.ToLowerInvariant().Replace("\u2019", "'").Replace("'", string.Empty).Replace(" ", "-");
         return (ability, null, normalizedTool);
     }
+
+    /// <summary>
+    /// Recovers a Stable unconscious character at 0 HP after 1d4 hours out of combat (SRD 5.2.1),
+    /// advancing the deterministic game clock and restoring 1 HP.
+    /// </summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="characterId">Character id to recover.</param>
+    /// <returns>Updated game state and recovery event, or failure.</returns>
+    public static ExplorationResult RecoverFromStable(GameState state, Guid characterId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.ActiveCombat is not null)
+        {
+            return new ExplorationResult(state, false, "Cannot wait to regain consciousness during combat.");
+        }
+
+        if (!state.Characters.TryGetValue(characterId, out var character))
+        {
+            return new ExplorationResult(state, false, "Character not found.");
+        }
+
+        if (character.IsDead)
+        {
+            return new ExplorationResult(state, false, $"{character.Name} is dead and cannot regain consciousness naturally.");
+        }
+
+        if (character.CurrentHp > 0)
+        {
+            return new ExplorationResult(state, false, $"{character.Name} is already conscious.");
+        }
+
+        var (hours, nextRng) = state.Rng.NextDie(4);
+        var updatedEffects = character.ActiveEffects
+            .Where(e =>
+                !string.Equals(e.ConditionId, "unconscious", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(e.ConditionId, "prone", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var recovered = character with
+        {
+            CurrentHp = 1,
+            ActiveEffects = updatedEffects,
+        };
+        var updatedCharacters = new Dictionary<Guid, Character>(state.Characters)
+        {
+            [characterId] = recovered,
+        };
+        var updatedState = state with
+        {
+            Characters = updatedCharacters,
+            Clock = state.Clock.AdvanceSeconds(hours * 3600L),
+            Rng = nextRng,
+        };
+        var message = $"{character.Name} regained consciousness with 1 HP after {hours} hour(s).";
+        return new ExplorationResult(
+            updatedState,
+            true,
+            null,
+            new[] { new ExplorationEvent("stable_recovered", characterId.ToString(), message) });
+    }
 }

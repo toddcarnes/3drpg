@@ -853,6 +853,12 @@ public static class CombatRules
             }
 
             updated = ReplaceCombatant(updated, startActor);
+            updated = CheckCombatEnd(updated);
+            if (updated.Phase == CombatPhase.Ended)
+            {
+                return new CombatResult(updated with { CurrentTurnIndex = index, Round = round }, rng, true, null, events);
+            }
+
             var speed = EffectiveSpeed(startActor, content);
             updated = WithAllowances(updated, startActor.Id, CombatantAllowances.ForTurn(speed));
             if (startActor.IsDead || startActor.IsStable || startActor.Hp <= 0 || IsIncapacitated(startActor, content))
@@ -1236,7 +1242,7 @@ public static class CombatRules
         }
 
         var ableTeams = state.Combatants.Values
-            .Where(c => !c.IsDead && !c.IsStable && c.Hp > 0)
+            .Where(c => !c.IsDead && !c.IsStable && (c.Hp > 0 || c.IsPlayerCharacter))
             .Select(c => c.Team)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -1269,6 +1275,7 @@ public static class CombatRules
                 TemporaryHp = combatant.TempHp,
                 ActiveEffects = combatant.ActiveEffects,
                 Exhaustion = combatant.Exhaustion,
+                IsDead = combatant.IsDead,
             };
             combatant = combatant with { Character = updatedCharacter };
         }

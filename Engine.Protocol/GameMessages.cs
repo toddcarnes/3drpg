@@ -225,6 +225,10 @@ public sealed class GamePartyMemberSnapshotMessage
     /// <summary>Gets or sets elevation in feet.</summary>
     [Key(10)]
     public int Elevation { get; set; }
+
+    /// <summary>Gets or sets whether this party member is dead.</summary>
+    [Key(11)]
+    public bool IsDead { get; set; }
 }
 
 /// <summary>Authoritative game snapshot for the TUI game screen.</summary>
@@ -778,6 +782,19 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets generic data-driven key/value rows for content/mod attributes.</summary>
     [Key(43)]
     public Dictionary<string, string> ExtraSheetRows { get; set; } = new();
+}
+
+/// <summary>Request waiting 1d4 hours out of combat for a Stable 0 HP character to regain 1 HP.</summary>
+[MessagePackObject]
+public sealed class ExplorationRecoverStableRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
 }
 
 /// <summary>Request equipping an inventory item.</summary>

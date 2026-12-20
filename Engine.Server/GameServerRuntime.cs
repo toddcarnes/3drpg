@@ -165,6 +165,7 @@ public sealed class GameServerRuntime
             ExplorationSearchRequest request => this.HandleExplorationSearch(request),
             ExplorationDoorActionRequest request => this.HandleExplorationDoorAction(request),
             ExplorationDisarmTrapRequest request => this.HandleExplorationDisarmTrap(request),
+            ExplorationRecoverStableRequest request => this.HandleExplorationRecoverStable(request),
             CombatAttackRequest request => this.HandleCombatAttack(request),
             CombatMoveRequest request => this.HandleCombatMove(request),
             CombatEndTurnRequest request => this.HandleCombatEndTurn(request),
@@ -2040,7 +2041,9 @@ public sealed class GameServerRuntime
                 "dashed" => $"{actorName} Dashes.",
                 "disengaged" => $"{actorName} Disengages.",
                 "helped" => $"{actorName} helps {targetName}.",
-                "death_save" => $"{actorName} death save {ev.Message}.",
+                "death_save" => ev.Amount == 20
+                    ? $"{actorName} rolled a Natural 20 on Death Save and regained 1 HP!"
+                    : $"{actorName} rolled Death Save ({ev.Amount}): {ev.Message} (successes/failures).",
                 "condition_applied" => $"{targetName} gains condition {ev.Message}.",
                 "combat_started" => "Combat started!",
                 "concentration_started" => $"{actorName} concentrates on {ev.Message}.",
@@ -2191,6 +2194,7 @@ public sealed class GameServerRuntime
                 X = position.X,
                 Y = position.Y,
                 Elevation = position.Elevation,
+                IsDead = combatant?.IsDead ?? character.IsDead,
             });
         }
 
@@ -2425,11 +2429,39 @@ public sealed class GameServerRuntime
             UpdatedAtTicks = summary.UpdatedAtUtc.Ticks,
         };
 
+    private object HandleExplorationRecoverStable(ExplorationRecoverStableRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to recover.", this.BuildGameSnapshot(state));
+        }
+
+        var result = ExplorationRules.RecoverFromStable(state, characterId);
+        if (!result.Success)
+        {
+            return ActionResult(false, result.Error ?? "Could not recover.", this.BuildGameSnapshot(state));
+        }
+
+        session.SetState(result.State);
+        var message = result.Events?.FirstOrDefault()?.Message ?? "Regained consciousness with 1 HP.";
+        return ActionResult(true, message, this.BuildGameSnapshot(result.State));
+    }
+
     private static bool TryGetIncapacitatedError(GameState state, Guid characterId, out string message)
     {
         if (state.Characters.TryGetValue(characterId, out var character) && character.CurrentHp <= 0)
         {
-            message = $"{character.Name} is unconscious at 0 HP and cannot act.";
+            message = character.IsDead
+                ? $"{character.Name} is dead and cannot act."
+                : $"{character.Name} is unconscious at 0 HP and cannot act.";
             return true;
         }
 

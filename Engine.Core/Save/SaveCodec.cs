@@ -519,6 +519,7 @@ public static class SaveCodec
         CustomChoices = character.CustomChoices
             .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
             .ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToList(), StringComparer.Ordinal),
+        IsDead = character.IsDead,
     };
 
     private static Character FromCharacterDto(CharacterDto dto)
@@ -581,6 +582,7 @@ public static class SaveCodec
                     kvp => kvp.Key,
                     kvp => (IReadOnlyList<string>)(kvp.Value ?? new List<string>()).ToArray(),
                     StringComparer.Ordinal),
+            IsDead = dto.IsDead,
         };
     }
 

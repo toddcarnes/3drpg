@@ -986,13 +986,61 @@ internal sealed class TuiApplication
                 snapshot.ActiveParty.Length > 0 &&
                 snapshot.ActiveParty.All(member => member.CurrentHp <= 0))
             {
-                AnsiConsole.Write(new Panel("[bold red]All active party members are unconscious at 0 HP.[/]")
+                var allDead = snapshot.ActiveParty.All(member => member.IsDead);
+                if (allDead)
                 {
-                    Header = new PanelHeader("PARTY DEFEATED"),
-                    BorderStyle = new Style(Color.Red),
+                    AnsiConsole.Write(new Panel("[bold red]All active party members have died.[/]")
+                    {
+                        Header = new PanelHeader("PARTY DEFEATED"),
+                        BorderStyle = new Style(Color.Red),
+                    });
+                    var defeatChoice = Choose("Party Defeated", new[] { "View Character Sheet", "Return to Main Menu" });
+                    if (defeatChoice == "View Character Sheet")
+                    {
+                        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+                        {
+                            PlayerId = this.playerId.Value,
+                            GameId = gameId,
+                        });
+                        if (detailResponse is GameCharacterDetailResponse detail)
+                        {
+                            this.ShowCharacterSheet(detail);
+                            Pause();
+                        }
+
+                        continue;
+                    }
+
+                    return;
+                }
+
+                AnsiConsole.Write(new Panel("[bold yellow]Your character is Stable but unconscious at 0 HP. Wait 1d4 hours to regain 1 HP.[/]")
+                {
+                    Header = new PanelHeader("UNCONSCIOUS (STABLE)"),
+                    BorderStyle = new Style(Color.Yellow),
                 });
-                var defeatChoice = Choose("Party Defeated", new[] { "View Character Sheet", "Return to Main Menu" });
-                if (defeatChoice == "View Character Sheet")
+                var stableChoice = Choose("Unconscious (Stable)", new[] { "Wait to Regain Consciousness (1d4 hours)", "View Character Sheet", "Return to Main Menu" });
+                if (stableChoice == "Wait to Regain Consciousness (1d4 hours)")
+                {
+                    var recoverResponse = await this.client.SendAsync(new ExplorationRecoverStableRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                    });
+                    if (recoverResponse is GameActionResponse recoverAction)
+                    {
+                        snapshot = recoverAction.Snapshot;
+                        log.Add(recoverAction.Message);
+                    }
+                    else
+                    {
+                        this.ShowError(recoverResponse);
+                    }
+
+                    continue;
+                }
+
+                if (stableChoice == "View Character Sheet")
                 {
                     var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
                     {

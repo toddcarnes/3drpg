@@ -364,7 +364,8 @@ public sealed class CombatRulesTests
         Assert.Contains(downed.ActiveEffects, e => e.ConditionId == "unconscious");
         Assert.Contains(downed.ActiveEffects, e => e.ConditionId == "prone");
         Assert.Equal(0, downed.Character!.CurrentHp);
-        Assert.Equal(CombatPhase.Ended, pcDown.State.Phase);
+        // Solo PC at 0 HP remains in active combat to roll Death Saving Throws until recovered, stable, or dead (#49).
+        Assert.Equal(CombatPhase.Active, pcDown.State.Phase);
         Assert.Contains(fighter.Id, CombatRules.GetCharacterUpdates(pcDown.State).Keys);
     }
 

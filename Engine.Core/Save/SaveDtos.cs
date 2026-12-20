@@ -206,6 +206,10 @@ public sealed class CharacterDto
     /// <summary>Gets or sets generic content/mod-defined character choices.</summary>
     [Key(22)]
     public Dictionary<string, List<string>> CustomChoices { get; set; } = new();
+
+    /// <summary>Gets or sets whether the character is dead.</summary>
+    [Key(23)]
+    public bool IsDead { get; set; }
 }
 
 /// <summary>Ability scores DTO.</summary>

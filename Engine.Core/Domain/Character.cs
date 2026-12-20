@@ -114,6 +114,9 @@ public sealed record Character
     /// <summary>Gets exhaustion level (0-6).</summary>
     public int Exhaustion { get; init; }
 
+    /// <summary>Gets whether the character is dead.</summary>
+    public bool IsDead { get; init; }
+
     /// <summary>Gets vault character id when this character is a campaign-local copy of a vault character.</summary>
     public Guid? VaultCharacterId { get; init; }
 
