@@ -1055,6 +1055,7 @@ public static class CombatRules
             }
         }
 
+        updated = BreakConcentrationIfIncapacitatedOrDead(updated, content);
         return ReplaceCombatant(state, updated);
     }
 
@@ -1101,6 +1102,7 @@ public static class CombatRules
             if (updatedExhaustion.Exhaustion >= 6)
             {
                 updatedExhaustion = updatedExhaustion with { IsDead = true };
+                updatedExhaustion = BreakConcentrationIfIncapacitatedOrDead(updatedExhaustion, content);
             }
 
             return updatedExhaustion;
@@ -1127,7 +1129,8 @@ public static class CombatRules
             Duration = duration,
             Stacking = EffectStacking.NoStack,
         };
-        return target with { ActiveEffects = ActiveEffectRules.Apply(target.ActiveEffects, effect) };
+        var updated = target with { ActiveEffects = ActiveEffectRules.Apply(target.ActiveEffects, effect) };
+        return BreakConcentrationIfIncapacitatedOrDead(updated, content);
     }
 
     private static CombatantState RemoveCondition(CombatantState target, string conditionId)
@@ -1224,6 +1227,23 @@ public static class CombatRules
     private static bool IsIncapacitated(CombatantState combatant, GameContent content)
         => combatant.Hp <= 0 || HasConditionMechanic(combatant, content, m => m.Incapacitated);
 
+    private static CombatantState BreakConcentrationIfIncapacitatedOrDead(CombatantState target, GameContent content)
+    {
+        if (target.Character is null ||
+            string.IsNullOrWhiteSpace(target.Character.Spellcasting.ActiveConcentrationSpellId))
+        {
+            return target;
+        }
+
+        if (!target.IsDead && !IsIncapacitated(target, content))
+        {
+            return target;
+        }
+
+        var (updatedCharacter, _) = SpellRules.EndConcentration(target.Character);
+        return target with { Character = updatedCharacter };
+    }
+
     private static bool IsSpeedZero(CombatantState combatant, GameContent content)
         => HasConditionMechanic(combatant, content, m => m.SpeedZero);
 
@@ -1272,6 +1292,13 @@ public static class CombatRules
         if (string.IsNullOrWhiteSpace(target.Character.Spellcasting.ActiveConcentrationSpellId))
         {
             return state;
+        }
+
+        if (target.IsDead || IsIncapacitated(target, content))
+        {
+            var (endedCharacter, endedSpellId) = SpellRules.EndConcentration(target.Character);
+            events.Add(new CombatEvent("concentration_ended", target.Id, null, null, endedSpellId));
+            return ReplaceCombatant(state, target with { Character = endedCharacter });
         }
 
         var check = SpellRules.CheckConcentration(target.Character, content, damage, rng);
