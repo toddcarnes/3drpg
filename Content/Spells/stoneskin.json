@@ -33,7 +33,7 @@
   },
   "id": "stoneskin",
   "name": "Stoneskin",
-  "description": "which the spell consumes) Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.",
+  "description": "Until the spell ends, one willing creature you touch has Resistance to Bludgeoning, Piercing, and Slashing damage.",
   "mechanics": {
     "targeting": {
       "kind": "Touch"

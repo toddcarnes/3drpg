@@ -196,6 +196,23 @@ public sealed class LobbyStateMessage
     /// <summary>Gets or sets members.</summary>
     [Key(4)]
     public LobbyMemberMessage[] Members { get; set; } = Array.Empty<LobbyMemberMessage>();
+
+    /// <summary>Gets or sets active game id when the lobby is in game.</summary>
+    [Key(5)]
+    public Guid? ActiveGameId { get; set; }
+}
+
+/// <summary>Request fetching the latest state of a lobby.</summary>
+[MessagePackObject]
+public sealed class GetLobbyStateRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets lobby id.</summary>
+    [Key(1)]
+    public Guid LobbyId { get; set; }
 }
 
 /// <summary>Request creating a lobby.</summary>

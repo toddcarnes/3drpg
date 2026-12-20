@@ -61,6 +61,7 @@ public sealed class GameServerRuntime
     private readonly Func<LobbyState, GameSession?>? sessionFactory;
     private readonly Dictionary<Guid, GameSession> sessions = new();
     private readonly Dictionary<Guid, HashSet<Guid>> sessionPlayers = new();
+    private readonly Dictionary<Guid, Guid> lobbyGameIds = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
@@ -160,6 +161,7 @@ public sealed class GameServerRuntime
             AssignLobbyCharacterRequest request => await this.HandleAssignLobbyCharacterAsync(request, cancellationToken),
             SetFollowTargetRequest request => this.HandleSetFollowTarget(request),
             StartLobbyRequest request => this.HandleStartLobby(request),
+            GetLobbyStateRequest request => this.HandleGetLobbyState(request),
             GetGameSnapshotRequest request => this.HandleGetGameSnapshot(request),
             ExplorationMoveRequest request => this.HandleExplorationMove(request),
             ExplorationSearchRequest request => this.HandleExplorationSearch(request),
@@ -616,7 +618,7 @@ public sealed class GameServerRuntime
     {
         var result = this.Lobbies.CreateLobby(request.PlayerId, request.DisplayName, ToDomainSettings(request.Settings));
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -627,7 +629,7 @@ public sealed class GameServerRuntime
             ? this.Lobbies.JoinLobby(lobbyId, request.PlayerId, request.DisplayName, role, request.Password)
             : this.Lobbies.JoinLobbyByCode(request.JoinCode ?? string.Empty, request.PlayerId, request.DisplayName, role, request.Password);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "join_rejected", result.Error);
     }
 
@@ -662,14 +664,14 @@ public sealed class GameServerRuntime
 
         return result.Lobby is null
             ? new LobbyClosedEvent { LobbyId = request.LobbyId }
-            : new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) };
+            : new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) };
     }
 
     private object HandleUpdateLobbySettings(UpdateLobbySettingsRequest request)
     {
         var result = this.Lobbies.UpdateSettings(request.LobbyId, request.PlayerId, ToDomainSettings(request.Settings));
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -677,7 +679,7 @@ public sealed class GameServerRuntime
     {
         var result = this.Lobbies.SetRole(request.LobbyId, request.PlayerId, request.TargetPlayerId, (LobbyRole)request.Role);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -685,7 +687,7 @@ public sealed class GameServerRuntime
     {
         var result = this.Lobbies.SetReady(request.LobbyId, request.PlayerId, request.Ready);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -719,7 +721,7 @@ public sealed class GameServerRuntime
 
         var result = this.Lobbies.AssignCharacter(request.LobbyId, request.PlayerId, request.TargetPlayerId, request.CharacterId);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -916,7 +918,7 @@ public sealed class GameServerRuntime
     {
         var result = this.Lobbies.SetFollowTarget(request.LobbyId, request.PlayerId, request.TargetPlayerId, request.FollowCharacterId);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -931,14 +933,31 @@ public sealed class GameServerRuntime
         if (result.Session is not null)
         {
             this.sessions[result.Session.SessionId] = result.Session;
+            this.lobbyGameIds[request.LobbyId] = result.Session.State.GameId;
         }
 
         return new LobbyStartedEvent
         {
-            Lobby = ToMessage(result.Lobby),
+            Lobby = this.ToMessage(result.Lobby),
             GameId = result.Session?.State.GameId ?? Guid.Empty,
             SaveId = result.Session?.SaveId ?? string.Empty,
         };
+    }
+
+    private object HandleGetLobbyState(GetLobbyStateRequest request)
+    {
+        var lobby = this.Lobbies.GetLobby(request.LobbyId);
+        if (lobby is null)
+        {
+            return Error("lobby_not_found", "Lobby was not found.");
+        }
+
+        if (!lobby.Members.Any(m => m.PlayerId == request.PlayerId))
+        {
+            return Error("not_a_member", "You are not a member of this lobby.");
+        }
+
+        return new LobbyStateUpdatedEvent { Lobby = this.ToMessage(lobby) };
     }
 
     private object HandleGetGameSnapshot(GetGameSnapshotRequest request)
@@ -2306,7 +2325,7 @@ public sealed class GameServerRuntime
     {
         var result = this.Lobbies.KickMember(request.LobbyId, request.PlayerId, request.TargetPlayerId);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -2314,7 +2333,7 @@ public sealed class GameServerRuntime
     {
         var result = this.Lobbies.TransferHost(request.LobbyId, request.PlayerId, request.TargetPlayerId);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -2322,7 +2341,7 @@ public sealed class GameServerRuntime
     {
         var result = this.Lobbies.InvitePlayer(request.LobbyId, request.PlayerId, request.InviteeId);
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
     }
 
@@ -2422,7 +2441,7 @@ public sealed class GameServerRuntime
             ContentPackIds = settings.ContentPackIds?.ToArray(),
         };
 
-    private static LobbyStateMessage ToMessage(LobbyState lobby)
+    private LobbyStateMessage ToMessage(LobbyState lobby)
         => new()
         {
             LobbyId = lobby.LobbyId,
@@ -2441,6 +2460,7 @@ public sealed class GameServerRuntime
                 StagedCharacterId = m.StagedCharacterId,
                 FollowCharacterId = m.FollowCharacterId,
             }).ToArray(),
+            ActiveGameId = this.lobbyGameIds.TryGetValue(lobby.LobbyId, out var gameId) ? gameId : null,
         };
 
     private static VaultCharacterSummaryMessage ToVaultSummaryMessage(VaultCharacterSummary summary)

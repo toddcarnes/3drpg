@@ -309,7 +309,14 @@ internal sealed class TuiApplication
             var request = this.BuildCreationChoiceRequest(currentStep);
             if (request is null)
             {
-                return;
+                if (Confirm("Cancel character creation?"))
+                {
+                    await this.client.SendAsync(new CreationCancelRequest { PlayerId = this.playerId.Value });
+                    this.pendingNotice = "[grey]Character creation cancelled.[/]";
+                    return;
+                }
+
+                continue;
             }
 
             var response = await this.client.SendAsync(request);
@@ -341,6 +348,7 @@ internal sealed class TuiApplication
             return null;
         }
 
+        var backRequest = new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
         switch (step.StepName)
         {
             case "Class":
@@ -351,7 +359,12 @@ internal sealed class TuiApplication
 
                 if (step.Options.Any(o => o.Metadata?.ContainsKey("hitDie") == true))
                 {
-                    var cls = this.PromptOption(step.Options, null);
+                    var cls = this.PromptOption(step.Options, null, allowEscape: true);
+                    if (cls is null)
+                    {
+                        return null;
+                    }
+
                     this.creationClassId = cls.Id;
                     return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 1, Id = cls.Id };
                 }
@@ -363,12 +376,23 @@ internal sealed class TuiApplication
                         step.Prompt ?? "Choose class skills.",
                         step.MinSelections,
                         step.MinSelections,
-                        step.MaxSelections);
+                        step.MaxSelections,
+                        allowEscape: true);
+                    if (skills is null)
+                    {
+                        return null;
+                    }
+
                     return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 2, Ids = skills.ToArray() };
                 }
 
             case "Species":
-                var species = this.PromptOption(step.Options, null);
+                var species = this.PromptOption(step.Options, null, allowEscape: true);
+                if (species is null)
+                {
+                    return backRequest;
+                }
+
                 string? lineage = null;
                 if (species.Metadata is not null &&
                     species.Metadata.TryGetValue("hasLineages", out var has) && has == "true" &&
@@ -393,7 +417,12 @@ internal sealed class TuiApplication
                     ClearScreen();
                     AnsiConsole.Write(new Rule($"[yellow]Step 3/8: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
                     AnsiConsole.MarkupLine($"[bold]Choose a {Markup.Escape(species.Label)} lineage.[/]");
-                    var lineageIndex = ChooseIndex(string.Empty, lineageLabels);
+                    var lineageIndex = ChooseIndex(string.Empty, lineageLabels, null, allowEscape: true);
+                    if (lineageIndex < 0)
+                    {
+                        return backRequest;
+                    }
+
                     lineage = lineageIds[lineageIndex];
                 }
 
@@ -406,7 +435,12 @@ internal sealed class TuiApplication
                 };
 
             case "Background":
-                var background = this.PromptOption(step.Options, null);
+                var background = this.PromptOption(step.Options, null, allowEscape: true);
+                if (background is null)
+                {
+                    return backRequest;
+                }
+
                 if (background.Metadata is not null && background.Metadata.TryGetValue("abilityScores", out var abilities))
                 {
                     this.backgroundAbilities = abilities.Split(',', StringSplitOptions.RemoveEmptyEntries);
@@ -418,7 +452,12 @@ internal sealed class TuiApplication
                 var choiceKey = step.Metadata?.GetValueOrDefault("choiceKey");
                 if (step.MinSelections == 1 && step.MaxSelections == 1)
                 {
-                    var selected = this.PromptOption(step.Options, null);
+                    var selected = this.PromptOption(step.Options, null, allowEscape: true);
+                    if (selected is null)
+                    {
+                        return backRequest;
+                    }
+
                     return new CreationChoiceRequest
                     {
                         PlayerId = this.playerId.Value,
@@ -435,7 +474,13 @@ internal sealed class TuiApplication
                         step.Prompt ?? $"Choose {step.MinSelections} option(s).",
                         step.MinSelections,
                         step.MinSelections,
-                        step.MaxSelections);
+                        step.MaxSelections,
+                        allowEscape: true);
+                    if (selected is null)
+                    {
+                        return backRequest;
+                    }
+
                     return new CreationChoiceRequest
                     {
                         PlayerId = this.playerId.Value,
@@ -449,10 +494,20 @@ internal sealed class TuiApplication
                 return this.BuildAbilityScoreRequest(step);
 
             case "Equipment":
-                var classOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "class").ToArray(), "Class Equipment");
+                var classOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "class").ToArray(), "Class Equipment", allowEscape: true);
+                if (classOption is null)
+                {
+                    return backRequest;
+                }
+
                 ClearScreen();
                 this.RenderCreationStep(step);
-                var backgroundOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "background").ToArray(), "Background Equipment");
+                var backgroundOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "background").ToArray(), "Background Equipment", allowEscape: true);
+                if (backgroundOption is null)
+                {
+                    return backRequest;
+                }
+
                 return new CreationChoiceRequest
                 {
                     PlayerId = this.playerId.Value,
@@ -468,8 +523,13 @@ internal sealed class TuiApplication
                 var preparedLimit = GetStepMetadataInt(step, "preparedChoices", Math.Min(4, levelOne.Length));
                 var spellbookMinimum = GetStepMetadataInt(step, "spellbookChoices", 0);
                 var chosenCantrips = cantripLimit > 0
-                    ? this.PromptMultiOptions(cantrips, $"Cantrips (up to {cantripLimit})", $"Choose up to {cantripLimit} cantrips.", Math.Min(cantripLimit, cantrips.Length), 0, cantripLimit)
+                    ? this.PromptMultiOptions(cantrips, $"Cantrips (up to {cantripLimit})", $"Choose up to {cantripLimit} cantrips.", Math.Min(cantripLimit, cantrips.Length), 0, cantripLimit, allowEscape: true)
                     : Array.Empty<string>();
+                if (chosenCantrips is null)
+                {
+                    return backRequest;
+                }
+
                 if (preparedLimit > 0)
                 {
                     ClearScreen();
@@ -477,8 +537,13 @@ internal sealed class TuiApplication
                 }
 
                 var chosenPrepared = preparedLimit > 0
-                    ? this.PromptMultiOptions(levelOne, $"Level-1 Prepared Spells (up to {preparedLimit})", $"Choose up to {preparedLimit} level-1 spells.", Math.Min(preparedLimit, levelOne.Length), 0, preparedLimit)
+                    ? this.PromptMultiOptions(levelOne, $"Level-1 Prepared Spells (up to {preparedLimit})", $"Choose up to {preparedLimit} level-1 spells.", Math.Min(preparedLimit, levelOne.Length), 0, preparedLimit, allowEscape: true)
                     : Array.Empty<string>();
+                if (chosenPrepared is null)
+                {
+                    return backRequest;
+                }
+
                 IReadOnlyList<string>? spellbook = null;
                 if (spellbookMinimum > 0)
                 {
@@ -490,7 +555,12 @@ internal sealed class TuiApplication
                         $"Choose at least {spellbookMinimum} level-1 spells for your spellbook.",
                         Math.Min(spellbookMinimum, levelOne.Length),
                         spellbookMinimum,
-                        levelOne.Length);
+                        levelOne.Length,
+                        allowEscape: true);
+                    if (spellbook is null)
+                    {
+                        return backRequest;
+                    }
                 }
 
                 return new CreationChoiceRequest
@@ -503,8 +573,18 @@ internal sealed class TuiApplication
                 };
 
             case "Details":
-                var alignment = this.PromptOption(step.Options, "Alignment");
-                var characterName = AskText("Character name:");
+                var alignment = this.PromptOption(step.Options, "Alignment", allowEscape: true);
+                if (alignment is null)
+                {
+                    return backRequest;
+                }
+
+                var characterName = AskText("Character name (blank to go back):");
+                if (string.IsNullOrWhiteSpace(characterName))
+                {
+                    return backRequest;
+                }
+
                 return new CreationChoiceRequest
                 {
                     PlayerId = this.playerId.Value,
@@ -519,9 +599,18 @@ internal sealed class TuiApplication
         }
     }
 
-    private CreationChoiceRequest BuildAbilityScoreRequest(CreationStepResponse step)
+    private CreationChoiceRequest? BuildAbilityScoreRequest(CreationStepResponse step)
     {
-        var methodName = Choose("Ability score method", new[] { "StandardArray", "PointBuy", "Rolled4d6" });
+        var methodName = Choose("Ability score method (Esc to go back)", new[] { "StandardArray", "PointBuy", "Rolled4d6", "Back to Previous Step", "Cancel Creation" }, allowEscape: true);
+        if (string.IsNullOrEmpty(methodName) || methodName == "Back to Previous Step")
+        {
+            return new CreationChoiceRequest { PlayerId = this.playerId!.Value, Kind = 8 };
+        }
+
+        if (methodName == "Cancel Creation")
+        {
+            return null;
+        }
         var method = methodName switch { "StandardArray" => 0, "PointBuy" => 1, _ => 2 };
         Dictionary<string, int>? baseScores = null;
         if (method != 2)
@@ -755,17 +844,50 @@ internal sealed class TuiApplication
 
         while (this.currentLobby is not null)
         {
+            var wasPreGame = this.currentLobby.Status == 0;
+            var latestLobby = await this.client.SendAsync(new GetLobbyStateRequest
+            {
+                PlayerId = this.playerId.Value,
+                LobbyId = this.currentLobby.LobbyId,
+            });
+            if (latestLobby is LobbyStateUpdatedEvent refreshed)
+            {
+                this.currentLobby = refreshed.Lobby;
+                if (refreshed.Lobby.ActiveGameId is not null)
+                {
+                    this.activeGameId = refreshed.Lobby.ActiveGameId;
+                }
+            }
+
+            if (wasPreGame && this.currentLobby.Status == 1 && this.activeGameId is { } autoGameId)
+            {
+                await this.RunGameAsync(autoGameId);
+                continue;
+            }
+
             await this.RefreshPendingFriendRequestsAsync();
             ClearScreen();
             this.RenderLobby(this.currentLobby);
             this.RenderPendingNotice();
-            var lobbyOptions = this.currentLobby.Status == 1 && this.activeGameId is not null
-                ? new[] { "Re-enter Game", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" }
-                : new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" };
+            var isHost = this.currentLobby.Members.Any(m => m.PlayerId == this.playerId && m.IsHost);
+            string[] lobbyOptions;
+            if (this.currentLobby.Status == 1 && this.activeGameId is not null)
+            {
+                lobbyOptions = new[] { "Enter Game", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" };
+            }
+            else if (isHost)
+            {
+                lobbyOptions = new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" };
+            }
+            else
+            {
+                lobbyOptions = new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" };
+            }
+
             var choice = Choose("Lobby", lobbyOptions);
             switch (choice)
             {
-                case "Re-enter Game":
+                case "Enter Game":
                     if (this.activeGameId is { } activeGameId)
                     {
                         await this.RunGameAsync(activeGameId);
@@ -785,7 +907,7 @@ internal sealed class TuiApplication
                     await this.FriendsMenuAsync();
                     break;
                 case "Refresh":
-                    this.pendingNotice = "[grey]Refreshed friend requests. Lobby state updates on your next action.[/]";
+                    this.pendingNotice = "[grey]Lobby refreshed.[/]";
                     break;
                 case "Start Game":
                     await this.StartGameAsync();
@@ -2528,6 +2650,11 @@ internal sealed class TuiApplication
             if (current.MinSelections == 1 && current.MaxSelections == 1)
             {
                 var picked = this.PromptOption(current.Options, null);
+                if (picked is null)
+                {
+                    return false;
+                }
+
                 selectedIds = new[] { picked.Id };
             }
             else
@@ -2539,6 +2666,11 @@ internal sealed class TuiApplication
                     current.MinSelections,
                     current.MinSelections,
                     current.MaxSelections);
+                if (picked is null)
+                {
+                    return false;
+                }
+
                 selectedIds = picked.ToArray();
             }
 
@@ -2627,24 +2759,42 @@ internal sealed class TuiApplication
                     request = new ListFriendsRequest { PlayerId = this.playerId.Value };
                     break;
                 case "Send Friend Request":
+                    var targetId = PromptGuidOrCancel("Target PlayerId");
+                    if (targetId is null)
+                    {
+                        continue;
+                    }
+
                     request = new SendFriendRequestMessage
                     {
                         PlayerId = this.playerId.Value,
-                        TargetPlayerId = PromptGuid("Target PlayerId"),
+                        TargetPlayerId = targetId.Value,
                     };
                     break;
                 case "Remove Friend":
+                    var friendId = PromptGuidOrCancel("Friend PlayerId");
+                    if (friendId is null)
+                    {
+                        continue;
+                    }
+
                     request = new RemoveFriendMessage
                     {
                         PlayerId = this.playerId.Value,
-                        FriendId = PromptGuid("Friend PlayerId"),
+                        FriendId = friendId.Value,
                     };
                     break;
                 default:
+                    var blockedId = PromptGuidOrCancel("Blocked PlayerId");
+                    if (blockedId is null)
+                    {
+                        continue;
+                    }
+
                     request = new BlockPlayerMessage
                     {
                         PlayerId = this.playerId.Value,
-                        TargetPlayerId = PromptGuid("Blocked PlayerId"),
+                        TargetPlayerId = blockedId.Value,
                     };
                     break;
             }
@@ -2726,7 +2876,7 @@ internal sealed class TuiApplication
         }
     }
 
-    private CreationOptionMessage PromptOption(IReadOnlyList<CreationOptionMessage> options, string? title)
+    private CreationOptionMessage? PromptOption(IReadOnlyList<CreationOptionMessage> options, string? title, bool allowEscape = false)
     {
         if (options.Count == 0)
         {
@@ -2741,8 +2891,8 @@ internal sealed class TuiApplication
             !string.IsNullOrWhiteSpace(detail)
                 ? detail
                 : o.Description ?? string.Empty).ToArray();
-        var index = ChooseTableOptionIndex(title, labels, descriptions, details);
-        return options[index];
+        var index = ChooseTableOptionIndex(title, labels, descriptions, details, allowEscape);
+        return index >= 0 ? options[index] : null;
     }
 
     private static int GetStepMetadataInt(CreationStepResponse step, string key, int fallback)
@@ -2757,13 +2907,14 @@ internal sealed class TuiApplication
         return fallback;
     }
 
-    private IReadOnlyList<string> PromptMultiOptions(
+    private IReadOnlyList<string>? PromptMultiOptions(
         IReadOnlyList<CreationOptionMessage> options,
         string? title,
         string fallbackPrompt,
         int defaultCount = 0,
         int minCount = 0,
-        int maxCount = int.MaxValue)
+        int maxCount = int.MaxValue,
+        bool allowEscape = false)
     {
         if (options.Count == 0)
         {
@@ -2782,8 +2933,8 @@ internal sealed class TuiApplication
                 !string.IsNullOrWhiteSpace(detail)
                     ? detail
                     : o.Description ?? string.Empty).ToArray();
-            var pickedIndices = ChooseMultiTableIndices(title, labels, descriptions, details, effectiveMin, effectiveMax);
-            return pickedIndices.Select(i => options[i].Id).ToArray();
+            var pickedIndices = ChooseMultiTableIndices(title, labels, descriptions, details, effectiveMin, effectiveMax, allowEscape);
+            return pickedIndices is null ? null : pickedIndices.Select(i => options[i].Id).ToArray();
         }
 
         var table = new Table().AddColumn("#").AddColumn("Label").AddColumn("Description");
@@ -3118,9 +3269,11 @@ internal sealed class TuiApplication
         var hasDetails = details.Any(d => !string.IsNullOrWhiteSpace(d));
         // 3 border/header lines + 1 bottom border + 1 hint line = 5 overhead lines
         var availableLines = Math.Max(4, windowHeight - tableTop - 5);
-        var detailLines = hasDetails ? Math.Clamp(availableLines / 3, 2, 6) : 0;
-        var visibleCount = Math.Min(labels.Count, Math.Max(1, availableLines - detailLines));
+        var minDetailLines = hasDetails ? Math.Min(6, Math.Max(2, availableLines / 3)) : 0;
+        var visibleCount = Math.Min(labels.Count, Math.Max(1, availableLines - minDetailLines));
+        var detailLines = hasDetails ? Math.Max(2, availableLines - visibleCount) : 0;
         var state = new ChoiceSelection(labels.Count);
+        var detailScroll = 0;
 
         var hiddenCursor = false;
         try
@@ -3193,18 +3346,19 @@ internal sealed class TuiApplication
                 Console.Write(FitLine(botBorder, width));
 
                 var detailTop = botRow + 1;
+                var detailOverflows = false;
+                var maxDetailScroll = 0;
                 if (detailLines > 0)
                 {
                     var detailText = state.SelectedIndex < details.Count ? details[state.SelectedIndex] : string.Empty;
                     var wrapped = WrapText(detailText, Math.Max(1, width - 2));
+                    detailOverflows = wrapped.Count > detailLines;
+                    maxDetailScroll = Math.Max(0, wrapped.Count - detailLines);
+                    detailScroll = Math.Clamp(detailScroll, 0, maxDetailScroll);
                     for (var row = 0; row < detailLines; row++)
                     {
-                        var text = row < wrapped.Count ? " " + wrapped[row] : string.Empty;
-                        if (row == detailLines - 1 && wrapped.Count > detailLines)
-                        {
-                            text = " ...";
-                        }
-
+                        var lineIndex = detailScroll + row;
+                        var text = lineIndex < wrapped.Count ? " " + wrapped[lineIndex] : string.Empty;
                         Console.SetCursorPosition(0, detailTop + row);
                         Console.ForegroundColor = ConsoleColor.Gray;
                         Console.Write(FitLine(text, width));
@@ -3213,7 +3367,8 @@ internal sealed class TuiApplication
                 }
 
                 var hintTop = detailTop + detailLines;
-                var hint = $"Select 1-{labels.Count} (Up/Down then Enter, or type number{(allowEscape ? ", Esc back" : string.Empty)}): {state.DigitBuffer}";
+                var descScrollHint = detailOverflows ? ", PgUp/PgDn scroll desc" : string.Empty;
+                var hint = $"Select 1-{labels.Count} (Up/Down + Enter, type #{descScrollHint}{(allowEscape ? ", Esc back" : string.Empty)}): {state.DigitBuffer}";
                 if (visibleCount < labels.Count)
                 {
                     hint += $" [{state.SelectedIndex + 1}/{labels.Count}]";
@@ -3223,6 +3378,7 @@ internal sealed class TuiApplication
                 Console.Write(FitLine(hint, width));
 
                 var key = Console.ReadKey(intercept: true);
+                var prevIndex = state.SelectedIndex;
                 switch (key.Key)
                 {
                     case ConsoleKey.UpArrow:
@@ -3236,6 +3392,12 @@ internal sealed class TuiApplication
                         break;
                     case ConsoleKey.End:
                         state.MoveLast();
+                        break;
+                    case ConsoleKey.PageUp:
+                        detailScroll = Math.Max(0, detailScroll - Math.Max(1, detailLines - 1));
+                        break;
+                    case ConsoleKey.PageDown:
+                        detailScroll = Math.Min(maxDetailScroll, detailScroll + Math.Max(1, detailLines - 1));
                         break;
                     case ConsoleKey.Backspace:
                         state.Backspace();
@@ -3258,6 +3420,11 @@ internal sealed class TuiApplication
 
                         break;
                 }
+
+                if (state.SelectedIndex != prevIndex)
+                {
+                    detailScroll = 0;
+                }
             }
         }
         finally
@@ -3276,13 +3443,14 @@ internal sealed class TuiApplication
         }
     }
 
-    private static IReadOnlyList<int> ChooseMultiTableIndices(
+    private static IReadOnlyList<int>? ChooseMultiTableIndices(
         string? title,
         IReadOnlyList<string> labels,
         IReadOnlyList<string> descriptions,
         IReadOnlyList<string>? fullDetails,
         int minCount,
-        int maxCount)
+        int maxCount,
+        bool allowEscape = false)
     {
         if (labels.Count == 0)
         {
@@ -3311,11 +3479,13 @@ internal sealed class TuiApplication
         var details = fullDetails ?? descriptions;
         var hasDetails = details.Any(d => !string.IsNullOrWhiteSpace(d));
         var availableLines = Math.Max(4, windowHeight - tableTop - 5);
-        var detailLines = hasDetails ? Math.Clamp(availableLines / 3, 2, 5) : 0;
-        var visibleCount = Math.Min(labels.Count, Math.Max(1, availableLines - detailLines));
+        var minDetailLines = hasDetails ? Math.Min(6, Math.Max(2, availableLines / 3)) : 0;
+        var visibleCount = Math.Min(labels.Count, Math.Max(1, availableLines - minDetailLines));
+        var detailLines = hasDetails ? Math.Max(2, availableLines - visibleCount) : 0;
         var state = new ChoiceSelection(labels.Count);
         var selectedSet = new HashSet<int>();
         string? statusError = null;
+        var detailScroll = 0;
 
         var hiddenCursor = false;
         try
@@ -3395,18 +3565,19 @@ internal sealed class TuiApplication
                 Console.Write(FitLine(botBorder, width));
 
                 var detailTop = botRow + 1;
+                var detailOverflows = false;
+                var maxDetailScroll = 0;
                 if (detailLines > 0)
                 {
                     var detailText = state.SelectedIndex < details.Count ? details[state.SelectedIndex] : string.Empty;
                     var wrapped = WrapText(detailText, Math.Max(1, width - 2));
+                    detailOverflows = wrapped.Count > detailLines;
+                    maxDetailScroll = Math.Max(0, wrapped.Count - detailLines);
+                    detailScroll = Math.Clamp(detailScroll, 0, maxDetailScroll);
                     for (var row = 0; row < detailLines; row++)
                     {
-                        var text = row < wrapped.Count ? " " + wrapped[row] : string.Empty;
-                        if (row == detailLines - 1 && wrapped.Count > detailLines)
-                        {
-                            text = " ...";
-                        }
-
+                        var lineIndex = detailScroll + row;
+                        var text = lineIndex < wrapped.Count ? " " + wrapped[lineIndex] : string.Empty;
                         Console.SetCursorPosition(0, detailTop + row);
                         Console.ForegroundColor = ConsoleColor.Gray;
                         Console.Write(FitLine(text, width));
@@ -3418,9 +3589,11 @@ internal sealed class TuiApplication
                 var rangeText = minCount == maxCount
                     ? $"{selectedSet.Count}/{minCount}"
                     : $"{selectedSet.Count} (need {minCount}-{maxCount})";
+                var descScrollHint = detailOverflows ? ", PgUp/PgDn scroll desc" : string.Empty;
+                var escHint = allowEscape ? ", Esc back" : string.Empty;
                 var hint = statusError is not null
                     ? $"{statusError}  [Selected: {rangeText}]"
-                    : $"Selected: {rangeText} — Up/Down move, Space toggle, Enter confirm";
+                    : $"Selected: {rangeText} — Up/Down move, Space toggle, Enter confirm{descScrollHint}{escHint}";
                 if (visibleCount < labels.Count)
                 {
                     hint += $" [{state.SelectedIndex + 1}/{labels.Count}]";
@@ -3439,6 +3612,7 @@ internal sealed class TuiApplication
                 }
 
                 var key = Console.ReadKey(intercept: true);
+                var prevIndex = state.SelectedIndex;
                 statusError = null;
                 switch (key.Key)
                 {
@@ -3454,6 +3628,17 @@ internal sealed class TuiApplication
                     case ConsoleKey.End:
                         state.MoveLast();
                         break;
+                    case ConsoleKey.PageUp:
+                        detailScroll = Math.Max(0, detailScroll - Math.Max(1, detailLines - 1));
+                        break;
+                    case ConsoleKey.PageDown:
+                        detailScroll = Math.Min(maxDetailScroll, detailScroll + Math.Max(1, detailLines - 1));
+                        break;
+                    case ConsoleKey.Escape when allowEscape:
+                        Console.SetCursorPosition(0, hintTop);
+                        Console.Write(new string(' ', width));
+                        Console.SetCursorPosition(0, hintTop);
+                        return null;
                     case ConsoleKey.Spacebar:
                         if (!selectedSet.Remove(state.SelectedIndex))
                         {
@@ -3487,6 +3672,11 @@ internal sealed class TuiApplication
                         }
 
                         break;
+                }
+
+                if (state.SelectedIndex != prevIndex)
+                {
+                    detailScroll = 0;
                 }
             }
         }
@@ -3849,17 +4039,24 @@ internal sealed class TuiApplication
         return raw.Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static Guid PromptGuid(string prompt)
+    private static Guid? PromptGuidOrCancel(string prompt)
     {
         while (true)
         {
-            var raw = AskText(prompt + ":");
-            if (Guid.TryParse(raw, out var value))
+            var raw = AskText(prompt + " (blank to cancel):");
+            if (string.IsNullOrWhiteSpace(raw) ||
+                string.Equals(raw.Trim(), "cancel", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(raw.Trim(), "back", StringComparison.OrdinalIgnoreCase))
+            {
+                return null;
+            }
+
+            if (Guid.TryParse(raw.Trim(), out var value))
             {
                 return value;
             }
 
-            AnsiConsole.MarkupLine("[red]Invalid GUID.[/]");
+            AnsiConsole.MarkupLine("[red]Invalid GUID. Press Enter on a blank line to cancel.[/]");
         }
     }
 }
