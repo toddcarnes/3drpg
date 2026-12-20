@@ -2782,7 +2782,7 @@ public sealed class GameServerRuntime
         var state = session.State;
         if (state.ActiveCombat is null)
         {
-            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+            return this.HandleExplorationCastSpell(session, state, request);
         }
 
         var actorId = GetControlledCharacterId(state, request.PlayerId);
@@ -2809,6 +2809,113 @@ public sealed class GameServerRuntime
                 SpellSource: source));
         session.SetState(updated);
         return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleExplorationCastSpell(GameSession session, GameState state, CombatCastSpellRequest request)
+    {
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return this.ActionResult(false, "No active character available to cast spells.", this.BuildGameSnapshot(state));
+        }
+
+        if (TryGetIncapacitatedError(state, actorId, out var downedError))
+        {
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.SpellId) || !this.Content.Spells.TryGetValue(request.SpellId, out var spell))
+        {
+            return this.ActionResult(false, $"Unknown spell '{request.SpellId}'.", this.BuildGameSnapshot(state));
+        }
+
+        var effects = spell.Mechanics?.Effects ?? Array.Empty<StructuredSpellEffect>();
+        var isOffensiveOnly = effects.Count > 0 &&
+            effects.All(e => string.Equals(e.Kind, "damage", StringComparison.OrdinalIgnoreCase));
+        if (isOffensiveOnly)
+        {
+            return this.ActionResult(false, $"There are no hostile targets to cast {spell.Name} on.", this.BuildGameSnapshot(state));
+        }
+
+        var freeHands = InventoryRules.GetFreeHands(actor.Inventory, this.Content.Items);
+        var hasFocus = InventoryRules.HasSpellFocusOrComponentPouch(actor.Inventory, this.Content.Items);
+        var environment = new SpellCastEnvironment(InCombat: false, FreeHands: freeHands, HasSpellFocus: hasFocus);
+        SpellCastSource? source = request.SlotLevel is { } level
+            ? new SpellCastSource(SpellCastSourceKind.SpellSlot, level)
+            : null;
+        if (source is null)
+        {
+            var options = SpellRules.GetCastOptions(actor, this.Content, spell.Id, environment);
+            if (!options.CanCast)
+            {
+                return this.ActionResult(false, options.Errors.FirstOrDefault() ?? $"Cannot cast {spell.Name}.", this.BuildGameSnapshot(state));
+            }
+
+            source = options.Options.FirstOrDefault(o => spell.Level == 0 || o.Source.Kind == SpellCastSourceKind.SpellSlot)?.Source ?? options.Options[0].Source;
+        }
+
+        SpellCastResult cast;
+        try
+        {
+            cast = SpellRules.CastSpell(actor, this.Content, spell.Id, source, environment);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return this.ActionResult(false, ex.Message, this.BuildGameSnapshot(state));
+        }
+
+        var characters = new Dictionary<Guid, Character>(state.Characters)
+        {
+            [actorId] = cast.Character,
+        };
+        var rng = state.Rng;
+        var rolled = SpellRules.RollSpellEffects(spell, cast.EffectiveSlotLevel, actor.Level, rng);
+        rng = rolled.Rng;
+
+        var totalHealing = rolled.Effects
+            .Where(e => string.Equals(e.Kind, "healing", StringComparison.OrdinalIgnoreCase) && e.Roll is not null)
+            .Sum(e => e.Roll!.Value.Total);
+
+        string message;
+        if (totalHealing > 0)
+        {
+            var castAbility = SpellRules.GetSpellcastingAbility(cast.Character, this.Content);
+            var abilityMod = castAbility is { } ab ? Math.Max(0, cast.Character.AbilityScores.Modifier(ab)) : 0;
+            var healingAmount = Math.Max(1, totalHealing + abilityMod);
+            var targetId = request.TargetId is { } requestedTarget && characters.ContainsKey(requestedTarget)
+                ? requestedTarget
+                : actorId;
+            var target = characters[targetId];
+            if (target.IsDead)
+            {
+                return this.ActionResult(false, $"{target.Name} is dead and cannot be healed by {spell.Name}.", this.BuildGameSnapshot(state));
+            }
+
+            var newHp = Math.Min(target.MaxHp, target.CurrentHp + healingAmount);
+            var restored = newHp - target.CurrentHp;
+            var activeEffects = target.ActiveEffects;
+            if (newHp > 0 && activeEffects.Any(e => string.Equals(e.ConditionId, "unconscious", StringComparison.OrdinalIgnoreCase)))
+            {
+                activeEffects = activeEffects
+                    .Where(e => !string.Equals(e.ConditionId, "unconscious", StringComparison.OrdinalIgnoreCase))
+                    .ToArray();
+            }
+
+            characters[targetId] = target with { CurrentHp = newHp, ActiveEffects = activeEffects };
+            message = targetId == actorId
+                ? $"{actor.Name} casts {spell.Name}, restoring {restored} HP ({newHp}/{target.MaxHp})."
+                : $"{actor.Name} casts {spell.Name} on {target.Name}, restoring {restored} HP ({newHp}/{target.MaxHp}).";
+        }
+        else
+        {
+            message = cast.StartedConcentration
+                ? $"{actor.Name} casts {spell.Name} (Concentrating)."
+                : $"{actor.Name} casts {spell.Name}.";
+        }
+
+        var updated = state with { Characters = characters, Rng = rng };
+        session.SetState(updated);
+        return this.ActionResult(true, message, this.BuildGameSnapshot(updated));
     }
 
     private object HandleUseItem(UseItemRequest request)

@@ -1697,19 +1697,13 @@ internal sealed class TuiApplication
                     await this.ShowInventoryAsync(gameId);
                     continue;
                 case ConsoleKey.Z:
-                    if (!inCombat)
-                    {
-                        log.Add("Spell casting hotkey [Z] is for combat.");
-                        continue;
-                    }
-
-                    if (!this.IsMyCombatTurn(snapshot, out var spellTurnActor))
+                    if (inCombat && !this.IsMyCombatTurn(snapshot, out var spellTurnActor))
                     {
                         log.Add($"It is currently {spellTurnActor}'s turn.");
                         continue;
                     }
 
-                    await this.PromptAndCastSpellAsync(gameId, combatTargetId, next => snapshot = next, log);
+                    await this.PromptAndCastSpellAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
                     continue;
                 case ConsoleKey.U:
                     await this.PromptAndUseItemAsync(gameId, next => snapshot = next, log);
@@ -2375,6 +2369,7 @@ internal sealed class TuiApplication
 
     private async Task PromptAndCastSpellAsync(
         Guid gameId,
+        GameSnapshotResponse snapshot,
         Guid? selectedEnemyId,
         Action<GameSnapshotResponse> onSnapshot,
         List<string> log)
@@ -2395,14 +2390,18 @@ internal sealed class TuiApplication
             return;
         }
 
-        if (detail.CastableSpells.Length == 0)
+        var inCombat = snapshot.InCombat && snapshot.Combat is not null;
+        var spellList = inCombat
+            ? detail.CastableSpells
+            : detail.CastableSpells.Where(s => s.TargetsSelfOrAlly).ToArray();
+        if (spellList.Length == 0)
         {
-            log.Add("No castable spells prepared.");
+            log.Add(inCombat ? "No castable spells prepared." : "No non-combat/healing/utility spells prepared.");
             return;
         }
 
-        var labels = detail.CastableSpells.Select(s => s.Name).ToArray();
-        var descriptions = detail.CastableSpells
+        var labels = spellList.Select(s => s.Name).ToArray();
+        var descriptions = spellList
             .Select(s =>
             {
                 var lvl = s.Level == 0
@@ -2419,8 +2418,31 @@ internal sealed class TuiApplication
             return;
         }
 
-        var spell = detail.CastableSpells[idx];
-        var targetId = spell.TargetsSelfOrAlly ? detail.CharacterId : selectedEnemyId;
+        var spell = spellList[idx];
+        Guid? targetId;
+        if (spell.TargetsSelfOrAlly)
+        {
+            targetId = detail.CharacterId;
+            if (snapshot.ActiveParty.Length > 1)
+            {
+                ClearScreen();
+                var partyLabels = snapshot.ActiveParty.Select(m => m.Name).ToArray();
+                var partyDescs = snapshot.ActiveParty
+                    .Select(m => $"HP {m.CurrentHp}/{m.MaxHp} | AC {m.ArmorClass} | {m.ClassId} {m.Level}")
+                    .ToArray();
+                var targetIdx = ChooseTableOptionIndex($"Target for {spell.Name}", partyLabels, partyDescs, allowEscape: true);
+                if (targetIdx < 0)
+                {
+                    return;
+                }
+
+                targetId = snapshot.ActiveParty[targetIdx].CharacterId;
+            }
+        }
+        else
+        {
+            targetId = selectedEnemyId;
+        }
         var castResponse = await this.client.SendAsync(new CombatCastSpellRequest
         {
             PlayerId = this.playerId.Value,
@@ -2940,7 +2962,8 @@ internal sealed class TuiApplication
             actionLines.Add("Interact with door: E");
             actionLines.Add("Disarm detected trap: T");
             actionLines.Add("Search: F");
-            actionLines.Add("Character summary: C");
+            actionLines.Add("Cast spell: Z  |  Use item: U  |  Rest: R");
+            actionLines.Add("Character summary: C  |  Inventory: I");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
             actionLines.Add("Leave game: Q / Esc");
             actionLines.Add(string.Empty);
@@ -2974,7 +2997,7 @@ internal sealed class TuiApplication
                 actionLines.AddRange(trapLines.Select(Markup.Escape));
             }
 
-            commandText = "[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[R]] Rest  [[U]] Item  [[C]] Character  [[I]] Inventory  [[Q/Esc]] Leave Game";
+            commandText = "[bold]Commands[/]: [[Arrows/WASD]] Move  [[E]] Door  [[T]] Trap  [[F]] Search  [[Z]] Cast  [[U]] Item  [[R]] Rest  [[C]] Sheet  [[I]] Inv  [[Q/Esc]] Leave";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))
