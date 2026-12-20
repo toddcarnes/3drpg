@@ -4058,7 +4058,7 @@ internal sealed class TuiApplication
             }
         }
 
-        var renderModeTag = this.useDawnLikeTiles && this.dawnLikeRenderer is not null ? "DawnLike • [P] ASCII" : "ASCII • [P] DawnLike";
+        var renderModeTag = this.useDawnLikeTiles && this.dawnLikeRenderer is not null ? "DawnLike • [[P]] ASCII" : "ASCII • [[P]] DawnLike";
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(combat is null
