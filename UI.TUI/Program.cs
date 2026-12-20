@@ -2239,19 +2239,31 @@ internal sealed class TuiApplication
             }
 
             AnsiConsole.MarkupLine($"[dim]{current.RemainingChoices} missing choice(s) remaining.[/]");
-            if (!string.IsNullOrWhiteSpace(current.Prompt))
-            {
-                AnsiConsole.MarkupLine($"[bold]{Markup.Escape(current.Prompt)}[/]");
-            }
 
             string[] selectedIds;
             if (current.MinSelections == 1 && current.MaxSelections == 1)
             {
+                if (!string.IsNullOrWhiteSpace(current.Prompt))
+                {
+                    AnsiConsole.MarkupLine($"[bold]{Markup.Escape(current.Prompt)}[/]");
+                }
+
                 var picked = this.PromptOption(current.Options, current.ChoiceTitle ?? "Choose option");
                 selectedIds = new[] { picked.Id };
             }
             else
             {
+                var optionTable = new Table().AddColumn("#").AddColumn("Label").AddColumn("Description");
+                for (var i = 0; i < current.Options.Length; i++)
+                {
+                    var option = current.Options[i];
+                    optionTable.AddRow(
+                        (i + 1).ToString(CultureInfo.InvariantCulture),
+                        Markup.Escape(option.Label),
+                        Markup.Escape(option.Description ?? string.Empty));
+                }
+
+                AnsiConsole.Write(optionTable);
                 var picked = this.PromptMultiOptions(
                     current.Options,
                     current.Prompt ?? $"Choose {current.MinSelections} option(s).",
