@@ -10,8 +10,7 @@
     "weaponProperties": [
       "Heavy",
       "Reach",
-      "TwoHanded",
-      "Graze"
+      "TwoHanded"
     ],
     "consumedOnUse": false
   },
@@ -27,9 +26,9 @@
       "properties": [
         "Heavy",
         "Reach",
-        "TwoHanded",
-        "Graze"
-      ]
+        "TwoHanded"
+      ],
+      "masteryProperty": "Graze"
     }
   }
 }

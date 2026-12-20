@@ -97,8 +97,6 @@
             "kind": "spellcasting",
             "trigger": "Whenever you gain a Bard level, you can replace one of your cantrips with another cantrip of your choice from the Bard spell lis",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "spells"
             ]
@@ -601,7 +599,8 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {},
+    "invocationsKnownByLevel": {
+    },
     "spellSlotsByLevel": {
       "1": {
         "1": 2,

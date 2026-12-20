@@ -38,7 +38,10 @@
               "notes": { "type": "string" },
               "skillReferences": { "type": "array", "items": { "type": "string" } },
               "toolReferences": { "type": "array", "items": { "type": "string" } },
-              "choiceCount": { "type": "integer", "minimum": 1 }
+              "choiceCount": { "type": "integer", "minimum": 1 },
+              "choiceKind": { "type": "string", "minLength": 1 },
+              "choiceFilter": { "type": "string", "minLength": 1 },
+              "grantedLanguages": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } }
             },
             "additionalProperties": false
           }
@@ -81,7 +84,10 @@
                     "notes": { "type": "string" },
                     "skillReferences": { "type": "array", "items": { "type": "string" } },
                     "toolReferences": { "type": "array", "items": { "type": "string" } },
-                    "choiceCount": { "type": "integer", "minimum": 1 }
+                    "choiceCount": { "type": "integer", "minimum": 1 },
+                    "choiceKind": { "type": "string", "minLength": 1 },
+                    "choiceFilter": { "type": "string", "minLength": 1 },
+                    "grantedLanguages": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } }
                   },
                   "additionalProperties": false
                 }

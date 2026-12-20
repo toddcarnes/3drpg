@@ -115,11 +115,12 @@
             "kind": "passive",
             "trigger": "Whenever you finish a Long Rest, you can change the kinds of weapons you chose",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "weapon-armor-proficiency",
             "effects": [
               "weapon-mastery"
-            ]
+            ],
+            "requiresChoice": true,
+            "choiceKind": "weapon-mastery",
+            "choiceCount": 2
           }
         }
       ],
@@ -610,7 +611,8 @@
     "spellcastingAbility": "Wisdom",
     "preparesSpells": true,
     "cantripsKnownAtLevel1": 0,
-    "cantripsKnownByLevel": {},
+    "cantripsKnownByLevel": {
+    },
     "spellsKnownByLevel": {
       "1": 2,
       "2": 3,
@@ -633,7 +635,8 @@
       "19": 15,
       "20": 15
     },
-    "invocationsKnownByLevel": {},
+    "invocationsKnownByLevel": {
+    },
     "spellSlotsByLevel": {
       "1": {
         "1": 2,

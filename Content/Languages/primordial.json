@@ -1,0 +1,14 @@
+{
+  "id": "primordial",
+  "name": "Primordial",
+  "description": "The elemental language encompassing the mutually intelligible dialects of Aquan, Auran, Ignan, and Terran.",
+  "category": "Rare",
+  "origin": "Elementals",
+  "dialects": [
+    "Aquan",
+    "Auran",
+    "Ignan",
+    "Terran"
+  ],
+  "builtIn": true
+}

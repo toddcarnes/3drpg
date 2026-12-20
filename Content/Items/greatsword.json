@@ -9,8 +9,7 @@
     "damageType": "Slashing",
     "weaponProperties": [
       "Heavy",
-      "TwoHanded",
-      "Graze"
+      "TwoHanded"
     ],
     "consumedOnUse": false
   },
@@ -25,9 +24,9 @@
       "damageType": "Slashing",
       "properties": [
         "Heavy",
-        "TwoHanded",
-        "Graze"
-      ]
+        "TwoHanded"
+      ],
+      "masteryProperty": "Graze"
     }
   }
 }

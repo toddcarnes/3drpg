@@ -9,8 +9,7 @@
     "damageType": "Slashing",
     "weaponProperties": [
       "Light",
-      "Thrown",
-      "Vex"
+      "Thrown"
     ],
     "range": {
       "type": "Feet",
@@ -30,11 +29,11 @@
       "damageType": "Slashing",
       "properties": [
         "Light",
-        "Thrown",
-        "Vex"
+        "Thrown"
       ],
       "rangeNormalFeet": 20,
-      "rangeLongFeet": 60
+      "rangeLongFeet": 60,
+      "masteryProperty": "Vex"
     }
   }
 }

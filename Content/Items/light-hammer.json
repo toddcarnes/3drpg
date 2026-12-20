@@ -9,8 +9,7 @@
     "damageType": "Bludgeoning",
     "weaponProperties": [
       "Light",
-      "Thrown",
-      "Nick"
+      "Thrown"
     ],
     "range": {
       "type": "Feet",
@@ -30,11 +29,11 @@
       "damageType": "Bludgeoning",
       "properties": [
         "Light",
-        "Thrown",
-        "Nick"
+        "Thrown"
       ],
       "rangeNormalFeet": 20,
-      "rangeLongFeet": 60
+      "rangeLongFeet": 60,
+      "masteryProperty": "Nick"
     }
   }
 }

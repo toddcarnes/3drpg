@@ -8,8 +8,7 @@
     "damage": "1d8",
     "damageType": "Bludgeoning",
     "weaponProperties": [
-      "TwoHanded",
-      "Push"
+      "TwoHanded"
     ],
     "consumedOnUse": false
   },
@@ -23,9 +22,9 @@
       "damage": "1d8",
       "damageType": "Bludgeoning",
       "properties": [
-        "TwoHanded",
-        "Push"
-      ]
+        "TwoHanded"
+      ],
+      "masteryProperty": "Push"
     }
   }
 }

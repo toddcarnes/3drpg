@@ -9,6 +9,31 @@ using Engine.Core.Rules;
 public abstract record ContentDefinition(string Id, string Name, string Description);
 
 /// <summary>
+/// SRD 5.2.1 language availability category.
+/// </summary>
+public enum LanguageCategory
+{
+    /// <summary>Standard languages widely spoken across the Material Plane.</summary>
+    Standard,
+
+    /// <summary>Rare, planar, or secret languages granted by specific features.</summary>
+    Rare,
+}
+
+/// <summary>
+/// Structured language definition from the SRD Standard or Rare tables (or mod content).
+/// </summary>
+public sealed record LanguageDefinition(
+    string Id,
+    string Name,
+    string Description,
+    LanguageCategory Category,
+    string? Origin = null,
+    IReadOnlyList<string>? Dialects = null,
+    bool BuiltIn = true)
+    : ContentDefinition(Id, Name, Description);
+
+/// <summary>
 /// One selectable starting-equipment option (for example "A" or "B") from a class
 /// or background. Items reference <see cref="ItemDefinition"/> by id; currency is
 /// tracked in copper pieces.
@@ -92,6 +117,10 @@ public sealed record ClassFeatureMechanics(
     IReadOnlyList<string>? Effects = null,
     bool RequiresChoice = false,
     string? ChoiceKind = null,
+    int? ChoiceCount = null,
+    IReadOnlyList<string>? ChoiceOptions = null,
+    string? ChoiceFilter = null,
+    IReadOnlyList<string>? GrantedLanguages = null,
     IReadOnlyList<string>? SkillReferences = null,
     IReadOnlyList<string>? ToolReferences = null,
     bool Unsupported = false,
@@ -170,7 +199,10 @@ public sealed record MonsterTraitMechanics(
     string? Notes = null,
     IReadOnlyList<string>? SkillReferences = null,
     IReadOnlyList<string>? ToolReferences = null,
-    int? ChoiceCount = null);
+    int? ChoiceCount = null,
+    string? ChoiceKind = null,
+    string? ChoiceFilter = null,
+    IReadOnlyList<string>? GrantedLanguages = null);
 
 public enum TraitType
 {
@@ -424,6 +456,18 @@ public sealed record ItemContainerMechanics(
     int? CapacityCount = null,
     ItemSize? MaxItemSize = null);
 
+public enum WeaponMasteryProperty
+{
+    Cleave,
+    Graze,
+    Nick,
+    Push,
+    Sap,
+    Slow,
+    Topple,
+    Vex,
+}
+
 public sealed record ItemWeaponMechanics(
     string Category,
     DiceExpression? Damage = null,
@@ -432,7 +476,8 @@ public sealed record ItemWeaponMechanics(
     int? RangeNormalFeet = null,
     int? RangeLongFeet = null,
     string? VersatileDamage = null,
-    string? AmmunitionType = null);
+    string? AmmunitionType = null,
+    WeaponMasteryProperty? MasteryProperty = null);
 
 public sealed record ItemArmorMechanics(
     string ArmorType,
@@ -537,14 +582,6 @@ public enum WeaponProperty
     Special,
     FinesseLight,
     LightThrown,
-    Slow,
-    Nick,
-    Push,
-    Vex,
-    Sap,
-    Topple,
-    Graze,
-    Cleave
 }
 
 public enum ArmorType

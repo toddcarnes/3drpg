@@ -1,0 +1,8 @@
+{
+  "id": "sylvan",
+  "name": "Sylvan",
+  "description": "The lyrical language of fey creatures and the Feywild.",
+  "category": "Rare",
+  "origin": "The Feywild",
+  "builtIn": true
+}

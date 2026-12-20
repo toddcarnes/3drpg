@@ -8,8 +8,7 @@
     "damage": "1d8",
     "damageType": "Piercing",
     "weaponProperties": [
-      "Finesse",
-      "Vex"
+      "Finesse"
     ],
     "consumedOnUse": false
   },
@@ -23,9 +22,9 @@
       "damage": "1d8",
       "damageType": "Piercing",
       "properties": [
-        "Finesse",
-        "Vex"
-      ]
+        "Finesse"
+      ],
+      "masteryProperty": "Vex"
     }
   }
 }

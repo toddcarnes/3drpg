@@ -10,7 +10,6 @@
     "weaponProperties": [
       "Ammunition",
       "Loading",
-      "Slow",
       "TwoHanded"
     ],
     "range": {
@@ -33,12 +32,12 @@
       "properties": [
         "Ammunition",
         "Loading",
-        "Slow",
         "TwoHanded"
       ],
       "rangeNormalFeet": 80,
       "rangeLongFeet": 320,
-      "ammunitionType": "Bolt"
+      "ammunitionType": "Bolt",
+      "masteryProperty": "Slow"
     }
   }
 }

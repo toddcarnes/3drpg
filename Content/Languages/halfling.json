@@ -1,0 +1,8 @@
+{
+  "id": "halfling",
+  "name": "Halfling",
+  "description": "The warm, oral-tradition language spoken among halfling communities.",
+  "category": "Standard",
+  "origin": "Halflings",
+  "builtIn": true
+}

@@ -75,11 +75,12 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "Whenever you gain a Warlock level, you can replace one of your invocations with another one for which you",
-            "requiresChoice": true,
-            "choiceKind": "invocation",
             "effects": [
               "invocation"
-            ]
+            ],
+            "requiresChoice": true,
+            "choiceKind": "invocation",
+            "choiceCount": 1
           }
         },
         {
@@ -90,8 +91,6 @@
           "mechanics": {
             "kind": "spellcasting",
             "trigger": "Whenever you gain a Warlock level, you can replace one of your cantrips from this feature with another Warlock cantrip of your c",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "spells"
             ]

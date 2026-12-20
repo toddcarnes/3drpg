@@ -63,8 +63,6 @@
           "mechanics": {
             "kind": "spellcasting",
             "trigger": "Whenever you gain a Sorcerer level, you can replace one of your cantrips from this feature with another Sorcerer cantrip of your",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "spells"
             ]
@@ -581,7 +579,8 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {},
+    "invocationsKnownByLevel": {
+    },
     "spellSlotsByLevel": {
       "1": {
         "1": 2,

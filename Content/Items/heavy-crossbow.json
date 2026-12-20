@@ -11,7 +11,6 @@
       "Ammunition",
       "Heavy",
       "Loading",
-      "Push",
       "TwoHanded"
     ],
     "range": {
@@ -35,12 +34,12 @@
         "Ammunition",
         "Heavy",
         "Loading",
-        "Push",
         "TwoHanded"
       ],
       "rangeNormalFeet": 100,
       "rangeLongFeet": 400,
-      "ammunitionType": "Bolt"
+      "ammunitionType": "Bolt",
+      "masteryProperty": "Push"
     }
   }
 }

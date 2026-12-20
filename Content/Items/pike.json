@@ -10,8 +10,7 @@
     "weaponProperties": [
       "Heavy",
       "Reach",
-      "TwoHanded",
-      "Push"
+      "TwoHanded"
     ],
     "consumedOnUse": false
   },
@@ -27,9 +26,9 @@
       "properties": [
         "Heavy",
         "Reach",
-        "TwoHanded",
-        "Push"
-      ]
+        "TwoHanded"
+      ],
+      "masteryProperty": "Push"
     }
   }
 }

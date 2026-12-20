@@ -10,8 +10,7 @@
     "weaponProperties": [
       "Ammunition",
       "Light",
-      "Loading",
-      "Vex"
+      "Loading"
     ],
     "range": {
       "type": "Feet",
@@ -33,12 +32,12 @@
       "properties": [
         "Ammunition",
         "Light",
-        "Loading",
-        "Vex"
+        "Loading"
       ],
       "rangeNormalFeet": 30,
       "rangeLongFeet": 120,
-      "ammunitionType": "Bolt"
+      "ammunitionType": "Bolt",
+      "masteryProperty": "Vex"
     }
   }
 }

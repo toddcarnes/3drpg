@@ -111,11 +111,13 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "Whenever you gain a Fighter level, you can replace the feat you chose with a different Fighting Style feat",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "fighting-style"
-            ]
+            ],
+            "requiresChoice": true,
+            "choiceKind": "feat",
+            "choiceCount": 1,
+            "choiceFilter": "FightingStyle"
           }
         },
         {
@@ -144,11 +146,12 @@
             "kind": "passive",
             "trigger": "Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "weapon-mastery"
-            ]
+            ],
+            "requiresChoice": true,
+            "choiceKind": "weapon-mastery",
+            "choiceCount": 3
           }
         }
       ]

@@ -96,6 +96,9 @@
             "kind": "passive",
             "skillReferences": [
               "investigation"
+            ],
+            "grantedLanguages": [
+              "druidic"
             ]
           }
         },
@@ -106,11 +109,16 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "weapon-armor-proficiency",
             "skillReferences": [
               "arcana",
               "nature"
+            ],
+            "requiresChoice": true,
+            "choiceKind": "feature-choice",
+            "choiceCount": 1,
+            "choiceOptions": [
+              "magician",
+              "warden"
             ]
           }
         }
@@ -638,7 +646,8 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {},
+    "invocationsKnownByLevel": {
+    },
     "spellSlotsByLevel": {
       "1": {
         "1": 2,

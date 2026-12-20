@@ -69,8 +69,6 @@
             "kind": "spellcasting",
             "trigger": "Whenever you finish a Long Rest, you can replace one of your cantrips from this feature with another Wizard cantrip of your choi",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "spells"
             ]
@@ -94,8 +92,6 @@
             "kind": "passive",
             "trigger": "When you finish a Short Rest, you can choose expended spell slots to recover",
             "recharge": "short-or-long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "resource-recovery"
             ]
@@ -561,7 +557,8 @@
       "19": 24,
       "20": 25
     },
-    "invocationsKnownByLevel": {},
+    "invocationsKnownByLevel": {
+    },
     "spellSlotsByLevel": {
       "1": {
         "1": 2,

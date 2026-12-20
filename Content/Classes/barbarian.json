@@ -92,11 +92,13 @@
             "kind": "passive",
             "trigger": "Whenever you finish a Long Rest, you can practice weapon drills and change one of those weapon choices",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "weapon-mastery"
-            ]
+            ],
+            "requiresChoice": true,
+            "choiceKind": "weapon-mastery",
+            "choiceCount": 2,
+            "choiceFilter": "Melee"
           }
         }
       ]

@@ -1,0 +1,8 @@
+{
+  "id": "common-sign-language",
+  "name": "Common Sign Language",
+  "description": "A visual-gestural sign language widely understood across the Material Plane.",
+  "category": "Standard",
+  "origin": "Sigil",
+  "builtIn": true
+}

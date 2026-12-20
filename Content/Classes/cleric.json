@@ -70,8 +70,6 @@
           "mechanics": {
             "kind": "spellcasting",
             "trigger": "Whenever you gain a Cleric level, you can replace one of your cantrips with another cantrip of your choice from the Cleric spell",
-            "requiresChoice": true,
-            "choiceKind": "spell",
             "effects": [
               "spells"
             ]
@@ -84,11 +82,16 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "weapon-armor-proficiency",
             "skillReferences": [
               "arcana",
               "religion"
+            ],
+            "requiresChoice": true,
+            "choiceKind": "feature-choice",
+            "choiceCount": 1,
+            "choiceOptions": [
+              "protector",
+              "thaumaturge"
             ]
           }
         }
@@ -582,7 +585,8 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {},
+    "invocationsKnownByLevel": {
+    },
     "spellSlotsByLevel": {
       "1": {
         "1": 2,

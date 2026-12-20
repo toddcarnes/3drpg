@@ -9,8 +9,7 @@
     "damageType": "Slashing",
     "weaponProperties": [
       "Finesse",
-      "Light",
-      "Nick"
+      "Light"
     ],
     "consumedOnUse": false
   },
@@ -25,9 +24,9 @@
       "damageType": "Slashing",
       "properties": [
         "Finesse",
-        "Light",
-        "Nick"
-      ]
+        "Light"
+      ],
+      "masteryProperty": "Nick"
     }
   }
 }

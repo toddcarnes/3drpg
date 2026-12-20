@@ -29,6 +29,7 @@
       "type": "Passive",
       "mechanics": {
         "kind": "skill-proficiency",
+        "choiceKind": "skill-proficiency",
         "skillReferences": [
           "insight",
           "perception",

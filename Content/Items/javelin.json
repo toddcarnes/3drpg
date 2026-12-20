@@ -8,8 +8,7 @@
     "damage": "1d6",
     "damageType": "Piercing",
     "weaponProperties": [
-      "Thrown",
-      "Slow"
+      "Thrown"
     ],
     "range": {
       "type": "Feet",
@@ -28,11 +27,11 @@
       "damage": "1d6",
       "damageType": "Piercing",
       "properties": [
-        "Thrown",
-        "Slow"
+        "Thrown"
       ],
       "rangeNormalFeet": 30,
-      "rangeLongFeet": 120
+      "rangeLongFeet": 120,
+      "masteryProperty": "Slow"
     }
   }
 }

@@ -8,8 +8,7 @@
     "damage": "1d4",
     "damageType": "Bludgeoning",
     "weaponProperties": [
-      "Ammunition",
-      "Slow"
+      "Ammunition"
     ],
     "range": {
       "type": "Feet",
@@ -29,12 +28,12 @@
       "damage": "1d4",
       "damageType": "Bludgeoning",
       "properties": [
-        "Ammunition",
-        "Slow"
+        "Ammunition"
       ],
       "rangeNormalFeet": 30,
       "rangeLongFeet": 120,
-      "ammunitionType": "Bullet"
+      "ammunitionType": "Bullet",
+      "masteryProperty": "Slow"
     }
   }
 }

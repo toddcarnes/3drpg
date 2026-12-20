@@ -1,0 +1,8 @@
+{
+  "id": "common",
+  "name": "Common",
+  "description": "The universal trade tongue spoken across the Material Plane and known by every player character.",
+  "category": "Standard",
+  "origin": "Sigil",
+  "builtIn": true
+}

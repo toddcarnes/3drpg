@@ -9,8 +9,7 @@
     "damageType": "Piercing",
     "weaponProperties": [
       "Ammunition",
-      "TwoHanded",
-      "Vex"
+      "TwoHanded"
     ],
     "range": {
       "type": "Feet",
@@ -31,12 +30,12 @@
       "damageType": "Piercing",
       "properties": [
         "Ammunition",
-        "TwoHanded",
-        "Vex"
+        "TwoHanded"
       ],
       "rangeNormalFeet": 80,
       "rangeLongFeet": 320,
-      "ammunitionType": "Arrow"
+      "ammunitionType": "Arrow",
+      "masteryProperty": "Vex"
     }
   }
 }

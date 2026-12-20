@@ -1,0 +1,8 @@
+{
+  "id": "elvish",
+  "name": "Elvish",
+  "description": "The fluid language of elves, known for subtle intonations and intricate grammar.",
+  "category": "Standard",
+  "origin": "Elves",
+  "builtIn": true
+}

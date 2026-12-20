@@ -9,8 +9,7 @@
     "damageType": "Piercing",
     "weaponProperties": [
       "Finesse",
-      "Thrown",
-      "Vex"
+      "Thrown"
     ],
     "range": {
       "type": "Feet",
@@ -30,11 +29,11 @@
       "damageType": "Piercing",
       "properties": [
         "Finesse",
-        "Thrown",
-        "Vex"
+        "Thrown"
       ],
       "rangeNormalFeet": 20,
-      "rangeLongFeet": 60
+      "rangeLongFeet": 60,
+      "masteryProperty": "Vex"
     }
   }
 }

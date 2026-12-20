@@ -1,0 +1,8 @@
+{
+  "id": "abyssal",
+  "name": "Abyssal",
+  "description": "The chaotic, harsh language spoken by demons and inhabitants of the Abyss.",
+  "category": "Rare",
+  "origin": "Demons of the Abyss",
+  "builtIn": true
+}

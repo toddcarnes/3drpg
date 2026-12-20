@@ -1,0 +1,8 @@
+{
+  "id": "gnomish",
+  "name": "Gnomish",
+  "description": "The language of gnomes, renowned for its technical treatises and catalogs of knowledge.",
+  "category": "Standard",
+  "origin": "Gnomes",
+  "builtIn": true
+}

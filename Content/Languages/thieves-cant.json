@@ -1,0 +1,8 @@
+{
+  "id": "thieves-cant",
+  "name": "Thieves\u0027 Cant",
+  "description": "A secret mix of dialect, jargon, and code used by rogues and criminal networks.",
+  "category": "Rare",
+  "origin": "Various criminal guilds",
+  "builtIn": true
+}

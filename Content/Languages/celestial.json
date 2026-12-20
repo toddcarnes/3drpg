@@ -1,0 +1,8 @@
+{
+  "id": "celestial",
+  "name": "Celestial",
+  "description": "The melodic language spoken by celestials of the Upper Planes.",
+  "category": "Rare",
+  "origin": "Celestials",
+  "builtIn": true
+}

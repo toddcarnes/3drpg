@@ -90,12 +90,13 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "if you have proficiency in them",
-            "requiresChoice": true,
-            "choiceKind": "skill-proficiency",
             "skillReferences": [
               "sleight-of-hand",
               "stealth"
-            ]
+            ],
+            "requiresChoice": true,
+            "choiceKind": "expertise",
+            "choiceCount": 2
           }
         },
         {
@@ -118,8 +119,13 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
+            "grantedLanguages": [
+              "thieves-cant"
+            ],
             "requiresChoice": true,
-            "choiceKind": "feature-choice"
+            "choiceKind": "language",
+            "choiceCount": 1,
+            "choiceFilter": "Any"
           }
         },
         {
@@ -129,11 +135,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "weapon-armor-proficiency",
             "effects": [
               "weapon-mastery"
-            ]
+            ],
+            "requiresChoice": true,
+            "choiceKind": "weapon-mastery",
+            "choiceCount": 2
           }
         }
       ]

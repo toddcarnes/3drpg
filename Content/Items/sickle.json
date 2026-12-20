@@ -8,8 +8,7 @@
     "damage": "1d4",
     "damageType": "Slashing",
     "weaponProperties": [
-      "Light",
-      "Nick"
+      "Light"
     ],
     "consumedOnUse": false
   },
@@ -23,9 +22,9 @@
       "damage": "1d4",
       "damageType": "Slashing",
       "properties": [
-        "Light",
-        "Nick"
-      ]
+        "Light"
+      ],
+      "masteryProperty": "Nick"
     }
   }
 }

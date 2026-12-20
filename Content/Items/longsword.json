@@ -8,8 +8,7 @@
     "damage": "1d8",
     "damageType": "Slashing",
     "weaponProperties": [
-      "Versatile",
-      "Sap"
+      "Versatile"
     ],
     "versatileDamage": "1d10",
     "consumedOnUse": false
@@ -24,10 +23,10 @@
       "damage": "1d8",
       "damageType": "Slashing",
       "properties": [
-        "Versatile",
-        "Sap"
+        "Versatile"
       ],
-      "versatileDamage": "1d10"
+      "versatileDamage": "1d10",
+      "masteryProperty": "Sap"
     }
   }
 }

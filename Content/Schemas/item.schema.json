@@ -19,7 +19,7 @@
       "properties": {
         "damage": { "type": "string", "pattern": "^(\\d+d\\d+|\\d+)([+-]\\d+)?$" },
         "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] },
-        "weaponProperties": { "type": "array", "items": { "type": "string", "enum": ["Light", "Heavy", "Finesse", "Reach", "Thrown", "TwoHanded", "Versatile", "Loading", "Ammunition", "Special", "Slow", "Nick", "Push", "Vex", "Sap", "Topple", "Graze", "Cleave"] } },
+        "weaponProperties": { "type": "array", "items": { "type": "string", "enum": ["Light", "Heavy", "Finesse", "Reach", "Thrown", "TwoHanded", "Versatile", "Loading", "Ammunition", "Special"] } },
         "range": { "type": "object" },
         "versatileDamage": { "type": "string", "pattern": "^\\d+d\\d+$" },
         "ammunitionType": { "type": "string" },
@@ -76,7 +76,8 @@
         "category": { "type": "string" },
         "damage": { "type": "string" },
         "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] },
-        "properties": { "type": "array", "items": { "type": "string" } },
+        "properties": { "type": "array", "items": { "type": "string", "enum": ["Light", "Heavy", "Finesse", "Reach", "Thrown", "TwoHanded", "Versatile", "Loading", "Ammunition", "Special"] } },
+        "masteryProperty": { "type": "string", "enum": ["Cleave", "Graze", "Nick", "Push", "Sap", "Slow", "Topple", "Vex"] },
         "rangeNormalFeet": { "type": "integer", "minimum": 0 },
         "rangeLongFeet": { "type": "integer", "minimum": 0 },
         "versatileDamage": { "type": "string" },

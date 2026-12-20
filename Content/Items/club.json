@@ -8,8 +8,7 @@
     "damage": "1d4",
     "damageType": "Bludgeoning",
     "weaponProperties": [
-      "Light",
-      "Slow"
+      "Light"
     ],
     "consumedOnUse": false
   },
@@ -23,9 +22,9 @@
       "damage": "1d4",
       "damageType": "Bludgeoning",
       "properties": [
-        "Light",
-        "Slow"
-      ]
+        "Light"
+      ],
+      "masteryProperty": "Slow"
     }
   }
 }

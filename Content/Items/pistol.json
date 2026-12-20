@@ -9,8 +9,7 @@
     "damageType": "Piercing",
     "weaponProperties": [
       "Ammunition",
-      "Loading",
-      "Vex"
+      "Loading"
     ],
     "range": {
       "type": "Feet",
@@ -31,12 +30,12 @@
       "damageType": "Piercing",
       "properties": [
         "Ammunition",
-        "Loading",
-        "Vex"
+        "Loading"
       ],
       "rangeNormalFeet": 30,
       "rangeLongFeet": 90,
-      "ammunitionType": "Bullet"
+      "ammunitionType": "Bullet",
+      "masteryProperty": "Vex"
     }
   }
 }

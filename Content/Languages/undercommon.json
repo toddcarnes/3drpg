@@ -1,0 +1,8 @@
+{
+  "id": "undercommon",
+  "name": "Undercommon",
+  "description": "The trade tongue spoken throughout the subterranean realms of the Underdark.",
+  "category": "Rare",
+  "origin": "The Underdark",
+  "builtIn": true
+}

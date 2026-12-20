@@ -7,9 +7,7 @@
   "properties": {
     "damage": "1d8",
     "damageType": "Piercing",
-    "weaponProperties": [
-      "Sap"
-    ],
+    "weaponProperties": [],
     "consumedOnUse": false
   },
   "id": "morningstar",
@@ -21,9 +19,8 @@
       "category": "Martial Melee",
       "damage": "1d8",
       "damageType": "Piercing",
-      "properties": [
-        "Sap"
-      ]
+      "properties": [],
+      "masteryProperty": "Sap"
     }
   }
 }

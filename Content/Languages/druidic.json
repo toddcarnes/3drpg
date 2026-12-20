@@ -1,0 +1,8 @@
+{
+  "id": "druidic",
+  "name": "Druidic",
+  "description": "The secret language of druids, capable of leaving hidden messages in nature.",
+  "category": "Rare",
+  "origin": "Druidic circles",
+  "builtIn": true
+}

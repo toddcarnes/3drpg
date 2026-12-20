@@ -9,8 +9,7 @@
     "damageType": "Slashing",
     "weaponProperties": [
       "Finesse",
-      "Reach",
-      "Slow"
+      "Reach"
     ],
     "consumedOnUse": false
   },
@@ -25,9 +24,9 @@
       "damageType": "Slashing",
       "properties": [
         "Finesse",
-        "Reach",
-        "Slow"
-      ]
+        "Reach"
+      ],
+      "masteryProperty": "Slow"
     }
   }
 }

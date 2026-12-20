@@ -10,8 +10,7 @@
     "weaponProperties": [
       "Finesse",
       "Light",
-      "Thrown",
-      "Nick"
+      "Thrown"
     ],
     "range": {
       "type": "Feet",
@@ -32,11 +31,11 @@
       "properties": [
         "Finesse",
         "Light",
-        "Thrown",
-        "Nick"
+        "Thrown"
       ],
       "rangeNormalFeet": 20,
-      "rangeLongFeet": 60
+      "rangeLongFeet": 60,
+      "masteryProperty": "Nick"
     }
   }
 }

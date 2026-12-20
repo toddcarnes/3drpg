@@ -1,0 +1,8 @@
+{
+  "id": "giant",
+  "name": "Giant",
+  "description": "The booming tongue spoken by giants and ogres.",
+  "category": "Standard",
+  "origin": "Giants",
+  "builtIn": true
+}

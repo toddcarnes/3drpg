@@ -17,6 +17,7 @@
       "type": "Passive",
       "mechanics": {
         "kind": "skill-proficiency",
+        "choiceKind": "skill-proficiency",
         "choiceCount": 1
       }
     },
@@ -24,7 +25,13 @@
       "id": "versatile",
       "name": "Versatile",
       "description": "You gain an Origin feat of your choice (see \u201cFeats\u201d). Skilled is recommended.",
-      "type": "Passive"
+      "type": "Passive",
+      "mechanics": {
+        "kind": "feat",
+        "choiceKind": "feat",
+        "choiceFilter": "Origin",
+        "choiceCount": 1
+      }
     }
   ],
   "lineages": [],

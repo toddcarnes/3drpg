@@ -1,0 +1,8 @@
+{
+  "id": "draconic",
+  "name": "Draconic",
+  "description": "The ancient language of dragons, often used in arcane study and magical writings.",
+  "category": "Standard",
+  "origin": "Dragons",
+  "builtIn": true
+}

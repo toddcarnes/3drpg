@@ -9,8 +9,7 @@
     "damageType": "Bludgeoning",
     "weaponProperties": [
       "Heavy",
-      "TwoHanded",
-      "Topple"
+      "TwoHanded"
     ],
     "consumedOnUse": false
   },
@@ -25,9 +24,9 @@
       "damageType": "Bludgeoning",
       "properties": [
         "Heavy",
-        "TwoHanded",
-        "Topple"
-      ]
+        "TwoHanded"
+      ],
+      "masteryProperty": "Topple"
     }
   }
 }

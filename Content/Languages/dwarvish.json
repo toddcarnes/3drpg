@@ -1,0 +1,8 @@
+{
+  "id": "dwarvish",
+  "name": "Dwarvish",
+  "description": "The language of dwarves, characterized by hard consonants and guttural sounds.",
+  "category": "Standard",
+  "origin": "Dwarves",
+  "builtIn": true
+}

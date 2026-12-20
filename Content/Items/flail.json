@@ -7,9 +7,7 @@
   "properties": {
     "damage": "1d8",
     "damageType": "Bludgeoning",
-    "weaponProperties": [
-      "Sap"
-    ],
+    "weaponProperties": [],
     "consumedOnUse": false
   },
   "id": "flail",
@@ -21,9 +19,8 @@
       "category": "Martial Melee",
       "damage": "1d8",
       "damageType": "Bludgeoning",
-      "properties": [
-        "Sap"
-      ]
+      "properties": [],
+      "masteryProperty": "Sap"
     }
   }
 }

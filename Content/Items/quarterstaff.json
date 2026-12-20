@@ -8,8 +8,7 @@
     "damage": "1d6",
     "damageType": "Bludgeoning",
     "weaponProperties": [
-      "Versatile",
-      "Topple"
+      "Versatile"
     ],
     "versatileDamage": "1d8",
     "consumedOnUse": false
@@ -24,10 +23,10 @@
       "damage": "1d6",
       "damageType": "Bludgeoning",
       "properties": [
-        "Versatile",
-        "Topple"
+        "Versatile"
       ],
-      "versatileDamage": "1d8"
+      "versatileDamage": "1d8",
+      "masteryProperty": "Topple"
     }
   }
 }

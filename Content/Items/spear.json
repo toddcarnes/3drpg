@@ -9,8 +9,7 @@
     "damageType": "Piercing",
     "weaponProperties": [
       "Thrown",
-      "Versatile",
-      "Sap"
+      "Versatile"
     ],
     "range": {
       "type": "Feet",
@@ -31,12 +30,12 @@
       "damageType": "Piercing",
       "properties": [
         "Thrown",
-        "Versatile",
-        "Sap"
+        "Versatile"
       ],
       "rangeNormalFeet": 20,
       "rangeLongFeet": 60,
-      "versatileDamage": "1d8"
+      "versatileDamage": "1d8",
+      "masteryProperty": "Sap"
     }
   }
 }

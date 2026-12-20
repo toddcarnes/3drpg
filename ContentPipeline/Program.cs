@@ -1,4 +1,4 @@
-﻿// <copyright file="Program.cs" company="toddcarnes">
+// <copyright file="Program.cs" company="toddcarnes">
 // Copyright (c) toddcarnes. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 // </copyright>
@@ -31,6 +31,7 @@ internal static class Program
         "Backgrounds",
         "Feats",
         "Skills",
+        "Languages",
         "Conditions",
         "Scenes",
         "LightSources",
@@ -49,6 +50,7 @@ internal static class Program
         ["Backgrounds"] = "background.schema.json",
         ["Feats"] = "feat.schema.json",
         ["Skills"] = "skill.schema.json",
+        ["Languages"] = "language.schema.json",
         ["Conditions"] = "condition.schema.json",
         ["Scenes"] = "scene.schema.json",
         ["LightSources"] = "light-source.schema.json",
@@ -231,6 +233,73 @@ internal static class Program
         var conditionIds = allContent.Keys.Where(k => k.StartsWith("Conditions/")).Select(k => k.Split('/')[1]).ToHashSet();
 
         var skillIds = allContent.Keys.Where(k => k.StartsWith("Skills/")).Select(k => k.Split('/')[1]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var languageIds = allContent.Keys.Where(k => k.StartsWith("Languages/")).Select(k => k.Split('/')[1]).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // Validate language catalog: built-in SRD 5.2.1 Standard and Rare languages are complete and immutable.
+        var builtInLanguages = new Dictionary<string, (string Name, string Category)>
+        {
+            ["common"] = ("Common", "Standard"),
+            ["common-sign-language"] = ("Common Sign Language", "Standard"),
+            ["draconic"] = ("Draconic", "Standard"),
+            ["dwarvish"] = ("Dwarvish", "Standard"),
+            ["elvish"] = ("Elvish", "Standard"),
+            ["giant"] = ("Giant", "Standard"),
+            ["gnomish"] = ("Gnomish", "Standard"),
+            ["goblin"] = ("Goblin", "Standard"),
+            ["halfling"] = ("Halfling", "Standard"),
+            ["orc"] = ("Orc", "Standard"),
+            ["abyssal"] = ("Abyssal", "Rare"),
+            ["celestial"] = ("Celestial", "Rare"),
+            ["deep-speech"] = ("Deep Speech", "Rare"),
+            ["druidic"] = ("Druidic", "Rare"),
+            ["infernal"] = ("Infernal", "Rare"),
+            ["primordial"] = ("Primordial", "Rare"),
+            ["sylvan"] = ("Sylvan", "Rare"),
+            ["thieves-cant"] = ("Thieves' Cant", "Rare"),
+            ["undercommon"] = ("Undercommon", "Rare"),
+        };
+
+        foreach (var builtInLangId in builtInLanguages.Keys)
+        {
+            if (!languageIds.Contains(builtInLangId))
+            {
+                errors.Add($"Languages: missing built-in language '{builtInLangId}'");
+            }
+        }
+
+        foreach (var kvp in allContent.Where(k => k.Key.StartsWith("Languages/")))
+        {
+            var id = kvp.Value.TryGetProperty("id", out var idElement) ? idElement.GetString() ?? string.Empty : string.Empty;
+            var name = kvp.Value.TryGetProperty("name", out var nameElement) ? nameElement.GetString() ?? string.Empty : string.Empty;
+            var category = kvp.Value.TryGetProperty("category", out var categoryElement) ? categoryElement.GetString() ?? string.Empty : string.Empty;
+            var builtIn = kvp.Value.TryGetProperty("builtIn", out var builtInElement) && builtInElement.ValueKind == JsonValueKind.True;
+            if (!string.Equals(id, kvp.Key.Split('/')[1], StringComparison.OrdinalIgnoreCase))
+            {
+                errors.Add($"{kvp.Key}: language id '{id}' must match filename");
+            }
+
+            if (builtInLanguages.TryGetValue(id, out var canonical))
+            {
+                if (!builtIn)
+                {
+                    errors.Add($"{kvp.Key}: built-in language '{id}' must be marked builtIn");
+                }
+
+                if (!string.Equals(name, canonical.Name, StringComparison.Ordinal))
+                {
+                    errors.Add($"{kvp.Key}: built-in language '{id}' name must be '{canonical.Name}'");
+                }
+
+                if (!string.Equals(category, canonical.Category, StringComparison.Ordinal))
+                {
+                    errors.Add($"{kvp.Key}: built-in language '{id}' category must be '{canonical.Category}'");
+                }
+            }
+            else if (builtIn)
+            {
+                errors.Add($"{kvp.Key}: custom language '{id}' cannot claim builtIn status");
+            }
+        }
 
         // Validate skill catalog: built-in SRD skills are complete and immutable; custom skills are well-formed and non-colliding.
         var builtInSkillKeys = new Dictionary<string, (string Name, string Ability)>
@@ -419,6 +488,18 @@ internal static class Program
                     if (toolId != null && !toolItemIds.Contains(toolId))
                     {
                         errors.Add($"{context}: mechanics references unknown tool '{toolId}'");
+                    }
+                }
+            }
+
+            if (mechanics.TryGetProperty("grantedLanguages", out var grantedLangs) && grantedLangs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var langRef in grantedLangs.EnumerateArray())
+                {
+                    var langId = langRef.GetString();
+                    if (langId == null || !languageIds.Contains(langId))
+                    {
+                        errors.Add($"{context}: mechanics grantedLanguages references unknown language '{langId}'");
                     }
                 }
             }
@@ -693,7 +774,30 @@ internal static class Program
                         {
                             if (feature.TryGetProperty("mechanics", out var mechanics))
                             {
-                                ValidateMechanicsReferences($"{kvp.Key}/{feature.GetProperty("id").GetString()}", mechanics);
+                                var featureContext = $"{kvp.Key}/{feature.GetProperty("id").GetString()}";
+                                ValidateMechanicsReferences(featureContext, mechanics);
+
+                                if (string.Equals(level.Name, "1", StringComparison.Ordinal) &&
+                                    mechanics.TryGetProperty("requiresChoice", out var reqChoice) &&
+                                    reqChoice.ValueKind == JsonValueKind.True)
+                                {
+                                    var choiceKind = mechanics.TryGetProperty("choiceKind", out var ck) ? ck.GetString() : null;
+                                    if (string.IsNullOrWhiteSpace(choiceKind))
+                                    {
+                                        errors.Add($"{featureContext}: level-1 requiresChoice feature must specify choiceKind");
+                                    }
+
+                                    if (!mechanics.TryGetProperty("choiceCount", out var cc) || !cc.TryGetInt32(out var count) || count < 1)
+                                    {
+                                        errors.Add($"{featureContext}: level-1 requiresChoice feature must specify choiceCount >= 1");
+                                    }
+
+                                    if (string.Equals(choiceKind, "feature-choice", StringComparison.Ordinal) &&
+                                        (!mechanics.TryGetProperty("choiceOptions", out var opts) || opts.ValueKind != JsonValueKind.Array || opts.GetArrayLength() == 0))
+                                    {
+                                        errors.Add($"{featureContext}: level-1 feature-choice must specify non-empty choiceOptions");
+                                    }
+                                }
                             }
                         }
                     }
@@ -720,7 +824,30 @@ internal static class Program
                         {
                             if (feature.TryGetProperty("mechanics", out var mechanics))
                             {
-                                ValidateMechanicsReferences($"{kvp.Key}/{feature.GetProperty("id").GetString()}", mechanics);
+                                var featureContext = $"{kvp.Key}/{feature.GetProperty("id").GetString()}";
+                                ValidateMechanicsReferences(featureContext, mechanics);
+
+                                if (string.Equals(level.Name, "1", StringComparison.Ordinal) &&
+                                    mechanics.TryGetProperty("requiresChoice", out var reqChoice) &&
+                                    reqChoice.ValueKind == JsonValueKind.True)
+                                {
+                                    var choiceKind = mechanics.TryGetProperty("choiceKind", out var ck) ? ck.GetString() : null;
+                                    if (string.IsNullOrWhiteSpace(choiceKind))
+                                    {
+                                        errors.Add($"{featureContext}: level-1 requiresChoice feature must specify choiceKind");
+                                    }
+
+                                    if (!mechanics.TryGetProperty("choiceCount", out var cc) || !cc.TryGetInt32(out var count) || count < 1)
+                                    {
+                                        errors.Add($"{featureContext}: level-1 requiresChoice feature must specify choiceCount >= 1");
+                                    }
+
+                                    if (string.Equals(choiceKind, "feature-choice", StringComparison.Ordinal) &&
+                                        (!mechanics.TryGetProperty("choiceOptions", out var opts) || opts.ValueKind != JsonValueKind.Array || opts.GetArrayLength() == 0))
+                                    {
+                                        errors.Add($"{featureContext}: level-1 feature-choice must specify non-empty choiceOptions");
+                                    }
+                                }
                             }
                         }
                     }
@@ -730,6 +857,17 @@ internal static class Program
 
         foreach (var kvp in allContent.Where(k => k.Key.StartsWith("Backgrounds/")))
         {
+            if (kvp.Value.TryGetProperty("languages", out var backgroundLangs) && backgroundLangs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var lang in backgroundLangs.EnumerateArray())
+                {
+                    var langId = lang.GetString();
+                    if (langId == null || !languageIds.Contains(langId))
+                    {
+                        errors.Add($"{kvp.Key}: languages references unknown language '{langId}'");
+                    }
+                }
+            }
             if (kvp.Value.TryGetProperty("skillProficiencies", out var backgroundSkills) && backgroundSkills.ValueKind == JsonValueKind.Array)
             {
                 foreach (var skill in backgroundSkills.EnumerateArray())
@@ -771,6 +909,17 @@ internal static class Program
 
         foreach (var kvp in allContent.Where(k => k.Key.StartsWith("Species/")))
         {
+            if (kvp.Value.TryGetProperty("languages", out var speciesLangs) && speciesLangs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var lang in speciesLangs.EnumerateArray())
+                {
+                    var langId = lang.GetString();
+                    if (langId == null || !languageIds.Contains(langId))
+                    {
+                        errors.Add($"{kvp.Key}: languages references unknown language '{langId}'");
+                    }
+                }
+            }
             if (kvp.Value.TryGetProperty("traits", out var traits) && traits.ValueKind == JsonValueKind.Array)
             {
                 ValidateTraitMechanics(kvp.Key, traits);

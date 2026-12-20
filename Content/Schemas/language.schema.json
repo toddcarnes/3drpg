@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/language.schema.json",
+  "title": "Language Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "category", "builtIn"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "category": { "type": "string", "enum": ["Standard", "Rare"] },
+    "origin": { "type": "string", "minLength": 1 },
+    "dialects": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "builtIn": { "type": "boolean" }
+  },
+  "additionalProperties": false
+}

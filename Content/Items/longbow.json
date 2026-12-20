@@ -10,7 +10,6 @@
     "weaponProperties": [
       "Ammunition",
       "Heavy",
-      "Slow",
       "TwoHanded"
     ],
     "range": {
@@ -33,12 +32,12 @@
       "properties": [
         "Ammunition",
         "Heavy",
-        "Slow",
         "TwoHanded"
       ],
       "rangeNormalFeet": 150,
       "rangeLongFeet": 600,
-      "ammunitionType": "Arrow"
+      "ammunitionType": "Arrow",
+      "masteryProperty": "Slow"
     }
   }
 }

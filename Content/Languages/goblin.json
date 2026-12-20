@@ -1,0 +1,8 @@
+{
+  "id": "goblin",
+  "name": "Goblin",
+  "description": "The harsh language spoken by goblins, hobgoblins, and bugbears.",
+  "category": "Standard",
+  "origin": "Goblinoids",
+  "builtIn": true
+}

@@ -9,8 +9,7 @@
     "damageType": "Piercing",
     "weaponProperties": [
       "Finesse",
-      "Light",
-      "Vex"
+      "Light"
     ],
     "consumedOnUse": false
   },
@@ -25,9 +24,9 @@
       "damageType": "Piercing",
       "properties": [
         "Finesse",
-        "Light",
-        "Vex"
-      ]
+        "Light"
+      ],
+      "masteryProperty": "Vex"
     }
   }
 }

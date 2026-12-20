@@ -1,0 +1,8 @@
+{
+  "id": "orc",
+  "name": "Orc",
+  "description": "The forceful language of orcs, rich in martial and communal idioms.",
+  "category": "Standard",
+  "origin": "Orcs",
+  "builtIn": true
+}
