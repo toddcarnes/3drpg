@@ -982,6 +982,35 @@ internal sealed class TuiApplication
 
             ClearScreen();
             this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId);
+            if (!inCombat &&
+                snapshot.ActiveParty.Length > 0 &&
+                snapshot.ActiveParty.All(member => member.CurrentHp <= 0))
+            {
+                AnsiConsole.Write(new Panel("[bold red]All active party members are unconscious at 0 HP.[/]")
+                {
+                    Header = new PanelHeader("PARTY DEFEATED"),
+                    BorderStyle = new Style(Color.Red),
+                });
+                var defeatChoice = Choose("Party Defeated", new[] { "View Character Sheet", "Return to Main Menu" });
+                if (defeatChoice == "View Character Sheet")
+                {
+                    var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                    });
+                    if (detailResponse is GameCharacterDetailResponse detail)
+                    {
+                        this.ShowCharacterSheet(detail);
+                        Pause();
+                    }
+
+                    continue;
+                }
+
+                return;
+            }
+
             var key = Console.ReadKey(intercept: true);
             var dx = 0;
             var dy = 0;

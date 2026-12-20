@@ -966,6 +966,11 @@ public sealed class GameServerRuntime
             return ActionResult(false, "No active character available to move.", snapshot);
         }
 
+        if (TryGetIncapacitatedError(state, characterId, out var downedError))
+        {
+            return ActionResult(false, downedError, snapshot);
+        }
+
         if (state.Exploration is null || !state.Exploration.Positions.TryGetValue(characterId, out var current))
         {
             return ActionResult(false, "No active exploration scene position.", snapshot);
@@ -1022,6 +1027,11 @@ public sealed class GameServerRuntime
             return ActionResult(false, "No active character available to search.", this.BuildGameSnapshot(state));
         }
 
+        if (TryGetIncapacitatedError(state, characterId, out var downedError))
+        {
+            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
         var result = ExplorationRules.SearchHiddenFeatures(state, this.Content, characterId);
         if (!result.Success)
         {
@@ -1066,6 +1076,11 @@ public sealed class GameServerRuntime
         }
 
         var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId != Guid.Empty && TryGetIncapacitatedError(state, characterId, out var downedError))
+        {
+            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
         if (characterId == Guid.Empty ||
             !state.Exploration.Positions.TryGetValue(characterId, out var position) ||
             Math.Max(Math.Abs(position.X - sceneDoor.X), Math.Abs(position.Y - sceneDoor.Y)) > 1)
@@ -1537,7 +1552,7 @@ public sealed class GameServerRuntime
             {
                 Id = unlocked.Feature.Id,
                 Name = unlocked.Feature.Name,
-                Description = unlocked.Feature.Description,
+                Description = this.FormatFeatureDescription(character, sheet, unlocked.Feature),
                 RemainingUses = resources.TryGetValue(unlocked.Feature.Id, out var resource) ? resource.RemainingUses : null,
                 MaxUses = resources.TryGetValue(unlocked.Feature.Id, out var maxResource) ? maxResource.MaxUses : null,
             })
@@ -2051,6 +2066,11 @@ public sealed class GameServerRuntime
             return ActionResult(false, "No active character available to disarm traps.", this.BuildGameSnapshot(state));
         }
 
+        if (TryGetIncapacitatedError(state, characterId, out var downedError))
+        {
+            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
         var result = ExplorationRules.DisarmTrap(state, this.Content, characterId, request.TrapId);
         if (!result.Success)
         {
@@ -2404,6 +2424,90 @@ public sealed class GameServerRuntime
             CreatedAtTicks = summary.CreatedAtUtc.Ticks,
             UpdatedAtTicks = summary.UpdatedAtUtc.Ticks,
         };
+
+    private static bool TryGetIncapacitatedError(GameState state, Guid characterId, out string message)
+    {
+        if (state.Characters.TryGetValue(characterId, out var character) && character.CurrentHp <= 0)
+        {
+            message = $"{character.Name} is unconscious at 0 HP and cannot act.";
+            return true;
+        }
+
+        message = string.Empty;
+        return false;
+    }
+
+    private string FormatFeatureDescription(Character character, CharacterSheet sheet, FeatureDefinition feature)
+    {
+        var baseDescription = feature.Description;
+        var mechanics = feature.Mechanics;
+        if (mechanics is null)
+        {
+            return baseDescription;
+        }
+
+        string? suffix = null;
+        if (string.Equals(mechanics.ChoiceKind, "expertise", StringComparison.OrdinalIgnoreCase) &&
+            sheet.Proficiencies.ExpertiseSkills.Count > 0)
+        {
+            var names = sheet.Proficiencies.ExpertiseSkills
+                .Select(id => this.Content.Skills.TryGetValue(id, out var sk) ? sk.Name : id)
+                .OrderBy(n => n, StringComparer.Ordinal);
+            suffix = $"Chosen: {string.Join(", ", names)}";
+        }
+        else if (string.Equals(mechanics.ChoiceKind, "weapon-mastery", StringComparison.OrdinalIgnoreCase) &&
+                 character.WeaponMasteries.Count > 0)
+        {
+            var names = character.WeaponMasteries
+                .Select(id =>
+                {
+                    if (!this.Content.Items.TryGetValue(id, out var item))
+                    {
+                        return id;
+                    }
+
+                    var mastery = item.Mechanics?.Weapon?.MasteryProperty;
+                    return mastery is not null ? $"{item.Name} ({mastery})" : item.Name;
+                });
+            suffix = $"Chosen: {string.Join(", ", names)}";
+        }
+        else if (string.Equals(mechanics.ChoiceKind, "feat", StringComparison.OrdinalIgnoreCase) &&
+                 Enum.TryParse<FeatCategory>(mechanics.ChoiceFilter, ignoreCase: true, out var reqCategory))
+        {
+            var chosenFeats = character.Progression.FeatIds
+                .Where(id => this.Content.Feats.TryGetValue(id, out var f) && f.Category == reqCategory)
+                .Select(id => this.Content.Feats[id].Name)
+                .ToArray();
+            if (chosenFeats.Length > 0)
+            {
+                suffix = $"Chosen: {string.Join(", ", chosenFeats)}";
+            }
+        }
+        else if ((string.Equals(mechanics.ChoiceKind, "language", StringComparison.OrdinalIgnoreCase) ||
+                  mechanics.GrantedLanguages is { Count: > 0 }) &&
+                 character.Languages.Count > 0)
+        {
+            var langNames = character.Languages
+                .Select(id => this.Content.Languages.TryGetValue(id, out var l) ? l.Name : id);
+            suffix = $"Languages: {string.Join(", ", langNames)}";
+        }
+        else if (string.Equals(mechanics.ChoiceKind, "feature-choice", StringComparison.OrdinalIgnoreCase))
+        {
+            var prefix = $"class:{character.ClassId}:{feature.Id}:";
+            var picked = character.Progression.FeatureChoices
+                .Where(fc => fc.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                .Select(fc => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(fc[prefix.Length..].Replace('-', ' ')))
+                .ToArray();
+            if (picked.Length > 0)
+            {
+                suffix = $"Chosen: {string.Join(", ", picked)}";
+            }
+        }
+
+        return string.IsNullOrWhiteSpace(suffix)
+            ? baseDescription
+            : $"{baseDescription} [{suffix}]";
+    }
 
     private static LobbyErrorEvent Error(string code, string? message)
         => new() { Code = code, Message = message ?? code };

@@ -165,6 +165,8 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Contains("Savage Attacker", detail.Feats);
         Assert.Contains("Resourceful", detail.Traits);
         Assert.Contains("Greatsword: +5 to hit, 2d6+3 Slashing [Graze]", detail.WeaponAttacks);
+        Assert.Contains(detail.Features, f => f.Id == "fighting-style-1" && f.Description.Contains("[Chosen: Defense]", StringComparison.Ordinal));
+        Assert.Contains(detail.Features, f => f.Id == "weapon-mastery-1" && f.Description.Contains("[Chosen: Flail (Sap), Greatsword (Graze), Javelin (Slow)]", StringComparison.Ordinal));
         Assert.NotEmpty(detail.Inventory);
         Assert.NotEmpty(detail.Equipped);
         Assert.True(detail.CarryCapacity > 0);
@@ -415,6 +417,75 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var derived = SkillRules.DeriveProficiencies(restored.ProficiencyGrants);
         Assert.Contains("Martial weapons", derived.Weapons);
         Assert.Contains("Heavy", derived.Armor);
+    }
+
+    [Fact]
+    public async Task ExplorationActions_AreBlockedWhenCharacterIsAtZeroHp()
+    {
+        var contentRoot = FindContentRoot();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            Path.Combine(this.tempDirectory, "saves-downed"),
+            Path.Combine(this.tempDirectory, "profiles-downed.db"),
+            rng: RngState.Create(55));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "DownedTester", Password = "secret" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Fallen", Id = "Fallen", SecondaryId = "Neutral" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "fighter" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "athletics", "perception" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "human" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 4, Id = "soldier" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:skillful", Ids = new[] { "survival" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:human:versatile", Ids = new[] { "skilled" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "standard-languages", Ids = new[] { "dwarvish", "elvish" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 5,
+            AbilityScoreMethod = 0,
+            AbilityScores = new Dictionary<string, int> { ["Strength"] = 15, ["Dexterity"] = 14, ["Constitution"] = 13, ["Intelligence"] = 12, ["Wisdom"] = 10, ["Charisma"] = 8 },
+            BackgroundIncreases = new Dictionary<string, int> { ["Strength"] = 2, ["Constitution"] = 1 },
+        }));
+        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 6, ClassEquipmentOptionId = "a", BackgroundEquipmentOptionId = "a" }));
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Downed Test", SceneId = "collapsed-watchtower" } }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
+
+        // Drop character to 0 HP in the active session
+        var session = runtime.Sessions.Values.Single();
+        var ch = session.State.Characters.Values.Single();
+        session.SetState(
+            session.State with
+            {
+                Characters = new Dictionary<Guid, Character> { [ch.Id] = ch with { CurrentHp = 0 } },
+            },
+            markDirty: false);
+
+        var move = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationMoveRequest { PlayerId = profile.PlayerId, GameId = started.GameId, Dx = 1, Dy = 0 }));
+        Assert.False(move.Success);
+        Assert.Contains("0 HP", move.Message);
+
+        var search = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationSearchRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.False(search.Success);
+        Assert.Contains("0 HP", search.Message);
+
+        var door = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationDoorActionRequest { PlayerId = profile.PlayerId, GameId = started.GameId, DoorId = "entry-door", Action = "open" }));
+        Assert.False(door.Success);
+        Assert.Contains("0 HP", door.Message);
+
+        var disarm = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationDisarmTrapRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TrapId = "spike-trap" }));
+        Assert.False(disarm.Success);
+        Assert.Contains("0 HP", disarm.Message);
     }
 
     private static string FindContentRoot()
