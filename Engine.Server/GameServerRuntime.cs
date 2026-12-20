@@ -172,6 +172,8 @@ public sealed class GameServerRuntime
             CombatEndTurnRequest request => this.HandleCombatEndTurn(request),
             CombatSpecialActionRequest request => this.HandleCombatSpecialAction(request),
             CombatBonusActionRequest request => this.HandleCombatBonusAction(request),
+            CombatCastSpellRequest request => this.HandleCombatCastSpell(request),
+            UseItemRequest request => this.HandleUseItem(request),
             GetCharacterDetailRequest request => this.HandleGetCharacterDetail(request),
             EquipInventoryItemRequest request => this.HandleEquipInventoryItem(request),
             UnequipInventoryItemRequest request => this.HandleUnequipInventoryItem(request),
@@ -1670,6 +1672,28 @@ public sealed class GameServerRuntime
                     kvp => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(kvp.Key.Replace('-', ' ').Replace(':', ' ')),
                     kvp => string.Join(", ", kvp.Value),
                     StringComparer.Ordinal),
+            SpellSlots = new Dictionary<int, int>(character.Spellcasting.SlotsRemaining),
+            CastableSpells = character.Spellcasting.Cantrips
+                .Concat(character.Spellcasting.PreparedSpells)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Where(id => this.Content.Spells.ContainsKey(id))
+                .Select(id =>
+                {
+                    var spell = this.Content.Spells[id];
+                    var selfOrHeal = spell.Mechanics?.Targeting.Kind is SpellTargetKind.Self ||
+                                     (spell.Mechanics?.Effects.Any(e => string.Equals(e.Kind, "healing", StringComparison.OrdinalIgnoreCase)) == true);
+                    return new GameSpellOptionMessage
+                    {
+                        SpellId = spell.Id,
+                        Name = spell.Name,
+                        Level = spell.Level,
+                        CastingTime = spell.CastingTime.Type.ToString(),
+                        TargetsSelfOrAlly = selfOrHeal,
+                    };
+                })
+                .OrderBy(s => s.Level)
+                .ThenBy(s => s.Name, StringComparer.Ordinal)
+                .ToArray(),
         };
     }
 
@@ -2584,6 +2608,200 @@ public sealed class GameServerRuntime
             ? $"{label} completed: {string.Join("; ", notes)}."
             : $"{label} completed.";
         return ActionResult(true, summary, this.BuildGameSnapshot(finalState));
+    }
+
+    private object HandleCombatCastSpell(CombatCastSpellRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is null)
+        {
+            return ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty)
+        {
+            return ActionResult(false, "No active character available to cast spells.", this.BuildGameSnapshot(state));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.SpellId))
+        {
+            return ActionResult(false, "Spell id is required.", this.BuildGameSnapshot(state));
+        }
+
+        SpellCastSource? source = request.SlotLevel is { } level
+            ? new SpellCastSource(SpellCastSourceKind.SpellSlot, level)
+            : null;
+        var (updated, message, success) = this.ApplyCombatAndAdvance(
+            state,
+            new CombatAction(
+                CombatActionKind.CastSpell,
+                actorId,
+                TargetId: request.TargetId,
+                SpellId: request.SpellId,
+                SpellSource: source));
+        session.SetState(updated);
+        return ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleUseItem(UseItemRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return ActionResult(false, "No active character available to use items.", this.BuildGameSnapshot(state));
+        }
+
+        if (TryGetIncapacitatedError(state, actorId, out var downedError))
+        {
+            return ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
+        if (string.IsNullOrWhiteSpace(request.ItemId) ||
+            !this.Content.Items.TryGetValue(request.ItemId, out var item))
+        {
+            return ActionResult(false, $"Unknown item '{request.ItemId}'.", this.BuildGameSnapshot(state));
+        }
+
+        var ownedEntry = actor.Inventory.Items.FirstOrDefault(i =>
+            string.Equals(i.ItemId, item.Id, StringComparison.OrdinalIgnoreCase) && i.Quantity > 0);
+        if (ownedEntry is null)
+        {
+            return ActionResult(false, $"{actor.Name} does not have '{item.Name}'.", this.BuildGameSnapshot(state));
+        }
+
+        var effects = item.Mechanics?.Effects ?? Array.Empty<string>();
+        var healingTag = effects.FirstOrDefault(e => e.StartsWith("healing:", StringComparison.OrdinalIgnoreCase));
+        if (healingTag is null)
+        {
+            return ActionResult(false, $"'{item.Name}' cannot be used directly right now.", this.BuildGameSnapshot(state));
+        }
+
+        var usesBonusAction = effects.Any(e => string.Equals(e, "consume:bonus-action", StringComparison.OrdinalIgnoreCase));
+        var inCombat = state.ActiveCombat is not null;
+        if (inCombat)
+        {
+            var combat = state.ActiveCombat!;
+            if (combat.CurrentActorId != actorId)
+            {
+                return ActionResult(false, "It is not your turn.", this.BuildGameSnapshot(state));
+            }
+
+            if (!combat.Allowances.TryGetValue(actorId, out var allowances))
+            {
+                return ActionResult(false, "No action allowances available.", this.BuildGameSnapshot(state));
+            }
+
+            if (usesBonusAction && allowances.BonusActions < 1)
+            {
+                return ActionResult(false, "No Bonus Action remaining.", this.BuildGameSnapshot(state));
+            }
+
+            if (!usesBonusAction && allowances.Actions < 1)
+            {
+                return ActionResult(false, "No Action remaining.", this.BuildGameSnapshot(state));
+            }
+        }
+
+        var targetId = request.TargetId ?? actorId;
+        if (!state.Characters.TryGetValue(targetId, out var target))
+        {
+            return ActionResult(false, "Invalid item target.", this.BuildGameSnapshot(state));
+        }
+
+        if (target.IsDead)
+        {
+            return ActionResult(false, $"{target.Name} is dead and cannot be healed by '{item.Name}'.", this.BuildGameSnapshot(state));
+        }
+
+        var diceRaw = healingTag["healing:".Length..].Trim();
+        var expr = DiceExpression.Parse(diceRaw);
+        var (roll, nextRng) = state.Rng.Roll(expr);
+        var healAmount = Math.Max(1, roll.Total);
+
+        var entryId = ownedEntry.InstanceId ?? item.Id;
+        var updatedInventory = InventoryRules.RemoveItem(actor.Inventory, this.Content.Items, entryId, 1);
+        var updatedActor = actor with { Inventory = updatedInventory };
+        var targetBase = targetId == actorId ? updatedActor : target;
+        var newHp = Math.Min(targetBase.MaxHp, targetBase.CurrentHp + healAmount);
+        var actualHealed = newHp - targetBase.CurrentHp;
+        var clearedEffects = newHp > 0
+            ? targetBase.ActiveEffects
+                .Where(e => !string.Equals(e.ConditionId, "unconscious", StringComparison.OrdinalIgnoreCase))
+                .ToArray()
+            : targetBase.ActiveEffects;
+        var updatedTarget = targetBase with
+        {
+            CurrentHp = newHp,
+            ActiveEffects = clearedEffects,
+        };
+
+        var updatedCharacters = new Dictionary<Guid, Character>(state.Characters)
+        {
+            [actorId] = targetId == actorId ? updatedTarget : updatedActor,
+            [targetId] = updatedTarget,
+        };
+
+        CombatState? updatedCombat = state.ActiveCombat;
+        if (updatedCombat is not null)
+        {
+            var allowances = updatedCombat.Allowances[actorId];
+            var nextAllowances = new Dictionary<Guid, CombatantAllowances>(updatedCombat.Allowances)
+            {
+                [actorId] = usesBonusAction
+                    ? allowances with { BonusActions = allowances.BonusActions - 1 }
+                    : allowances with { Actions = allowances.Actions - 1 },
+            };
+            var nextCombatants = new Dictionary<Guid, CombatantState>(updatedCombat.Combatants);
+            if (nextCombatants.TryGetValue(actorId, out var actorCombatant))
+            {
+                nextCombatants[actorId] = actorCombatant with { Character = updatedCharacters[actorId] };
+            }
+
+            if (nextCombatants.TryGetValue(targetId, out var targetCombatant))
+            {
+                nextCombatants[targetId] = targetCombatant with
+                {
+                    Hp = newHp,
+                    IsStable = false,
+                    DeathSaveSuccesses = 0,
+                    DeathSaveFailures = 0,
+                    ActiveEffects = clearedEffects,
+                    Character = updatedTarget,
+                };
+            }
+
+            updatedCombat = updatedCombat with
+            {
+                Allowances = nextAllowances,
+                Combatants = nextCombatants,
+            };
+        }
+
+        var updatedState = state with
+        {
+            Characters = updatedCharacters,
+            ActiveCombat = updatedCombat,
+            Rng = nextRng,
+        };
+        session.SetState(updatedState);
+        var msg = targetId == actorId
+            ? $"{actor.Name} used {item.Name} and regained {actualHealed} HP ({newHp}/{updatedTarget.MaxHp} HP)."
+            : $"{actor.Name} used {item.Name} on {updatedTarget.Name}, restoring {actualHealed} HP ({newHp}/{updatedTarget.MaxHp} HP).";
+        return ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
     }
 
     private static bool TryGetIncapacitatedError(GameState state, Guid characterId, out string message)

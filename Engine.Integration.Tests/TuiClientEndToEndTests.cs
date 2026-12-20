@@ -613,6 +613,113 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Contains("16", tooSoon.Message);
     }
 
+    [Fact]
+    public async Task CombatCastSpell_And_UseHealingPotion_WorkOverTcp()
+    {
+        var contentRoot = FindContentRoot();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            Path.Combine(this.tempDirectory, "saves-cast"),
+            Path.Combine(this.tempDirectory, "profiles-cast.db"),
+            rng: RngState.Create(88));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "MageTester", Password = "secret" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Elara", Id = "Elara", SecondaryId = "NeutralGood" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "wizard" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "arcana", "history" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "elf", SecondaryId = "elf-highelf" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 4, Id = "sage" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:elf:keen-senses", Ids = new[] { "perception" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "standard-languages", Ids = new[] { "draconic", "elvish" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 5,
+            AbilityScoreMethod = 0,
+            AbilityScores = new Dictionary<string, int> { ["Strength"] = 8, ["Dexterity"] = 14, ["Constitution"] = 13, ["Intelligence"] = 15, ["Wisdom"] = 12, ["Charisma"] = 10 },
+            BackgroundIncreases = new Dictionary<string, int> { ["Intelligence"] = 2, ["Constitution"] = 1 },
+        }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 6, ClassEquipmentOptionId = "a", BackgroundEquipmentOptionId = "a" }));
+        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 7,
+            Cantrips = new[] { "fire-bolt", "light", "mage-hand" },
+            PreparedSpells = new[] { "magic-missile", "shield", "mage-armor", "detect-magic" },
+            Spellbook = new[] { "magic-missile", "shield", "mage-armor", "detect-magic", "find-familiar", "sleep" },
+        }));
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Mage Table", SceneId = "collapsed-watchtower" } }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
+
+        // Verify GetCharacterDetailResponse exposes CastableSpells and SpellSlots
+        var detail = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.Contains(detail.CastableSpells, s => s.SpellId == "magic-missile");
+        Assert.Equal(2, detail.SpellSlots[1]);
+
+        // Set up an active combat where Elara is current actor with a Potion of Healing and 2 HP
+        var session = runtime.Sessions.Values.Single();
+        var wiz = session.State.Characters.Values.Single();
+        var invWithFreeHand = wiz.Inventory;
+        var offhand = invWithFreeHand.Equipped.FirstOrDefault(e => e.Slot == EquipmentSlot.OffHand);
+        if (offhand is not null)
+        {
+            invWithFreeHand = InventoryRules.Unequip(invWithFreeHand, offhand.EntryId);
+        }
+
+        var invWithPotion = InventoryRules.AddItem(invWithFreeHand, runtime.Content.Items, "potion-of-healing", 1).Inventory;
+        var injuredWiz = wiz with { CurrentHp = 2, Inventory = invWithPotion };
+        var preCombatState = session.State with
+        {
+            Characters = new Dictionary<Guid, Character> { [injuredWiz.Id] = injuredWiz },
+        };
+        var combatStart = CombatRules.StartCombat(preCombatState, runtime.Content, new[] { new MonsterSpawn("goblin-warrior", new GridPosition(2, 0), HpOverride: 50) });
+        var combat = combatStart.Combat;
+        var wizIndex = Array.IndexOf(combat.InitiativeOrder.ToArray(), injuredWiz.Id);
+        combat = combat with
+        {
+            CurrentTurnIndex = wizIndex,
+            Allowances = new Dictionary<Guid, CombatantAllowances>(combat.Allowances)
+            {
+                [injuredWiz.Id] = CombatantAllowances.ForTurn(30),
+            },
+        };
+        var goblinId = combat.Combatants.Values.Single(c => !c.IsPlayerCharacter).Id;
+        session.SetState(preCombatState with { ActiveCombat = combat }, markDirty: false);
+
+        // 1. Drink Potion of Healing (Bonus Action)
+        var usedPotion = Assert.IsType<GameActionResponse>(await client.SendAsync(new UseItemRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            ItemId = "potion-of-healing",
+        }));
+        Assert.True(usedPotion.Success, usedPotion.Message);
+        Assert.True(usedPotion.Snapshot.ActiveParty[0].CurrentHp > 2);
+        Assert.Equal(0, usedPotion.Snapshot.Combat!.Combatants.Single(c => c.Id == injuredWiz.Id).BonusActions);
+
+        // 2. Cast Magic Missile (Action) at the goblin
+        var castResult = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatCastSpellRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            SpellId = "magic-missile",
+            TargetId = goblinId,
+        }));
+        Assert.True(castResult.Success, castResult.Message);
+        Assert.True(castResult.Snapshot.Combat!.Combatants.Single(c => c.Id == goblinId).Hp < 50);
+
+        var detailAfter = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.Equal(1, detailAfter.SpellSlots[1]);
+    }
+
     private static string FindContentRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

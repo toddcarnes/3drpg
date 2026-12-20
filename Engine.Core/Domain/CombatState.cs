@@ -139,6 +139,9 @@ public sealed record CombatantState
     /// <summary>Gets whether the combatant has already used Nick this turn.</summary>
     public bool UsedNickThisTurn { get; init; }
 
+    /// <summary>Gets whether the combatant cast a Bonus Action spell this turn.</summary>
+    public bool CastBonusActionSpellThisTurn { get; init; }
+
     /// <summary>Gets target id for Vex Advantage on the next attack roll against that target.</summary>
     public Guid? VexTargetId { get; init; }
 

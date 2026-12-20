@@ -790,6 +790,85 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets generic data-driven key/value rows for content/mod attributes.</summary>
     [Key(43)]
     public Dictionary<string, string> ExtraSheetRows { get; set; } = new();
+
+    /// <summary>Gets or sets remaining spell slots keyed by spell level.</summary>
+    [Key(44)]
+    public Dictionary<int, int> SpellSlots { get; set; } = new();
+
+    /// <summary>Gets or sets castable spells (cantrips and prepared spells) with metadata.</summary>
+    [Key(45)]
+    public GameSpellOptionMessage[] CastableSpells { get; set; } = Array.Empty<GameSpellOptionMessage>();
+}
+
+/// <summary>Summary of one castable spell for UI spell pickers.</summary>
+[MessagePackObject]
+public sealed class GameSpellOptionMessage
+{
+    /// <summary>Gets or sets spell content id.</summary>
+    [Key(0)]
+    public string SpellId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets spell level (0 = cantrip).</summary>
+    [Key(2)]
+    public int Level { get; set; }
+
+    /// <summary>Gets or sets casting time summary.</summary>
+    [Key(3)]
+    public string CastingTime { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether the spell targets self or heals an ally.</summary>
+    [Key(4)]
+    public bool TargetsSelfOrAlly { get; set; }
+}
+
+/// <summary>Request casting a spell during combat.</summary>
+[MessagePackObject]
+public sealed class CombatCastSpellRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets spell content id.</summary>
+    [Key(2)]
+    public string SpellId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional target combatant id.</summary>
+    [Key(3)]
+    public Guid? TargetId { get; set; }
+
+    /// <summary>Gets or sets optional spell slot level override.</summary>
+    [Key(4)]
+    public int? SlotLevel { get; set; }
+}
+
+/// <summary>Request using a consumable item (such as a Potion of Healing) in combat or exploration.</summary>
+[MessagePackObject]
+public sealed class UseItemRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets item content id.</summary>
+    [Key(2)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional target character/combatant id (defaults to self).</summary>
+    [Key(3)]
+    public Guid? TargetId { get; set; }
 }
 
 /// <summary>Request waiting 1d4 hours out of combat for a Stable 0 HP character to regain 1 HP.</summary>

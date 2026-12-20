@@ -1239,6 +1239,18 @@ internal sealed class TuiApplication
                 case ConsoleKey.I:
                     await this.ShowInventoryAsync(gameId);
                     continue;
+                case ConsoleKey.Z:
+                    if (!inCombat)
+                    {
+                        log.Add("Spell casting hotkey [Z] is for combat.");
+                        continue;
+                    }
+
+                    await this.PromptAndCastSpellAsync(gameId, combatTargetId, next => snapshot = next, log);
+                    continue;
+                case ConsoleKey.U:
+                    await this.PromptAndUseItemAsync(gameId, next => snapshot = next, log);
+                    continue;
                 case ConsoleKey.R:
                     if (inCombat)
                     {
@@ -1855,6 +1867,129 @@ internal sealed class TuiApplication
         }
     }
 
+    private async Task PromptAndCastSpellAsync(
+        Guid gameId,
+        Guid? selectedEnemyId,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (detailResponse is not GameCharacterDetailResponse detail)
+        {
+            log.Add(FormatGameError(detailResponse));
+            return;
+        }
+
+        if (detail.CastableSpells.Length == 0)
+        {
+            log.Add("No castable spells prepared.");
+            return;
+        }
+
+        var labels = detail.CastableSpells
+            .Select(s =>
+            {
+                var lvl = s.Level == 0
+                    ? "Cantrip"
+                    : $"Lvl {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots)";
+                return $"{s.Name} — {lvl}, {s.CastingTime}";
+            })
+            .Concat(new[] { "Cancel" })
+            .ToArray();
+        var idx = ChooseIndex("Cast Spell", labels);
+        if (idx >= detail.CastableSpells.Length)
+        {
+            return;
+        }
+
+        var spell = detail.CastableSpells[idx];
+        var targetId = spell.TargetsSelfOrAlly ? detail.CharacterId : selectedEnemyId;
+        var castResponse = await this.client.SendAsync(new CombatCastSpellRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            SpellId = spell.SpellId,
+            TargetId = targetId,
+        });
+        if (castResponse is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(castResponse));
+        }
+    }
+
+    private async Task PromptAndUseItemAsync(
+        Guid gameId,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (detailResponse is not GameCharacterDetailResponse detail)
+        {
+            log.Add(FormatGameError(detailResponse));
+            return;
+        }
+
+        var usable = detail.Inventory
+            .Where(i => i.Quantity > 0 && i.ItemId.Contains("potion", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (usable.Length == 0)
+        {
+            log.Add("No usable potions in inventory.");
+            return;
+        }
+
+        var labels = usable
+            .Select(i => $"{i.Name} (x{i.Quantity})")
+            .Concat(new[] { "Cancel" })
+            .ToArray();
+        var idx = ChooseIndex("Use Item", labels);
+        if (idx >= usable.Length)
+        {
+            return;
+        }
+
+        var chosen = usable[idx];
+        var useResponse = await this.client.SendAsync(new UseItemRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            ItemId = chosen.ItemId,
+            TargetId = detail.CharacterId,
+        });
+        if (useResponse is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(useResponse));
+        }
+    }
+
     private async Task HandleDoorInteractionAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
@@ -2189,12 +2324,12 @@ internal sealed class TuiApplication
             actionLines.Add("Move: arrows or W/A/S/D");
             actionLines.Add("Attack target: Space or Enter");
             actionLines.Add("Combat actions: X (Dash/Dodge/Disengage/Shove/Grapple)");
-            actionLines.Add("Bonus action: B");
+            actionLines.Add("Bonus action: B  |  Cast spell: Z  |  Use item: U");
             actionLines.Add("Cycle target: Tab");
             actionLines.Add("End turn: E");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
             actionLines.Add("Leave game: Q / Esc");
-            commandText = "[bold]Combat[/]: [[Arrows/WASD]] Move  [[Space/Enter]] Attack  [[X]] Actions  [[B]] Bonus  [[Tab]] Target  [[E]] End Turn  [[PgUp/PgDn]] Log  [[Q/Esc]] Leave";
+            commandText = "[bold]Combat[/]: [[Arrows/WASD]] Move  [[Space/Enter]] Attack  [[Z]] Cast  [[U]] Item  [[X]] Actions  [[B]] Bonus  [[Tab]] Target  [[E]] End Turn  [[Q/Esc]] Leave";
         }
         else
         {
@@ -2238,7 +2373,7 @@ internal sealed class TuiApplication
                 actionLines.AddRange(trapLines.Select(Markup.Escape));
             }
 
-            commandText = "[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[R]] Rest  [[C]] Character  [[PgUp/PgDn]] Log  [[I]] Inventory  [[Q/Esc]] Leave Game";
+            commandText = "[bold]Commands[/]: [[Up/Down/Left/Right]] or [[W/A/S/D]] Move  [[E]] Door  [[T]] Disarm Trap  [[F]] Search  [[R]] Rest  [[U]] Item  [[C]] Character  [[I]] Inventory  [[Q/Esc]] Leave Game";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))

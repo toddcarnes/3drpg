@@ -729,7 +729,7 @@ public static class CombatRules
 
         var freeHands = InventoryRules.GetFreeHands(actor.Character.Inventory, content.Items);
         var hasFocus = InventoryRules.HasSpellFocusOrComponentPouch(actor.Character.Inventory, content.Items);
-        var environment = new SpellCastEnvironment(InCombat: true, FreeHands: freeHands, HasSpellFocus: hasFocus, BonusActionSpellCastThisTurn: allowances.BonusActions < 1);
+        var environment = new SpellCastEnvironment(InCombat: true, FreeHands: freeHands, HasSpellFocus: hasFocus, BonusActionSpellCastThisTurn: actor.CastBonusActionSpellThisTurn);
         SpellCastSource? source = action.SpellSource;
         if (source is null)
         {
@@ -759,7 +759,11 @@ public static class CombatRules
             _ => allowances with { Actions = allowances.Actions - 1 },
         };
         state = WithAllowances(state, actor.Id, allowances);
-        var updatedActor = actor with { Character = cast.Character };
+        var updatedActor = actor with
+        {
+            Character = cast.Character,
+            CastBonusActionSpellThisTurn = actor.CastBonusActionSpellThisTurn || allowanceKind == "bonus",
+        };
         state = ReplaceCombatant(state, updatedActor);
         var events = new List<CombatEvent> { new("spell_cast", actor.Id, action.TargetId, cast.EffectiveSlotLevel, spell.Id) };
         if (cast.StartedConcentration)
@@ -903,6 +907,7 @@ public static class CombatRules
                 HasHelpAdvantage = false,
                 UsedCleaveThisTurn = false,
                 UsedNickThisTurn = false,
+                CastBonusActionSpellThisTurn = false,
             };
             updated = ClearMasteryDebuffsFromSource(updated, startActor.Id);
             if (!startActor.IsDead && startActor.Hp <= 0 && !startActor.IsStable && startActor.IsPlayerCharacter)
