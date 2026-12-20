@@ -83,6 +83,12 @@ public sealed record CharacterSheet(
     /// <summary>Gets species and lineage trait ids.</summary>
     public IReadOnlyList<string>? TraitIds { get; init; }
 
+    /// <summary>Gets known language content ids.</summary>
+    public IReadOnlyList<string> Languages { get; init; } = Array.Empty<string>();
+
+    /// <summary>Gets mastered weapon item ids.</summary>
+    public IReadOnlyList<string> WeaponMasteries { get; init; } = Array.Empty<string>();
+
     /// <summary>
     /// Derives a character sheet from canonical character state without content-derived extras.
     /// </summary>
@@ -107,7 +113,11 @@ public sealed record CharacterSheet(
             character.CurrentHp,
             character.TemporaryHp,
             SkillRules.DeriveProficiencies(character.ProficiencyGrants),
-            character.Progression.FeatIds);
+            character.Progression.FeatIds)
+        {
+            Languages = character.Languages,
+            WeaponMasteries = character.WeaponMasteries,
+        };
     }
 
     /// <summary>

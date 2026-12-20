@@ -1393,6 +1393,22 @@ public sealed class GameServerRuntime
             },
             TotalWeight = InventoryRules.GetTotalWeight(character.Inventory, this.Content.Items, character.Inventory.EffectiveSettings),
             CarryCapacity = carrying.CarryPounds,
+            Languages = character.Languages
+                .Select(id => this.Content.Languages.TryGetValue(id, out var lang) ? lang.Name : id)
+                .ToArray(),
+            WeaponMasteries = character.WeaponMasteries
+                .Select(id =>
+                {
+                    if (!this.Content.Items.TryGetValue(id, out var weapon))
+                    {
+                        return id;
+                    }
+
+                    var mastery = weapon.Mechanics?.Weapon?.MasteryProperty;
+                    return mastery is not null ? $"{weapon.Name} ({mastery})" : weapon.Name;
+                })
+                .ToArray(),
+            ExpertiseSkills = sheet.Proficiencies.ExpertiseSkills.OrderBy(s => s, StringComparer.Ordinal).ToArray(),
         };
     }
 

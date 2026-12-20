@@ -722,6 +722,18 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets carrying capacity in pounds.</summary>
     [Key(29)]
     public double CarryCapacity { get; set; }
+
+    /// <summary>Gets or sets known language names.</summary>
+    [Key(30)]
+    public string[] Languages { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets mastered weapon labels (with mastery property).</summary>
+    [Key(31)]
+    public string[] WeaponMasteries { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets skill ids with Expertise.</summary>
+    [Key(32)]
+    public string[] ExpertiseSkills { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>Request equipping an inventory item.</summary>

@@ -457,6 +457,8 @@ public static class SaveCodec
         }).ToList(),
         VaultCharacterId = character.VaultCharacterId,
         VaultBaseVersion = character.VaultBaseVersion,
+        Languages = character.Languages.ToList(),
+        WeaponMasteries = character.WeaponMasteries.ToList(),
     };
 
     private static Character FromCharacterDto(CharacterDto dto)
@@ -511,6 +513,8 @@ public static class SaveCodec
             ProficiencyGrants = dto.ProficiencyGrants.Select(g => new ProficiencyGrant((ProficiencyKind)g.Kind, g.Id, g.Source, g.GrantsExpertise)).ToArray(),
             VaultCharacterId = dto.VaultCharacterId,
             VaultBaseVersion = dto.VaultBaseVersion,
+            Languages = (dto.Languages ?? new List<string>()).ToArray(),
+            WeaponMasteries = (dto.WeaponMasteries ?? new List<string>()).ToArray(),
         };
     }
 

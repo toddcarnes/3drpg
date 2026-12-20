@@ -1,4 +1,4 @@
-﻿// <copyright file="Program.cs" company="toddcarnes">
+// <copyright file="Program.cs" company="toddcarnes">
 // Copyright (c) toddcarnes. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 // </copyright>
@@ -407,7 +407,7 @@ internal sealed class TuiApplication
                     }
 
                     ClearScreen();
-                    AnsiConsole.Write(new Rule($"[yellow]Step 2/6: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
+                    AnsiConsole.Write(new Rule($"[yellow]Step 2/7: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
                     AnsiConsole.MarkupLine($"[bold]Choose a {Markup.Escape(species.Label)} lineage.[/]");
                     var lineageIndex = ChooseIndex("Lineage", lineageLabels);
                     lineage = lineageIds[lineageIndex];
@@ -429,6 +429,37 @@ internal sealed class TuiApplication
                 }
 
                 return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 4, Id = background.Id };
+
+            case "FeaturesAndLanguages":
+                var choiceKey = step.Metadata?.GetValueOrDefault("choiceKey");
+                var choiceTitle = step.Metadata?.GetValueOrDefault("choiceTitle") ?? "Choose feature option";
+                if (step.MinSelections == 1 && step.MaxSelections == 1)
+                {
+                    var selected = this.PromptOption(step.Options, choiceTitle);
+                    return new CreationChoiceRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        Kind = 10,
+                        Id = choiceKey,
+                        Ids = new[] { selected.Id },
+                    };
+                }
+                else
+                {
+                    var selected = this.PromptMultiOptions(
+                        step.Options,
+                        step.Prompt ?? $"Choose {step.MinSelections} option(s).",
+                        step.MinSelections,
+                        step.MinSelections,
+                        step.MaxSelections);
+                    return new CreationChoiceRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        Kind = 10,
+                        Id = choiceKey,
+                        Ids = selected.ToArray(),
+                    };
+                }
 
             case "AbilityScores":
                 return this.BuildAbilityScoreRequest(step);
@@ -1156,7 +1187,16 @@ internal sealed class TuiApplication
         summary.AddRow("AC / Initiative / Speed", $"{detail.ArmorClass} / {detail.Initiative:+0;-0;0} / {detail.Speed} ft");
         summary.AddRow("Proficiency Bonus", $"{detail.ProficiencyBonus:+0;-0;0}");
         summary.AddRow("Saving Throws", Markup.Escape(detail.SavingThrows.Length == 0 ? "-" : string.Join(", ", detail.SavingThrows)));
-        summary.AddRow("Skills", Markup.Escape(detail.Skills.Length == 0 ? "-" : string.Join(", ", detail.Skills)));
+        var expertiseSet = new HashSet<string>(detail.ExpertiseSkills ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+        var skillLabels = detail.Skills
+            .Select(s => expertiseSet.Contains(s) ? $"{s} (Expertise)" : s)
+            .ToArray();
+        summary.AddRow("Skills", Markup.Escape(skillLabels.Length == 0 ? "-" : string.Join(", ", skillLabels)));
+        summary.AddRow("Languages", Markup.Escape(detail.Languages.Length == 0 ? "-" : string.Join(", ", detail.Languages)));
+        if (detail.WeaponMasteries.Length > 0)
+        {
+            summary.AddRow("Weapon Masteries", Markup.Escape(string.Join(", ", detail.WeaponMasteries)));
+        }
         AnsiConsole.Write(summary);
 
         var abilities = new Table().AddColumn("STR").AddColumn("DEX").AddColumn("CON").AddColumn("INT").AddColumn("WIS").AddColumn("CHA");
@@ -2255,7 +2295,7 @@ internal sealed class TuiApplication
 
     private void RenderCreationStep(CreationStepResponse step)
     {
-        AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/6: {Markup.Escape(step.StepName)}[/]").LeftJustified());
+        AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/7: {Markup.Escape(step.StepName)}[/]").LeftJustified());
         if (!string.IsNullOrWhiteSpace(step.Prompt))
         {
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(step.Prompt)}[/]");

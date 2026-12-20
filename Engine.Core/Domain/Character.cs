@@ -69,6 +69,12 @@ public sealed record Character
     /// <summary>Gets canonical proficiency/expertise grants.</summary>
     public IReadOnlyList<ProficiencyGrant> ProficiencyGrants { get; init; } = Array.Empty<ProficiencyGrant>();
 
+    /// <summary>Gets known language content ids.</summary>
+    public IReadOnlyList<string> Languages { get; init; } = Array.Empty<string>();
+
+    /// <summary>Gets mastered weapon item ids.</summary>
+    public IReadOnlyList<string> WeaponMasteries { get; init; } = Array.Empty<string>();
+
     /// <summary>Gets total character level derived from class levels.</summary>
     public int Level => this.Progression.TotalLevel;
 }

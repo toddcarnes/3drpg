@@ -190,6 +190,14 @@ public sealed class CharacterDto
     /// <summary>Gets or sets linked vault base version.</summary>
     [Key(18)]
     public int? VaultBaseVersion { get; set; }
+
+    /// <summary>Gets or sets known language content ids.</summary>
+    [Key(19)]
+    public List<string> Languages { get; set; } = new();
+
+    /// <summary>Gets or sets mastered weapon item ids.</summary>
+    [Key(20)]
+    public List<string> WeaponMasteries { get; set; } = new();
 }
 
 /// <summary>Ability scores DTO.</summary>

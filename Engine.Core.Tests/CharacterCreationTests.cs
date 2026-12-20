@@ -24,6 +24,11 @@ public sealed class CharacterCreationTests
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
         state = AssertSuccess(Apply(
             state,
             new CreationChoice(
@@ -47,6 +52,8 @@ public sealed class CharacterCreationTests
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Arcana, SkillIds.History }), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "elf", SecondaryId: "elf-highelf"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "sage"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:elf:keen-senses", Ids: new[] { SkillIds.Perception }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "draconic", "elvish" }), content)).State;
         state = AssertSuccess(Apply(
             state,
             new CreationChoice(
@@ -120,6 +127,13 @@ public sealed class CharacterCreationTests
         Assert.Equal(CreationStep.Species, state.CurrentStep);
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"), content)).State;
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"), content)).State;
+        Assert.Equal(CreationStep.FeaturesAndLanguages, state.CurrentStep);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }), content)).State;
+        Assert.Equal(CreationStep.AbilityScores, state.CurrentStep);
         state = AssertSuccess(Apply(
             state,
             new CreationChoice(
@@ -147,6 +161,11 @@ public sealed class CharacterCreationTests
         Assert.Equal(17, character.AbilityScores.Strength);
         Assert.Equal(14, character.AbilityScores.Constitution);
         Assert.Contains("savage-attacker", character.Progression.FeatIds);
+        Assert.Contains("skilled", character.Progression.FeatIds);
+        Assert.Contains("defense", character.Progression.FeatIds);
+        Assert.Equal(new[] { "common", "dwarvish", "elvish" }, character.Languages);
+        Assert.Equal(new[] { "flail", "greatsword", "javelin" }, character.WeaponMasteries);
+        Assert.Contains(character.ProficiencyGrants, g => g.Kind == ProficiencyKind.Skill && g.Id == SkillIds.Survival);
         Assert.Contains(character.ProficiencyGrants, g => g.Kind == ProficiencyKind.Skill && g.Id == SkillIds.Athletics);
         Assert.Contains(character.ProficiencyGrants, g => g.Kind == ProficiencyKind.SavingThrow && g.Id == "Strength");
         Assert.Contains(character.Inventory.Items, i => i.ItemId == "chain-mail");
@@ -459,5 +478,112 @@ public sealed class CharacterCreationTests
         var scores = abilities.Select((a, i) => (a, values[(i + shift) % 6])).ToDictionary(x => x.a, x => x.Item2);
         var sorted = scores.Values.OrderBy(v => v).ToArray();
         return sorted.SequenceEqual(new[] { 8, 10, 12, 13, 14, 15 });
+    }
+
+    [Fact]
+    public async Task RogueElfCreation_ResolvesKeenSensesExpertiseLanguagesAndWeaponMasteries()
+    {
+        var content = await this.LoadContentAsync();
+        var state = CharacterCreationRules.CreateDraft(Guid.NewGuid());
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Vex"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "rogue"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Acrobatics, SkillIds.Deception, SkillIds.Investigation, SkillIds.Persuasion }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "elf", SecondaryId: "elf-woodelf"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "criminal"), content)).State;
+
+        // 1. Elf Keen Senses
+        var step1 = CharacterCreationRules.GetStepOptions(state, content);
+        Assert.Equal(CreationStep.FeaturesAndLanguages, step1.Step);
+        Assert.Equal("species:elf:keen-senses", step1.Metadata!["choiceKey"]);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:elf:keen-senses", Ids: new[] { SkillIds.Perception }), content)).State;
+
+        // 2. Standard Languages (rejects Rare language)
+        var rareRejected = Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "abyssal", "elvish" }), content);
+        Assert.False(rareRejected.Success);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "elvish", "dwarvish" }), content)).State;
+
+        // 3. Rogue Expertise (can pick Keen Senses' Perception + Criminal's Stealth; rejects non-proficient Athletics)
+        var nonProficientRejected = Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:expertise-1", Ids: new[] { SkillIds.Athletics, SkillIds.Stealth }), content);
+        Assert.False(nonProficientRejected.Success);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:expertise-1", Ids: new[] { SkillIds.Perception, SkillIds.Stealth }), content)).State;
+
+        // 4. Thieves' Cant (+1 language from Standard or Rare; rejects already-chosen Elvish or auto-granted Thieves' Cant)
+        var dupLangRejected = Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:thieves-cant-1", Ids: new[] { "elvish" }), content);
+        Assert.False(dupLangRejected.Success);
+        var cantDupRejected = Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:thieves-cant-1", Ids: new[] { "thieves-cant" }), content);
+        Assert.False(cantDupRejected.Success);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:thieves-cant-1", Ids: new[] { "abyssal" }), content)).State;
+
+        // 5. Rogue Weapon Mastery (2 Rogue-proficient weapons; rejects Greatsword)
+        var greatswordRejected = Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:weapon-mastery-1", Ids: new[] { "dagger", "greatsword" }), content);
+        Assert.False(greatswordRejected.Success);
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:rogue:weapon-mastery-1", Ids: new[] { "dagger", "shortbow" }), content)).State;
+        Assert.Equal(CreationStep.AbilityScores, state.CurrentStep);
+
+        state = AssertSuccess(Apply(
+            state,
+            new CreationChoice(
+                CreationChoiceKind.SetAbilityScores,
+                AbilityScoreMethod: AbilityScoreMethod.StandardArray,
+                AbilityScores: StandardArrayAssignment(),
+                BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Dexterity] = 2, [Ability.Intelligence] = 1 }),
+            content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"), content)).State;
+
+        var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
+        var character = completed.Character!;
+        var sheet = completed.Sheet!;
+
+        Assert.Equal(new[] { "abyssal", "common", "dwarvish", "elvish", "thieves-cant" }, character.Languages);
+        Assert.Equal(new[] { "dagger", "shortbow" }, character.WeaponMasteries);
+        Assert.Contains(SkillIds.Perception, sheet.Proficiencies.ExpertiseSkills);
+        Assert.Contains(SkillIds.Stealth, sheet.Proficiencies.ExpertiseSkills);
+        Assert.Equal(character.Languages, sheet.Languages);
+        Assert.Equal(character.WeaponMasteries, sheet.WeaponMasteries);
+
+        // Save/Load round-trip preserves Languages, WeaponMasteries, and Expertise
+        var bytes = Engine.Core.Save.SaveCodec.SerializeCharacter(character);
+        var loaded = Engine.Core.Save.SaveCodec.DeserializeCharacter(bytes);
+        Assert.Equal(character.Languages, loaded.Languages);
+        Assert.Equal(character.WeaponMasteries, loaded.WeaponMasteries);
+        Assert.Contains(loaded.ProficiencyGrants, g => g.Id == SkillIds.Perception && g.GrantsExpertise);
+    }
+
+    [Fact]
+    public async Task DruidCreation_GrantsDruidicLanguageAndPrimalOrderChoice()
+    {
+        var content = await this.LoadContentAsync();
+        var state = CharacterCreationRules.CreateDraft(Guid.NewGuid());
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Rowan"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectClass, Id: "druid"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Nature, SkillIds.Perception }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "dwarf"), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "acolyte"), content)).State;
+
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }), content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:druid:primal-order-1", Ids: new[] { "warden" }), content)).State;
+        Assert.Equal(CreationStep.AbilityScores, state.CurrentStep);
+
+        state = AssertSuccess(Apply(
+            state,
+            new CreationChoice(
+                CreationChoiceKind.SetAbilityScores,
+                AbilityScoreMethod: AbilityScoreMethod.StandardArray,
+                AbilityScores: WizardStandardArrayAssignment(),
+                BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Wisdom] = 2, [Ability.Intelligence] = 1 }),
+            content)).State;
+        state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"), content)).State;
+        state = AssertSuccess(Apply(
+            state,
+            new CreationChoice(
+                CreationChoiceKind.SetSpells,
+                Cantrips: new[] { "druidcraft", "guidance" },
+                PreparedSpells: new[] { "cure-wounds", "entangle", "faerie-fire", "healing-word" }),
+            content)).State;
+
+        var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
+        var character = completed.Character!;
+        Assert.Equal(new[] { "common", "druidic", "dwarvish", "elvish" }, character.Languages);
+        Assert.Contains("class:druid:primal-order-1:warden", character.Progression.FeatureChoices);
     }
 }

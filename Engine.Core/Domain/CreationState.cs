@@ -19,6 +19,9 @@ public enum CreationStep
     /// <summary>Choose background.</summary>
     Background,
 
+    /// <summary>Choose level-1 class/species feature choices and starting languages.</summary>
+    FeaturesAndLanguages,
+
     /// <summary>Choose ability score method, base scores, and background increases.</summary>
     AbilityScores,
 
@@ -74,6 +77,9 @@ public enum CreationChoiceKind
 
     /// <summary>Navigate to an explicit earlier step.</summary>
     NavigateToStep,
+
+    /// <summary>Select a pending level-1 feature or language choice.</summary>
+    SelectFeatureChoice,
 }
 
 /// <summary>Immutable partial character-creation draft held in memory only.</summary>
@@ -93,6 +99,7 @@ public enum CreationChoiceKind
 /// <param name="PreparedSpells">Chosen prepared/known spell ids.</param>
 /// <param name="Spellbook">Chosen spellbook spell ids.</param>
 /// <param name="Invocations">Chosen invocation ids.</param>
+/// <param name="FeatureChoices">Chosen level-1 feature and language selections keyed by choice key.</param>
 /// <param name="CompletedSteps">Steps whose choices are complete.</param>
 /// <param name="CurrentStep">Current active step.</param>
 public sealed record CreationState(
@@ -112,13 +119,21 @@ public sealed record CreationState(
     IReadOnlyList<string>? PreparedSpells = null,
     IReadOnlyList<string>? Spellbook = null,
     IReadOnlyList<string>? Invocations = null,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? FeatureChoices = null,
     IReadOnlyList<CreationStep>? CompletedSteps = null,
     CreationStep CurrentStep = CreationStep.Class)
 {
     /// <summary>Gets completed steps as a non-null list.</summary>
     public IReadOnlyList<CreationStep> Completed => this.CompletedSteps ?? Array.Empty<CreationStep>();
 
-    /// <summary>Gets whether all six steps are complete and the draft is ready for final validation.</summary>
+    /// <summary>Gets recorded feature/language choices keyed by choice key.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> ResolvedFeatureChoices
+        => this.FeatureChoices ?? EmptyFeatureChoices;
+
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> EmptyFeatureChoices
+        = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
+    /// <summary>Gets whether all seven steps are complete and the draft is ready for final validation.</summary>
     public bool IsReadyToComplete
         => Enum.GetValues<CreationStep>().All(step => this.Completed.Contains(step));
 }
