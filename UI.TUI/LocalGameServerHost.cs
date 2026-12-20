@@ -134,6 +134,7 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
                 WorkingDirectory = repoRoot,
                 UseShellExecute = false,
                 CreateNoWindow = true,
+                RedirectStandardError = true,
             };
             foreach (var arg in args)
             {
@@ -152,6 +153,7 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
                 WorkingDirectory = repoRoot,
                 UseShellExecute = false,
                 CreateNoWindow = true,
+                RedirectStandardError = true,
             };
             psi.ArgumentList.Add(dllPath);
             foreach (var arg in args)
@@ -169,24 +171,40 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
     private static string? FindServerExecutable(string repoRoot)
     {
         var exeName = OperatingSystem.IsWindows() ? "Engine.Server.exe" : "Engine.Server";
+        var local = Path.Combine(AppContext.BaseDirectory, exeName);
+        if (File.Exists(local))
+        {
+            return local;
+        }
+
         var candidates = new[]
         {
-            Path.Combine(AppContext.BaseDirectory, exeName),
             Path.Combine(repoRoot, "Engine.Server", "bin", "Release", "net8.0", exeName),
             Path.Combine(repoRoot, "Engine.Server", "bin", "Debug", "net8.0", exeName),
         };
-        return candidates.FirstOrDefault(File.Exists);
+        return candidates
+            .Where(File.Exists)
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
     }
 
     private static string? FindServerDll(string repoRoot)
     {
+        var local = Path.Combine(AppContext.BaseDirectory, "Engine.Server.dll");
+        if (File.Exists(local))
+        {
+            return local;
+        }
+
         var candidates = new[]
         {
-            Path.Combine(AppContext.BaseDirectory, "Engine.Server.dll"),
             Path.Combine(repoRoot, "Engine.Server", "bin", "Release", "net8.0", "Engine.Server.dll"),
             Path.Combine(repoRoot, "Engine.Server", "bin", "Debug", "net8.0", "Engine.Server.dll"),
         };
-        return candidates.FirstOrDefault(File.Exists);
+        return candidates
+            .Where(File.Exists)
+            .OrderByDescending(File.GetLastWriteTimeUtc)
+            .FirstOrDefault();
     }
 
     private static async Task WaitForPortOpenAsync(int port, Process process, CancellationToken cancellationToken)
@@ -197,7 +215,20 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
             cancellationToken.ThrowIfCancellationRequested();
             if (process.HasExited)
             {
-                throw new InvalidOperationException($"Standalone Engine.Server exited prematurely with code {process.ExitCode}.");
+                var stderr = string.Empty;
+                try
+                {
+                    if (process.StartInfo.RedirectStandardError)
+                    {
+                        stderr = await process.StandardError.ReadToEndAsync(cancellationToken);
+                    }
+                }
+                catch (Exception)
+                {
+                }
+
+                var detail = string.IsNullOrWhiteSpace(stderr) ? string.Empty : $"\n{stderr.Trim()}";
+                throw new InvalidOperationException($"Standalone Engine.Server exited prematurely with code {process.ExitCode}.{detail}");
             }
 
             try
