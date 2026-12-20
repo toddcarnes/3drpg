@@ -6,11 +6,13 @@
   "requiresAttunement": false,
   "id": "quiver",
   "name": "Quiver",
+  "size": "Small",
   "description": "A Quiver holds up to 20 Arrows.",
   "mechanics": {
     "container": {
       "capacityCount": 20,
-      "allowedItemType": "Ammunition"
+      "allowedItemType": "Ammunition",
+      "maxItemSize": "Tiny"
     },
     "slot": "Container"
   }

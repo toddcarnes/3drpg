@@ -13,6 +13,7 @@
     "value": { "type": "integer", "minimum": 0 },
     "rarity": { "type": "string", "enum": ["Common", "Uncommon", "Rare", "VeryRare", "Legendary", "Artifact", "Varies"] },
     "requiresAttunement": { "type": "boolean" },
+    "size": { "type": "string", "enum": ["Tiny", "Small", "Medium", "Large", "Huge"] },
     "properties": {
       "type": "object",
       "properties": {
@@ -63,7 +64,8 @@
         "extradimensional": { "type": "boolean" },
         "weightlessContents": { "type": "boolean" },
         "allowedItemType": { "type": "string" },
-        "capacityCount": { "type": "integer", "minimum": 0 }
+        "capacityCount": { "type": "integer", "minimum": 0 },
+        "maxItemSize": { "type": "string", "enum": ["Tiny", "Small", "Medium", "Large", "Huge"] }
       },
       "additionalProperties": false
     },

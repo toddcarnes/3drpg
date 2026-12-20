@@ -64,6 +64,10 @@ public sealed class ItemMechanicsTests
         var backpack = content.Items["backpack"].Mechanics!.Container!;
         Assert.Equal(30, backpack.CapacityWeightLb);
         Assert.Equal(1, backpack.CapacityVolumeCuFt);
+        Assert.Equal(ItemSize.Large, backpack.MaxItemSize);
+        var pouch = content.Items["pouch"].Mechanics!.Container!;
+        Assert.Equal(ItemSize.Small, pouch.MaxItemSize);
+        Assert.Equal(ItemSize.Small, content.Items["pouch"].Size);
 
         var bag = content.Items["bag-of-holding"].Mechanics!.Container!;
         Assert.Equal(500, bag.CapacityWeightLb);

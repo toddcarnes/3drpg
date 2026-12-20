@@ -342,6 +342,32 @@ public sealed class InventoryRulesTests
         Assert.Contains(errors, e => e.Contains("Attunement", StringComparison.OrdinalIgnoreCase));
     }
 
+    [Fact]
+    public async Task ContainerSizeLimits_RejectOversizedItemsUnlessExtradimensional()
+    {
+        var content = await this.LoadContentAsync();
+        var items = content.Items;
+        Assert.Equal(ItemSize.Tiny, InventoryRules.GetItemSize(items["arrows"]));
+        Assert.Equal(ItemSize.Small, InventoryRules.GetItemSize(items["dagger"]));
+        Assert.Equal(ItemSize.Medium, InventoryRules.GetItemSize(items["longsword"]));
+        Assert.Equal(ItemSize.Large, InventoryRules.GetItemSize(items["greatsword"]));
+
+        var pouch = InventoryRules.AddItem(InventoryState.Empty, items, "pouch");
+        var pouchWithSword = InventoryRules.AddItem(pouch.Inventory, items, "longsword");
+        var tooLarge = Assert.Throws<InvalidOperationException>(() =>
+            InventoryRules.InsertIntoContainer(pouchWithSword.Inventory, items, pouch.EntryIds[0], pouchWithSword.EntryIds[0]));
+        Assert.Contains("too large", tooLarge.Message, StringComparison.OrdinalIgnoreCase);
+
+        var pouchWithDagger = InventoryRules.AddItem(pouch.Inventory, items, "dagger");
+        var inserted = InventoryRules.InsertIntoContainer(pouchWithDagger.Inventory, items, pouch.EntryIds[0], pouchWithDagger.EntryIds[0]);
+        Assert.Single(inserted.Items.Single(e => e.InstanceId == pouch.EntryIds[0]).Contents!);
+
+        var bag = InventoryRules.AddItem(InventoryState.Empty, items, "bag-of-holding");
+        var bagWithSword = InventoryRules.AddItem(bag.Inventory, items, "longsword");
+        var bagInserted = InventoryRules.InsertIntoContainer(bagWithSword.Inventory, items, bag.EntryIds[0], bagWithSword.EntryIds[0]);
+        Assert.Single(bagInserted.Items.Single(e => e.InstanceId == bag.EntryIds[0]).Contents!);
+    }
+
     [FsCheck.Xunit.Property(MaxTest = 100)]
     public bool PayingAddedCurrency_ConservesTotalCopper(int rawStart, int rawPaid)
     {

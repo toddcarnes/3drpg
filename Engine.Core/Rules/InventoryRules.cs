@@ -996,6 +996,44 @@ public static class InventoryRules
     }
 
     /// <summary>
+    /// Gets the effective size class for an item, using explicit content size or an engine default by type/weapon properties.
+    /// </summary>
+    /// <param name="item">Item definition.</param>
+    /// <returns>Effective item size.</returns>
+    public static ItemSize GetItemSize(ItemDefinition item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Size is { } explicitSize)
+        {
+            return explicitSize;
+        }
+
+        if (item.Type == ItemType.Weapon)
+        {
+            var properties = item.Mechanics?.Weapon?.Properties ?? item.Properties?.WeaponProperties ?? Array.Empty<WeaponProperty>();
+            if (properties.Contains(WeaponProperty.Light))
+            {
+                return ItemSize.Small;
+            }
+
+            if (properties.Contains(WeaponProperty.Heavy))
+            {
+                return ItemSize.Large;
+            }
+
+            return ItemSize.Medium;
+        }
+
+        return item.Type switch
+        {
+            ItemType.Ammunition or ItemType.Gem or ItemType.Trinket or ItemType.Potion or ItemType.Scroll or ItemType.Ring or ItemType.Currency or ItemType.Food or ItemType.Lodging => ItemSize.Tiny,
+            ItemType.Mount => ItemSize.Large,
+            ItemType.Vehicle => ItemSize.Huge,
+            _ => ItemSize.Medium,
+        };
+    }
+
+    /// <summary>
     /// Inserts a top-level inventory entry or stack quantity into a container entry.
     /// </summary>
     /// <param name="inventory">Current inventory.</param>
@@ -1031,6 +1069,13 @@ public static class InventoryRules
             !string.Equals(itemDefinition.Type.ToString(), containerMechanics.AllowedItemType, StringComparison.OrdinalIgnoreCase))
         {
             throw new InvalidOperationException($"Container '{container.ItemId}' only accepts {containerMechanics.AllowedItemType} items.");
+        }
+
+        if (!containerMechanics.Extradimensional &&
+            containerMechanics.MaxItemSize is { } maxItemSize &&
+            GetItemSize(itemDefinition) > maxItemSize)
+        {
+            throw new InvalidOperationException($"{itemDefinition.Name} is too large to fit in {containerDefinition.Name}.");
         }
 
         var existingContents = container.Contents ?? Array.Empty<ItemEntry>();
@@ -1683,6 +1728,17 @@ public static class InventoryRules
                                 !string.Equals(contentDefinition.Type.ToString(), container.AllowedItemType, StringComparison.OrdinalIgnoreCase))
                             {
                                 errors.Add($"Container '{entry.InstanceId ?? entry.ItemId}' contains disallowed item '{content.ItemId}'.");
+                            }
+                        }
+                    }
+
+                    if (!container.Extradimensional && container.MaxItemSize is { } maxSize)
+                    {
+                        foreach (var content in entry.Contents)
+                        {
+                            if (items.TryGetValue(content.ItemId, out var contentDefinition) && GetItemSize(contentDefinition) > maxSize)
+                            {
+                                errors.Add($"Container '{entry.InstanceId ?? entry.ItemId}' contains oversized item '{content.ItemId}'.");
                             }
                         }
                     }

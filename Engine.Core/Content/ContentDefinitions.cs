@@ -379,6 +379,25 @@ public enum SaveEffect
     Custom
 }
 
+/// <summary>Coarse physical size class for container fit checks (engine convention, not SRD data).</summary>
+public enum ItemSize
+{
+    /// <summary>Coins, gems, rings, potions, scrolls, ammunition.</summary>
+    Tiny,
+
+    /// <summary>Daggers, small tools, pouches.</summary>
+    Small,
+
+    /// <summary>Most weapons, armor, shields, and gear.</summary>
+    Medium,
+
+    /// <summary>Heavy weapons, large packs, bulky gear.</summary>
+    Large,
+
+    /// <summary>Mounts, vehicles, very large objects.</summary>
+    Huge,
+}
+
 /// <summary>
 /// Item definition
 /// </summary>
@@ -392,7 +411,8 @@ public sealed record ItemDefinition(
     Rarity Rarity,
     bool RequiresAttunement,
     ItemProperties? Properties = null,
-    ItemMechanics? Mechanics = null)
+    ItemMechanics? Mechanics = null,
+    ItemSize? Size = null)
     : ContentDefinition(Id, Name, Description);
 
 public sealed record ItemContainerMechanics(
@@ -401,7 +421,8 @@ public sealed record ItemContainerMechanics(
     bool Extradimensional = false,
     bool WeightlessContents = false,
     string? AllowedItemType = null,
-    int? CapacityCount = null);
+    int? CapacityCount = null,
+    ItemSize? MaxItemSize = null);
 
 public sealed record ItemWeaponMechanics(
     string Category,
