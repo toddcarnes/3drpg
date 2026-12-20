@@ -3189,53 +3189,31 @@ internal sealed class TuiApplication
         AnsiConsole.Write(new Rule($"[yellow]Lobby: {Markup.Escape(lobby.Settings.Name)} ({Markup.Escape(lobby.JoinCode)})[/]").LeftJustified());
         AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  LobbyId: {lobby.LobbyId}");
         this.RenderPendingFriendRequestIndicator();
-        var table = new Table().AddColumn("Player").AddColumn("Role").AddColumn("Ready").AddColumn("Host").AddColumn("On").AddColumn("Character");
+        var table = new Table()
+            .Title("[yellow]Players in Lobby[/]")
+            .AddColumn("Player")
+            .AddColumn("Role")
+            .AddColumn("Ready")
+            .AddColumn("Host")
+            .AddColumn("Online")
+            .AddColumn("Character");
         foreach (var member in lobby.Members)
         {
             var staged = !string.IsNullOrWhiteSpace(member.StagedCharacterName)
-                ? $"{member.StagedCharacterName} (L{member.StagedCharacterLevel ?? 1} {member.StagedCharacterClassId})"
+                ? $"{member.StagedCharacterName} (L{member.StagedCharacterLevel ?? 1} {member.StagedCharacterClassId}, {member.StagedCharacterSpeciesId})"
                 : member.StagedCharacterId is null
                     ? "-"
                     : member.StagedCharacterId.Value.ToString()[..8];
             table.AddRow(
                 Markup.Escape(member.DisplayName),
                 member.Role == 0 ? "Player" : member.Role == 1 ? "Spectator" : "LobbyOnly",
-                member.IsReady ? "Yes" : "No",
+                member.IsReady ? "[green]Yes[/]" : "[grey]No[/]",
                 member.IsHost ? "Yes" : "No",
-                member.IsOnline ? "Yes" : "No",
+                member.IsOnline ? "[green]Yes[/]" : "[grey]No[/]",
                 Markup.Escape(staged));
         }
 
         AnsiConsole.Write(table);
-
-        var stagedMembers = lobby.Members.Where(m => m.StagedCharacterId is not null).ToArray();
-        if (stagedMembers.Length == 0)
-        {
-            AnsiConsole.MarkupLine("[grey]Characters in lobby: none staged yet.[/]");
-        }
-        else
-        {
-            var charTable = new Table()
-                .Title("[yellow]Characters in Lobby[/]")
-                .AddColumn("Character")
-                .AddColumn("Level")
-                .AddColumn("Class")
-                .AddColumn("Species")
-                .AddColumn("Player")
-                .AddColumn("Ready");
-            foreach (var member in stagedMembers)
-            {
-                charTable.AddRow(
-                    Markup.Escape(member.StagedCharacterName ?? member.StagedCharacterId!.Value.ToString()[..8]),
-                    (member.StagedCharacterLevel ?? 1).ToString(CultureInfo.InvariantCulture),
-                    Markup.Escape(member.StagedCharacterClassId ?? "-"),
-                    Markup.Escape(member.StagedCharacterSpeciesId ?? "-"),
-                    Markup.Escape(member.DisplayName),
-                    member.IsReady ? "[green]Yes[/]" : "[grey]No[/]");
-            }
-
-            AnsiConsole.Write(charTable);
-        }
 
         var chatLines = new List<string>();
         if (lobby.RecentChat.Length == 0)
