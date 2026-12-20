@@ -1129,6 +1129,11 @@ internal sealed class TuiApplication
                     log.Add($"Blocked: {moveAction.Message}");
                     logScroll = 0;
                 }
+                else if (moveAction.Message.Contains("Triggered", StringComparison.OrdinalIgnoreCase))
+                {
+                    log.Add(moveAction.Message);
+                    logScroll = 0;
+                }
             }
             else
             {
@@ -1347,8 +1352,17 @@ internal sealed class TuiApplication
                 AnsiConsole.Write(contentsTable);
             }
 
+            var contentGroups = container.Contents
+                .GroupBy(content => content.ItemId, StringComparer.OrdinalIgnoreCase)
+                .Select(group => new
+                {
+                    Name = group.First().Name,
+                    Entries = group.ToList(),
+                    TotalQuantity = group.Sum(content => content.Quantity),
+                })
+                .ToList();
             var labels = new List<string> { "Put an item into container" };
-            labels.AddRange(container.Contents.Select(content => $"Take out: {content.Name} x{content.Quantity}"));
+            labels.AddRange(contentGroups.Select(group => $"Take out: {group.Name} x{group.TotalQuantity}"));
             labels.Add("Back");
             var choiceIndex = ChooseIndex($"Container: {container.Name} (Esc backs out)", labels, null, true);
             if (choiceIndex < 0 || choiceIndex == labels.Count - 1)
@@ -1356,63 +1370,144 @@ internal sealed class TuiApplication
                 return detail;
             }
 
-            object result;
+            string? failure = null;
+            var moved = 0;
             if (choiceIndex == 0)
             {
-                var candidates = detail.Inventory
+                var candidateGroups = detail.Inventory
                     .Where(entry => !string.Equals(entry.EntryId, containerEntryId, StringComparison.Ordinal) && !entry.IsContainer)
+                    .GroupBy(entry => entry.ItemId, StringComparer.OrdinalIgnoreCase)
+                    .Select(group => new
+                    {
+                        Name = group.First().Name,
+                        Entries = group.ToList(),
+                        TotalQuantity = group.Sum(entry => entry.Quantity),
+                    })
                     .ToList();
-                if (candidates.Count == 0)
+                if (candidateGroups.Count == 0)
                 {
                     AnsiConsole.MarkupLine("[yellow]No top-level items available to put in the container.[/]");
                     Pause();
                     continue;
                 }
 
-                var itemIndex = ChooseIndex("Choose item to put in container", candidates.Select(entry => $"{entry.Name} x{entry.Quantity}").ToArray(), null, true);
+                var itemIndex = ChooseIndex("Choose item to put in container", candidateGroups.Select(group => $"{group.Name} x{group.TotalQuantity}").ToArray(), null, true);
                 if (itemIndex < 0)
                 {
                     continue;
                 }
 
-                var selected = candidates[itemIndex];
-                var quantity = AskInt($"Quantity (1-{selected.Quantity})", selected.Quantity);
-                quantity = Math.Clamp(quantity, 1, selected.Quantity);
-                result = await this.client.SendAsync(new InsertIntoContainerRequest
+                var selectedGroup = candidateGroups[itemIndex];
+                int quantity;
+                while (true)
                 {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    ContainerEntryId = containerEntryId,
-                    ItemEntryId = selected.EntryId,
-                    Quantity = quantity,
-                });
+                    quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity);
+                    if (quantity >= 1 && quantity <= selectedGroup.TotalQuantity)
+                    {
+                        break;
+                    }
+
+                    AnsiConsole.MarkupLine($"[red]Enter a quantity between 1 and {selectedGroup.TotalQuantity}.[/]");
+                }
+
+                var remaining = quantity;
+                foreach (var entry in selectedGroup.Entries)
+                {
+                    if (remaining <= 0)
+                    {
+                        break;
+                    }
+
+                    var take = Math.Min(remaining, entry.Quantity);
+                    var response = await this.client.SendAsync(new InsertIntoContainerRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        ContainerEntryId = containerEntryId,
+                        ItemEntryId = entry.EntryId,
+                        Quantity = take,
+                    });
+                    if (response is GameInventoryActionResponse actionResponse)
+                    {
+                        detail = actionResponse.Detail;
+                        if (!actionResponse.Success)
+                        {
+                            failure = actionResponse.Message;
+                            break;
+                        }
+
+                        moved += take;
+                        remaining -= take;
+                    }
+                    else
+                    {
+                        failure = FormatGameError(response);
+                        break;
+                    }
+                }
             }
             else
             {
-                var content = container.Contents[choiceIndex - 1];
-                var quantity = AskInt($"Quantity (1-{content.Quantity})", content.Quantity);
-                quantity = Math.Clamp(quantity, 1, content.Quantity);
-                result = await this.client.SendAsync(new ExtractFromContainerRequest
+                var selectedGroup = contentGroups[choiceIndex - 1];
+                int quantity;
+                while (true)
                 {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    ContainerEntryId = containerEntryId,
-                    ContainedEntryId = content.EntryId,
-                    Quantity = quantity,
-                });
+                    quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity);
+                    if (quantity >= 1 && quantity <= selectedGroup.TotalQuantity)
+                    {
+                        break;
+                    }
+
+                    AnsiConsole.MarkupLine($"[red]Enter a quantity between 1 and {selectedGroup.TotalQuantity}.[/]");
+                }
+
+                var remaining = quantity;
+                foreach (var content in selectedGroup.Entries)
+                {
+                    if (remaining <= 0)
+                    {
+                        break;
+                    }
+
+                    var take = Math.Min(remaining, content.Quantity);
+                    var response = await this.client.SendAsync(new ExtractFromContainerRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        ContainerEntryId = containerEntryId,
+                        ContainedEntryId = content.EntryId,
+                        Quantity = take,
+                    });
+                    if (response is GameInventoryActionResponse actionResponse)
+                    {
+                        detail = actionResponse.Detail;
+                        if (!actionResponse.Success)
+                        {
+                            failure = actionResponse.Message;
+                            break;
+                        }
+
+                        moved += take;
+                        remaining -= take;
+                    }
+                    else
+                    {
+                        failure = FormatGameError(response);
+                        break;
+                    }
+                }
             }
 
-            if (result is GameInventoryActionResponse actionResponse)
+            if (failure is not null)
             {
-                detail = actionResponse.Detail;
-                AnsiConsole.MarkupLine(actionResponse.Success ? $"[green]{Markup.Escape(actionResponse.Message)}[/]" : $"[red]{Markup.Escape(actionResponse.Message)}[/]");
-                Pause();
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(failure)}[/]");
             }
             else
             {
-                AnsiConsole.MarkupLine($"[red]{Markup.Escape(FormatGameError(result))}[/]");
-                Pause();
+                AnsiConsole.MarkupLine($"[green]Moved {moved} item(s).[/]");
             }
+
+            Pause();
         }
     }
 
@@ -1711,7 +1806,7 @@ internal sealed class TuiApplication
 
             foreach (var trap in snapshot.Traps)
             {
-                if (!trap.Detected || trap.X < 0 || trap.Y < 0)
+                if ((!trap.Detected && !trap.Triggered) || trap.X < 0 || trap.Y < 0)
                 {
                     continue;
                 }

@@ -760,8 +760,31 @@ public sealed class GameServerRuntime
             return ActionResult(false, result.Error ?? "Cannot move there.", snapshot);
         }
 
-        session.SetState(result.State);
-        return ActionResult(true, $"Moved to ({target.X},{target.Y}).", this.BuildGameSnapshot(result.State));
+        var updatedState = result.State;
+        var trapMessages = new List<string>();
+        var scene = this.GetScene(updatedState);
+        if (scene?.TrapPlacements is not null)
+        {
+            foreach (var placement in scene.TrapPlacements.Where(item => item.X == target.X && item.Y == target.Y && item.Elevation == target.Elevation))
+            {
+                if (!this.Content.Traps.TryGetValue(placement.TrapId, out var trap) ||
+                    !string.Equals(trap.Trigger, "enter-square", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                var triggered = ExplorationRules.TriggerTrap(updatedState, this.Content, placement.TrapId, characterId);
+                if (triggered.Success && triggered.Events?.Any(ev => ev.Kind == "trap_triggered") == true)
+                {
+                    updatedState = triggered.State;
+                    trapMessages.Add($"Triggered {trap.Name}! {string.Join("; ", trap.Effects)}");
+                }
+            }
+        }
+
+        session.SetState(updatedState);
+        var message = trapMessages.Count > 0 ? string.Join(" ", trapMessages) : $"Moved to ({target.X},{target.Y}).";
+        return ActionResult(true, message, this.BuildGameSnapshot(updatedState));
     }
 
     private static GameActionResponse ActionResult(bool success, string message, GameSnapshotResponse snapshot)
