@@ -4327,6 +4327,12 @@ public sealed class GameServerRuntime
             _ = await restoredSession.SaveAsync(cancellationToken: cancellationToken);
         }
 
+        // Replace any prior in-memory session sharing the same GameId so lookups are deterministic.
+        foreach (var stale in this.sessions.Where(kvp => kvp.Value.State.GameId == restoredSession.State.GameId).Select(kvp => kvp.Key).ToArray())
+        {
+            this.sessions.TryRemove(stale, out _);
+        }
+
         this.sessions[restoredSession.SessionId] = restoredSession;
         var playerIds = loaded.State.Party.Active.Select(p => p.OwnerId).Append(request.PlayerId).ToHashSet();
         this.sessionPlayers[restoredSession.State.GameId] = playerIds;

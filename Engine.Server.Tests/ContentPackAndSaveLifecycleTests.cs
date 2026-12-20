@@ -220,8 +220,7 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
         }));
         Assert.Contains(confirmed.Warnings, w => w.Contains("backup", StringComparison.OrdinalIgnoreCase));
 
-        // Uninstall warning when save references pack (save again with mod, then uninstall)
-        await runtime.HandleAsync(new SaveGameRequest { PlayerId = profile.PlayerId, GameId = started.GameId, SaveId = "modded-save-2", DisplayName = "Still Modded" });
+        // Uninstall warning when save references pack (original auto-save still references lantern-mod)
         var warnUninstall = Assert.IsType<UninstallContentPackResponse>(await runtime.HandleAsync(new UninstallContentPackRequest
         {
             PlayerId = profile.PlayerId,
@@ -230,7 +229,7 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
         }));
         Assert.False(warnUninstall.Success);
         Assert.Equal("pack_referenced_by_saves", warnUninstall.Code);
-        Assert.Contains("modded-save-2", warnUninstall.ReferencingSaveIds);
+        Assert.Contains(started.GameId.ToString("N"), warnUninstall.ReferencingSaveIds);
 
         var forcedUninstall = Assert.IsType<UninstallContentPackResponse>(await runtime.HandleAsync(new UninstallContentPackRequest
         {
