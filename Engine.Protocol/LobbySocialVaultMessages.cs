@@ -127,9 +127,33 @@ public sealed class LobbySettingsMessage
     [Key(9)]
     public bool WeightlessCoins { get; set; }
 
-    /// <summary>Gets or sets content pack ids.</summary>
+    /// <summary>Gets or sets content pack ids (legacy alias).</summary>
     [Key(10)]
     public string[]? ContentPackIds { get; set; }
+
+    /// <summary>Gets or sets selected campaign pack id.</summary>
+    [Key(11)]
+    public string? CampaignId { get; set; }
+
+    /// <summary>Gets or sets ordered mod pack ids.</summary>
+    [Key(12)]
+    public string[]? ModPackIds { get; set; }
+
+    /// <summary>Gets or sets optional worldgen theme id.</summary>
+    [Key(13)]
+    public string? WorldgenThemeId { get; set; }
+
+    /// <summary>Gets or sets optional procedural world seed.</summary>
+    [Key(14)]
+    public ulong? WorldSeed { get; set; }
+
+    /// <summary>Gets or sets optional worldgen preset id.</summary>
+    [Key(15)]
+    public string? WorldgenPresetId { get; set; }
+
+    /// <summary>Gets or sets optional save id when this lobby is a Co-op Resume Lobby.</summary>
+    [Key(16)]
+    public string? ResumeSaveId { get; set; }
 }
 
 /// <summary>Lobby member DTO.</summary>

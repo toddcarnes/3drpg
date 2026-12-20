@@ -5,7 +5,7 @@
   "schemaVersion": 1,
   "themeTags": ["frontier", "borderlands", "ruin", "goblin"],
   "defaultNameTableId": "frontier-dungeon-names",
-  "defaultFallbackSceneId": "collapsed-watchtower",
+  "defaultFallbackSceneId": "frontier-camp",
   "terrainPalette": [
     { "symbol": ".", "terrainType": "Floor", "walkable": true, "elevationDelta": 0, "tags": ["open"] },
     { "symbol": "#", "terrainType": "Wall", "walkable": false, "elevationDelta": 10, "tags": ["stone", "blocking"] },
@@ -72,7 +72,7 @@
       "encounterTableIds": ["watchtower-patrol", "goblin-warrens"],
       "lootTableIds": ["goblin-individual-loot", "watchtower-ruin-hoard"],
       "nameTableId": "frontier-dungeon-names",
-      "fallbackSceneId": "collapsed-watchtower"
+      "fallbackSceneId": "frontier-camp"
     },
     {
       "id": "frontier-outpost-camp",
@@ -91,7 +91,7 @@
       "npcTemplateIds": ["frontier-watch-guard", "frontier-wandering-scout"],
       "merchantIds": ["watchtower-quartermaster"],
       "nameTableId": "frontier-dungeon-names",
-      "fallbackSceneId": "collapsed-watchtower"
+      "fallbackSceneId": "frontier-camp"
     }
   ],
   "budget": {

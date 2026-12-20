@@ -27,6 +27,14 @@ using MessagePack;
 /// <param name="Corrupt">Whether file/slot was detected corrupt.</param>
 /// <param name="Recovered">Whether load required backup recovery.</param>
 /// <param name="NeedsMigration">Whether slot requires migration before load.</param>
+/// <param name="CampaignId">Optional bound campaign pack id.</param>
+/// <param name="CampaignVersion">Optional bound campaign SemVer.</param>
+/// <param name="CampaignHash">Optional bound campaign content hash.</param>
+/// <param name="ModPackIds">Optional ordered mod pack ids.</param>
+/// <param name="WorldgenThemeId">Optional worldgen theme id.</param>
+/// <param name="WorldSeed">Optional world seed.</param>
+/// <param name="WorldgenPresetId">Optional worldgen preset id.</param>
+/// <param name="HostPlayerId">Optional host player id.</param>
 public sealed record SaveMetadata(
     string SaveId,
     string DisplayName,
@@ -40,7 +48,15 @@ public sealed record SaveMetadata(
     int SchemaVersion,
     bool Corrupt = false,
     bool Recovered = false,
-    bool NeedsMigration = false);
+    bool NeedsMigration = false,
+    string? CampaignId = null,
+    string? CampaignVersion = null,
+    string? CampaignHash = null,
+    IReadOnlyList<string>? ModPackIds = null,
+    string? WorldgenThemeId = null,
+    ulong? WorldSeed = null,
+    string? WorldgenPresetId = null,
+    Guid? HostPlayerId = null);
 
 /// <summary>Upcaster migrating a snapshot DTO from an older schema version to a newer one.</summary>
 public interface ISaveUpcaster

@@ -206,12 +206,13 @@ public sealed class TuiClientEndToEndTests : IDisposable
     [Fact]
     public void SoloLobbySettings_ArePrivateSinglePlayerWithNoSpectators()
     {
-        var settings = TuiApplication.CreateSoloLobbySettings("Todd");
+        var settings = TuiApplication.CreateSoloLobbySettings("Todd", "watchtower-frontier");
         Assert.Equal("Todd's Solo Campaign", settings.Name);
         Assert.Equal(2, settings.Visibility);
         Assert.Equal(1, settings.MaxPlayers);
         Assert.Equal(0, settings.MaxSpectators);
-        Assert.Equal("collapsed-watchtower", settings.SceneId);
+        Assert.Equal("watchtower-frontier", settings.CampaignId);
+        Assert.Null(settings.SceneId);
     }
 
     [Fact]

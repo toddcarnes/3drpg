@@ -12,6 +12,7 @@ using Engine.Core.Domain;
 using Engine.Core.Rules;
 using Engine.Core.Save;
 using Microsoft.Data.Sqlite;
+using Newtonsoft.Json;
 
 /// <summary>
 /// SQLite save manager implementing one WAL-mode file per campaign save, queryable metadata,
@@ -97,7 +98,20 @@ public sealed class SaveManager : ISaveManager
     }
 
     /// <inheritdoc/>
-    public async Task<SaveOperationResult> SaveSlotAsync(GameState state, SaveMetadata metadata, CancellationToken cancellationToken = default)
+    public Task<SaveOperationResult> SaveSlotAsync(GameState state, SaveMetadata metadata, CancellationToken cancellationToken = default)
+        => this.SaveSlotAsync(state, metadata, contentOverride: null, cancellationToken);
+
+    /// <summary>Persists a save slot using an explicit per-session GameContent for reference validation.</summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="metadata">Save slot metadata.</param>
+    /// <param name="contentOverride">Optional per-session composed content (falls back to default content).</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save operation result.</returns>
+    public async Task<SaveOperationResult> SaveSlotAsync(
+        GameState state,
+        SaveMetadata metadata,
+        GameContent? contentOverride,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(metadata);
@@ -106,9 +120,10 @@ public sealed class SaveManager : ISaveManager
             return new SaveOperationResult(false, metadata, SaveErrorCode.Io, $"Invalid save id '{metadata.SaveId}'.");
         }
 
-        if (this.content is not null)
+        var effectiveContent = contentOverride ?? this.content;
+        if (effectiveContent is not null)
         {
-            var errors = SaveCodec.ValidateContentReferences(state, this.content);
+            var errors = SaveCodec.ValidateContentReferences(state, effectiveContent);
             if (errors.Count > 0)
             {
                 return new SaveOperationResult(false, metadata, SaveErrorCode.MissingContent, string.Join("; ", errors));
@@ -149,6 +164,46 @@ public sealed class SaveManager : ISaveManager
             await SetMetaAsync(connection, transaction, "scene_id", metadata.SceneId ?? string.Empty, cancellationToken);
             await SetMetaAsync(connection, transaction, "elapsed_seconds", state.Clock.ElapsedSeconds.ToString(CultureInfo.InvariantCulture), cancellationToken);
             await SetMetaAsync(connection, transaction, "party_summary", metadata.PartySummary ?? string.Empty, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(metadata.CampaignId))
+            {
+                await SetMetaAsync(connection, transaction, "campaign_id", metadata.CampaignId, cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(metadata.CampaignVersion))
+            {
+                await SetMetaAsync(connection, transaction, "campaign_version", metadata.CampaignVersion, cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(metadata.CampaignHash))
+            {
+                await SetMetaAsync(connection, transaction, "campaign_hash", metadata.CampaignHash, cancellationToken);
+            }
+
+            if (metadata.ModPackIds is not null)
+            {
+                await SetMetaAsync(connection, transaction, "mod_pack_ids_json", JsonConvert.SerializeObject(metadata.ModPackIds), cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(metadata.WorldgenThemeId))
+            {
+                await SetMetaAsync(connection, transaction, "worldgen_theme_id", metadata.WorldgenThemeId, cancellationToken);
+            }
+
+            if (metadata.WorldSeed.HasValue)
+            {
+                await SetMetaAsync(connection, transaction, "world_seed", metadata.WorldSeed.Value.ToString(CultureInfo.InvariantCulture), cancellationToken);
+            }
+
+            if (!string.IsNullOrWhiteSpace(metadata.WorldgenPresetId))
+            {
+                await SetMetaAsync(connection, transaction, "worldgen_preset_id", metadata.WorldgenPresetId, cancellationToken);
+            }
+
+            if (metadata.HostPlayerId.HasValue)
+            {
+                await SetMetaAsync(connection, transaction, "host_player_id", metadata.HostPlayerId.Value.ToString(), cancellationToken);
+            }
+
             await transaction.CommitAsync(cancellationToken);
             return new SaveOperationResult(true, metadata with { CreatedAt = createdAt, UpdatedAt = updatedAt });
         }
@@ -165,7 +220,52 @@ public sealed class SaveManager : ISaveManager
     /// <inheritdoc/>
     public async Task<SaveLoadOutcome> LoadAsync(string saveId, CancellationToken cancellationToken = default)
     {
-        return await this.LoadCoreAsync(saveId, preferBackup: false, cancellationToken);
+        return await this.LoadCoreAsync(saveId, preferBackup: false, contentOverride: null, cancellationToken);
+    }
+
+    /// <summary>Loads a save slot validating content references against a specific composed GameContent.</summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="contentOverride">Composed per-session GameContent.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Load outcome.</returns>
+    public async Task<SaveLoadOutcome> LoadAsync(string saveId, GameContent? contentOverride, CancellationToken cancellationToken = default)
+    {
+        return await this.LoadCoreAsync(saveId, preferBackup: false, contentOverride, cancellationToken);
+    }
+
+    /// <summary>Creates an automatic timestamped backup copy of a save file before modifying its mod list.</summary>
+    /// <param name="saveId">Source save slot id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Path to created backup file, or null if source save does not exist.</returns>
+    public async Task<string?> CreateBackupCopyAsync(string saveId, CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            return null;
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var sourcePath = this.GetSavePath(saveId);
+            if (!File.Exists(sourcePath))
+            {
+                return null;
+            }
+
+            var backupsDir = Path.Combine(this.savesDirectory, "backups");
+            Directory.CreateDirectory(backupsDir);
+            var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            var backupPath = Path.Combine(backupsDir, $"{saveId}.pre-mod-change-{stamp}.db");
+            SqliteConnection.ClearAllPools();
+            File.Copy(sourcePath, backupPath, overwrite: true);
+            return backupPath;
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     /// <summary>
@@ -176,7 +276,7 @@ public sealed class SaveManager : ISaveManager
     /// <returns>Load outcome.</returns>
     public async Task<SaveLoadOutcome> LoadBackupAsync(string saveId, CancellationToken cancellationToken = default)
     {
-        return await this.LoadCoreAsync(saveId, preferBackup: true, cancellationToken);
+        return await this.LoadCoreAsync(saveId, preferBackup: true, contentOverride: null, cancellationToken);
     }
 
     /// <inheritdoc/>
@@ -360,7 +460,7 @@ public sealed class SaveManager : ISaveManager
         return entries;
     }
 
-    private async Task<SaveLoadOutcome> LoadCoreAsync(string saveId, bool preferBackup, CancellationToken cancellationToken)
+    private async Task<SaveLoadOutcome> LoadCoreAsync(string saveId, bool preferBackup, GameContent? contentOverride, CancellationToken cancellationToken)
     {
         if (!SaveIdPattern.IsMatch(saveId))
         {
@@ -408,9 +508,10 @@ public sealed class SaveManager : ISaveManager
                 try
                 {
                     var decoded = SaveCodec.Decode(candidate.Envelope, this.upcasters);
-                    if (this.content is not null)
+                    var effectiveContent = contentOverride ?? this.content;
+                    if (effectiveContent is not null)
                     {
-                        var errors = SaveCodec.ValidateContentReferences(decoded.State, this.content);
+                        var errors = SaveCodec.ValidateContentReferences(decoded.State, effectiveContent);
                         if (errors.Count > 0)
                         {
                             return new SaveLoadOutcome(
@@ -431,16 +532,16 @@ public sealed class SaveManager : ISaveManager
 
                     var restoredState = decoded.State;
                     var incompleteCharacterIds = new List<Guid>();
-                    if (this.content is not null && restoredState.Characters.Count > 0)
+                    if (effectiveContent is not null && restoredState.Characters.Count > 0)
                     {
                         var updatedCharacters = new Dictionary<Guid, Character>(restoredState.Characters);
                         var anyAutoRepaired = false;
                         foreach (var kvp in restoredState.Characters)
                         {
-                            var audit = CharacterAuditRules.Audit(kvp.Value, this.content);
+                            var audit = CharacterAuditRules.Audit(kvp.Value, effectiveContent);
                             if (audit.HasDeterministicRepairs)
                             {
-                                updatedCharacters[kvp.Key] = CharacterAuditRules.ApplyDeterministicRepairs(kvp.Value, this.content);
+                                updatedCharacters[kvp.Key] = CharacterAuditRules.ApplyDeterministicRepairs(kvp.Value, effectiveContent);
                                 anyAutoRepaired = true;
                                 warnings.Add($"Auto-repaired deterministic grants for '{kvp.Value.Name}'.");
                             }
@@ -528,6 +629,26 @@ public sealed class SaveManager : ISaveManager
             var elapsed = long.TryParse(meta.GetValueOrDefault("elapsed_seconds"), CultureInfo.InvariantCulture, out var parsedElapsed) ? parsedElapsed : 0;
             var schema = int.TryParse(meta.GetValueOrDefault("schema_version"), CultureInfo.InvariantCulture, out var parsedSchema) ? parsedSchema : 0;
             var scene = meta.GetValueOrDefault("scene_id");
+            var campaignId = meta.GetValueOrDefault("campaign_id");
+            var campaignVersion = meta.GetValueOrDefault("campaign_version");
+            var campaignHash = meta.GetValueOrDefault("campaign_hash");
+            IReadOnlyList<string>? modPackIds = null;
+            if (meta.TryGetValue("mod_pack_ids_json", out var modsJson) && !string.IsNullOrWhiteSpace(modsJson))
+            {
+                try
+                {
+                    modPackIds = JsonConvert.DeserializeObject<string[]>(modsJson);
+                }
+                catch (JsonException)
+                {
+                    modPackIds = null;
+                }
+            }
+
+            var worldgenThemeId = meta.GetValueOrDefault("worldgen_theme_id");
+            ulong? worldSeed = ulong.TryParse(meta.GetValueOrDefault("world_seed"), CultureInfo.InvariantCulture, out var parsedSeed) ? parsedSeed : null;
+            var worldgenPresetId = meta.GetValueOrDefault("worldgen_preset_id");
+            Guid? hostPlayerId = Guid.TryParse(meta.GetValueOrDefault("host_player_id"), out var parsedHost) ? parsedHost : null;
             return new SaveMetadata(
                 saveId,
                 meta.GetValueOrDefault("display_name") ?? saveId,
@@ -538,7 +659,15 @@ public sealed class SaveManager : ISaveManager
                 string.IsNullOrWhiteSpace(scene) ? null : scene,
                 meta.GetValueOrDefault("party_summary") ?? string.Empty,
                 meta.GetValueOrDefault("content_fingerprint") ?? string.Empty,
-                schema);
+                schema,
+                CampaignId: string.IsNullOrWhiteSpace(campaignId) ? null : campaignId,
+                CampaignVersion: string.IsNullOrWhiteSpace(campaignVersion) ? null : campaignVersion,
+                CampaignHash: string.IsNullOrWhiteSpace(campaignHash) ? null : campaignHash,
+                ModPackIds: modPackIds,
+                WorldgenThemeId: string.IsNullOrWhiteSpace(worldgenThemeId) ? null : worldgenThemeId,
+                WorldSeed: worldSeed,
+                WorldgenPresetId: string.IsNullOrWhiteSpace(worldgenPresetId) ? null : worldgenPresetId,
+                HostPlayerId: hostPlayerId);
         }
         catch (Exception)
         {

@@ -7,6 +7,7 @@
   "specializations": ["Potion", "Consumable", "Tool"],
   "npcId": "scout-elara",
   "regionId": "watchtower-outskirts",
+  "sceneId": "watchtower-village",
   "jurisdictionId": "watchtower-frontier",
   "factionId": "frontier-explorers-guild",
   "settlementSize": "Village",

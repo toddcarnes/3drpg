@@ -1,0 +1,55 @@
+{
+  "id": "petty-theft",
+  "name": "Petty Theft",
+  "description": "Unauthorized taking of owned goods, coin, or supplies.",
+  "category": "Theft",
+  "severity": "Misdemeanor",
+  "baseBountyCopper": 250,
+  "baseHeat": 15,
+  "baseReputationPenalty": -5,
+  "baseJailHours": 12,
+  "reportingPriority": "Normal",
+  "victimScope": "PropertyOwner",
+  "requiresWitness": true,
+  "minWitnessCount": 1,
+  "minEvidenceWeight": 1,
+  "canBeDiscoveredLater": true,
+  "justifications": [
+    {
+      "id": "owner-consent",
+      "name": "Owner Consent",
+      "description": "The lawful owner granted explicit permission to take the item.",
+      "kind": "OwnerConsent",
+      "negatesCrime": true,
+      "bountyMultiplier": 0.0
+    }
+  ],
+  "repeatOffense": {
+    "lookbackDays": 14,
+    "maxStacks": 5,
+    "bountyEscalationPercentPerStack": 25,
+    "heatBonusPerStack": 5,
+    "severityEscalationAfterStacks": 3
+  },
+  "defaultPenalties": {
+    "fineCopper": 250,
+    "restitutionMultiplier": 1.0,
+    "jailHours": 12,
+    "communityServiceHours": 8,
+    "confiscateStolenItems": true,
+    "confiscateContraband": true,
+    "exileDays": 0,
+    "reputationPenalty": -5
+  },
+  "tags": ["property", "theft"],
+  "version": 2,
+  "migrations": [
+    {
+      "fromVersion": 1,
+      "toVersion": 2,
+      "crimeIdRemaps": {
+        "theft-minor": "petty-theft"
+      }
+    }
+  ]
+}

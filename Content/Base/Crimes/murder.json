@@ -1,0 +1,54 @@
+{
+  "id": "murder",
+  "name": "Murder",
+  "description": "Unlawful lethal killing of a citizen, traveler, or official.",
+  "category": "Murder",
+  "severity": "Capital",
+  "baseBountyCopper": 5000,
+  "baseHeat": 75,
+  "baseReputationPenalty": -40,
+  "baseJailHours": 240,
+  "reportingPriority": "Emergency",
+  "victimScope": "Citizen",
+  "requiresWitness": false,
+  "minWitnessCount": 0,
+  "minEvidenceWeight": 2,
+  "canBeDiscoveredLater": true,
+  "nonlethalAlternativeCrimeId": "assault",
+  "justifications": [
+    {
+      "id": "lethal-self-defense",
+      "name": "Lethal Self-Defense",
+      "description": "Lethal force used when facing imminent mortal danger.",
+      "kind": "SelfDefense",
+      "negatesCrime": true,
+      "bountyMultiplier": 0.0
+    },
+    {
+      "id": "lawful-bounty",
+      "name": "Lawful Warrant",
+      "description": "Acting under a lawful authority warrant against a hostile outlaw.",
+      "kind": "LawfulAuthority",
+      "negatesCrime": true,
+      "bountyMultiplier": 0.0
+    }
+  ],
+  "repeatOffense": {
+    "lookbackDays": 365,
+    "maxStacks": 5,
+    "bountyEscalationPercentPerStack": 50,
+    "heatBonusPerStack": 25
+  },
+  "defaultPenalties": {
+    "fineCopper": 5000,
+    "restitutionMultiplier": 2.0,
+    "jailHours": 240,
+    "communityServiceHours": 0,
+    "confiscateStolenItems": true,
+    "confiscateContraband": true,
+    "exileDays": 30,
+    "reputationPenalty": -40
+  },
+  "tags": ["violence", "capital"],
+  "version": 1
+}

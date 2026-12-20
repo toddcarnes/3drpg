@@ -1,0 +1,36 @@
+{
+  "id": "trespassing",
+  "name": "Trespassing",
+  "description": "Entering or remaining in a restricted or private property zone without authorization.",
+  "category": "Trespass",
+  "severity": "Infraction",
+  "baseBountyCopper": 100,
+  "baseHeat": 10,
+  "baseReputationPenalty": -3,
+  "baseJailHours": 4,
+  "reportingPriority": "Low",
+  "victimScope": "RestrictedZone",
+  "requiresWitness": true,
+  "minWitnessCount": 1,
+  "minEvidenceWeight": 1,
+  "canBeDiscoveredLater": false,
+  "repeatOffense": {
+    "lookbackDays": 7,
+    "maxStacks": 4,
+    "bountyEscalationPercentPerStack": 50,
+    "heatBonusPerStack": 5,
+    "severityEscalationAfterStacks": 2
+  },
+  "defaultPenalties": {
+    "fineCopper": 100,
+    "restitutionMultiplier": 0.0,
+    "jailHours": 4,
+    "communityServiceHours": 4,
+    "confiscateStolenItems": true,
+    "confiscateContraband": false,
+    "exileDays": 0,
+    "reputationPenalty": -3
+  },
+  "tags": ["property", "trespass"],
+  "version": 1
+}

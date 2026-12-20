@@ -73,7 +73,7 @@ public sealed class ContentFixtureTests
     [Fact]
     public void ClassesAndBackgrounds_StartingEquipmentReferencesExist()
     {
-        var itemIds = Directory.GetFiles(Path.Combine(this.fixture.ContentRoot, "Items"), "*.json")
+        var itemIds = Directory.GetFiles(Path.Combine(this.fixture.ContentRoot, "Base", "Items"), "*.json")
             .Select(Path.GetFileNameWithoutExtension)
             .ToHashSet(StringComparer.Ordinal);
 

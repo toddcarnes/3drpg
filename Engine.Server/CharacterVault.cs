@@ -7,9 +7,11 @@ namespace Engine.Server;
 
 using System.Globalization;
 using Engine.Core.Abstractions;
+using Engine.Core.Content;
 using Engine.Core.Domain;
 using Engine.Core.Save;
 using Microsoft.Data.Sqlite;
+using Newtonsoft.Json;
 
 /// <summary>Vault operation error codes.</summary>
 public enum VaultErrorCode
@@ -43,6 +45,7 @@ public enum VaultErrorCode
 /// <param name="CurrentVersion">Current vault version.</param>
 /// <param name="CreatedAtUtc">Creation UTC time.</param>
 /// <param name="UpdatedAtUtc">Update UTC time.</param>
+/// <param name="RequiredPackIds">Optional non-base Content Pack ids required by this character.</param>
 public sealed record VaultCharacterSummary(
     Guid VaultCharacterId,
     Guid OwnerPlayerId,
@@ -52,7 +55,8 @@ public sealed record VaultCharacterSummary(
     int Level,
     int CurrentVersion,
     DateTime CreatedAtUtc,
-    DateTime UpdatedAtUtc);
+    DateTime UpdatedAtUtc,
+    IReadOnlyList<string>? RequiredPackIds = null);
 
 /// <summary>Result of a Character Vault operation.</summary>
 /// <param name="Success">Whether the operation succeeded.</param>
@@ -548,6 +552,120 @@ public sealed class CharacterVault
         return connection;
     }
 
+    /// <summary>
+    /// Validates whether a Vault character can be staged into a Lobby with the given composed content, active packs, and campaign rules.
+    /// </summary>
+    /// <param name="ownerPlayerId">Owning player id.</param>
+    /// <param name="vaultCharacterId">Vault character id.</param>
+    /// <param name="effectiveContent">Composed effective GameContent for the lobby.</param>
+    /// <param name="activePackIds">Pack ids active in the lobby load order.</param>
+    /// <param name="campaign">Optional campaign metadata (for AllowVaultImport / AllowedImportLevelRange).</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>List of diagnostic errors (empty when compatible).</returns>
+    public async Task<IReadOnlyList<string>> ValidateForLobbyAsync(
+        Guid ownerPlayerId,
+        Guid vaultCharacterId,
+        GameContent effectiveContent,
+        IReadOnlySet<string> activePackIds,
+        CampaignMetadata? campaign = null,
+        CancellationToken cancellationToken = default)
+    {
+        var errors = new List<string>();
+        var loaded = await this.GetAsync(ownerPlayerId, vaultCharacterId, cancellationToken: cancellationToken);
+        if (!loaded.Success || loaded.Character is null)
+        {
+            errors.Add(loaded.Error ?? "Vault character could not be loaded.");
+            return errors;
+        }
+
+        if (campaign is not null)
+        {
+            if (!campaign.AllowVaultImport)
+            {
+                errors.Add("This campaign does not allow importing characters from the Character Vault.");
+            }
+
+            if (campaign.AllowedImportLevelRange is { } range &&
+                (loaded.Character.Level < range.Min || loaded.Character.Level > range.Max))
+            {
+                errors.Add($"Character level {loaded.Character.Level} is outside this campaign's allowed import level range ({range.Min}-{range.Max}).");
+            }
+        }
+
+        var requiredPacks = await this.GetRequiredPackIdsAsync(vaultCharacterId, cancellationToken);
+        foreach (var req in requiredPacks)
+        {
+            if (!activePackIds.Contains(req))
+            {
+                errors.Add($"Character requires Content Pack '{req}', which is not active in this lobby.");
+            }
+        }
+
+        var dummyState = new GameState(
+            Guid.NewGuid(),
+            new Party(new[] { new PartyMember(loaded.Character.Id, ownerPlayerId) }, new[] { new PartyMember(loaded.Character.Id, ownerPlayerId) }),
+            new Dictionary<Guid, Character> { [loaded.Character.Id] = loaded.Character },
+            Engine.Core.Rules.GameClock.Zero,
+            new Engine.Core.Rules.RngState(1, 0),
+            null,
+            WorldState: new WorldState(),
+            Timestamp: DateTime.UtcNow);
+        errors.AddRange(SaveCodec.ValidateContentReferences(dummyState, effectiveContent));
+        return errors;
+    }
+
+    /// <summary>Records non-base pack ids required by a Vault character.</summary>
+    /// <param name="vaultCharacterId">Vault character id.</param>
+    /// <param name="requiredPackIds">Pack ids.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>A task representing the update.</returns>
+    public async Task SetRequiredPackIdsAsync(Guid vaultCharacterId, IReadOnlyList<string> requiredPackIds, CancellationToken cancellationToken = default)
+    {
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(this.databasePath, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = "UPDATE vault_characters SET required_pack_ids_json = $packs WHERE character_id = $id";
+            cmd.Parameters.AddWithValue("$packs", JsonConvert.SerializeObject(requiredPackIds ?? Array.Empty<string>()));
+            cmd.Parameters.AddWithValue("$id", vaultCharacterId.ToString());
+            await cmd.ExecuteNonQueryAsync(cancellationToken);
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
+    /// <summary>Gets non-base pack ids required by a Vault character.</summary>
+    /// <param name="vaultCharacterId">Vault character id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Required pack ids.</returns>
+    public async Task<IReadOnlyList<string>> GetRequiredPackIdsAsync(Guid vaultCharacterId, CancellationToken cancellationToken = default)
+    {
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            await using var connection = await OpenAsync(this.databasePath, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = "SELECT required_pack_ids_json FROM vault_characters WHERE character_id = $id";
+            cmd.Parameters.AddWithValue("$id", vaultCharacterId.ToString());
+            var raw = await cmd.ExecuteScalarAsync(cancellationToken) as string;
+            if (string.IsNullOrWhiteSpace(raw))
+            {
+                return Array.Empty<string>();
+            }
+
+            return JsonConvert.DeserializeObject<string[]>(raw) ?? Array.Empty<string>();
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
     private static async Task EnsureSchemaAsync(SqliteConnection connection, CancellationToken cancellationToken)
     {
         await using var command = connection.CreateCommand();
@@ -562,7 +680,8 @@ public sealed class CharacterVault
                 current_version INTEGER NOT NULL,
                 created_at INTEGER NOT NULL,
                 updated_at INTEGER NOT NULL,
-                content_fingerprint TEXT NOT NULL
+                content_fingerprint TEXT NOT NULL,
+                required_pack_ids_json TEXT NOT NULL DEFAULT '[]'
             );
             CREATE TABLE IF NOT EXISTS vault_character_versions (
                 character_id TEXT NOT NULL,
@@ -573,5 +692,17 @@ public sealed class CharacterVault
                 PRIMARY KEY (character_id, version)
             );";
         await command.ExecuteNonQueryAsync(cancellationToken);
+
+        // Migrate older profiles.db files missing required_pack_ids_json
+        try
+        {
+            await using var alter = connection.CreateCommand();
+            alter.CommandText = "ALTER TABLE vault_characters ADD COLUMN required_pack_ids_json TEXT NOT NULL DEFAULT '[]'";
+            await alter.ExecuteNonQueryAsync(cancellationToken);
+        }
+        catch (SqliteException)
+        {
+            // Column already exists.
+        }
     }
 }

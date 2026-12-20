@@ -1,0 +1,42 @@
+{
+  "id": "srd-default-economy",
+  "name": "SRD 5.2.1 Baseline Economy Policy",
+  "description": "Default SRD 5.2.1 economy ruleset: equipment sells at 50%, trade goods and valuables at 100%, full Spellcasting Services table (cantrip to level 9), attitude and reputation modifiers, and frontier scarcity rules.",
+  "schemaVersion": 1,
+  "isDefault": true,
+  "settings": {
+    "hagglingEnabled": true,
+    "finiteMerchantWealth": true,
+    "defaultBuyPriceMultiplier": 1.0,
+    "defaultEquipmentSellFraction": 0.5,
+    "defaultValuablesSellFraction": 1.0,
+    "defaultMagicItemSellFraction": 0.5,
+    "minPriceMultiplier": 0.25,
+    "maxPriceMultiplier": 4.0,
+    "enforceContrabandConfiscation": true,
+    "allowFenceLaundering": true,
+    "roundingMode": "NearestCopper"
+  },
+  "spellcastingServiceTable": [
+    { "spellLevel": 0, "baseCostCopper": 3000, "minSettlementSize": "Village", "notes": "Cantrip (30 GP)" },
+    { "spellLevel": 1, "baseCostCopper": 5000, "minSettlementSize": "Village", "notes": "1st-level spell (50 GP)" },
+    { "spellLevel": 2, "baseCostCopper": 20000, "minSettlementSize": "Town", "notes": "2nd-level spell (200 GP)" },
+    { "spellLevel": 3, "baseCostCopper": 30000, "minSettlementSize": "Town", "notes": "3rd-level spell (300 GP)" },
+    { "spellLevel": 4, "baseCostCopper": 200000, "minSettlementSize": "City", "notes": "4th-level spell (2,000 GP)" },
+    { "spellLevel": 5, "baseCostCopper": 300000, "minSettlementSize": "City", "notes": "5th-level spell (3,000 GP)" },
+    { "spellLevel": 6, "baseCostCopper": 2000000, "minSettlementSize": "City", "notes": "6th-level spell (20,000 GP)" },
+    { "spellLevel": 7, "baseCostCopper": 2500000, "minSettlementSize": "Metropolis", "notes": "7th-level spell (25,000 GP)" },
+    { "spellLevel": 8, "baseCostCopper": 3000000, "minSettlementSize": "Metropolis", "notes": "8th-level spell (30,000 GP)" },
+    { "spellLevel": 9, "baseCostCopper": 10000000, "minSettlementSize": "Metropolis", "notes": "9th-level spell (100,000 GP)" }
+  ],
+  "reputationPriceModifiers": [],
+  "attitudePriceModifiers": [
+    { "attitude": "Hostile", "buyMultiplierDelta": 0.5, "sellMultiplierDelta": -0.25, "serviceMultiplierDelta": 0.5, "haggleDcDelta": 8 },
+    { "attitude": "Unfriendly", "buyMultiplierDelta": 0.2, "sellMultiplierDelta": -0.1, "serviceMultiplierDelta": 0.2, "haggleDcDelta": 4 },
+    { "attitude": "Indifferent", "buyMultiplierDelta": 0.0, "sellMultiplierDelta": 0.0, "serviceMultiplierDelta": 0.0, "haggleDcDelta": 0 },
+    { "attitude": "Friendly", "buyMultiplierDelta": -0.1, "sellMultiplierDelta": 0.05, "serviceMultiplierDelta": -0.1, "haggleDcDelta": -2 },
+    { "attitude": "Helpful", "buyMultiplierDelta": -0.15, "sellMultiplierDelta": 0.1, "serviceMultiplierDelta": -0.15, "haggleDcDelta": -4 },
+    { "attitude": "Charmed", "buyMultiplierDelta": -0.1, "sellMultiplierDelta": 0.05, "serviceMultiplierDelta": -0.1, "haggleDcDelta": -3 }
+  ],
+  "priceModifiers": []
+}

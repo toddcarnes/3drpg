@@ -1,0 +1,36 @@
+{
+  "id": "watchtower-frontier",
+  "name": "Watchtower Frontier",
+  "description": "Standalone frontier test campaign beginning in Watchtower Village with Captain Bren, merchants, an inn, and the nearby Collapsed Watchtower.",
+  "kind": "campaign",
+  "version": "1.0.0",
+  "minEngineVersion": "1.0.0",
+  "author": "3DRPG Core",
+  "dependencies": [
+    {
+      "id": "base-srd",
+      "versionRange": ">=1.0.0"
+    }
+  ],
+  "campaign": {
+    "worldMode": "authored",
+    "startingSceneId": "watchtower-village",
+    "initialWorldStateId": "watchtower-world",
+    "recommendedLevelRange": {
+      "min": 1,
+      "max": 3
+    },
+    "defaultRuleVariants": {
+      "multiclassingEnabled": false,
+      "milestoneLeveling": false,
+      "encumbranceVariant": false,
+      "weightlessCoins": false
+    },
+    "allowVaultImport": true,
+    "allowedImportLevelRange": {
+      "min": 1,
+      "max": 5
+    },
+    "tags": ["starter", "authored", "frontier", "village"]
+  }
+}

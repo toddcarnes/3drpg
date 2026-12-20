@@ -35,8 +35,14 @@ public sealed class ServerOptions
     /// <summary>Gets or sets dev-mode JSON hot reload flag.</summary>
     public bool DevMode { get; set; }
 
+    /// <summary>Gets or sets optional data root directory override.</summary>
+    public string? DataDirectory { get; set; }
+
     /// <summary>Gets or sets saves directory path.</summary>
     public string SavesPath { get; set; } = "saves";
+
+    /// <summary>Gets or sets optional user packs directory path.</summary>
+    public string? PacksPath { get; set; }
 
     /// <summary>Gets or sets server profile/social/vault SQLite path.</summary>
     public string ProfileDatabasePath { get; set; } = "profiles.db";
@@ -83,18 +89,32 @@ public sealed class GameServerRuntime
     /// <param name="utcClock">Optional deterministic UTC clock.</param>
     /// <param name="sessionFactory">Optional session factory invoked when a lobby starts.</param>
     /// <param name="rng">Optional deterministic runtime RNG (random session seed when null).</param>
+    /// <param name="packRegistry">Optional Content Pack Registry (auto-created from JsonContentLoader when null).</param>
+    /// <param name="storagePaths">Optional resolved storage paths.</param>
     public GameServerRuntime(
         IContentLoader contentLoader,
         string savesDirectory,
         string profileDatabasePath,
         Func<DateTime>? utcClock = null,
         Func<LobbyState, GameSession?>? sessionFactory = null,
-        RngState? rng = null)
+        RngState? rng = null,
+        PackRegistry? packRegistry = null,
+        ServerStoragePaths? storagePaths = null)
     {
         this.contentLoader = contentLoader ?? throw new ArgumentNullException(nameof(contentLoader));
         this.sessionFactory = sessionFactory;
         this.rng = rng ?? CreateRandomRng();
         this.Content = contentLoader.LoadAsync().GetAwaiter().GetResult();
+        var defaultPacksDir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(savesDirectory)) ?? ".", "packs");
+        this.StoragePaths = storagePaths ?? new ServerStoragePaths(
+            Path.GetDirectoryName(Path.GetFullPath(savesDirectory)) ?? ".",
+            Path.GetFullPath(savesDirectory),
+            defaultPacksDir,
+            Path.GetFullPath(profileDatabasePath),
+            Path.Combine(ServerStoragePaths.GetDefaultDataDirectory(), "settings.json"));
+        this.PackRegistry = packRegistry ?? new PackRegistry(
+            contentLoader is JsonContentLoader jcl ? jcl.ContentRoot : null,
+            this.StoragePaths.PacksDirectory);
         this.saveManager = new SaveManager(savesDirectory, this.Content);
         this.Vault = new CharacterVault(profileDatabasePath, this.Content);
         this.Social = new SocialService(profileDatabasePath, utcClock);
@@ -103,6 +123,12 @@ public sealed class GameServerRuntime
 
     /// <summary>Gets loaded content.</summary>
     public GameContent Content { get; }
+
+    /// <summary>Gets Content Pack Registry for built-in and user packs.</summary>
+    public PackRegistry PackRegistry { get; }
+
+    /// <summary>Gets resolved server storage paths.</summary>
+    public ServerStoragePaths StoragePaths { get; }
 
     /// <summary>Gets content loader.</summary>
     public IContentLoader ContentLoader => this.contentLoader;
@@ -223,6 +249,14 @@ public sealed class GameServerRuntime
             ImportVaultCharacterRequest request => await this.HandleImportVaultAsync(request, cancellationToken),
             StartCharacterRepairRequest request => await this.HandleStartCharacterRepairAsync(request, cancellationToken),
             SubmitCharacterRepairChoiceRequest request => await this.HandleSubmitCharacterRepairChoiceAsync(request, cancellationToken),
+            ListContentPacksRequest request => this.HandleListContentPacks(request),
+            ImportContentPackRequest request => this.HandleImportContentPack(request),
+            UninstallContentPackRequest request => await this.HandleUninstallContentPackAsync(request, cancellationToken),
+            ValidateLoadOrderRequest request => this.HandleValidateLoadOrder(request),
+            ListSavesRequest request => await this.HandleListSavesAsync(request, cancellationToken),
+            SaveGameRequest request => await this.HandleSaveGameAsync(request, cancellationToken),
+            LoadGameRequest request => await this.HandleLoadGameAsync(request, cancellationToken),
+            DeleteSaveRequest request => await this.HandleDeleteSaveAsync(request, cancellationToken),
             _ => new LobbyErrorEvent { Code = "unsupported_message", Message = $"Unsupported message '{message.GetType().Name}'." },
         };
     }
@@ -235,6 +269,43 @@ public sealed class GameServerRuntime
             this.sessions[session.SessionId] = session;
             this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
             return session;
+        }
+
+        if (!string.IsNullOrWhiteSpace(lobby.Settings.ResumeSaveId))
+        {
+            return this.CreateResumedSessionFromLobby(lobby);
+        }
+
+        // Resolve campaign & ordered mods into immutable per-session EffectiveGameContent.
+        var campaignId = lobby.Settings.CampaignId;
+        if (string.IsNullOrWhiteSpace(campaignId) &&
+            string.IsNullOrWhiteSpace(lobby.Settings.SceneId) &&
+            this.PackRegistry.GetPack(CoreProtectedContent.DefaultStarterCampaignId) is not null)
+        {
+            campaignId = CoreProtectedContent.DefaultStarterCampaignId;
+        }
+        else if (string.IsNullOrWhiteSpace(campaignId) &&
+                 this.PackRegistry.GetPack(CoreProtectedContent.DefaultStarterCampaignId) is not null)
+        {
+            campaignId = CoreProtectedContent.DefaultStarterCampaignId;
+        }
+
+        var modPackIds = lobby.Settings.ModPackIds ?? lobby.Settings.ContentPackIds ?? Array.Empty<string>();
+        var effectiveContent = this.Content;
+        PackDescriptor? campaignPack = null;
+        string fingerprint = this.Content.Version.Hash;
+
+        if (this.PackRegistry.Packs.Count > 0)
+        {
+            var composed = this.PackRegistry.ResolveAndCompose(campaignId, modPackIds, validateDomainRules: false);
+            if (!composed.Success || composed.Content is null)
+            {
+                return null;
+            }
+
+            effectiveContent = composed.Content;
+            campaignPack = composed.AppliedPacks.FirstOrDefault(p => p.Kind == PackKind.Campaign);
+            fingerprint = composed.LoadOrderFingerprint ?? effectiveContent.Version.Hash;
         }
 
         var active = new List<PartyMember>();
@@ -262,16 +333,28 @@ public sealed class GameServerRuntime
             return null;
         }
 
+        var startingSceneId = !string.IsNullOrWhiteSpace(lobby.Settings.SceneId)
+            ? lobby.Settings.SceneId
+            : campaignPack?.Manifest.Campaign?.StartingSceneId;
+        var initialWorldState = SeedWorldState(effectiveContent, campaignPack?.Manifest.Campaign?.InitialWorldStateId);
+        var worldgenThemeId = lobby.Settings.WorldgenThemeId
+            ?? campaignPack?.Manifest.Campaign?.WorldgenThemeIds?.FirstOrDefault();
+        var worldSeed = lobby.Settings.WorldSeed
+            ?? (campaignPack?.Manifest.Campaign?.WorldMode == WorldMode.Procedural
+                ? (ulong)Random.Shared.NextInt64(1, long.MaxValue)
+                : (ulong?)null);
+        var sessionRng = worldSeed.HasValue ? new RngState(worldSeed.Value, 0) : CreateRandomRng();
+
         var state = new GameState(
             Guid.NewGuid(),
             new Party(active.ToArray(), active.ToArray()),
             characters,
             GameClock.Zero,
-            CreateRandomRng(),
-            lobby.Settings.SceneId,
-            WorldState: new WorldState(),
+            sessionRng,
+            startingSceneId,
+            WorldState: initialWorldState,
             Timestamp: DateTime.UtcNow);
-        if (!string.IsNullOrWhiteSpace(lobby.Settings.SceneId) && this.Content.Scenes.TryGetValue(lobby.Settings.SceneId, out var scene))
+        if (!string.IsNullOrWhiteSpace(startingSceneId) && effectiveContent.Scenes.TryGetValue(startingSceneId, out var scene))
         {
             var freeCells = new List<GridPosition>();
             for (var y = 0; y < scene.Height; y++)
@@ -292,12 +375,12 @@ public sealed class GameServerRuntime
                 positions[active[i].CharacterId] = freeCells[i];
             }
 
-            var entered = ExplorationRules.EnterScene(state, this.Content, lobby.Settings.SceneId, positions);
+            var entered = ExplorationRules.EnterScene(state, effectiveContent, startingSceneId, positions);
             state = entered.State;
             var spawns = BuildEncounterSpawns(entered.Events, scene, positions);
             if (spawns.Count > 0)
             {
-                var combat = CombatRules.StartCombat(state, this.Content, spawns);
+                var combat = CombatRules.StartCombat(state, effectiveContent, spawns);
                 if (combat.Success)
                 {
                     state = state with { ActiveCombat = combat.Combat, Rng = combat.Rng };
@@ -306,13 +389,25 @@ public sealed class GameServerRuntime
             }
         }
 
+        var hostPlayerId = lobby.Members.FirstOrDefault(m => m.IsHost)?.PlayerId;
         var created = new GameSession(
             Guid.NewGuid(),
             state,
             this.saveManager,
             state.GameId.ToString("N"),
             lobby.Settings.Name,
-            contentFingerprint: this.Content.Version.Hash);
+            contentFingerprint: fingerprint)
+        {
+            EffectiveContent = effectiveContent,
+            CampaignId = campaignPack?.Id ?? campaignId,
+            CampaignVersion = campaignPack?.Version,
+            CampaignHash = campaignPack?.ComputedHash,
+            ModPackIds = modPackIds.ToArray(),
+            WorldgenThemeId = worldgenThemeId,
+            WorldSeed = worldSeed,
+            WorldgenPresetId = lobby.Settings.WorldgenPresetId,
+            HostPlayerId = hostPlayerId,
+        };
         _ = created.SaveAsync().GetAwaiter().GetResult();
         this.sessions[created.SessionId] = created;
         this.sessionPlayers[created.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
@@ -749,6 +844,31 @@ public sealed class GameServerRuntime
                         vaultCheck.Summary.CurrentVersion,
                         cancellationToken);
                 }
+
+                // Validate Vault character against the lobby's active Campaign & Mod stack.
+                var lobbyForCheck = this.Lobbies.GetLobby(request.LobbyId);
+                if (lobbyForCheck is not null && this.PackRegistry.Packs.Count > 0)
+                {
+                    var activeCampaignId = lobbyForCheck.Settings.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
+                    var activeMods = lobbyForCheck.Settings.ModPackIds ?? lobbyForCheck.Settings.ContentPackIds ?? Array.Empty<string>();
+                    var composed = this.PackRegistry.ResolveAndCompose(activeCampaignId, activeMods, validateDomainRules: false);
+                    if (composed.Success && composed.Content is not null)
+                    {
+                        var activePackIds = composed.AppliedPacks.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+                        var campaignMeta = composed.AppliedPacks.FirstOrDefault(p => p.Kind == PackKind.Campaign)?.Manifest.Campaign;
+                        var compatErrors = await this.Vault.ValidateForLobbyAsync(
+                            request.TargetPlayerId,
+                            characterId,
+                            composed.Content,
+                            activePackIds,
+                            campaignMeta,
+                            cancellationToken);
+                        if (compatErrors.Count > 0)
+                        {
+                            return Error("vault_character_incompatible", string.Join("; ", compatErrors));
+                        }
+                    }
+                }
             }
         }
 
@@ -1177,9 +1297,10 @@ public sealed class GameServerRuntime
         }
 
         var state = session.State;
+        var sessionContent = session.EffectiveContent ?? this.Content;
         if (state.Exploration is null ||
             string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
-            !this.Content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
+            !sessionContent.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
         {
             return this.ActionResult(false, "No active scene.", this.BuildGameSnapshot(state));
         }
@@ -2092,10 +2213,11 @@ public sealed class GameServerRuntime
             return (state, "No active combat.", false);
         }
 
-        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var found)
+        var sessionContent = this.GetContentForGame(state.GameId);
+        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && sessionContent.Scenes.TryGetValue(state.CurrentSceneId, out var found)
             ? found
             : null;
-        var result = CombatRules.Apply(state.ActiveCombat, action, new CombatContext(this.Content, scene), state.Rng);
+        var result = CombatRules.Apply(state.ActiveCombat, action, new CombatContext(sessionContent, scene), state.Rng);
         if (!result.Success)
         {
             return (state, result.Error ?? "Combat action failed.", false);
@@ -2252,8 +2374,11 @@ public sealed class GameServerRuntime
         return state;
     }
 
+    private GameContent GetContentForGame(Guid gameId)
+        => this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId)?.EffectiveContent ?? this.Content;
+
     private SceneDefinition? GetScene(GameState state)
-        => !string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var scene)
+        => !string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.GetContentForGame(state.GameId).Scenes.TryGetValue(state.CurrentSceneId, out var scene)
             ? scene
             : null;
 
@@ -2366,7 +2491,8 @@ public sealed class GameServerRuntime
             InCombat = state.ActiveCombat is not null,
             Combat = this.BuildCombatSnapshot(state.ActiveCombat, state),
         };
-        if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && this.Content.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
+        var sessionContent = this.GetContentForGame(state.GameId);
+        if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && sessionContent.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
         {
             snapshot.SceneName = scene.Name;
             snapshot.SceneDescription = scene.Description;
@@ -2631,7 +2757,13 @@ public sealed class GameServerRuntime
             message.MilestoneLeveling,
             message.EncumbranceVariant,
             message.WeightlessCoins,
-            message.ContentPackIds);
+            message.ContentPackIds,
+            message.CampaignId,
+            message.ModPackIds,
+            message.WorldgenThemeId,
+            message.WorldSeed,
+            message.WorldgenPresetId,
+            message.ResumeSaveId);
 
     private static LobbySettingsMessage ToMessageSettings(LobbySettings settings)
         => new()
@@ -2647,6 +2779,12 @@ public sealed class GameServerRuntime
             EncumbranceVariant = settings.EncumbranceVariant,
             WeightlessCoins = settings.WeightlessCoins,
             ContentPackIds = settings.ContentPackIds?.ToArray(),
+            CampaignId = settings.CampaignId,
+            ModPackIds = settings.ModPackIds?.ToArray(),
+            WorldgenThemeId = settings.WorldgenThemeId,
+            WorldSeed = settings.WorldSeed,
+            WorldgenPresetId = settings.WorldgenPresetId,
+            ResumeSaveId = settings.ResumeSaveId,
         };
 
     private LobbyStateMessage ToMessage(LobbyState lobby, Guid? viewerId = null)
@@ -3744,6 +3882,433 @@ public sealed class GameServerRuntime
         return string.IsNullOrWhiteSpace(suffix)
             ? baseDescription
             : $"{baseDescription} [{suffix}]";
+    }
+
+    private static WorldState SeedWorldState(GameContent content, string? initialWorldStateId)
+    {
+        if (string.IsNullOrWhiteSpace(initialWorldStateId) ||
+            !content.WorldStates.TryGetValue(initialWorldStateId, out var catalog))
+        {
+            return new WorldState();
+        }
+
+        var flags = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        if (catalog.Flags is not null)
+        {
+            foreach (var flag in catalog.Flags)
+            {
+                flags[flag.Key] = flag.DefaultValue;
+            }
+        }
+
+        var counters = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (catalog.Counters is not null)
+        {
+            foreach (var counter in catalog.Counters)
+            {
+                counters[counter.Key] = counter.DefaultValue;
+            }
+        }
+
+        return new WorldState
+        {
+            Flags = flags,
+            Counters = counters,
+        };
+    }
+
+    private static ContentPackSummaryMessage ToPackSummaryMessage(PackDescriptor descriptor)
+    {
+        var manifest = descriptor.Manifest;
+        var campaign = manifest.Campaign;
+        return new ContentPackSummaryMessage
+        {
+            Id = descriptor.Id,
+            Name = manifest.Name,
+            Description = manifest.Description,
+            Kind = descriptor.Kind.ToString().ToLowerInvariant(),
+            Version = descriptor.Version,
+            MinEngineVersion = manifest.MinEngineVersion,
+            ContentHash = descriptor.ComputedHash,
+            Author = manifest.Author,
+            IsBuiltIn = descriptor.IsBuiltIn,
+            IsCompiled = descriptor.IsCompiled,
+            WorldMode = campaign?.WorldMode.ToString().ToLowerInvariant(),
+            StartingSceneId = campaign?.StartingSceneId,
+            InitialWorldStateId = campaign?.InitialWorldStateId,
+            WorldgenThemeIds = campaign?.WorldgenThemeIds?.ToArray() ?? Array.Empty<string>(),
+            RecommendedLevelMin = campaign?.RecommendedLevelRange?.Min,
+            RecommendedLevelMax = campaign?.RecommendedLevelRange?.Max,
+            AllowVaultImport = campaign?.AllowVaultImport ?? true,
+            Tags = campaign?.Tags?.ToArray() ?? Array.Empty<string>(),
+            DependencyIds = manifest.Dependencies?.Select(d => d.Id).ToArray() ?? Array.Empty<string>(),
+        };
+    }
+
+    private static SaveSlotMessage ToSaveSlotMessage(SaveMetadata meta)
+        => new()
+        {
+            SaveId = meta.SaveId,
+            DisplayName = meta.DisplayName,
+            CreatedAtTicks = meta.CreatedAt.Ticks,
+            UpdatedAtTicks = meta.UpdatedAt.Ticks,
+            ElapsedSeconds = meta.ElapsedSeconds,
+            GameId = meta.GameId,
+            SceneId = meta.SceneId,
+            PartySummary = meta.PartySummary,
+            ContentFingerprint = meta.ContentFingerprint,
+            SchemaVersion = meta.SchemaVersion,
+            Corrupt = meta.Corrupt,
+            Recovered = meta.Recovered,
+            NeedsMigration = meta.NeedsMigration,
+            CampaignId = meta.CampaignId,
+            CampaignVersion = meta.CampaignVersion,
+            ModPackIds = meta.ModPackIds?.ToArray(),
+            WorldSeed = meta.WorldSeed,
+            WorldgenThemeId = meta.WorldgenThemeId,
+            HostPlayerId = meta.HostPlayerId,
+        };
+
+    private ListContentPacksResponse HandleListContentPacks(ListContentPacksRequest request)
+    {
+        var packs = this.PackRegistry.Packs.AsEnumerable();
+        if (!string.IsNullOrWhiteSpace(request.KindFilter))
+        {
+            packs = packs.Where(p => string.Equals(p.Kind.ToString(), request.KindFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        return new ListContentPacksResponse
+        {
+            Packs = packs.Select(ToPackSummaryMessage).ToArray(),
+            DataDirectory = this.StoragePaths.DataDirectory,
+            SavesDirectory = this.StoragePaths.SavesDirectory,
+            PacksDirectory = this.StoragePaths.PacksDirectory,
+        };
+    }
+
+    private ImportContentPackResponse HandleImportContentPack(ImportContentPackRequest request)
+    {
+        if (request.PlayerId == Guid.Empty)
+        {
+            return new ImportContentPackResponse { Success = false, Code = "unauthorized", Message = "A valid host/admin player id is required to import packs." };
+        }
+
+        var result = this.PackRegistry.ImportArchive(request.FileName, request.ArchiveBytes);
+        return new ImportContentPackResponse
+        {
+            Success = result.Success,
+            Pack = result.Pack is not null ? ToPackSummaryMessage(result.Pack) : null,
+            Code = result.Code,
+            Message = result.Message,
+            Warnings = result.Warnings?.ToArray() ?? Array.Empty<string>(),
+        };
+    }
+
+    private async Task<UninstallContentPackResponse> HandleUninstallContentPackAsync(UninstallContentPackRequest request, CancellationToken cancellationToken)
+    {
+        if (request.PlayerId == Guid.Empty)
+        {
+            return new UninstallContentPackResponse { Success = false, PackId = request.PackId, Code = "unauthorized", Message = "A valid host/admin player id is required to uninstall packs." };
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var result = this.PackRegistry.UninstallPack(
+            request.PackId,
+            packId => saves
+                .Where(s => string.Equals(s.CampaignId, packId, StringComparison.Ordinal) ||
+                            (s.ModPackIds?.Contains(packId, StringComparer.Ordinal) ?? false))
+                .Select(s => s.SaveId)
+                .ToArray(),
+            request.Force);
+
+        return new UninstallContentPackResponse
+        {
+            Success = result.Success,
+            PackId = result.PackId,
+            ReferencingSaveIds = result.ReferencingSaveIds.ToArray(),
+            Code = result.Code,
+            Message = result.Message,
+        };
+    }
+
+    private ValidateLoadOrderResponse HandleValidateLoadOrder(ValidateLoadOrderRequest request)
+    {
+        var result = this.PackRegistry.ResolveAndCompose(request.CampaignId, request.ModPackIds, validateDomainRules: true);
+        return new ValidateLoadOrderResponse
+        {
+            Valid = result.Success,
+            Fingerprint = result.LoadOrderFingerprint,
+            Warnings = result.Warnings.Select(w => w.IsRemoval
+                ? $"{w.OverridingPackId} removes {w.ContentType}/{w.RecordId} from {w.OverriddenPackId}."
+                : $"{w.OverridingPackId} overrides {w.ContentType}/{w.RecordId} from {w.OverriddenPackId}.").ToArray(),
+            Errors = result.Errors.Select(e => $"{e.Code}: {e.Message}").ToArray(),
+        };
+    }
+
+    private async Task<SaveListResponse> HandleListSavesAsync(ListSavesRequest request, CancellationToken cancellationToken)
+    {
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        return new SaveListResponse
+        {
+            Saves = saves.Select(ToSaveSlotMessage).ToArray(),
+        };
+    }
+
+    private async Task<object> HandleSaveGameAsync(SaveGameRequest request, CancellationToken cancellationToken)
+    {
+        GameSession? session = null;
+        if (request.GameId != Guid.Empty)
+        {
+            session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == request.GameId || s.SessionId == request.GameId);
+        }
+        else
+        {
+            var gameId = this.sessionPlayers.FirstOrDefault(kvp => kvp.Value.Contains(request.PlayerId)).Key;
+            if (gameId != Guid.Empty)
+            {
+                session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId);
+            }
+        }
+
+        if (session is null)
+        {
+            return new SaveFailedEvent { Code = "session_not_found", Message = "No active game session was found to save." };
+        }
+
+        var result = await session.SaveAsync(
+            string.IsNullOrWhiteSpace(request.SaveId) ? null : request.SaveId,
+            string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName,
+            cancellationToken);
+        if (!result.Success || result.Metadata is null)
+        {
+            return new SaveFailedEvent { Code = result.Code.ToString().ToLowerInvariant(), Message = result.Error ?? "Save failed." };
+        }
+
+        return new SaveCompletedEvent
+        {
+            SaveId = result.Metadata.SaveId,
+            DisplayName = result.Metadata.DisplayName,
+            ElapsedSeconds = result.Metadata.ElapsedSeconds,
+            UpdatedAtTicks = result.Metadata.UpdatedAt.Ticks,
+            AutoSave = false,
+        };
+    }
+
+    private async Task<object> HandleLoadGameAsync(LoadGameRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SaveId))
+        {
+            return new SaveFailedEvent { Code = "invalid_save_id", Message = "SaveId is required." };
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var meta = saves.FirstOrDefault(s => string.Equals(s.SaveId, request.SaveId, StringComparison.OrdinalIgnoreCase));
+        if (meta is null)
+        {
+            return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
+        }
+
+        var savedMods = meta.ModPackIds ?? Array.Empty<string>();
+        var requestedMods = request.OverrideModPackIds ?? savedMods.ToArray();
+        var modsChanged = !savedMods.SequenceEqual(requestedMods, StringComparer.Ordinal);
+        if (modsChanged && !request.ConfirmModChanges)
+        {
+            return new SaveFailedEvent
+            {
+                Code = "mod_changes_confirmation_required",
+                Message = "Active mods differ from the saved mod list. Confirm mod changes to create an automatic backup and validate compatibility.",
+            };
+        }
+
+        // Compose effective content for the save's locked Campaign + requested Mods.
+        var effectiveContent = this.Content;
+        var warnings = new List<string>();
+        PackDescriptor? campaignPack = null;
+        string fingerprint = meta.ContentFingerprint;
+
+        if (this.PackRegistry.Packs.Count > 0)
+        {
+            var campaignId = meta.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
+            var composed = this.PackRegistry.ResolveAndCompose(campaignId, requestedMods, validateDomainRules: false);
+            if (!composed.Success || composed.Content is null)
+            {
+                return new SaveFailedEvent
+                {
+                    Code = "pack_composition_failed",
+                    Message = string.Join("; ", composed.Errors.Select(e => e.Message)),
+                };
+            }
+
+            effectiveContent = composed.Content;
+            campaignPack = composed.AppliedPacks.FirstOrDefault(p => p.Kind == PackKind.Campaign);
+            fingerprint = composed.LoadOrderFingerprint ?? effectiveContent.Version.Hash;
+            if (!string.IsNullOrWhiteSpace(meta.CampaignVersion) &&
+                campaignPack is not null &&
+                !string.Equals(meta.CampaignVersion, campaignPack.Version, StringComparison.Ordinal))
+            {
+                warnings.Add($"Campaign '{campaignPack.Id}' updated from v{meta.CampaignVersion} to v{campaignPack.Version}.");
+            }
+        }
+
+        if (modsChanged)
+        {
+            var backupPath = await this.saveManager.CreateBackupCopyAsync(request.SaveId, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(backupPath))
+            {
+                warnings.Add($"Created automatic pre-mod-change backup: {Path.GetFileName(backupPath)}");
+            }
+        }
+
+        var loaded = await this.saveManager.LoadAsync(request.SaveId, effectiveContent, cancellationToken);
+        if (!loaded.Success || loaded.State is null)
+        {
+            return new SaveFailedEvent
+            {
+                Code = loaded.Code.ToString().ToLowerInvariant(),
+                Message = loaded.Error ?? "Failed to load save.",
+            };
+        }
+
+        if (loaded.Warnings is not null)
+        {
+            warnings.AddRange(loaded.Warnings);
+        }
+
+        // Co-op Resume Lobby: pre-lock Campaign, Mods, and ResumeSaveId so friends can join and ready up.
+        if (request.ResumeAsLobby)
+        {
+            var profile = await this.Social.GetProfileAsync(request.PlayerId, cancellationToken);
+            var displayName = profile?.DisplayName ?? "Host";
+            var resumeSettings = new LobbySettings(
+                Name: $"Resume: {meta.DisplayName}",
+                Visibility: LobbyVisibility.FriendsOrInvite,
+                MaxPlayers: Math.Max(1, loaded.State.Party.Active.Count),
+                SceneId: loaded.State.CurrentSceneId,
+                CampaignId: meta.CampaignId ?? campaignPack?.Id,
+                ModPackIds: requestedMods,
+                WorldgenThemeId: meta.WorldgenThemeId,
+                WorldSeed: meta.WorldSeed,
+                WorldgenPresetId: meta.WorldgenPresetId,
+                ResumeSaveId: request.SaveId);
+            var lobbyResult = this.Lobbies.CreateLobby(request.PlayerId, displayName, resumeSettings);
+            if (!lobbyResult.Success || lobbyResult.Lobby is null)
+            {
+                return new SaveFailedEvent { Code = lobbyResult.ErrorCode ?? "lobby_error", Message = lobbyResult.Error ?? "Could not create Resume Lobby." };
+            }
+
+            return new LobbyStateUpdatedEvent { Lobby = this.ToMessage(lobbyResult.Lobby, request.PlayerId) };
+        }
+
+        // Solo direct-resume: register restored session immediately.
+        var restoredSession = new GameSession(
+            Guid.NewGuid(),
+            loaded.State,
+            this.saveManager,
+            request.SaveId,
+            meta.DisplayName,
+            contentFingerprint: fingerprint)
+        {
+            EffectiveContent = effectiveContent,
+            CampaignId = meta.CampaignId ?? campaignPack?.Id,
+            CampaignVersion = campaignPack?.Version ?? meta.CampaignVersion,
+            CampaignHash = campaignPack?.ComputedHash ?? meta.CampaignHash,
+            ModPackIds = requestedMods,
+            WorldgenThemeId = meta.WorldgenThemeId,
+            WorldSeed = meta.WorldSeed,
+            WorldgenPresetId = meta.WorldgenPresetId,
+            HostPlayerId = meta.HostPlayerId ?? request.PlayerId,
+        };
+        if (modsChanged)
+        {
+            _ = await restoredSession.SaveAsync(cancellationToken: cancellationToken);
+        }
+
+        this.sessions[restoredSession.SessionId] = restoredSession;
+        var playerIds = loaded.State.Party.Active.Select(p => p.OwnerId).Append(request.PlayerId).ToHashSet();
+        this.sessionPlayers[restoredSession.State.GameId] = playerIds;
+        return new GameRestoredEvent
+        {
+            GameId = restoredSession.State.GameId,
+            SaveId = request.SaveId,
+            ElapsedSeconds = restoredSession.State.Clock.ElapsedSeconds,
+            SceneId = restoredSession.State.CurrentSceneId,
+            Recovered = loaded.Recovered,
+            Warnings = warnings.ToArray(),
+        };
+    }
+
+    private async Task<object> HandleDeleteSaveAsync(DeleteSaveRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SaveId))
+        {
+            return new SaveFailedEvent { Code = "invalid_save_id", Message = "SaveId is required." };
+        }
+
+        var deleted = await this.saveManager.DeleteSaveAsync(request.SaveId, cancellationToken);
+        if (!deleted)
+        {
+            return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
+        }
+
+        return await this.HandleListSavesAsync(new ListSavesRequest { PlayerId = request.PlayerId }, cancellationToken);
+    }
+
+    private GameSession? CreateResumedSessionFromLobby(LobbyState lobby)
+    {
+        var saveId = lobby.Settings.ResumeSaveId;
+        if (string.IsNullOrWhiteSpace(saveId))
+        {
+            return null;
+        }
+
+        var modPackIds = lobby.Settings.ModPackIds ?? Array.Empty<string>();
+        var effectiveContent = this.Content;
+        PackDescriptor? campaignPack = null;
+        string fingerprint = this.Content.Version.Hash;
+        if (this.PackRegistry.Packs.Count > 0)
+        {
+            var composed = this.PackRegistry.ResolveAndCompose(
+                lobby.Settings.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId,
+                modPackIds,
+                validateDomainRules: false);
+            if (!composed.Success || composed.Content is null)
+            {
+                return null;
+            }
+
+            effectiveContent = composed.Content;
+            campaignPack = composed.AppliedPacks.FirstOrDefault(p => p.Kind == PackKind.Campaign);
+            fingerprint = composed.LoadOrderFingerprint ?? effectiveContent.Version.Hash;
+        }
+
+        var loaded = this.saveManager.LoadAsync(saveId, effectiveContent).GetAwaiter().GetResult();
+        if (!loaded.Success || loaded.State is null)
+        {
+            return null;
+        }
+
+        var hostPlayerId = lobby.Members.FirstOrDefault(m => m.IsHost)?.PlayerId;
+        var session = new GameSession(
+            Guid.NewGuid(),
+            loaded.State,
+            this.saveManager,
+            saveId,
+            loaded.Metadata?.DisplayName ?? lobby.Settings.Name,
+            contentFingerprint: fingerprint)
+        {
+            EffectiveContent = effectiveContent,
+            CampaignId = lobby.Settings.CampaignId ?? campaignPack?.Id,
+            CampaignVersion = campaignPack?.Version,
+            CampaignHash = campaignPack?.ComputedHash,
+            ModPackIds = modPackIds.ToArray(),
+            WorldgenThemeId = lobby.Settings.WorldgenThemeId,
+            WorldSeed = lobby.Settings.WorldSeed,
+            WorldgenPresetId = lobby.Settings.WorldgenPresetId,
+            HostPlayerId = hostPlayerId,
+        };
+        this.sessions[session.SessionId] = session;
+        this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
+        return session;
     }
 
     private static LobbyErrorEvent Error(string code, string? message)

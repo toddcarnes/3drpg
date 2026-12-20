@@ -83,6 +83,71 @@ public sealed class GameStateDto
     /// <summary>Gets or sets exploration state snapshot.</summary>
     [Key(10)]
     public ExplorationDto? Exploration { get; set; }
+
+    /// <summary>Gets or sets bound campaign pack id.</summary>
+    [Key(11)]
+    public string? CampaignId { get; set; }
+
+    /// <summary>Gets or sets bound campaign pack SemVer.</summary>
+    [Key(12)]
+    public string? CampaignVersion { get; set; }
+
+    /// <summary>Gets or sets bound campaign pack content hash.</summary>
+    [Key(13)]
+    public string? CampaignHash { get; set; }
+
+    /// <summary>Gets or sets ordered mod pack references active for this save.</summary>
+    [Key(14)]
+    public List<SavePackReferenceDto>? Mods { get; set; }
+
+    /// <summary>Gets or sets procedural worldgen theme id.</summary>
+    [Key(15)]
+    public string? WorldgenThemeId { get; set; }
+
+    /// <summary>Gets or sets procedural world seed.</summary>
+    [Key(16)]
+    public ulong? WorldSeed { get; set; }
+
+    /// <summary>Gets or sets procedural worldgen preset id.</summary>
+    [Key(17)]
+    public string? WorldgenPresetId { get; set; }
+
+    /// <summary>Gets or sets multiclassing variant toggle.</summary>
+    [Key(18)]
+    public bool MulticlassingEnabled { get; set; }
+
+    /// <summary>Gets or sets milestone leveling variant toggle.</summary>
+    [Key(19)]
+    public bool MilestoneLeveling { get; set; }
+
+    /// <summary>Gets or sets encumbrance variant toggle.</summary>
+    [Key(20)]
+    public bool EncumbranceVariant { get; set; }
+
+    /// <summary>Gets or sets weightless coins variant toggle.</summary>
+    [Key(21)]
+    public bool WeightlessCoins { get; set; }
+
+    /// <summary>Gets or sets host player id that owns this save.</summary>
+    [Key(22)]
+    public Guid? HostPlayerId { get; set; }
+}
+
+/// <summary>Pack reference persisted inside a Game Save snapshot.</summary>
+[MessagePackObject]
+public sealed class SavePackReferenceDto
+{
+    /// <summary>Gets or sets pack id.</summary>
+    [Key(0)]
+    public string PackId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets pack SemVer.</summary>
+    [Key(1)]
+    public string Version { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets pack SHA-256 content hash.</summary>
+    [Key(2)]
+    public string ContentHash { get; set; } = string.Empty;
 }
 
 /// <summary>Party DTO.</summary>

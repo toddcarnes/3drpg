@@ -292,13 +292,13 @@ internal sealed class TuiApplication
             ClearScreen();
             this.RenderHeader();
             this.RenderPendingNotice();
-            var mainMenu = new List<string> { "Play Solo", "Join Co-op Game", "Host Co-op Game" };
+            var mainMenu = new List<string> { "Play Solo", "Load / Resume Game Save", "Join Co-op Game", "Host Co-op Game" };
             if (this.currentLobby is not null)
             {
                 mainMenu.Add("Return to Current Lobby");
             }
 
-            mainMenu.AddRange(new[] { "Character Vault", "Friends", "Settings", "Quit" });
+            mainMenu.AddRange(new[] { "Character Vault", "Campaigns & Mods", "Friends", "Settings", "Quit" });
             var isConnectedAndSignedIn = this.client.IsConnected && this.playerId is not null;
             HashSet<int>? disabledIndices = null;
             if (!isConnectedAndSignedIn)
@@ -320,6 +320,13 @@ internal sealed class TuiApplication
                     if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
                     {
                         await this.PlaySoloAsync();
+                    }
+
+                    break;
+                case "Load / Resume Game Save":
+                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
+                    {
+                        await this.LoadGameMenuAsync();
                     }
 
                     break;
@@ -347,13 +354,18 @@ internal sealed class TuiApplication
                 case "Character Vault":
                     await this.VaultMenuAsync();
                     break;
+                case "Campaigns & Mods":
+                    if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
+                    {
+                        await this.CampaignsAndModsMenuAsync();
+                    }
+
+                    break;
                 case "Friends":
                     await this.FriendsMenuAsync();
                     break;
                 case "Settings":
-                    ClearScreen();
-                    this.ShowSettings();
-                    Pause();
+                    await this.SettingsMenuAsync();
                     break;
                 case "Quit":
                     return;
@@ -759,15 +771,150 @@ internal sealed class TuiApplication
         };
     }
 
-    internal static LobbySettingsMessage CreateSoloLobbySettings(string? displayName)
+    internal static LobbySettingsMessage CreateSoloLobbySettings(
+        string? displayName,
+        string? campaignId = null,
+        string[]? modPackIds = null,
+        string? worldgenThemeId = null,
+        ulong? worldSeed = null)
         => new()
         {
             Name = string.IsNullOrWhiteSpace(displayName) ? "Solo Campaign" : $"{displayName}'s Solo Campaign",
             Visibility = 2,
             MaxPlayers = 1,
             MaxSpectators = 0,
-            SceneId = "collapsed-watchtower",
+            CampaignId = campaignId,
+            ModPackIds = modPackIds is { Length: > 0 } ? modPackIds : null,
+            WorldgenThemeId = worldgenThemeId,
+            WorldSeed = worldSeed,
         };
+
+    private async Task<(string CampaignId, string[] ModPackIds, string? WorldgenThemeId, ulong? WorldSeed)?> SelectCampaignAndModsAsync()
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var packsResp = await this.client.SendAsync(new ListContentPacksRequest { PlayerId = this.playerId.Value });
+        if (packsResp is not ListContentPacksResponse packList)
+        {
+            this.ShowError(packsResp);
+            return null;
+        }
+
+        var campaigns = packList.Packs
+            .Where(p => string.Equals(p.Kind, "campaign", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (campaigns.Length == 0)
+        {
+            this.pendingNotice = "[red]No campaigns are installed on the server.[/]";
+            return null;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[yellow]Select Campaign[/]").LeftJustified());
+        var campaignLabels = campaigns.Select(c =>
+        {
+            var modeTag = string.Equals(c.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase)
+                ? "Generate New Random World"
+                : c.WorldMode ?? "authored";
+            var lvl = c.RecommendedLevelMin.HasValue && c.RecommendedLevelMax.HasValue
+                ? $" | Lv {c.RecommendedLevelMin}-{c.RecommendedLevelMax}"
+                : string.Empty;
+            return $"{c.Name} (v{c.Version} | {modeTag}{lvl}) — {c.Description}";
+        }).Append("Back").ToList();
+
+        var pickedLabel = Choose("Choose a Campaign", campaignLabels);
+        if (pickedLabel == "Back")
+        {
+            return null;
+        }
+
+        var selectedCampaign = campaigns[campaignLabels.IndexOf(pickedLabel)];
+        string? worldgenThemeId = null;
+        ulong? worldSeed = null;
+
+        if (string.Equals(selectedCampaign.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(selectedCampaign.WorldMode, "hybrid", StringComparison.OrdinalIgnoreCase))
+        {
+            if (selectedCampaign.WorldgenThemeIds.Length > 1)
+            {
+                worldgenThemeId = Choose("Select Worldgen Theme", selectedCampaign.WorldgenThemeIds);
+            }
+            else if (selectedCampaign.WorldgenThemeIds.Length == 1)
+            {
+                worldgenThemeId = selectedCampaign.WorldgenThemeIds[0];
+            }
+
+            var seedRaw = AskText("World seed (blank for random)", string.Empty);
+            if (!string.IsNullOrWhiteSpace(seedRaw) && ulong.TryParse(seedRaw.Trim(), CultureInfo.InvariantCulture, out var parsedSeed))
+            {
+                worldSeed = parsedSeed;
+            }
+        }
+
+        var availableMods = packList.Packs
+            .Where(p => string.Equals(p.Kind, "mod", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var selectedModIds = new List<string>();
+        if (availableMods.Length > 0)
+        {
+            var enableMods = Choose("Add Mods (optional, load order matters)?", new[] { "No Mods", "Select Mods" });
+            if (enableMods == "Select Mods")
+            {
+                while (true)
+                {
+                    var remaining = availableMods.Where(m => !selectedModIds.Contains(m.Id, StringComparer.Ordinal)).ToArray();
+                    if (remaining.Length == 0)
+                    {
+                        break;
+                    }
+
+                    var modOptions = remaining.Select(m => $"{m.Name} ({m.Id} v{m.Version})").Append("Done Selecting Mods").ToList();
+                    var modPick = Choose($"Active Mods ({selectedModIds.Count}): {string.Join(" -> ", selectedModIds)}", modOptions);
+                    if (modPick == "Done Selecting Mods")
+                    {
+                        break;
+                    }
+
+                    selectedModIds.Add(remaining[modOptions.IndexOf(modPick)].Id);
+                }
+            }
+        }
+
+        var validate = await this.client.SendAsync(new ValidateLoadOrderRequest
+        {
+            PlayerId = this.playerId.Value,
+            CampaignId = selectedCampaign.Id,
+            ModPackIds = selectedModIds.ToArray(),
+        });
+        if (validate is ValidateLoadOrderResponse validation)
+        {
+            if (!validation.Valid)
+            {
+                AnsiConsole.MarkupLine("[red]Load order validation failed:[/]");
+                foreach (var err in validation.Errors)
+                {
+                    AnsiConsole.MarkupLine($"  [red]- {Markup.Escape(err)}[/]");
+                }
+
+                Pause();
+                return null;
+            }
+
+            if (validation.Warnings.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[yellow]Load-order notices ({validation.Warnings.Length}):[/]");
+                foreach (var w in validation.Warnings.Take(5))
+                {
+                    AnsiConsole.MarkupLine($"  [yellow]- {Markup.Escape(w)}[/]");
+                }
+            }
+        }
+
+        return (selectedCampaign.Id, selectedModIds.ToArray(), worldgenThemeId, worldSeed);
+    }
 
     private async Task PlaySoloAsync()
     {
@@ -776,17 +923,24 @@ internal sealed class TuiApplication
             return;
         }
 
+        var selection = await this.SelectCampaignAndModsAsync();
+        if (selection is null)
+        {
+            return;
+        }
+
+        var (campaignId, modPackIds, themeId, seed) = selection.Value;
         ClearScreen();
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
             PlayerId = this.playerId.Value,
             DisplayName = this.displayName ?? "Player",
-            Settings = CreateSoloLobbySettings(this.displayName),
+            Settings = CreateSoloLobbySettings(this.displayName, campaignId, modPackIds, themeId, seed),
         });
         if (response is LobbyStateUpdatedEvent updated)
         {
             this.currentLobby = updated.Lobby;
-            this.pendingNotice = "[yellow]Solo game ready. Stage a character and start when ready.[/]";
+            this.pendingNotice = $"[yellow]Solo game ready ({Markup.Escape(campaignId)}). Stage a character and start when ready.[/]";
             await this.LobbyMenuAsync();
         }
         else
@@ -802,6 +956,13 @@ internal sealed class TuiApplication
             return;
         }
 
+        var selection = await this.SelectCampaignAndModsAsync();
+        if (selection is null)
+        {
+            return;
+        }
+
+        var (campaignId, modPackIds, themeId, seed) = selection.Value;
         ClearScreen();
         this.RenderPendingNotice();
         var name = AskText("Lobby name", $"{this.displayName}'s Campaign");
@@ -810,7 +971,6 @@ internal sealed class TuiApplication
         var maxPlayers = AskInt("Max players (1-6)", 6);
         var maxSpectators = AskInt("Max spectators", 16);
         var password = AskText("Password (optional)", string.Empty);
-        var sceneId = AskText("Starting scene id (optional, blank for none)", "collapsed-watchtower");
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
             PlayerId = this.playerId.Value,
@@ -822,7 +982,10 @@ internal sealed class TuiApplication
                 MaxPlayers = Math.Clamp(maxPlayers, 1, 6),
                 MaxSpectators = Math.Clamp(maxSpectators, 0, 64),
                 Password = string.IsNullOrWhiteSpace(password) ? null : password,
-                SceneId = string.IsNullOrWhiteSpace(sceneId) ? null : sceneId.Trim(),
+                CampaignId = campaignId,
+                ModPackIds = modPackIds.Length > 0 ? modPackIds : null,
+                WorldgenThemeId = themeId,
+                WorldSeed = seed,
             },
         });
         if (response is LobbyStateUpdatedEvent updated)
@@ -833,6 +996,240 @@ internal sealed class TuiApplication
         else
         {
             this.ShowError(response);
+        }
+    }
+
+    private async Task LoadGameMenuAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[yellow]Load / Resume Game Save[/]").LeftJustified());
+            var listResp = await this.client.SendAsync(new ListSavesRequest { PlayerId = this.playerId.Value });
+            if (listResp is not SaveListResponse saveList)
+            {
+                this.ShowError(listResp);
+                Pause();
+                return;
+            }
+
+            if (saveList.Saves.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No saved games found.[/]");
+                Pause();
+                return;
+            }
+
+            var labels = saveList.Saves.Select(s =>
+            {
+                var camp = string.IsNullOrWhiteSpace(s.CampaignId) ? "legacy" : s.CampaignId;
+                var mods = s.ModPackIds is { Length: > 0 } ? $" | Mods: {string.Join(", ", s.ModPackIds)}" : string.Empty;
+                var seed = s.WorldSeed.HasValue ? $" | Seed: {s.WorldSeed}" : string.Empty;
+                var status = s.Corrupt ? " [CORRUPT]" : string.Empty;
+                return $"{s.DisplayName} ({camp}{mods}{seed}) — {s.PartySummary}{status}";
+            }).Append("Back").ToList();
+
+            var pick = Choose("Select a Game Save", labels);
+            if (pick == "Back")
+            {
+                return;
+            }
+
+            var selected = saveList.Saves[labels.IndexOf(pick)];
+            var action = Choose(
+                $"Save: {selected.DisplayName}",
+                new[] { "Resume Solo", "Host Co-op Resume Lobby", "Delete Save", "Back" });
+
+            if (action == "Back")
+            {
+                continue;
+            }
+
+            if (action == "Delete Save")
+            {
+                var confirm = Choose($"Permanently delete '{selected.DisplayName}'?", new[] { "No", "Yes, Delete" });
+                if (confirm == "Yes, Delete")
+                {
+                    var delResp = await this.client.SendAsync(new DeleteSaveRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        SaveId = selected.SaveId,
+                    });
+                    if (delResp is SaveFailedEvent failed)
+                    {
+                        AnsiConsole.MarkupLine($"[red]{Markup.Escape(failed.Message)}[/]");
+                        Pause();
+                    }
+                }
+
+                continue;
+            }
+
+            var resumeAsLobby = action == "Host Co-op Resume Lobby";
+            var loadResp = await this.client.SendAsync(new LoadGameRequest
+            {
+                PlayerId = this.playerId.Value,
+                SaveId = selected.SaveId,
+                ResumeAsLobby = resumeAsLobby,
+            });
+            if (loadResp is LobbyStateUpdatedEvent createdLobby)
+            {
+                this.currentLobby = createdLobby.Lobby;
+                this.pendingNotice = $"[green]Co-op Resume Lobby opened for '{Markup.Escape(selected.DisplayName)}'.[/]";
+                await this.LobbyMenuAsync();
+                return;
+            }
+
+            if (loadResp is GameRestoredEvent restored)
+            {
+                this.activeGameId = restored.GameId;
+                this.pendingNotice = $"[green]Resumed '{Markup.Escape(selected.DisplayName)}' in scene '{Markup.Escape(restored.SceneId ?? "unknown")}'.[/]";
+                await this.RunGameAsync(restored.GameId);
+                return;
+            }
+
+            if (loadResp is SaveFailedEvent loadFailed)
+            {
+                AnsiConsole.MarkupLine($"[red]Load failed ({Markup.Escape(loadFailed.Code)}): {Markup.Escape(loadFailed.Message)}[/]");
+                Pause();
+            }
+            else
+            {
+                this.ShowError(loadResp);
+                Pause();
+            }
+        }
+    }
+
+    private async Task CampaignsAndModsMenuAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[yellow]Campaigns & Mods[/]").LeftJustified());
+            var resp = await this.client.SendAsync(new ListContentPacksRequest { PlayerId = this.playerId.Value });
+            if (resp is not ListContentPacksResponse list)
+            {
+                this.ShowError(resp);
+                Pause();
+                return;
+            }
+
+            var table = new Table().AddColumn("Kind").AddColumn("ID").AddColumn("Name").AddColumn("Version").AddColumn("Source");
+            foreach (var pack in list.Packs)
+            {
+                table.AddRow(
+                    Markup.Escape(pack.Kind),
+                    Markup.Escape(pack.Id),
+                    Markup.Escape(pack.Name),
+                    Markup.Escape(pack.Version),
+                    pack.IsBuiltIn ? "Built-in" : "User");
+            }
+
+            AnsiConsole.Write(table);
+            AnsiConsole.MarkupLine($"[grey]Packs Dir: {Markup.Escape(list.PacksDirectory)} | Saves Dir: {Markup.Escape(list.SavesDirectory)}[/]");
+
+            var action = Choose("Pack Manager", new[] { "Import .3drpgpack Archive", "Uninstall User Pack", "Back" });
+            if (action == "Back")
+            {
+                return;
+            }
+
+            if (action == "Import .3drpgpack Archive")
+            {
+                var path = AskText("Path to .3drpgpack file", string.Empty).Trim().Trim('"');
+                if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+                {
+                    AnsiConsole.MarkupLine("[red]File not found.[/]");
+                    Pause();
+                    continue;
+                }
+
+                var bytes = await File.ReadAllBytesAsync(path);
+                var importResp = await this.client.SendAsync(new ImportContentPackRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    FileName = Path.GetFileName(path),
+                    ArchiveBytes = bytes,
+                });
+                if (importResp is ImportContentPackResponse imported)
+                {
+                    var color = imported.Success ? "green" : "red";
+                    AnsiConsole.MarkupLine($"[{color}]{Markup.Escape(imported.Message)}[/]");
+                    foreach (var w in imported.Warnings)
+                    {
+                        AnsiConsole.MarkupLine($"  [yellow]Warning: {Markup.Escape(w)}[/]");
+                    }
+                }
+                else
+                {
+                    this.ShowError(importResp);
+                }
+
+                Pause();
+                continue;
+            }
+
+            var userPacks = list.Packs.Where(p => !p.IsBuiltIn).ToArray();
+            if (userPacks.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No user-installed packs to uninstall.[/]");
+                Pause();
+                continue;
+            }
+
+            var packNames = userPacks.Select(p => $"{p.Name} ({p.Id} v{p.Version})").Append("Cancel").ToList();
+            var pick = Choose("Select User Pack to Uninstall", packNames);
+            if (pick == "Cancel")
+            {
+                continue;
+            }
+
+            var target = userPacks[packNames.IndexOf(pick)];
+            var uninstallResp = await this.client.SendAsync(new UninstallContentPackRequest
+            {
+                PlayerId = this.playerId.Value,
+                PackId = target.Id,
+                Force = false,
+            });
+            if (uninstallResp is UninstallContentPackResponse uninstalled)
+            {
+                if (!uninstalled.Success && uninstalled.Code == "pack_referenced_by_saves")
+                {
+                    AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(uninstalled.Message)}[/]");
+                    AnsiConsole.MarkupLine($"[yellow]Referencing saves: {Markup.Escape(string.Join(", ", uninstalled.ReferencingSaveIds))}[/]");
+                    var force = Choose("Uninstall anyway?", new[] { "Cancel", "Force Uninstall" });
+                    if (force == "Force Uninstall")
+                    {
+                        var forced = await this.client.SendAsync(new UninstallContentPackRequest
+                        {
+                            PlayerId = this.playerId.Value,
+                            PackId = target.Id,
+                            Force = true,
+                        });
+                        if (forced is UninstallContentPackResponse fResp)
+                        {
+                            AnsiConsole.MarkupLine($"[{(fResp.Success ? "green" : "red")}]{Markup.Escape(fResp.Message)}[/]");
+                        }
+                    }
+                }
+                else
+                {
+                    AnsiConsole.MarkupLine($"[{(uninstalled.Success ? "green" : "red")}]{Markup.Escape(uninstalled.Message)}[/]");
+                }
+
+                Pause();
+            }
         }
     }
 
@@ -3588,13 +3985,90 @@ internal sealed class TuiApplication
         }
     }
 
+    private async Task SettingsMenuAsync()
+    {
+        while (true)
+        {
+            ClearScreen();
+            this.ShowSettings();
+            var choice = Choose("Settings", new[] { "Configure Storage Directories (Data / Saves / Packs)", "Back" });
+            if (choice == "Back")
+            {
+                return;
+            }
+
+            var settingsPath = GetLocalStorageSettingsPath();
+            var current = LoadLocalStorageSettings(settingsPath);
+            var dataDir = AskText("Custom Data Directory (blank for OS default)", current.DataDirectory ?? string.Empty).Trim();
+            var savesDir = AskText("Custom Saves Directory (blank for Data/saves)", current.SavesDirectory ?? string.Empty).Trim();
+            var packsDir = AskText("Custom Packs Directory (blank for Data/packs)", current.PacksDirectory ?? string.Empty).Trim();
+            var updated = new LocalStorageSettings
+            {
+                DataDirectory = string.IsNullOrWhiteSpace(dataDir) ? null : dataDir,
+                SavesDirectory = string.IsNullOrWhiteSpace(savesDir) ? null : savesDir,
+                PacksDirectory = string.IsNullOrWhiteSpace(packsDir) ? null : packsDir,
+            };
+            var dir = Path.GetDirectoryName(settingsPath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            await File.WriteAllTextAsync(settingsPath, System.Text.Json.JsonSerializer.Serialize(updated, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
+            AnsiConsole.MarkupLine($"[green]Saved storage settings to {Markup.Escape(settingsPath)}. Restart local server to apply.[/]");
+            Pause();
+        }
+    }
+
+    private static string GetLocalStorageSettingsPath()
+    {
+        var baseDir = OperatingSystem.IsWindows()
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "3drpg")
+            : OperatingSystem.IsMacOS()
+                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "3drpg")
+                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "3drpg");
+        return Path.Combine(baseDir, "settings.json");
+    }
+
+    private static LocalStorageSettings LoadLocalStorageSettings(string settingsPath)
+    {
+        if (!File.Exists(settingsPath))
+        {
+            return new LocalStorageSettings();
+        }
+
+        try
+        {
+            return System.Text.Json.JsonSerializer.Deserialize<LocalStorageSettings>(File.ReadAllText(settingsPath))
+                ?? new LocalStorageSettings();
+        }
+        catch (Exception)
+        {
+            return new LocalStorageSettings();
+        }
+    }
+
     private void ShowSettings()
     {
+        var settingsPath = GetLocalStorageSettingsPath();
+        var storage = LoadLocalStorageSettings(settingsPath);
         var table = new Table().AddColumn("Setting").AddColumn("Value");
         table.AddRow("Server", $"{this.host}:{this.port}");
         table.AddRow("Display Name", this.displayName ?? string.Empty);
         table.AddRow("Friend Tag", this.friendTag ?? string.Empty);
+        table.AddRow("Data Directory", storage.DataDirectory ?? "(OS default)");
+        table.AddRow("Saves Directory", storage.SavesDirectory ?? "(Data/saves)");
+        table.AddRow("Packs Directory", storage.PacksDirectory ?? "(Data/packs)");
         AnsiConsole.Write(table);
+    }
+
+    private sealed class LocalStorageSettings
+    {
+        public string? DataDirectory { get; set; }
+
+        public string? SavesDirectory { get; set; }
+
+        public string? PacksDirectory { get; set; }
     }
 
     private async Task RefreshPendingFriendRequestsAsync()

@@ -31,6 +31,9 @@ public sealed class JsonContentLoader : IContentLoader
         this.settings = CreateSettings();
     }
 
+    /// <summary>Gets the configured content root directory.</summary>
+    public string ContentRoot => this.contentRoot;
+
     /// <inheritdoc/>
     public event Action<GameContent>? ContentReloaded;
 
@@ -50,7 +53,7 @@ public sealed class JsonContentLoader : IContentLoader
         return Task.CompletedTask;
     }
 
-    private static JsonSerializerSettings CreateSettings()
+    internal static JsonSerializerSettings CreateSettings()
     {
         var settings = new JsonSerializerSettings
         {
@@ -124,6 +127,32 @@ public sealed class JsonContentLoader : IContentLoader
         if (!Directory.Exists(this.contentRoot))
         {
             throw new DirectoryNotFoundException($"Content root not found: {this.contentRoot}");
+        }
+
+        // Multi-pack Content root (Content/Base/pack.json + optional Campaigns/watchtower-frontier):
+        // compose Base + default starter campaign so legacy callers and tests loading "Content"
+        // transparently get the full composed content stack.
+        var basePackManifest = Path.Combine(this.contentRoot, "Base", "pack.json");
+        if (File.Exists(basePackManifest) && !Directory.Exists(Path.Combine(this.contentRoot, "Classes")))
+        {
+            var packs = new List<PackDescriptor>
+            {
+                ContentPackLoader.ReadDescriptor(Path.Combine(this.contentRoot, "Base"), isBuiltIn: true),
+            };
+            var defaultCampaignDir = Path.Combine(this.contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId);
+            if (File.Exists(Path.Combine(defaultCampaignDir, "pack.json")))
+            {
+                packs.Add(ContentPackLoader.ReadDescriptor(defaultCampaignDir, isBuiltIn: true));
+            }
+
+            var composed = ContentPackLoader.Compose(packs, validateDomainRules: false);
+            if (!composed.Success || composed.Content is null)
+            {
+                var summary = string.Join("; ", composed.Errors.Select(e => e.Message));
+                throw new InvalidDataException($"Failed to compose Content packs from '{this.contentRoot}': {summary}");
+            }
+
+            return composed.Content;
         }
 
         var folders = new[]

@@ -55,7 +55,13 @@ public enum LobbyStatus
 /// <param name="MilestoneLeveling">Optional milestone leveling setting.</param>
 /// <param name="EncumbranceVariant">Optional encumbrance variant setting.</param>
 /// <param name="WeightlessCoins">Optional weightless coins variant.</param>
-/// <param name="ContentPackIds">Optional allowed content pack ids.</param>
+/// <param name="ContentPackIds">Optional allowed content pack ids (legacy alias for ModPackIds).</param>
+/// <param name="CampaignId">Selected campaign pack id.</param>
+/// <param name="ModPackIds">Ordered mod pack ids layered on top of Base Rules and Campaign.</param>
+/// <param name="WorldgenThemeId">Optional worldgen theme id for procedural/hybrid campaigns.</param>
+/// <param name="WorldSeed">Optional deterministic world seed for procedural/hybrid campaigns.</param>
+/// <param name="WorldgenPresetId">Optional worldgen preset id.</param>
+/// <param name="ResumeSaveId">Optional save id when this lobby is a Co-op Resume Lobby.</param>
 public sealed record LobbySettings(
     string Name,
     LobbyVisibility Visibility = LobbyVisibility.Public,
@@ -67,7 +73,13 @@ public sealed record LobbySettings(
     bool MilestoneLeveling = false,
     bool EncumbranceVariant = false,
     bool WeightlessCoins = false,
-    IReadOnlyList<string>? ContentPackIds = null);
+    IReadOnlyList<string>? ContentPackIds = null,
+    string? CampaignId = null,
+    IReadOnlyList<string>? ModPackIds = null,
+    string? WorldgenThemeId = null,
+    ulong? WorldSeed = null,
+    string? WorldgenPresetId = null,
+    string? ResumeSaveId = null);
 
 /// <summary>Lobby member state.</summary>
 /// <param name="PlayerId">Stable player id.</param>

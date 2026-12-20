@@ -5,6 +5,7 @@
 
 namespace Engine.Server;
 
+using Engine.Core.Abstractions;
 using Engine.Core.Domain;
 using Engine.Core.Save;
 
@@ -64,6 +65,33 @@ public sealed class GameSession : IAsyncDisposable
 
     /// <summary>Gets autosave coordinator.</summary>
     public AutosaveCoordinator Autosave { get; }
+
+    /// <summary>Gets or sets the immutable composed GameContent for this session.</summary>
+    public GameContent? EffectiveContent { get; set; }
+
+    /// <summary>Gets or sets bound campaign pack id.</summary>
+    public string? CampaignId { get; set; }
+
+    /// <summary>Gets or sets bound campaign version.</summary>
+    public string? CampaignVersion { get; set; }
+
+    /// <summary>Gets or sets bound campaign content hash.</summary>
+    public string? CampaignHash { get; set; }
+
+    /// <summary>Gets or sets active ordered mod pack ids.</summary>
+    public IReadOnlyList<string> ModPackIds { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets optional worldgen theme id.</summary>
+    public string? WorldgenThemeId { get; set; }
+
+    /// <summary>Gets or sets optional procedural world seed.</summary>
+    public ulong? WorldSeed { get; set; }
+
+    /// <summary>Gets or sets optional worldgen preset id.</summary>
+    public string? WorldgenPresetId { get; set; }
+
+    /// <summary>Gets or sets host player id for this session.</summary>
+    public Guid? HostPlayerId { get; set; }
 
     /// <summary>Raised whenever the authoritative state is replaced or loaded.</summary>
     public event Action<GameState>? StateChanged;
@@ -206,7 +234,15 @@ public sealed class GameSession : IAsyncDisposable
             this.State.CurrentSceneId,
             partySummary,
             this.contentFingerprint,
-            SaveCodec.CurrentSchemaVersion);
+            SaveCodec.CurrentSchemaVersion,
+            CampaignId: this.CampaignId,
+            CampaignVersion: this.CampaignVersion,
+            CampaignHash: this.CampaignHash,
+            ModPackIds: this.ModPackIds,
+            WorldgenThemeId: this.WorldgenThemeId,
+            WorldSeed: this.WorldSeed,
+            WorldgenPresetId: this.WorldgenPresetId,
+            HostPlayerId: this.HostPlayerId);
     }
 
     private void ThrowIfDisposed()

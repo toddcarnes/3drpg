@@ -1,0 +1,52 @@
+{
+  "id": "endless-frontier",
+  "name": "Endless Frontier (Random World)",
+  "description": "On-the-fly procedurally generated frontier roguelike sandbox built on SRD 5.2.1 Base Rules.",
+  "kind": "campaign",
+  "version": "1.0.0",
+  "minEngineVersion": "1.0.0",
+  "author": "3DRPG Core",
+  "dependencies": [
+    {
+      "id": "base-srd",
+      "versionRange": ">=1.0.0"
+    }
+  ],
+  "campaign": {
+    "worldMode": "procedural",
+    "startingSceneId": "frontier-camp",
+    "initialWorldStateId": "endless-world",
+    "worldgenThemeIds": ["watchtower-borderlands"],
+    "worldgenPresets": [
+      {
+        "id": "borderlands-standard",
+        "name": "Borderlands Standard",
+        "description": "Balanced pine woods and craggy watchtower hills with random seed.",
+        "themeId": "watchtower-borderlands"
+      },
+      {
+        "id": "goblin-gauntlet",
+        "name": "Goblin Gauntlet",
+        "description": "Deterministic frontier seed packed with ruined watchtowers.",
+        "themeId": "watchtower-borderlands",
+        "seed": 424242
+      }
+    ],
+    "recommendedLevelRange": {
+      "min": 1,
+      "max": 5
+    },
+    "defaultRuleVariants": {
+      "multiclassingEnabled": false,
+      "milestoneLeveling": false,
+      "encumbranceVariant": false,
+      "weightlessCoins": false
+    },
+    "allowVaultImport": true,
+    "allowedImportLevelRange": {
+      "min": 1,
+      "max": 20
+    },
+    "tags": ["procedural", "roguelike", "sandbox", "random-world"]
+  }
+}

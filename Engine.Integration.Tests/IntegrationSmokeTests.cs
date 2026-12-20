@@ -11,10 +11,16 @@ public sealed class IntegrationSmokeTests
     [Fact]
     public void ContentRoot_ContainsAllExpectedContentDirectories()
     {
-        foreach (var directory in new[] { "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Schemas" })
+        var baseRoot = Path.Combine(ContentRoot, "Base");
+        foreach (var directory in new[] { "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats" })
         {
-            Assert.True(Directory.Exists(Path.Combine(ContentRoot, directory)), $"Missing content directory {directory}");
+            Assert.True(Directory.Exists(Path.Combine(baseRoot, directory)), $"Missing base content directory {directory}");
         }
+
+        Assert.True(Directory.Exists(Path.Combine(ContentRoot, "Schemas")), "Missing Schemas directory");
+        Assert.True(File.Exists(Path.Combine(baseRoot, "pack.json")), "Missing Base/pack.json");
+        Assert.True(File.Exists(Path.Combine(ContentRoot, "Campaigns", "watchtower-frontier", "pack.json")), "Missing watchtower-frontier/pack.json");
+        Assert.True(File.Exists(Path.Combine(ContentRoot, "Campaigns", "endless-frontier", "pack.json")), "Missing endless-frontier/pack.json");
     }
 
     [Fact]
@@ -30,6 +36,7 @@ public sealed class IntegrationSmokeTests
             "monster.schema.json",
             "background.schema.json",
             "feat.schema.json",
+            "pack.schema.json",
         })
         {
             Assert.True(File.Exists(Path.Combine(schemas, schema)), $"Missing schema {schema}");

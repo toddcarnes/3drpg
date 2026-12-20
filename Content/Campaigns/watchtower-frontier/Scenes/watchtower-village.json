@@ -1,0 +1,140 @@
+{
+  "id": "watchtower-village",
+  "name": "Watchtower Village",
+  "description": "A timber-palisaded frontier village at the foot of the watchtower road. Captain Bren briefs recruits by the watchpost, the Garrison Quartermaster and Apothecary tend their stalls around the square, the Hearthstone Inn offers rest, and a quiet alley hides a frontier fence. The north gate leads directly to the Collapsed Watchtower.",
+  "width": 15,
+  "height": 11,
+  "terrainRows": [
+    "######...######",
+    "#....#...#....#",
+    "#....+...+....#",
+    "#....#...#....#",
+    "#.............#",
+    "#......L......#",
+    "#.............#",
+    "#....#...#....#",
+    "#....+...+....#",
+    "#....#...#....#",
+    "###############"
+  ],
+  "terrainLegend": {
+    "#": "wall",
+    ".": "floor",
+    "L": "floor"
+  },
+  "lights": [
+    {
+      "lightSourceId": "torch",
+      "x": 6,
+      "y": 0,
+      "isLit": true
+    },
+    {
+      "lightSourceId": "torch",
+      "x": 8,
+      "y": 0,
+      "isLit": true
+    },
+    {
+      "lightSourceId": "hooded-lantern",
+      "x": 7,
+      "y": 5,
+      "isLit": true
+    },
+    {
+      "lightSourceId": "candle",
+      "x": 2,
+      "y": 2,
+      "isLit": true
+    },
+    {
+      "lightSourceId": "candle",
+      "x": 12,
+      "y": 2,
+      "isLit": true
+    },
+    {
+      "lightSourceId": "torch",
+      "x": 2,
+      "y": 8,
+      "isLit": true
+    }
+  ],
+  "doors": [
+    {
+      "id": "watchpost-door",
+      "x": 5,
+      "y": 2,
+      "secret": false,
+      "locked": false,
+      "detectionDC": 10,
+      "unlockDC": 10
+    },
+    {
+      "id": "apothecary-door",
+      "x": 9,
+      "y": 2,
+      "secret": false,
+      "locked": false,
+      "detectionDC": 10,
+      "unlockDC": 10
+    },
+    {
+      "id": "inn-door",
+      "x": 5,
+      "y": 8,
+      "secret": false,
+      "locked": false,
+      "detectionDC": 10,
+      "unlockDC": 10
+    },
+    {
+      "id": "fence-alley-door",
+      "x": 9,
+      "y": 8,
+      "secret": false,
+      "locked": false,
+      "detectionDC": 10,
+      "unlockDC": 10
+    }
+  ],
+  "trapIds": [],
+  "triggers": [
+    {
+      "id": "north-gate-to-watchtower",
+      "event": "interact-exit",
+      "condition": "exit:north-gate",
+      "effect": "travel-scene:collapsed-watchtower"
+    },
+    {
+      "id": "talk-captain-bren",
+      "event": "interact-npc",
+      "condition": "npc:captain-bren",
+      "effect": "start-dialogue:captain-bren-watchtower"
+    },
+    {
+      "id": "shop-quartermaster",
+      "event": "interact-merchant",
+      "condition": "merchant:watchtower-quartermaster",
+      "effect": "open-merchant:watchtower-quartermaster"
+    },
+    {
+      "id": "shop-apothecary",
+      "event": "interact-merchant",
+      "condition": "merchant:watchtower-apothecary",
+      "effect": "open-merchant:watchtower-apothecary"
+    },
+    {
+      "id": "shop-fence",
+      "event": "interact-merchant",
+      "condition": "merchant:frontier-fence",
+      "effect": "open-merchant:frontier-fence"
+    },
+    {
+      "id": "hearthstone-inn-rest",
+      "event": "interact-rest",
+      "condition": "location:hearthstone-inn",
+      "effect": "long-rest:safe-haven"
+    }
+  ]
+}

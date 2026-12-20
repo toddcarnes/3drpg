@@ -22,6 +22,10 @@ public sealed class SaveGameRequest
     /// <summary>Gets or sets display name.</summary>
     [Key(2)]
     public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional running game id (when empty, resolves the requesting player's active session).</summary>
+    [Key(3)]
+    public Guid GameId { get; set; }
 }
 
 /// <summary>Host request to load a save slot.</summary>
@@ -35,6 +39,18 @@ public sealed class LoadGameRequest
     /// <summary>Gets or sets save slot id.</summary>
     [Key(1)]
     public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional override mod pack ids (when adding or removing unreferenced mods).</summary>
+    [Key(2)]
+    public string[]? OverrideModPackIds { get; set; }
+
+    /// <summary>Gets or sets explicit host confirmation when modifying active mods on load.</summary>
+    [Key(3)]
+    public bool ConfirmModChanges { get; set; }
+
+    /// <summary>Gets or sets whether to open a Co-op Resume Lobby instead of launching immediately.</summary>
+    [Key(4)]
+    public bool ResumeAsLobby { get; set; }
 }
 
 /// <summary>Host request listing save slots.</summary>
@@ -57,6 +73,18 @@ public sealed class DeleteSaveRequest
     /// <summary>Gets or sets save slot id.</summary>
     [Key(1)]
     public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional override mod pack ids (when adding or removing unreferenced mods).</summary>
+    [Key(2)]
+    public string[]? OverrideModPackIds { get; set; }
+
+    /// <summary>Gets or sets explicit host confirmation when modifying active mods on load.</summary>
+    [Key(3)]
+    public bool ConfirmModChanges { get; set; }
+
+    /// <summary>Gets or sets whether to open a Co-op Resume Lobby instead of launching immediately.</summary>
+    [Key(4)]
+    public bool ResumeAsLobby { get; set; }
 }
 
 /// <summary>Queryable save slot metadata message.</summary>
@@ -114,6 +142,30 @@ public sealed class SaveSlotMessage
     /// <summary>Gets or sets needs-migration flag.</summary>
     [Key(12)]
     public bool NeedsMigration { get; set; }
+
+    /// <summary>Gets or sets bound campaign pack id.</summary>
+    [Key(13)]
+    public string? CampaignId { get; set; }
+
+    /// <summary>Gets or sets bound campaign version.</summary>
+    [Key(14)]
+    public string? CampaignVersion { get; set; }
+
+    /// <summary>Gets or sets active ordered mod pack ids.</summary>
+    [Key(15)]
+    public string[]? ModPackIds { get; set; }
+
+    /// <summary>Gets or sets procedural world seed.</summary>
+    [Key(16)]
+    public ulong? WorldSeed { get; set; }
+
+    /// <summary>Gets or sets procedural worldgen theme id.</summary>
+    [Key(17)]
+    public string? WorldgenThemeId { get; set; }
+
+    /// <summary>Gets or sets host player id.</summary>
+    [Key(18)]
+    public Guid? HostPlayerId { get; set; }
 }
 
 /// <summary>Server response listing save slots.</summary>

@@ -13,13 +13,6 @@
   "cooldownHours": 48,
   "timeLimitHours": 72,
   "expiryBehavior": "Reassign",
-  "preconditions": [
-    {
-      "kind": "Flag",
-      "key": "watchtower.met_captain_bren",
-      "boolValue": true
-    }
-  ],
   "targetSelectors": [
     {
       "slotId": "raiders",
@@ -29,7 +22,7 @@
       "maxCr": 1,
       "regionIds": ["watchtower-outskirts"],
       "canGenerateIfMissing": true,
-      "fallbackSceneId": "collapsed-watchtower"
+      "fallbackSceneId": "frontier-camp"
     },
     {
       "slotId": "patrol-region",

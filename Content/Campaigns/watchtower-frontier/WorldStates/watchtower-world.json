@@ -74,7 +74,7 @@
       "title": "Watch Captain",
       "factionId": "watch-guard",
       "defaultAttitude": "Indifferent",
-      "sceneId": "collapsed-watchtower",
+      "sceneId": "watchtower-village",
       "defaultDialogueId": "captain-bren-watchtower"
     },
     {
@@ -83,7 +83,7 @@
       "title": "Frontier Outrider",
       "factionId": "watch-guard",
       "defaultAttitude": "Friendly",
-      "sceneId": "collapsed-watchtower"
+      "sceneId": "watchtower-village"
     }
   ],
   "regions": [
@@ -92,7 +92,7 @@
       "name": "Watchtower Outskirts",
       "defaultState": "contested",
       "allowedStates": ["contested", "secured", "overrun"],
-      "sceneIds": ["collapsed-watchtower"]
+      "sceneIds": ["watchtower-village", "collapsed-watchtower"]
     }
   ],
   "discoveries": [

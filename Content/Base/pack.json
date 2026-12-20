@@ -1,0 +1,10 @@
+{
+  "id": "base-srd",
+  "name": "SRD 5.2.1 Base Rules",
+  "description": "Core SRD 5.2.1 classes, species, spells, items, monsters, backgrounds, feats, skills, languages, conditions, traps, hazards, crimes, services, and economy baselines.",
+  "kind": "base",
+  "version": "1.0.0",
+  "minEngineVersion": "1.0.0",
+  "author": "3DRPG Core",
+  "changelog": "Initial unified Content Pack layout for SRD 5.2.1 Base Rules."
+}

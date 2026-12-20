@@ -207,7 +207,8 @@ public sealed class FactionGuildContentTests
         while (dir is not null)
         {
             var candidate = Path.Combine(dir.FullName, "Content");
-            if (Directory.Exists(Path.Combine(candidate, "Factions")))
+            if (Directory.Exists(Path.Combine(candidate, "Factions")) ||
+                Directory.Exists(Path.Combine(candidate, "Base")))
             {
                 return candidate;
             }

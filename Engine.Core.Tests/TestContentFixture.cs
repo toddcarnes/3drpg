@@ -19,17 +19,18 @@ public sealed class TestContentFixture
         this.RepositoryRoot = FindRepositoryRoot();
     }
 
-    /// <summary>Counts JSON files in a content type directory.</summary>
+    /// <summary>Counts JSON files in a content type directory (searching Base and default campaign when multi-pack).</summary>
     public int CountContentFiles(string contentType)
     {
-        var dir = Path.Combine(this.ContentRoot, contentType);
-        return Directory.Exists(dir) ? Directory.GetFiles(dir, "*.json").Length : 0;
+        var dir = this.ResolveContentTypeDirectory(contentType);
+        return dir is not null ? Directory.GetFiles(dir, "*.json").Length : 0;
     }
 
     /// <summary>Reads all JSON root elements in a content type directory.</summary>
     public List<JsonElement> LoadContentElements(string contentType)
     {
-        var dir = Path.Combine(this.ContentRoot, contentType);
+        var dir = this.ResolveContentTypeDirectory(contentType)
+            ?? throw new DirectoryNotFoundException($"Could not locate content type directory '{contentType}' under '{this.ContentRoot}'.");
         return Directory.GetFiles(dir, "*.json")
             .OrderBy(f => f, StringComparer.Ordinal)
             .Select(f =>
@@ -38,6 +39,29 @@ public sealed class TestContentFixture
                 return document.RootElement.Clone();
             })
             .ToList();
+    }
+
+    private string? ResolveContentTypeDirectory(string contentType)
+    {
+        var direct = Path.Combine(this.ContentRoot, contentType);
+        if (Directory.Exists(direct))
+        {
+            return direct;
+        }
+
+        var inBase = Path.Combine(this.ContentRoot, "Base", contentType);
+        if (Directory.Exists(inBase))
+        {
+            return inBase;
+        }
+
+        var inStarter = Path.Combine(this.ContentRoot, "Campaigns", "watchtower-frontier", contentType);
+        if (Directory.Exists(inStarter))
+        {
+            return inStarter;
+        }
+
+        return null;
     }
 
     private static string FindRepositoryRoot()

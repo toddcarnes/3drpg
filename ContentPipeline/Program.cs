@@ -132,7 +132,14 @@ internal static class Program
                 Console.WriteLine($"Loaded schema: {kvp.Key}");
             }
 
-            // Process each content type
+            // Multi-pack layout (Content/Base/pack.json, Content/Campaigns/*, Content/Mods/*)
+            var baseManifestPath = Path.Combine(contentRoot, "Base", "pack.json");
+            if (File.Exists(baseManifestPath))
+            {
+                return await RunMultiPackPipelineAsync(contentRoot, outputDir, schemasDir, schemas, devMode);
+            }
+
+            // Process each content type (legacy flat layout)
             var allContent = new Dictionary<string, JsonElement>();
             var allErrors = new List<string>();
 
@@ -262,6 +269,204 @@ internal static class Program
             Console.Error.WriteLine($"Fatal error: {ex}");
             return 1;
         }
+    }
+
+    private static async Task<int> RunMultiPackPipelineAsync(
+        string contentRoot,
+        string outputDir,
+        string schemasDir,
+        Dictionary<string, JsonSchema> schemas,
+        bool devMode)
+    {
+        var packSchemaPath = Path.Combine(schemasDir, "pack.schema.json");
+        if (!File.Exists(packSchemaPath))
+        {
+            Console.Error.WriteLine($"Pack schema not found: {packSchemaPath}");
+            return 1;
+        }
+
+        var packSchema = await JsonSchema.FromFileAsync(packSchemaPath);
+        Console.WriteLine("Loaded schema: PackManifest");
+
+        var discovered = ContentPackLoader.DiscoverBuiltInPacks(contentRoot);
+        if (discovered.Count == 0)
+        {
+            Console.Error.WriteLine($"No built-in packs found under {contentRoot}");
+            return 1;
+        }
+
+        var allErrors = new List<string>();
+        var packJsonMaps = new Dictionary<string, Dictionary<string, JsonElement>>(StringComparer.Ordinal);
+
+        foreach (var pack in discovered)
+        {
+            Console.WriteLine($"\nValidating pack '{pack.Id}' ({pack.Kind} v{pack.Version})...");
+            var manifestPath = Path.Combine(pack.SourcePath, "pack.json");
+            var manifestJson = await File.ReadAllTextAsync(manifestPath);
+            var manifestErrors = packSchema.Validate(manifestJson);
+            foreach (var err in manifestErrors)
+            {
+                allErrors.Add($"{pack.Id}/pack.json: {err.Kind} - {err.Property} - {err}");
+            }
+
+            var packContent = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            foreach (var type in ContentTypes)
+            {
+                var typeDir = Path.Combine(pack.SourcePath, type);
+                if (!Directory.Exists(typeDir))
+                {
+                    continue;
+                }
+
+                var files = Directory.GetFiles(typeDir, "*.json");
+                Console.WriteLine($"  [{pack.Id}] {type}: {files.Length} files");
+                foreach (var file in files)
+                {
+                    try
+                    {
+                        var json = await File.ReadAllTextAsync(file);
+                        var validationErrors = schemas[type].Validate(json);
+                        if (validationErrors.Count > 0)
+                        {
+                            foreach (var err in validationErrors)
+                            {
+                                allErrors.Add($"{pack.Id}/{type}/{Path.GetFileName(file)}: {err.Kind} - {err.Property} - {err}");
+                            }
+
+                            continue;
+                        }
+
+                        var parsed = JsonSerializer.Deserialize<JsonElement>(json);
+                        packContent[$"{type}/{Path.GetFileNameWithoutExtension(file)}"] = parsed;
+                    }
+                    catch (Exception ex)
+                    {
+                        allErrors.Add($"{pack.Id}/{type}/{Path.GetFileName(file)}: {ex.Message}");
+                    }
+                }
+            }
+
+            packJsonMaps[pack.Id] = packContent;
+        }
+
+        var basePack = discovered.FirstOrDefault(p => p.Kind == PackKind.Base);
+        if (basePack is null)
+        {
+            allErrors.Add("No Base Rules pack found in Content/Base.");
+        }
+        else if (allErrors.Count == 0)
+        {
+            // Validate Base alone
+            Console.WriteLine($"\nComposing and validating Base Rules '{basePack.Id}'...");
+            var baseComposed = ContentPackLoader.Compose(new[] { basePack }, validateDomainRules: true);
+            foreach (var err in baseComposed.Errors)
+            {
+                allErrors.Add($"[{basePack.Id}] {err.Code}: {err.Message}");
+            }
+
+            var baseJson = packJsonMaps[basePack.Id];
+            foreach (var err in ValidateCrossReferences(baseJson))
+            {
+                allErrors.Add($"[{basePack.Id}] {err}");
+            }
+
+            // Validate each Campaign layered over Base
+            foreach (var campaign in discovered.Where(p => p.Kind == PackKind.Campaign))
+            {
+                Console.WriteLine($"Composing and validating Campaign '{campaign.Id}' over '{basePack.Id}'...");
+                var composed = ContentPackLoader.Compose(new[] { basePack, campaign }, validateDomainRules: true);
+                foreach (var warn in composed.Warnings)
+                {
+                    Console.WriteLine($"  Warning: {warn.OverridingPackId} overrides {warn.ContentType}/{warn.RecordId} from {warn.OverriddenPackId}");
+                }
+
+                foreach (var err in composed.Errors)
+                {
+                    allErrors.Add($"[{campaign.Id}] {err.Code}: {err.Message}");
+                }
+
+                var mergedJson = new Dictionary<string, JsonElement>(baseJson, StringComparer.Ordinal);
+                foreach (var kvp in packJsonMaps[campaign.Id])
+                {
+                    mergedJson[kvp.Key] = kvp.Value;
+                }
+
+                foreach (var err in ValidateCrossReferences(mergedJson))
+                {
+                    allErrors.Add($"[{campaign.Id}] {err}");
+                }
+            }
+        }
+
+        if (allErrors.Count > 0)
+        {
+            Console.Error.WriteLine("\nVALIDATION ERRORS:");
+            foreach (var err in allErrors)
+            {
+                Console.Error.WriteLine($"  {err}");
+            }
+
+            return 1;
+        }
+
+        Console.WriteLine("\nAll multi-pack validation passed!");
+
+        if (!devMode)
+        {
+            Console.WriteLine("Compiling built-in packs to MessagePack and .3drpgpack archives...");
+            Directory.CreateDirectory(outputDir);
+
+            foreach (var pack in discovered)
+            {
+                var packOutputDir = Path.Combine(outputDir, pack.Id);
+                Directory.CreateDirectory(packOutputDir);
+                var packContent = packJsonMaps[pack.Id];
+
+                foreach (var type in ContentTypes)
+                {
+                    var typeContent = packContent
+                        .Where(kvp => kvp.Key.StartsWith(type + "/"))
+                        .ToDictionary(kvp => kvp.Key.Split('/')[1], kvp => (object?)JsonElementToNative(kvp.Value));
+
+                    if (typeContent.Count == 0)
+                    {
+                        continue;
+                    }
+
+                    var outputPath = Path.Combine(packOutputDir, $"{type.ToLowerInvariant()}.msgpack");
+                    var bytes = MessagePackSerializer.Serialize(typeContent);
+                    await File.WriteAllBytesAsync(outputPath, bytes);
+                }
+
+                var manifest = new
+                {
+                    PackId = pack.Id,
+                    PackVersion = pack.Version,
+                    ContentHash = pack.ComputedHash,
+                    GeneratedAt = DateTime.UtcNow,
+                    ContentTypes = ContentTypes
+                        .Where(t => packContent.Any(k => k.Key.StartsWith(t + "/")))
+                        .ToArray(),
+                    FileHashes = ContentTypes
+                        .Where(t => File.Exists(Path.Combine(packOutputDir, $"{t.ToLowerInvariant()}.msgpack")))
+                        .ToDictionary(t => t, t => ComputeHash(Path.Combine(packOutputDir, $"{t.ToLowerInvariant()}.msgpack")))
+                };
+
+                var manifestPath = Path.Combine(packOutputDir, "manifest.json");
+                await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
+
+                var archivePath = Path.Combine(outputDir, pack.Id + ContentPackLoader.ArchiveExtension);
+                ContentPackLoader.CreateArchiveFromDirectory(pack.SourcePath, archivePath, packOutputDir);
+                Console.WriteLine($"  Packaged {pack.Id} -> {archivePath}");
+            }
+        }
+        else
+        {
+            Console.WriteLine("Dev mode: skipping MessagePack compilation (hot reload enabled)");
+        }
+
+        Console.WriteLine("\nContent pipeline completed successfully!");
+        return 0;
     }
 
     private static List<string> ValidateCrossReferences(Dictionary<string, JsonElement> allContent)

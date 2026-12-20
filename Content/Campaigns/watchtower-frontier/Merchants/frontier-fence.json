@@ -6,6 +6,7 @@
   "merchantType": "Fence",
   "specializations": ["Contraband", "Tool", "Valuable"],
   "regionId": "watchtower-outskirts",
+  "sceneId": "watchtower-village",
   "jurisdictionId": "watchtower-frontier",
   "settlementSize": "Outpost",
   "wealth": {

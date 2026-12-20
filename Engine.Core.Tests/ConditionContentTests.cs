@@ -54,6 +54,6 @@ public sealed class ConditionContentTests
     public void ConditionSchema_IsPresent()
     {
         Assert.True(File.Exists(Path.Combine(this.fixture.ContentRoot, "Schemas", "condition.schema.json")));
-        Assert.Equal(15, Directory.GetFiles(Path.Combine(this.fixture.ContentRoot, "Conditions"), "*.json").Length);
+        Assert.Equal(15, this.fixture.CountContentFiles("Conditions"));
     }
 }

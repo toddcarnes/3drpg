@@ -1,0 +1,47 @@
+{
+  "id": "frontier-camp",
+  "name": "Frontier Expedition Camp",
+  "description": "A hastily pitched expedition camp at the edge of an uncharted frontier. A flickering campfire lights the supply crates as the wilds stretch out in every direction.",
+  "width": 11,
+  "height": 9,
+  "terrainRows": [
+    "####...####",
+    "#.........#",
+    "#..#...#..#",
+    "#.........#",
+    "#....L....#",
+    "#.........#",
+    "#..#...#..#",
+    "#.........#",
+    "###########"
+  ],
+  "terrainLegend": {
+    "#": "wall",
+    ".": "floor",
+    "L": "floor"
+  },
+  "lights": [
+    {
+      "lightSourceId": "torch",
+      "x": 5,
+      "y": 4,
+      "isLit": true
+    },
+    {
+      "lightSourceId": "hooded-lantern",
+      "x": 4,
+      "y": 1,
+      "isLit": true
+    }
+  ],
+  "doors": [],
+  "trapIds": [],
+  "triggers": [
+    {
+      "id": "camp-quartermaster",
+      "event": "interact-merchant",
+      "condition": "merchant:watchtower-quartermaster",
+      "effect": "open-merchant:watchtower-quartermaster"
+    }
+  ]
+}

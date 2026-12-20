@@ -1,0 +1,58 @@
+{
+  "id": "endless-world",
+  "name": "Endless Frontier World State",
+  "description": "Base world-state catalog for procedurally generated Endless Frontier sandboxes.",
+  "namespace": "endless",
+  "version": 1,
+  "flags": [],
+  "counters": [
+    {
+      "key": "endless.sites_cleared",
+      "description": "Number of procedural sites cleared in this world.",
+      "defaultValue": 0,
+      "minValue": 0,
+      "maxValue": 10000,
+      "visibility": "Public"
+    }
+  ],
+  "variables": [],
+  "factions": [
+    {
+      "id": "watch-guard",
+      "name": "Frontier Watch Guard",
+      "description": "Expeditionary militia maintaining frontier camps.",
+      "defaultReputation": 0,
+      "minReputation": -100,
+      "maxReputation": 100
+    },
+    {
+      "id": "goblin-raiders",
+      "name": "Cragmaw Goblin Raiders",
+      "description": "Raiding bands prowling the procedural frontier.",
+      "defaultReputation": -25,
+      "minReputation": -100,
+      "maxReputation": 100
+    }
+  ],
+  "npcs": [
+    {
+      "id": "captain-bren",
+      "name": "Captain Bren",
+      "title": "Expedition Quartermaster",
+      "factionId": "watch-guard",
+      "defaultAttitude": "Friendly",
+      "sceneId": "frontier-camp"
+    }
+  ],
+  "regions": [
+    {
+      "id": "watchtower-outskirts",
+      "name": "Expedition Staging Grounds",
+      "defaultState": "contested",
+      "allowedStates": ["contested", "secured", "overrun"],
+      "sceneIds": ["frontier-camp"]
+    }
+  ],
+  "discoveries": [],
+  "migrations": []
+}

@@ -92,6 +92,12 @@
       "event": "enter-scene",
       "condition": "scene:collapsed-watchtower",
       "effect": "roll-encounter:watchtower-patrol"
+    },
+    {
+      "id": "south-road-to-village",
+      "event": "interact-exit",
+      "condition": "exit:south-road",
+      "effect": "travel-scene:watchtower-village"
     }
   ]
 }

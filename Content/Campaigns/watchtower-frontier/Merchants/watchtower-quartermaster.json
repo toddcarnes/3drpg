@@ -7,7 +7,7 @@
   "specializations": ["Weapon", "Armor", "AdventuringGear"],
   "npcId": "captain-bren",
   "regionId": "watchtower-outskirts",
-  "sceneId": "collapsed-watchtower",
+  "sceneId": "watchtower-village",
   "jurisdictionId": "watchtower-frontier",
   "factionId": "watch-guard",
   "settlementSize": "Outpost",

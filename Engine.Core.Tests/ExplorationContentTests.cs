@@ -20,7 +20,9 @@ public sealed class ExplorationContentTests
         Assert.Equal(7, content.Hazards.Count);
         Assert.Equal(2, content.Traps.Count);
         Assert.Equal(2, content.EncounterTables.Count);
-        Assert.Single(content.Scenes);
+        Assert.Equal(2, content.Scenes.Count);
+        Assert.Contains("watchtower-village", content.Scenes.Keys);
+        Assert.Contains("collapsed-watchtower", content.Scenes.Keys);
     }
 
     [Fact]

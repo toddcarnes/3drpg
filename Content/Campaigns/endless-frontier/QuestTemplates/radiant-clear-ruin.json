@@ -20,7 +20,7 @@
       "regionIds": ["watchtower-outskirts"],
       "siteKinds": ["Ruin", "Dungeon"],
       "canGenerateIfMissing": true,
-      "fallbackSceneId": "collapsed-watchtower"
+      "fallbackSceneId": "frontier-camp"
     }
   ],
   "objectives": [
@@ -46,7 +46,6 @@
       { "factionId": "frontier-explorers-guild", "delta": 5 }
     ]
   },
-  "prerequisiteQuestIds": ["clear-the-watchtower"],
   "prerequisiteTemplateIds": ["radiant-goblin-bounty"],
   "titleTemplate": "Reclaim {target-ruin}",
   "summaryTemplate": "Clear the raiders dug into {target-ruin} and recover any Watch supplies.",

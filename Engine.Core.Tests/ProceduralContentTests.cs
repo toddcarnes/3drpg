@@ -38,10 +38,14 @@ public sealed class ProceduralContentTests
     /// </summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Fact]
-    public async Task StarterProceduralContent_LoadsAndValidatesCleanly()
+    public Task StarterProceduralContent_LoadsAndValidatesCleanly()
     {
-        var loader = new JsonContentLoader(ResolveContentRoot());
-        var content = await loader.LoadAsync();
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralCampaign = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
+        var composed = ContentPackLoader.Compose(new[] { basePack, proceduralCampaign }, validateDomainRules: true);
+        Assert.True(composed.Success, string.Join("; ", composed.Errors.Select(e => e.Message)));
+        var content = composed.Content!;
 
         Assert.NotEmpty(content.WorldgenThemes);
         Assert.NotEmpty(content.QuestTemplates);
@@ -62,6 +66,7 @@ public sealed class ProceduralContentTests
 
         var errors = ProceduralContentValidator.Validate(content);
         Assert.Empty(errors);
+        return Task.CompletedTask;
     }
 
     /// <summary>
