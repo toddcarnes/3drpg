@@ -82,6 +82,8 @@
 
 **Character**: A player-owned adventurer in a session, held in the party roster and described by a Character Sheet.
 
+**Alignment**: A creature's moral and ethical outlook on the nine-point SRD grid (Lawful, Neutral, or Chaotic paired with Good, Neutral, or Evil), chosen for a character during creation.
+
 **Character Creation Flow**: The server-driven, seven-step process for building a level-1 character: class → species → background → features & languages → ability scores → equipment → spells.
 
 **Language**: A spoken, signed, or secret tongue from the SRD Standard or Rare language tables; every character begins with Common plus two Standard languages, with additional languages granted by features or backgrounds.
