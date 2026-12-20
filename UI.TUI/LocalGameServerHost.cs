@@ -172,7 +172,8 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
     {
         var exeName = OperatingSystem.IsWindows() ? "Engine.Server.exe" : "Engine.Server";
         var local = Path.Combine(AppContext.BaseDirectory, exeName);
-        if (File.Exists(local))
+        var localDll = Path.Combine(AppContext.BaseDirectory, "Engine.Server.dll");
+        if (File.Exists(local) && File.Exists(localDll))
         {
             return local;
         }
@@ -183,7 +184,7 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
             Path.Combine(repoRoot, "Engine.Server", "bin", "Debug", "net8.0", exeName),
         };
         return candidates
-            .Where(File.Exists)
+            .Where(path => File.Exists(path) && File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "Engine.Server.dll")))
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .FirstOrDefault();
     }

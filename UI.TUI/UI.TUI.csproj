@@ -2,7 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Engine.Protocol\Engine.Protocol.csproj" />
-    <ProjectReference Include="..\Engine.Server\Engine.Server.csproj" ReferenceOutputAssembly="false" OutputItemType="None" />
+    <ProjectReference Include="..\Engine.Server\Engine.Server.csproj" ReferenceOutputAssembly="false" Private="false" CopyLocal="false" />
   </ItemGroup>
 
   <ItemGroup>
