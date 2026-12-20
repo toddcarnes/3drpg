@@ -19,6 +19,7 @@ internal static class Program
     private static void Main(string[] args)
     {
         var options = new ServerOptions();
+        string? cliContent = null;
         string? cliDataDir = null;
         string? cliSaves = null;
         string? cliPacks = null;
@@ -35,7 +36,7 @@ internal static class Program
                     options.BindAddress = args[++i];
                     break;
                 case "--content" when i + 1 < args.Length:
-                    options.ContentPath = args[++i];
+                    cliContent = args[++i];
                     break;
                 case "--data-dir" when i + 1 < args.Length:
                     cliDataDir = args[++i];
@@ -56,6 +57,7 @@ internal static class Program
             }
         }
 
+        options.ContentPath = ResolveContentPath(cliContent);
         var storage = ServerStoragePaths.Resolve(cliDataDir, cliSaves, cliPacks, cliProfiles);
         storage.EnsureDirectoriesExist();
         options.DataDirectory = storage.DataDirectory;
@@ -84,5 +86,46 @@ internal static class Program
         Console.WriteLine($"RPG Engine Server listening on {options.BindAddress}:{boundPort}");
         shutdown.Wait();
         server.StopAsync().GetAwaiter().GetResult();
+    }
+
+    private static string ResolveContentPath(string? explicitPath)
+    {
+        if (!string.IsNullOrWhiteSpace(explicitPath))
+        {
+            return Path.GetFullPath(explicitPath);
+        }
+
+        // 1. Shipped Content/ directory next to Engine.Server executable (published / release artifact)
+        var nextToExe = Path.Combine(AppContext.BaseDirectory, "Content");
+        if (Directory.Exists(nextToExe))
+        {
+            return nextToExe;
+        }
+
+        // 2. Content/ directory in current working directory
+        var inCwd = Path.Combine(Directory.GetCurrentDirectory(), "Content");
+        if (Directory.Exists(inCwd))
+        {
+            return inCwd;
+        }
+
+        // 3. Walk up from executable or working directory (development checkout)
+        foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
+        {
+            var dir = new DirectoryInfo(start);
+            while (dir is not null)
+            {
+                var candidate = Path.Combine(dir.FullName, "Content");
+                if (Directory.Exists(candidate) &&
+                    (File.Exists(Path.Combine(candidate, "Base", "pack.json")) || Directory.Exists(Path.Combine(candidate, "Schemas"))))
+                {
+                    return candidate;
+                }
+
+                dir = dir.Parent;
+            }
+        }
+
+        return nextToExe;
     }
 }

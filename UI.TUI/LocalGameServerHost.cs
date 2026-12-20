@@ -180,11 +180,15 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
 
         var candidates = new[]
         {
+            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Engine.Server", exeName)),
             Path.Combine(repoRoot, "Engine.Server", "bin", "Release", "net8.0", exeName),
             Path.Combine(repoRoot, "Engine.Server", "bin", "Debug", "net8.0", exeName),
         };
         return candidates
-            .Where(path => File.Exists(path) && File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "Engine.Server.dll")))
+            .Where(path => File.Exists(path) &&
+                           (File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "Engine.Server.dll")) ||
+                            !path.Contains(Path.Combine("bin", "Debug"), StringComparison.OrdinalIgnoreCase) &&
+                            !path.Contains(Path.Combine("bin", "Release"), StringComparison.OrdinalIgnoreCase)))
             .OrderByDescending(File.GetLastWriteTimeUtc)
             .FirstOrDefault();
     }
