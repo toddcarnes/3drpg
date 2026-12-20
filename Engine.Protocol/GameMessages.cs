@@ -592,6 +592,14 @@ public sealed class GameInventoryEntryMessage
     /// <summary>Gets or sets allowed equipment slot int values.</summary>
     [Key(11)]
     public int[] AllowedSlots { get; set; } = Array.Empty<int>();
+
+    /// <summary>Gets or sets whether this item can be actively used via Use Item ([U]).</summary>
+    [Key(12)]
+    public bool IsUsable { get; set; }
+
+    /// <summary>Gets or sets whether using this item targets an enemy combatant.</summary>
+    [Key(13)]
+    public bool TargetsEnemy { get; set; }
 }
 
 /// <summary>Equipped item summary.</summary>

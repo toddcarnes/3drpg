@@ -1709,7 +1709,13 @@ internal sealed class TuiApplication
                     await this.PromptAndCastSpellAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
                     continue;
                 case ConsoleKey.U:
-                    await this.PromptAndUseItemAsync(gameId, next => snapshot = next, log);
+                    if (inCombat && !this.IsMyCombatTurn(snapshot, out var itemTurnActor))
+                    {
+                        log.Add($"It is currently {itemTurnActor}'s turn.");
+                        continue;
+                    }
+
+                    await this.PromptAndUseItemAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
                     continue;
                 case ConsoleKey.R:
                     if (inCombat)
@@ -2556,6 +2562,8 @@ internal sealed class TuiApplication
 
     private async Task PromptAndUseItemAsync(
         Guid gameId,
+        GameSnapshotResponse snapshot,
+        Guid? selectedEnemyId,
         Action<GameSnapshotResponse> onSnapshot,
         List<string> log)
     {
@@ -2575,33 +2583,63 @@ internal sealed class TuiApplication
             return;
         }
 
+        var inCombat = snapshot.InCombat && snapshot.Combat is not null;
         var usable = detail.Inventory
-            .Where(i => i.Quantity > 0 && i.ItemId.Contains("potion", StringComparison.OrdinalIgnoreCase))
+            .Where(i => i.Quantity > 0 && i.IsUsable && (inCombat || !i.TargetsEnemy))
             .ToArray();
         if (usable.Length == 0)
         {
-            log.Add("No usable potions in inventory.");
+            log.Add("No usable items in inventory.");
             return;
         }
 
-        var labels = usable.Select(i => $"{i.Name} (x{i.Quantity})").ToArray();
+        var labels = usable
+            .Select(i => i.Charges > 0 ? $"{i.Name} ({i.Charges} chg)" : $"{i.Name} (x{i.Quantity})")
+            .ToArray();
         var descriptions = usable
-            .Select(i => $"Consumable potion — drink as a Bonus Action in combat (or anytime during exploration) to restore Hit Points.")
+            .Select(i => string.IsNullOrWhiteSpace(i.Description)
+                ? (i.TargetsEnemy ? "Offensive item targeting an enemy." : "Usable item.")
+                : i.Description)
             .ToArray();
         ClearScreen();
-        var idx = ChooseTableOptionIndex("Use Item", labels, descriptions, allowEscape: true);
+        var idx = ChooseTableOptionIndex("Use Item", labels, descriptions, descriptions, allowEscape: true);
         if (idx < 0)
         {
             return;
         }
 
         var chosen = usable[idx];
+        Guid? targetId;
+        if (chosen.TargetsEnemy)
+        {
+            targetId = selectedEnemyId;
+        }
+        else if (snapshot.ActiveParty.Length > 1)
+        {
+            ClearScreen();
+            var partyLabels = snapshot.ActiveParty.Select(m => m.Name).ToArray();
+            var partyDescs = snapshot.ActiveParty
+                .Select(m => $"HP {m.CurrentHp}/{m.MaxHp} | AC {m.ArmorClass} | {m.ClassId} {m.Level}")
+                .ToArray();
+            var targetIdx = ChooseTableOptionIndex($"Use {chosen.Name} on", partyLabels, partyDescs, allowEscape: true);
+            if (targetIdx < 0)
+            {
+                return;
+            }
+
+            targetId = snapshot.ActiveParty[targetIdx].CharacterId;
+        }
+        else
+        {
+            targetId = detail.CharacterId;
+        }
+
         var useResponse = await this.client.SendAsync(new UseItemRequest
         {
             PlayerId = this.playerId.Value,
             GameId = gameId,
             ItemId = chosen.ItemId,
-            TargetId = detail.CharacterId,
+            TargetId = targetId,
         });
         if (useResponse is GameActionResponse result)
         {

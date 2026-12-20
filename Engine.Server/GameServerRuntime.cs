@@ -1877,6 +1877,7 @@ public sealed class GameServerRuntime
         var contents = (item.Contents ?? Array.Empty<ItemEntry>())
             .Select((content, index) => this.BuildInventoryEntryMessage(content, content.InstanceId ?? $"{entryId}-content-{index}", equippedByEntry, attunedIds))
             .ToArray();
+        var (isUsable, targetsEnemy) = ClassifyUsableItem(definition, item.Charges);
         return new GameInventoryEntryMessage
         {
             EntryId = entryId,
@@ -1891,7 +1892,50 @@ public sealed class GameServerRuntime
             IsContainer = definition?.Mechanics?.Container is not null,
             Contents = contents,
             AllowedSlots = allowedSlots,
+            IsUsable = isUsable,
+            TargetsEnemy = targetsEnemy,
         };
+    }
+
+    private static (bool IsUsable, bool TargetsEnemy) ClassifyUsableItem(ItemDefinition? item, int charges)
+    {
+        if (item is null)
+        {
+            return (false, false);
+        }
+
+        var id = item.Id.ToLowerInvariant();
+        if (id is "acid" or "alchemists-fire" or "holy-water" or "oil" or "caltrops" or "ball-bearings")
+        {
+            return (true, true);
+        }
+
+        if (id is "healers-kit" or "antitoxin" or "torch" or "candle" or "lantern-hooded" or "lantern-bullseye")
+        {
+            return (true, false);
+        }
+
+        if (item.Type == ItemType.Potion)
+        {
+            return (true, false);
+        }
+
+        if (item.Type == ItemType.Scroll)
+        {
+            return (true, false);
+        }
+
+        if (item.Type == ItemType.Wand || charges > 0 || item.Mechanics?.Magic?.MaxCharges is > 0)
+        {
+            var offensiveWand = id.Contains("fireball", StringComparison.Ordinal) ||
+                                id.Contains("lightning", StringComparison.Ordinal) ||
+                                id.Contains("fear", StringComparison.Ordinal) ||
+                                id.Contains("binding", StringComparison.Ordinal) ||
+                                id.Contains("magic-missile", StringComparison.Ordinal);
+            return (true, offensiveWand);
+        }
+
+        return (false, false);
     }
 
     private object HandleCombatSpecialAction(CombatSpecialActionRequest request)
@@ -3006,14 +3050,16 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, $"{actor.Name} does not have '{item.Name}'.", this.BuildGameSnapshot(state));
         }
 
-        var effects = item.Mechanics?.Effects ?? Array.Empty<string>();
-        var healingTag = effects.FirstOrDefault(e => e.StartsWith("healing:", StringComparison.OrdinalIgnoreCase));
-        if (healingTag is null)
+        var (isUsable, targetsEnemy) = ClassifyUsableItem(item, ownedEntry.Charges);
+        if (!isUsable)
         {
             return this.ActionResult(false, $"'{item.Name}' cannot be used directly right now.", this.BuildGameSnapshot(state));
         }
 
-        var usesBonusAction = effects.Any(e => string.Equals(e, "consume:bonus-action", StringComparison.OrdinalIgnoreCase));
+        var effects = item.Mechanics?.Effects ?? Array.Empty<string>();
+        var healingTag = effects.FirstOrDefault(e => e.StartsWith("healing:", StringComparison.OrdinalIgnoreCase));
+        var usesBonusAction = effects.Any(e => string.Equals(e, "consume:bonus-action", StringComparison.OrdinalIgnoreCase)) ||
+                              item.Type == ItemType.Potion;
         var inCombat = state.ActiveCombat is not null;
         if (inCombat)
         {
@@ -3037,6 +3083,11 @@ public sealed class GameServerRuntime
             {
                 return this.ActionResult(false, "No Action remaining.", this.BuildGameSnapshot(state));
             }
+        }
+
+        if (healingTag is null)
+        {
+            return this.HandleNonHealingUseItem(session, state, actorId, actor, item, ownedEntry, targetsEnemy, usesBonusAction, request.TargetId);
         }
 
         var targetId = request.TargetId ?? actorId;
@@ -3124,6 +3175,200 @@ public sealed class GameServerRuntime
         var msg = targetId == actorId
             ? $"{actor.Name} used {item.Name} and regained {actualHealed} HP ({newHp}/{updatedTarget.MaxHp} HP)."
             : $"{actor.Name} used {item.Name} on {updatedTarget.Name}, restoring {actualHealed} HP ({newHp}/{updatedTarget.MaxHp} HP).";
+        return this.ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
+    }
+
+    private object HandleNonHealingUseItem(
+        GameSession session,
+        GameState state,
+        Guid actorId,
+        Character actor,
+        ItemDefinition item,
+        ItemEntry ownedEntry,
+        bool targetsEnemy,
+        bool usesBonusAction,
+        Guid? requestedTargetId)
+    {
+        var id = item.Id.ToLowerInvariant();
+        var entryId = ownedEntry.InstanceId ?? item.Id;
+        var nextRng = state.Rng;
+        var updatedCombat = state.ActiveCombat;
+        var updatedCharacters = new Dictionary<Guid, Character>(state.Characters);
+        var updatedInventory = actor.Inventory;
+        string msg;
+
+        if (id == "healers-kit")
+        {
+            var allyId = requestedTargetId ?? actorId;
+            if (!updatedCharacters.TryGetValue(allyId, out var ally))
+            {
+                return this.ActionResult(false, "Invalid target for Healer's Kit.", this.BuildGameSnapshot(state));
+            }
+
+            if (ally.IsDead)
+            {
+                return this.ActionResult(false, $"{ally.Name} is dead and cannot be stabilized.", this.BuildGameSnapshot(state));
+            }
+
+            if (ally.CurrentHp > 0)
+            {
+                return this.ActionResult(false, $"{ally.Name} is not at 0 HP and does not need stabilization.", this.BuildGameSnapshot(state));
+            }
+
+            if (updatedCombat is not null && updatedCombat.Combatants.TryGetValue(allyId, out var allyCombatant))
+            {
+                var nextCombatants = new Dictionary<Guid, CombatantState>(updatedCombat.Combatants)
+                {
+                    [allyId] = allyCombatant with { IsStable = true },
+                };
+                updatedCombat = updatedCombat with { Combatants = nextCombatants };
+            }
+
+            if (ownedEntry.Charges > 1)
+            {
+                updatedInventory = InventoryRules.UseCharge(updatedInventory, this.Content.Items, entryId, 1).Inventory;
+            }
+            else
+            {
+                updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+            }
+
+            msg = $"{actor.Name} uses {item.Name} to stabilize {ally.Name}.";
+        }
+        else if (id is "acid" or "alchemists-fire" or "holy-water" or "oil")
+        {
+            if (updatedCombat is null)
+            {
+                return this.ActionResult(false, $"There are no hostile targets to use {item.Name} on.", this.BuildGameSnapshot(state));
+            }
+
+            if (requestedTargetId is not { } enemyId ||
+                !updatedCombat.Combatants.TryGetValue(enemyId, out var enemy) ||
+                enemy.IsDead ||
+                enemy.Hp <= 0)
+            {
+                return this.ActionResult(false, $"Select a living enemy target for {item.Name}.", this.BuildGameSnapshot(state));
+            }
+
+            var dc = 8 + ProficiencyBonus.ForLevel(actor.Level) + actor.AbilityScores.Modifier(Ability.Dexterity);
+            var (saveDie, rngAfterSave) = nextRng.NextDie(20);
+            nextRng = rngAfterSave;
+            var saveMod = enemy.SavingThrowBonuses.GetValueOrDefault(Ability.Dexterity);
+            var saveTotal = saveDie + saveMod;
+            updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+
+            if (saveTotal >= dc)
+            {
+                msg = $"{actor.Name} throws {item.Name} at {enemy.Name} (DC {dc} Dex save): {enemy.Name} succeeds ({saveTotal}) and avoids it.";
+            }
+            else
+            {
+                var (diceStr, dmgType) = id switch
+                {
+                    "acid" => ("2d6", "Acid"),
+                    "alchemists-fire" => ("1d4", "Fire"),
+                    "holy-water" => ("2d6", "Radiant"),
+                    _ => ("1d4+2", "Fire"),
+                };
+                var (dmgRoll, rngAfterDmg) = nextRng.Roll(DiceExpression.Parse(diceStr));
+                nextRng = rngAfterDmg;
+                var damage = Math.Max(1, dmgRoll.Total);
+                var newEnemyHp = Math.Max(0, enemy.Hp - damage);
+                var killed = newEnemyHp <= 0;
+                var nextCombatants = new Dictionary<Guid, CombatantState>(updatedCombat.Combatants)
+                {
+                    [enemyId] = enemy with { Hp = newEnemyHp, IsDead = killed },
+                };
+                updatedCombat = updatedCombat with { Combatants = nextCombatants };
+                if (updatedCombat.Combatants.Values.Where(c => !c.IsPlayerCharacter).All(c => c.IsDead || c.Hp <= 0))
+                {
+                    updatedCombat = null;
+                }
+
+                msg = $"{actor.Name} throws {item.Name} at {enemy.Name} (DC {dc} Dex save): {enemy.Name} fails ({saveTotal}) and takes {damage} {dmgType} damage" +
+                      (killed ? " and falls!" : ".");
+            }
+        }
+        else if (id == "antitoxin")
+        {
+            var allyId = requestedTargetId ?? actorId;
+            if (!updatedCharacters.TryGetValue(allyId, out var ally))
+            {
+                return this.ActionResult(false, "Invalid target for Antitoxin.", this.BuildGameSnapshot(state));
+            }
+
+            var cleaned = ally.ActiveEffects
+                .Where(e => !string.Equals(e.ConditionId, "poisoned", StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            updatedCharacters[allyId] = ally with { ActiveEffects = cleaned };
+            updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+            msg = allyId == actorId
+                ? $"{actor.Name} drinks {item.Name} (clears Poisoned and grants Advantage on Poison saves for 1 hour)."
+                : $"{actor.Name} administers {item.Name} to {ally.Name} (clears Poisoned and grants Advantage on Poison saves for 1 hour).";
+        }
+        else if (id is "caltrops" or "ball-bearings")
+        {
+            updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+            msg = $"{actor.Name} scatters {item.Name} across the area, creating a hazard.";
+        }
+        else if (id is "torch" or "candle" or "lantern-hooded" or "lantern-bullseye")
+        {
+            if (id is "torch" or "candle")
+            {
+                updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+            }
+
+            msg = $"{actor.Name} lights a {item.Name}, illuminating the area.";
+        }
+        else
+        {
+            if (targetsEnemy && updatedCombat is null)
+            {
+                return this.ActionResult(false, $"There are no hostile targets to use {item.Name} on.", this.BuildGameSnapshot(state));
+            }
+
+            if (ownedEntry.Charges > 0)
+            {
+                updatedInventory = InventoryRules.UseCharge(updatedInventory, this.Content.Items, entryId, 1).Inventory;
+            }
+            else if (item.Type is ItemType.Potion or ItemType.Scroll)
+            {
+                updatedInventory = InventoryRules.RemoveItem(updatedInventory, this.Content.Items, entryId, 1);
+            }
+
+            msg = $"{actor.Name} uses {item.Name}.";
+        }
+
+        updatedCharacters[actorId] = updatedCharacters[actorId] with { Inventory = updatedInventory };
+        if (updatedCombat is not null)
+        {
+            var allowances = updatedCombat.Allowances[actorId];
+            var nextAllowances = new Dictionary<Guid, CombatantAllowances>(updatedCombat.Allowances)
+            {
+                [actorId] = usesBonusAction
+                    ? allowances with { BonusActions = allowances.BonusActions - 1 }
+                    : allowances with { Actions = allowances.Actions - 1 },
+            };
+            var nextCombatants = new Dictionary<Guid, CombatantState>(updatedCombat.Combatants);
+            if (nextCombatants.TryGetValue(actorId, out var actorCombatant))
+            {
+                nextCombatants[actorId] = actorCombatant with { Character = updatedCharacters[actorId] };
+            }
+
+            updatedCombat = updatedCombat with
+            {
+                Allowances = nextAllowances,
+                Combatants = nextCombatants,
+            };
+        }
+
+        var updatedState = state with
+        {
+            Characters = updatedCharacters,
+            ActiveCombat = updatedCombat,
+            Rng = nextRng,
+        };
+        session.SetState(updatedState);
         return this.ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
     }
 
