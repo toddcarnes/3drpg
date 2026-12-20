@@ -1,0 +1,211 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/quest-template.schema.json",
+  "title": "Quest Template Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "schemaVersion", "category", "minLevel", "maxLevel", "weight", "targetSelectors", "objectives", "rewards", "titleTemplate"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "category": {
+      "type": "string",
+      "enum": ["Bounty", "ClearSite", "Fetch", "Delivery", "Escort", "Defend", "Investigation", "Exploration", "Crafting", "FactionTask", "Custom"]
+    },
+    "minLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "maxLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+    "weight": { "type": "integer", "minimum": 1 },
+    "themeTags": { "type": "array", "items": { "type": "string" } },
+    "worldgenThemeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "repeatable": { "type": "boolean" },
+    "cooldownHours": { "type": "integer", "minimum": 0 },
+    "timeLimitHours": { "type": "integer", "minimum": 1 },
+    "expiryBehavior": {
+      "type": "string",
+      "enum": ["None", "Fail", "Expire", "Reassign"]
+    },
+    "preconditions": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/conditionExpression" }
+    },
+    "targetSelectors": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/questTargetSelector" }
+    },
+    "objectives": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/questTemplateObjective" }
+    },
+    "rewards": { "$ref": "#/definitions/questTemplateReward" },
+    "prerequisiteQuestIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "prerequisiteTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "followUpTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "titleTemplate": { "type": "string", "minLength": 1 },
+    "summaryTemplate": { "type": "string" },
+    "offerDialogueTemplate": { "type": "string" },
+    "completionDialogueTemplate": { "type": "string" },
+    "nameTableId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/questTemplateMigration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "questTargetSelector": {
+      "type": "object",
+      "required": ["slotId", "targetKind"],
+      "properties": {
+        "slotId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "targetKind": {
+          "type": "string",
+          "enum": ["Monster", "MonsterType", "Npc", "NpcTemplate", "Item", "Region", "Poi", "Site", "Merchant", "Faction"]
+        },
+        "monsterIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "monsterTypes": { "type": "array", "items": { "type": "string" } },
+        "minCr": { "type": "number", "minimum": 0 },
+        "maxCr": { "type": "number", "minimum": 0 },
+        "regionIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "siteKinds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["Dungeon", "Settlement", "Cave", "Ruin", "Camp", "Shrine", "Landmark", "Custom"]
+          }
+        },
+        "npcIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "npcTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "itemIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "merchantIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "factionIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "canGenerateIfMissing": { "type": "boolean" },
+        "fallbackSceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "questTemplateObjective": {
+      "type": "object",
+      "required": ["id", "objectiveType", "targetSlotId", "countMin", "countMax", "textTemplate"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "objectiveType": {
+          "type": "string",
+          "enum": ["Kill", "Clear", "Collect", "Visit", "Deliver", "Escort", "Defend", "Investigate", "Survive", "Craft", "Talk"]
+        },
+        "targetSlotId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "countMin": { "type": "integer", "minimum": 1 },
+        "countMax": { "type": "integer", "minimum": 1 },
+        "optional": { "type": "boolean" },
+        "textTemplate": { "type": "string", "minLength": 1 },
+        "descriptionTemplate": { "type": "string" },
+        "craftingRecipeId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "factionReputationDelta": {
+      "type": "object",
+      "required": ["factionId", "delta"],
+      "properties": {
+        "factionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "delta": { "type": "integer" }
+      },
+      "additionalProperties": false
+    },
+    "questTemplateReward": {
+      "type": "object",
+      "properties": {
+        "xpMin": { "type": "integer", "minimum": 0 },
+        "xpMax": { "type": "integer", "minimum": 0 },
+        "currencyCpMin": { "type": "integer", "minimum": 0 },
+        "currencyCpMax": { "type": "integer", "minimum": 0 },
+        "lootTableIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "guaranteedItemIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "factionReputationChanges": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/factionReputationDelta" }
+        },
+        "unlockQuestTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "effects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effectAction" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "conditionExpression": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not", "Flag", "Counter", "Variable", "QuestStatus", "QuestStage",
+            "ObjectiveComplete", "FactionReputation", "NpcAttitude", "ActorLevel", "ActorClass",
+            "ActorSpecies", "ActorSkillProficiency", "HasItem", "KnowsSpell", "Discovery",
+            "RegionState", "ClockElapsed"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": {
+          "type": "string",
+          "enum": ["Equals", "NotEquals", "GreaterThan", "GreaterThanOrEqual", "LessThan", "LessThanOrEqual", "Contains"]
+        },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "child": { "$ref": "#/definitions/conditionExpression" },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/conditionExpression" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "effectAction": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude", "StartQuest", "AdvanceQuest",
+            "CompleteQuest", "FailQuest", "ProgressObjective", "GrantXp", "GrantCurrency",
+            "AddItem", "RemoveItem", "UnlockDoor", "LockDoor", "SetRegionState",
+            "MarkDiscovery", "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/conditionExpression" },
+        "thenEffects": { "type": "array", "items": { "$ref": "#/definitions/effectAction" } },
+        "elseEffects": { "type": "array", "items": { "$ref": "#/definitions/effectAction" } }
+      },
+      "additionalProperties": false
+    },
+    "questTemplateMigration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "notes": { "type": "string" },
+        "templateIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

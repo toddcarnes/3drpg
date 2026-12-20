@@ -50,7 +50,12 @@ internal static class Program
         "Merchants",
         "Services",
         "CraftingRecipes",
-        "EconomyPolicies"
+        "EconomyPolicies",
+        "WorldgenThemes",
+        "QuestTemplates",
+        "LootTables",
+        "NpcTemplates",
+        "NameTables"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -80,7 +85,12 @@ internal static class Program
         ["Merchants"] = "merchant.schema.json",
         ["Services"] = "service.schema.json",
         ["CraftingRecipes"] = "crafting-recipe.schema.json",
-        ["EconomyPolicies"] = "economy-policy.schema.json"
+        ["EconomyPolicies"] = "economy-policy.schema.json",
+        ["WorldgenThemes"] = "worldgen-theme.schema.json",
+        ["QuestTemplates"] = "quest-template.schema.json",
+        ["LootTables"] = "loot-table.schema.json",
+        ["NpcTemplates"] = "npc-template.schema.json",
+        ["NameTables"] = "name-table.schema.json"
     };
 
     /// <summary>
@@ -175,13 +185,14 @@ internal static class Program
 
             if (allErrors.Count == 0)
             {
-                Console.WriteLine("Running dialogue, quest graph, world-state, faction/guild, crime/justice, and merchant/economy validation...");
+                Console.WriteLine("Running dialogue, quest graph, world-state, faction/guild, crime/justice, merchant/economy, and procedural content validation...");
                 var loader = new JsonContentLoader(contentRoot);
                 var loadedContent = await loader.LoadAsync();
                 allErrors.AddRange(DialogueQuestContentValidator.Validate(loadedContent));
                 allErrors.AddRange(FactionGuildContentValidator.Validate(loadedContent));
                 allErrors.AddRange(CrimeJusticeContentValidator.Validate(loadedContent));
                 allErrors.AddRange(MerchantEconomyContentValidator.Validate(loadedContent));
+                allErrors.AddRange(ProceduralContentValidator.Validate(loadedContent));
             }
 
             if (allErrors.Count > 0)

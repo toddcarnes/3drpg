@@ -1,0 +1,68 @@
+{
+  "id": "radiant-goblin-bounty",
+  "name": "Frontier Goblin Patrol Bounty",
+  "description": "Repeatable radiant bounty to cull goblin raiders threatening the Watchtower supply road.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 20,
+  "themeTags": ["frontier", "goblin"],
+  "worldgenThemeIds": ["watchtower-borderlands"],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Reassign",
+  "preconditions": [
+    {
+      "kind": "Flag",
+      "key": "watchtower.met_captain_bren",
+      "boolValue": true
+    }
+  ],
+  "targetSelectors": [
+    {
+      "slotId": "raiders",
+      "targetKind": "Monster",
+      "monsterIds": ["goblin-minion", "goblin-warrior"],
+      "minCr": 0,
+      "maxCr": 1,
+      "regionIds": ["watchtower-outskirts"],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "collapsed-watchtower"
+    },
+    {
+      "slotId": "patrol-region",
+      "targetKind": "Region",
+      "regionIds": ["watchtower-outskirts"]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "defeat-raiders",
+      "objectiveType": "Kill",
+      "targetSlotId": "raiders",
+      "countMin": 2,
+      "countMax": 4,
+      "textTemplate": "Defeat {count} {raiders} in {patrol-region}",
+      "descriptionTemplate": "Track down and eliminate goblin raiders operating near the supply road."
+    }
+  ],
+  "rewards": {
+    "xpMin": 100,
+    "xpMax": 200,
+    "currencyCpMin": 1500,
+    "currencyCpMax": 3000,
+    "lootTableIds": ["goblin-individual-loot"],
+    "factionReputationChanges": [
+      { "factionId": "watch-guard", "delta": 5 }
+    ],
+    "unlockQuestTemplateIds": ["radiant-clear-ruin"]
+  },
+  "followUpTemplateIds": ["radiant-clear-ruin"],
+  "titleTemplate": "Bounty: {raiders} of {patrol-region}",
+  "summaryTemplate": "The Watch Guard has posted a bounty for {raiders} harassing travelers in {patrol-region}.",
+  "offerDialogueTemplate": "Scouts spotted {raiders} along the border trail. Clear them out and the Watch will pay.",
+  "completionDialogueTemplate": "Good work. The road is safer for another week—here is your bounty.",
+  "nameTableId": "frontier-quest-titles"
+}

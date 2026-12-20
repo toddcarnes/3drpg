@@ -132,6 +132,7 @@ public sealed class JsonContentLoader : IContentLoader
             "Scenes", "LightSources", "Traps", "EncounterTables", "Hazards",
             "WorldStates", "Dialogues", "Quests", "Localizations", "Factions", "Crimes", "Jurisdictions",
             "Merchants", "Services", "CraftingRecipes", "EconomyPolicies",
+            "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables",
         };
         var hash = ComputeContentHash(this.contentRoot, folders);
         return new GameContent
@@ -162,6 +163,11 @@ public sealed class JsonContentLoader : IContentLoader
             Services = LoadOptionalType<ServiceDefinition>(this.contentRoot, "Services", this.settings),
             CraftingRecipes = LoadOptionalType<CraftingRecipeDefinition>(this.contentRoot, "CraftingRecipes", this.settings),
             EconomyPolicies = LoadOptionalType<EconomyPolicyDefinition>(this.contentRoot, "EconomyPolicies", this.settings),
+            WorldgenThemes = LoadOptionalType<WorldgenThemeDefinition>(this.contentRoot, "WorldgenThemes", this.settings),
+            QuestTemplates = LoadOptionalType<QuestTemplateDefinition>(this.contentRoot, "QuestTemplates", this.settings),
+            LootTables = LoadOptionalType<LootTableDefinition>(this.contentRoot, "LootTables", this.settings),
+            NpcTemplates = LoadOptionalType<NpcTemplateDefinition>(this.contentRoot, "NpcTemplates", this.settings),
+            NameTables = LoadOptionalType<NameTableDefinition>(this.contentRoot, "NameTables", this.settings),
             Version = new ContentVersion(1, 0, 0, hash),
             LoadedAt = DateTime.UtcNow,
         };

@@ -1,0 +1,357 @@
+// <copyright file="ProceduralContentTests.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Core.Tests;
+
+using Engine.Core.Abstractions;
+using Engine.Core.Content;
+using Engine.Core.Rules;
+using Xunit;
+
+/// <summary>
+/// Unit tests for procedural content templates (worldgen themes, quest templates,
+/// loot tables, NPC templates, name tables) and <see cref="ProceduralContentValidator"/>.
+/// </summary>
+public sealed class ProceduralContentTests
+{
+    private static string ResolveContentRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            var candidate = Path.Combine(dir.FullName, "Content");
+            if (Directory.Exists(candidate) && Directory.Exists(Path.Combine(candidate, "Schemas")))
+            {
+                return candidate;
+            }
+
+            dir = dir.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate Content directory.");
+    }
+
+    /// <summary>
+    /// Verifies that the starter procedural content in Content/ loads cleanly and passes validation.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Fact]
+    public async Task StarterProceduralContent_LoadsAndValidatesCleanly()
+    {
+        var loader = new JsonContentLoader(ResolveContentRoot());
+        var content = await loader.LoadAsync();
+
+        Assert.NotEmpty(content.WorldgenThemes);
+        Assert.NotEmpty(content.QuestTemplates);
+        Assert.NotEmpty(content.LootTables);
+        Assert.NotEmpty(content.NpcTemplates);
+        Assert.NotEmpty(content.NameTables);
+
+        Assert.Contains("watchtower-borderlands", content.WorldgenThemes.Keys);
+        Assert.Contains("radiant-goblin-bounty", content.QuestTemplates.Keys);
+        Assert.Contains("radiant-clear-ruin", content.QuestTemplates.Keys);
+        Assert.Contains("goblin-individual-loot", content.LootTables.Keys);
+        Assert.Contains("watchtower-ruin-hoard", content.LootTables.Keys);
+        Assert.Contains("frontier-watch-guard", content.NpcTemplates.Keys);
+        Assert.Contains("frontier-wandering-scout", content.NpcTemplates.Keys);
+        Assert.Contains("frontier-human-names", content.NameTables.Keys);
+        Assert.Contains("frontier-dungeon-names", content.NameTables.Keys);
+        Assert.Contains("frontier-quest-titles", content.NameTables.Keys);
+
+        var errors = ProceduralContentValidator.Validate(content);
+        Assert.Empty(errors);
+    }
+
+    /// <summary>
+    /// Verifies that chained migration remaps resolve deterministically across all five procedural content types.
+    /// </summary>
+    [Fact]
+    public void MigrationRemaps_ResolveChainedIds()
+    {
+        var themes = new[]
+        {
+            new WorldgenThemeDefinition(
+                Id: "theme-v3",
+                Name: "Theme V3",
+                Description: "Migrated",
+                SchemaVersion: 3,
+                TerrainPalette: new[] { new TerrainPaletteEntry(".", "Floor", true) },
+                Biomes: new[] { new BiomeDefinition("b1", "B1", 1.0, new[] { new WeightedTerrainSymbol(".", 1) }) },
+                SiteTemplates: new[] { new SiteTemplate("s1", "S1", ProceduralSiteKind.Ruin, 1, 2, 3, 4) },
+                Budget: new GenerationBudget(1, 5, 10, 2, 2, 1, 3),
+                Migrations: new[]
+                {
+                    new WorldgenThemeMigration(1, 2, ThemeIdRemaps: new Dictionary<string, string> { ["theme-v1"] = "theme-v2" }),
+                    new WorldgenThemeMigration(2, 3, ThemeIdRemaps: new Dictionary<string, string> { ["theme-v2"] = "theme-v3" }),
+                }),
+        };
+        Assert.Equal("theme-v3", ProceduralContentValidator.ResolveMigratedWorldgenThemeId("theme-v1", themes));
+
+        var quests = new[]
+        {
+            new QuestTemplateDefinition(
+                Id: "qt-v3",
+                Name: "QT V3",
+                Description: "Migrated",
+                SchemaVersion: 3,
+                Category: QuestTemplateCategory.Bounty,
+                MinLevel: 1,
+                MaxLevel: 3,
+                Weight: 10,
+                TargetSelectors: new[] { new QuestTargetSelector("s", QuestTargetKind.Monster) },
+                Objectives: new[] { new QuestTemplateObjective("o", QuestTemplateObjectiveType.Kill, "s", 1, 1, "Kill") },
+                Rewards: new QuestTemplateReward(),
+                TitleTemplate: "Title",
+                Migrations: new[]
+                {
+                    new QuestTemplateMigration(1, 2, TemplateIdRemaps: new Dictionary<string, string> { ["qt-v1"] = "qt-v2" }),
+                    new QuestTemplateMigration(2, 3, TemplateIdRemaps: new Dictionary<string, string> { ["qt-v2"] = "qt-v3" }),
+                }),
+        };
+        Assert.Equal("qt-v3", ProceduralContentValidator.ResolveMigratedQuestTemplateId("qt-v1", quests));
+
+        var loot = new[]
+        {
+            new LootTableDefinition(
+                Id: "lt-v3",
+                Name: "LT V3",
+                Description: "Migrated",
+                SchemaVersion: 3,
+                Scope: LootTableScope.Individual,
+                RollsMin: 1,
+                RollsMax: 1,
+                Entries: new[] { new LootTableEntry(LootEntryKind.Nothing, 1, 0, 0) },
+                Migrations: new[]
+                {
+                    new LootTableMigration(1, 2, TableIdRemaps: new Dictionary<string, string> { ["lt-v1"] = "lt-v2" }),
+                    new LootTableMigration(2, 3, TableIdRemaps: new Dictionary<string, string> { ["lt-v2"] = "lt-v3" }),
+                }),
+        };
+        Assert.Equal("lt-v3", ProceduralContentValidator.ResolveMigratedLootTableId("lt-v1", loot));
+
+        var npcs = new[]
+        {
+            new NpcTemplateDefinition(
+                Id: "npc-v3",
+                Name: "NPC V3",
+                Description: "Migrated",
+                SchemaVersion: 3,
+                Role: NpcTemplateRole.Guard,
+                SpeciesIds: new[] { "human" },
+                MinLevel: 1,
+                MaxLevel: 2,
+                DefaultAttitude: NpcAttitude.Friendly,
+                Migrations: new[]
+                {
+                    new NpcTemplateMigration(1, 2, TemplateIdRemaps: new Dictionary<string, string> { ["npc-v1"] = "npc-v2" }),
+                    new NpcTemplateMigration(2, 3, TemplateIdRemaps: new Dictionary<string, string> { ["npc-v2"] = "npc-v3" }),
+                }),
+        };
+        Assert.Equal("npc-v3", ProceduralContentValidator.ResolveMigratedNpcTemplateId("npc-v1", npcs));
+
+        var names = new[]
+        {
+            new NameTableDefinition(
+                Id: "nt-v3",
+                Name: "NT V3",
+                Description: "Migrated",
+                SchemaVersion: 3,
+                Category: NameTableCategory.Person,
+                Pools: new[] { new NamePool("p", new[] { new WeightedNameEntry("A", 1) }) },
+                Patterns: new[] { new NamePattern("{p}", 1) },
+                Migrations: new[]
+                {
+                    new NameTableMigration(1, 2, TableIdRemaps: new Dictionary<string, string> { ["nt-v1"] = "nt-v2" }),
+                    new NameTableMigration(2, 3, TableIdRemaps: new Dictionary<string, string> { ["nt-v2"] = "nt-v3" }),
+                }),
+        };
+        Assert.Equal("nt-v3", ProceduralContentValidator.ResolveMigratedNameTableId("nt-v1", names));
+    }
+
+    /// <summary>
+    /// Verifies that invalid name table references and missing pool tokens are caught.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Fact]
+    public async Task NameTableValidator_RejectsUnknownPoolTokenAndCollisionSuffix()
+    {
+        var content = await new JsonContentLoader(ResolveContentRoot()).LoadAsync();
+        var broken = new NameTableDefinition(
+            Id: "broken-names",
+            Name: "Broken Names",
+            Description: "Invalid",
+            SchemaVersion: 1,
+            Category: NameTableCategory.Person,
+            Pools: new[] { new NamePool("first", new[] { new WeightedNameEntry("Alden", 1) }) },
+            Patterns: new[] { new NamePattern("{first} {missing-pool}", 1) },
+            SpeciesIds: new[] { "nonexistent-species" },
+            UniquenessPolicy: new NameUniquenessPolicy(CollisionSuffixPoolId: "missing-suffix"));
+
+        var mutated = content with
+        {
+            NameTables = new Dictionary<string, NameTableDefinition>(content.NameTables)
+            {
+                [broken.Id] = broken,
+            },
+        };
+
+        var errors = ProceduralContentValidator.Validate(mutated);
+        Assert.Contains(errors, e => e.Contains("unknown pool 'missing-pool'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("collisionSuffixPoolId 'missing-suffix'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("unknown species 'nonexistent-species'", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Verifies that cyclic nested loot tables and invalid currency dice notation are caught.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Fact]
+    public async Task LootTableValidator_RejectsNestedCycleAndBadDice()
+    {
+        var content = await new JsonContentLoader(ResolveContentRoot()).LoadAsync();
+        var cycleA = new LootTableDefinition(
+            Id: "cycle-a",
+            Name: "Cycle A",
+            Description: "Invalid",
+            SchemaVersion: 1,
+            Scope: LootTableScope.Container,
+            RollsMin: 1,
+            RollsMax: 1,
+            Entries: new[] { new LootTableEntry(LootEntryKind.NestedTable, 1, 1, 1, NestedLootTableId: "cycle-b") },
+            CurrencyRolls: new[] { new LootCurrencyRoll(CoinDenomination.Gp, "not-dice", 0.5) });
+
+        var cycleB = new LootTableDefinition(
+            Id: "cycle-b",
+            Name: "Cycle B",
+            Description: "Invalid",
+            SchemaVersion: 1,
+            Scope: LootTableScope.Container,
+            RollsMin: 1,
+            RollsMax: 1,
+            Entries: new[] { new LootTableEntry(LootEntryKind.NestedTable, 1, 1, 1, NestedLootTableId: "cycle-a") });
+
+        var mutated = content with
+        {
+            LootTables = new Dictionary<string, LootTableDefinition>(content.LootTables)
+            {
+                [cycleA.Id] = cycleA,
+                [cycleB.Id] = cycleB,
+            },
+        };
+
+        var errors = ProceduralContentValidator.Validate(mutated);
+        Assert.Contains(errors, e => e.Contains("nested loot table cycle", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("diceNotation 'not-dice'", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Verifies that invalid NPC template fixed abilities, schedule hours, and cross-references are caught.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Fact]
+    public async Task NpcTemplateValidator_RejectsInvalidFixedAbilitiesAndSchedule()
+    {
+        var content = await new JsonContentLoader(ResolveContentRoot()).LoadAsync();
+        var brokenNpc = new NpcTemplateDefinition(
+            Id: "broken-npc",
+            Name: "Broken NPC",
+            Description: "Invalid",
+            SchemaVersion: 1,
+            Role: NpcTemplateRole.Guard,
+            SpeciesIds: new[] { "human" },
+            MinLevel: 1,
+            MaxLevel: 2,
+            DefaultAttitude: NpcAttitude.Indifferent,
+            AbilityMethod: NpcAbilityGenerationMethod.Fixed,
+            FixedAbilities: null,
+            MerchantId: "missing-merchant",
+            Schedule: new[] { new NpcScheduleSlot(25, 6, "Patrol", "gate") });
+
+        var mutated = content with
+        {
+            NpcTemplates = new Dictionary<string, NpcTemplateDefinition>(content.NpcTemplates)
+            {
+                [brokenNpc.Id] = brokenNpc,
+            },
+        };
+
+        var errors = ProceduralContentValidator.Validate(mutated);
+        Assert.Contains(errors, e => e.Contains("abilityMethod Fixed requires fixedAbilities", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("unknown merchant 'missing-merchant'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("must be within [0, 23]", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Verifies that worldgen theme palette mismatches and quest template prerequisite cycles are caught.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Fact]
+    public async Task WorldgenAndQuestTemplateValidators_RejectBrokenRefsAndCycles()
+    {
+        var content = await new JsonContentLoader(ResolveContentRoot()).LoadAsync();
+
+        var brokenTheme = new WorldgenThemeDefinition(
+            Id: "broken-theme",
+            Name: "Broken Theme",
+            Description: "Invalid",
+            SchemaVersion: 1,
+            TerrainPalette: new[] { new TerrainPaletteEntry(".", "Floor", true) },
+            Biomes: new[] { new BiomeDefinition("b1", "B1", 1.0, new[] { new WeightedTerrainSymbol("X", 10) }) },
+            SiteTemplates: new[] { new SiteTemplate("s1", "S1", ProceduralSiteKind.Dungeon, 2, 4, 3, 5, FallbackSceneId: "missing-scene") },
+            Budget: new GenerationBudget(1, 3, 10, 2, 2, 2, 3),
+            Triggers: new[] { new GenerationTriggerRule("t1", GenerationTriggerKind.QuestDemand, "q", TargetSiteTemplateId: "missing-site") });
+
+        var q1 = new QuestTemplateDefinition(
+            Id: "cycle-q1",
+            Name: "Cycle Q1",
+            Description: "Invalid",
+            SchemaVersion: 1,
+            Category: QuestTemplateCategory.Bounty,
+            MinLevel: 1,
+            MaxLevel: 3,
+            Weight: 10,
+            TargetSelectors: new[] { new QuestTargetSelector("s1", QuestTargetKind.Monster, MonsterIds: new[] { "missing-monster" }) },
+            Objectives: new[] { new QuestTemplateObjective("o1", QuestTemplateObjectiveType.Kill, "undefined-slot", 1, 1, "Kill") },
+            Rewards: new QuestTemplateReward(),
+            TitleTemplate: "Cycle",
+            PrerequisiteTemplateIds: new[] { "cycle-q2" });
+
+        var q2 = new QuestTemplateDefinition(
+            Id: "cycle-q2",
+            Name: "Cycle Q2",
+            Description: "Invalid",
+            SchemaVersion: 1,
+            Category: QuestTemplateCategory.Bounty,
+            MinLevel: 1,
+            MaxLevel: 3,
+            Weight: 10,
+            TargetSelectors: new[] { new QuestTargetSelector("s1", QuestTargetKind.Region, RegionIds: new[] { "watchtower-outskirts" }) },
+            Objectives: new[] { new QuestTemplateObjective("o1", QuestTemplateObjectiveType.Visit, "s1", 1, 1, "Visit") },
+            Rewards: new QuestTemplateReward(),
+            TitleTemplate: "Cycle 2",
+            PrerequisiteTemplateIds: new[] { "cycle-q1" });
+
+        var mutated = content with
+        {
+            WorldgenThemes = new Dictionary<string, WorldgenThemeDefinition>(content.WorldgenThemes)
+            {
+                [brokenTheme.Id] = brokenTheme,
+            },
+            QuestTemplates = new Dictionary<string, QuestTemplateDefinition>(content.QuestTemplates)
+            {
+                [q1.Id] = q1,
+                [q2.Id] = q2,
+            },
+        };
+
+        var errors = ProceduralContentValidator.Validate(mutated);
+        Assert.Contains(errors, e => e.Contains("undefined palette symbol 'X'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("unknown fallback scene 'missing-scene'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("undefined site template 'missing-site'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("unknown monster 'missing-monster'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("undefined targetSlotId 'undefined-slot'", StringComparison.Ordinal));
+        Assert.Contains(errors, e => e.Contains("quest template prerequisite cycle", StringComparison.Ordinal));
+    }
+}

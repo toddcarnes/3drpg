@@ -1,0 +1,27 @@
+{
+  "id": "goblin-individual-loot",
+  "name": "Goblin Individual Loot (CR 0-4)",
+  "description": "Pocket coin and scavenged gear carried by frontier goblin raiders.",
+  "schemaVersion": 1,
+  "scope": "Individual",
+  "minCr": 0,
+  "maxCr": 4,
+  "minLevel": 1,
+  "maxLevel": 4,
+  "rarityTier": "Common",
+  "themeTags": ["goblin", "frontier"],
+  "rollsMin": 1,
+  "rollsMax": 2,
+  "uniqueDrops": false,
+  "currencyRolls": [
+    { "denomination": "Cp", "diceNotation": "3d6", "chance": 0.7 },
+    { "denomination": "Sp", "diceNotation": "1d6", "chance": 0.3 }
+  ],
+  "entries": [
+    { "entryKind": "Nothing", "weight": 45, "minQuantity": 0, "maxQuantity": 0 },
+    { "entryKind": "Item", "itemId": "dagger", "weight": 20, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "arrows", "weight": 20, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "torch", "weight": 10, "minQuantity": 1, "maxQuantity": 2, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "rations", "weight": 5, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" }
+  ]
+}

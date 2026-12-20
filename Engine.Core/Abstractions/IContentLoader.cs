@@ -116,6 +116,21 @@ public sealed record GameContent
     /// <summary>Economy policy and pricing table definitions (SRD baselines, spellcasting tables, reputation/attitude/regional modifiers).</summary>
     public IReadOnlyDictionary<string, EconomyPolicyDefinition> EconomyPolicies { get; init; } = new Dictionary<string, EconomyPolicyDefinition>();
 
+    /// <summary>Procedural worldgen theme definitions (terrain palettes, biomes, regions, site templates, budgets, triggers).</summary>
+    public IReadOnlyDictionary<string, WorldgenThemeDefinition> WorldgenThemes { get; init; } = new Dictionary<string, WorldgenThemeDefinition>();
+
+    /// <summary>Procedural radiant quest template definitions (target selectors, objectives, rewards, chains, preconditions).</summary>
+    public IReadOnlyDictionary<string, QuestTemplateDefinition> QuestTemplates { get; init; } = new Dictionary<string, QuestTemplateDefinition>();
+
+    /// <summary>Procedural loot and treasure table definitions (currency rolls, gems/art objects, weighted item and nested table drops).</summary>
+    public IReadOnlyDictionary<string, LootTableDefinition> LootTables { get; init; } = new Dictionary<string, LootTableDefinition>();
+
+    /// <summary>Procedural NPC template definitions (roles, species/class/background pools, equipment, schedules, faction/dialogue hooks).</summary>
+    public IReadOnlyDictionary<string, NpcTemplateDefinition> NpcTemplates { get; init; } = new Dictionary<string, NpcTemplateDefinition>();
+
+    /// <summary>Procedural name generator table definitions (syllable/word pools, patterns, uniqueness and collision policies).</summary>
+    public IReadOnlyDictionary<string, NameTableDefinition> NameTables { get; init; } = new Dictionary<string, NameTableDefinition>();
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

@@ -1,0 +1,29 @@
+{
+  "id": "frontier-wandering-scout",
+  "name": "Frontier Explorers Guild Scout",
+  "description": "Procedurally generated wilderness scout tracking goblin movement and offering frontier contracts.",
+  "schemaVersion": 1,
+  "role": "Scout",
+  "speciesIds": ["elf", "human", "halfling"],
+  "classIds": ["ranger", "rogue"],
+  "backgroundIds": ["soldier"],
+  "minLevel": 1,
+  "maxLevel": 4,
+  "alignmentOptions": ["Neutral Good", "Chaotic Good", "Neutral"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "PointBuy",
+  "skillProficiencyIds": ["perception", "stealth", "survival"],
+  "languageIds": ["common", "elvish"],
+  "startingItemIds": ["shortbow", "arrows", "dagger", "leather-armor", "rations"],
+  "currencyCpMin": 100,
+  "currencyCpMax": 400,
+  "factionId": "frontier-explorers-guild",
+  "defaultAttitude": "Friendly",
+  "dispositionTags": ["observant", "pragmatic"],
+  "schedule": [
+    { "startHour": 5, "endHour": 17, "activity": "Scout", "locationTag": "border-trail" },
+    { "startHour": 17, "endHour": 23, "activity": "Report", "locationTag": "camp-fire" }
+  ],
+  "questTemplateIds": ["radiant-goblin-bounty"],
+  "exportableToModPack": true
+}

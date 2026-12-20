@@ -1,0 +1,61 @@
+{
+  "id": "frontier-human-names",
+  "name": "Frontier Folk Names",
+  "description": "Personal name pools and patterns for frontier guards, scouts, and settlers around the Watchtower borderlands.",
+  "schemaVersion": 1,
+  "category": "Person",
+  "speciesIds": ["human", "halfling", "dwarf"],
+  "regionIds": ["watchtower-outskirts"],
+  "factionIds": ["watch-guard", "frontier-explorers-guild"],
+  "cultureTags": ["frontier", "borderlands"],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        { "text": "Alden", "weight": 10 },
+        { "text": "Bram", "weight": 10 },
+        { "text": "Cora", "weight": 10 },
+        { "text": "Darin", "weight": 10 },
+        { "text": "Fenna", "weight": 10 },
+        { "text": "Garrick", "weight": 10 },
+        { "text": "Lira", "weight": 10 },
+        { "text": "Mira", "weight": 10 },
+        { "text": "Rowan", "weight": 10 },
+        { "text": "Tamsin", "weight": 10 }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        { "text": "Ashford", "weight": 10 },
+        { "text": "Briarwood", "weight": 10 },
+        { "text": "Cragmoor", "weight": 10 },
+        { "text": "Dunstan", "weight": 10 },
+        { "text": "Hawthorne", "weight": 10 },
+        { "text": "Ironridge", "weight": 10 },
+        { "text": "Oakhaven", "weight": 10 },
+        { "text": "Stonebridge", "weight": 10 }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        { "text": "the Younger", "weight": 5 },
+        { "text": "of the Watch", "weight": 5 },
+        { "text": "the Keen", "weight": 5 }
+      ]
+    }
+  ],
+  "patterns": [
+    { "pattern": "{given} {surname}", "weight": 85, "minLength": 5, "maxLength": 32 },
+    { "pattern": "{given} {surname} {epithet}", "weight": 15, "minLength": 10, "maxLength": 48 }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "forbiddenNames": ["Captain Bren", "Scout Elara"],
+    "titleCase": true
+  }
+}

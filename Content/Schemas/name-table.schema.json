@@ -1,0 +1,101 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/name-table.schema.json",
+  "title": "Name Table Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "schemaVersion", "category", "pools", "patterns"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "category": {
+      "type": "string",
+      "enum": ["Person", "Place", "Settlement", "Region", "Faction", "Dungeon", "Item", "Quest", "Tavern", "Custom"]
+    },
+    "speciesIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "regionIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "factionIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "cultureTags": { "type": "array", "items": { "type": "string" } },
+    "pools": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/namePool" }
+    },
+    "patterns": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/namePattern" }
+    },
+    "uniquenessPolicy": { "$ref": "#/definitions/nameUniquenessPolicy" },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/nameTableMigration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "weightedNameEntry": {
+      "type": "object",
+      "required": ["text", "weight"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "weight": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "namePool": {
+      "type": "object",
+      "required": ["poolId", "entries"],
+      "properties": {
+        "poolId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "entries": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/weightedNameEntry" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "namePattern": {
+      "type": "object",
+      "required": ["pattern", "weight"],
+      "properties": {
+        "pattern": { "type": "string", "minLength": 1 },
+        "weight": { "type": "integer", "minimum": 1 },
+        "minLength": { "type": "integer", "minimum": 1 },
+        "maxLength": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "nameUniquenessPolicy": {
+      "type": "object",
+      "properties": {
+        "enforceUniqueWithinScope": { "type": "boolean" },
+        "scope": {
+          "type": "string",
+          "enum": ["None", "Region", "Campaign", "Global"]
+        },
+        "maxCollisionRetries": { "type": "integer", "minimum": 0 },
+        "collisionSuffixPoolId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "forbiddenNames": { "type": "array", "items": { "type": "string" } },
+        "titleCase": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "nameTableMigration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "notes": { "type": "string" },
+        "tableIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

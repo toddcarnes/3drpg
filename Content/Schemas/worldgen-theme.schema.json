@@ -1,0 +1,176 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/worldgen-theme.schema.json",
+  "title": "Worldgen Theme Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "schemaVersion", "terrainPalette", "biomes", "siteTemplates", "budget"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "themeTags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "defaultNameTableId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "defaultFallbackSceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "terrainPalette": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/terrainPaletteEntry" }
+    },
+    "biomes": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/biomeDefinition" }
+    },
+    "regionRules": { "$ref": "#/definitions/regionGenerationRules" },
+    "siteTemplates": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/definitions/siteTemplate" }
+    },
+    "budget": { "$ref": "#/definitions/generationBudget" },
+    "triggers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/generationTriggerRule" }
+    },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/worldgenThemeMigration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "terrainPaletteEntry": {
+      "type": "object",
+      "required": ["symbol", "terrainType", "walkable"],
+      "properties": {
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 1 },
+        "terrainType": { "type": "string", "minLength": 1 },
+        "walkable": { "type": "boolean" },
+        "elevationDelta": { "type": "integer" },
+        "lightSourceId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "weightedTerrainSymbol": {
+      "type": "object",
+      "required": ["symbol", "weight"],
+      "properties": {
+        "symbol": { "type": "string", "minLength": 1, "maxLength": 1 },
+        "weight": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "biomeDefinition": {
+      "type": "object",
+      "required": ["id", "name", "travelSpeedModifier", "terrainWeights"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "travelSpeedModifier": { "type": "number", "exclusiveMinimum": 0 },
+        "hazardIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "encounterTableIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "terrainWeights": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/weightedTerrainSymbol" }
+        },
+        "weatherTags": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "regionGenerationRules": {
+      "type": "object",
+      "properties": {
+        "chunkWidth": { "type": "integer", "minimum": 4 },
+        "chunkHeight": { "type": "integer", "minimum": 4 },
+        "minRegions": { "type": "integer", "minimum": 1 },
+        "maxRegions": { "type": "integer", "minimum": 1 },
+        "minRoutesPerRegion": { "type": "integer", "minimum": 1 },
+        "maxRoutesPerRegion": { "type": "integer", "minimum": 1 },
+        "requireWaypointConnectivity": { "type": "boolean" },
+        "allowHandCraftedOverrides": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "siteTemplate": {
+      "type": "object",
+      "required": ["id", "name", "siteKind", "minRooms", "maxRooms", "minRoomSize", "maxRoomSize"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "siteKind": {
+          "type": "string",
+          "enum": ["Dungeon", "Settlement", "Cave", "Ruin", "Camp", "Shrine", "Landmark", "Custom"]
+        },
+        "minRooms": { "type": "integer", "minimum": 1 },
+        "maxRooms": { "type": "integer", "minimum": 1 },
+        "minRoomSize": { "type": "integer", "minimum": 2 },
+        "maxRoomSize": { "type": "integer", "minimum": 2 },
+        "corridorWidth": { "type": "integer", "minimum": 1 },
+        "elevationLayers": { "type": "integer", "minimum": 1 },
+        "allowLockedDoors": { "type": "boolean" },
+        "allowSecretDoors": { "type": "boolean" },
+        "biomeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "trapIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "lightSourceIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "hazardIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "encounterTableIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "lootTableIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "npcTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "merchantIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "nameTableId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "fallbackSceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "generationBudget": {
+      "type": "object",
+      "required": ["minLevel", "maxLevel", "maxChunkCount", "maxSitesPerRegion", "maxEncountersPerSite", "maxTrapsPerSite", "maxRetries"],
+      "properties": {
+        "minLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maxLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maxChunkCount": { "type": "integer", "minimum": 1 },
+        "maxSitesPerRegion": { "type": "integer", "minimum": 1 },
+        "maxEncountersPerSite": { "type": "integer", "minimum": 0 },
+        "maxTrapsPerSite": { "type": "integer", "minimum": 0 },
+        "maxRetries": { "type": "integer", "minimum": 0 },
+        "requireConnectivity": { "type": "boolean" },
+        "requireSolvability": { "type": "boolean" },
+        "requireSpawnSafety": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "generationTriggerRule": {
+      "type": "object",
+      "required": ["id", "triggerKind", "scopeKeyPrefix"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "triggerKind": {
+          "type": "string",
+          "enum": ["CampaignInit", "RegionEnter", "SiteEnter", "QuestDemand", "HostCommand", "TimeThreshold", "DistanceThreshold"]
+        },
+        "scopeKeyPrefix": { "type": "string", "minLength": 1 },
+        "cooldownHours": { "type": "integer", "minimum": 0 },
+        "maxGeneratedPerTrigger": { "type": "integer", "minimum": 1 },
+        "targetSiteTemplateId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "worldgenThemeMigration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "notes": { "type": "string" },
+        "themeIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

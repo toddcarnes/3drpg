@@ -1,0 +1,56 @@
+{
+  "id": "radiant-clear-ruin",
+  "name": "Clear Ruined Border Outpost",
+  "description": "Radiant dungeon-clearance contract targeting a procedurally generated or hand-crafted borderland ruin.",
+  "schemaVersion": 1,
+  "category": "ClearSite",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 15,
+  "themeTags": ["frontier", "ruin", "goblin"],
+  "worldgenThemeIds": ["watchtower-borderlands"],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-ruin",
+      "targetKind": "Site",
+      "regionIds": ["watchtower-outskirts"],
+      "siteKinds": ["Ruin", "Dungeon"],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "collapsed-watchtower"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-ruin",
+      "objectiveType": "Clear",
+      "targetSlotId": "target-ruin",
+      "countMin": 1,
+      "countMax": 1,
+      "textTemplate": "Clear all hostiles from {target-ruin}",
+      "descriptionTemplate": "Secure the chambers of {target-ruin} so Watch scouts can reclaim it."
+    }
+  ],
+  "rewards": {
+    "xpMin": 250,
+    "xpMax": 400,
+    "currencyCpMin": 4000,
+    "currencyCpMax": 7500,
+    "lootTableIds": ["watchtower-ruin-hoard"],
+    "guaranteedItemIds": ["potion-of-healing"],
+    "factionReputationChanges": [
+      { "factionId": "watch-guard", "delta": 10 },
+      { "factionId": "frontier-explorers-guild", "delta": 5 }
+    ]
+  },
+  "prerequisiteQuestIds": ["clear-the-watchtower"],
+  "prerequisiteTemplateIds": ["radiant-goblin-bounty"],
+  "titleTemplate": "Reclaim {target-ruin}",
+  "summaryTemplate": "Clear the raiders dug into {target-ruin} and recover any Watch supplies.",
+  "offerDialogueTemplate": "Another old border post—{target-ruin}—has been overrun. Flush them out.",
+  "completionDialogueTemplate": "With {target-ruin} cleared, our patrols can push further into the hills.",
+  "nameTableId": "frontier-quest-titles"
+}

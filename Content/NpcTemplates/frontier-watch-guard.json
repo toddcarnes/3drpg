@@ -1,0 +1,30 @@
+{
+  "id": "frontier-watch-guard",
+  "name": "Frontier Watch Guard",
+  "description": "Procedurally generated Watch Guard soldier patrolling borderland outposts and roads.",
+  "schemaVersion": 1,
+  "role": "Guard",
+  "speciesIds": ["human", "dwarf", "halfling"],
+  "classIds": ["fighter"],
+  "backgroundIds": ["soldier"],
+  "minLevel": 1,
+  "maxLevel": 3,
+  "alignmentOptions": ["Lawful Good", "Lawful Neutral", "Neutral Good"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": ["athletics", "perception"],
+  "languageIds": ["common"],
+  "startingItemIds": ["longsword", "shield", "chain-mail", "torch"],
+  "lootTableId": "goblin-individual-loot",
+  "currencyCpMin": 50,
+  "currencyCpMax": 200,
+  "factionId": "watch-guard",
+  "defaultAttitude": "Friendly",
+  "dispositionTags": ["dutiful", "vigilant"],
+  "schedule": [
+    { "startHour": 6, "endHour": 18, "activity": "Patrol", "locationTag": "outpost-gate" },
+    { "startHour": 18, "endHour": 22, "activity": "Rest", "locationTag": "barracks" },
+    { "startHour": 22, "endHour": 6, "activity": "Sleep", "locationTag": "barracks" }
+  ],
+  "exportableToModPack": true
+}

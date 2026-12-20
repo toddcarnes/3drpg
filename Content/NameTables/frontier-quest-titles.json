@@ -1,0 +1,38 @@
+{
+  "id": "frontier-quest-titles",
+  "name": "Frontier Radiant Quest Titles",
+  "description": "Dynamic title templates for procedural frontier contracts and bounties.",
+  "schemaVersion": 1,
+  "category": "Quest",
+  "regionIds": ["watchtower-outskirts"],
+  "cultureTags": ["frontier", "contract"],
+  "pools": [
+    {
+      "poolId": "action",
+      "entries": [
+        { "text": "Bounty", "weight": 10 },
+        { "text": "Clearance", "weight": 10 },
+        { "text": "Purge", "weight": 10 },
+        { "text": "Patrol", "weight": 10 }
+      ]
+    },
+    {
+      "poolId": "subject",
+      "entries": [
+        { "text": "the Border Road", "weight": 10 },
+        { "text": "the Cragline", "weight": 10 },
+        { "text": "the Old Outpost", "weight": 10 },
+        { "text": "the Watchtower Trail", "weight": 10 }
+      ]
+    }
+  ],
+  "patterns": [
+    { "pattern": "{action} along {subject}", "weight": 100, "minLength": 8, "maxLength": 48 }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": false,
+    "scope": "None",
+    "maxCollisionRetries": 4,
+    "titleCase": false
+  }
+}

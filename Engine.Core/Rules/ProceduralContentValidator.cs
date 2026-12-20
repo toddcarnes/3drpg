@@ -1,0 +1,1551 @@
+// <copyright file="ProceduralContentValidator.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Core.Rules;
+
+using System.Text.RegularExpressions;
+using Engine.Core.Abstractions;
+using Engine.Core.Content;
+
+/// <summary>
+/// Pure content validator for Procedural Content Templates:
+/// worldgen themes, radiant quest templates, loot/treasure tables,
+/// NPC templates, name generator tables, and versioned migrations.
+/// Shared by Engine.Core tests, ContentPipeline, and ModTool.
+/// </summary>
+public static class ProceduralContentValidator
+{
+    private static readonly Regex PatternTokenRegex = new(@"\{([a-z0-9-]+)\}", RegexOptions.Compiled);
+
+    /// <summary>
+    /// Validates all procedural content templates in <paramref name="content"/>.
+    /// </summary>
+    /// <param name="content">Loaded game content.</param>
+    /// <returns>Empty list when valid; otherwise all discovered validation errors.</returns>
+    public static IReadOnlyList<string> Validate(GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var errors = new List<string>();
+        if (content.WorldgenThemes.Count == 0
+            && content.QuestTemplates.Count == 0
+            && content.LootTables.Count == 0
+            && content.NpcTemplates.Count == 0
+            && content.NameTables.Count == 0)
+        {
+            return errors;
+        }
+
+        var worldIndex = DialogueQuestContentValidator.CreateWorldIndexForExternalValidation(content);
+        var allFactionIds = new HashSet<string>(worldIndex.Factions.Keys, StringComparer.Ordinal);
+        foreach (var faction in content.Factions.Values)
+        {
+            allFactionIds.Add(faction.Id);
+        }
+
+        ValidateNameTables(content, worldIndex, allFactionIds, errors);
+        ValidateLootTables(content, worldIndex, errors);
+        ValidateNpcTemplates(content, worldIndex, allFactionIds, errors);
+        ValidateWorldgenThemes(content, errors);
+        ValidateQuestTemplates(content, worldIndex, allFactionIds, errors);
+        return errors;
+    }
+
+    /// <summary>
+    /// Resolves a possibly legacy worldgen theme id through declared migration remaps.
+    /// </summary>
+    /// <param name="themeId">Original or current worldgen theme id.</param>
+    /// <param name="themes">Loaded worldgen themes.</param>
+    /// <returns>Canonical remapped worldgen theme id.</returns>
+    public static string ResolveMigratedWorldgenThemeId(string themeId, IEnumerable<WorldgenThemeDefinition> themes)
+    {
+        ArgumentNullException.ThrowIfNull(themeId);
+        ArgumentNullException.ThrowIfNull(themes);
+
+        var remaps = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var theme in themes)
+        {
+            if (theme.Migrations is null)
+            {
+                continue;
+            }
+
+            foreach (var migration in theme.Migrations.OrderBy(m => m.FromVersion))
+            {
+                if (migration.ThemeIdRemaps is null)
+                {
+                    continue;
+                }
+
+                foreach (var kvp in migration.ThemeIdRemaps)
+                {
+                    remaps[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+
+        return ResolveRemapChain(themeId, remaps);
+    }
+
+    /// <summary>
+    /// Resolves a possibly legacy quest template id through declared migration remaps.
+    /// </summary>
+    /// <param name="templateId">Original or current quest template id.</param>
+    /// <param name="templates">Loaded quest templates.</param>
+    /// <returns>Canonical remapped quest template id.</returns>
+    public static string ResolveMigratedQuestTemplateId(string templateId, IEnumerable<QuestTemplateDefinition> templates)
+    {
+        ArgumentNullException.ThrowIfNull(templateId);
+        ArgumentNullException.ThrowIfNull(templates);
+
+        var remaps = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var template in templates)
+        {
+            if (template.Migrations is null)
+            {
+                continue;
+            }
+
+            foreach (var migration in template.Migrations.OrderBy(m => m.FromVersion))
+            {
+                if (migration.TemplateIdRemaps is null)
+                {
+                    continue;
+                }
+
+                foreach (var kvp in migration.TemplateIdRemaps)
+                {
+                    remaps[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+
+        return ResolveRemapChain(templateId, remaps);
+    }
+
+    /// <summary>
+    /// Resolves a possibly legacy loot table id through declared migration remaps.
+    /// </summary>
+    /// <param name="tableId">Original or current loot table id.</param>
+    /// <param name="tables">Loaded loot tables.</param>
+    /// <returns>Canonical remapped loot table id.</returns>
+    public static string ResolveMigratedLootTableId(string tableId, IEnumerable<LootTableDefinition> tables)
+    {
+        ArgumentNullException.ThrowIfNull(tableId);
+        ArgumentNullException.ThrowIfNull(tables);
+
+        var remaps = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var table in tables)
+        {
+            if (table.Migrations is null)
+            {
+                continue;
+            }
+
+            foreach (var migration in table.Migrations.OrderBy(m => m.FromVersion))
+            {
+                if (migration.TableIdRemaps is null)
+                {
+                    continue;
+                }
+
+                foreach (var kvp in migration.TableIdRemaps)
+                {
+                    remaps[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+
+        return ResolveRemapChain(tableId, remaps);
+    }
+
+    /// <summary>
+    /// Resolves a possibly legacy NPC template id through declared migration remaps.
+    /// </summary>
+    /// <param name="templateId">Original or current NPC template id.</param>
+    /// <param name="templates">Loaded NPC templates.</param>
+    /// <returns>Canonical remapped NPC template id.</returns>
+    public static string ResolveMigratedNpcTemplateId(string templateId, IEnumerable<NpcTemplateDefinition> templates)
+    {
+        ArgumentNullException.ThrowIfNull(templateId);
+        ArgumentNullException.ThrowIfNull(templates);
+
+        var remaps = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var template in templates)
+        {
+            if (template.Migrations is null)
+            {
+                continue;
+            }
+
+            foreach (var migration in template.Migrations.OrderBy(m => m.FromVersion))
+            {
+                if (migration.TemplateIdRemaps is null)
+                {
+                    continue;
+                }
+
+                foreach (var kvp in migration.TemplateIdRemaps)
+                {
+                    remaps[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+
+        return ResolveRemapChain(templateId, remaps);
+    }
+
+    /// <summary>
+    /// Resolves a possibly legacy name table id through declared migration remaps.
+    /// </summary>
+    /// <param name="tableId">Original or current name table id.</param>
+    /// <param name="tables">Loaded name tables.</param>
+    /// <returns>Canonical remapped name table id.</returns>
+    public static string ResolveMigratedNameTableId(string tableId, IEnumerable<NameTableDefinition> tables)
+    {
+        ArgumentNullException.ThrowIfNull(tableId);
+        ArgumentNullException.ThrowIfNull(tables);
+
+        var remaps = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var table in tables)
+        {
+            if (table.Migrations is null)
+            {
+                continue;
+            }
+
+            foreach (var migration in table.Migrations.OrderBy(m => m.FromVersion))
+            {
+                if (migration.TableIdRemaps is null)
+                {
+                    continue;
+                }
+
+                foreach (var kvp in migration.TableIdRemaps)
+                {
+                    remaps[kvp.Key] = kvp.Value;
+                }
+            }
+        }
+
+        return ResolveRemapChain(tableId, remaps);
+    }
+
+    private static string ResolveRemapChain(string id, Dictionary<string, string> remaps)
+    {
+        var current = id;
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        while (remaps.TryGetValue(current, out var next) && visited.Add(current))
+        {
+            current = next;
+        }
+
+        return current;
+    }
+
+    private static void ValidateMigrationRemaps(
+        string context,
+        int schemaVersion,
+        IEnumerable<(int FromVersion, int ToVersion, IReadOnlyDictionary<string, string>? Remaps)> migrations,
+        List<string> errors)
+    {
+        var allRemaps = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (fromVersion, toVersion, remaps) in migrations)
+        {
+            if (fromVersion < 1 || toVersion <= fromVersion)
+            {
+                errors.Add($"{context}: migration version range {fromVersion}->{toVersion} is invalid (requires 1 <= fromVersion < toVersion).");
+            }
+
+            if (toVersion > schemaVersion)
+            {
+                errors.Add($"{context}: migration toVersion {toVersion} exceeds schemaVersion {schemaVersion}.");
+            }
+
+            if (remaps is null)
+            {
+                continue;
+            }
+
+            foreach (var kvp in remaps)
+            {
+                if (string.IsNullOrWhiteSpace(kvp.Key) || string.IsNullOrWhiteSpace(kvp.Value))
+                {
+                    errors.Add($"{context}: migration remap contains empty id.");
+                    continue;
+                }
+
+                if (string.Equals(kvp.Key, kvp.Value, StringComparison.Ordinal))
+                {
+                    errors.Add($"{context}: migration remap '{kvp.Key}' -> '{kvp.Value}' cannot map to itself.");
+                    continue;
+                }
+
+                allRemaps[kvp.Key] = kvp.Value;
+            }
+        }
+
+        foreach (var start in allRemaps.Keys)
+        {
+            var visited = new HashSet<string>(StringComparer.Ordinal) { start };
+            var current = start;
+            while (allRemaps.TryGetValue(current, out var next))
+            {
+                if (!visited.Add(next))
+                {
+                    errors.Add($"{context}: migration remap cycle detected involving '{start}'.");
+                    break;
+                }
+
+                current = next;
+            }
+        }
+    }
+
+    private static void ValidateNameTables(
+        GameContent content,
+        DialogueQuestContentValidator.WorldIndex worldIndex,
+        HashSet<string> allFactionIds,
+        List<string> errors)
+    {
+        foreach (var table in content.NameTables.Values)
+        {
+            var ctx = $"NameTables/{table.Id}";
+            if (table.SchemaVersion < 1)
+            {
+                errors.Add($"{ctx}: schemaVersion must be >= 1.");
+            }
+
+            if (table.SpeciesIds is not null)
+            {
+                foreach (var speciesId in table.SpeciesIds)
+                {
+                    if (!content.Species.ContainsKey(speciesId))
+                    {
+                        errors.Add($"{ctx}: references unknown species '{speciesId}'.");
+                    }
+                }
+            }
+
+            if (table.RegionIds is not null)
+            {
+                foreach (var regionId in table.RegionIds)
+                {
+                    if (!worldIndex.Regions.ContainsKey(regionId))
+                    {
+                        errors.Add($"{ctx}: references unknown region '{regionId}'.");
+                    }
+                }
+            }
+
+            if (table.FactionIds is not null)
+            {
+                foreach (var factionId in table.FactionIds)
+                {
+                    if (!allFactionIds.Contains(factionId))
+                    {
+                        errors.Add($"{ctx}: references unknown faction '{factionId}'.");
+                    }
+                }
+            }
+
+            var poolIds = new HashSet<string>(StringComparer.Ordinal);
+            if (table.Pools is null || table.Pools.Count == 0)
+            {
+                errors.Add($"{ctx}: pools must contain at least one pool.");
+            }
+            else
+            {
+                foreach (var pool in table.Pools)
+                {
+                    if (!poolIds.Add(pool.PoolId))
+                    {
+                        errors.Add($"{ctx}: duplicate poolId '{pool.PoolId}'.");
+                    }
+
+                    if (pool.Entries is null || pool.Entries.Count == 0)
+                    {
+                        errors.Add($"{ctx}/pool '{pool.PoolId}': entries must not be empty.");
+                        continue;
+                    }
+
+                    foreach (var entry in pool.Entries)
+                    {
+                        if (string.IsNullOrWhiteSpace(entry.Text))
+                        {
+                            errors.Add($"{ctx}/pool '{pool.PoolId}': entry text must not be empty.");
+                        }
+
+                        if (entry.Weight < 1)
+                        {
+                            errors.Add($"{ctx}/pool '{pool.PoolId}': entry '{entry.Text}' weight must be >= 1.");
+                        }
+                    }
+                }
+            }
+
+            if (table.Patterns is null || table.Patterns.Count == 0)
+            {
+                errors.Add($"{ctx}: patterns must contain at least one pattern.");
+            }
+            else
+            {
+                foreach (var pattern in table.Patterns)
+                {
+                    if (string.IsNullOrWhiteSpace(pattern.Pattern))
+                    {
+                        errors.Add($"{ctx}: pattern must not be empty.");
+                        continue;
+                    }
+
+                    if (pattern.Weight < 1)
+                    {
+                        errors.Add($"{ctx}: pattern '{pattern.Pattern}' weight must be >= 1.");
+                    }
+
+                    if (pattern.MinLength.HasValue && pattern.MaxLength.HasValue && pattern.MinLength.Value > pattern.MaxLength.Value)
+                    {
+                        errors.Add($"{ctx}: pattern '{pattern.Pattern}' minLength ({pattern.MinLength}) > maxLength ({pattern.MaxLength}).");
+                    }
+
+                    var matches = PatternTokenRegex.Matches(pattern.Pattern);
+                    if (matches.Count == 0)
+                    {
+                        errors.Add($"{ctx}: pattern '{pattern.Pattern}' must reference at least one '{{poolId}}' token.");
+                    }
+
+                    foreach (Match match in matches)
+                    {
+                        var referencedPool = match.Groups[1].Value;
+                        if (!poolIds.Contains(referencedPool))
+                        {
+                            errors.Add($"{ctx}: pattern '{pattern.Pattern}' references unknown pool '{referencedPool}'.");
+                        }
+                    }
+                }
+            }
+
+            if (table.UniquenessPolicy is not null)
+            {
+                if (table.UniquenessPolicy.MaxCollisionRetries < 0)
+                {
+                    errors.Add($"{ctx}: uniquenessPolicy.maxCollisionRetries must be >= 0.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(table.UniquenessPolicy.CollisionSuffixPoolId)
+                    && !poolIds.Contains(table.UniquenessPolicy.CollisionSuffixPoolId))
+                {
+                    errors.Add($"{ctx}: uniquenessPolicy.collisionSuffixPoolId '{table.UniquenessPolicy.CollisionSuffixPoolId}' is not a defined pool.");
+                }
+            }
+
+            if (table.Migrations is not null)
+            {
+                ValidateMigrationRemaps(
+                    ctx,
+                    table.SchemaVersion,
+                    table.Migrations.Select(m => (m.FromVersion, m.ToVersion, m.TableIdRemaps)),
+                    errors);
+            }
+        }
+    }
+
+    private static void ValidateLootTables(
+        GameContent content,
+        DialogueQuestContentValidator.WorldIndex worldIndex,
+        List<string> errors)
+    {
+        var nestedEdges = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var table in content.LootTables.Values)
+        {
+            var ctx = $"LootTables/{table.Id}";
+            if (table.SchemaVersion < 1)
+            {
+                errors.Add($"{ctx}: schemaVersion must be >= 1.");
+            }
+
+            if (table.RollsMin < 0 || table.RollsMax < table.RollsMin)
+            {
+                errors.Add($"{ctx}: invalid roll bounds ({table.RollsMin}..{table.RollsMax}).");
+            }
+
+            if (table.MinCr.HasValue && table.MaxCr.HasValue && table.MinCr.Value > table.MaxCr.Value)
+            {
+                errors.Add($"{ctx}: minCr ({table.MinCr}) > maxCr ({table.MaxCr}).");
+            }
+
+            if (table.MinLevel.HasValue && table.MaxLevel.HasValue && table.MinLevel.Value > table.MaxLevel.Value)
+            {
+                errors.Add($"{ctx}: minLevel ({table.MinLevel}) > maxLevel ({table.MaxLevel}).");
+            }
+
+            if (table.CurrencyRolls is not null)
+            {
+                foreach (var roll in table.CurrencyRolls)
+                {
+                    if (roll.Chance < 0 || roll.Chance > 1)
+                    {
+                        errors.Add($"{ctx}: currency roll for {roll.Denomination} chance ({roll.Chance}) must be within [0, 1].");
+                    }
+
+                    try
+                    {
+                        var normalized = roll.DiceNotation.Trim().Replace('D', 'd');
+                        if (normalized.Contains('d'))
+                        {
+                            _ = DiceExpression.Parse(normalized);
+                        }
+                        else if (!int.TryParse(normalized, System.Globalization.CultureInfo.InvariantCulture, out var constant) || constant < 0)
+                        {
+                            errors.Add($"{ctx}: currency roll diceNotation '{roll.DiceNotation}' is invalid.");
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        errors.Add($"{ctx}: currency roll diceNotation '{roll.DiceNotation}' is not valid dice notation.");
+                    }
+                }
+            }
+
+            var valuableIds = new HashSet<string>(StringComparer.Ordinal);
+            if (table.Valuables is not null)
+            {
+                foreach (var valuable in table.Valuables)
+                {
+                    if (!valuableIds.Add(valuable.Id))
+                    {
+                        errors.Add($"{ctx}: duplicate valuable id '{valuable.Id}'.");
+                    }
+
+                    if (valuable.ValueGp < 1)
+                    {
+                        errors.Add($"{ctx}/valuable '{valuable.Id}': valueGp must be >= 1.");
+                    }
+
+                    if (valuable.Weight < 1)
+                    {
+                        errors.Add($"{ctx}/valuable '{valuable.Id}': weight must be >= 1.");
+                    }
+
+                    if (valuable.MinQuantity < 1 || valuable.MaxQuantity < valuable.MinQuantity)
+                    {
+                        errors.Add($"{ctx}/valuable '{valuable.Id}': invalid quantity range ({valuable.MinQuantity}..{valuable.MaxQuantity}).");
+                    }
+                }
+            }
+
+            var edges = new List<string>();
+            nestedEdges[table.Id] = edges;
+
+            if (table.Entries is null || table.Entries.Count == 0)
+            {
+                errors.Add($"{ctx}: entries must contain at least one entry.");
+            }
+            else
+            {
+                for (var i = 0; i < table.Entries.Count; i++)
+                {
+                    var entry = table.Entries[i];
+                    var entryCtx = $"{ctx}/entries[{i}]";
+                    if (entry.Weight < 1)
+                    {
+                        errors.Add($"{entryCtx}: weight must be >= 1.");
+                    }
+
+                    if (entry.MinQuantity < 0 || entry.MaxQuantity < entry.MinQuantity)
+                    {
+                        errors.Add($"{entryCtx}: invalid quantity range ({entry.MinQuantity}..{entry.MaxQuantity}).");
+                    }
+
+                    if (entry.MinLevel.HasValue && entry.MaxLevel.HasValue && entry.MinLevel.Value > entry.MaxLevel.Value)
+                    {
+                        errors.Add($"{entryCtx}: minLevel ({entry.MinLevel}) > maxLevel ({entry.MaxLevel}).");
+                    }
+
+                    switch (entry.EntryKind)
+                    {
+                        case LootEntryKind.Item:
+                            if (string.IsNullOrWhiteSpace(entry.ItemId))
+                            {
+                                errors.Add($"{entryCtx}: Item entry requires itemId.");
+                            }
+                            else if (!content.Items.ContainsKey(entry.ItemId))
+                            {
+                                errors.Add($"{entryCtx}: references unknown item '{entry.ItemId}'.");
+                            }
+
+                            if (entry.MinQuantity < 1)
+                            {
+                                errors.Add($"{entryCtx}: Item entry minQuantity must be >= 1.");
+                            }
+
+                            break;
+
+                        case LootEntryKind.NestedTable:
+                            if (string.IsNullOrWhiteSpace(entry.NestedLootTableId))
+                            {
+                                errors.Add($"{entryCtx}: NestedTable entry requires nestedLootTableId.");
+                            }
+                            else if (!content.LootTables.ContainsKey(entry.NestedLootTableId))
+                            {
+                                errors.Add($"{entryCtx}: references unknown nested loot table '{entry.NestedLootTableId}'.");
+                            }
+                            else
+                            {
+                                edges.Add(entry.NestedLootTableId);
+                            }
+
+                            if (entry.MinQuantity < 1)
+                            {
+                                errors.Add($"{entryCtx}: NestedTable entry minQuantity must be >= 1.");
+                            }
+
+                            break;
+
+                        case LootEntryKind.Valuable:
+                            if (string.IsNullOrWhiteSpace(entry.ValuableId))
+                            {
+                                errors.Add($"{entryCtx}: Valuable entry requires valuableId.");
+                            }
+                            else if (!valuableIds.Contains(entry.ValuableId))
+                            {
+                                errors.Add($"{entryCtx}: references unknown valuable '{entry.ValuableId}'.");
+                            }
+
+                            if (entry.MinQuantity < 1)
+                            {
+                                errors.Add($"{entryCtx}: Valuable entry minQuantity must be >= 1.");
+                            }
+
+                            break;
+
+                        case LootEntryKind.Nothing:
+                            break;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(entry.NameTableId) && !content.NameTables.ContainsKey(entry.NameTableId))
+                    {
+                        errors.Add($"{entryCtx}: references unknown name table '{entry.NameTableId}'.");
+                    }
+
+                    if (entry.Condition is not null)
+                    {
+                        DialogueQuestContentValidator.ValidateEmbeddedCondition(entry.Condition, $"{entryCtx}/condition", content, worldIndex, errors);
+                    }
+                }
+            }
+
+            if (table.Migrations is not null)
+            {
+                ValidateMigrationRemaps(
+                    ctx,
+                    table.SchemaVersion,
+                    table.Migrations.Select(m => (m.FromVersion, m.ToVersion, m.TableIdRemaps)),
+                    errors);
+            }
+        }
+
+        DetectDirectedCycles("LootTables", nestedEdges, "nested loot table cycle", errors);
+    }
+
+    private static void ValidateNpcTemplates(
+        GameContent content,
+        DialogueQuestContentValidator.WorldIndex worldIndex,
+        HashSet<string> allFactionIds,
+        List<string> errors)
+    {
+        foreach (var npc in content.NpcTemplates.Values)
+        {
+            var ctx = $"NpcTemplates/{npc.Id}";
+            if (npc.SchemaVersion < 1)
+            {
+                errors.Add($"{ctx}: schemaVersion must be >= 1.");
+            }
+
+            if (npc.MinLevel < 1 || npc.MaxLevel > 20 || npc.MinLevel > npc.MaxLevel)
+            {
+                errors.Add($"{ctx}: invalid level range ({npc.MinLevel}..{npc.MaxLevel}).");
+            }
+
+            if (npc.CurrencyCpMin < 0 || npc.CurrencyCpMax < npc.CurrencyCpMin)
+            {
+                errors.Add($"{ctx}: invalid currencyCp range ({npc.CurrencyCpMin}..{npc.CurrencyCpMax}).");
+            }
+
+            if (npc.SpeciesIds is null || npc.SpeciesIds.Count == 0)
+            {
+                errors.Add($"{ctx}: speciesIds must contain at least one species.");
+            }
+            else
+            {
+                foreach (var speciesId in npc.SpeciesIds)
+                {
+                    if (!content.Species.ContainsKey(speciesId))
+                    {
+                        errors.Add($"{ctx}: references unknown species '{speciesId}'.");
+                    }
+                }
+            }
+
+            if (npc.ClassIds is not null)
+            {
+                foreach (var classId in npc.ClassIds)
+                {
+                    if (!content.Classes.ContainsKey(classId))
+                    {
+                        errors.Add($"{ctx}: references unknown class '{classId}'.");
+                    }
+                }
+            }
+
+            if (npc.BackgroundIds is not null)
+            {
+                foreach (var backgroundId in npc.BackgroundIds)
+                {
+                    if (!content.Backgrounds.ContainsKey(backgroundId))
+                    {
+                        errors.Add($"{ctx}: references unknown background '{backgroundId}'.");
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(npc.NameTableId) && !content.NameTables.ContainsKey(npc.NameTableId))
+            {
+                errors.Add($"{ctx}: references unknown name table '{npc.NameTableId}'.");
+            }
+
+            if (npc.AbilityMethod == NpcAbilityGenerationMethod.Fixed && npc.FixedAbilities is null)
+            {
+                errors.Add($"{ctx}: abilityMethod Fixed requires fixedAbilities.");
+            }
+
+            if (npc.FixedAbilities is not null)
+            {
+                var scores = new[]
+                {
+                    ("strength", npc.FixedAbilities.Strength),
+                    ("dexterity", npc.FixedAbilities.Dexterity),
+                    ("constitution", npc.FixedAbilities.Constitution),
+                    ("intelligence", npc.FixedAbilities.Intelligence),
+                    ("wisdom", npc.FixedAbilities.Wisdom),
+                    ("charisma", npc.FixedAbilities.Charisma),
+                };
+                foreach (var (abilityName, score) in scores)
+                {
+                    if (score < 1 || score > 30)
+                    {
+                        errors.Add($"{ctx}: fixedAbilities.{abilityName} ({score}) must be within [1, 30].");
+                    }
+                }
+            }
+
+            if (npc.SkillProficiencyIds is not null)
+            {
+                foreach (var skillId in npc.SkillProficiencyIds)
+                {
+                    if (!content.Skills.ContainsKey(skillId))
+                    {
+                        errors.Add($"{ctx}: references unknown skill '{skillId}'.");
+                    }
+                }
+            }
+
+            if (npc.LanguageIds is not null)
+            {
+                foreach (var languageId in npc.LanguageIds)
+                {
+                    if (!content.Languages.ContainsKey(languageId))
+                    {
+                        errors.Add($"{ctx}: references unknown language '{languageId}'.");
+                    }
+                }
+            }
+
+            if (npc.FeatIds is not null)
+            {
+                foreach (var featId in npc.FeatIds)
+                {
+                    if (!content.Feats.ContainsKey(featId))
+                    {
+                        errors.Add($"{ctx}: references unknown feat '{featId}'.");
+                    }
+                }
+            }
+
+            if (npc.SpellIds is not null)
+            {
+                foreach (var spellId in npc.SpellIds)
+                {
+                    if (!content.Spells.ContainsKey(spellId))
+                    {
+                        errors.Add($"{ctx}: references unknown spell '{spellId}'.");
+                    }
+                }
+            }
+
+            if (npc.StartingItemIds is not null)
+            {
+                foreach (var itemId in npc.StartingItemIds)
+                {
+                    if (!content.Items.ContainsKey(itemId))
+                    {
+                        errors.Add($"{ctx}: references unknown starting item '{itemId}'.");
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(npc.LootTableId) && !content.LootTables.ContainsKey(npc.LootTableId))
+            {
+                errors.Add($"{ctx}: references unknown loot table '{npc.LootTableId}'.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(npc.FactionId) && !allFactionIds.Contains(npc.FactionId))
+            {
+                errors.Add($"{ctx}: references unknown faction '{npc.FactionId}'.");
+            }
+
+            if (npc.Schedule is not null)
+            {
+                foreach (var slot in npc.Schedule)
+                {
+                    if (slot.StartHour < 0 || slot.StartHour > 23 || slot.EndHour < 0 || slot.EndHour > 23)
+                    {
+                        errors.Add($"{ctx}: schedule slot '{slot.Activity}' hours ({slot.StartHour}..{slot.EndHour}) must be within [0, 23].");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(slot.Activity) || string.IsNullOrWhiteSpace(slot.LocationTag))
+                    {
+                        errors.Add($"{ctx}: schedule slot requires non-empty activity and locationTag.");
+                    }
+                }
+            }
+
+            if (npc.DialogueIds is not null)
+            {
+                foreach (var dialogueId in npc.DialogueIds)
+                {
+                    if (!content.Dialogues.ContainsKey(dialogueId))
+                    {
+                        errors.Add($"{ctx}: references unknown dialogue '{dialogueId}'.");
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(npc.MerchantId) && !content.Merchants.ContainsKey(npc.MerchantId))
+            {
+                errors.Add($"{ctx}: references unknown merchant '{npc.MerchantId}'.");
+            }
+
+            if (npc.QuestTemplateIds is not null)
+            {
+                foreach (var questTemplateId in npc.QuestTemplateIds)
+                {
+                    if (!content.QuestTemplates.ContainsKey(questTemplateId))
+                    {
+                        errors.Add($"{ctx}: references unknown quest template '{questTemplateId}'.");
+                    }
+                }
+            }
+
+            if (npc.ServiceIds is not null)
+            {
+                foreach (var serviceId in npc.ServiceIds)
+                {
+                    if (!content.Services.ContainsKey(serviceId))
+                    {
+                        errors.Add($"{ctx}: references unknown service '{serviceId}'.");
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(npc.UniqueOverrideNpcId) && !worldIndex.Npcs.ContainsKey(npc.UniqueOverrideNpcId))
+            {
+                errors.Add($"{ctx}: references unknown uniqueOverrideNpcId '{npc.UniqueOverrideNpcId}'.");
+            }
+
+            if (npc.Migrations is not null)
+            {
+                ValidateMigrationRemaps(
+                    ctx,
+                    npc.SchemaVersion,
+                    npc.Migrations.Select(m => (m.FromVersion, m.ToVersion, m.TemplateIdRemaps)),
+                    errors);
+            }
+        }
+    }
+
+    private static void ValidateWorldgenThemes(GameContent content, List<string> errors)
+    {
+        foreach (var theme in content.WorldgenThemes.Values)
+        {
+            var ctx = $"WorldgenThemes/{theme.Id}";
+            if (theme.SchemaVersion < 1)
+            {
+                errors.Add($"{ctx}: schemaVersion must be >= 1.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(theme.DefaultNameTableId) && !content.NameTables.ContainsKey(theme.DefaultNameTableId))
+            {
+                errors.Add($"{ctx}: references unknown defaultNameTableId '{theme.DefaultNameTableId}'.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(theme.DefaultFallbackSceneId) && !content.Scenes.ContainsKey(theme.DefaultFallbackSceneId))
+            {
+                errors.Add($"{ctx}: references unknown defaultFallbackSceneId '{theme.DefaultFallbackSceneId}'.");
+            }
+
+            var paletteSymbols = new HashSet<string>(StringComparer.Ordinal);
+            if (theme.TerrainPalette is null || theme.TerrainPalette.Count == 0)
+            {
+                errors.Add($"{ctx}: terrainPalette must contain at least one entry.");
+            }
+            else
+            {
+                foreach (var tile in theme.TerrainPalette)
+                {
+                    if (string.IsNullOrEmpty(tile.Symbol) || tile.Symbol.Length != 1)
+                    {
+                        errors.Add($"{ctx}: terrainPalette symbol '{tile.Symbol}' must be a single character.");
+                    }
+                    else if (!paletteSymbols.Add(tile.Symbol))
+                    {
+                        errors.Add($"{ctx}: duplicate terrainPalette symbol '{tile.Symbol}'.");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(tile.LightSourceId) && !content.LightSources.ContainsKey(tile.LightSourceId))
+                    {
+                        errors.Add($"{ctx}: terrainPalette symbol '{tile.Symbol}' references unknown lightSourceId '{tile.LightSourceId}'.");
+                    }
+                }
+            }
+
+            var biomeIds = new HashSet<string>(StringComparer.Ordinal);
+            if (theme.Biomes is null || theme.Biomes.Count == 0)
+            {
+                errors.Add($"{ctx}: biomes must contain at least one biome.");
+            }
+            else
+            {
+                foreach (var biome in theme.Biomes)
+                {
+                    if (!biomeIds.Add(biome.Id))
+                    {
+                        errors.Add($"{ctx}: duplicate biome id '{biome.Id}'.");
+                    }
+
+                    if (biome.TravelSpeedModifier <= 0)
+                    {
+                        errors.Add($"{ctx}/biome '{biome.Id}': travelSpeedModifier must be > 0.");
+                    }
+
+                    if (biome.TerrainWeights is null || biome.TerrainWeights.Count == 0)
+                    {
+                        errors.Add($"{ctx}/biome '{biome.Id}': terrainWeights must not be empty.");
+                    }
+                    else
+                    {
+                        foreach (var tw in biome.TerrainWeights)
+                        {
+                            if (!paletteSymbols.Contains(tw.Symbol))
+                            {
+                                errors.Add($"{ctx}/biome '{biome.Id}': terrainWeight references undefined palette symbol '{tw.Symbol}'.");
+                            }
+
+                            if (tw.Weight < 1)
+                            {
+                                errors.Add($"{ctx}/biome '{biome.Id}': terrainWeight for '{tw.Symbol}' must be >= 1.");
+                            }
+                        }
+                    }
+
+                    if (biome.HazardIds is not null)
+                    {
+                        foreach (var hazardId in biome.HazardIds)
+                        {
+                            if (!content.Hazards.ContainsKey(hazardId))
+                            {
+                                errors.Add($"{ctx}/biome '{biome.Id}': references unknown hazard '{hazardId}'.");
+                            }
+                        }
+                    }
+
+                    if (biome.EncounterTableIds is not null)
+                    {
+                        foreach (var tableId in biome.EncounterTableIds)
+                        {
+                            if (!content.EncounterTables.ContainsKey(tableId))
+                            {
+                                errors.Add($"{ctx}/biome '{biome.Id}': references unknown encounter table '{tableId}'.");
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (theme.RegionRules is not null)
+            {
+                if (theme.RegionRules.ChunkWidth < 4 || theme.RegionRules.ChunkHeight < 4)
+                {
+                    errors.Add($"{ctx}: regionRules chunk dimensions must be >= 4x4.");
+                }
+
+                if (theme.RegionRules.MinRegions < 1 || theme.RegionRules.MaxRegions < theme.RegionRules.MinRegions)
+                {
+                    errors.Add($"{ctx}: regionRules invalid region count range ({theme.RegionRules.MinRegions}..{theme.RegionRules.MaxRegions}).");
+                }
+
+                if (theme.RegionRules.MinRoutesPerRegion < 1 || theme.RegionRules.MaxRoutesPerRegion < theme.RegionRules.MinRoutesPerRegion)
+                {
+                    errors.Add($"{ctx}: regionRules invalid route count range ({theme.RegionRules.MinRoutesPerRegion}..{theme.RegionRules.MaxRoutesPerRegion}).");
+                }
+            }
+
+            if (theme.Budget is null)
+            {
+                errors.Add($"{ctx}: budget is required.");
+            }
+            else
+            {
+                if (theme.Budget.MinLevel < 1 || theme.Budget.MaxLevel > 20 || theme.Budget.MinLevel > theme.Budget.MaxLevel)
+                {
+                    errors.Add($"{ctx}: budget invalid level range ({theme.Budget.MinLevel}..{theme.Budget.MaxLevel}).");
+                }
+
+                if (theme.Budget.MaxChunkCount < 1 || theme.Budget.MaxSitesPerRegion < 1)
+                {
+                    errors.Add($"{ctx}: budget maxChunkCount and maxSitesPerRegion must be >= 1.");
+                }
+
+                if (theme.Budget.MaxEncountersPerSite < 0 || theme.Budget.MaxTrapsPerSite < 0 || theme.Budget.MaxRetries < 0)
+                {
+                    errors.Add($"{ctx}: budget counts and maxRetries must be >= 0.");
+                }
+            }
+
+            var siteTemplateIds = new HashSet<string>(StringComparer.Ordinal);
+            if (theme.SiteTemplates is null || theme.SiteTemplates.Count == 0)
+            {
+                errors.Add($"{ctx}: siteTemplates must contain at least one site template.");
+            }
+            else
+            {
+                foreach (var site in theme.SiteTemplates)
+                {
+                    var siteCtx = $"{ctx}/site '{site.Id}'";
+                    if (!siteTemplateIds.Add(site.Id))
+                    {
+                        errors.Add($"{ctx}: duplicate site template id '{site.Id}'.");
+                    }
+
+                    if (site.MinRooms < 1 || site.MaxRooms < site.MinRooms)
+                    {
+                        errors.Add($"{siteCtx}: invalid room count range ({site.MinRooms}..{site.MaxRooms}).");
+                    }
+
+                    if (site.MinRoomSize < 2 || site.MaxRoomSize < site.MinRoomSize)
+                    {
+                        errors.Add($"{siteCtx}: invalid room size range ({site.MinRoomSize}..{site.MaxRoomSize}).");
+                    }
+
+                    if (site.CorridorWidth < 1 || site.ElevationLayers < 1)
+                    {
+                        errors.Add($"{siteCtx}: corridorWidth and elevationLayers must be >= 1.");
+                    }
+
+                    if (site.BiomeIds is not null)
+                    {
+                        foreach (var biomeId in site.BiomeIds)
+                        {
+                            if (!biomeIds.Contains(biomeId))
+                            {
+                                errors.Add($"{siteCtx}: references undefined theme biome '{biomeId}'.");
+                            }
+                        }
+                    }
+
+                    if (site.TrapIds is not null)
+                    {
+                        foreach (var trapId in site.TrapIds)
+                        {
+                            if (!content.Traps.ContainsKey(trapId))
+                            {
+                                errors.Add($"{siteCtx}: references unknown trap '{trapId}'.");
+                            }
+                        }
+                    }
+
+                    if (site.LightSourceIds is not null)
+                    {
+                        foreach (var lightId in site.LightSourceIds)
+                        {
+                            if (!content.LightSources.ContainsKey(lightId))
+                            {
+                                errors.Add($"{siteCtx}: references unknown light source '{lightId}'.");
+                            }
+                        }
+                    }
+
+                    if (site.HazardIds is not null)
+                    {
+                        foreach (var hazardId in site.HazardIds)
+                        {
+                            if (!content.Hazards.ContainsKey(hazardId))
+                            {
+                                errors.Add($"{siteCtx}: references unknown hazard '{hazardId}'.");
+                            }
+                        }
+                    }
+
+                    if (site.EncounterTableIds is not null)
+                    {
+                        foreach (var tableId in site.EncounterTableIds)
+                        {
+                            if (!content.EncounterTables.ContainsKey(tableId))
+                            {
+                                errors.Add($"{siteCtx}: references unknown encounter table '{tableId}'.");
+                            }
+                        }
+                    }
+
+                    if (site.LootTableIds is not null)
+                    {
+                        foreach (var lootId in site.LootTableIds)
+                        {
+                            if (!content.LootTables.ContainsKey(lootId))
+                            {
+                                errors.Add($"{siteCtx}: references unknown loot table '{lootId}'.");
+                            }
+                        }
+                    }
+
+                    if (site.NpcTemplateIds is not null)
+                    {
+                        foreach (var npcId in site.NpcTemplateIds)
+                        {
+                            if (!content.NpcTemplates.ContainsKey(npcId))
+                            {
+                                errors.Add($"{siteCtx}: references unknown NPC template '{npcId}'.");
+                            }
+                        }
+                    }
+
+                    if (site.MerchantIds is not null)
+                    {
+                        foreach (var merchantId in site.MerchantIds)
+                        {
+                            if (!content.Merchants.ContainsKey(merchantId))
+                            {
+                                errors.Add($"{siteCtx}: references unknown merchant '{merchantId}'.");
+                            }
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(site.NameTableId) && !content.NameTables.ContainsKey(site.NameTableId))
+                    {
+                        errors.Add($"{siteCtx}: references unknown name table '{site.NameTableId}'.");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(site.FallbackSceneId) && !content.Scenes.ContainsKey(site.FallbackSceneId))
+                    {
+                        errors.Add($"{siteCtx}: references unknown fallback scene '{site.FallbackSceneId}'.");
+                    }
+                }
+            }
+
+            if (theme.Triggers is not null)
+            {
+                var triggerIds = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var trigger in theme.Triggers)
+                {
+                    if (!triggerIds.Add(trigger.Id))
+                    {
+                        errors.Add($"{ctx}: duplicate trigger id '{trigger.Id}'.");
+                    }
+
+                    if (string.IsNullOrWhiteSpace(trigger.ScopeKeyPrefix))
+                    {
+                        errors.Add($"{ctx}/trigger '{trigger.Id}': scopeKeyPrefix must not be empty.");
+                    }
+
+                    if (trigger.CooldownHours < 0 || trigger.MaxGeneratedPerTrigger < 1)
+                    {
+                        errors.Add($"{ctx}/trigger '{trigger.Id}': invalid cooldownHours or maxGeneratedPerTrigger.");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(trigger.TargetSiteTemplateId)
+                        && !siteTemplateIds.Contains(trigger.TargetSiteTemplateId))
+                    {
+                        errors.Add($"{ctx}/trigger '{trigger.Id}': references undefined site template '{trigger.TargetSiteTemplateId}'.");
+                    }
+                }
+            }
+
+            if (theme.Migrations is not null)
+            {
+                ValidateMigrationRemaps(
+                    ctx,
+                    theme.SchemaVersion,
+                    theme.Migrations.Select(m => (m.FromVersion, m.ToVersion, m.ThemeIdRemaps)),
+                    errors);
+            }
+        }
+    }
+
+    private static void ValidateQuestTemplates(
+        GameContent content,
+        DialogueQuestContentValidator.WorldIndex worldIndex,
+        HashSet<string> allFactionIds,
+        List<string> errors)
+    {
+        var chainEdges = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var quest in content.QuestTemplates.Values)
+        {
+            var ctx = $"QuestTemplates/{quest.Id}";
+            if (quest.SchemaVersion < 1)
+            {
+                errors.Add($"{ctx}: schemaVersion must be >= 1.");
+            }
+
+            if (quest.MinLevel < 1 || quest.MaxLevel > 20 || quest.MinLevel > quest.MaxLevel)
+            {
+                errors.Add($"{ctx}: invalid level range ({quest.MinLevel}..{quest.MaxLevel}).");
+            }
+
+            if (quest.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (quest.CooldownHours < 0)
+            {
+                errors.Add($"{ctx}: cooldownHours must be >= 0.");
+            }
+
+            if (quest.TimeLimitHours.HasValue && quest.TimeLimitHours.Value < 1)
+            {
+                errors.Add($"{ctx}: timeLimitHours must be >= 1 when specified.");
+            }
+
+            if (quest.WorldgenThemeIds is not null)
+            {
+                foreach (var themeId in quest.WorldgenThemeIds)
+                {
+                    if (!content.WorldgenThemes.ContainsKey(themeId))
+                    {
+                        errors.Add($"{ctx}: references unknown worldgen theme '{themeId}'.");
+                    }
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(quest.NameTableId) && !content.NameTables.ContainsKey(quest.NameTableId))
+            {
+                errors.Add($"{ctx}: references unknown name table '{quest.NameTableId}'.");
+            }
+
+            if (quest.Preconditions is not null)
+            {
+                for (var i = 0; i < quest.Preconditions.Count; i++)
+                {
+                    DialogueQuestContentValidator.ValidateEmbeddedCondition(quest.Preconditions[i], $"{ctx}/preconditions[{i}]", content, worldIndex, errors);
+                }
+            }
+
+            var slotIds = new HashSet<string>(StringComparer.Ordinal);
+            if (quest.TargetSelectors is null || quest.TargetSelectors.Count == 0)
+            {
+                errors.Add($"{ctx}: targetSelectors must contain at least one selector.");
+            }
+            else
+            {
+                foreach (var selector in quest.TargetSelectors)
+                {
+                    var selCtx = $"{ctx}/selector '{selector.SlotId}'";
+                    if (!slotIds.Add(selector.SlotId))
+                    {
+                        errors.Add($"{ctx}: duplicate target selector slotId '{selector.SlotId}'.");
+                    }
+
+                    if (selector.MinCr.HasValue && selector.MaxCr.HasValue && selector.MinCr.Value > selector.MaxCr.Value)
+                    {
+                        errors.Add($"{selCtx}: minCr ({selector.MinCr}) > maxCr ({selector.MaxCr}).");
+                    }
+
+                    if (selector.MonsterIds is not null)
+                    {
+                        foreach (var monsterId in selector.MonsterIds)
+                        {
+                            if (!content.Monsters.ContainsKey(monsterId))
+                            {
+                                errors.Add($"{selCtx}: references unknown monster '{monsterId}'.");
+                            }
+                        }
+                    }
+
+                    if (selector.RegionIds is not null)
+                    {
+                        foreach (var regionId in selector.RegionIds)
+                        {
+                            if (!worldIndex.Regions.ContainsKey(regionId))
+                            {
+                                errors.Add($"{selCtx}: references unknown region '{regionId}'.");
+                            }
+                        }
+                    }
+
+                    if (selector.NpcIds is not null)
+                    {
+                        foreach (var npcId in selector.NpcIds)
+                        {
+                            if (!worldIndex.Npcs.ContainsKey(npcId))
+                            {
+                                errors.Add($"{selCtx}: references unknown NPC '{npcId}'.");
+                            }
+                        }
+                    }
+
+                    if (selector.NpcTemplateIds is not null)
+                    {
+                        foreach (var npcTemplateId in selector.NpcTemplateIds)
+                        {
+                            if (!content.NpcTemplates.ContainsKey(npcTemplateId))
+                            {
+                                errors.Add($"{selCtx}: references unknown NPC template '{npcTemplateId}'.");
+                            }
+                        }
+                    }
+
+                    if (selector.ItemIds is not null)
+                    {
+                        foreach (var itemId in selector.ItemIds)
+                        {
+                            if (!content.Items.ContainsKey(itemId))
+                            {
+                                errors.Add($"{selCtx}: references unknown item '{itemId}'.");
+                            }
+                        }
+                    }
+
+                    if (selector.MerchantIds is not null)
+                    {
+                        foreach (var merchantId in selector.MerchantIds)
+                        {
+                            if (!content.Merchants.ContainsKey(merchantId))
+                            {
+                                errors.Add($"{selCtx}: references unknown merchant '{merchantId}'.");
+                            }
+                        }
+                    }
+
+                    if (selector.FactionIds is not null)
+                    {
+                        foreach (var factionId in selector.FactionIds)
+                        {
+                            if (!allFactionIds.Contains(factionId))
+                            {
+                                errors.Add($"{selCtx}: references unknown faction '{factionId}'.");
+                            }
+                        }
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(selector.FallbackSceneId) && !content.Scenes.ContainsKey(selector.FallbackSceneId))
+                    {
+                        errors.Add($"{selCtx}: references unknown fallback scene '{selector.FallbackSceneId}'.");
+                    }
+                }
+            }
+
+            var objectiveIds = new HashSet<string>(StringComparer.Ordinal);
+            if (quest.Objectives is null || quest.Objectives.Count == 0)
+            {
+                errors.Add($"{ctx}: objectives must contain at least one objective.");
+            }
+            else
+            {
+                foreach (var obj in quest.Objectives)
+                {
+                    var objCtx = $"{ctx}/objective '{obj.Id}'";
+                    if (!objectiveIds.Add(obj.Id))
+                    {
+                        errors.Add($"{ctx}: duplicate objective id '{obj.Id}'.");
+                    }
+
+                    if (!slotIds.Contains(obj.TargetSlotId))
+                    {
+                        errors.Add($"{objCtx}: references undefined targetSlotId '{obj.TargetSlotId}'.");
+                    }
+
+                    if (obj.CountMin < 1 || obj.CountMax < obj.CountMin)
+                    {
+                        errors.Add($"{objCtx}: invalid count range ({obj.CountMin}..{obj.CountMax}).");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(obj.CraftingRecipeId) && !content.CraftingRecipes.ContainsKey(obj.CraftingRecipeId))
+                    {
+                        errors.Add($"{objCtx}: references unknown crafting recipe '{obj.CraftingRecipeId}'.");
+                    }
+                }
+            }
+
+            if (quest.Rewards is null)
+            {
+                errors.Add($"{ctx}: rewards is required.");
+            }
+            else
+            {
+                if (quest.Rewards.XpMin < 0 || quest.Rewards.XpMax < quest.Rewards.XpMin)
+                {
+                    errors.Add($"{ctx}: invalid rewards XP range ({quest.Rewards.XpMin}..{quest.Rewards.XpMax}).");
+                }
+
+                if (quest.Rewards.CurrencyCpMin < 0 || quest.Rewards.CurrencyCpMax < quest.Rewards.CurrencyCpMin)
+                {
+                    errors.Add($"{ctx}: invalid rewards currencyCp range ({quest.Rewards.CurrencyCpMin}..{quest.Rewards.CurrencyCpMax}).");
+                }
+
+                if (quest.Rewards.LootTableIds is not null)
+                {
+                    foreach (var lootId in quest.Rewards.LootTableIds)
+                    {
+                        if (!content.LootTables.ContainsKey(lootId))
+                        {
+                            errors.Add($"{ctx}: rewards references unknown loot table '{lootId}'.");
+                        }
+                    }
+                }
+
+                if (quest.Rewards.GuaranteedItemIds is not null)
+                {
+                    foreach (var itemId in quest.Rewards.GuaranteedItemIds)
+                    {
+                        if (!content.Items.ContainsKey(itemId))
+                        {
+                            errors.Add($"{ctx}: rewards references unknown item '{itemId}'.");
+                        }
+                    }
+                }
+
+                if (quest.Rewards.FactionReputationChanges is not null)
+                {
+                    foreach (var delta in quest.Rewards.FactionReputationChanges)
+                    {
+                        if (!allFactionIds.Contains(delta.FactionId))
+                        {
+                            errors.Add($"{ctx}: rewards references unknown faction '{delta.FactionId}'.");
+                        }
+                    }
+                }
+
+                if (quest.Rewards.UnlockQuestTemplateIds is not null)
+                {
+                    foreach (var unlockId in quest.Rewards.UnlockQuestTemplateIds)
+                    {
+                        if (!content.QuestTemplates.ContainsKey(unlockId))
+                        {
+                            errors.Add($"{ctx}: rewards references unknown unlockQuestTemplateId '{unlockId}'.");
+                        }
+                    }
+                }
+
+                if (quest.Rewards.Effects is not null)
+                {
+                    DialogueQuestContentValidator.ValidateEmbeddedEffects(quest.Rewards.Effects, $"{ctx}/rewards/effects", content, worldIndex, errors);
+                }
+            }
+
+            var edges = new List<string>();
+            chainEdges[quest.Id] = edges;
+
+            if (quest.PrerequisiteQuestIds is not null)
+            {
+                foreach (var prereqQuestId in quest.PrerequisiteQuestIds)
+                {
+                    if (!content.Quests.ContainsKey(prereqQuestId))
+                    {
+                        errors.Add($"{ctx}: references unknown prerequisiteQuestId '{prereqQuestId}'.");
+                    }
+                }
+            }
+
+            if (quest.PrerequisiteTemplateIds is not null)
+            {
+                foreach (var prereqTemplateId in quest.PrerequisiteTemplateIds)
+                {
+                    if (!content.QuestTemplates.ContainsKey(prereqTemplateId))
+                    {
+                        errors.Add($"{ctx}: references unknown prerequisiteTemplateId '{prereqTemplateId}'.");
+                    }
+                    else
+                    {
+                        edges.Add(prereqTemplateId);
+                    }
+                }
+            }
+
+            if (quest.FollowUpTemplateIds is not null)
+            {
+                foreach (var followUpId in quest.FollowUpTemplateIds)
+                {
+                    if (!content.QuestTemplates.ContainsKey(followUpId))
+                    {
+                        errors.Add($"{ctx}: references unknown followUpTemplateId '{followUpId}'.");
+                    }
+                }
+            }
+
+            if (quest.Migrations is not null)
+            {
+                ValidateMigrationRemaps(
+                    ctx,
+                    quest.SchemaVersion,
+                    quest.Migrations.Select(m => (m.FromVersion, m.ToVersion, m.TemplateIdRemaps)),
+                    errors);
+            }
+        }
+
+        DetectDirectedCycles("QuestTemplates", chainEdges, "quest template prerequisite cycle", errors);
+    }
+
+    private static void DetectDirectedCycles(
+        string prefix,
+        Dictionary<string, List<string>> graph,
+        string cycleLabel,
+        List<string> errors)
+    {
+        var state = new Dictionary<string, int>(StringComparer.Ordinal); // 0 = unvisited, 1 = visiting, 2 = done
+        var reported = new HashSet<string>(StringComparer.Ordinal);
+
+        void Dfs(string node)
+        {
+            state[node] = 1;
+            if (graph.TryGetValue(node, out var neighbors))
+            {
+                foreach (var next in neighbors)
+                {
+                    var nextState = state.GetValueOrDefault(next);
+                    if (nextState == 1)
+                    {
+                        if (reported.Add(next))
+                        {
+                            errors.Add($"{prefix}/{node}: {cycleLabel} detected involving '{next}'.");
+                        }
+                    }
+                    else if (nextState == 0)
+                    {
+                        Dfs(next);
+                    }
+                }
+            }
+
+            state[node] = 2;
+        }
+
+        foreach (var node in graph.Keys)
+        {
+            if (state.GetValueOrDefault(node) == 0)
+            {
+                Dfs(node);
+            }
+        }
+    }
+}
