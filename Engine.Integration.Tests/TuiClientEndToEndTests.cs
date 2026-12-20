@@ -1107,10 +1107,54 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var saved = Assert.IsType<SaveCompletedEvent>(await client.SendAsync(new SaveGameRequest { PlayerId = profile.PlayerId, GameId = started.GameId, SaveId = "village-e2e", DisplayName = "Village E2E" }));
         Assert.Equal("village-e2e", saved.SaveId);
 
-        // 7. Travel through North Gate to Collapsed Watchtower
+        // 7. Travel through North Gate to Collapsed Watchtower -> combat with Goblin Warrior
         var travel = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationTravelRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TargetSceneId = "collapsed-watchtower" }));
         Assert.True(travel.Success, travel.Message);
         Assert.Equal("collapsed-watchtower", travel.Snapshot.SceneId);
+        Assert.True(travel.Snapshot.InCombat);
+
+        // Weaken the Goblin Warrior to 1 HP adjacent so one attack defeats it and advances the quest
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == started.GameId);
+        var combat = session.State.ActiveCombat!;
+        var pc = combat.Combatants.Values.Single(c => c.IsPlayerCharacter);
+        var goblin = combat.Combatants.Values.Single(c => !c.IsPlayerCharacter);
+        Assert.Equal("goblin-warrior", goblin.MonsterId);
+        var updatedCombatants = new Dictionary<Guid, CombatantState>(combat.Combatants)
+        {
+            [goblin.Id] = goblin with { Hp = 1, ArmorClass = 5, Position = new GridPosition(pc.Position.X + 1, pc.Position.Y) },
+        };
+        session.SetState(
+            session.State with
+            {
+                ActiveCombat = combat with { Combatants = updatedCombatants, CurrentTurnIndex = combat.InitiativeOrder.ToList().IndexOf(pc.Id) },
+            },
+            markDirty: false);
+
+        var kill = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatAttackRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TargetId = goblin.Id }));
+        Assert.True(kill.Success, kill.Message);
+        Assert.False(kill.Snapshot.InCombat);
+
+        // 8. Search Collapsed Watchtower to recover the optional Garrison Ledger
+        var search = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationSearchRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.Contains("Garrison Ledger", search.Message, StringComparison.OrdinalIgnoreCase);
+
+        // 9. Quest journal shows stage advanced to Report to Captain Bren
+        var journalMid = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        var qMid = Assert.Single(journalMid.Quests, q => q.QuestId == "clear-the-watchtower");
+        Assert.Equal("Report to Captain Bren", qMid.StageName);
+
+        // 10. Return to Watchtower Village and turn in quest to Captain Bren
+        var ret = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationTravelRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TargetSceneId = "watchtower-village" }));
+        Assert.Equal("watchtower-village", ret.Snapshot.SceneId);
+        var turnIn1 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new StartDialogueRequest { PlayerId = profile.PlayerId, GameId = started.GameId, NpcId = "captain-bren" }));
+        Assert.Contains(turnIn1.Choices, c => c.ChoiceId == "report-victory" && c.Available);
+        var turnIn2 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new ChooseDialogueOptionRequest { PlayerId = profile.PlayerId, GameId = started.GameId, DialogueId = turnIn1.DialogueId, ChoiceId = "report-victory" }));
+        Assert.True(turnIn2.Ended);
+        Assert.Contains("1 raiders", turnIn2.Text);
+
+        var journalDone = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        var qDone = Assert.Single(journalDone.Quests, q => q.QuestId == "clear-the-watchtower");
+        Assert.Equal("Completed", qDone.Status);
 
         await server.StopAsync();
     }

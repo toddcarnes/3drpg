@@ -244,6 +244,14 @@ public sealed class SessionWorldRuntime
         GameContent content,
         List<string> feedback)
     {
+        if (monsterId.Contains("goblin", StringComparison.OrdinalIgnoreCase) &&
+            state.WorldState?.Counters.ContainsKey("watchtower.goblins_defeated") == true)
+        {
+            var counters = new Dictionary<string, int>(state.WorldState.Counters, StringComparer.OrdinalIgnoreCase);
+            counters["watchtower.goblins_defeated"] = counters.GetValueOrDefault("watchtower.goblins_defeated") + 1;
+            state = state with { WorldState = state.WorldState with { Counters = counters } };
+        }
+
         var changed = false;
         foreach (var entry in this.Quests.Values.Where(q => q.Status == "Active"))
         {
@@ -313,12 +321,13 @@ public sealed class SessionWorldRuntime
             : (state, actor);
     }
 
-    /// <summary>Interpolates template tokens like {speaker.name} and {speaker.class}.</summary>
+    /// <summary>Interpolates template tokens like {speaker.name}, {speaker.class}, and {counter.key}.</summary>
     /// <param name="template">Raw text.</param>
     /// <param name="actor">Active speaker.</param>
     /// <param name="content">Composed content.</param>
+    /// <param name="state">Optional game state for counter/flag token interpolation.</param>
     /// <returns>Interpolated text.</returns>
-    public static string InterpolateText(string template, Character actor, GameContent content)
+    public static string InterpolateText(string template, Character actor, GameContent content, GameState? state = null)
     {
         if (string.IsNullOrEmpty(template))
         {
@@ -327,10 +336,20 @@ public sealed class SessionWorldRuntime
 
         var className = content.Classes.TryGetValue(actor.ClassId, out var cls) ? cls.Name : actor.ClassId;
         var speciesName = content.Species.TryGetValue(actor.SpeciesId, out var sp) ? sp.Name : actor.SpeciesId;
-        return template
+        var text = template
             .Replace("{speaker.name}", actor.Name, StringComparison.OrdinalIgnoreCase)
             .Replace("{speaker.class}", className, StringComparison.OrdinalIgnoreCase)
             .Replace("{speaker.species}", speciesName, StringComparison.OrdinalIgnoreCase);
+
+        if (state?.WorldState?.Counters is not null)
+        {
+            foreach (var (key, val) in state.WorldState.Counters)
+            {
+                text = text.Replace($"{{counter.{key}}}", val.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        return text;
     }
 
     private string GetQuestStatus(string questId)
@@ -499,12 +518,46 @@ public sealed class SessionWorldRuntime
         return (state, actor);
     }
 
+    /// <summary>Syncs all WorldFlag quest objectives against current GameState.WorldState.Flags.</summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="content">Composed content.</param>
+    public void SyncWorldFlagObjectives(GameState state, GameContent content)
+    {
+        if (state.WorldState is null)
+        {
+            return;
+        }
+
+        foreach (var entry in this.Quests.Values.Where(q => q.Status == "Active"))
+        {
+            if (!content.Quests.TryGetValue(entry.QuestId, out var questDef))
+            {
+                continue;
+            }
+
+            var stage = questDef.Stages.FirstOrDefault(s => string.Equals(s.Id, entry.StageId, StringComparison.OrdinalIgnoreCase));
+            if (stage?.Objectives is null)
+            {
+                continue;
+            }
+
+            foreach (var obj in stage.Objectives.Where(o => o.Kind == QuestObjectiveKind.WorldFlag && !string.IsNullOrWhiteSpace(o.TargetId)))
+            {
+                if (state.WorldState.Flags.TryGetValue(obj.TargetId!, out var flagVal) && flagVal)
+                {
+                    entry.ObjectiveCounts[obj.Id] = obj.RequiredCount;
+                }
+            }
+        }
+    }
+
     private (GameState State, Character Actor) EvaluateAllQuestTransitions(
         GameState state,
         Character actor,
         GameContent content,
         List<string> feedback)
     {
+        this.SyncWorldFlagObjectives(state, content);
         for (var pass = 0; pass < 4; pass++)
         {
             var transitioned = false;

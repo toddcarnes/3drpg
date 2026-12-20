@@ -1280,20 +1280,45 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
         }
 
-        var result = ExplorationRules.SearchHiddenFeatures(state, this.Content, characterId);
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var result = ExplorationRules.SearchHiddenFeatures(state, sessionContent, characterId);
         if (!result.Success)
         {
             return this.ActionResult(false, result.Error ?? "Search failed.", this.BuildGameSnapshot(state));
         }
 
-        session.SetState(result.State);
-        var events = result.Events ?? Array.Empty<ExplorationEvent>();
-        var message = events.Count == 0
-            ? "You search the area and find nothing new."
-            : "Search found: " + string.Join(", ", events.Select(ev => ev.Kind == "trap_detected"
+        var updatedState = result.State;
+        var foundItems = (result.Events ?? Array.Empty<ExplorationEvent>())
+            .Select(ev => ev.Kind == "trap_detected"
                 ? $"trap {ev.SubjectId}"
-                : ev.Kind == "secret_door_discovered" ? $"secret door {ev.SubjectId}" : ev.Kind));
-        return this.ActionResult(true, message, this.BuildGameSnapshot(result.State));
+                : ev.Kind == "secret_door_discovered" ? $"secret door {ev.SubjectId}" : ev.Kind)
+            .ToList();
+
+        // Optional quest item discovery in Collapsed Watchtower: recover the Garrison Ledger.
+        if (string.Equals(updatedState.CurrentSceneId, "collapsed-watchtower", StringComparison.OrdinalIgnoreCase))
+        {
+            var alreadyRecovered = updatedState.WorldState?.Flags.TryGetValue("watchtower.ledger_recovered", out var rec) == true && rec;
+            if (!alreadyRecovered)
+            {
+                var flags = new Dictionary<string, bool>(updatedState.WorldState?.Flags ?? new Dictionary<string, bool>(), StringComparer.OrdinalIgnoreCase)
+                {
+                    ["watchtower.ledger_recovered"] = true,
+                };
+                updatedState = updatedState with
+                {
+                    WorldState = (updatedState.WorldState ?? new WorldState()) with { Flags = flags },
+                };
+                var world = this.GetWorldRuntime(updatedState.GameId, sessionContent);
+                world.SyncWorldFlagObjectives(updatedState, sessionContent);
+                foundItems.Add("Watchtower Garrison Ledger (quest objective completed)");
+            }
+        }
+
+        session.SetState(updatedState);
+        var message = foundItems.Count == 0
+            ? "You search the area and find nothing new."
+            : "Search found: " + string.Join(", ", foundItems);
+        return this.ActionResult(true, message, this.BuildGameSnapshot(updatedState));
     }
 
     private object HandleExplorationDoorAction(ExplorationDoorActionRequest request)
@@ -4625,7 +4650,7 @@ public sealed class GameServerRuntime
                 DialogueId = dialogue.Id,
                 NodeId = nextNode?.Id ?? currentNode!.Id,
                 Speaker = nextNode?.Speaker ?? currentNode!.Speaker,
-                Text = nextNode is not null ? SessionWorldRuntime.InterpolateText(nextNode.Text, actor, sessionContent) : "Conversation ended.",
+                Text = nextNode is not null ? SessionWorldRuntime.InterpolateText(nextNode.Text, actor, sessionContent, state) : "Conversation ended.",
                 Choices = Array.Empty<DialogueChoiceMessage>(),
                 Ended = true,
                 Feedback = feedback.ToArray(),
@@ -4681,7 +4706,7 @@ public sealed class GameServerRuntime
             DialogueId = dialogue.Id,
             NodeId = node.Id,
             Speaker = node.Speaker,
-            Text = SessionWorldRuntime.InterpolateText(node.Text, actor, content),
+            Text = SessionWorldRuntime.InterpolateText(node.Text, actor, content, state),
             Choices = choices.ToArray(),
             Ended = ended || choices.Count == 0,
             Feedback = feedback.ToArray(),
@@ -4699,6 +4724,7 @@ public sealed class GameServerRuntime
 
         var sessionContent = session.EffectiveContent ?? this.Content;
         var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
+        world.SyncWorldFlagObjectives(session.State, sessionContent);
         var entries = new List<QuestJournalEntryMessage>();
         foreach (var q in world.Quests.Values)
         {
