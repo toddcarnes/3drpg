@@ -204,6 +204,22 @@ public sealed class TuiClientEndToEndTests : IDisposable
     }
 
     [Fact]
+    public void DawnLikeTileRenderer_LoadsOfficialSpritesAndRendersGrid()
+    {
+        var renderer = DawnLikeTileRenderer.TryLoad();
+        Assert.NotNull(renderer);
+        var grid = new[]
+        {
+            new[] { '#', '>', '#' },
+            new[] { '#', '@', 'N' },
+            new[] { '#', 'M', 'a' },
+        };
+        var lines = renderer!.RenderGrid(grid, maxCols: 120, maxRows: 40);
+        Assert.Equal(12, lines.Count); // 3 rows * 4 half-block rows per 8x8 tile
+        Assert.All(lines, line => Assert.Contains("▀", line));
+    }
+
+    [Fact]
     public void SoloLobbySettings_ArePrivateSinglePlayerWithNoSpectators()
     {
         var settings = TuiApplication.CreateSoloLobbySettings("Todd", "watchtower-frontier");

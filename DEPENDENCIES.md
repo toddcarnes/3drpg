@@ -70,6 +70,12 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 | SkiaSharp | MIT | 2D graphics (Avalonia) |
 | HarfBuzzSharp | MIT | Text shaping (Avalonia) |
 
+## Third-Party Art & Asset Packs
+
+| Asset Pack | Version | License | Attribution & Purpose |
+|------------|---------|---------|-----------------------|
+| [DawnLike](https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181) | 1.81 | CC-BY 4.0 | 16x16 universal roguelike tileset by **DragonDePlatino**, using the 16-color palette by **DawnBringer**. Used for TUI pixel-tile rendering and 2D client sprites (`Assets/Tilesets/DawnLike/`). |
+
 ## Development & Test Dependencies
 
 | Package | Version | License | Purpose |

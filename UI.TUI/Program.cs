@@ -107,11 +107,13 @@ internal sealed class TuiApplication
         "bold white",
     };
 
+    private readonly DawnLikeTileRenderer? dawnLikeRenderer = DawnLikeTileRenderer.TryLoad();
     private readonly GameServerClient client = new();
     private readonly LocalGameServerHost? localServer;
     private readonly string? contentPath;
     private readonly string? savesPath;
     private readonly string? profilesPath;
+    private bool useDawnLikeTiles = true;
     private string host;
     private int port;
     private Guid? playerId;
@@ -2045,6 +2047,16 @@ internal sealed class TuiApplication
                     await this.PromptSaveGameAsync(gameId, log);
                     logScroll = 0;
                     TrimGameLog(log);
+                    continue;
+                case ConsoleKey.P:
+                    if (this.dawnLikeRenderer is not null)
+                    {
+                        this.useDawnLikeTiles = !this.useDawnLikeTiles;
+                        log.Add(this.useDawnLikeTiles ? "Switched map renderer to DawnLike pixel tiles." : "Switched map renderer to classic ASCII.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                    }
+
                     continue;
                 case ConsoleKey.E:
                     if (inCombat)
@@ -4002,46 +4014,56 @@ internal sealed class TuiApplication
                 enemyIndex++;
             }
 
-            for (var y = 0; y < grid.Length; y++)
+            if (this.useDawnLikeTiles && this.dawnLikeRenderer is not null)
             {
-                var topLine = new System.Text.StringBuilder();
-                var bottomLine = new System.Text.StringBuilder();
-                for (var x = 0; x < grid[y].Length; x++)
+                var viewportCols = Math.Max(40, GetConsoleWidth() - 32 - 34 - 4);
+                var viewportRows = Math.Max(16, Console.WindowHeight - 3 - 3 - GameLogVisibleLines - 8);
+                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, viewportCols, viewportRows));
+            }
+            else
+            {
+                for (var y = 0; y < grid.Length; y++)
                 {
-                    var cell = grid[y][x];
-                    var background = cell == '#' ? "#4b5a68" : "#1b232b";
-                    var foreground = cell == '@' && partyColorAt.TryGetValue((x, y), out var partyColor)
-                        ? partyColor
-                        : cell switch
-                        {
-                            '@' => "bold yellow",
-                            'N' => "bold cyan",
-                            'M' => "bold green",
-                            '>' => "bold yellow",
-                            'D' => "bold red",
-                            '!' => "bold red",
-                            '*' => "bold orange1",
-                            '+' => "yellow",
-                            '$' => "bold gold1",
-                            '\'' => "green",
-                            'x' => "green",
-                            _ when cell is >= 'a' and <= 'z' => "bold red",
-                            _ => "grey",
-                        };
-                    topLine.Append(cell == '#' ? $"[on {background}]        [/]" : $"[{foreground} on {background}]   {Markup.Escape(cell.ToString())}    [/]");
-                    bottomLine.Append($"[on {background}]        [/]");
-                }
+                    var topLine = new System.Text.StringBuilder();
+                    var bottomLine = new System.Text.StringBuilder();
+                    for (var x = 0; x < grid[y].Length; x++)
+                    {
+                        var cell = grid[y][x];
+                        var background = cell == '#' ? "#4b5a68" : "#1b232b";
+                        var foreground = cell == '@' && partyColorAt.TryGetValue((x, y), out var partyColor)
+                            ? partyColor
+                            : cell switch
+                            {
+                                '@' => "bold yellow",
+                                'N' => "bold cyan",
+                                'M' => "bold green",
+                                '>' => "bold yellow",
+                                'D' => "bold red",
+                                '!' => "bold red",
+                                '*' => "bold orange1",
+                                '+' => "yellow",
+                                '$' => "bold gold1",
+                                '\'' => "green",
+                                'x' => "green",
+                                _ when cell is >= 'a' and <= 'z' => "bold red",
+                                _ => "grey",
+                            };
+                        topLine.Append(cell == '#' ? $"[on {background}]        [/]" : $"[{foreground} on {background}]   {Markup.Escape(cell.ToString())}    [/]");
+                        bottomLine.Append($"[on {background}]        [/]");
+                    }
 
-                mapLines.Add(topLine.ToString());
-                mapLines.Add(bottomLine.ToString());
+                    mapLines.Add(topLine.ToString());
+                    mapLines.Add(bottomLine.ToString());
+                }
             }
         }
 
+        var renderModeTag = this.useDawnLikeTiles && this.dawnLikeRenderer is not null ? "DawnLike • [P] ASCII" : "ASCII • [P] DawnLike";
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(combat is null
-                ? "MAP  —  @ party  N npc  M merchant  > exit  $ loot  # wall  . floor  D locked  + door  ' open  ! trap"
-                : "MAP  —  @ party  $ loot  a-z enemies  # wall  . floor"),
+                ? $"MAP ({renderModeTag})  —  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap"
+                : $"MAP ({renderModeTag})  —  @ party  $ loot  a-z enemies"),
             Border = BoxBorder.Rounded,
             Expand = true,
         });
