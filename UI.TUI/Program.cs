@@ -29,7 +29,12 @@ internal static class Program
         string? profilesPath = null;
         for (var i = 0; i < args.Length; i++)
         {
-            if (args[i] == "--host" && i + 1 < args.Length)
+            if (args[i] is "-h" or "--help")
+            {
+                PrintUsage();
+                return 0;
+            }
+            else if (args[i] == "--host" && i + 1 < args.Length)
             {
                 host = args[++i];
             }
@@ -89,6 +94,27 @@ internal static class Program
             AnsiConsole.MarkupLine($"[red]Fatal: {Markup.Escape(ex.Message)}[/]");
             return 1;
         }
+    }
+
+    private static void PrintUsage()
+    {
+        Console.WriteLine("RPG Engine Terminal UI Client (UI.TUI)");
+        Console.WriteLine();
+        Console.WriteLine("Usage:");
+        Console.WriteLine("  UI.TUI [options]");
+        Console.WriteLine();
+        Console.WriteLine("Options:");
+        Console.WriteLine("  -h, --help             Show this help message and exit.");
+        Console.WriteLine("  --host <host>          Server hostname or IP address (default: 127.0.0.1).");
+        Console.WriteLine("  --port <port>          Server TCP port (default: 7777).");
+        Console.WriteLine("  --no-auto-server       Do not auto-start a local Engine.Server when none is listening.");
+        Console.WriteLine("  --content <path>       Built-in Content/ directory forwarded to auto-started local server.");
+        Console.WriteLine("  --saves <path>         Saves directory forwarded to auto-started local server.");
+        Console.WriteLine("  --profiles <path>      profiles.db path forwarded to auto-started local server.");
+        Console.WriteLine("  --prototype            Run the offline UI layout prototype harness.");
+        Console.WriteLine("  --variant <name>       Prototype layout variant (used with --prototype).");
+        Console.WriteLine("  --mode <name>          Prototype preview mode (used with --prototype).");
+        Console.WriteLine("  --once                 Render one prototype frame and exit (used with --prototype).");
     }
 }
 

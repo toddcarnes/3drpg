@@ -1,0 +1,87 @@
+# Command-Line Reference
+
+This guide documents all command-line switches supported by the 3DRPG executables.
+
+All binaries support `-h` / `--help` to display their usage summary directly in the terminal.
+
+---
+
+## `Engine.Server`
+
+Headless authoritative RPG game server (TCP + length-prefixed MessagePack).
+
+```bash
+Engine.Server [options]
+```
+
+| Switch | Default | Description |
+|--------|---------|-------------|
+| `-h`, `--help` | — | Print usage help and exit. |
+| `--bind <address>` | `127.0.0.1` | TCP bind address. Use `0.0.0.0` to accept LAN or Tailscale co-op connections. |
+| `--port <port>` | `7777` | TCP port to listen on. Pass `0` to let the OS assign an ephemeral port. |
+| `--content <path>` | Auto-detected | Path to the built-in `Content/` directory (`Base/`, `Campaigns/`, `Mods/`, `Schemas/`). When omitted, searches `Content/` next to the executable, then the current working directory, then parent directories. |
+| `--data-dir <path>` | OS app-data dir | Root directory for user data (`saves/`, `packs/`, `profiles.db`). Overrides the default OS data folder (`%LocalAppData%\3drpg` on Windows, `~/Library/Application Support/3drpg` on macOS, `~/.local/share/3drpg` on Linux) and persisted `settings.json`. |
+| `--saves <path>` | `<data-dir>/saves` | Directory storing per-save SQLite `.db` files. |
+| `--packs <path>` | `<data-dir>/packs` | Directory storing user-imported `.3drpgpack` campaigns (`campaigns/`) and mods (`mods/`). |
+| `--profiles <path>` | `<data-dir>/profiles.db` | SQLite database storing player accounts, friends, and the Character Vault. |
+| `--idle-shutdown-seconds <n>` | Disabled (`0`) | Automatically shut down after `<n>` seconds with no connected clients (used when auto-started by a local client). |
+
+### Examples
+
+```bash
+# Host a LAN / Tailscale co-op server on port 7777
+Engine.Server --bind 0.0.0.0 --port 7777
+
+# Store all saves, packs, and profiles on a secondary drive
+Engine.Server --data-dir D:\Games\3drpg-data
+```
+
+---
+
+## `UI.TUI`
+
+Interactive Spectre.Console terminal client with DawnLike pixel-tile and ASCII map rendering.
+
+```bash
+UI.TUI [options]
+```
+
+| Switch | Default | Description |
+|--------|---------|-------------|
+| `-h`, `--help` | — | Print usage help and exit. |
+| `--host <host>` | `127.0.0.1` | Hostname or IP address of the `Engine.Server` to connect to. |
+| `--port <port>` | `7777` | TCP port of the `Engine.Server`. |
+| `--no-auto-server` | Auto-start enabled | Prevent `UI.TUI` from automatically launching a local standalone `Engine.Server` when connecting to loopback and no server is listening. |
+| `--content <path>` | Auto-detected | Built-in `Content/` directory forwarded to the auto-started local `Engine.Server`. |
+| `--saves <path>` | Server default | Saves directory forwarded to the auto-started local `Engine.Server`. |
+| `--profiles <path>` | Server default | `profiles.db` path forwarded to the auto-started local `Engine.Server`. |
+| `--prototype` | Off | Launch the offline UI layout prototype harness instead of connecting to a server. |
+| `--variant <name>` | `a` | Layout variant for `--prototype`. |
+| `--mode <name>` | `exploration` | Preview mode (`exploration` or `combat`) for `--prototype`. |
+| `--once` | Off | Render a single prototype frame and exit (used with `--prototype`). |
+
+### Examples
+
+```bash
+# Play locally (auto-starts Engine.Server if needed)
+UI.TUI
+
+# Join a friend's co-op server
+UI.TUI --host 100.64.0.12 --port 7777 --no-auto-server
+```
+
+---
+
+## `ContentPipeline`
+
+Validates built-in Content Packs (`pack.json` + JSON schemas + cross-references + domain rules) and compiles MessagePack & `.3drpgpack` archives for release builds.
+
+```bash
+dotnet run --project ContentPipeline -- [contentRoot] [outputDir] [--dev]
+```
+
+| Argument / Switch | Default | Description |
+|-------------------|---------|-------------|
+| `contentRoot` (arg 0) | `Content` | Path to the `Content/` directory containing `Schemas/`, `Base/`, `Campaigns/`, and `Mods/`. |
+| `outputDir` (arg 1) | `<contentRoot>/Compiled` | Output directory for compiled `.msgpack` tables and `.3drpgpack` archives. |
+| `--dev` | Off | Validation-only mode; skips MessagePack compilation and `.3drpgpack` packaging. |

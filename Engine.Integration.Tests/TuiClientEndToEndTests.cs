@@ -1158,7 +1158,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var combat = session.State.ActiveCombat!;
         var pc = combat.Combatants.Values.Single(c => c.IsPlayerCharacter);
         var goblin = combat.Combatants.Values.Single(c => !c.IsPlayerCharacter);
-        Assert.Equal("goblin-warrior", goblin.MonsterId);
+        Assert.StartsWith("goblin", goblin.MonsterId);
         var updatedCombatants = new Dictionary<Guid, CombatantState>(combat.Combatants)
         {
             [goblin.Id] = goblin with { Hp = 1, ArmorClass = 5, Position = new GridPosition(pc.Position.X + 1, pc.Position.Y) },

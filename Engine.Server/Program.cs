@@ -28,6 +28,10 @@ internal static class Program
         {
             switch (args[i])
             {
+                case "-h":
+                case "--help":
+                    PrintUsage();
+                    return;
                 case "--port" when i + 1 < args.Length && int.TryParse(args[i + 1], out var port):
                     options.Port = port;
                     i++;
@@ -86,6 +90,25 @@ internal static class Program
         Console.WriteLine($"RPG Engine Server listening on {options.BindAddress}:{boundPort}");
         shutdown.Wait();
         server.StopAsync().GetAwaiter().GetResult();
+    }
+
+    private static void PrintUsage()
+    {
+        Console.WriteLine("RPG Engine Headless Server (Engine.Server)");
+        Console.WriteLine();
+        Console.WriteLine("Usage:");
+        Console.WriteLine("  Engine.Server [options]");
+        Console.WriteLine();
+        Console.WriteLine("Options:");
+        Console.WriteLine("  -h, --help                     Show this help message and exit.");
+        Console.WriteLine("  --bind <address>               TCP bind address (default: 127.0.0.1; use 0.0.0.0 for LAN/Tailscale).");
+        Console.WriteLine("  --port <port>                  TCP port to listen on (default: 7777; 0 for ephemeral).");
+        Console.WriteLine("  --content <path>               Built-in Content/ directory override (auto-detected if omitted).");
+        Console.WriteLine("  --data-dir <path>              User data root directory override (default: OS app-data dir).");
+        Console.WriteLine("  --saves <path>                 Game saves directory override (default: <data-dir>/saves).");
+        Console.WriteLine("  --packs <path>                 User-installed campaigns/mods directory override (default: <data-dir>/packs).");
+        Console.WriteLine("  --profiles <path>              profiles.db SQLite file override (default: <data-dir>/profiles.db).");
+        Console.WriteLine("  --idle-shutdown-seconds <n>    Shut down automatically after <n> seconds with no clients.");
     }
 
     private static string ResolveContentPath(string? explicitPath)
