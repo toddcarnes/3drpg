@@ -1812,6 +1812,9 @@ public sealed class GameServerRuntime
                 .OrderBy(s => s.Level)
                 .ThenBy(s => s.Name, StringComparer.Ordinal)
                 .ToArray(),
+            ExperiencePoints = character.Progression.ExperiencePoints,
+            NextLevelXp = character.Level < 20 ? ProgressionRules.GetXpThreshold(character.Level + 1) : character.Progression.ExperiencePoints,
+            PendingLevelUps = ProgressionRules.GetPendingLevelUps(character.Progression),
         };
     }
 

@@ -985,6 +985,16 @@ public sealed class TuiClientEndToEndTests : IDisposable
             },
             markDirty: false);
 
+        var detailBeforeLevelUp = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            CharacterId = pc.Id,
+        }));
+        Assert.True(detailBeforeLevelUp.ExperiencePoints >= 300);
+        Assert.Equal(300, detailBeforeLevelUp.NextLevelXp);
+        Assert.True(detailBeforeLevelUp.PendingLevelUps >= 1);
+
         var levelUp = Assert.IsType<GameActionResponse>(await client.SendAsync(new LevelUpCharacterRequest
         {
             PlayerId = profile.PlayerId,
@@ -995,6 +1005,16 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal(2, levelUp.Snapshot.ActiveParty[0].Level);
         Assert.True(levelUp.Snapshot.ActiveParty[0].MaxHp > created.MaxHp);
         Assert.Contains("Level 2", levelUp.Message);
+
+        var detailAfterLevelUp = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            CharacterId = pc.Id,
+        }));
+        Assert.Equal(2, detailAfterLevelUp.Level);
+        Assert.Equal(900, detailAfterLevelUp.NextLevelXp);
+        Assert.Equal(0, detailAfterLevelUp.PendingLevelUps);
     }
 
     private static string FindContentRoot()

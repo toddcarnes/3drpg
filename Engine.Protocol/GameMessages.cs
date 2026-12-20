@@ -913,6 +913,18 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets maximum spell slots by spell level.</summary>
     [Key(47)]
     public Dictionary<int, int> MaxSpellSlots { get; set; } = new();
+
+    /// <summary>Gets or sets current experience points.</summary>
+    [Key(48)]
+    public int ExperiencePoints { get; set; }
+
+    /// <summary>Gets or sets XP required for the next level.</summary>
+    [Key(49)]
+    public int NextLevelXp { get; set; }
+
+    /// <summary>Gets or sets number of pending level-ups available.</summary>
+    [Key(50)]
+    public int PendingLevelUps { get; set; }
 }
 
 /// <summary>Summary of one spell for UI spell pickers and spellbooks.</summary>

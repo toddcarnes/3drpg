@@ -1849,6 +1849,12 @@ internal sealed class TuiApplication
         AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — {Markup.Escape(detail.ClassName)} {detail.Level}[/]").LeftJustified());
         var summary = new Table().AddColumn("Attribute").AddColumn("Value");
         summary.AddRow("Class", $"{Markup.Escape(detail.ClassName)} {detail.Level} (Hit Die d{detail.HitDie})");
+        var xpDisplay = detail.Level >= 20
+            ? $"{detail.ExperiencePoints} XP (Max Level)"
+            : detail.PendingLevelUps > 0
+                ? $"{detail.ExperiencePoints} / {detail.NextLevelXp} XP ([yellow]LEVEL UP READY![/])"
+                : $"{detail.ExperiencePoints} / {detail.NextLevelXp} XP ({Math.Max(0, detail.NextLevelXp - detail.ExperiencePoints)} to Level {detail.Level + 1})";
+        summary.AddRow("XP", xpDisplay);
         summary.AddRow("Species / Background", $"{Markup.Escape(detail.SpeciesName)} / {Markup.Escape(detail.BackgroundName)}");
         summary.AddRow("Alignment", Markup.Escape(string.IsNullOrWhiteSpace(detail.Alignment) ? "-" : detail.Alignment));
         summary.AddRow("HP", $"{detail.CurrentHp}/{detail.MaxHp}" + (detail.TemporaryHp > 0 ? $" (+{detail.TemporaryHp} temp)" : string.Empty));
