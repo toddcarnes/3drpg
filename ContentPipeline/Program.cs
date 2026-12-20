@@ -43,7 +43,8 @@ internal static class Program
         "WorldStates",
         "Dialogues",
         "Quests",
-        "Localizations"
+        "Localizations",
+        "Factions"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -66,7 +67,8 @@ internal static class Program
         ["WorldStates"] = "world-state.schema.json",
         ["Dialogues"] = "dialogue.schema.json",
         ["Quests"] = "quest.schema.json",
-        ["Localizations"] = "localization.schema.json"
+        ["Localizations"] = "localization.schema.json",
+        ["Factions"] = "faction.schema.json"
     };
 
     /// <summary>
@@ -161,10 +163,11 @@ internal static class Program
 
             if (allErrors.Count == 0)
             {
-                Console.WriteLine("Running dialogue, quest graph, and world-state validation...");
+                Console.WriteLine("Running dialogue, quest graph, world-state, and faction/guild validation...");
                 var loader = new JsonContentLoader(contentRoot);
                 var loadedContent = await loader.LoadAsync();
                 allErrors.AddRange(DialogueQuestContentValidator.Validate(loadedContent));
+                allErrors.AddRange(FactionGuildContentValidator.Validate(loadedContent));
             }
 
             if (allErrors.Count > 0)

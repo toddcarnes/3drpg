@@ -321,6 +321,19 @@ public static partial class DialogueQuestContentValidator
             }
         }
 
+        foreach (var faction in content.Factions.Values)
+        {
+            factions.TryAdd(
+                faction.Id,
+                new WorldFactionDefinition(
+                    faction.Id,
+                    faction.Name,
+                    faction.ReputationScale.DefaultValue,
+                    faction.Description,
+                    faction.ReputationScale.MinValue,
+                    faction.ReputationScale.MaxValue));
+        }
+
         return new WorldIndex(flags, counters, variables, factions, npcs, regions, discoveries, localizationKeys);
     }
 
@@ -1258,7 +1271,38 @@ public static partial class DialogueQuestContentValidator
         return Dfs(start);
     }
 
-    private sealed record WorldIndex(
+    internal static WorldIndex CreateWorldIndexForExternalValidation(GameContent content)
+    {
+        var ignoredErrors = new List<string>();
+        return BuildWorldIndex(content, ignoredErrors);
+    }
+
+    internal static void ValidateEmbeddedCondition(
+        ConditionExpression? condition,
+        string path,
+        GameContent content,
+        WorldIndex index,
+        List<string> errors)
+    {
+        if (condition is null)
+        {
+            return;
+        }
+
+        ValidateCondition(condition, path, content, index, errors);
+    }
+
+    internal static void ValidateEmbeddedEffects(
+        IReadOnlyList<EffectAction>? effects,
+        string path,
+        GameContent content,
+        WorldIndex index,
+        List<string> errors)
+    {
+        ValidateEffects(effects, path, content, index, null, errors);
+    }
+
+    internal sealed record WorldIndex(
         Dictionary<string, WorldFlagDefinition> Flags,
         Dictionary<string, WorldCounterDefinition> Counters,
         Dictionary<string, WorldVariableDefinition> Variables,

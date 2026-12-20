@@ -95,6 +95,9 @@ public sealed record GameContent
     /// <summary>Localization text table definitions.</summary>
     public IReadOnlyDictionary<string, LocalizationTableDefinition> Localizations { get; init; } = new Dictionary<string, LocalizationTableDefinition>();
 
+    /// <summary>Faction and guild definitions (reputation scales, memberships, ranks, relations, services, deeds).</summary>
+    public IReadOnlyDictionary<string, FactionDefinition> Factions { get; init; } = new Dictionary<string, FactionDefinition>();
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

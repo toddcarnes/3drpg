@@ -1,0 +1,496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/faction.schema.json",
+  "title": "Faction and Guild Definition",
+  "type": "object",
+  "required": ["id", "name", "description", "category", "reputationScale"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "description": { "type": "string", "minLength": 1 },
+    "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Guild",
+        "Order",
+        "Town",
+        "City",
+        "Region",
+        "Militia",
+        "MerchantLeague",
+        "Cult",
+        "CriminalOrganization",
+        "Tribe",
+        "Custom"
+      ]
+    },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "version": { "type": "integer", "minimum": 1 },
+    "reputationScale": { "$ref": "#/definitions/reputationScale" },
+    "membership": { "$ref": "#/definitions/membership" },
+    "halls": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/hall" }
+    },
+    "npcRoles": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/npcRole" }
+    },
+    "services": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/service" }
+    },
+    "questHooks": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/questHook" }
+    },
+    "relations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/relation" }
+    },
+    "controlledRegionIds": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "ownershipTags": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+    },
+    "deeds": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/deed" }
+    },
+    "migrations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/migration" }
+    }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "reputationScale": {
+      "type": "object",
+      "required": ["minValue", "maxValue", "defaultValue", "tiers"],
+      "properties": {
+        "minValue": { "type": "integer" },
+        "maxValue": { "type": "integer" },
+        "defaultValue": { "type": "integer" },
+        "startingValue": { "type": "integer" },
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/reputationTier" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reputationTier": {
+      "type": "object",
+      "required": ["id", "name", "minValue", "maxValue", "attitudeMapping"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "title": { "type": "string" },
+        "titleKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "minValue": { "type": "integer" },
+        "maxValue": { "type": "integer" },
+        "attitudeMapping": { "type": "string", "enum": ["Friendly", "Indifferent", "Hostile"] },
+        "priceModifierPercent": { "type": "integer", "minimum": -50, "maximum": 200 },
+        "guardResponse": { "type": "string", "enum": ["Assist", "Normal", "Suspicious", "Detain", "AttackOnSight"] },
+        "vendorAccess": { "type": "boolean" },
+        "trainingAccess": { "type": "boolean" },
+        "questAccess": { "type": "boolean" },
+        "benefits": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "consequences": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      },
+      "additionalProperties": false
+    },
+    "membership": {
+      "type": "object",
+      "required": ["joinable", "ranks"],
+      "properties": {
+        "joinable": { "type": "boolean" },
+        "requiresInvitation": { "type": "boolean" },
+        "initiationFeeCopper": { "type": "integer", "minimum": 0 },
+        "eligibility": { "$ref": "#/definitions/membershipEligibility" },
+        "exclusiveWithFactionIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "dues": { "$ref": "#/definitions/dues" },
+        "obligations": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/obligation" }
+        },
+        "ranks": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/rank" }
+        },
+        "leaveEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        },
+        "expulsionEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "membershipEligibility": {
+      "type": "object",
+      "properties": {
+        "minLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "allowedClassIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "allowedSpeciesIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "requiredSkillIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "requiredToolIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "requiredFeatIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "minReputationTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "requiredQuestIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "condition": { "$ref": "#/definitions/condition" }
+      },
+      "additionalProperties": false
+    },
+    "dues": {
+      "type": "object",
+      "required": ["amountCopper", "intervalDays"],
+      "properties": {
+        "amountCopper": { "type": "integer", "minimum": 0 },
+        "intervalDays": { "type": "integer", "minimum": 1 },
+        "gracePeriodDays": { "type": "integer", "minimum": 0 },
+        "missedDuesPenaltyReputation": { "type": "integer", "maximum": 0 },
+        "expelAfterMissedIntervals": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "obligation": {
+      "type": "object",
+      "required": ["id", "name", "description"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string", "minLength": 1 },
+        "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "violationPenaltyReputation": { "type": "integer", "maximum": 0 },
+        "causesExpulsion": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "rank": {
+      "type": "object",
+      "required": ["id", "name", "order", "minReputation"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "title": { "type": "string" },
+        "titleKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "order": { "type": "integer", "minimum": 1 },
+        "minReputation": { "type": "integer" },
+        "minReputationTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "promotionFeeCopper": { "type": "integer", "minimum": 0 },
+        "requiredQuestIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "promotionCondition": { "$ref": "#/definitions/condition" },
+        "demotionReputationThreshold": { "type": "integer" },
+        "privileges": { "$ref": "#/definitions/rankPrivileges" }
+      },
+      "additionalProperties": false
+    },
+    "rankPrivileges": {
+      "type": "object",
+      "properties": {
+        "discountPercent": { "type": "integer", "minimum": 0, "maximum": 50 },
+        "trainingDiscountPercent": { "type": "integer", "minimum": 0, "maximum": 75 },
+        "stipendCopperPerInterval": { "type": "integer", "minimum": 0 },
+        "unlockedServiceIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "unlockedHallIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "grantedItemIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "grantedSpellIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "grantedTags": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "hall": {
+      "type": "object",
+      "required": ["id", "name"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "sceneId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "regionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "minRankId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "minReputationTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "accessCondition": { "$ref": "#/definitions/condition" },
+        "tags": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "npcRole": {
+      "type": "object",
+      "required": ["npcId", "role"],
+      "properties": {
+        "npcId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "role": {
+          "type": "string",
+          "enum": [
+            "Guildmaster",
+            "Officer",
+            "Trainer",
+            "Quartermaster",
+            "Vendor",
+            "QuestGiver",
+            "Guard",
+            "Recruiter",
+            "Informant",
+            "Envoy"
+          ]
+        },
+        "npcTemplateId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "hallId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "dialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "availabilityTags": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "service": {
+      "type": "object",
+      "required": ["id", "name", "kind", "baseCostCopper"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "Training",
+            "Vendor",
+            "Crafting",
+            "SafeRest",
+            "ContractBoard",
+            "Healing",
+            "Identify",
+            "BountyBoard",
+            "Custom"
+          ]
+        },
+        "description": { "type": "string" },
+        "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "baseCostCopper": { "type": "integer", "minimum": 0 },
+        "requiresMembership": { "type": "boolean" },
+        "minRankId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "minReputationTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "hallId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "providerNpcId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "condition": { "$ref": "#/definitions/condition" },
+        "offeredItemIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "offeredSpellIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "trainableSkillIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "questHook": {
+      "type": "object",
+      "required": ["questId", "hookType"],
+      "properties": {
+        "questId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "hookType": { "type": "string", "enum": ["Initiation", "Promotion", "Contract", "Standing", "Crisis"] },
+        "requiresMembership": { "type": "boolean" },
+        "minRankId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "minReputationTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "relation": {
+      "type": "object",
+      "required": ["targetFactionId", "relationType", "propagationCoefficient"],
+      "properties": {
+        "targetFactionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "relationType": {
+          "type": "string",
+          "enum": ["Ally", "Friendly", "Neutral", "Unfriendly", "Hostile", "Rival", "Vassal", "Overlord", "AtWar"]
+        },
+        "symmetric": { "type": "boolean" },
+        "propagationCoefficient": { "type": "number", "minimum": -1.0, "maximum": 1.0 },
+        "maxPropagationDepth": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "propagationFilter": { "type": "string", "enum": ["All", "PositiveOnly", "NegativeOnly", "None"] },
+        "mutuallyExclusiveMembership": { "type": "boolean" },
+        "relationChangeCondition": { "$ref": "#/definitions/condition" }
+      },
+      "additionalProperties": false
+    },
+    "deed": {
+      "type": "object",
+      "required": ["id", "name", "reputationDelta", "scope", "visibilityMode", "attributionMode"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "nameKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "description": { "type": "string" },
+        "descriptionKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "reputationDelta": { "type": "integer" },
+        "scope": { "type": "string", "enum": ["Actor", "Party", "Witnesses", "RegionResidents"] },
+        "visibilityMode": { "type": "string", "enum": ["Public", "Witnessed", "Secret", "FactionReported", "Rumor"] },
+        "attributionMode": { "type": "string", "enum": ["Known", "Disguised", "Unattributed"] },
+        "rumorDelayMinutes": { "type": "integer", "minimum": 0 },
+        "triggerEventKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "condition": { "$ref": "#/definitions/condition" },
+        "onAppliedEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "migration": {
+      "type": "object",
+      "required": ["fromVersion", "toVersion"],
+      "properties": {
+        "fromVersion": { "type": "integer", "minimum": 1 },
+        "toVersion": { "type": "integer", "minimum": 2 },
+        "factionIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "rankIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        },
+        "tierIdRemaps": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "condition": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not",
+            "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/condition" }
+        },
+        "child": { "$ref": "#/definitions/condition" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "effect": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude",
+            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
+            "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
+            "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/condition" },
+        "thenEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        },
+        "elseEffects": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/effect" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}
+

@@ -1,0 +1,121 @@
+{
+  "id": "goblin-raiders",
+  "name": "Cragmaw Goblin Raiders",
+  "description": "A band of opportunistic goblin raiders preying on frontier caravans and occupying the Collapsed Watchtower.",
+  "category": "Tribe",
+  "tags": [
+    "frontier",
+    "raiders",
+    "goblinoid"
+  ],
+  "version": 1,
+  "reputationScale": {
+    "minValue": -100,
+    "maxValue": 100,
+    "defaultValue": -25,
+    "startingValue": -25,
+    "tiers": [
+      {
+        "id": "blood-enemy",
+        "name": "Blood Enemy",
+        "title": "Goblin-Bane",
+        "minValue": -100,
+        "maxValue": -60,
+        "attitudeMapping": "Hostile",
+        "priceModifierPercent": 100,
+        "guardResponse": "AttackOnSight",
+        "vendorAccess": false,
+        "trainingAccess": false,
+        "questAccess": false,
+        "consequences": [
+          "Raider ambushes prioritize this character"
+        ]
+      },
+      {
+        "id": "hostile",
+        "name": "Hostile",
+        "minValue": -59,
+        "maxValue": -10,
+        "attitudeMapping": "Hostile",
+        "priceModifierPercent": 50,
+        "guardResponse": "AttackOnSight",
+        "vendorAccess": false,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "wary",
+        "name": "Wary Truce",
+        "minValue": -9,
+        "maxValue": 39,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 15,
+        "guardResponse": "Suspicious",
+        "vendorAccess": true,
+        "trainingAccess": false,
+        "questAccess": true
+      },
+      {
+        "id": "blood-pact",
+        "name": "Blood-Pact Ally",
+        "title": "Raider Friend",
+        "minValue": 40,
+        "maxValue": 100,
+        "attitudeMapping": "Friendly",
+        "priceModifierPercent": -10,
+        "guardResponse": "Assist",
+        "vendorAccess": true,
+        "trainingAccess": false,
+        "questAccess": true,
+        "benefits": [
+          "Safe passage through raider camps"
+        ]
+      }
+    ]
+  },
+  "relations": [
+    {
+      "targetFactionId": "watch-guard",
+      "relationType": "AtWar",
+      "symmetric": true,
+      "propagationCoefficient": -0.5,
+      "maxPropagationDepth": 1,
+      "propagationFilter": "All",
+      "mutuallyExclusiveMembership": true
+    },
+    {
+      "targetFactionId": "frontier-explorers-guild",
+      "relationType": "Hostile",
+      "symmetric": true,
+      "propagationCoefficient": -0.25,
+      "maxPropagationDepth": 1,
+      "propagationFilter": "All",
+      "mutuallyExclusiveMembership": false
+    }
+  ],
+  "ownershipTags": [
+    "raider-camp",
+    "ambush-territory"
+  ],
+  "deeds": [
+    {
+      "id": "slay-goblin-patrol",
+      "name": "Slew Raider Patrol",
+      "description": "Defeated a Cragmaw goblin raiding party.",
+      "reputationDelta": -20,
+      "scope": "Party",
+      "visibilityMode": "Witnessed",
+      "attributionMode": "Known"
+    },
+    {
+      "id": "pay-raider-tribute",
+      "name": "Paid Raider Tribute",
+      "description": "Bribed the goblin raiders with coin or supplies for safe passage.",
+      "reputationDelta": 15,
+      "scope": "Actor",
+      "visibilityMode": "Rumor",
+      "attributionMode": "Known",
+      "rumorDelayMinutes": 60
+    }
+  ]
+}

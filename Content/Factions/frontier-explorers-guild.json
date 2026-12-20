@@ -1,0 +1,288 @@
+{
+  "id": "frontier-explorers-guild",
+  "name": "Frontier Explorers' Guild",
+  "description": "An independent guild of cartographers, delvers, and problem-solvers chartering expeditions into ruined frontier sites.",
+  "category": "Guild",
+  "tags": [
+    "frontier",
+    "guild",
+    "exploration",
+    "adventurers"
+  ],
+  "version": 1,
+  "reputationScale": {
+    "minValue": -100,
+    "maxValue": 100,
+    "defaultValue": 0,
+    "startingValue": 0,
+    "tiers": [
+      {
+        "id": "blacklisted",
+        "name": "Blacklisted",
+        "title": "Oathbreaker",
+        "minValue": -100,
+        "maxValue": -40,
+        "attitudeMapping": "Hostile",
+        "priceModifierPercent": 50,
+        "guardResponse": "Detain",
+        "vendorAccess": false,
+        "trainingAccess": false,
+        "questAccess": false,
+        "consequences": [
+          "Barred from guild halls and contract boards"
+        ]
+      },
+      {
+        "id": "outsider",
+        "name": "Outsider",
+        "minValue": -39,
+        "maxValue": -1,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 10,
+        "guardResponse": "Suspicious",
+        "vendorAccess": true,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "associate",
+        "name": "Associate",
+        "minValue": 0,
+        "maxValue": 29,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 0,
+        "guardResponse": "Normal",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true
+      },
+      {
+        "id": "trusted",
+        "name": "Trusted Delver",
+        "title": "Guild Pathfinder",
+        "minValue": 30,
+        "maxValue": 69,
+        "attitudeMapping": "Friendly",
+        "priceModifierPercent": -10,
+        "guardResponse": "Assist",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true,
+        "benefits": [
+          "10% discount on guild provisions",
+          "Access to guild field training"
+        ]
+      },
+      {
+        "id": "luminary",
+        "name": "Guild Luminary",
+        "title": "Master Explorer",
+        "minValue": 70,
+        "maxValue": 100,
+        "attitudeMapping": "Friendly",
+        "priceModifierPercent": -20,
+        "guardResponse": "Assist",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true,
+        "benefits": [
+          "20% discount on guild provisions",
+          "Free safe rest at guild chapterhouses"
+        ]
+      }
+    ]
+  },
+  "membership": {
+    "joinable": true,
+    "requiresInvitation": false,
+    "initiationFeeCopper": 500,
+    "eligibility": {
+      "minLevel": 1,
+      "minReputationTierId": "associate"
+    },
+    "dues": {
+      "amountCopper": 200,
+      "intervalDays": 30,
+      "gracePeriodDays": 7,
+      "missedDuesPenaltyReputation": -5,
+      "expelAfterMissedIntervals": 3
+    },
+    "obligations": [
+      {
+        "id": "honor-guild-charter",
+        "name": "Honor the Charter",
+        "description": "Do not sabotage fellow guild expeditions or falsify frontier survey maps.",
+        "violationPenaltyReputation": -25,
+        "causesExpulsion": true
+      }
+    ],
+    "ranks": [
+      {
+        "id": "initiate",
+        "name": "Guild Initiate",
+        "title": "Initiate",
+        "order": 1,
+        "minReputation": 0,
+        "minReputationTierId": "associate",
+        "promotionFeeCopper": 0,
+        "privileges": {
+          "discountPercent": 5,
+          "trainingDiscountPercent": 10,
+          "unlockedServiceIds": [
+            "guild-provisions",
+            "guild-safe-bunk"
+          ],
+          "grantedItemIds": [
+            "torch"
+          ]
+        }
+      },
+      {
+        "id": "pathfinder",
+        "name": "Frontier Pathfinder",
+        "title": "Pathfinder",
+        "order": 2,
+        "minReputation": 30,
+        "minReputationTierId": "trusted",
+        "promotionFeeCopper": 1000,
+        "demotionReputationThreshold": 15,
+        "privileges": {
+          "discountPercent": 10,
+          "trainingDiscountPercent": 25,
+          "stipendCopperPerInterval": 500,
+          "unlockedServiceIds": [
+            "guild-provisions",
+            "guild-safe-bunk",
+            "guild-field-training"
+          ],
+          "grantedTags": [
+            "guild-charter-seal"
+          ]
+        }
+      },
+      {
+        "id": "guild-veteran",
+        "name": "Guild Veteran",
+        "title": "Veteran Explorer",
+        "order": 3,
+        "minReputation": 70,
+        "minReputationTierId": "luminary",
+        "promotionFeeCopper": 2500,
+        "demotionReputationThreshold": 50,
+        "privileges": {
+          "discountPercent": 20,
+          "trainingDiscountPercent": 40,
+          "stipendCopperPerInterval": 1500,
+          "unlockedServiceIds": [
+            "guild-provisions",
+            "guild-safe-bunk",
+            "guild-field-training"
+          ],
+          "grantedTags": [
+            "guild-charter-seal",
+            "guild-council-voice"
+          ]
+        }
+      }
+    ],
+    "leaveEffects": [
+      {
+        "kind": "ModifyFactionReputation",
+        "targetId": "frontier-explorers-guild",
+        "intValue": -5
+      }
+    ],
+    "expulsionEffects": [
+      {
+        "kind": "ModifyFactionReputation",
+        "targetId": "frontier-explorers-guild",
+        "intValue": -30
+      }
+    ]
+  },
+  "services": [
+    {
+      "id": "guild-provisions",
+      "name": "Expedition Provisions",
+      "kind": "Vendor",
+      "description": "Standard delving supplies, torches, rations, and healing kits.",
+      "baseCostCopper": 0,
+      "requiresMembership": false,
+      "minReputationTierId": "associate",
+      "offeredItemIds": [
+        "potion-of-healing",
+        "healers-kit",
+        "rations",
+        "torch",
+        "dagger"
+      ]
+    },
+    {
+      "id": "guild-field-training",
+      "name": "Survey & Delving Training",
+      "kind": "Training",
+      "description": "Guided training in scouting, stealth, and frontier survival.",
+      "baseCostCopper": 2000,
+      "requiresMembership": true,
+      "minRankId": "pathfinder",
+      "trainableSkillIds": [
+        "perception",
+        "survival",
+        "stealth",
+        "investigation"
+      ]
+    },
+    {
+      "id": "guild-safe-bunk",
+      "name": "Chapterhouse Rest Quarters",
+      "kind": "SafeRest",
+      "description": "Secure lodging for chartered guild members.",
+      "baseCostCopper": 100,
+      "requiresMembership": true,
+      "minRankId": "initiate"
+    }
+  ],
+  "questHooks": [
+    {
+      "questId": "clear-the-watchtower",
+      "hookType": "Contract",
+      "requiresMembership": false,
+      "minReputationTierId": "associate"
+    }
+  ],
+  "relations": [
+    {
+      "targetFactionId": "watch-guard",
+      "relationType": "Ally",
+      "symmetric": true,
+      "propagationCoefficient": 0.5,
+      "maxPropagationDepth": 1,
+      "propagationFilter": "All",
+      "mutuallyExclusiveMembership": false
+    },
+    {
+      "targetFactionId": "goblin-raiders",
+      "relationType": "Hostile",
+      "symmetric": true,
+      "propagationCoefficient": -0.25,
+      "maxPropagationDepth": 1,
+      "propagationFilter": "All",
+      "mutuallyExclusiveMembership": false
+    }
+  ],
+  "deeds": [
+    {
+      "id": "map-hidden-passage",
+      "name": "Mapped Hidden Passage",
+      "description": "Charted the concealed stone corridor beneath the Collapsed Watchtower.",
+      "reputationDelta": 15,
+      "scope": "Party",
+      "visibilityMode": "FactionReported",
+      "attributionMode": "Known",
+      "condition": {
+        "kind": "Discovery",
+        "targetId": "watchtower.hidden_passage"
+      }
+    }
+  ]
+}
