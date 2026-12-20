@@ -82,7 +82,11 @@
 
 **Character**: A player-owned adventurer in a session, held in the party roster and described by a Character Sheet.
 
-**Character Creation Flow**: The server-driven, six-step process for building a level-1 character: class → species → background → ability scores → equipment → spells.
+**Character Creation Flow**: The server-driven, seven-step process for building a level-1 character: class → species → background → features & languages → ability scores → equipment → spells.
+
+**Language**: A spoken, signed, or secret tongue from the SRD Standard or Rare language tables; every character begins with Common plus two Standard languages, with additional languages granted by features or backgrounds.
+
+**Weapon Mastery**: A class feature allowing a character to master specific proficient weapon types and unlock each weapon's mastery property (Cleave, Graze, Nick, Push, Sap, Slow, Topple, or Vex).
 
 **Character Sheet**: The canonical rules record of a character — identity, chosen class/species/lineage/background, final ability scores, hit points, AC, initiative, attack bonuses, save DCs, spell slots and spells, equipment, traits and features — consumed by the other rules systems.
 
