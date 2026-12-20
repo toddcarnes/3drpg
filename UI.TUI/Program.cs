@@ -113,7 +113,7 @@ internal sealed class TuiApplication
     private readonly string? contentPath;
     private readonly string? savesPath;
     private readonly string? profilesPath;
-    private bool useDawnLikeTiles = true;
+    private MapRenderMode mapRenderMode = MapRenderMode.DawnLikeNative16;
     private string host;
     private int port;
     private Guid? playerId;
@@ -2051,8 +2051,13 @@ internal sealed class TuiApplication
                 case ConsoleKey.P:
                     if (this.dawnLikeRenderer is not null)
                     {
-                        this.useDawnLikeTiles = !this.useDawnLikeTiles;
-                        log.Add(this.useDawnLikeTiles ? "Switched map renderer to DawnLike pixel tiles." : "Switched map renderer to classic ASCII.");
+                        this.mapRenderMode = this.mapRenderMode switch
+                        {
+                            MapRenderMode.DawnLikeNative16 => MapRenderMode.DawnLikeZoom8,
+                            MapRenderMode.DawnLikeZoom8 => MapRenderMode.ClassicAscii,
+                            _ => MapRenderMode.DawnLikeNative16,
+                        };
+                        log.Add($"Map renderer: {this.mapRenderMode}.");
                         logScroll = 0;
                         TrimGameLog(log);
                     }
@@ -4014,11 +4019,15 @@ internal sealed class TuiApplication
                 enemyIndex++;
             }
 
-            if (this.useDawnLikeTiles && this.dawnLikeRenderer is not null)
+            if (this.mapRenderMode != MapRenderMode.ClassicAscii && this.dawnLikeRenderer is not null)
             {
-                var viewportCols = Math.Max(40, GetConsoleWidth() - 32 - 34 - 4);
-                var viewportRows = Math.Max(16, Console.WindowHeight - 3 - 3 - GameLogVisibleLines - 8);
-                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, viewportCols, viewportRows));
+                var viewportCols = Math.Max(32, GetConsoleWidth() - 32 - 34 - 4);
+                var viewportRows = Math.Max(16, Console.WindowHeight - 3 - 3 - GameLogVisibleLines - 6);
+                var focusMember = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
+                var centerX = focusMember?.X ?? (grid[0].Length / 2);
+                var centerY = focusMember?.Y ?? (grid.Length / 2);
+                var tilePx = this.mapRenderMode == MapRenderMode.DawnLikeNative16 ? 16 : 8;
+                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, tilePx));
             }
             else
             {
@@ -4058,7 +4067,11 @@ internal sealed class TuiApplication
             }
         }
 
-        var renderModeTag = this.useDawnLikeTiles && this.dawnLikeRenderer is not null ? "DawnLike • [[P]] ASCII" : "ASCII • [[P]] DawnLike";
+        var renderModeTag = this.dawnLikeRenderer is null || this.mapRenderMode == MapRenderMode.ClassicAscii
+            ? "ASCII • [[P]] DawnLike 16x16"
+            : this.mapRenderMode == MapRenderMode.DawnLikeNative16
+                ? "DawnLike 16x16 • [[P]] 8x8"
+                : "DawnLike 8x8 • [[P]] ASCII";
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(combat is null

@@ -8,7 +8,19 @@ namespace UI.TUI;
 using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Text;
-using Spectre.Console;
+
+/// <summary>Map rendering mode cycled via the P hotkey.</summary>
+internal enum MapRenderMode
+{
+    /// <summary>Native 16x16 DawnLike pixel art centered on the player.</summary>
+    DawnLikeNative16,
+
+    /// <summary>Zoomed-out 8x8 DawnLike pixel overview centered on the player.</summary>
+    DawnLikeZoom8,
+
+    /// <summary>Classic full-map ASCII view.</summary>
+    ClassicAscii,
+}
 
 /// <summary>
 /// Renders DawnLike 16x16 pixel-art tiles (CC-BY 4.0 by DragonDePlatino, palette by DawnBringer)
@@ -17,7 +29,7 @@ using Spectre.Console;
 internal sealed class DawnLikeTileRenderer
 {
     private const int TileSize = 16;
-    private readonly Dictionary<string, RgbaTile> tiles = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, RgbaTile> tiles;
 
     private DawnLikeTileRenderer(Dictionary<string, RgbaTile> tiles)
     {
@@ -43,7 +55,8 @@ internal sealed class DawnLikeTileRenderer
             var trapSheet = PngImage.Load(Path.Combine(root, "Objects", "Trap0.png"));
             var moneySheet = PngImage.Load(Path.Combine(root, "Items", "Money.png"));
 
-            var floor = tileSheet.ExtractTile(3, 2);
+            // Subtle dark slate floor so sprites pop cleanly without a heavy grid border.
+            var floor = RgbaTile.CreateSubtleFloor();
             var wall = tileSheet.ExtractTile(5, 2);
 
             var map = new Dictionary<string, RgbaTile>(StringComparer.OrdinalIgnoreCase)
@@ -71,46 +84,55 @@ internal sealed class DawnLikeTileRenderer
         }
     }
 
-    /// <summary>Renders a 2D map grid using DawnLike pixel tiles scaled to fit the available viewport.</summary>
+    /// <summary>Renders a camera-centered viewport of a 2D map grid using DawnLike pixel tiles.</summary>
     /// <param name="grid">Character grid representing map cells.</param>
+    /// <param name="centerX">Camera center X (usually the player's X).</param>
+    /// <param name="centerY">Camera center Y (usually the player's Y).</param>
     /// <param name="maxCols">Maximum available character columns in the map viewport.</param>
     /// <param name="maxRows">Maximum available character rows in the map viewport.</param>
+    /// <param name="tilePixels">Pixels per tile (16 for native 1:1, 8 for zoomed-out).</param>
     /// <returns>Spectre.Console markup lines ready for rendering.</returns>
-    public List<string> RenderGrid(char[][] grid, int maxCols, int maxRows)
+    public List<string> RenderGrid(char[][] grid, int centerX, int centerY, int maxCols, int maxRows, int tilePixels = 16)
     {
-        var height = grid.Length;
-        var width = height > 0 ? grid[0].Length : 0;
-        if (width == 0 || height == 0)
+        var mapHeight = grid.Length;
+        var mapWidth = mapHeight > 0 ? grid[0].Length : 0;
+        if (mapWidth == 0 || mapHeight == 0)
         {
             return new List<string>();
         }
 
-        // Choose crisp downscale factor (8x8 pixels = 8 cols x 4 rows, or 4x4 pixels = 4 cols x 2 rows)
-        var tilePixelW = (width * 8 <= maxCols && height * 4 <= maxRows) ? 8 : 4;
-        var tilePixelH = tilePixelW; // square pixels -> tilePixelH/2 terminal rows per tile
-        var rowsPerTile = tilePixelH / 2;
+        var pixelSize = tilePixels >= 16 ? 16 : 8;
+        var rowsPerTile = pixelSize / 2;
 
-        var output = new List<string>(height * rowsPerTile);
-        for (var gy = 0; gy < height; gy++)
+        var visibleTilesX = Math.Max(1, Math.Min(mapWidth, maxCols / pixelSize));
+        var visibleTilesY = Math.Max(1, Math.Min(mapHeight, maxRows / rowsPerTile));
+
+        var startX = Math.Clamp(centerX - (visibleTilesX / 2), 0, Math.Max(0, mapWidth - visibleTilesX));
+        var startY = Math.Clamp(centerY - (visibleTilesY / 2), 0, Math.Max(0, mapHeight - visibleTilesY));
+        var endX = startX + visibleTilesX;
+        var endY = startY + visibleTilesY;
+
+        var output = new List<string>(visibleTilesY * rowsPerTile);
+        for (var gy = startY; gy < endY; gy++)
         {
-            var rowTiles = new RgbaTile[width];
-            for (var gx = 0; gx < width; gx++)
+            var rowTiles = new RgbaTile[visibleTilesX];
+            for (var i = 0; i < visibleTilesX; i++)
             {
-                rowTiles[gx] = this.ResolveTile(grid[gy][gx]);
+                rowTiles[i] = this.ResolveTile(grid[gy][startX + i]);
             }
 
             for (var ty = 0; ty < rowsPerTile; ty++)
             {
-                var pyTop = (ty * 2) * TileSize / tilePixelH;
-                var pyBot = ((ty * 2) + 1) * TileSize / tilePixelH;
-                var sb = new StringBuilder(width * tilePixelW * 24);
+                var pyTop = (ty * 2) * TileSize / pixelSize;
+                var pyBot = ((ty * 2) + 1) * TileSize / pixelSize;
+                var sb = new StringBuilder(visibleTilesX * pixelSize * 24);
 
-                for (var gx = 0; gx < width; gx++)
+                for (var i = 0; i < visibleTilesX; i++)
                 {
-                    var tile = rowTiles[gx];
-                    for (var tx = 0; tx < tilePixelW; tx++)
+                    var tile = rowTiles[i];
+                    for (var tx = 0; tx < pixelSize; tx++)
                     {
-                        var px = tx * TileSize / tilePixelW;
+                        var px = tx * TileSize / pixelSize;
                         var top = tile.GetPixel(px, pyTop);
                         var bot = tile.GetPixel(px, pyBot);
                         sb.Append("[#")
@@ -182,6 +204,23 @@ internal sealed class DawnLikeTileRenderer
             this.pixels = pixels;
         }
 
+        public static RgbaTile CreateSubtleFloor()
+        {
+            var pixels = new Rgba[TileSize * TileSize];
+            var baseCol = new Rgba(30, 36, 44, 255);
+            var speckCol = new Rgba(38, 46, 56, 255);
+            for (var y = 0; y < TileSize; y++)
+            {
+                for (var x = 0; x < TileSize; x++)
+                {
+                    var isSpeck = (x == 3 && y == 4) || (x == 11 && y == 12);
+                    pixels[(y * TileSize) + x] = isSpeck ? speckCol : baseCol;
+                }
+            }
+
+            return new RgbaTile(pixels);
+        }
+
         public Rgba GetPixel(int x, int y)
             => this.pixels[(Math.Clamp(y, 0, TileSize - 1) * TileSize) + Math.Clamp(x, 0, TileSize - 1)];
 
@@ -237,7 +276,7 @@ internal sealed class DawnLikeTileRenderer
                 throw new InvalidDataException($"PNG too short: {path}");
             }
 
-            var pos = 8; // skip PNG signature
+            var pos = 8;
             int width = 0, height = 0;
             byte bitDepth = 0, colorType = 0;
             byte[]? palette = null;
