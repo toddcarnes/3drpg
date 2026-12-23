@@ -1,13 +1,13 @@
 {
-  "id": "watchtower-patrol",
-  "name": "Watchtower Patrol",
-  "description": "A small goblin patrol left behind in the ruined watchtower.",
+  "id": "wilds-patrol",
+  "name": "Wilds Raider Patrol",
+  "description": "A small raider patrol scouting the borderland woods and ruins.",
   "entries": [
     {
       "monsterId": "goblin-minion",
       "weight": 4,
       "minCount": 1,
-      "maxCount": 1,
+      "maxCount": 2,
       "minLevel": 1,
       "maxLevel": 2
     },
@@ -23,6 +23,6 @@
   "checkFrequency": "hour",
   "terrainTags": [
     "ruin",
-    "dungeon"
+    "woods"
   ]
 }

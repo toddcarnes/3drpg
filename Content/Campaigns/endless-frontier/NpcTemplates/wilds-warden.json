@@ -1,7 +1,7 @@
 {
-  "id": "frontier-watch-guard",
-  "name": "Frontier Watch Guard",
-  "description": "Procedurally generated Watch Guard soldier patrolling borderland outposts and roads.",
+  "id": "wilds-warden",
+  "name": "Frontier Wilds Warden",
+  "description": "Procedurally generated warden patrolling frontier camps and borderland trails.",
   "schemaVersion": 1,
   "role": "Guard",
   "speciesIds": ["human", "dwarf", "halfling"],
@@ -15,10 +15,10 @@
   "skillProficiencyIds": ["athletics", "perception"],
   "languageIds": ["common"],
   "startingItemIds": ["longsword", "shield", "chain-mail", "torch"],
-  "lootTableId": "goblin-individual-loot",
+  "lootTableId": "wilds-individual-loot",
   "currencyCpMin": 50,
   "currencyCpMax": 200,
-  "factionId": "watch-guard",
+  "factionId": "wilds-wardens",
   "defaultAttitude": "Friendly",
   "dispositionTags": ["dutiful", "vigilant"],
   "schedule": [

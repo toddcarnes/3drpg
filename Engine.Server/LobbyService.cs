@@ -117,6 +117,7 @@ public sealed class LobbyService
     private readonly int maxChatLength;
     private readonly int maxMessagesPerMinute;
     private readonly Func<LobbyState, GameSession?>? sessionFactory;
+    private readonly Func<LobbySettings, (string Code, string Message)?>? settingsValidator;
     private readonly Dictionary<Guid, LobbyRuntime> lobbies = new();
     private readonly Dictionary<string, Guid> joinCodes = new(StringComparer.OrdinalIgnoreCase);
 
@@ -129,13 +130,15 @@ public sealed class LobbyService
     /// <param name="maxChatLength">Maximum chat message length.</param>
     /// <param name="maxMessagesPerMinute">Per-player chat rate limit.</param>
     /// <param name="sessionFactory">Optional factory creating a GameSession when the host starts.</param>
+    /// <param name="settingsValidator">Optional validator for lobby pack/campaign settings; returns (code, message) on error.</param>
     public LobbyService(
         TimeSpan? disconnectGrace = null,
         Func<DateTime>? utcClock = null,
         int chatHistoryLimit = 100,
         int maxChatLength = 500,
         int maxMessagesPerMinute = 20,
-        Func<LobbyState, GameSession?>? sessionFactory = null)
+        Func<LobbyState, GameSession?>? sessionFactory = null,
+        Func<LobbySettings, (string Code, string Message)?>? settingsValidator = null)
     {
         this.disconnectGrace = disconnectGrace ?? TimeSpan.FromSeconds(90);
         if (this.disconnectGrace <= TimeSpan.Zero)
@@ -148,6 +151,7 @@ public sealed class LobbyService
         this.maxChatLength = Math.Max(1, maxChatLength);
         this.maxMessagesPerMinute = Math.Max(1, maxMessagesPerMinute);
         this.sessionFactory = sessionFactory;
+        this.settingsValidator = settingsValidator;
     }
 
     /// <summary>Gets number of active in-memory lobbies.</summary>
@@ -173,6 +177,11 @@ public sealed class LobbyService
     {
         lock (this.gate)
         {
+            if (settings is not null && this.settingsValidator?.Invoke(settings) is { } validationError)
+            {
+                return new LobbyOperationResult(false, ErrorCode: validationError.Code, Error: validationError.Message);
+            }
+
             try
             {
                 var lobbyId = Guid.NewGuid();
@@ -432,7 +441,14 @@ public sealed class LobbyService
     /// <param name="settings">New settings.</param>
     /// <returns>Lobby operation result.</returns>
     public LobbyOperationResult UpdateSettings(Guid lobbyId, Guid actorId, LobbySettings settings)
-        => this.MutateLocked(lobbyId, lobby => LobbyRules.UpdateSettings(lobby, actorId, settings));
+    {
+        if (this.settingsValidator?.Invoke(settings) is { } validationError)
+        {
+            return new LobbyOperationResult(false, ErrorCode: validationError.Code, Error: validationError.Message);
+        }
+
+        return this.MutateLocked(lobbyId, lobby => LobbyRules.UpdateSettings(lobby, actorId, settings));
+    }
 
     /// <summary>Transfers host role.</summary>
     /// <param name="lobbyId">Lobby id.</param>

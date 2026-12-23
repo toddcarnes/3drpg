@@ -1,7 +1,7 @@
 {
   "id": "frontier-wandering-scout",
-  "name": "Frontier Explorers Guild Scout",
-  "description": "Procedurally generated wilderness scout tracking goblin movement and offering frontier contracts.",
+  "name": "Frontier Wandering Scout",
+  "description": "Procedurally generated wilderness scout tracking raider movement and offering frontier contracts.",
   "schemaVersion": 1,
   "role": "Scout",
   "speciesIds": ["elf", "human", "halfling"],
@@ -17,7 +17,7 @@
   "startingItemIds": ["shortbow", "arrows", "dagger", "leather-armor", "rations"],
   "currencyCpMin": 100,
   "currencyCpMax": 400,
-  "factionId": "frontier-explorers-guild",
+  "factionId": "wilds-wardens",
   "defaultAttitude": "Friendly",
   "dispositionTags": ["observant", "pragmatic"],
   "schedule": [

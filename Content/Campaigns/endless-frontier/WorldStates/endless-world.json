@@ -1,7 +1,7 @@
 {
   "id": "endless-world",
   "name": "Endless Frontier World State",
-  "description": "Base world-state catalog for procedurally generated Endless Frontier sandboxes.",
+  "description": "Base world-state catalog for procedurally generated Endless Frontier worlds.",
   "namespace": "endless",
   "version": 1,
   "flags": [],
@@ -18,28 +18,20 @@
   "variables": [],
   "factions": [
     {
-      "id": "watch-guard",
-      "name": "Frontier Watch Guard",
-      "description": "Expeditionary militia maintaining frontier camps.",
+      "id": "wilds-wardens",
+      "name": "Wilds Wardens",
+      "description": "Independent frontier scouts and wardens maintaining expedition camps.",
       "defaultReputation": 0,
-      "minReputation": -100,
-      "maxReputation": 100
-    },
-    {
-      "id": "goblin-raiders",
-      "name": "Cragmaw Goblin Raiders",
-      "description": "Raiding bands prowling the procedural frontier.",
-      "defaultReputation": -25,
       "minReputation": -100,
       "maxReputation": 100
     }
   ],
   "npcs": [
     {
-      "id": "captain-bren",
-      "name": "Captain Bren",
-      "title": "Expedition Quartermaster",
-      "factionId": "watch-guard",
+      "id": "camp-quartermaster",
+      "name": "Camp Quartermaster",
+      "title": "Expedition Provisioner",
+      "factionId": "wilds-wardens",
       "defaultAttitude": "Friendly",
       "sceneId": "frontier-camp",
       "x": 3,
@@ -49,8 +41,8 @@
   ],
   "regions": [
     {
-      "id": "watchtower-outskirts",
-      "name": "Expedition Staging Grounds",
+      "id": "uncharted-wilds",
+      "name": "Uncharted Wilds",
       "defaultState": "contested",
       "allowedStates": ["contested", "secured", "overrun"],
       "sceneIds": ["frontier-camp"]

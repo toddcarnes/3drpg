@@ -1,7 +1,7 @@
 {
   "id": "endless-frontier",
-  "name": "Endless Frontier (Random World)",
-  "description": "On-the-fly procedurally generated frontier roguelike sandbox built on SRD 5.2.1 Base Rules.",
+  "name": "Endless Frontier (Generator Pack)",
+  "description": "Reusable procedural world generator pack built strictly on SRD 5.2.1 Base Rules.",
   "kind": "campaign",
   "version": "1.0.0",
   "minEngineVersion": "1.0.0",
@@ -16,19 +16,19 @@
     "worldMode": "procedural",
     "startingSceneId": "frontier-camp",
     "initialWorldStateId": "endless-world",
-    "worldgenThemeIds": ["watchtower-borderlands"],
+    "worldgenThemeIds": ["wilds-borderlands"],
     "worldgenPresets": [
       {
         "id": "borderlands-standard",
         "name": "Borderlands Standard",
-        "description": "Balanced pine woods and craggy watchtower hills with random seed.",
-        "themeId": "watchtower-borderlands"
+        "description": "Balanced pine woods and craggy highland ruins with a random seed.",
+        "themeId": "wilds-borderlands"
       },
       {
-        "id": "goblin-gauntlet",
-        "name": "Goblin Gauntlet",
-        "description": "Deterministic frontier seed packed with ruined watchtowers.",
-        "themeId": "watchtower-borderlands",
+        "id": "raider-gauntlet",
+        "name": "Raider Gauntlet",
+        "description": "Deterministic frontier seed packed with ruined borderland sites.",
+        "themeId": "wilds-borderlands",
         "seed": 424242
       }
     ],
@@ -47,6 +47,6 @@
       "min": 1,
       "max": 20
     },
-    "tags": ["procedural", "roguelike", "sandbox", "random-world"]
+    "tags": ["procedural", "generator-pack", "sandbox", "random-world"]
   }
 }

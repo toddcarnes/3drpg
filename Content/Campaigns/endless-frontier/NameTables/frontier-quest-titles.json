@@ -4,7 +4,7 @@
   "description": "Dynamic title templates for procedural frontier contracts and bounties.",
   "schemaVersion": 1,
   "category": "Quest",
-  "regionIds": ["watchtower-outskirts"],
+  "regionIds": ["uncharted-wilds"],
   "cultureTags": ["frontier", "contract"],
   "pools": [
     {
@@ -22,7 +22,7 @@
         { "text": "the Border Road", "weight": 10 },
         { "text": "the Cragline", "weight": 10 },
         { "text": "the Old Outpost", "weight": 10 },
-        { "text": "the Watchtower Trail", "weight": 10 }
+        { "text": "the Wilds Trail", "weight": 10 }
       ]
     }
   ],

@@ -92,6 +92,26 @@ public sealed record CampaignMetadata(
     LevelRange? AllowedImportLevelRange = null,
     IReadOnlyList<string>? Tags = null);
 
+/// <summary>Mod-specific compatibility metadata inside pack.json (optional, allowed only when Kind == Mod).</summary>
+/// <param name="CompatibleWorldModes">Optional list of world modes this mod supports. When null or empty, compatible with all world modes unless restricted by target campaigns or campaign dependencies.</param>
+/// <param name="TargetCampaignIds">Optional list of campaign or generator pack IDs this mod targets. When non-empty, this mod is campaign-specific and may only load with one of the listed packs.</param>
+public sealed record ModMetadata(
+    IReadOnlyList<WorldMode>? CompatibleWorldModes = null,
+    IReadOnlyList<string>? TargetCampaignIds = null);
+
+/// <summary>Result of checking whether a Mod pack is compatible with a given Campaign or Generator Pack.</summary>
+/// <param name="IsCompatible">True when the mod may be loaded with the campaign.</param>
+/// <param name="ErrorCode">Optional machine-readable incompatibility code.</param>
+/// <param name="Reason">Optional human-readable explanation when incompatible.</param>
+public sealed record ModCompatibilityResult(
+    bool IsCompatible,
+    string? ErrorCode = null,
+    string? Reason = null)
+{
+    /// <summary>Singleton compatible result.</summary>
+    public static readonly ModCompatibilityResult Compatible = new(true);
+}
+
 /// <summary>Manifest (pack.json) describing a Base Rules, Campaign, or Mod Content Pack.</summary>
 public sealed record ContentPackManifest(
     string Id,
@@ -107,7 +127,8 @@ public sealed record ContentPackManifest(
     string? UpdateUrl = null,
     string? Changelog = null,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? Removals = null,
-    CampaignMetadata? Campaign = null);
+    CampaignMetadata? Campaign = null,
+    ModMetadata? Mod = null);
 
 /// <summary>Lightweight discovered pack metadata registered without loading all content records.</summary>
 public sealed record PackDescriptor(

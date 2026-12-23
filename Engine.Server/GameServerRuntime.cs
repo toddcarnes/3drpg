@@ -119,7 +119,10 @@ public sealed class GameServerRuntime
         this.saveManager = new SaveManager(savesDirectory, this.Content);
         this.Vault = new CharacterVault(profileDatabasePath, this.Content);
         this.Social = new SocialService(profileDatabasePath, utcClock);
-        this.Lobbies = new LobbyService(utcClock: utcClock, sessionFactory: this.CreateSessionFromLobby);
+        this.Lobbies = new LobbyService(
+            utcClock: utcClock,
+            sessionFactory: this.CreateSessionFromLobby,
+            settingsValidator: this.ValidateLobbyPackSettings);
     }
 
     /// <summary>Gets loaded content.</summary>
@@ -2849,6 +2852,52 @@ public sealed class GameServerRuntime
         };
     }
 
+    private (string Code, string Message)? ValidateLobbyPackSettings(LobbySettings settings)
+    {
+        if (this.PackRegistry.Packs.Count == 0)
+        {
+            return null;
+        }
+
+        var campaignId = settings.CampaignId;
+        if (!string.IsNullOrWhiteSpace(campaignId))
+        {
+            var campaign = this.PackRegistry.GetPack(campaignId);
+            if (campaign is null)
+            {
+                return ("missing_campaign", $"Campaign pack '{campaignId}' is not installed.");
+            }
+
+            if (campaign.Kind != PackKind.Campaign)
+            {
+                return ("invalid_campaign_kind", $"Pack '{campaignId}' is kind '{campaign.Kind}', not 'campaign'.");
+            }
+        }
+
+        var modPackIds = settings.ModPackIds ?? settings.ContentPackIds;
+        if (modPackIds is { Count: > 0 })
+        {
+            var effectiveCampaignId = !string.IsNullOrWhiteSpace(campaignId)
+                ? campaignId
+                : this.PackRegistry.GetPack(CoreProtectedContent.DefaultStarterCampaignId) is not null
+                    ? CoreProtectedContent.DefaultStarterCampaignId
+                    : null;
+
+            foreach (var modId in modPackIds.Where(id => !string.IsNullOrWhiteSpace(id)))
+            {
+                var compat = this.PackRegistry.CheckModCompatibility(modId, effectiveCampaignId);
+                if (!compat.IsCompatible)
+                {
+                    return (
+                        compat.ErrorCode ?? "incompatible_mod",
+                        compat.Reason ?? $"Mod '{modId}' is incompatible with campaign '{effectiveCampaignId ?? "none"}'.");
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static LobbySettings ToDomainSettings(LobbySettingsMessage message)
         => new(
             message.Name,
@@ -2867,7 +2916,8 @@ public sealed class GameServerRuntime
             message.WorldgenThemeId,
             message.WorldSeed,
             message.WorldgenPresetId,
-            message.ResumeSaveId);
+            message.ResumeSaveId,
+            message.WorldName);
 
     private static LobbySettingsMessage ToMessageSettings(LobbySettings settings)
         => new()
@@ -2889,6 +2939,7 @@ public sealed class GameServerRuntime
             WorldSeed = settings.WorldSeed,
             WorldgenPresetId = settings.WorldgenPresetId,
             ResumeSaveId = settings.ResumeSaveId,
+            WorldName = settings.WorldName,
         };
 
     private LobbyStateMessage ToMessage(LobbyState lobby, Guid? viewerId = null)
@@ -4025,6 +4076,7 @@ public sealed class GameServerRuntime
     {
         var manifest = descriptor.Manifest;
         var campaign = manifest.Campaign;
+        var mod = manifest.Mod;
         return new ContentPackSummaryMessage
         {
             Id = descriptor.Id,
@@ -4046,6 +4098,8 @@ public sealed class GameServerRuntime
             AllowVaultImport = campaign?.AllowVaultImport ?? true,
             Tags = campaign?.Tags?.ToArray() ?? Array.Empty<string>(),
             DependencyIds = manifest.Dependencies?.Select(d => d.Id).ToArray() ?? Array.Empty<string>(),
+            CompatibleWorldModes = mod?.CompatibleWorldModes?.Select(m => m.ToString().ToLowerInvariant()).ToArray() ?? Array.Empty<string>(),
+            TargetCampaignIds = mod?.TargetCampaignIds?.ToArray() ?? Array.Empty<string>(),
         };
     }
 
@@ -4079,6 +4133,13 @@ public sealed class GameServerRuntime
         if (!string.IsNullOrWhiteSpace(request.KindFilter))
         {
             packs = packs.Where(p => string.Equals(p.Kind.ToString(), request.KindFilter, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.CompatibleWithCampaignId))
+        {
+            packs = packs.Where(p =>
+                p.Kind != PackKind.Mod ||
+                this.PackRegistry.CheckModCompatibility(p.Id, request.CompatibleWithCampaignId).IsCompatible);
         }
 
         return new ListContentPacksResponse

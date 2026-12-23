@@ -1,9 +1,9 @@
 {
-  "id": "watchtower-borderlands",
-  "name": "Watchtower Borderlands",
-  "description": "Frontier hills, pine woods, and ruined watchtowers contested by the Watch Guard and goblin raiders.",
+  "id": "wilds-borderlands",
+  "name": "Wilds Borderlands",
+  "description": "Uncharted pine woods, craggy hills, and weathered ruins ready for procedural world generation.",
   "schemaVersion": 1,
-  "themeTags": ["frontier", "borderlands", "ruin", "goblin"],
+  "themeTags": ["frontier", "borderlands", "ruin", "wilds"],
   "defaultNameTableId": "frontier-dungeon-names",
   "defaultFallbackSceneId": "frontier-camp",
   "terrainPalette": [
@@ -20,7 +20,7 @@
       "name": "Borderland Pine Woods",
       "travelSpeedModifier": 0.85,
       "hazardIds": ["extreme-cold"],
-      "encounterTableIds": ["watchtower-patrol"],
+      "encounterTableIds": ["wilds-patrol"],
       "terrainWeights": [
         { "symbol": ".", "weight": 55 },
         { "symbol": "T", "weight": 35 },
@@ -30,10 +30,10 @@
     },
     {
       "id": "craggy-hills",
-      "name": "Craggy Watchtower Hills",
+      "name": "Craggy Frontier Hills",
       "travelSpeedModifier": 0.75,
       "hazardIds": ["falling"],
-      "encounterTableIds": ["watchtower-patrol", "goblin-warrens"],
+      "encounterTableIds": ["wilds-patrol", "wilds-skirmishers"],
       "terrainWeights": [
         { "symbol": ".", "weight": 45 },
         { "symbol": "^", "weight": 40 },
@@ -54,8 +54,8 @@
   },
   "siteTemplates": [
     {
-      "id": "ruined-watchtower-site",
-      "name": "Ruined Border Watchtower",
+      "id": "ruined-border-site",
+      "name": "Ruined Borderland Hold",
       "siteKind": "Ruin",
       "minRooms": 3,
       "maxRooms": 6,
@@ -69,14 +69,14 @@
       "trapIds": ["spike-trap", "poison-needle-trap"],
       "lightSourceIds": ["torch", "hooded-lantern"],
       "hazardIds": ["falling"],
-      "encounterTableIds": ["watchtower-patrol", "goblin-warrens"],
-      "lootTableIds": ["goblin-individual-loot", "watchtower-ruin-hoard"],
+      "encounterTableIds": ["wilds-patrol", "wilds-skirmishers"],
+      "lootTableIds": ["wilds-individual-loot", "wilds-ruin-hoard"],
       "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
       "id": "frontier-outpost-camp",
-      "name": "Watch Guard Outpost Camp",
+      "name": "Frontier Wayfarer Camp",
       "siteKind": "Camp",
       "minRooms": 2,
       "maxRooms": 4,
@@ -88,8 +88,8 @@
       "allowSecretDoors": false,
       "biomeIds": ["borderland-woods"],
       "lightSourceIds": ["torch", "hooded-lantern"],
-      "npcTemplateIds": ["frontier-watch-guard", "frontier-wandering-scout"],
-      "merchantIds": ["watchtower-quartermaster"],
+      "npcTemplateIds": ["wilds-warden", "frontier-wandering-scout"],
+      "merchantIds": ["frontier-camp-quartermaster"],
       "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     }
@@ -120,7 +120,7 @@
       "scopeKeyPrefix": "quest-ruin",
       "cooldownHours": 24,
       "maxGeneratedPerTrigger": 1,
-      "targetSiteTemplateId": "ruined-watchtower-site"
+      "targetSiteTemplateId": "ruined-border-site"
     }
   ]
 }

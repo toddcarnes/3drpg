@@ -1,0 +1,27 @@
+{
+  "id": "wilds-ruin-hoard",
+  "name": "Wilds Ruin Hoard (CR 1-4)",
+  "description": "Recovered coin, supplies, and adventuring gear stashed in borderland ruins.",
+  "schemaVersion": 1,
+  "scope": "Hoard",
+  "minCr": 1,
+  "maxCr": 4,
+  "minLevel": 1,
+  "maxLevel": 5,
+  "rarityTier": "Uncommon",
+  "themeTags": ["wilds", "ruin"],
+  "rollsMin": 2,
+  "rollsMax": 3,
+  "uniqueDrops": false,
+  "currencyRolls": [
+    { "denomination": "Sp", "diceNotation": "4d6", "chance": 0.9 },
+    { "denomination": "Gp", "diceNotation": "2d6", "chance": 0.6 }
+  ],
+  "entries": [
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 30, "minQuantity": 1, "maxQuantity": 2, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "shortsword", "weight": 20, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "shield", "weight": 20, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "rope", "weight": 15, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "healers-kit", "weight": 15, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" }
+  ]
+}

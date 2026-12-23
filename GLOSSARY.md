@@ -224,7 +224,15 @@
 
 **Campaign**: An authored, playable world or adventure content package that layers on top of Base Rules and defines a starting point, scenes or worldgen configuration, quests, NPCs, merchants, factions, and initial World State.
 
+**Generator Pack**: A reusable procedural content package (`worldMode: procedural`) that supplies biomes, templates, tables, and rules for generating unlimited distinct Generated Worlds without containing a single hardcoded authored campaign.
+
+**Generated World**: A player-created, player-named world instance produced deterministically from a Generator Pack, a World Seed, and compatible Universal Mods; distinct from the reusable Generator Pack that created it.
+
 **Mod**: An optional add-on content package that layers on top of Base Rules and/or a Campaign to add or override content (such as items, spells, monsters, quests, or scenes) without necessarily being a standalone playable world.
+
+**Universal Mod**: A Mod that depends only on Base Rules (or other Universal Mods) and declares no campaign restriction, making it safe to load into any authored Campaign or procedural Generated World.
+
+**Campaign-Specific Mod**: A Mod bound to one or more specific Campaigns (by target list or dependency); blocked and filtered out of unrelated Campaigns and procedural Generated Worlds.
 
 **Content Pack**: The unified package format shared by Base Rules, Campaigns, and Mods, consisting of a manifest and standard content-type directories.
 

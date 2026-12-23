@@ -1,12 +1,12 @@
 {
   "id": "frontier-human-names",
   "name": "Frontier Folk Names",
-  "description": "Personal name pools and patterns for frontier guards, scouts, and settlers around the Watchtower borderlands.",
+  "description": "Personal name pools and patterns for frontier scouts, wardens, and settlers.",
   "schemaVersion": 1,
   "category": "Person",
   "speciesIds": ["human", "halfling", "dwarf"],
-  "regionIds": ["watchtower-outskirts"],
-  "factionIds": ["watch-guard", "frontier-explorers-guild"],
+  "regionIds": ["uncharted-wilds"],
+  "factionIds": ["wilds-wardens"],
   "cultureTags": ["frontier", "borderlands"],
   "pools": [
     {
@@ -41,7 +41,7 @@
       "poolId": "epithet",
       "entries": [
         { "text": "the Younger", "weight": 5 },
-        { "text": "of the Watch", "weight": 5 },
+        { "text": "the Wayfarer", "weight": 5 },
         { "text": "the Keen", "weight": 5 }
       ]
     }
@@ -55,7 +55,6 @@
     "scope": "Campaign",
     "maxCollisionRetries": 12,
     "collisionSuffixPoolId": "epithet",
-    "forbiddenNames": ["Captain Bren", "Scout Elara"],
     "titleCase": true
   }
 }

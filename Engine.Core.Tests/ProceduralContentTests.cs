@@ -53,12 +53,12 @@ public sealed class ProceduralContentTests
         Assert.NotEmpty(content.NpcTemplates);
         Assert.NotEmpty(content.NameTables);
 
-        Assert.Contains("watchtower-borderlands", content.WorldgenThemes.Keys);
+        Assert.Contains("wilds-borderlands", content.WorldgenThemes.Keys);
         Assert.Contains("radiant-goblin-bounty", content.QuestTemplates.Keys);
         Assert.Contains("radiant-clear-ruin", content.QuestTemplates.Keys);
-        Assert.Contains("goblin-individual-loot", content.LootTables.Keys);
-        Assert.Contains("watchtower-ruin-hoard", content.LootTables.Keys);
-        Assert.Contains("frontier-watch-guard", content.NpcTemplates.Keys);
+        Assert.Contains("wilds-individual-loot", content.LootTables.Keys);
+        Assert.Contains("wilds-ruin-hoard", content.LootTables.Keys);
+        Assert.Contains("wilds-warden", content.NpcTemplates.Keys);
         Assert.Contains("frontier-wandering-scout", content.NpcTemplates.Keys);
         Assert.Contains("frontier-human-names", content.NameTables.Keys);
         Assert.Contains("frontier-dungeon-names", content.NameTables.Keys);
@@ -67,6 +67,56 @@ public sealed class ProceduralContentTests
         var errors = ProceduralContentValidator.Validate(content);
         Assert.Empty(errors);
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Verifies that endless-frontier shares zero content IDs or lore references with watchtower-frontier.
+    /// </summary>
+    [Fact]
+    public void EndlessFrontier_HasZeroContentOverlapOrReferencesToWatchtowerFrontier()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralDir = Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId);
+        var authoredDir = Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId);
+
+        var proceduralPack = ContentPackLoader.ReadDescriptor(proceduralDir, isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(authoredDir, isBuiltIn: true);
+
+        var composedProc = ContentPackLoader.Compose(new[] { basePack, proceduralPack }, validateDomainRules: true);
+        Assert.True(composedProc.Success, string.Join("; ", composedProc.Errors.Select(e => e.Message)));
+
+        var composedAuthored = ContentPackLoader.Compose(new[] { basePack, authoredPack }, validateDomainRules: true);
+        Assert.True(composedAuthored.Success, string.Join("; ", composedAuthored.Errors.Select(e => e.Message)));
+
+        // Zero shared file/record IDs across all 31 content types between endless-frontier and watchtower-frontier
+        foreach (var contentType in ContentPackLoader.AllContentTypes)
+        {
+            var procTypeDir = Path.Combine(proceduralDir, contentType);
+            var authoredTypeDir = Path.Combine(authoredDir, contentType);
+            if (!Directory.Exists(procTypeDir) || !Directory.Exists(authoredTypeDir))
+            {
+                continue;
+            }
+
+            var procIds = Directory.GetFiles(procTypeDir, "*.json").Select(Path.GetFileNameWithoutExtension).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var authoredIds = Directory.GetFiles(authoredTypeDir, "*.json").Select(Path.GetFileNameWithoutExtension).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            procIds.IntersectWith(authoredIds);
+            Assert.True(procIds.Count == 0, $"Shared {contentType} IDs between endless-frontier and watchtower-frontier: {string.Join(", ", procIds)}");
+        }
+
+        // Zero Watchtower lore or identifier references in any endless-frontier file
+        var forbiddenTokens = new[] { "watchtower", "captain-bren", "captain bren", "watch-guard", "cragmaw", "scout elara" };
+        foreach (var file in Directory.GetFiles(proceduralDir, "*.json", SearchOption.AllDirectories))
+        {
+            var text = File.ReadAllText(file);
+            foreach (var token in forbiddenTokens)
+            {
+                Assert.False(
+                    text.Contains(token, StringComparison.OrdinalIgnoreCase),
+                    $"File '{Path.GetRelativePath(proceduralDir, file)}' contains forbidden Watchtower reference '{token}'.");
+            }
+        }
     }
 
     /// <summary>

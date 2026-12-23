@@ -143,6 +143,26 @@
         }
       },
       "additionalProperties": false
+    },
+    "mod": {
+      "type": "object",
+      "properties": {
+        "compatibleWorldModes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["authored", "procedural", "hybrid"]
+          }
+        },
+        "targetCampaignIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]+$"
+          }
+        }
+      },
+      "additionalProperties": false
     }
   },
   "additionalProperties": false

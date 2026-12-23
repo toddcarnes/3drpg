@@ -1,0 +1,29 @@
+{
+  "id": "wilds-skirmishers",
+  "name": "Wilds Skirmishers",
+  "description": "Hostile skirmishers lurking inside uncharted borderland ruins and hills.",
+  "entries": [
+    {
+      "monsterId": "goblin-warrior",
+      "weight": 3,
+      "minCount": 1,
+      "maxCount": 2,
+      "minLevel": 1,
+      "maxLevel": 4
+    },
+    {
+      "monsterId": "goblin-minion",
+      "weight": 3,
+      "minCount": 2,
+      "maxCount": 3,
+      "minLevel": 1,
+      "maxLevel": 3
+    }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": [
+    "ruin",
+    "dungeon",
+    "hills"
+  ]
+}

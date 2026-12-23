@@ -104,6 +104,65 @@ public sealed class PackRegistry
         }
     }
 
+    /// <summary>Checks whether a registered Mod pack is compatible with a given Campaign or Generator Pack.</summary>
+    /// <param name="modId">Mod pack identifier.</param>
+    /// <param name="campaignId">Optional target campaign or generator pack identifier.</param>
+    /// <returns>Compatibility result.</returns>
+    public ModCompatibilityResult CheckModCompatibility(string modId, string? campaignId)
+    {
+        if (string.IsNullOrWhiteSpace(modId))
+        {
+            return new ModCompatibilityResult(false, "missing_mod", "Mod pack id is required.");
+        }
+
+        lock (this.sync)
+        {
+            if (!this.packs.TryGetValue(modId, out var mod))
+            {
+                return new ModCompatibilityResult(false, "missing_mod", $"Mod pack '{modId}' is not installed.");
+            }
+
+            PackDescriptor? campaign = null;
+            if (!string.IsNullOrWhiteSpace(campaignId))
+            {
+                if (!this.packs.TryGetValue(campaignId, out campaign))
+                {
+                    return new ModCompatibilityResult(false, "missing_campaign", $"Campaign pack '{campaignId}' is not installed.");
+                }
+
+                if (campaign.Kind != PackKind.Campaign)
+                {
+                    return new ModCompatibilityResult(false, "invalid_campaign_kind", $"Pack '{campaignId}' is kind '{campaign.Kind}', not 'campaign'.");
+                }
+            }
+
+            return ContentPackLoader.CheckModCompatibility(mod, campaign, this.packs);
+        }
+    }
+
+    /// <summary>Gets all registered Mod packs compatible with the specified Campaign or Generator Pack.</summary>
+    /// <param name="campaignId">Optional target campaign or generator pack identifier.</param>
+    /// <returns>Ordered list of compatible mod descriptors.</returns>
+    public IReadOnlyList<PackDescriptor> GetCompatibleMods(string? campaignId)
+    {
+        lock (this.sync)
+        {
+            PackDescriptor? campaign = null;
+            if (!string.IsNullOrWhiteSpace(campaignId))
+            {
+                if (!this.packs.TryGetValue(campaignId, out campaign) || campaign.Kind != PackKind.Campaign)
+                {
+                    return Array.Empty<PackDescriptor>();
+                }
+            }
+
+            return this.packs.Values
+                .Where(p => p.Kind == PackKind.Mod && ContentPackLoader.CheckModCompatibility(p, campaign, this.packs).IsCompatible)
+                .OrderBy(p => p.Id, StringComparer.Ordinal)
+                .ToArray();
+        }
+    }
+
     /// <summary>Rescans built-in and user pack directories and clears the composition cache.</summary>
     public void Refresh()
     {
@@ -290,14 +349,16 @@ public sealed class PackRegistry
                 var composed = ContentPackLoader.Compose(checkStack, validateDomainRules: false);
                 if (!composed.Success)
                 {
-                    var nonDepErrors = composed.Errors.Where(e => e.Code != "missing_dependency").ToArray();
+                    var nonDepErrors = composed.Errors
+                        .Where(e => e.Code != "missing_dependency" && e.Code != "incompatible_mod_campaign")
+                        .ToArray();
                     if (nonDepErrors.Length > 0)
                     {
                         return new PackImportResult(false, Code: nonDepErrors[0].Code, Message: string.Join("; ", nonDepErrors.Select(e => e.Message)));
                     }
 
-                    // Missing dependency is allowed on import (user may import dependencies next), but surfaced as a warning.
-                    foreach (var depErr in composed.Errors.Where(e => e.Code == "missing_dependency"))
+                    // Missing dependency or campaign-targeted mod is allowed on import, surfaced as a warning.
+                    foreach (var depErr in composed.Errors.Where(e => e.Code == "missing_dependency" || e.Code == "incompatible_mod_campaign"))
                     {
                         warnings.Add(depErr.Message);
                     }

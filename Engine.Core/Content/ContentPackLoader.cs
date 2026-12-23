@@ -541,6 +541,29 @@ public static class ContentPackLoader
             : new PackCompositionResult(false, null, orderedPacks, warnings, errors, fingerprint);
     }
 
+    /// <summary>
+    /// Checks whether a Mod pack is compatible with a given Campaign or Generator Pack,
+    /// evaluating explicit <c>compatibleWorldModes</c>, <c>targetCampaignIds</c>, and direct/transitive campaign dependencies.
+    /// </summary>
+    /// <param name="mod">Mod pack descriptor to evaluate.</param>
+    /// <param name="campaign">Optional target campaign or generator pack descriptor.</param>
+    /// <param name="knownPacks">Optional lookup of known packs used to inspect transitive dependencies.</param>
+    /// <returns>Compatibility result indicating whether the mod can load with the campaign.</returns>
+    public static ModCompatibilityResult CheckModCompatibility(
+        PackDescriptor mod,
+        PackDescriptor? campaign,
+        IReadOnlyDictionary<string, PackDescriptor>? knownPacks = null)
+    {
+        ArgumentNullException.ThrowIfNull(mod);
+        if (mod.Kind != PackKind.Mod)
+        {
+            return new ModCompatibilityResult(false, "not_a_mod", $"Pack '{mod.Id}' is kind '{mod.Kind}', not a Mod.");
+        }
+
+        var visited = new HashSet<string>(StringComparer.Ordinal);
+        return CheckModCompatibilityCore(mod, mod.Id, campaign, knownPacks, visited);
+    }
+
     /// <summary>Computes a deterministic SHA-256 fingerprint for an ordered list of packs.</summary>
     /// <param name="orderedPacks">Ordered pack descriptors.</param>
     /// <returns>Lowercase hex SHA-256 fingerprint.</returns>
@@ -579,7 +602,89 @@ public static class ContentPackLoader
             throw new InvalidDataException($"Campaign pack '{manifest.Id}' in {source} is missing required 'campaign' metadata.");
         }
 
+        if (manifest.Kind != PackKind.Mod && manifest.Mod is not null)
+        {
+            throw new InvalidDataException($"Pack '{manifest.Id}' of kind '{manifest.Kind}' in {source} cannot declare 'mod' metadata.");
+        }
+
         return manifest;
+    }
+
+    private static ModCompatibilityResult CheckModCompatibilityCore(
+        PackDescriptor current,
+        string rootModId,
+        PackDescriptor? campaign,
+        IReadOnlyDictionary<string, PackDescriptor>? knownPacks,
+        HashSet<string> visited)
+    {
+        if (!visited.Add(current.Id))
+        {
+            return ModCompatibilityResult.Compatible;
+        }
+
+        var modMeta = current.Manifest.Mod;
+        if (campaign is null)
+        {
+            if (modMeta?.TargetCampaignIds is { Count: > 0 } targets)
+            {
+                return new ModCompatibilityResult(
+                    false,
+                    "incompatible_mod_campaign",
+                    $"Mod '{rootModId}' targets campaign(s) [{string.Join(", ", targets)}] and requires a matching campaign.");
+            }
+        }
+        else
+        {
+            var worldMode = campaign.Manifest.Campaign?.WorldMode ?? WorldMode.Authored;
+            if (modMeta?.CompatibleWorldModes is { Count: > 0 } modes && !modes.Contains(worldMode))
+            {
+                return new ModCompatibilityResult(
+                    false,
+                    "incompatible_mod_world_mode",
+                    $"Mod '{rootModId}' is not compatible with world mode '{worldMode}' (campaign '{campaign.Id}').");
+            }
+
+            if (modMeta?.TargetCampaignIds is { Count: > 0 } targets &&
+                !targets.Contains(campaign.Id, StringComparer.Ordinal))
+            {
+                return new ModCompatibilityResult(
+                    false,
+                    "incompatible_mod_campaign",
+                    $"Mod '{rootModId}' targets campaign(s) [{string.Join(", ", targets)}] and cannot be loaded with '{campaign.Id}'.");
+            }
+        }
+
+        if (knownPacks is not null && current.Manifest.Dependencies is { Count: > 0 } deps)
+        {
+            foreach (var dep in deps)
+            {
+                if (!knownPacks.TryGetValue(dep.Id, out var depPack))
+                {
+                    continue;
+                }
+
+                if (depPack.Kind == PackKind.Campaign)
+                {
+                    if (campaign is null || !string.Equals(depPack.Id, campaign.Id, StringComparison.Ordinal))
+                    {
+                        return new ModCompatibilityResult(
+                            false,
+                            "incompatible_mod_campaign",
+                            $"Mod '{rootModId}' depends on campaign '{depPack.Id}' and cannot be loaded with '{campaign?.Id ?? "none"}'.");
+                    }
+                }
+                else if (depPack.Kind == PackKind.Mod)
+                {
+                    var nested = CheckModCompatibilityCore(depPack, rootModId, campaign, knownPacks, visited);
+                    if (!nested.IsCompatible)
+                    {
+                        return nested;
+                    }
+                }
+            }
+        }
+
+        return ModCompatibilityResult.Compatible;
     }
 
     private static void ValidateLoadOrderStructure(
@@ -594,7 +699,9 @@ public static class ContentPackLoader
 
         var hasEngineVer = SemVer.TryParse(engineVersion, out var parsedEngine);
         var loaded = new Dictionary<string, SemVer>(StringComparer.Ordinal);
+        var loadedPacks = new Dictionary<string, PackDescriptor>(StringComparer.Ordinal);
         var campaignSeen = false;
+        PackDescriptor? activeCampaign = null;
 
         for (var i = 0; i < orderedPacks.Count; i++)
         {
@@ -623,6 +730,27 @@ public static class ContentPackLoader
                 }
 
                 campaignSeen = true;
+                activeCampaign = pack;
+            }
+
+            if (pack.Kind != PackKind.Mod && pack.Manifest.Mod is not null)
+            {
+                errors.Add(new PackValidationError(
+                    "invalid_mod_metadata",
+                    $"Pack '{pack.Id}' of kind '{pack.Kind}' cannot declare 'mod' metadata.",
+                    pack.Id));
+            }
+
+            if (pack.Kind == PackKind.Mod)
+            {
+                var compat = CheckModCompatibility(pack, activeCampaign, loadedPacks);
+                if (!compat.IsCompatible)
+                {
+                    errors.Add(new PackValidationError(
+                        compat.ErrorCode ?? "incompatible_mod",
+                        compat.Reason ?? $"Mod '{pack.Id}' is incompatible with active campaign '{activeCampaign?.Id ?? "none"}'.",
+                        pack.Id));
+                }
             }
 
             if (hasEngineVer && !string.IsNullOrWhiteSpace(pack.Manifest.MinEngineVersion))
@@ -661,6 +789,8 @@ public static class ContentPackLoader
             {
                 loaded[pack.Id] = parsedPackVer;
             }
+
+            loadedPacks[pack.Id] = pack;
         }
     }
 

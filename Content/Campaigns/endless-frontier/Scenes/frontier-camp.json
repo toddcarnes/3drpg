@@ -40,8 +40,8 @@
     {
       "id": "camp-quartermaster",
       "event": "interact-merchant",
-      "condition": "merchant:watchtower-quartermaster",
-      "effect": "open-merchant:watchtower-quartermaster"
+      "condition": "merchant:frontier-camp-quartermaster",
+      "effect": "open-merchant:frontier-camp-quartermaster"
     }
   ]
 }

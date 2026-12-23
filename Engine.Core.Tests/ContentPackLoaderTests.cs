@@ -166,6 +166,180 @@ public sealed class ContentPackLoaderTests : IDisposable
         Assert.Contains(errors, e => e.Code == "archive_path_traversal");
     }
 
+    [Fact]
+    public void ReadDescriptor_RejectsModMetadataOnNonModPack()
+    {
+        var campaignDir = Path.Combine(this.tempDir, "bad-campaign");
+        Directory.CreateDirectory(campaignDir);
+        File.WriteAllText(Path.Combine(campaignDir, "pack.json"), """
+            {
+              "id": "bad-campaign",
+              "name": "Bad Campaign",
+              "description": "Campaign with mod block",
+              "kind": "campaign",
+              "version": "1.0.0",
+              "campaign": { "worldMode": "authored" },
+              "mod": { "compatibleWorldModes": ["authored"] }
+            }
+            """);
+
+        Assert.Throws<InvalidDataException>(() => ContentPackLoader.ReadDescriptor(campaignDir));
+    }
+
+    [Fact]
+    public void Compose_BlocksCampaignSpecificModInProceduralWorld()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+
+        var modDir = Path.Combine(this.tempDir, "watchtower-addon");
+        Directory.CreateDirectory(modDir);
+        File.WriteAllText(Path.Combine(modDir, "pack.json"), """
+            {
+              "id": "watchtower-addon",
+              "name": "Watchtower Addon",
+              "description": "Campaign-specific mod for Watchtower Frontier",
+              "kind": "mod",
+              "version": "1.0.0",
+              "mod": {
+                "targetCampaignIds": ["watchtower-frontier"]
+              }
+            }
+            """);
+
+        var mod = ContentPackLoader.ReadDescriptor(modDir);
+
+        var procResult = ContentPackLoader.Compose(new[] { basePack, proceduralPack, mod }, validateDomainRules: false);
+        Assert.False(procResult.Success);
+        Assert.Contains(procResult.Errors, e => e.Code == "incompatible_mod_campaign" && e.PackId == "watchtower-addon");
+
+        var authoredResult = ContentPackLoader.Compose(new[] { basePack, authoredPack, mod }, validateDomainRules: false);
+        Assert.True(authoredResult.Success, string.Join("; ", authoredResult.Errors.Select(e => e.Message)));
+    }
+
+    [Fact]
+    public void Compose_BlocksModWithIncompatibleWorldMode()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+
+        var authoredOnlyDir = Path.Combine(this.tempDir, "authored-only-mod");
+        Directory.CreateDirectory(authoredOnlyDir);
+        File.WriteAllText(Path.Combine(authoredOnlyDir, "pack.json"), """
+            {
+              "id": "authored-only-mod",
+              "name": "Authored Only Mod",
+              "description": "Only supports authored campaigns",
+              "kind": "mod",
+              "version": "1.0.0",
+              "mod": {
+                "compatibleWorldModes": ["authored"]
+              }
+            }
+            """);
+
+        var mod = ContentPackLoader.ReadDescriptor(authoredOnlyDir);
+
+        var procResult = ContentPackLoader.Compose(new[] { basePack, proceduralPack, mod }, validateDomainRules: false);
+        Assert.False(procResult.Success);
+        Assert.Contains(procResult.Errors, e => e.Code == "incompatible_mod_world_mode" && e.PackId == "authored-only-mod");
+
+        var authoredResult = ContentPackLoader.Compose(new[] { basePack, authoredPack, mod }, validateDomainRules: false);
+        Assert.True(authoredResult.Success, string.Join("; ", authoredResult.Errors.Select(e => e.Message)));
+    }
+
+    [Fact]
+    public void Compose_AllowsUniversalModInBothAuthoredAndProceduralWorlds()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+
+        var universalDir = Path.Combine(this.tempDir, "universal-gear");
+        Directory.CreateDirectory(Path.Combine(universalDir, "LightSources"));
+        File.WriteAllText(Path.Combine(universalDir, "pack.json"), """
+            {
+              "id": "universal-gear",
+              "name": "Universal Gear",
+              "description": "SRD-only universal mod",
+              "kind": "mod",
+              "version": "1.0.0",
+              "dependencies": [{ "id": "base-srd", "versionRange": ">=1.0.0" }]
+            }
+            """);
+        File.WriteAllText(Path.Combine(universalDir, "LightSources", "moon-lantern.json"), """
+            { "id": "moon-lantern", "name": "Moon Lantern", "description": "Silver light", "brightRadiusFeet": 25, "dimRadiusFeet": 25 }
+            """);
+
+        var universalMod = ContentPackLoader.ReadDescriptor(universalDir);
+
+        var procResult = ContentPackLoader.Compose(new[] { basePack, proceduralPack, universalMod }, validateDomainRules: false);
+        Assert.True(procResult.Success, string.Join("; ", procResult.Errors.Select(e => e.Message)));
+        Assert.Contains("moon-lantern", procResult.Content!.LightSources.Keys);
+
+        var authoredResult = ContentPackLoader.Compose(new[] { basePack, authoredPack, universalMod }, validateDomainRules: false);
+        Assert.True(authoredResult.Success, string.Join("; ", authoredResult.Errors.Select(e => e.Message)));
+        Assert.Contains("moon-lantern", authoredResult.Content!.LightSources.Keys);
+    }
+
+    [Fact]
+    public void CheckModCompatibility_DetectsTransitiveCampaignDependency()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+
+        var modADir = Path.Combine(this.tempDir, "mod-a");
+        Directory.CreateDirectory(modADir);
+        File.WriteAllText(Path.Combine(modADir, "pack.json"), """
+            {
+              "id": "mod-a",
+              "name": "Mod A",
+              "description": "Depends on watchtower-frontier",
+              "kind": "mod",
+              "version": "1.0.0",
+              "dependencies": [{ "id": "watchtower-frontier" }]
+            }
+            """);
+
+        var modBDir = Path.Combine(this.tempDir, "mod-b");
+        Directory.CreateDirectory(modBDir);
+        File.WriteAllText(Path.Combine(modBDir, "pack.json"), """
+            {
+              "id": "mod-b",
+              "name": "Mod B",
+              "description": "Depends on Mod A",
+              "kind": "mod",
+              "version": "1.0.0",
+              "dependencies": [{ "id": "mod-a" }]
+            }
+            """);
+
+        var modA = ContentPackLoader.ReadDescriptor(modADir);
+        var modB = ContentPackLoader.ReadDescriptor(modBDir);
+        var known = new Dictionary<string, PackDescriptor>(StringComparer.Ordinal)
+        {
+            [basePack.Id] = basePack,
+            [authoredPack.Id] = authoredPack,
+            [proceduralPack.Id] = proceduralPack,
+            [modA.Id] = modA,
+            [modB.Id] = modB,
+        };
+
+        var procCompat = ContentPackLoader.CheckModCompatibility(modB, proceduralPack, known);
+        Assert.False(procCompat.IsCompatible);
+        Assert.Equal("incompatible_mod_campaign", procCompat.ErrorCode);
+
+        var authoredCompat = ContentPackLoader.CheckModCompatibility(modB, authoredPack, known);
+        Assert.True(authoredCompat.IsCompatible);
+    }
+
     private static string ResolveContentRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

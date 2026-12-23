@@ -62,6 +62,7 @@ public enum LobbyStatus
 /// <param name="WorldSeed">Optional deterministic world seed for procedural/hybrid campaigns.</param>
 /// <param name="WorldgenPresetId">Optional worldgen preset id.</param>
 /// <param name="ResumeSaveId">Optional save id when this lobby is a Co-op Resume Lobby.</param>
+/// <param name="WorldName">Optional player-chosen name for a procedural Generated World.</param>
 public sealed record LobbySettings(
     string Name,
     LobbyVisibility Visibility = LobbyVisibility.Public,
@@ -79,7 +80,8 @@ public sealed record LobbySettings(
     string? WorldgenThemeId = null,
     ulong? WorldSeed = null,
     string? WorldgenPresetId = null,
-    string? ResumeSaveId = null);
+    string? ResumeSaveId = null,
+    string? WorldName = null);
 
 /// <summary>Lobby member state.</summary>
 /// <param name="PlayerId">Stable player id.</param>

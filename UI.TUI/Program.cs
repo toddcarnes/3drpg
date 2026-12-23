@@ -804,10 +804,13 @@ internal sealed class TuiApplication
         string? campaignId = null,
         string[]? modPackIds = null,
         string? worldgenThemeId = null,
-        ulong? worldSeed = null)
+        ulong? worldSeed = null,
+        string? worldName = null)
         => new()
         {
-            Name = string.IsNullOrWhiteSpace(displayName) ? "Solo Campaign" : $"{displayName}'s Solo Campaign",
+            Name = !string.IsNullOrWhiteSpace(worldName)
+                ? worldName
+                : string.IsNullOrWhiteSpace(displayName) ? "Solo Campaign" : $"{displayName}'s Solo Campaign",
             Visibility = 2,
             MaxPlayers = 1,
             MaxSpectators = 0,
@@ -815,9 +818,10 @@ internal sealed class TuiApplication
             ModPackIds = modPackIds is { Length: > 0 } ? modPackIds : null,
             WorldgenThemeId = worldgenThemeId,
             WorldSeed = worldSeed,
+            WorldName = string.IsNullOrWhiteSpace(worldName) ? null : worldName.Trim(),
         };
 
-    private async Task<(string CampaignId, string[] ModPackIds, string? WorldgenThemeId, ulong? WorldSeed)?> SelectCampaignAndModsAsync()
+    private async Task<(string CampaignId, string[] ModPackIds, string? WorldgenThemeId, ulong? WorldSeed, string? WorldName)?> SelectCampaignAndModsAsync()
     {
         if (this.playerId is null)
         {
@@ -862,10 +866,20 @@ internal sealed class TuiApplication
         var selectedCampaign = campaigns[campaignLabels.IndexOf(pickedLabel)];
         string? worldgenThemeId = null;
         ulong? worldSeed = null;
+        string? worldName = null;
 
         if (string.Equals(selectedCampaign.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(selectedCampaign.WorldMode, "hybrid", StringComparison.OrdinalIgnoreCase))
         {
+            if (string.Equals(selectedCampaign.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase))
+            {
+                var rawWorldName = AskText("World name (optional)", string.Empty);
+                if (!string.IsNullOrWhiteSpace(rawWorldName))
+                {
+                    worldName = rawWorldName.Trim();
+                }
+            }
+
             if (selectedCampaign.WorldgenThemeIds.Length > 1)
             {
                 worldgenThemeId = Choose("Select Worldgen Theme", selectedCampaign.WorldgenThemeIds);
@@ -882,9 +896,15 @@ internal sealed class TuiApplication
             }
         }
 
-        var availableMods = packList.Packs
-            .Where(p => string.Equals(p.Kind, "mod", StringComparison.OrdinalIgnoreCase))
-            .ToArray();
+        var compatibleModsResp = await this.client.SendAsync(new ListContentPacksRequest
+        {
+            PlayerId = this.playerId.Value,
+            KindFilter = "mod",
+            CompatibleWithCampaignId = selectedCampaign.Id,
+        });
+        var availableMods = compatibleModsResp is ListContentPacksResponse compatList
+            ? compatList.Packs
+            : packList.Packs.Where(p => string.Equals(p.Kind, "mod", StringComparison.OrdinalIgnoreCase)).ToArray();
         var selectedModIds = new List<string>();
         if (availableMods.Length > 0)
         {
@@ -941,7 +961,7 @@ internal sealed class TuiApplication
             }
         }
 
-        return (selectedCampaign.Id, selectedModIds.ToArray(), worldgenThemeId, worldSeed);
+        return (selectedCampaign.Id, selectedModIds.ToArray(), worldgenThemeId, worldSeed, worldName);
     }
 
     private async Task PlaySoloAsync()
@@ -957,18 +977,19 @@ internal sealed class TuiApplication
             return;
         }
 
-        var (campaignId, modPackIds, themeId, seed) = selection.Value;
+        var (campaignId, modPackIds, themeId, seed, worldName) = selection.Value;
         ClearScreen();
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
             PlayerId = this.playerId.Value,
             DisplayName = this.displayName ?? "Player",
-            Settings = CreateSoloLobbySettings(this.displayName, campaignId, modPackIds, themeId, seed),
+            Settings = CreateSoloLobbySettings(this.displayName, campaignId, modPackIds, themeId, seed, worldName),
         });
         if (response is LobbyStateUpdatedEvent updated)
         {
             this.currentLobby = updated.Lobby;
-            this.pendingNotice = $"[yellow]Solo game ready ({Markup.Escape(campaignId)}). Stage a character and start when ready.[/]";
+            var label = !string.IsNullOrWhiteSpace(worldName) ? $"{worldName} ({campaignId})" : campaignId;
+            this.pendingNotice = $"[yellow]Solo game ready ({Markup.Escape(label)}). Stage a character and start when ready.[/]";
             await this.LobbyMenuAsync();
         }
         else
@@ -990,10 +1011,11 @@ internal sealed class TuiApplication
             return;
         }
 
-        var (campaignId, modPackIds, themeId, seed) = selection.Value;
+        var (campaignId, modPackIds, themeId, seed, worldName) = selection.Value;
         ClearScreen();
         this.RenderPendingNotice();
-        var name = AskText("Lobby name", $"{this.displayName}'s Campaign");
+        var defaultName = !string.IsNullOrWhiteSpace(worldName) ? worldName : $"{this.displayName}'s Campaign";
+        var name = AskText("Lobby name", defaultName);
         var visibilityName = Choose("Visibility", new[] { "Public", "FriendsOrInvite", "Private" });
         var visibility = visibilityName switch { "Public" => 0, "FriendsOrInvite" => 1, _ => 2 };
         var maxPlayers = AskInt("Max players (1-6)", 6);
@@ -1014,6 +1036,7 @@ internal sealed class TuiApplication
                 ModPackIds = modPackIds.Length > 0 ? modPackIds : null,
                 WorldgenThemeId = themeId,
                 WorldSeed = seed,
+                WorldName = worldName,
             },
         });
         if (response is LobbyStateUpdatedEvent updated)

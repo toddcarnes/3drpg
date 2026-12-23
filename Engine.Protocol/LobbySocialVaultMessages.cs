@@ -154,6 +154,10 @@ public sealed class LobbySettingsMessage
     /// <summary>Gets or sets optional save id when this lobby is a Co-op Resume Lobby.</summary>
     [Key(16)]
     public string? ResumeSaveId { get; set; }
+
+    /// <summary>Gets or sets optional player-chosen name for a procedural Generated World.</summary>
+    [Key(17)]
+    public string? WorldName { get; set; }
 }
 
 /// <summary>Lobby member DTO.</summary>

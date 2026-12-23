@@ -276,6 +276,161 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
         Assert.Contains("some-missing-mod", assignResp.Message);
     }
 
+    [Fact]
+    public void PackRegistry_FiltersAndValidatesModCompatibilityPerCampaign()
+    {
+        var contentRoot = ResolveContentRoot();
+        var userPacks = Path.Combine(this.tempDir, "user-packs");
+        var modsDir = Path.Combine(userPacks, "mods");
+        Directory.CreateDirectory(modsDir);
+
+        // 1. Universal mod (base-srd only)
+        var universalDir = Path.Combine(modsDir, "universal-relics");
+        Directory.CreateDirectory(universalDir);
+        File.WriteAllText(Path.Combine(universalDir, "pack.json"), """
+            { "id": "universal-relics", "name": "Universal Relics", "description": "Works everywhere", "kind": "mod", "version": "1.0.0", "dependencies": [{ "id": "base-srd" }] }
+            """);
+
+        // 2. Campaign-specific mod targeting watchtower-frontier via targetCampaignIds
+        var watchtowerModDir = Path.Combine(modsDir, "watchtower-expansion");
+        Directory.CreateDirectory(watchtowerModDir);
+        File.WriteAllText(Path.Combine(watchtowerModDir, "pack.json"), """
+            { "id": "watchtower-expansion", "name": "Watchtower Expansion", "description": "Watchtower only", "kind": "mod", "version": "1.0.0", "mod": { "targetCampaignIds": ["watchtower-frontier"] } }
+            """);
+
+        // 3. Mod transitively depending on watchtower-frontier via watchtower-expansion
+        var transitiveModDir = Path.Combine(modsDir, "watchtower-submod");
+        Directory.CreateDirectory(transitiveModDir);
+        File.WriteAllText(Path.Combine(transitiveModDir, "pack.json"), """
+            { "id": "watchtower-submod", "name": "Watchtower Submod", "description": "Depends on Watchtower Expansion", "kind": "mod", "version": "1.0.0", "dependencies": [{ "id": "watchtower-expansion" }] }
+            """);
+
+        // 4. Procedural-only mod
+        var procOnlyModDir = Path.Combine(modsDir, "procedural-biomes");
+        Directory.CreateDirectory(procOnlyModDir);
+        File.WriteAllText(Path.Combine(procOnlyModDir, "pack.json"), """
+            { "id": "procedural-biomes", "name": "Procedural Biomes", "description": "Procedural only", "kind": "mod", "version": "1.0.0", "mod": { "compatibleWorldModes": ["procedural"] } }
+            """);
+
+        var registry = new PackRegistry(contentRoot, userPacks);
+
+        var procMods = registry.GetCompatibleMods(CoreProtectedContent.DefaultProceduralCampaignId);
+        Assert.Contains(procMods, m => m.Id == "universal-relics");
+        Assert.Contains(procMods, m => m.Id == "procedural-biomes");
+        Assert.DoesNotContain(procMods, m => m.Id == "watchtower-expansion");
+        Assert.DoesNotContain(procMods, m => m.Id == "watchtower-submod");
+
+        var authoredMods = registry.GetCompatibleMods(CoreProtectedContent.DefaultStarterCampaignId);
+        Assert.Contains(authoredMods, m => m.Id == "universal-relics");
+        Assert.Contains(authoredMods, m => m.Id == "watchtower-expansion");
+        Assert.Contains(authoredMods, m => m.Id == "watchtower-submod");
+        Assert.DoesNotContain(authoredMods, m => m.Id == "procedural-biomes");
+
+        var check = registry.CheckModCompatibility("watchtower-submod", CoreProtectedContent.DefaultProceduralCampaignId);
+        Assert.False(check.IsCompatible);
+        Assert.Equal("incompatible_mod_campaign", check.ErrorCode);
+
+        var composed = registry.ResolveAndCompose(CoreProtectedContent.DefaultProceduralCampaignId, new[] { "watchtower-expansion" }, validateDomainRules: false);
+        Assert.False(composed.Success);
+        Assert.Contains(composed.Errors, e => e.Code == "incompatible_mod_campaign");
+    }
+
+    [Fact]
+    public async Task LobbyAndProtocol_FilterCompatibleModsRejectIncompatibleSelectionsAndRoundTripWorldName()
+    {
+        var modsDir = Path.Combine(this.tempDir, "packs", "mods");
+        Directory.CreateDirectory(modsDir);
+
+        var universalDir = Path.Combine(modsDir, "universal-gear");
+        Directory.CreateDirectory(universalDir);
+        File.WriteAllText(Path.Combine(universalDir, "pack.json"), """
+            { "id": "universal-gear", "name": "Universal Gear", "description": "SRD-only gear", "kind": "mod", "version": "1.0.0", "dependencies": [{ "id": "base-srd" }] }
+            """);
+
+        var watchtowerOnlyDir = Path.Combine(modsDir, "watchtower-only");
+        Directory.CreateDirectory(watchtowerOnlyDir);
+        File.WriteAllText(Path.Combine(watchtowerOnlyDir, "pack.json"), """
+            { "id": "watchtower-only", "name": "Watchtower Only", "description": "Watchtower addon", "kind": "mod", "version": "1.0.0", "mod": { "targetCampaignIds": ["watchtower-frontier"] } }
+            """);
+
+        var runtime = this.CreateRuntime();
+        var profile = Assert.IsType<CreateProfileResponse>(await runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = "worldbuilder",
+            Password = "password123",
+        }));
+
+        // List mods compatible with endless-frontier -> only universal-gear
+        var procModsResp = Assert.IsType<ListContentPacksResponse>(await runtime.HandleAsync(new ListContentPacksRequest
+        {
+            PlayerId = profile.PlayerId,
+            KindFilter = "mod",
+            CompatibleWithCampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+        }));
+        Assert.Contains(procModsResp.Packs, p => p.Id == "universal-gear");
+        Assert.DoesNotContain(procModsResp.Packs, p => p.Id == "watchtower-only");
+
+        // List mods compatible with watchtower-frontier -> both universal-gear and watchtower-only
+        var authoredModsResp = Assert.IsType<ListContentPacksResponse>(await runtime.HandleAsync(new ListContentPacksRequest
+        {
+            PlayerId = profile.PlayerId,
+            KindFilter = "mod",
+            CompatibleWithCampaignId = CoreProtectedContent.DefaultStarterCampaignId,
+        }));
+        Assert.Contains(authoredModsResp.Packs, p => p.Id == "universal-gear");
+        Assert.Contains(authoredModsResp.Packs, p => p.Id == "watchtower-only" && p.TargetCampaignIds.Contains("watchtower-frontier"));
+
+        // Creating a procedural lobby with a watchtower-only mod is rejected
+        var rejectedCreate = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "WorldBuilder",
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Invalid Procedural World",
+                Visibility = 2,
+                MaxPlayers = 1,
+                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                ModPackIds = new[] { "watchtower-only" },
+            },
+        }));
+        Assert.Equal("incompatible_mod_campaign", rejectedCreate.Code);
+
+        // Creating a procedural lobby with a universal mod and custom WorldName succeeds
+        var created = Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "WorldBuilder",
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Ashen Reaches Run",
+                Visibility = 2,
+                MaxPlayers = 1,
+                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                ModPackIds = new[] { "universal-gear" },
+                WorldName = "Ashen Reaches",
+            },
+        }));
+        Assert.Equal("Ashen Reaches", created.Lobby.Settings.WorldName);
+
+        // Updating lobby settings to add an incompatible mod is rejected
+        var rejectedUpdate = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new UpdateLobbySettingsRequest
+        {
+            LobbyId = created.Lobby.LobbyId,
+            PlayerId = profile.PlayerId,
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Ashen Reaches Run",
+                Visibility = 2,
+                MaxPlayers = 1,
+                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                ModPackIds = new[] { "watchtower-only" },
+                WorldName = "Ashen Reaches",
+            },
+        }));
+        Assert.Equal("incompatible_mod_campaign", rejectedUpdate.Code);
+    }
+
     private GameServerRuntime CreateRuntime()
     {
         var contentRoot = ResolveContentRoot();

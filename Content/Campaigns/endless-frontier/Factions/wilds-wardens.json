@@ -1,0 +1,68 @@
+{
+  "id": "wilds-wardens",
+  "name": "Wilds Wardens",
+  "description": "Independent frontier scouts and wardens maintaining expedition camps across uncharted wilds.",
+  "category": "Guild",
+  "tags": [
+    "frontier",
+    "wilds",
+    "wardens"
+  ],
+  "version": 1,
+  "reputationScale": {
+    "minValue": -100,
+    "maxValue": 100,
+    "defaultValue": 0,
+    "startingValue": 0,
+    "tiers": [
+      {
+        "id": "hostile",
+        "name": "Outcast",
+        "minValue": -100,
+        "maxValue": -40,
+        "attitudeMapping": "Hostile",
+        "priceModifierPercent": 50,
+        "guardResponse": "Detain",
+        "vendorAccess": false,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "unfriendly",
+        "name": "Wary",
+        "minValue": -39,
+        "maxValue": -1,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 10,
+        "guardResponse": "Suspicious",
+        "vendorAccess": true,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "neutral",
+        "name": "Wayfarer",
+        "minValue": 0,
+        "maxValue": 29,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 0,
+        "guardResponse": "Normal",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true
+      },
+      {
+        "id": "friendly",
+        "name": "Trusted Scout",
+        "minValue": 30,
+        "maxValue": 100,
+        "attitudeMapping": "Friendly",
+        "priceModifierPercent": -10,
+        "guardResponse": "Assist",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true
+      }
+    ]
+  }
+}

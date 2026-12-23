@@ -1,14 +1,14 @@
 {
   "id": "radiant-goblin-bounty",
-  "name": "Frontier Goblin Patrol Bounty",
-  "description": "Repeatable radiant bounty to cull goblin raiders threatening the Watchtower supply road.",
+  "name": "Frontier Raider Patrol Bounty",
+  "description": "Repeatable radiant bounty to cull goblin raiders threatening frontier trails.",
   "schemaVersion": 1,
   "category": "Bounty",
   "minLevel": 1,
   "maxLevel": 4,
   "weight": 20,
-  "themeTags": ["frontier", "goblin"],
-  "worldgenThemeIds": ["watchtower-borderlands"],
+  "themeTags": ["frontier", "wilds"],
+  "worldgenThemeIds": ["wilds-borderlands"],
   "repeatable": true,
   "cooldownHours": 48,
   "timeLimitHours": 72,
@@ -20,14 +20,14 @@
       "monsterIds": ["goblin-minion", "goblin-warrior"],
       "minCr": 0,
       "maxCr": 1,
-      "regionIds": ["watchtower-outskirts"],
+      "regionIds": ["uncharted-wilds"],
       "canGenerateIfMissing": true,
       "fallbackSceneId": "frontier-camp"
     },
     {
       "slotId": "patrol-region",
       "targetKind": "Region",
-      "regionIds": ["watchtower-outskirts"]
+      "regionIds": ["uncharted-wilds"]
     }
   ],
   "objectives": [
@@ -38,7 +38,7 @@
       "countMin": 2,
       "countMax": 4,
       "textTemplate": "Defeat {count} {raiders} in {patrol-region}",
-      "descriptionTemplate": "Track down and eliminate goblin raiders operating near the supply road."
+      "descriptionTemplate": "Track down and eliminate raiders operating near the expedition trail."
     }
   ],
   "rewards": {
@@ -46,16 +46,16 @@
     "xpMax": 200,
     "currencyCpMin": 1500,
     "currencyCpMax": 3000,
-    "lootTableIds": ["goblin-individual-loot"],
+    "lootTableIds": ["wilds-individual-loot"],
     "factionReputationChanges": [
-      { "factionId": "watch-guard", "delta": 5 }
+      { "factionId": "wilds-wardens", "delta": 5 }
     ],
     "unlockQuestTemplateIds": ["radiant-clear-ruin"]
   },
   "followUpTemplateIds": ["radiant-clear-ruin"],
   "titleTemplate": "Bounty: {raiders} of {patrol-region}",
-  "summaryTemplate": "The Watch Guard has posted a bounty for {raiders} harassing travelers in {patrol-region}.",
-  "offerDialogueTemplate": "Scouts spotted {raiders} along the border trail. Clear them out and the Watch will pay.",
-  "completionDialogueTemplate": "Good work. The road is safer for another week—here is your bounty.",
+  "summaryTemplate": "The Wilds Wardens have posted a bounty for {raiders} harassing travelers in {patrol-region}.",
+  "offerDialogueTemplate": "Scouts spotted {raiders} along the border trail. Clear them out and the camp will pay.",
+  "completionDialogueTemplate": "Good work. The trail is safer for another week—here is your bounty.",
   "nameTableId": "frontier-quest-titles"
 }

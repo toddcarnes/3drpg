@@ -86,6 +86,14 @@ public sealed class ContentPackSummaryMessage
     /// <summary>Gets or sets dependency pack ids.</summary>
     [Key(18)]
     public string[] DependencyIds { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets compatible world modes when Kind == "mod" (empty means unrestricted).</summary>
+    [Key(19)]
+    public string[] CompatibleWorldModes { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets target campaign ids when Kind == "mod" (empty means universal unless restricted by dependencies).</summary>
+    [Key(20)]
+    public string[] TargetCampaignIds { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>Request to list installed Content Packs from the server Pack Registry.</summary>
@@ -99,6 +107,10 @@ public sealed class ListContentPacksRequest
     /// <summary>Gets or sets optional kind filter ("base", "campaign", "mod", or null for all).</summary>
     [Key(1)]
     public string? KindFilter { get; set; }
+
+    /// <summary>Gets or sets optional campaign or generator pack id to filter compatible Mod packs.</summary>
+    [Key(2)]
+    public string? CompatibleWithCampaignId { get; set; }
 }
 
 /// <summary>Response listing installed Content Packs and configured storage paths.</summary>

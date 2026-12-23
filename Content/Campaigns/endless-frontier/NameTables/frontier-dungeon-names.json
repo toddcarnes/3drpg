@@ -1,10 +1,10 @@
 {
   "id": "frontier-dungeon-names",
   "name": "Frontier Ruin & Dungeon Names",
-  "description": "Procedural place-name generator for borderland ruins, watchtowers, and goblin-infested dens.",
+  "description": "Procedural place-name generator for borderland ruins, keeps, and underground dens.",
   "schemaVersion": 1,
   "category": "Dungeon",
-  "regionIds": ["watchtower-outskirts"],
+  "regionIds": ["uncharted-wilds"],
   "cultureTags": ["frontier", "ruin"],
   "pools": [
     {
@@ -22,7 +22,7 @@
     {
       "poolId": "structure",
       "entries": [
-        { "text": "Watch", "weight": 10 },
+        { "text": "Spire", "weight": 10 },
         { "text": "Keep", "weight": 10 },
         { "text": "Barrow", "weight": 10 },
         { "text": "Warren", "weight": 10 },
@@ -48,7 +48,6 @@
     "scope": "Region",
     "maxCollisionRetries": 10,
     "collisionSuffixPoolId": "suffix",
-    "forbiddenNames": ["Collapsed Watchtower"],
     "titleCase": true
   }
 }
