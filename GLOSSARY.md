@@ -461,3 +461,9 @@
 **Danger Tier**: A regional threat rating (`1..MaxDangerTier`) on each overland tile radiating outward from the nearest settlement, where larger settlement tiers project a wider low-danger safety radius and roads moderate threat.
 
 **Wilderness Drop-In**: A deterministic, validated 3D-native tactical `SceneDefinition` generated on demand (`OverlandTravelRules.GenerateWildernessDropIn`) for any passable overland tile's biome and elevation when the party camps, explores, or is ambushed outside a named site.
+
+**Generated Settlement**: A deterministic, validated 3D-native local settlement artifact (`GeneratedSettlement`, produced by `SettlementGenerator`) wrapping a playable `SceneDefinition` with typed spawn position, buildings, `OverlandExit` points, and `SettlementAnchor` coordinates across Tier 1 Camps (`Z = 0`), Tier 2 Villages (`Z = 0..1`), and Tier 3 Walled Market Towns (`Z = 0..2` with watchtower ground entrances, walkable `Z = 1` battlements, and `Z = 2` lookout posts).
+
+**Settlement Anchor**: A validated 3D `(X, Y, Z)` station inside a `GeneratedSettlement` (`SettlementAnchor`) binding an NPC template or merchant id (and optional containing building) to an unlocked-path reachable grid cell.
+
+**Overland Exit**: An explicit `>` perimeter tile on `Z = 0` of a local scene (`SettlementExit`, paired with an `exit-overland` scene trigger) oriented toward incoming overland roads where the party departs back to the `OverlandMap`.

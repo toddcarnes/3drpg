@@ -153,7 +153,7 @@
       "minRoomSize": 5,
       "maxRoomSize": 9,
       "corridorWidth": 2,
-      "elevationLayers": 2,
+      "elevationLayers": 3,
       "allowLockedDoors": true,
       "allowSecretDoors": false,
       "biomeIds": ["grassy-plains", "borderland-woods"],
