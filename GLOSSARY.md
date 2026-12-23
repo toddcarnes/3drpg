@@ -452,4 +452,12 @@
 
 **Seed Scope**: A canonical, slash-delimited path (such as `world/overland`, `chunk/{cx},{cy}`, or `site/{siteId}/layout`) combined with `(worldSeed, attempt)` via SHA-256 (`SeedDerivation`) to produce an independent, order-invariant child `RngState`.
 
-**Realized World State**: The typed `ProceduralWorldState` stored on `GameState` recording the world seed, theme/preset/generator version, realized chunk IDs, realized/mutated site records, and scene overrides so untouched chunks regenerate deterministically from seed while modified state persists across saves.
+**Realized World State**: The typed `ProceduralWorldState` stored on `GameState` recording the world seed, theme/preset/generator version, `WorldGenerationOptions`, party overland coordinates, compact fog-of-war deltas (`RevealedTiles` / `VisitedTiles`), realized chunk IDs, and realized/mutated site records so untouched overland tiles and chunks regenerate deterministically from seed while modified state persists across saves.
+
+**Overland Map**: The coarse 2D world map (`OverlandMap`) of 6-mile square tiles (from Small 24×24 up to Giant 256×256) generated deterministically by `OverlandGenerator` with elevation, temperature, moisture, water/oceans, downhill rivers, multi-climate biomes, settlements, adventure sites, terrain-weighted A* roads and bridges, and settlement-radiating Danger Tiers.
+
+**World Generation Options**: The serializable `WorldGenerationOptions` slider configuration controlling world size, water coverage, temperature/moisture biases, ruggedness, river/settlement/site/road density, monster/wildlife abundance, hazard intensity, max danger tier, and multi-climate theme blending.
+
+**Danger Tier**: A regional threat rating (`1..MaxDangerTier`) on each overland tile radiating outward from the nearest settlement, where larger settlement tiers project a wider low-danger safety radius and roads moderate threat.
+
+**Wilderness Drop-In**: A deterministic, validated 3D-native tactical `SceneDefinition` generated on demand (`OverlandTravelRules.GenerateWildernessDropIn`) for any passable overland tile's biome and elevation when the party camps, explores, or is ambushed outside a named site.

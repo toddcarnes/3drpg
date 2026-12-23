@@ -32,13 +32,21 @@ public sealed record RealizedSiteRecord(
 /// <param name="GeneratorVersion">Semantic version of the procedural generator that created this world.</param>
 /// <param name="RealizedChunkIds">Chunk coordinate keys (e.g. "0,0") that have been realized.</param>
 /// <param name="RealizedSites">Realized site metadata keyed by site id.</param>
+/// <param name="GenerationOptions">Normalized world-generation slider options used to deterministically regenerate untouched overland tiles.</param>
+/// <param name="PartyOverlandPosition">Current overland tile coordinate of the party, when initialized.</param>
+/// <param name="RevealedTiles">Compact list of overland tiles revealed via sight, maps, rumors, or quests.</param>
+/// <param name="VisitedTiles">Compact list of overland tiles physically visited by the party.</param>
 public sealed record ProceduralWorldState(
     ulong WorldSeed,
     string ThemeId,
     string? PresetId = null,
     string GeneratorVersion = "1.0.0",
     IReadOnlyList<string>? RealizedChunkIds = null,
-    IReadOnlyDictionary<string, RealizedSiteRecord>? RealizedSites = null)
+    IReadOnlyDictionary<string, RealizedSiteRecord>? RealizedSites = null,
+    WorldGenerationOptions? GenerationOptions = null,
+    OverlandCoordinate? PartyOverlandPosition = null,
+    IReadOnlyList<OverlandCoordinate>? RevealedTiles = null,
+    IReadOnlyList<OverlandCoordinate>? VisitedTiles = null)
 {
     /// <summary>Gets realized chunk ids (never null).</summary>
     public IReadOnlyList<string> RealizedChunkIds { get; init; } = RealizedChunkIds ?? Array.Empty<string>();
@@ -46,4 +54,36 @@ public sealed record ProceduralWorldState(
     /// <summary>Gets realized sites keyed by site id (never null).</summary>
     public IReadOnlyDictionary<string, RealizedSiteRecord> RealizedSites { get; init; } =
         RealizedSites ?? new Dictionary<string, RealizedSiteRecord>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets normalized world generation options (never null).</summary>
+    public WorldGenerationOptions GenerationOptions { get; init; } =
+        (GenerationOptions ?? WorldGenerationOptions.Default).Normalize();
+
+    /// <summary>Gets revealed overland tiles (never null).</summary>
+    public IReadOnlyList<OverlandCoordinate> RevealedTiles { get; init; } =
+        RevealedTiles ?? Array.Empty<OverlandCoordinate>();
+
+    /// <summary>Gets visited overland tiles (never null).</summary>
+    public IReadOnlyList<OverlandCoordinate> VisitedTiles { get; init; } =
+        VisitedTiles ?? Array.Empty<OverlandCoordinate>();
+
+    /// <summary>Gets the fog-of-war visibility state for an overland coordinate.</summary>
+    /// <param name="x">Tile X coordinate.</param>
+    /// <param name="y">Tile Y coordinate.</param>
+    /// <returns>Visibility state (<see cref="OverlandTileVisibility.Visited"/> takes precedence over <see cref="OverlandTileVisibility.Revealed"/>).</returns>
+    public OverlandTileVisibility GetTileVisibility(int x, int y)
+    {
+        var coord = new OverlandCoordinate(x, y);
+        if (VisitedTiles.Contains(coord))
+        {
+            return OverlandTileVisibility.Visited;
+        }
+
+        if (RevealedTiles.Contains(coord))
+        {
+            return OverlandTileVisibility.Revealed;
+        }
+
+        return OverlandTileVisibility.Unexplored;
+    }
 }

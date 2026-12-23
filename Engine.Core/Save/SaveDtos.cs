@@ -1051,6 +1051,80 @@ public sealed class RealizedSiteDto
     public long RealizedAtSeconds { get; set; }
 }
 
+/// <summary>Compact 2D overland tile coordinate DTO.</summary>
+[MessagePackObject]
+public sealed class OverlandCoordinateDto
+{
+    /// <summary>Gets or sets tile X coordinate.</summary>
+    [Key(0)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets tile Y coordinate.</summary>
+    [Key(1)]
+    public int Y { get; set; }
+}
+
+/// <summary>Serializable world-generation slider options DTO.</summary>
+[MessagePackObject]
+public sealed class WorldGenerationOptionsDto
+{
+    /// <summary>Gets or sets world size enum value.</summary>
+    [Key(0)]
+    public int Size { get; set; } = 1;
+
+    /// <summary>Gets or sets water coverage.</summary>
+    [Key(1)]
+    public double WaterCoverage { get; set; } = 0.20;
+
+    /// <summary>Gets or sets temperature bias.</summary>
+    [Key(2)]
+    public double TemperatureBias { get; set; }
+
+    /// <summary>Gets or sets moisture bias.</summary>
+    [Key(3)]
+    public double MoistureBias { get; set; }
+
+    /// <summary>Gets or sets terrain ruggedness.</summary>
+    [Key(4)]
+    public double Ruggedness { get; set; } = 0.45;
+
+    /// <summary>Gets or sets river density.</summary>
+    [Key(5)]
+    public double RiverDensity { get; set; } = 0.40;
+
+    /// <summary>Gets or sets settlement density.</summary>
+    [Key(6)]
+    public double SettlementDensity { get; set; } = 0.50;
+
+    /// <summary>Gets or sets adventure site density.</summary>
+    [Key(7)]
+    public double SiteDensity { get; set; } = 0.50;
+
+    /// <summary>Gets or sets road density.</summary>
+    [Key(8)]
+    public double RoadDensity { get; set; } = 0.60;
+
+    /// <summary>Gets or sets monster abundance.</summary>
+    [Key(9)]
+    public double MonsterAbundance { get; set; } = 0.50;
+
+    /// <summary>Gets or sets wildlife abundance.</summary>
+    [Key(10)]
+    public double WildlifeAbundance { get; set; } = 0.50;
+
+    /// <summary>Gets or sets hazard intensity.</summary>
+    [Key(11)]
+    public double HazardIntensity { get; set; } = 0.50;
+
+    /// <summary>Gets or sets max danger tier.</summary>
+    [Key(12)]
+    public int MaxDangerTier { get; set; } = 5;
+
+    /// <summary>Gets or sets whether multi-climate theme blending is enabled.</summary>
+    [Key(13)]
+    public bool MultiClimateWorld { get; set; } = true;
+}
+
 /// <summary>Procedural world realized-state DTO.</summary>
 [MessagePackObject]
 public sealed class ProceduralWorldStateDto
@@ -1078,4 +1152,20 @@ public sealed class ProceduralWorldStateDto
     /// <summary>Gets or sets realized site records.</summary>
     [Key(5)]
     public List<RealizedSiteDto> RealizedSites { get; set; } = new();
+
+    /// <summary>Gets or sets world generation slider options.</summary>
+    [Key(6)]
+    public WorldGenerationOptionsDto? GenerationOptions { get; set; }
+
+    /// <summary>Gets or sets current party overland position.</summary>
+    [Key(7)]
+    public OverlandCoordinateDto? PartyOverlandPosition { get; set; }
+
+    /// <summary>Gets or sets compact list of revealed overland tiles.</summary>
+    [Key(8)]
+    public List<OverlandCoordinateDto> RevealedTiles { get; set; } = new();
+
+    /// <summary>Gets or sets compact list of visited overland tiles.</summary>
+    [Key(9)]
+    public List<OverlandCoordinateDto> VisitedTiles { get; set; } = new();
 }

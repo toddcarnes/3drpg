@@ -911,6 +911,36 @@ public static class SaveCodec
                 RealizedAtSeconds = s.RealizedAtSeconds,
             })
             .ToList(),
+        GenerationOptions = new WorldGenerationOptionsDto
+        {
+            Size = (int)state.GenerationOptions.Size,
+            WaterCoverage = state.GenerationOptions.WaterCoverage,
+            TemperatureBias = state.GenerationOptions.TemperatureBias,
+            MoistureBias = state.GenerationOptions.MoistureBias,
+            Ruggedness = state.GenerationOptions.Ruggedness,
+            RiverDensity = state.GenerationOptions.RiverDensity,
+            SettlementDensity = state.GenerationOptions.SettlementDensity,
+            SiteDensity = state.GenerationOptions.SiteDensity,
+            RoadDensity = state.GenerationOptions.RoadDensity,
+            MonsterAbundance = state.GenerationOptions.MonsterAbundance,
+            WildlifeAbundance = state.GenerationOptions.WildlifeAbundance,
+            HazardIntensity = state.GenerationOptions.HazardIntensity,
+            MaxDangerTier = state.GenerationOptions.MaxDangerTier,
+            MultiClimateWorld = state.GenerationOptions.MultiClimateWorld,
+        },
+        PartyOverlandPosition = state.PartyOverlandPosition is { } pos
+            ? new OverlandCoordinateDto { X = pos.X, Y = pos.Y }
+            : null,
+        RevealedTiles = state.RevealedTiles
+            .OrderBy(c => c.Y)
+            .ThenBy(c => c.X)
+            .Select(c => new OverlandCoordinateDto { X = c.X, Y = c.Y })
+            .ToList(),
+        VisitedTiles = state.VisitedTiles
+            .OrderBy(c => c.Y)
+            .ThenBy(c => c.X)
+            .Select(c => new OverlandCoordinateDto { X = c.X, Y = c.Y })
+            .ToList(),
     };
 
     private static ProceduralWorldState FromProceduralWorldDto(ProceduralWorldStateDto dto) => new(
@@ -922,7 +952,33 @@ public static class SaveCodec
         dto.RealizedSites.ToDictionary(
             s => s.SiteId,
             s => new RealizedSiteRecord(s.SiteId, s.TemplateId, s.Discovered, s.Mutated, s.RealizedAtSeconds),
-            StringComparer.OrdinalIgnoreCase));
+            StringComparer.OrdinalIgnoreCase),
+        dto.GenerationOptions is null
+            ? WorldGenerationOptions.Default
+            : new WorldGenerationOptions(
+                Size: (WorldSize)dto.GenerationOptions.Size,
+                WaterCoverage: dto.GenerationOptions.WaterCoverage,
+                TemperatureBias: dto.GenerationOptions.TemperatureBias,
+                MoistureBias: dto.GenerationOptions.MoistureBias,
+                Ruggedness: dto.GenerationOptions.Ruggedness,
+                RiverDensity: dto.GenerationOptions.RiverDensity,
+                SettlementDensity: dto.GenerationOptions.SettlementDensity,
+                SiteDensity: dto.GenerationOptions.SiteDensity,
+                RoadDensity: dto.GenerationOptions.RoadDensity,
+                MonsterAbundance: dto.GenerationOptions.MonsterAbundance,
+                WildlifeAbundance: dto.GenerationOptions.WildlifeAbundance,
+                HazardIntensity: dto.GenerationOptions.HazardIntensity,
+                MaxDangerTier: dto.GenerationOptions.MaxDangerTier,
+                MultiClimateWorld: dto.GenerationOptions.MultiClimateWorld).Normalize(),
+        dto.PartyOverlandPosition is null
+            ? null
+            : new OverlandCoordinate(dto.PartyOverlandPosition.X, dto.PartyOverlandPosition.Y),
+        (dto.RevealedTiles ?? new List<OverlandCoordinateDto>())
+            .Select(c => new OverlandCoordinate(c.X, c.Y))
+            .ToArray(),
+        (dto.VisitedTiles ?? new List<OverlandCoordinateDto>())
+            .Select(c => new OverlandCoordinate(c.X, c.Y))
+            .ToArray());
 
     private static IEnumerable<ItemEntry> FlattenItems(IEnumerable<ItemEntry> entries)
     {
