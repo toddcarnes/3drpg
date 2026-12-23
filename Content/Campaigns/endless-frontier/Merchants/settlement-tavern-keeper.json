@@ -1,0 +1,58 @@
+{
+  "id": "settlement-tavern-keeper",
+  "name": "Frontier Tavern & Innkeeper",
+  "description": "Provides warm meals, travel rations, modest lodging, and introductions to local hirelings.",
+  "schemaVersion": 1,
+  "merchantType": "Tavern",
+  "specializations": ["AdventuringGear"],
+  "jurisdictionId": "frontier-common-law",
+  "factionId": "free-merchants-league",
+  "settlementSize": "Village",
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 20000,
+    "maxCopper": 40000,
+    "restockCopperDelta": 8000,
+    "restockTargetCopper": 20000
+  },
+  "stockEntries": [
+    { "entryId": "tv-rations", "itemId": "rations", "minQuantity": 6, "maxQuantity": 20, "weight": 6, "restockBehavior": "Full" },
+    { "entryId": "tv-waterskin", "itemId": "waterskin", "minQuantity": 3, "maxQuantity": 8, "weight": 4, "restockBehavior": "Full" },
+    { "entryId": "tv-torch", "itemId": "torch", "minQuantity": 4, "maxQuantity": 12, "weight": 4, "restockBehavior": "Full" },
+    { "entryId": "tv-bedroll", "itemId": "bedroll", "minQuantity": 2, "maxQuantity": 5, "weight": 3, "restockBehavior": "Full" },
+    { "entryId": "tv-tinderbox", "itemId": "tinderbox", "minQuantity": 2, "maxQuantity": 5, "weight": 3, "restockBehavior": "Full" }
+  ],
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": true
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": false,
+    "minBuyValueCopper": 1
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 12,
+    "allowedSkills": ["persuasion"],
+    "maxAttemptsPerVisit": 2,
+    "maxDiscountPercent": 0.12,
+    "maxSellBonusPercent": 0.08,
+    "successDiscountStep": 0.06,
+    "failureMarkupStep": 0.04,
+    "refuseTradeOnCriticalFail": false,
+    "cooldownHours": 24,
+    "attitudeDeltaOnFail": -3
+  },
+  "serviceIds": ["lodging-modest", "hireling-skilled"],
+  "tags": ["frontier", "settlement", "tavern", "inn"]
+}

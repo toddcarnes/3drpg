@@ -1,0 +1,48 @@
+{
+  "id": "radiant-supply-delivery",
+  "name": "Frontier Caravan Supply Run",
+  "description": "Repeatable courier contract to deliver expedition provisions to a frontier merchant.",
+  "schemaVersion": 1,
+  "category": "Delivery",
+  "minLevel": 1,
+  "maxLevel": 3,
+  "weight": 16,
+  "themeTags": ["frontier", "trade", "settlement"],
+  "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
+  "repeatable": true,
+  "cooldownHours": 24,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "recipient-merchant",
+      "targetKind": "Merchant",
+      "merchantIds": ["frontier-camp-quartermaster", "settlement-blacksmith", "settlement-apothecary", "settlement-tavern-keeper"]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-supplies",
+      "objectiveType": "Deliver",
+      "targetSlotId": "recipient-merchant",
+      "countMin": 1,
+      "countMax": 1,
+      "textTemplate": "Deliver the sealed supply satchel to {recipient-merchant}",
+      "descriptionTemplate": "Carry the Free Merchants League manifest and provisions safely to {recipient-merchant}."
+    }
+  ],
+  "rewards": {
+    "xpMin": 100,
+    "xpMax": 175,
+    "currencyCpMin": 1500,
+    "currencyCpMax": 3000,
+    "factionReputationChanges": [
+      { "factionId": "free-merchants-league", "delta": 8 }
+    ]
+  },
+  "titleTemplate": "Supply Run for {recipient-merchant}",
+  "summaryTemplate": "Deliver frontier trade supplies to {recipient-merchant}.",
+  "offerDialogueTemplate": "I need a reliable courier to get this consignment to {recipient-merchant} before dusk.",
+  "completionDialogueTemplate": "Right on schedule and seals intact. The League appreciates dependable hands.",
+  "nameTableId": "frontier-quest-titles"
+}

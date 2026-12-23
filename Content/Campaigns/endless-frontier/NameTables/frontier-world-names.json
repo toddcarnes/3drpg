@@ -1,0 +1,57 @@
+{
+  "id": "frontier-world-names",
+  "name": "Procedural World & Realm Names",
+  "description": "Procedural name grammar for generated worlds, realms, and continents.",
+  "schemaVersion": 1,
+  "category": "Place",
+  "cultureTags": ["world", "frontier", "realm"],
+  "pools": [
+    {
+      "poolId": "prefix",
+      "entries": [
+        { "text": "Aethel", "weight": 10 },
+        { "text": "Cald", "weight": 10 },
+        { "text": "Dorn", "weight": 10 },
+        { "text": "Eld", "weight": 10 },
+        { "text": "Fael", "weight": 10 },
+        { "text": "Khor", "weight": 10 },
+        { "text": "Myr", "weight": 10 },
+        { "text": "Ostr", "weight": 10 },
+        { "text": "Val", "weight": 10 },
+        { "text": "Vyr", "weight": 10 }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        { "text": "gard", "weight": 10 },
+        { "text": "ia", "weight": 10 },
+        { "text": "mark", "weight": 10 },
+        { "text": "mere", "weight": 10 },
+        { "text": "ora", "weight": 10 },
+        { "text": "reach", "weight": 10 },
+        { "text": "vale", "weight": 10 },
+        { "text": "wyn", "weight": 10 }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        { "text": "the Shattered", "weight": 8 },
+        { "text": "the Uncharted", "weight": 8 },
+        { "text": "the Green", "weight": 8 },
+        { "text": "the Far", "weight": 8 }
+      ]
+    }
+  ],
+  "patterns": [
+    { "pattern": "{prefix}{suffix}", "weight": 75, "minLength": 5, "maxLength": 24 },
+    { "pattern": "{prefix}{suffix} {epithet}", "weight": 25, "minLength": 10, "maxLength": 40 }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Global",
+    "maxCollisionRetries": 10,
+    "titleCase": true
+  }
+}

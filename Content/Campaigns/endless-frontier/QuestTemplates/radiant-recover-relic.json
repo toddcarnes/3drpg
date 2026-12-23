@@ -1,0 +1,54 @@
+{
+  "id": "radiant-recover-relic",
+  "name": "Recover Lost Expedition Supplies",
+  "description": "Radiant retrieval contract for the Order of the Lantern to recover lost gear or relics from a ruin.",
+  "schemaVersion": 1,
+  "category": "Fetch",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 16,
+  "themeTags": ["frontier", "ruin", "lore"],
+  "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Reassign",
+  "targetSelectors": [
+    {
+      "slotId": "target-item",
+      "targetKind": "Item",
+      "itemIds": ["healers-kit", "potion-of-healing", "alchemists-fire", "thieves-tools"]
+    },
+    {
+      "slotId": "scholar-patron",
+      "targetKind": "Faction",
+      "factionIds": ["lantern-scholars"]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-relic",
+      "objectiveType": "Collect",
+      "targetSlotId": "target-item",
+      "countMin": 1,
+      "countMax": 2,
+      "textTemplate": "Recover {count} {target-item} for {scholar-patron}",
+      "descriptionTemplate": "Bring back intact supplies or field specimens for Order researchers."
+    }
+  ],
+  "rewards": {
+    "xpMin": 150,
+    "xpMax": 275,
+    "currencyCpMin": 2500,
+    "currencyCpMax": 5000,
+    "lootTableIds": ["wilds-container-loot"],
+    "factionReputationChanges": [
+      { "factionId": "lantern-scholars", "delta": 8 }
+    ]
+  },
+  "titleTemplate": "Recovery: {target-item}",
+  "summaryTemplate": "Recover {target-item} and return them to {scholar-patron}.",
+  "offerDialogueTemplate": "Our survey team lost vital {target-item} out in the wilds. Bring some back and we will pay handsomely.",
+  "completionDialogueTemplate": "Splendid—just what our archivists needed. Here is your stipend.",
+  "nameTableId": "frontier-quest-titles"
+}

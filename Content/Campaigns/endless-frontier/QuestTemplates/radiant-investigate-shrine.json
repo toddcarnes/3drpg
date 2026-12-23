@@ -1,0 +1,52 @@
+{
+  "id": "radiant-investigate-shrine",
+  "name": "Investigate Desecrated Shrine",
+  "description": "Radiant investigation contract to examine disturbances at an ancient wilderness shrine.",
+  "schemaVersion": 1,
+  "category": "Investigation",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": ["frontier", "shrine", "lore", "undead"],
+  "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-shrine",
+      "targetKind": "Site",
+      "regionIds": ["uncharted-wilds"],
+      "siteKinds": ["Shrine", "Ruin"],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "investigate-shrine",
+      "objectiveType": "Investigate",
+      "targetSlotId": "target-shrine",
+      "countMin": 1,
+      "countMax": 1,
+      "textTemplate": "Investigate the strange disturbances at {target-shrine}",
+      "descriptionTemplate": "Inspect the altar and chambers of {target-shrine} to uncover what stirred the dead."
+    }
+  ],
+  "rewards": {
+    "xpMin": 225,
+    "xpMax": 375,
+    "currencyCpMin": 3500,
+    "currencyCpMax": 6500,
+    "lootTableIds": ["wilds-ruin-hoard"],
+    "factionReputationChanges": [
+      { "factionId": "lantern-scholars", "delta": 10 }
+    ]
+  },
+  "titleTemplate": "Mystery of {target-shrine}",
+  "summaryTemplate": "Investigate the eerie phenomena reported around {target-shrine}.",
+  "offerDialogueTemplate": "Pilgrims report cold lights and restless dead around {target-shrine}. Find out what awakened there.",
+  "completionDialogueTemplate": "Your findings explain a great deal. The Order will record this in the archive.",
+  "nameTableId": "frontier-quest-titles"
+}

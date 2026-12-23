@@ -1,0 +1,15 @@
+{
+  "id": "wilds-beasts-low",
+  "name": "Frontier Low-Tier Beasts (CR 0-1)",
+  "description": "Wilderness predators and scavengers roaming temperate woods, plains, and marshes.",
+  "entries": [
+    { "monsterId": "wolf", "weight": 5, "minCount": 2, "maxCount": 4, "minLevel": 1, "maxLevel": 3 },
+    { "monsterId": "boar", "weight": 3, "minCount": 1, "maxCount": 3, "minLevel": 1, "maxLevel": 2 },
+    { "monsterId": "blood-hawk", "weight": 3, "minCount": 2, "maxCount": 4, "minLevel": 1, "maxLevel": 2 },
+    { "monsterId": "giant-rat", "weight": 4, "minCount": 2, "maxCount": 5, "minLevel": 1, "maxLevel": 2 },
+    { "monsterId": "black-bear", "weight": 2, "minCount": 1, "maxCount": 2, "minLevel": 1, "maxLevel": 3 },
+    { "monsterId": "giant-frog", "weight": 2, "minCount": 1, "maxCount": 3, "minLevel": 1, "maxLevel": 2 }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": ["woods", "plains", "marsh"]
+}

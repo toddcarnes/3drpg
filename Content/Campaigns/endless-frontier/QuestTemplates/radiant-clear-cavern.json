@@ -1,0 +1,53 @@
+{
+  "id": "radiant-clear-cavern",
+  "name": "Clear Subterranean Cavern Den",
+  "description": "Radiant clearance contract targeting a multi-level natural cavern den.",
+  "schemaVersion": 1,
+  "category": "ClearSite",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 15,
+  "themeTags": ["frontier", "cave", "wilds"],
+  "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-cavern",
+      "targetKind": "Site",
+      "regionIds": ["uncharted-wilds"],
+      "siteKinds": ["Cave"],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-cavern",
+      "objectiveType": "Clear",
+      "targetSlotId": "target-cavern",
+      "countMin": 1,
+      "countMax": 1,
+      "textTemplate": "Clear all hostiles from {target-cavern}",
+      "descriptionTemplate": "Descend into {target-cavern} and eliminate the creatures nesting inside."
+    }
+  ],
+  "rewards": {
+    "xpMin": 300,
+    "xpMax": 500,
+    "currencyCpMin": 5000,
+    "currencyCpMax": 9000,
+    "lootTableIds": ["wilds-deep-hoard"],
+    "guaranteedItemIds": ["potion-of-healing"],
+    "factionReputationChanges": [
+      { "factionId": "wilds-wardens", "delta": 10 }
+    ]
+  },
+  "titleTemplate": "Purge {target-cavern}",
+  "summaryTemplate": "Clear the subterranean threats nesting inside {target-cavern}.",
+  "offerDialogueTemplate": "Something has turned {target-cavern} into a lair. Flush it out before it spills onto the road.",
+  "completionDialogueTemplate": "Fine work down in the dark. Take this coin and rest up.",
+  "nameTableId": "frontier-quest-titles"
+}

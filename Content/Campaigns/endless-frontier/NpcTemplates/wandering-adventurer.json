@@ -1,0 +1,30 @@
+{
+  "id": "wandering-adventurer",
+  "name": "Frontier Wayfarer",
+  "description": "Procedurally generated fellow adventurer, mercenary, or treasure hunter roaming the frontier.",
+  "schemaVersion": 1,
+  "role": "Adventurer",
+  "speciesIds": ["human", "elf", "dwarf", "dragonborn", "goliath", "tiefling", "halfling", "gnome", "orc"],
+  "classIds": ["fighter", "ranger", "rogue", "cleric", "wizard"],
+  "backgroundIds": ["soldier", "sage", "criminal"],
+  "minLevel": 1,
+  "maxLevel": 5,
+  "alignmentOptions": ["Chaotic Good", "Neutral Good", "Neutral", "Chaotic Neutral"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "PointBuy",
+  "skillProficiencyIds": ["athletics", "perception", "survival"],
+  "languageIds": ["common"],
+  "startingItemIds": ["longsword", "shield", "studded-leather-armor", "rope", "torch"],
+  "lootTableId": "wilds-individual-tier2",
+  "currencyCpMin": 200,
+  "currencyCpMax": 1000,
+  "defaultAttitude": "Indifferent",
+  "dispositionTags": ["bold", "resourceful"],
+  "schedule": [
+    { "startHour": 7, "endHour": 19, "activity": "Explore", "locationTag": "outpost-gate" },
+    { "startHour": 19, "endHour": 23, "activity": "Rest", "locationTag": "tavern-common-room" },
+    { "startHour": 23, "endHour": 7, "activity": "Sleep", "locationTag": "inn-quarters" }
+  ],
+  "questTemplateIds": ["radiant-clear-ruin", "radiant-clear-cavern"],
+  "exportableToModPack": true
+}

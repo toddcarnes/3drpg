@@ -1,0 +1,30 @@
+{
+  "id": "ruin-scholar",
+  "name": "Order of the Lantern Scholar",
+  "description": "Procedurally generated sage cataloging forgotten relics, runes, and borderland ruins.",
+  "schemaVersion": 1,
+  "role": "Scholar",
+  "speciesIds": ["gnome", "elf", "human", "tiefling"],
+  "classIds": ["wizard"],
+  "backgroundIds": ["sage"],
+  "minLevel": 1,
+  "maxLevel": 5,
+  "alignmentOptions": ["Neutral", "Neutral Good", "Lawful Neutral"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "PointBuy",
+  "skillProficiencyIds": ["arcana", "history", "investigation"],
+  "languageIds": ["common", "elvish", "draconic"],
+  "startingItemIds": ["quarterstaff", "backpack", "tinderbox"],
+  "currencyCpMin": 200,
+  "currencyCpMax": 900,
+  "factionId": "lantern-scholars",
+  "defaultAttitude": "Indifferent",
+  "dispositionTags": ["curious", "bookish"],
+  "schedule": [
+    { "startHour": 8, "endHour": 21, "activity": "Research", "locationTag": "archive" },
+    { "startHour": 21, "endHour": 8, "activity": "Rest", "locationTag": "study" }
+  ],
+  "serviceIds": ["spell-identify"],
+  "questTemplateIds": ["radiant-recover-relic", "radiant-investigate-shrine"],
+  "exportableToModPack": true
+}

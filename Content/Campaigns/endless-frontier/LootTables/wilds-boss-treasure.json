@@ -1,0 +1,33 @@
+{
+  "id": "wilds-boss-treasure",
+  "name": "Frontier Boss Treasure (CR 3-5)",
+  "description": "High-value boss rewards combining guaranteed treasure, nested hoard rolls, and signature uncommon gear.",
+  "schemaVersion": 1,
+  "scope": "Boss",
+  "minCr": 3,
+  "maxCr": 5,
+  "minLevel": 3,
+  "maxLevel": 5,
+  "rarityTier": "Uncommon",
+  "themeTags": ["wilds", "boss", "dungeon"],
+  "rollsMin": 2,
+  "rollsMax": 3,
+  "uniqueDrops": true,
+  "currencyRolls": [
+    { "denomination": "Gp", "diceNotation": "6d6", "chance": 1.0 },
+    { "denomination": "Pp", "diceNotation": "1d6", "chance": 0.45 }
+  ],
+  "valuables": [
+    { "id": "amethyst-gem", "name": "Faceted Amethyst", "category": "Gem", "valueGp": 100, "weight": 10, "minQuantity": 1, "maxQuantity": 2 },
+    { "id": "runed-signet", "name": "Runed Gold Signet", "category": "ArtObject", "valueGp": 125, "weight": 8, "minQuantity": 1, "maxQuantity": 1 }
+  ],
+  "entries": [
+    { "entryKind": "NestedTable", "nestedLootTableId": "wilds-deep-hoard", "weight": 30, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "wand-of-magic-missiles", "weight": 14, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Item", "itemId": "bracers-of-archery", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
+    { "entryKind": "Item", "itemId": "circlet-of-blasting", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
+    { "entryKind": "Item", "itemId": "weapon-1-2-or-3", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Valuable", "valuableId": "amethyst-gem", "weight": 10, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Valuable", "valuableId": "runed-signet", "weight": 10, "minQuantity": 1, "maxQuantity": 1 }
+  ]
+}

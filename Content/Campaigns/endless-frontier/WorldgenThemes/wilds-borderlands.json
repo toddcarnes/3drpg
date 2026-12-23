@@ -1,9 +1,9 @@
 {
   "id": "wilds-borderlands",
   "name": "Wilds Borderlands",
-  "description": "Uncharted pine woods, craggy hills, and weathered ruins ready for procedural world generation.",
+  "description": "Temperate pine woods, grassy plains, river marshes, misty moorlands, and craggy highlands ready for procedural world generation.",
   "schemaVersion": 1,
-  "themeTags": ["frontier", "borderlands", "ruin", "wilds"],
+  "themeTags": ["frontier", "borderlands", "temperate", "wilds"],
   "defaultNameTableId": "frontier-dungeon-names",
   "defaultFallbackSceneId": "frontier-camp",
   "terrainPalette": [
@@ -12,7 +12,10 @@
     { "symbol": "T", "terrainType": "Forest", "walkable": true, "elevationDelta": 0, "tags": ["cover", "woods"] },
     { "symbol": "^", "terrainType": "Hill", "walkable": true, "elevationDelta": 5, "tags": ["high-ground"] },
     { "symbol": "~", "terrainType": "Water", "walkable": false, "elevationDelta": -5, "tags": ["stream"] },
-    { "symbol": "+", "terrainType": "Brazier", "walkable": false, "elevationDelta": 0, "lightSourceId": "torch", "tags": ["light"] }
+    { "symbol": "+", "terrainType": "Brazier", "walkable": false, "elevationDelta": 0, "lightSourceId": "torch", "tags": ["light"] },
+    { "symbol": ",", "terrainType": "Grassland", "walkable": true, "elevationDelta": 0, "tags": ["open", "plains"] },
+    { "symbol": ":", "terrainType": "Marsh", "walkable": true, "elevationDelta": -2, "tags": ["difficult", "wetland"] },
+    { "symbol": "=", "terrainType": "Road", "walkable": true, "elevationDelta": 0, "tags": ["paved", "route"] }
   ],
   "biomes": [
     {
@@ -20,60 +23,82 @@
       "name": "Borderland Pine Woods",
       "travelSpeedModifier": 0.85,
       "hazardIds": ["extreme-cold"],
-      "encounterTableIds": ["wilds-patrol"],
+      "encounterTableIds": ["wilds-patrol", "wilds-beasts-low"],
       "terrainWeights": [
-        { "symbol": ".", "weight": 55 },
-        { "symbol": "T", "weight": 35 },
-        { "symbol": "~", "weight": 10 }
+        { "symbol": ".", "weight": 45 },
+        { "symbol": "T", "weight": 40 },
+        { "symbol": "~", "weight": 10 },
+        { "symbol": "=", "weight": 5 }
       ],
-      "weatherTags": ["crisp", "misty"]
+      "weatherTags": ["temperate", "crisp", "misty"]
     },
     {
       "id": "craggy-hills",
-      "name": "Craggy Frontier Hills",
+      "name": "Craggy Frontier Highlands",
       "travelSpeedModifier": 0.75,
       "hazardIds": ["falling"],
-      "encounterTableIds": ["wilds-patrol", "wilds-skirmishers"],
+      "encounterTableIds": ["wilds-patrol", "wilds-skirmishers", "wilds-beasts-high"],
       "terrainWeights": [
-        { "symbol": ".", "weight": 45 },
-        { "symbol": "^", "weight": 40 },
+        { "symbol": ".", "weight": 40 },
+        { "symbol": "^", "weight": 45 },
         { "symbol": "#", "weight": 15 }
       ],
-      "weatherTags": ["windy", "clear"]
+      "weatherTags": ["temperate", "windy", "rugged"]
+    },
+    {
+      "id": "river-marsh",
+      "name": "River Valley Marsh",
+      "travelSpeedModifier": 0.65,
+      "hazardIds": ["suffocation"],
+      "encounterTableIds": ["wilds-beasts-low", "ruin-undead"],
+      "terrainWeights": [
+        { "symbol": ":", "weight": 45 },
+        { "symbol": "~", "weight": 25 },
+        { "symbol": ".", "weight": 20 },
+        { "symbol": "T", "weight": 10 }
+      ],
+      "weatherTags": ["humid", "foggy", "wetland"]
+    },
+    {
+      "id": "grassy-plains",
+      "name": "Windward Grassy Plains",
+      "travelSpeedModifier": 1.1,
+      "hazardIds": ["extreme-heat"],
+      "encounterTableIds": ["wilds-patrol", "wilds-beasts-low"],
+      "terrainWeights": [
+        { "symbol": ",", "weight": 60 },
+        { "symbol": ".", "weight": 25 },
+        { "symbol": "=", "weight": 10 },
+        { "symbol": "^", "weight": 5 }
+      ],
+      "weatherTags": ["temperate", "clear", "open"]
+    },
+    {
+      "id": "misty-moorlands",
+      "name": "Misty Barrow Moorlands",
+      "travelSpeedModifier": 0.8,
+      "hazardIds": ["extreme-cold"],
+      "encounterTableIds": ["ruin-undead", "wilds-beasts-high", "wilds-skirmishers"],
+      "terrainWeights": [
+        { "symbol": ".", "weight": 40 },
+        { "symbol": ":", "weight": 25 },
+        { "symbol": "^", "weight": 25 },
+        { "symbol": "#", "weight": 10 }
+      ],
+      "weatherTags": ["cool", "overcast", "misty"]
     }
   ],
   "regionRules": {
     "chunkWidth": 16,
     "chunkHeight": 16,
-    "minRegions": 2,
-    "maxRegions": 5,
+    "minRegions": 3,
+    "maxRegions": 8,
     "minRoutesPerRegion": 1,
     "maxRoutesPerRegion": 3,
     "requireWaypointConnectivity": true,
     "allowHandCraftedOverrides": true
   },
   "siteTemplates": [
-    {
-      "id": "ruined-border-site",
-      "name": "Ruined Borderland Hold",
-      "siteKind": "Ruin",
-      "minRooms": 3,
-      "maxRooms": 6,
-      "minRoomSize": 4,
-      "maxRoomSize": 8,
-      "corridorWidth": 1,
-      "elevationLayers": 2,
-      "allowLockedDoors": true,
-      "allowSecretDoors": true,
-      "biomeIds": ["craggy-hills", "borderland-woods"],
-      "trapIds": ["spike-trap", "poison-needle-trap"],
-      "lightSourceIds": ["torch", "hooded-lantern"],
-      "hazardIds": ["falling"],
-      "encounterTableIds": ["wilds-patrol", "wilds-skirmishers"],
-      "lootTableIds": ["wilds-individual-loot", "wilds-ruin-hoard"],
-      "nameTableId": "frontier-dungeon-names",
-      "fallbackSceneId": "frontier-camp"
-    },
     {
       "id": "frontier-outpost-camp",
       "name": "Frontier Wayfarer Camp",
@@ -86,22 +111,189 @@
       "elevationLayers": 1,
       "allowLockedDoors": false,
       "allowSecretDoors": false,
-      "biomeIds": ["borderland-woods"],
+      "biomeIds": ["borderland-woods", "grassy-plains", "craggy-hills"],
       "lightSourceIds": ["torch", "hooded-lantern"],
-      "npcTemplateIds": ["wilds-warden", "frontier-wandering-scout"],
+      "npcTemplateIds": ["wilds-warden", "frontier-wandering-scout", "frontier-commoner"],
       "merchantIds": ["frontier-camp-quartermaster"],
+      "nameTableId": "frontier-settlement-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "crossroads-village",
+      "name": "Crossroads Frontier Village",
+      "siteKind": "Settlement",
+      "minRooms": 4,
+      "maxRooms": 7,
+      "minRoomSize": 5,
+      "maxRoomSize": 8,
+      "corridorWidth": 2,
+      "elevationLayers": 2,
+      "allowLockedDoors": true,
+      "allowSecretDoors": false,
+      "biomeIds": ["grassy-plains", "borderland-woods", "river-marsh"],
+      "lightSourceIds": ["torch", "hooded-lantern", "candle"],
+      "npcTemplateIds": [
+        "wilds-warden",
+        "settlement-merchant",
+        "tavern-innkeeper",
+        "village-blacksmith",
+        "temple-healer",
+        "frontier-commoner"
+      ],
+      "merchantIds": ["settlement-blacksmith", "settlement-tavern-keeper", "settlement-apothecary"],
+      "nameTableId": "frontier-settlement-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "walled-market-town",
+      "name": "Walled Market Town",
+      "siteKind": "Settlement",
+      "minRooms": 6,
+      "maxRooms": 10,
+      "minRoomSize": 5,
+      "maxRoomSize": 9,
+      "corridorWidth": 2,
+      "elevationLayers": 2,
+      "allowLockedDoors": true,
+      "allowSecretDoors": false,
+      "biomeIds": ["grassy-plains", "borderland-woods"],
+      "lightSourceIds": ["torch", "hooded-lantern", "bullseye-lantern", "candle"],
+      "npcTemplateIds": [
+        "wilds-warden",
+        "frontier-wandering-scout",
+        "settlement-merchant",
+        "tavern-innkeeper",
+        "village-blacksmith",
+        "temple-healer",
+        "ruin-scholar",
+        "frontier-commoner",
+        "wandering-adventurer"
+      ],
+      "merchantIds": [
+        "frontier-camp-quartermaster",
+        "settlement-blacksmith",
+        "settlement-apothecary",
+        "settlement-tavern-keeper"
+      ],
+      "nameTableId": "frontier-settlement-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "ruined-border-site",
+      "name": "Ruined Borderland Hold",
+      "siteKind": "Ruin",
+      "minRooms": 3,
+      "maxRooms": 6,
+      "minRoomSize": 4,
+      "maxRoomSize": 8,
+      "corridorWidth": 1,
+      "elevationLayers": 2,
+      "allowLockedDoors": true,
+      "allowSecretDoors": true,
+      "biomeIds": ["craggy-hills", "borderland-woods", "misty-moorlands"],
+      "trapIds": ["spike-trap", "poison-needle-trap"],
+      "lightSourceIds": ["torch", "hooded-lantern"],
+      "hazardIds": ["falling"],
+      "encounterTableIds": ["wilds-patrol", "wilds-skirmishers", "ruin-undead"],
+      "lootTableIds": ["wilds-individual-loot", "wilds-container-loot", "wilds-ruin-hoard"],
+      "nameTableId": "frontier-dungeon-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "sunken-crypt-dungeon",
+      "name": "Sunken Barrow Crypt",
+      "siteKind": "Dungeon",
+      "minRooms": 5,
+      "maxRooms": 9,
+      "minRoomSize": 4,
+      "maxRoomSize": 8,
+      "corridorWidth": 1,
+      "elevationLayers": 3,
+      "allowLockedDoors": true,
+      "allowSecretDoors": true,
+      "biomeIds": ["misty-moorlands", "craggy-hills", "river-marsh"],
+      "trapIds": ["spike-trap", "poison-needle-trap"],
+      "lightSourceIds": ["torch", "candle"],
+      "hazardIds": ["falling", "suffocation"],
+      "encounterTableIds": ["ruin-undead", "frontier-boss-threats"],
+      "lootTableIds": ["wilds-individual-tier2", "wilds-container-loot", "wilds-deep-hoard", "wilds-boss-treasure"],
+      "nameTableId": "frontier-dungeon-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "natural-cavern-den",
+      "name": "Natural Subterranean Cavern",
+      "siteKind": "Cave",
+      "minRooms": 4,
+      "maxRooms": 7,
+      "minRoomSize": 4,
+      "maxRoomSize": 9,
+      "corridorWidth": 2,
+      "elevationLayers": 2,
+      "allowLockedDoors": false,
+      "allowSecretDoors": true,
+      "biomeIds": ["craggy-hills", "borderland-woods", "river-marsh"],
+      "trapIds": ["spike-trap"],
+      "lightSourceIds": ["torch"],
+      "hazardIds": ["falling"],
+      "encounterTableIds": ["cavern-dwellers", "wilds-beasts-high", "frontier-boss-threats"],
+      "lootTableIds": ["wilds-individual-loot", "wilds-container-loot", "wilds-ruin-hoard", "wilds-deep-hoard"],
+      "nameTableId": "frontier-dungeon-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "wilderness-shrine",
+      "name": "Ancient Wilderness Shrine",
+      "siteKind": "Shrine",
+      "minRooms": 2,
+      "maxRooms": 4,
+      "minRoomSize": 4,
+      "maxRoomSize": 7,
+      "corridorWidth": 1,
+      "elevationLayers": 2,
+      "allowLockedDoors": true,
+      "allowSecretDoors": true,
+      "biomeIds": ["borderland-woods", "misty-moorlands", "river-marsh", "grassy-plains"],
+      "trapIds": ["poison-needle-trap"],
+      "lightSourceIds": ["candle", "torch"],
+      "hazardIds": ["burning"],
+      "encounterTableIds": ["ruin-undead", "wilds-beasts-low"],
+      "lootTableIds": ["wilds-container-loot", "wilds-ruin-hoard"],
+      "npcTemplateIds": ["ruin-scholar", "temple-healer"],
+      "nameTableId": "frontier-dungeon-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "raider-redoubt",
+      "name": "Fortified Raider Redoubt",
+      "siteKind": "Landmark",
+      "minRooms": 3,
+      "maxRooms": 6,
+      "minRoomSize": 4,
+      "maxRoomSize": 8,
+      "corridorWidth": 2,
+      "elevationLayers": 2,
+      "allowLockedDoors": true,
+      "allowSecretDoors": false,
+      "biomeIds": ["craggy-hills", "grassy-plains", "borderland-woods"],
+      "trapIds": ["spike-trap"],
+      "lightSourceIds": ["torch", "bullseye-lantern"],
+      "hazardIds": ["burning"],
+      "encounterTableIds": ["wilds-patrol", "wilds-skirmishers", "frontier-boss-threats"],
+      "lootTableIds": ["wilds-individual-loot", "wilds-individual-tier2", "wilds-ruin-hoard", "wilds-boss-treasure"],
+      "npcTemplateIds": ["road-bandit"],
       "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     }
   ],
   "budget": {
     "minLevel": 1,
-    "maxLevel": 4,
-    "maxChunkCount": 25,
-    "maxSitesPerRegion": 4,
-    "maxEncountersPerSite": 4,
-    "maxTrapsPerSite": 3,
-    "maxRetries": 5,
+    "maxLevel": 5,
+    "maxChunkCount": 36,
+    "maxSitesPerRegion": 5,
+    "maxEncountersPerSite": 5,
+    "maxTrapsPerSite": 4,
+    "maxRetries": 6,
     "requireConnectivity": true,
     "requireSolvability": true,
     "requireSpawnSafety": true
@@ -112,7 +304,7 @@
       "triggerKind": "CampaignInit",
       "scopeKeyPrefix": "world-base",
       "cooldownHours": 0,
-      "maxGeneratedPerTrigger": 4
+      "maxGeneratedPerTrigger": 6
     },
     {
       "id": "quest-ruin-gen",
@@ -121,6 +313,14 @@
       "cooldownHours": 24,
       "maxGeneratedPerTrigger": 1,
       "targetSiteTemplateId": "ruined-border-site"
+    },
+    {
+      "id": "quest-cavern-gen",
+      "triggerKind": "QuestDemand",
+      "scopeKeyPrefix": "quest-cavern",
+      "cooldownHours": 24,
+      "maxGeneratedPerTrigger": 1,
+      "targetSiteTemplateId": "natural-cavern-den"
     }
   ]
 }

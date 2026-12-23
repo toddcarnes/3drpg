@@ -1,0 +1,190 @@
+{
+  "id": "frostbound-reaches",
+  "name": "Frostbound Reaches",
+  "description": "Sub-arctic pine forests, wind-scoured tundra, and glacial crags dotted with frozen barrows and hardy outposts.",
+  "schemaVersion": 1,
+  "themeTags": ["frontier", "arctic", "frost", "cold", "wilds"],
+  "defaultNameTableId": "frontier-dungeon-names",
+  "defaultFallbackSceneId": "frontier-camp",
+  "terrainPalette": [
+    { "symbol": ".", "terrainType": "SnowFloor", "walkable": true, "elevationDelta": 0, "tags": ["open", "snow"] },
+    { "symbol": "#", "terrainType": "IceWall", "walkable": false, "elevationDelta": 10, "tags": ["ice", "stone", "blocking"] },
+    { "symbol": "T", "terrainType": "FrozenTimber", "walkable": true, "elevationDelta": 0, "tags": ["cover", "woods", "cold"] },
+    { "symbol": "^", "terrainType": "GlacialCrag", "walkable": true, "elevationDelta": 5, "tags": ["high-ground", "ice"] },
+    { "symbol": "~", "terrainType": "IceWater", "walkable": false, "elevationDelta": -5, "tags": ["water", "freezing"] },
+    { "symbol": "+", "terrainType": "Brazier", "walkable": false, "elevationDelta": 0, "lightSourceId": "torch", "tags": ["light", "warmth"] },
+    { "symbol": "=", "terrainType": "PackedTrail", "walkable": true, "elevationDelta": 0, "tags": ["route"] }
+  ],
+  "biomes": [
+    {
+      "id": "frozen-timber",
+      "name": "Frozen Boreal Timber",
+      "travelSpeedModifier": 0.8,
+      "hazardIds": ["extreme-cold"],
+      "encounterTableIds": ["frost-wilds-encounters", "wilds-beasts-high"],
+      "terrainWeights": [
+        { "symbol": ".", "weight": 45 },
+        { "symbol": "T", "weight": 40 },
+        { "symbol": "~", "weight": 10 },
+        { "symbol": "=", "weight": 5 }
+      ],
+      "weatherTags": ["cold", "snowy", "boreal"]
+    },
+    {
+      "id": "glacial-crags",
+      "name": "Glacial Crag Peaks",
+      "travelSpeedModifier": 0.65,
+      "hazardIds": ["extreme-cold", "falling"],
+      "encounterTableIds": ["frost-wilds-encounters", "cavern-dwellers"],
+      "terrainWeights": [
+        { "symbol": ".", "weight": 35 },
+        { "symbol": "^", "weight": 45 },
+        { "symbol": "#", "weight": 20 }
+      ],
+      "weatherTags": ["arctic", "windy", "rugged"]
+    },
+    {
+      "id": "wind-scoured-tundra",
+      "name": "Wind-Scoured Tundra",
+      "travelSpeedModifier": 0.85,
+      "hazardIds": ["extreme-cold"],
+      "encounterTableIds": ["frost-wilds-encounters", "ruin-undead"],
+      "terrainWeights": [
+        { "symbol": ".", "weight": 65 },
+        { "symbol": "^", "weight": 15 },
+        { "symbol": "~", "weight": 10 },
+        { "symbol": "=", "weight": 10 }
+      ],
+      "weatherTags": ["arctic", "blizzard", "open"]
+    }
+  ],
+  "regionRules": {
+    "chunkWidth": 16,
+    "chunkHeight": 16,
+    "minRegions": 3,
+    "maxRegions": 7,
+    "minRoutesPerRegion": 1,
+    "maxRoutesPerRegion": 3,
+    "requireWaypointConnectivity": true,
+    "allowHandCraftedOverrides": true
+  },
+  "siteTemplates": [
+    {
+      "id": "frost-outpost-camp",
+      "name": "Timberline Watch Camp",
+      "siteKind": "Settlement",
+      "minRooms": 3,
+      "maxRooms": 6,
+      "minRoomSize": 4,
+      "maxRoomSize": 8,
+      "corridorWidth": 2,
+      "elevationLayers": 1,
+      "allowLockedDoors": true,
+      "allowSecretDoors": false,
+      "biomeIds": ["frozen-timber", "wind-scoured-tundra"],
+      "lightSourceIds": ["torch", "hooded-lantern"],
+      "npcTemplateIds": [
+        "wilds-warden",
+        "frontier-wandering-scout",
+        "tavern-innkeeper",
+        "village-blacksmith",
+        "frontier-commoner"
+      ],
+      "merchantIds": ["frontier-camp-quartermaster", "settlement-blacksmith", "settlement-tavern-keeper"],
+      "nameTableId": "frontier-settlement-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "frost-ruined-watch",
+      "name": "Rime-Locked Ruined Hold",
+      "siteKind": "Ruin",
+      "minRooms": 3,
+      "maxRooms": 6,
+      "minRoomSize": 4,
+      "maxRoomSize": 8,
+      "corridorWidth": 1,
+      "elevationLayers": 2,
+      "allowLockedDoors": true,
+      "allowSecretDoors": true,
+      "biomeIds": ["glacial-crags", "wind-scoured-tundra"],
+      "trapIds": ["spike-trap", "poison-needle-trap"],
+      "lightSourceIds": ["torch"],
+      "hazardIds": ["extreme-cold", "falling"],
+      "encounterTableIds": ["frost-wilds-encounters", "ruin-undead"],
+      "lootTableIds": ["wilds-individual-tier2", "wilds-container-loot", "wilds-ruin-hoard"],
+      "nameTableId": "frontier-dungeon-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "glacial-cavern-den",
+      "name": "Glacial Ice Cavern",
+      "siteKind": "Cave",
+      "minRooms": 4,
+      "maxRooms": 7,
+      "minRoomSize": 4,
+      "maxRoomSize": 9,
+      "corridorWidth": 2,
+      "elevationLayers": 2,
+      "allowLockedDoors": false,
+      "allowSecretDoors": true,
+      "biomeIds": ["glacial-crags", "frozen-timber"],
+      "trapIds": ["spike-trap"],
+      "lightSourceIds": ["torch"],
+      "hazardIds": ["extreme-cold", "falling"],
+      "encounterTableIds": ["frost-wilds-encounters", "cavern-dwellers", "frontier-boss-threats"],
+      "lootTableIds": ["wilds-individual-tier2", "wilds-deep-hoard", "wilds-boss-treasure"],
+      "nameTableId": "frontier-dungeon-names",
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "id": "frozen-crypt-dungeon",
+      "name": "Permafrost Barrow Crypt",
+      "siteKind": "Dungeon",
+      "minRooms": 5,
+      "maxRooms": 8,
+      "minRoomSize": 4,
+      "maxRoomSize": 8,
+      "corridorWidth": 1,
+      "elevationLayers": 3,
+      "allowLockedDoors": true,
+      "allowSecretDoors": true,
+      "biomeIds": ["wind-scoured-tundra", "glacial-crags"],
+      "trapIds": ["spike-trap", "poison-needle-trap"],
+      "lightSourceIds": ["torch", "candle"],
+      "hazardIds": ["extreme-cold"],
+      "encounterTableIds": ["ruin-undead", "frost-wilds-encounters", "frontier-boss-threats"],
+      "lootTableIds": ["wilds-container-loot", "wilds-deep-hoard", "wilds-boss-treasure"],
+      "nameTableId": "frontier-dungeon-names",
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "budget": {
+    "minLevel": 1,
+    "maxLevel": 5,
+    "maxChunkCount": 36,
+    "maxSitesPerRegion": 4,
+    "maxEncountersPerSite": 5,
+    "maxTrapsPerSite": 3,
+    "maxRetries": 6,
+    "requireConnectivity": true,
+    "requireSolvability": true,
+    "requireSpawnSafety": true
+  },
+  "triggers": [
+    {
+      "id": "frost-base-gen",
+      "triggerKind": "CampaignInit",
+      "scopeKeyPrefix": "frost-world-base",
+      "cooldownHours": 0,
+      "maxGeneratedPerTrigger": 5
+    },
+    {
+      "id": "frost-cavern-gen",
+      "triggerKind": "QuestDemand",
+      "scopeKeyPrefix": "quest-glacial-cavern",
+      "cooldownHours": 24,
+      "maxGeneratedPerTrigger": 1,
+      "targetSiteTemplateId": "glacial-cavern-den"
+    }
+  ]
+}

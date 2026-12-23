@@ -1,0 +1,16 @@
+{
+  "id": "cavern-dwellers",
+  "name": "Subterranean Cavern Dwellers (CR 1/8-5)",
+  "description": "Tunnel ambushers, oozes, and subterranean hunters lurking in natural caverns.",
+  "entries": [
+    { "monsterId": "kobold-warrior", "weight": 5, "minCount": 2, "maxCount": 5, "minLevel": 1, "maxLevel": 2 },
+    { "monsterId": "stirge", "weight": 4, "minCount": 2, "maxCount": 5, "minLevel": 1, "maxLevel": 2 },
+    { "monsterId": "giant-spider", "weight": 3, "minCount": 1, "maxCount": 2, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "grick", "weight": 3, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 4 },
+    { "monsterId": "ochre-jelly", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "mimic", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "roper", "weight": 1, "minCount": 1, "maxCount": 1, "minLevel": 4, "maxLevel": 5 }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": ["cave", "dungeon"]
+}

@@ -1,0 +1,36 @@
+{
+  "id": "wilds-deep-hoard",
+  "name": "Deep Crypt & Cavern Hoard (CR 3-5)",
+  "description": "Substantial coin hoards, gemstones, art objects, and uncommon SRD magic items recovered from deeper sites.",
+  "schemaVersion": 1,
+  "scope": "Hoard",
+  "minCr": 3,
+  "maxCr": 5,
+  "minLevel": 3,
+  "maxLevel": 5,
+  "rarityTier": "Uncommon",
+  "themeTags": ["wilds", "dungeon", "cave"],
+  "rollsMin": 2,
+  "rollsMax": 4,
+  "uniqueDrops": true,
+  "currencyRolls": [
+    { "denomination": "Sp", "diceNotation": "6d6", "chance": 0.95 },
+    { "denomination": "Gp", "diceNotation": "4d6", "chance": 0.85 },
+    { "denomination": "Pp", "diceNotation": "1d4", "chance": 0.25 }
+  ],
+  "valuables": [
+    { "id": "jasper-stone", "name": "Banded Jasper", "category": "Gem", "valueGp": 50, "weight": 10, "minQuantity": 1, "maxQuantity": 2 },
+    { "id": "gilded-goblet", "name": "Gilded Ceremonial Goblet", "category": "ArtObject", "valueGp": 75, "weight": 8, "minQuantity": 1, "maxQuantity": 1 }
+  ],
+  "entries": [
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 20, "minQuantity": 1, "maxQuantity": 2, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "bag-of-holding", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Item", "itemId": "boots-of-elvenkind", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
+    { "entryKind": "Item", "itemId": "brooch-of-shielding", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
+    { "entryKind": "Item", "itemId": "cloak-of-protection", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
+    { "entryKind": "Item", "itemId": "goggles-of-night", "weight": 8, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
+    { "entryKind": "Item", "itemId": "boots-of-the-winterlands", "weight": 8, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
+    { "entryKind": "Valuable", "valuableId": "jasper-stone", "weight": 12, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Valuable", "valuableId": "gilded-goblet", "weight": 10, "minQuantity": 1, "maxQuantity": 1 }
+  ]
+}

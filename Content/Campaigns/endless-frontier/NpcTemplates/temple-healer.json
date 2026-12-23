@@ -1,0 +1,31 @@
+{
+  "id": "temple-healer",
+  "name": "Frontier Shrine Healer",
+  "description": "Procedurally generated cleric and herbalist tending to wounded travelers and local shrines.",
+  "schemaVersion": 1,
+  "role": "Priest",
+  "speciesIds": ["human", "elf", "dragonborn", "tiefling"],
+  "classIds": ["cleric"],
+  "backgroundIds": ["acolyte"],
+  "minLevel": 1,
+  "maxLevel": 4,
+  "alignmentOptions": ["Lawful Good", "Neutral Good"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": ["medicine", "religion", "insight"],
+  "languageIds": ["common", "celestial"],
+  "startingItemIds": ["mace", "healers-kit", "potion-of-healing"],
+  "currencyCpMin": 150,
+  "currencyCpMax": 600,
+  "factionId": "lantern-scholars",
+  "defaultAttitude": "Friendly",
+  "dispositionTags": ["compassionate", "calm"],
+  "schedule": [
+    { "startHour": 6, "endHour": 20, "activity": "TendShrine", "locationTag": "shrine" },
+    { "startHour": 20, "endHour": 6, "activity": "Meditate", "locationTag": "sanctuary" }
+  ],
+  "merchantId": "settlement-apothecary",
+  "serviceIds": ["spell-cure-wounds"],
+  "questTemplateIds": ["radiant-investigate-shrine"],
+  "exportableToModPack": true
+}

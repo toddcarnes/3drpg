@@ -1,0 +1,64 @@
+{
+  "id": "free-merchants-league",
+  "name": "Free Merchants League",
+  "description": "Independent caravan masters, artisans, and market stewards connecting frontier settlements.",
+  "category": "Guild",
+  "tags": ["frontier", "trade", "merchants"],
+  "version": 1,
+  "reputationScale": {
+    "minValue": -100,
+    "maxValue": 100,
+    "defaultValue": 0,
+    "startingValue": 0,
+    "tiers": [
+      {
+        "id": "blacklisted",
+        "name": "Blacklisted",
+        "minValue": -100,
+        "maxValue": -40,
+        "attitudeMapping": "Hostile",
+        "priceModifierPercent": 50,
+        "guardResponse": "Detain",
+        "vendorAccess": false,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "distrusted",
+        "name": "Distrusted",
+        "minValue": -39,
+        "maxValue": -1,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 15,
+        "guardResponse": "Suspicious",
+        "vendorAccess": true,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "patron",
+        "name": "Patron",
+        "minValue": 0,
+        "maxValue": 29,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 0,
+        "guardResponse": "Normal",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true
+      },
+      {
+        "id": "preferred-factor",
+        "name": "Preferred Factor",
+        "minValue": 30,
+        "maxValue": 100,
+        "attitudeMapping": "Friendly",
+        "priceModifierPercent": -15,
+        "guardResponse": "Assist",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true
+      }
+    ]
+  }
+}

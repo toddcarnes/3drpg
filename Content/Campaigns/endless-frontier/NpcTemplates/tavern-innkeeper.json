@@ -1,0 +1,29 @@
+{
+  "id": "tavern-innkeeper",
+  "name": "Frontier Tavern Innkeeper",
+  "description": "Procedurally generated tavern host who pours ale, rents rooms, and shares regional rumors.",
+  "schemaVersion": 1,
+  "role": "Innkeeper",
+  "speciesIds": ["human", "halfling", "dwarf", "orc"],
+  "minLevel": 1,
+  "maxLevel": 3,
+  "alignmentOptions": ["Neutral Good", "Neutral", "Chaotic Good"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": ["insight", "persuasion", "perception"],
+  "languageIds": ["common", "dwarvish"],
+  "startingItemIds": ["dagger", "rations", "torch"],
+  "currencyCpMin": 300,
+  "currencyCpMax": 1200,
+  "factionId": "free-merchants-league",
+  "defaultAttitude": "Friendly",
+  "dispositionTags": ["jovial", "connected"],
+  "schedule": [
+    { "startHour": 6, "endHour": 23, "activity": "Host", "locationTag": "tavern-common-room" },
+    { "startHour": 23, "endHour": 6, "activity": "Sleep", "locationTag": "inn-quarters" }
+  ],
+  "merchantId": "settlement-tavern-keeper",
+  "serviceIds": ["lodging-modest", "hireling-skilled"],
+  "questTemplateIds": ["radiant-goblin-bounty", "radiant-beast-hunt"],
+  "exportableToModPack": true
+}

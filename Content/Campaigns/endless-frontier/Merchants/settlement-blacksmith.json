@@ -1,0 +1,66 @@
+{
+  "id": "settlement-blacksmith",
+  "name": "Frontier Settlement Blacksmith",
+  "description": "Forges and sells sturdy weapons, shields, armor, and smithing tools for frontier travelers.",
+  "schemaVersion": 1,
+  "merchantType": "Blacksmith",
+  "specializations": ["Weapon", "Armor", "Tool"],
+  "jurisdictionId": "frontier-common-law",
+  "factionId": "free-merchants-league",
+  "settlementSize": "Village",
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 40000,
+    "maxCopper": 80000,
+    "restockCopperDelta": 15000,
+    "restockTargetCopper": 40000
+  },
+  "stockEntries": [
+    { "entryId": "bs-dagger", "itemId": "dagger", "minQuantity": 2, "maxQuantity": 6, "weight": 4, "restockBehavior": "Full" },
+    { "entryId": "bs-shortsword", "itemId": "shortsword", "minQuantity": 2, "maxQuantity": 4, "weight": 4, "restockBehavior": "Full" },
+    { "entryId": "bs-longsword", "itemId": "longsword", "minQuantity": 1, "maxQuantity": 3, "weight": 3, "restockBehavior": "Full" },
+    { "entryId": "bs-greataxe", "itemId": "greataxe", "minQuantity": 1, "maxQuantity": 2, "weight": 2, "restockBehavior": "Chance", "restockChance": 0.7 },
+    { "entryId": "bs-mace", "itemId": "mace", "minQuantity": 1, "maxQuantity": 3, "weight": 3, "restockBehavior": "Full" },
+    { "entryId": "bs-spear", "itemId": "spear", "minQuantity": 2, "maxQuantity": 5, "weight": 4, "restockBehavior": "Full" },
+    { "entryId": "bs-shield", "itemId": "shield", "minQuantity": 2, "maxQuantity": 4, "weight": 4, "restockBehavior": "Full" },
+    { "entryId": "bs-chain-shirt", "itemId": "chain-shirt", "minQuantity": 1, "maxQuantity": 2, "weight": 2, "restockBehavior": "Chance", "restockChance": 0.6 },
+    { "entryId": "bs-scale-mail", "itemId": "scale-mail", "minQuantity": 1, "maxQuantity": 2, "weight": 2, "restockBehavior": "Chance", "restockChance": 0.6 },
+    { "entryId": "bs-chain-mail", "itemId": "chain-mail", "minQuantity": 1, "maxQuantity": 2, "weight": 2, "restockBehavior": "Chance", "restockChance": 0.5 },
+    { "entryId": "bs-smiths-tools", "itemId": "smiths-tools", "minQuantity": 1, "maxQuantity": 2, "weight": 2, "restockBehavior": "Full" }
+  ],
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 7,
+    "closeHour": 19
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": true,
+    "minBuyValueCopper": 1
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 14,
+    "allowedSkills": ["persuasion", "intimidation"],
+    "maxAttemptsPerVisit": 2,
+    "maxDiscountPercent": 0.15,
+    "maxSellBonusPercent": 0.1,
+    "successDiscountStep": 0.08,
+    "failureMarkupStep": 0.05,
+    "refuseTradeOnCriticalFail": false,
+    "cooldownHours": 24,
+    "attitudeDeltaOnFail": -5
+  },
+  "recipeIds": ["forge-longsword"],
+  "tags": ["frontier", "settlement", "blacksmith"]
+}

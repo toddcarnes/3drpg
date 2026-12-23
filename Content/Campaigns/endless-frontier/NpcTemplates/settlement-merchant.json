@@ -1,0 +1,30 @@
+{
+  "id": "settlement-merchant",
+  "name": "Frontier Settlement Merchant",
+  "description": "Procedurally generated trader managing caravan stock and general market stalls.",
+  "schemaVersion": 1,
+  "role": "Merchant",
+  "speciesIds": ["human", "halfling", "gnome", "dragonborn"],
+  "backgroundIds": ["soldier", "sage"],
+  "minLevel": 1,
+  "maxLevel": 3,
+  "alignmentOptions": ["Neutral", "Lawful Neutral", "Neutral Good"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": ["persuasion", "insight"],
+  "languageIds": ["common", "halfling"],
+  "startingItemIds": ["dagger", "backpack", "rations"],
+  "lootTableId": "wilds-individual-loot",
+  "currencyCpMin": 500,
+  "currencyCpMax": 2000,
+  "factionId": "free-merchants-league",
+  "defaultAttitude": "Friendly",
+  "dispositionTags": ["shrewd", "welcoming"],
+  "schedule": [
+    { "startHour": 7, "endHour": 20, "activity": "Trade", "locationTag": "market" },
+    { "startHour": 20, "endHour": 7, "activity": "Rest", "locationTag": "quarters" }
+  ],
+  "merchantId": "frontier-camp-quartermaster",
+  "questTemplateIds": ["radiant-supply-delivery"],
+  "exportableToModPack": true
+}

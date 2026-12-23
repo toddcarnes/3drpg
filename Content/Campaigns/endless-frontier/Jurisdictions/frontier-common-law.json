@@ -1,0 +1,169 @@
+{
+  "id": "frontier-common-law",
+  "name": "Frontier Common Law",
+  "description": "Standard frontier settlement charter enforced by local wardens and militia across procedural settlements.",
+  "scope": "Region",
+  "controllingFactionId": "wilds-wardens",
+  "regionIds": ["uncharted-wilds"],
+  "sceneIds": ["frontier-camp"],
+  "wantedScale": {
+    "minHeat": 0,
+    "maxHeat": 100,
+    "maxCriminalHistory": 50,
+    "tiers": [
+      {
+        "id": "clean",
+        "name": "Law-Abiding",
+        "minHeat": 0,
+        "maxHeat": 9,
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "vendorAccess": true,
+        "dialogueBlocked": false,
+        "postsWarrants": false
+      },
+      {
+        "id": "suspect",
+        "name": "Suspect",
+        "minHeat": 10,
+        "maxHeat": 29,
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "vendorAccess": true,
+        "dialogueBlocked": false,
+        "postsWarrants": false
+      },
+      {
+        "id": "wanted",
+        "name": "Wanted",
+        "minHeat": 30,
+        "maxHeat": 69,
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "vendorAccess": false,
+        "dialogueBlocked": false,
+        "postsWarrants": true
+      },
+      {
+        "id": "outlaw",
+        "name": "Notorious Outlaw",
+        "minHeat": 70,
+        "maxHeat": 100,
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "vendorAccess": false,
+        "dialogueBlocked": true,
+        "postsWarrants": true
+      }
+    ]
+  },
+  "decayPolicy": {
+    "heatDecayPerDay": 5,
+    "outOfRegionDecayMultiplier": 1.5,
+    "bountyDecayPerDayCopper": 0,
+    "minDaysBeforeDecay": 1,
+    "witnessMemoryFadeDays": 14,
+    "coldCaseDays": 30,
+    "clearOnSentenceServed": true,
+    "clearOnFinePaid": true,
+    "allowBribeClearance": true,
+    "bribeMultiplier": 1.5
+  },
+  "legalCode": [
+    {
+      "crimeId": "petty-theft",
+      "legalStatus": "Illegal",
+      "bountyOverrideCopper": 1000,
+      "heatOverride": 15,
+      "jailHoursOverride": 12,
+      "allowBail": true,
+      "bailMultiplier": 1.5,
+      "requiresTrial": false
+    },
+    {
+      "crimeId": "trespassing",
+      "legalStatus": "Illegal",
+      "bountyOverrideCopper": 500,
+      "heatOverride": 10,
+      "jailHoursOverride": 6,
+      "allowBail": true,
+      "bailMultiplier": 1.0,
+      "requiresTrial": false
+    },
+    {
+      "crimeId": "contraband-possession",
+      "legalStatus": "Restricted",
+      "bountyOverrideCopper": 1500,
+      "heatOverride": 20,
+      "jailHoursOverride": 12,
+      "allowBail": true,
+      "bailMultiplier": 1.5,
+      "requiresTrial": false
+    },
+    {
+      "crimeId": "assault",
+      "legalStatus": "Illegal",
+      "bountyOverrideCopper": 2500,
+      "heatOverride": 30,
+      "jailHoursOverride": 24,
+      "allowBail": true,
+      "bailMultiplier": 2.0,
+      "requiresTrial": true
+    },
+    {
+      "crimeId": "jailbreak",
+      "legalStatus": "Illegal",
+      "bountyOverrideCopper": 5000,
+      "heatOverride": 45,
+      "jailHoursOverride": 48,
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "crimeId": "murder",
+      "legalStatus": "CapitalOffense",
+      "bountyOverrideCopper": 10000,
+      "heatOverride": 75,
+      "jailHoursOverride": 168,
+      "allowBail": false,
+      "requiresTrial": true
+    }
+  ],
+  "witnessRules": {
+    "basePerceptionRangeFeet": 60,
+    "shoutAlarmRangeFeet": 90,
+    "baseReportDelayMinutes": 5,
+    "rumorSpreadIntervalMinutes": 60,
+    "maxRumorHops": 3,
+    "minConfidenceToReport": 50,
+    "disguiseDeceptionDc": 14,
+    "intimidationSuppressDc": 15,
+    "allowAnonymousTips": true,
+    "evidenceWeightThreshold": 2
+  },
+  "authorities": [
+    {
+      "id": "frontier-patrol-warden",
+      "name": "Frontier Patrol Warden",
+      "role": "PatrolGuard",
+      "monsterTemplateId": "guard",
+      "patrolSceneIds": ["frontier-camp"],
+      "preferNonlethalCapture": true,
+      "corruptible": false,
+      "bribeDc": 18,
+      "alertEscalationMinutes": 5,
+      "backupCount": 2
+    }
+  ],
+  "trialProcedure": {
+    "mode": "MagistrateHearing",
+    "defenseSkillIds": ["persuasion", "deception", "insight"],
+    "baseDefenseDc": 14,
+    "evidenceDcModifierPerPoint": 2,
+    "allowLegalAdvocate": true,
+    "allowAppeal": true,
+    "maxDetentionHoursBeforeTrial": 24
+  },
+  "tags": ["frontier", "common-law"],
+  "version": 1
+}

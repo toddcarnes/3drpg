@@ -1,0 +1,15 @@
+{
+  "id": "wilds-beasts-high",
+  "name": "Frontier Apex Beasts & Monstrosities (CR 1-4)",
+  "description": "Dangerous wilderness beasts and monstrosities stalking highlands, deep woods, and moors.",
+  "entries": [
+    { "monsterId": "dire-wolf", "weight": 4, "minCount": 1, "maxCount": 3, "minLevel": 2, "maxLevel": 4 },
+    { "monsterId": "brown-bear", "weight": 4, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 4 },
+    { "monsterId": "giant-spider", "weight": 3, "minCount": 1, "maxCount": 3, "minLevel": 2, "maxLevel": 4 },
+    { "monsterId": "owlbear", "weight": 3, "minCount": 1, "maxCount": 1, "minLevel": 3, "maxLevel": 5 },
+    { "monsterId": "manticore", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 3, "maxLevel": 5 },
+    { "monsterId": "griffon", "weight": 2, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 5 }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": ["hills", "woods", "moors"]
+}

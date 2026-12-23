@@ -1,0 +1,58 @@
+{
+  "id": "frontier-region-names",
+  "name": "Procedural Region & Territory Names",
+  "description": "Procedural name grammar for overland regions, valleys, marches, and wildlands.",
+  "schemaVersion": 1,
+  "category": "Region",
+  "cultureTags": ["frontier", "region"],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        { "text": "Amber", "weight": 10 },
+        { "text": "Ashen", "weight": 10 },
+        { "text": "Bramble", "weight": 10 },
+        { "text": "Cold", "weight": 10 },
+        { "text": "Emerald", "weight": 10 },
+        { "text": "Grey", "weight": 10 },
+        { "text": "High", "weight": 10 },
+        { "text": "Iron", "weight": 10 },
+        { "text": "Mist", "weight": 10 },
+        { "text": "Silver", "weight": 10 }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        { "text": "Marches", "weight": 10 },
+        { "text": "Reach", "weight": 10 },
+        { "text": "Vale", "weight": 10 },
+        { "text": "Weald", "weight": 10 },
+        { "text": "Moors", "weight": 10 },
+        { "text": "Highlands", "weight": 10 },
+        { "text": "Fen", "weight": 10 },
+        { "text": "Downs", "weight": 10 }
+      ]
+    },
+    {
+      "poolId": "compass",
+      "entries": [
+        { "text": "North", "weight": 5 },
+        { "text": "South", "weight": 5 },
+        { "text": "East", "weight": 5 },
+        { "text": "West", "weight": 5 }
+      ]
+    }
+  ],
+  "patterns": [
+    { "pattern": "The {adj} {landform}", "weight": 75, "minLength": 8, "maxLength": 36 },
+    { "pattern": "{compass} {adj} {landform}", "weight": 25, "minLength": 10, "maxLength": 42 }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "compass",
+    "titleCase": true
+  }
+}

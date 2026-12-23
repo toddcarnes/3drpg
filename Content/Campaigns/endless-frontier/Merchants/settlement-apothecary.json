@@ -1,0 +1,62 @@
+{
+  "id": "settlement-apothecary",
+  "name": "Frontier Settlement Apothecary",
+  "description": "Compounds healing draughts, antitoxins, alchemical supplies, and offers basic curative services.",
+  "schemaVersion": 1,
+  "merchantType": "Apothecary",
+  "specializations": ["Potion", "AdventuringGear", "Tool"],
+  "jurisdictionId": "frontier-common-law",
+  "factionId": "lantern-scholars",
+  "settlementSize": "Village",
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 30000,
+    "maxCopper": 60000,
+    "restockCopperDelta": 10000,
+    "restockTargetCopper": 30000
+  },
+  "stockEntries": [
+    { "entryId": "ap-potion-healing", "itemId": "potion-of-healing", "minQuantity": 2, "maxQuantity": 6, "weight": 5, "restockBehavior": "Incremental", "restockAmount": 2 },
+    { "entryId": "ap-antitoxin", "itemId": "antitoxin", "minQuantity": 1, "maxQuantity": 3, "weight": 3, "restockBehavior": "Chance", "restockChance": 0.7 },
+    { "entryId": "ap-healers-kit", "itemId": "healers-kit", "minQuantity": 2, "maxQuantity": 5, "weight": 5, "restockBehavior": "Full" },
+    { "entryId": "ap-alchemists-fire", "itemId": "alchemists-fire", "minQuantity": 1, "maxQuantity": 2, "weight": 2, "restockBehavior": "Chance", "restockChance": 0.5 },
+    { "entryId": "ap-herbalism-kit", "itemId": "herbalism-kit", "minQuantity": 1, "maxQuantity": 2, "weight": 3, "restockBehavior": "Full" },
+    { "entryId": "ap-oil", "itemId": "oil", "minQuantity": 3, "maxQuantity": 8, "weight": 4, "restockBehavior": "Full" }
+  ],
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 8,
+    "closeHour": 20
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": true,
+    "minBuyValueCopper": 1
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 13,
+    "allowedSkills": ["persuasion", "insight"],
+    "maxAttemptsPerVisit": 2,
+    "maxDiscountPercent": 0.15,
+    "maxSellBonusPercent": 0.1,
+    "successDiscountStep": 0.08,
+    "failureMarkupStep": 0.05,
+    "refuseTradeOnCriticalFail": false,
+    "cooldownHours": 24,
+    "attitudeDeltaOnFail": -5
+  },
+  "serviceIds": ["spell-cure-wounds", "spell-identify"],
+  "recipeIds": ["brew-potion-of-healing"],
+  "tags": ["frontier", "settlement", "apothecary"]
+}

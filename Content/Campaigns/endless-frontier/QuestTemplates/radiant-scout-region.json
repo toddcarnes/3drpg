@@ -1,0 +1,53 @@
+{
+  "id": "radiant-scout-region",
+  "name": "Scout Uncharted Frontier Site",
+  "description": "Radiant exploration contract to chart an undiscovered site or landmark in the wilds.",
+  "schemaVersion": 1,
+  "category": "Exploration",
+  "minLevel": 1,
+  "maxLevel": 3,
+  "weight": 18,
+  "themeTags": ["frontier", "wilds", "exploration"],
+  "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-site",
+      "targetKind": "Site",
+      "regionIds": ["uncharted-wilds"],
+      "siteKinds": ["Ruin", "Landmark", "Shrine", "Cave"],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "visit-site",
+      "objectiveType": "Visit",
+      "targetSlotId": "target-site",
+      "countMin": 1,
+      "countMax": 1,
+      "textTemplate": "Scout and chart {target-site}",
+      "descriptionTemplate": "Locate {target-site} and verify the approach routes for frontier mapmakers."
+    }
+  ],
+  "rewards": {
+    "xpMin": 125,
+    "xpMax": 225,
+    "currencyCpMin": 1800,
+    "currencyCpMax": 3500,
+    "lootTableIds": ["wilds-individual-loot"],
+    "factionReputationChanges": [
+      { "factionId": "wilds-wardens", "delta": 5 },
+      { "factionId": "lantern-scholars", "delta": 4 }
+    ]
+  },
+  "titleTemplate": "Charting {target-site}",
+  "summaryTemplate": "Locate and survey {target-site} to update frontier maps.",
+  "offerDialogueTemplate": "We have rumors of {target-site} out past the ridge, but no clean map. Go scout it out.",
+  "completionDialogueTemplate": "These bearings are gold. Our scouts will mark the route immediately.",
+  "nameTableId": "frontier-quest-titles"
+}

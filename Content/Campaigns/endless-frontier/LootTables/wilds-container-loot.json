@@ -1,0 +1,35 @@
+{
+  "id": "wilds-container-loot",
+  "name": "Frontier Chest & Crate Loot (Lv 1-5)",
+  "description": "Supplies, adventuring tools, potions, and stashed valuables found in dungeon chests and camp crates.",
+  "schemaVersion": 1,
+  "scope": "Container",
+  "minCr": 0,
+  "maxCr": 5,
+  "minLevel": 1,
+  "maxLevel": 5,
+  "rarityTier": "Common",
+  "themeTags": ["wilds", "dungeon", "ruin"],
+  "rollsMin": 1,
+  "rollsMax": 3,
+  "uniqueDrops": true,
+  "currencyRolls": [
+    { "denomination": "Cp", "diceNotation": "6d6", "chance": 0.75 },
+    { "denomination": "Sp", "diceNotation": "3d6", "chance": 0.55 },
+    { "denomination": "Gp", "diceNotation": "1d6", "chance": 0.3 }
+  ],
+  "valuables": [
+    { "id": "amber-bead", "name": "Polished Amber Bead", "category": "Gem", "valueGp": 10, "weight": 10, "minQuantity": 1, "maxQuantity": 2 },
+    { "id": "carved-bone-dice", "name": "Carved Bone Dice Set", "category": "ArtObject", "valueGp": 15, "weight": 10, "minQuantity": 1, "maxQuantity": 1 }
+  ],
+  "entries": [
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 22, "minQuantity": 1, "maxQuantity": 2, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "torch", "weight": 15, "minQuantity": 2, "maxQuantity": 5, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "oil", "weight": 12, "minQuantity": 1, "maxQuantity": 3, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "healers-kit", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "crowbar", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "grappling-hook", "weight": 9, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Valuable", "valuableId": "amber-bead", "weight": 10, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Valuable", "valuableId": "carved-bone-dice", "weight": 10, "minQuantity": 1, "maxQuantity": 1 }
+  ]
+}

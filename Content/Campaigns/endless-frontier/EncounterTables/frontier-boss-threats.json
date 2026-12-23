@@ -1,0 +1,17 @@
+{
+  "id": "frontier-boss-threats",
+  "name": "Frontier Boss & Apex Threats (CR 2-5)",
+  "description": "Major warlords, monsters, and dungeon guardians anchoring tier-1 frontier strongholds.",
+  "entries": [
+    { "monsterId": "bandit-captain", "weight": 4, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 4 },
+    { "monsterId": "ogre", "weight": 4, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 4 },
+    { "monsterId": "hobgoblin-captain", "weight": 3, "minCount": 1, "maxCount": 1, "minLevel": 3, "maxLevel": 5 },
+    { "monsterId": "owlbear", "weight": 3, "minCount": 1, "maxCount": 1, "minLevel": 3, "maxLevel": 5 },
+    { "monsterId": "wight", "weight": 3, "minCount": 1, "maxCount": 1, "minLevel": 3, "maxLevel": 5 },
+    { "monsterId": "ettin", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 4, "maxLevel": 5 },
+    { "monsterId": "hill-giant", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 4, "maxLevel": 5 },
+    { "monsterId": "troll", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 4, "maxLevel": 5 }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": ["dungeon", "ruin", "cave", "landmark"]
+}

@@ -1,0 +1,59 @@
+{
+  "id": "radiant-beast-hunt",
+  "name": "Frontier Beast Cull",
+  "description": "Repeatable radiant hunting contract to cull dangerous beasts menacing settlement roads.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 18,
+  "themeTags": ["frontier", "wilds", "beasts"],
+  "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "beasts",
+      "targetKind": "Monster",
+      "monsterIds": ["wolf", "dire-wolf", "brown-bear", "owlbear", "winter-wolf"],
+      "minCr": 0.25,
+      "maxCr": 3,
+      "regionIds": ["uncharted-wilds"],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "hunt-region",
+      "targetKind": "Region",
+      "regionIds": ["uncharted-wilds"]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "cull-beasts",
+      "objectiveType": "Kill",
+      "targetSlotId": "beasts",
+      "countMin": 1,
+      "countMax": 3,
+      "textTemplate": "Hunt {count} {beasts} stalking {hunt-region}",
+      "descriptionTemplate": "Track and drive off predators threatening frontier hunters and caravans."
+    }
+  ],
+  "rewards": {
+    "xpMin": 150,
+    "xpMax": 300,
+    "currencyCpMin": 2000,
+    "currencyCpMax": 4500,
+    "lootTableIds": ["wilds-individual-loot"],
+    "factionReputationChanges": [
+      { "factionId": "wilds-wardens", "delta": 6 }
+    ]
+  },
+  "titleTemplate": "Hunt: {beasts} of {hunt-region}",
+  "summaryTemplate": "Track down and defeat {beasts} prowling {hunt-region}.",
+  "offerDialogueTemplate": "Travelers barely escaped {beasts} near {hunt-region}. Thin their numbers before someone gets killed.",
+  "completionDialogueTemplate": "That should keep the trails quiet for a while. Here is your share.",
+  "nameTableId": "frontier-quest-titles"
+}

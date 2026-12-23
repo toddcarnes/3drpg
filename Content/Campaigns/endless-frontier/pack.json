@@ -16,20 +16,26 @@
     "worldMode": "procedural",
     "startingSceneId": "frontier-camp",
     "initialWorldStateId": "endless-world",
-    "worldgenThemeIds": ["wilds-borderlands"],
+    "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
     "worldgenPresets": [
       {
         "id": "borderlands-standard",
         "name": "Borderlands Standard",
-        "description": "Balanced pine woods and craggy highland ruins with a random seed.",
+        "description": "Balanced pine woods, plains, river marshes, moorlands, and craggy highland ruins with a random seed.",
         "themeId": "wilds-borderlands"
       },
       {
         "id": "raider-gauntlet",
         "name": "Raider Gauntlet",
-        "description": "Deterministic frontier seed packed with ruined borderland sites.",
+        "description": "Deterministic frontier seed packed with ruined borderland sites and raider redoubts.",
         "themeId": "wilds-borderlands",
         "seed": 424242
+      },
+      {
+        "id": "frozen-frontier",
+        "name": "Frozen Frontier",
+        "description": "Harsh sub-arctic tundra, frozen timber, and glacial crags with cold-weather hazards.",
+        "themeId": "frostbound-reaches"
       }
     ],
     "recommendedLevelRange": {

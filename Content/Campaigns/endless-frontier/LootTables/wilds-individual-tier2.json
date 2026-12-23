@@ -1,0 +1,33 @@
+{
+  "id": "wilds-individual-tier2",
+  "name": "Wilds Individual Loot (CR 2-5)",
+  "description": "Coin purses, trade trinkets, and serviceable gear carried by seasoned raiders and frontier foes.",
+  "schemaVersion": 1,
+  "scope": "Individual",
+  "minCr": 2,
+  "maxCr": 5,
+  "minLevel": 2,
+  "maxLevel": 5,
+  "rarityTier": "Common",
+  "themeTags": ["wilds", "frontier"],
+  "rollsMin": 1,
+  "rollsMax": 2,
+  "uniqueDrops": false,
+  "currencyRolls": [
+    { "denomination": "Sp", "diceNotation": "4d6", "chance": 0.8 },
+    { "denomination": "Gp", "diceNotation": "2d6", "chance": 0.45 }
+  ],
+  "valuables": [
+    { "id": "bloodstone-shard", "name": "Rough Bloodstone", "category": "Gem", "valueGp": 25, "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
+    { "id": "silver-clasp", "name": "Engraved Silver Clasp", "category": "ArtObject", "valueGp": 25, "weight": 10, "minQuantity": 1, "maxQuantity": 1 }
+  ],
+  "entries": [
+    { "entryKind": "Nothing", "weight": 30, "minQuantity": 0, "maxQuantity": 0 },
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 20, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "shortsword", "weight": 15, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "antitoxin", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Item", "itemId": "thieves-tools", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Common" },
+    { "entryKind": "Valuable", "valuableId": "bloodstone-shard", "weight": 8, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Valuable", "valuableId": "silver-clasp", "weight": 7, "minQuantity": 1, "maxQuantity": 1 }
+  ]
+}

@@ -20,8 +20,32 @@
     {
       "id": "wilds-wardens",
       "name": "Wilds Wardens",
-      "description": "Independent frontier scouts and wardens maintaining expedition camps.",
+      "description": "Independent frontier scouts and wardens maintaining expedition camps and roads.",
       "defaultReputation": 0,
+      "minReputation": -100,
+      "maxReputation": 100
+    },
+    {
+      "id": "free-merchants-league",
+      "name": "Free Merchants League",
+      "description": "Traveling caravans, artisans, and market stewards linking frontier settlements.",
+      "defaultReputation": 0,
+      "minReputation": -100,
+      "maxReputation": 100
+    },
+    {
+      "id": "lantern-scholars",
+      "name": "Order of the Lantern",
+      "description": "Independent sages, archivists, and arcane surveyors cataloging ancient ruins.",
+      "defaultReputation": 0,
+      "minReputation": -100,
+      "maxReputation": 100
+    },
+    {
+      "id": "iron-raiders",
+      "name": "Iron Raiders",
+      "description": "Loose confederation of highwaymen, scavengers, and borderland outlaws.",
+      "defaultReputation": -25,
       "minReputation": -100,
       "maxReputation": 100
     }

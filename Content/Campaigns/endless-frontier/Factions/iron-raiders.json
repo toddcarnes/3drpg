@@ -1,0 +1,52 @@
+{
+  "id": "iron-raiders",
+  "name": "Iron Raiders",
+  "description": "Loose confederation of highwaymen, scavengers, and borderland outlaws preying on isolated routes.",
+  "category": "CriminalOrganization",
+  "tags": ["frontier", "outlaws", "raiders"],
+  "version": 1,
+  "reputationScale": {
+    "minValue": -100,
+    "maxValue": 100,
+    "defaultValue": -25,
+    "startingValue": -25,
+    "tiers": [
+      {
+        "id": "marked",
+        "name": "Marked Prey",
+        "minValue": -100,
+        "maxValue": -20,
+        "attitudeMapping": "Hostile",
+        "priceModifierPercent": 50,
+        "guardResponse": "AttackOnSight",
+        "vendorAccess": false,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "outsider",
+        "name": "Outsider",
+        "minValue": -19,
+        "maxValue": 19,
+        "attitudeMapping": "Indifferent",
+        "priceModifierPercent": 15,
+        "guardResponse": "Suspicious",
+        "vendorAccess": true,
+        "trainingAccess": false,
+        "questAccess": false
+      },
+      {
+        "id": "cutthroat",
+        "name": "Trusted Cutthroat",
+        "minValue": 20,
+        "maxValue": 100,
+        "attitudeMapping": "Friendly",
+        "priceModifierPercent": -10,
+        "guardResponse": "Normal",
+        "vendorAccess": true,
+        "trainingAccess": true,
+        "questAccess": true
+      }
+    ]
+  }
+}

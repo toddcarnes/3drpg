@@ -70,6 +70,195 @@ public sealed class ProceduralContentTests
     }
 
     /// <summary>
+    /// Verifies that the Starter Procedural Generator Pack (endless-frontier) ships the full
+    /// Watchtower-free building block set: 2 themes with 8 biomes and 8 site templates, 4 factions,
+    /// 1 jurisdiction, 10 NPC archetypes spanning all 9 SRD species, 4 merchants, 9 name tables,
+    /// 8 radiant quest templates, 8 CR 0-5 encounter tables, and 6 CR 0-5 loot tables.
+    /// </summary>
+    [Fact]
+    public void StarterProceduralGeneratorPack_ContainsCompleteBuildingBlocks()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralPack = ContentPackLoader.ReadDescriptor(
+            Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId),
+            isBuiltIn: true);
+
+        Assert.NotNull(proceduralPack.Manifest.Campaign);
+        Assert.Contains("wilds-borderlands", proceduralPack.Manifest.Campaign!.WorldgenThemeIds!);
+        Assert.Contains("frostbound-reaches", proceduralPack.Manifest.Campaign.WorldgenThemeIds!);
+        Assert.NotNull(proceduralPack.Manifest.Campaign.WorldgenPresets);
+        Assert.True(proceduralPack.Manifest.Campaign.WorldgenPresets!.Count >= 3);
+
+        var composed = ContentPackLoader.Compose(new[] { basePack, proceduralPack }, validateDomainRules: true);
+        Assert.True(composed.Success, string.Join("; ", composed.Errors.Select(e => e.Message)));
+        var content = composed.Content!;
+
+        // 2 themes with 5 + 3 biomes and 8 distinct site templates
+        Assert.Contains("wilds-borderlands", content.WorldgenThemes.Keys);
+        Assert.Contains("frostbound-reaches", content.WorldgenThemes.Keys);
+
+        var borderlands = content.WorldgenThemes["wilds-borderlands"];
+        Assert.Equal(5, borderlands.Biomes.Count);
+        Assert.Equal(8, borderlands.SiteTemplates.Count);
+        var expectedSites = new[]
+        {
+            "frontier-outpost-camp",
+            "crossroads-village",
+            "walled-market-town",
+            "ruined-border-site",
+            "sunken-crypt-dungeon",
+            "natural-cavern-den",
+            "wilderness-shrine",
+            "raider-redoubt",
+        };
+        foreach (var siteId in expectedSites)
+        {
+            Assert.Contains(borderlands.SiteTemplates, s => s.Id == siteId);
+        }
+
+        var frostbound = content.WorldgenThemes["frostbound-reaches"];
+        Assert.Equal(3, frostbound.Biomes.Count);
+        Assert.True(frostbound.SiteTemplates.Count >= 4);
+
+        // 4 generic factions & 1 frontier jurisdiction
+        var expectedFactions = new[] { "wilds-wardens", "free-merchants-league", "lantern-scholars", "iron-raiders" };
+        foreach (var factionId in expectedFactions)
+        {
+            Assert.Contains(factionId, content.Factions.Keys);
+        }
+
+        Assert.Contains("frontier-common-law", content.Jurisdictions.Keys);
+        Assert.True(content.Jurisdictions["frontier-common-law"].LegalCode.Count >= 6);
+
+        // 10 NPC templates spanning core roles and all 9 SRD species
+        var expectedNpcs = new[]
+        {
+            "wilds-warden",
+            "frontier-wandering-scout",
+            "settlement-merchant",
+            "tavern-innkeeper",
+            "village-blacksmith",
+            "temple-healer",
+            "ruin-scholar",
+            "frontier-commoner",
+            "road-bandit",
+            "wandering-adventurer",
+        };
+        foreach (var npcId in expectedNpcs)
+        {
+            Assert.Contains(npcId, content.NpcTemplates.Keys);
+        }
+
+        var coveredSpecies = content.NpcTemplates.Values.SelectMany(n => n.SpeciesIds).ToHashSet(StringComparer.Ordinal);
+        foreach (var speciesId in content.Species.Keys)
+        {
+            Assert.Contains(speciesId, coveredSpecies);
+        }
+
+        // 4 merchant archetypes
+        var expectedMerchants = new[]
+        {
+            "frontier-camp-quartermaster",
+            "settlement-blacksmith",
+            "settlement-apothecary",
+            "settlement-tavern-keeper",
+        };
+        foreach (var merchantId in expectedMerchants)
+        {
+            Assert.Contains(merchantId, content.Merchants.Keys);
+        }
+
+        // 9 name tables covering all generator categories
+        var expectedNameTables = new[]
+        {
+            "frontier-world-names",
+            "frontier-region-names",
+            "frontier-settlement-names",
+            "frontier-tavern-names",
+            "frontier-dungeon-names",
+            "frontier-faction-names",
+            "frontier-human-names",
+            "frontier-quest-titles",
+            "frontier-relic-names",
+        };
+        foreach (var nameTableId in expectedNameTables)
+        {
+            Assert.Contains(nameTableId, content.NameTables.Keys);
+        }
+
+        // 8 radiant quest templates covering core categories across Levels 1-5
+        var expectedQuests = new[]
+        {
+            "radiant-goblin-bounty",
+            "radiant-beast-hunt",
+            "radiant-clear-ruin",
+            "radiant-clear-cavern",
+            "radiant-recover-relic",
+            "radiant-scout-region",
+            "radiant-supply-delivery",
+            "radiant-investigate-shrine",
+        };
+        foreach (var questId in expectedQuests)
+        {
+            Assert.Contains(questId, content.QuestTemplates.Keys);
+        }
+
+        // 8 CR 0-5 encounter tables
+        var expectedEncounters = new[]
+        {
+            "wilds-patrol",
+            "wilds-skirmishers",
+            "wilds-beasts-low",
+            "wilds-beasts-high",
+            "ruin-undead",
+            "cavern-dwellers",
+            "frost-wilds-encounters",
+            "frontier-boss-threats",
+        };
+        foreach (var encId in expectedEncounters)
+        {
+            Assert.Contains(encId, content.EncounterTables.Keys);
+        }
+
+        var referencedCrs = content.EncounterTables.Values
+            .SelectMany(t => t.Entries)
+            .Select(e => ParseCr(content.Monsters[e.MonsterId].ChallengeRating))
+            .ToList();
+        Assert.Contains(referencedCrs, cr => cr <= 0.5);
+        Assert.Contains(referencedCrs, cr => cr >= 4.0 && cr <= 5.0);
+
+        // 6 CR 0-5 loot tables across Individual, Container, Hoard, and Boss scopes
+        var expectedLoot = new[]
+        {
+            "wilds-individual-loot",
+            "wilds-individual-tier2",
+            "wilds-container-loot",
+            "wilds-ruin-hoard",
+            "wilds-deep-hoard",
+            "wilds-boss-treasure",
+        };
+        foreach (var lootId in expectedLoot)
+        {
+            Assert.Contains(lootId, content.LootTables.Keys);
+        }
+
+        Assert.Empty(ProceduralContentValidator.Validate(content));
+    }
+
+    private static double ParseCr(string cr)
+    {
+        if (cr.Contains('/', StringComparison.Ordinal))
+        {
+            var parts = cr.Split('/');
+            return double.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture)
+                / double.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return double.Parse(cr, System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>
     /// Verifies that endless-frontier shares zero content IDs or lore references with watchtower-frontier.
     /// </summary>
     [Fact]

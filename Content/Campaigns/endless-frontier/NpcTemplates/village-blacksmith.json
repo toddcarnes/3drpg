@@ -1,0 +1,30 @@
+{
+  "id": "village-blacksmith",
+  "name": "Frontier Village Blacksmith",
+  "description": "Procedurally generated smith forging weapons, armor, and tools in frontier settlements.",
+  "schemaVersion": 1,
+  "role": "Artisan",
+  "speciesIds": ["dwarf", "goliath", "human", "orc"],
+  "classIds": ["fighter"],
+  "backgroundIds": ["soldier"],
+  "minLevel": 1,
+  "maxLevel": 4,
+  "alignmentOptions": ["Lawful Neutral", "Neutral Good", "Neutral"],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": ["athletics", "intimidation"],
+  "languageIds": ["common", "dwarvish"],
+  "startingItemIds": ["smiths-tools", "handaxe", "leather-armor"],
+  "currencyCpMin": 400,
+  "currencyCpMax": 1500,
+  "factionId": "free-merchants-league",
+  "defaultAttitude": "Indifferent",
+  "dispositionTags": ["gruff", "reliable"],
+  "schedule": [
+    { "startHour": 7, "endHour": 19, "activity": "Forge", "locationTag": "smithy" },
+    { "startHour": 19, "endHour": 22, "activity": "Drink", "locationTag": "tavern-common-room" },
+    { "startHour": 22, "endHour": 7, "activity": "Sleep", "locationTag": "smithy-quarters" }
+  ],
+  "merchantId": "settlement-blacksmith",
+  "exportableToModPack": true
+}
