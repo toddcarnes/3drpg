@@ -75,8 +75,10 @@ public sealed class ExplorationContentTests
 
         Assert.Equal(11, scene.Width);
         Assert.Equal(8, scene.Height);
-        Assert.Equal(8, scene.TerrainRows.Count);
-        Assert.All(scene.TerrainRows, row => Assert.Equal(11, row.Length));
+        Assert.Single(scene.Layers);
+        var groundRows = scene.GetTerrainRows(0);
+        Assert.Equal(8, groundRows.Count);
+        Assert.All(groundRows, row => Assert.Equal(11, row.Length));
         Assert.Equal("wall", scene.TerrainLegend["#"]);
         Assert.Equal("floor", scene.TerrainLegend["."]);
         Assert.Contains(scene.Lights, l => l.LightSourceId == "torch" && l.IsLit);

@@ -124,6 +124,10 @@ public sealed class GameStateDto
     [Key(20)]
     public bool EncumbranceVariant { get; set; }
 
+    /// <summary>Gets or sets procedural world realized-state tracking.</summary>
+    [Key(23)]
+    public ProceduralWorldStateDto? ProceduralWorld { get; set; }
+
     /// <summary>Gets or sets weightless coins variant toggle.</summary>
     [Key(21)]
     public bool WeightlessCoins { get; set; }
@@ -1020,4 +1024,58 @@ public sealed class WorldStateDto
     /// <summary>Gets or sets counters.</summary>
     [Key(1)]
     public List<StringIntDto> Counters { get; set; } = new();
+}
+
+/// <summary>Realized procedural site metadata DTO.</summary>
+[MessagePackObject]
+public sealed class RealizedSiteDto
+{
+    /// <summary>Gets or sets site id.</summary>
+    [Key(0)]
+    public string SiteId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets site template id.</summary>
+    [Key(1)]
+    public string TemplateId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether discovered.</summary>
+    [Key(2)]
+    public bool Discovered { get; set; }
+
+    /// <summary>Gets or sets whether mutated.</summary>
+    [Key(3)]
+    public bool Mutated { get; set; }
+
+    /// <summary>Gets or sets game clock seconds when realized.</summary>
+    [Key(4)]
+    public long RealizedAtSeconds { get; set; }
+}
+
+/// <summary>Procedural world realized-state DTO.</summary>
+[MessagePackObject]
+public sealed class ProceduralWorldStateDto
+{
+    /// <summary>Gets or sets master world seed.</summary>
+    [Key(0)]
+    public ulong WorldSeed { get; set; }
+
+    /// <summary>Gets or sets worldgen theme id.</summary>
+    [Key(1)]
+    public string ThemeId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional preset id.</summary>
+    [Key(2)]
+    public string? PresetId { get; set; }
+
+    /// <summary>Gets or sets generator SemVer.</summary>
+    [Key(3)]
+    public string GeneratorVersion { get; set; } = "1.0.0";
+
+    /// <summary>Gets or sets realized chunk ids.</summary>
+    [Key(4)]
+    public List<string> RealizedChunkIds { get; set; } = new();
+
+    /// <summary>Gets or sets realized site records.</summary>
+    [Key(5)]
+    public List<RealizedSiteDto> RealizedSites { get; set; } = new();
 }

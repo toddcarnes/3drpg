@@ -286,21 +286,23 @@ public static class ExplorationRules
     }
 
     /// <summary>
-    /// Gets the terrain token at a grid coordinate from the scene terrain legend.
+    /// Gets the terrain token at a 3D grid coordinate from the scene terrain legend.
     /// </summary>
     /// <param name="scene">Scene definition.</param>
     /// <param name="x">Grid X.</param>
     /// <param name="y">Grid Y.</param>
+    /// <param name="z">Vertical elevation layer index.</param>
     /// <returns>Terrain name, or "out-of-bounds".</returns>
-    public static string GetCellTerrain(SceneDefinition scene, int x, int y)
+    public static string GetCellTerrain(SceneDefinition scene, int x, int y, int z = 0)
     {
         ArgumentNullException.ThrowIfNull(scene);
-        if (x < 0 || y < 0 || y >= scene.TerrainRows.Count || x >= scene.TerrainRows[y].Length)
+        var layer = scene.GetLayer(z);
+        if (layer is null || x < 0 || y < 0 || y >= layer.TerrainRows.Count || x >= layer.TerrainRows[y].Length)
         {
             return "out-of-bounds";
         }
 
-        var token = scene.TerrainRows[y][x].ToString();
+        var token = layer.TerrainRows[y][x].ToString();
         return scene.TerrainLegend.TryGetValue(token, out var terrain) ? terrain : token;
     }
 
@@ -340,6 +342,21 @@ public static class ExplorationRules
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(doors);
+        if (from.Z != to.Z)
+        {
+            var connector = FindTraversableConnector(scene, from, to);
+            if (connector is null || IsBlockingCell(scene, doors, to.X, to.Y, to.Z))
+            {
+                return null;
+            }
+
+            var targetTerrain = IsDoorOpenAt(scene, doors, to.X, to.Y, to.Z)
+                ? "floor"
+                : GetCellTerrain(scene, to.X, to.Y, to.Z);
+            var climbCost = connector.Kind is VerticalConnectorKind.Ladder or VerticalConnectorKind.Ledge;
+            return climbCost || IsDifficultTerrain(targetTerrain) ? 2 : 1;
+        }
+
         var dx = Math.Abs(to.X - from.X);
         var dy = Math.Abs(to.Y - from.Y);
         if ((dx == 0 && dy == 0) || dx > 1 || dy > 1)
@@ -347,22 +364,22 @@ public static class ExplorationRules
             return null;
         }
 
-        if (IsBlockingCell(scene, doors, to.X, to.Y))
+        if (IsBlockingCell(scene, doors, to.X, to.Y, to.Z))
         {
             return null;
         }
 
         if (dx == 1 && dy == 1)
         {
-            var sideA = IsBlockingCell(scene, doors, from.X + dx, from.Y);
-            var sideB = IsBlockingCell(scene, doors, from.X, from.Y + dy);
+            var sideA = IsBlockingCell(scene, doors, to.X, from.Y, from.Z);
+            var sideB = IsBlockingCell(scene, doors, from.X, to.Y, from.Z);
             if (sideA && sideB)
             {
                 return null;
             }
         }
 
-        var terrain = IsDoorOpenAt(scene, doors, to.X, to.Y) ? "floor" : GetCellTerrain(scene, to.X, to.Y);
+        var terrain = IsDoorOpenAt(scene, doors, to.X, to.Y, to.Z) ? "floor" : GetCellTerrain(scene, to.X, to.Y, to.Z);
         return IsDifficultTerrain(terrain) ? 2 : 1;
     }
 
@@ -386,7 +403,7 @@ public static class ExplorationRules
         {
             for (var x = 0; x < span; x++)
             {
-                cells.Add(new GridPosition(position.X + x, position.Y + y, position.Elevation));
+                cells.Add(new GridPosition(position.X + x, position.Y + y, position.Z));
             }
         }
 
@@ -447,7 +464,7 @@ public static class ExplorationRules
                 return new ExplorationResult(state, false, $"Invalid or blocked step to ({next.X},{next.Y}).");
             }
 
-            var occupied = exploration.Positions.Any(kvp => kvp.Key != characterId && kvp.Value.X == next.X && kvp.Value.Y == next.Y && kvp.Value.Elevation == next.Elevation);
+            var occupied = exploration.Positions.Any(kvp => kvp.Key != characterId && kvp.Value.X == next.X && kvp.Value.Y == next.Y && kvp.Value.Z == next.Z);
             if (occupied)
             {
                 return new ExplorationResult(state, false, $"Cell ({next.X},{next.Y}) is occupied.");
@@ -519,13 +536,13 @@ public static class ExplorationRules
                 continue;
             }
 
-            var origin = new GridPosition(light.X, light.Y, target.Elevation);
+            var origin = new GridPosition(light.X, light.Y, light.Z);
             if (!HasLineOfSight(scene, exploration.Doors, origin, target))
             {
                 continue;
             }
 
-            var distanceFeet = ChebyshevDistance(origin, target) * 5;
+            var distanceFeet = DistanceFeet(scene, origin, target);
             LightLevel level;
             if (distanceFeet <= source.BrightRadiusFeet)
             {
@@ -565,12 +582,12 @@ public static class ExplorationRules
     {
         ArgumentNullException.ThrowIfNull(scene);
         ArgumentNullException.ThrowIfNull(doors);
-        if (from.X == to.X && from.Y == to.Y)
+        if (from.X == to.X && from.Y == to.Y && from.Z == to.Z)
         {
             return true;
         }
 
-        if (IsBlockingCell(scene, doors, to.X, to.Y))
+        if (IsBlockingCell(scene, doors, to.X, to.Y, to.Z))
         {
             return false;
         }
@@ -578,7 +595,7 @@ public static class ExplorationRules
         var cells = TraceLine(from, to);
         for (var i = 1; i < cells.Count - 1; i++)
         {
-            if (IsBlockingCell(scene, doors, cells[i].X, cells[i].Y))
+            if (IsBlockingCell(scene, doors, cells[i].X, cells[i].Y, cells[i].Z))
             {
                 return false;
             }
@@ -1371,28 +1388,65 @@ public static class ExplorationRules
         return state with { Characters = characters };
     }
 
+    /// <summary>
+    /// Computes 3D grid distance in feet using 5e Chebyshev horizontal distance and canonical layer elevation in feet.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="a">First 3D position.</param>
+    /// <param name="b">Second 3D position.</param>
+    /// <returns>Distance in feet.</returns>
+    public static int DistanceFeet(SceneDefinition scene, GridPosition a, GridPosition b)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        var horizontalFeet = ChebyshevDistance(a, b) * 5;
+        var verticalFeet = Math.Abs(scene.GetElevationFeet(a.X, a.Y, a.Z) - scene.GetElevationFeet(b.X, b.Y, b.Z));
+        return Math.Max(horizontalFeet, verticalFeet);
+    }
+
+    private static VerticalConnector? FindTraversableConnector(SceneDefinition scene, GridPosition from, GridPosition to)
+    {
+        if (scene.VerticalConnectors is null)
+        {
+            return null;
+        }
+
+        for (var i = 0; i < scene.VerticalConnectors.Count; i++)
+        {
+            var connector = scene.VerticalConnectors[i];
+            if ((connector.From == from && connector.To == to) ||
+                (connector.Bidirectional && connector.To == from && connector.From == to))
+            {
+                return connector;
+            }
+        }
+
+        return null;
+    }
+
     private static bool IsBlockingCell(
         SceneDefinition scene,
         IReadOnlyDictionary<string, DoorRuntimeState> doors,
         int x,
-        int y)
+        int y,
+        int z)
     {
-        var door = scene.Doors.FirstOrDefault(d => d.X == x && d.Y == y);
+        var door = scene.Doors.FirstOrDefault(d => d.X == x && d.Y == y && d.Z == z);
         if (door is not null)
         {
             return !(doors.TryGetValue(door.Id, out var state) && state.Open);
         }
 
-        return IsBlockingTerrain(GetCellTerrain(scene, x, y));
+        return IsBlockingTerrain(GetCellTerrain(scene, x, y, z));
     }
 
     private static bool IsDoorOpenAt(
         SceneDefinition scene,
         IReadOnlyDictionary<string, DoorRuntimeState> doors,
         int x,
-        int y)
+        int y,
+        int z)
     {
-        var door = scene.Doors.FirstOrDefault(d => d.X == x && d.Y == y);
+        var door = scene.Doors.FirstOrDefault(d => d.X == x && d.Y == y && d.Z == z);
         return door is not null && doors.TryGetValue(door.Id, out var state) && state.Open;
     }
 
@@ -1404,33 +1458,27 @@ public static class ExplorationRules
         var cells = new List<GridPosition>();
         var x0 = from.X;
         var y0 = from.Y;
+        var z0 = from.Z;
         var x1 = to.X;
         var y1 = to.Y;
+        var z1 = to.Z;
         var dx = Math.Abs(x1 - x0);
         var dy = Math.Abs(y1 - y0);
-        var sx = x0 < x1 ? 1 : -1;
-        var sy = y0 < y1 ? 1 : -1;
-        var err = dx - dy;
-        while (true)
+        var dz = Math.Abs(z1 - z0);
+        var steps = Math.Max(Math.Max(dx, dy), dz);
+        if (steps == 0)
         {
-            cells.Add(new GridPosition(x0, y0, from.Elevation));
-            if (x0 == x1 && y0 == y1)
-            {
-                break;
-            }
+            cells.Add(from);
+            return cells;
+        }
 
-            var e2 = 2 * err;
-            if (e2 > -dy)
-            {
-                err -= dy;
-                x0 += sx;
-            }
-
-            if (e2 < dx)
-            {
-                err += dx;
-                y0 += sy;
-            }
+        for (var i = 0; i <= steps; i++)
+        {
+            var t = (double)i / steps;
+            var x = (int)Math.Round(x0 + ((x1 - x0) * t), MidpointRounding.AwayFromZero);
+            var y = (int)Math.Round(y0 + ((y1 - y0) * t), MidpointRounding.AwayFromZero);
+            var z = (int)Math.Round(z0 + ((z1 - z0) * t), MidpointRounding.AwayFromZero);
+            cells.Add(new GridPosition(x, y, z));
         }
 
         return cells;

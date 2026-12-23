@@ -149,7 +149,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Contains(snapshot.Doors, door => door.DoorId == "secret-passage" && door.Secret);
         Assert.Contains(snapshot.Traps, trap => trap.TrapId == "spike-trap" && trap.DisarmDC == 13 && trap.X == 2 && trap.Y == 3);
         Assert.Contains(snapshot.Traps, trap => trap.TrapId == "poison-needle-trap" && trap.X == 7 && trap.Y == 3);
-        Assert.Equal(0, snapshot.ActiveParty[0].Elevation);
+        Assert.Equal(0, snapshot.ActiveParty[0].Z);
         var detail = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest
         {
             PlayerId = profile.PlayerId,

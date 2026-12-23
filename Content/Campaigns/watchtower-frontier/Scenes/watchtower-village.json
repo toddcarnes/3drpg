@@ -4,18 +4,25 @@
   "description": "A timber-palisaded frontier village at the foot of the watchtower road. Captain Bren briefs recruits by the watchpost, the Garrison Quartermaster and Apothecary tend their stalls around the square, the Hearthstone Inn offers rest, and a quiet alley hides a frontier fence. The north gate leads directly to the Collapsed Watchtower.",
   "width": 15,
   "height": 11,
-  "terrainRows": [
-    "######...######",
-    "#....#...#....#",
-    "#....+...+....#",
-    "#....#...#....#",
-    "#.............#",
-    "#......L......#",
-    "#.............#",
-    "#....#...#....#",
-    "#....+...+....#",
-    "#....#...#....#",
-    "###############"
+  "layers": [
+    {
+      "z": 0,
+      "elevationFeet": 0,
+      "ceilingHeightFeet": 10,
+      "terrainRows": [
+        "######...######",
+        "#....#...#....#",
+        "#....+...+....#",
+        "#....#...#....#",
+        "#.............#",
+        "#......L......#",
+        "#.............#",
+        "#....#...#....#",
+        "#....+...+....#",
+        "#....#...#....#",
+        "###############"
+      ]
+    }
   ],
   "terrainLegend": {
     "#": "wall",

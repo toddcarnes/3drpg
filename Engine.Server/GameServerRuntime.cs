@@ -1127,9 +1127,23 @@ public sealed class GameServerRuntime
     private object HandleGetGameSnapshot(GetGameSnapshotRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
-        return session is null
-            ? Error("game_not_found", "Game session was not found or you are not a member.")
-            : this.BuildGameSnapshot(session.State);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var activeZ = request.ActiveZ;
+        if (activeZ is null)
+        {
+            var controlledId = GetControlledCharacterId(session.State, request.PlayerId);
+            if (controlledId != Guid.Empty && session.State.Exploration is not null &&
+                session.State.Exploration.Positions.TryGetValue(controlledId, out var pos))
+            {
+                activeZ = pos.Z;
+            }
+        }
+
+        return this.BuildGameSnapshot(session.State, request.ProjectionMode, activeZ);
     }
 
     private object HandleExplorationMove(ExplorationMoveRequest request)
@@ -1142,7 +1156,8 @@ public sealed class GameServerRuntime
 
         var state = session.State;
         var snapshot = this.BuildGameSnapshot(state);
-        if (Math.Abs(request.Dx) + Math.Abs(request.Dy) != 1)
+        var stepSum = Math.Abs(request.Dx) + Math.Abs(request.Dy) + Math.Abs(request.Dz);
+        if (stepSum != 1)
         {
             return this.ActionResult(false, "Move one grid step at a time.", snapshot);
         }
@@ -1163,12 +1178,12 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, "No active exploration scene position.", snapshot);
         }
 
-        var target = new GridPosition(current.X + request.Dx, current.Y + request.Dy, current.Elevation);
+        var target = new GridPosition(current.X + request.Dx, current.Y + request.Dy, current.Z + request.Dz);
         var sessionContent = session.EffectiveContent ?? this.Content;
         var blockingOccupant = FindSceneOccupantAt(sessionContent, state.CurrentSceneId, target);
         if (blockingOccupant is not null)
         {
-            return this.ActionResult(false, $"{blockingOccupant} is standing at ({target.X},{target.Y},{target.Elevation}).", snapshot);
+            return this.ActionResult(false, $"{blockingOccupant} is standing at ({target.X},{target.Y},{target.Z}).", snapshot);
         }
 
         var result = ExplorationRules.MoveCharacter(state, sessionContent, characterId, new[] { target });
@@ -1182,7 +1197,7 @@ public sealed class GameServerRuntime
         var scene = this.GetScene(updatedState);
         if (scene?.TrapPlacements is not null)
         {
-            foreach (var placement in scene.TrapPlacements.Where(item => item.X == target.X && item.Y == target.Y && item.Elevation == target.Elevation))
+            foreach (var placement in scene.TrapPlacements.Where(item => item.X == target.X && item.Y == target.Y && item.Z == target.Z))
             {
                 if (!this.Content.Traps.TryGetValue(placement.TrapId, out var trap))
                 {
@@ -1510,7 +1525,7 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, "No active character available to move.", this.BuildGameSnapshot(state));
         }
 
-        var destination = new GridPosition(actor.Position.X + request.Dx, actor.Position.Y + request.Dy, actor.Position.Elevation);
+        var destination = new GridPosition(actor.Position.X + request.Dx, actor.Position.Y + request.Dy, actor.Position.Z);
         var (updated, message, success) = this.ApplyCombatAndAdvance(
             state,
             new CombatAction(CombatActionKind.Move, actorId, Destination: destination));
@@ -2539,7 +2554,10 @@ public sealed class GameServerRuntime
         return state.Party.Active.Count > 0 ? state.Party.Active[0].CharacterId : Guid.Empty;
     }
 
-    private GameSnapshotResponse BuildGameSnapshot(GameState state)
+    private GameSnapshotResponse BuildGameSnapshot(
+        GameState state,
+        SceneProjectionMode projectionMode = SceneProjectionMode.LayerSlice2D,
+        int? activeZ = null)
     {
         var snapshot = new GameSnapshotResponse
         {
@@ -2548,17 +2566,84 @@ public sealed class GameServerRuntime
             ElapsedSeconds = state.Clock.ElapsedSeconds,
             InCombat = state.ActiveCombat is not null,
             Combat = this.BuildCombatSnapshot(state.ActiveCombat, state),
+            ProjectionMode = projectionMode,
         };
         var sessionContent = this.GetContentForGame(state.GameId);
         if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && sessionContent.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
         {
+            var resolvedZ = activeZ ?? state.Exploration?.Positions.Values.FirstOrDefault().Z ?? (scene.Layers.Count > 0 ? scene.Layers[0].Z : 0);
+            var slice = SceneProjection.ProjectLayerSlice(scene, resolvedZ);
             snapshot.SceneName = scene.Name;
             snapshot.SceneDescription = scene.Description;
             snapshot.Width = scene.Width;
             snapshot.Height = scene.Height;
-            snapshot.TerrainRows = scene.TerrainRows.ToArray();
+            snapshot.ActiveZ = slice.Z;
+            snapshot.ElevationFeet = slice.ElevationFeet;
+            snapshot.CeilingHeightFeet = slice.CeilingHeightFeet;
+
+            if (projectionMode == SceneProjectionMode.TopDown2D)
+            {
+                var topDown = SceneProjection.ProjectTopDown(scene);
+                snapshot.TerrainRows = topDown.TerrainRows.ToArray();
+            }
+            else
+            {
+                snapshot.TerrainRows = slice.DisplayRows.ToArray();
+                snapshot.DepthHints = slice.DepthHints.Select(h => new SceneDepthHintSnapshotMessage
+                {
+                    X = h.X,
+                    Y = h.Y,
+                    BelowZ = h.BelowZ,
+                    DropFeet = h.DropFeet,
+                    BelowGlyph = h.BelowGlyph.ToString(),
+                }).ToArray();
+            }
+
+            if (projectionMode == SceneProjectionMode.Full3D)
+            {
+                snapshot.Layers = scene.Layers.Select(l => new SceneLayerSnapshotMessage
+                {
+                    Z = l.Z,
+                    ElevationFeet = l.ElevationFeet,
+                    CeilingHeightFeet = l.CeilingHeightFeet,
+                    TerrainRows = l.TerrainRows.ToArray(),
+                }).ToArray();
+                snapshot.VerticalConnectors = (scene.VerticalConnectors ?? Array.Empty<VerticalConnector>()).Select(c => new SceneVerticalConnectorSnapshotMessage
+                {
+                    ConnectorId = c.Id,
+                    Kind = c.Kind.ToString(),
+                    FromX = c.From.X,
+                    FromY = c.From.Y,
+                    FromZ = c.From.Z,
+                    ToX = c.To.X,
+                    ToY = c.To.Y,
+                    ToZ = c.To.Z,
+                    Bidirectional = c.Bidirectional,
+                    ClimbDC = c.ClimbDC,
+                    Glyph = string.Empty,
+                }).ToArray();
+            }
+            else
+            {
+                snapshot.VerticalConnectors = slice.Connectors.Select(c => new SceneVerticalConnectorSnapshotMessage
+                {
+                    ConnectorId = c.ConnectorId,
+                    Kind = c.Kind.ToString(),
+                    FromX = c.X,
+                    FromY = c.Y,
+                    FromZ = slice.Z,
+                    ToX = c.X,
+                    ToY = c.Y,
+                    ToZ = c.TargetZ,
+                    Bidirectional = c.Bidirectional,
+                    ClimbDC = c.ClimbDC,
+                    Glyph = c.Glyph.ToString(),
+                }).ToArray();
+            }
+
             var doorStates = state.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>();
-            snapshot.Doors = scene.Doors.Select(door =>
+            var visibleDoors = projectionMode == SceneProjectionMode.LayerSlice2D ? slice.Doors : scene.Doors;
+            snapshot.Doors = visibleDoors.Select(door =>
             {
                 var runtime = doorStates.TryGetValue(door.Id, out var existing) ? existing : new DoorRuntimeState(door.Id);
                 return new GameDoorSnapshotMessage
@@ -2594,7 +2679,7 @@ public sealed class GameServerRuntime
                         DisarmSkill = definition.DisarmSkill,
                         X = placement?.X ?? -1,
                         Y = placement?.Y ?? -1,
-                        Elevation = placement?.Elevation ?? 0,
+                        Z = placement?.Z ?? 0,
                     };
                 })
                 .ToArray();
@@ -2674,7 +2759,7 @@ public sealed class GameServerRuntime
                 ArmorClass = combatant?.ArmorClass ?? sheet.ArmorClass ?? 10,
                 X = position.X,
                 Y = position.Y,
-                Elevation = position.Elevation,
+                Z = position.Z,
                 IsDead = combatant?.IsDead ?? character.IsDead,
                 HitDiceTotal = character.Progression.TotalLevel,
                 HitDiceRemaining = Math.Max(0, character.Progression.TotalLevel - character.Progression.HitDiceSpent.Values.Sum()),
@@ -2740,7 +2825,7 @@ public sealed class GameServerRuntime
                 Initiative = combatant.Initiative,
                 X = combatant.Position.X,
                 Y = combatant.Position.Y,
-                Elevation = combatant.Position.Elevation,
+                Z = combatant.Position.Z,
                 IsCurrentTurn = combat.CurrentActorId == id,
                 Actions = allowance.Actions,
                 BonusActions = allowance.BonusActions,
@@ -5135,7 +5220,7 @@ public sealed class GameServerRuntime
     }
 
     private static bool IsAdjacent(GridPosition pos, int targetX, int targetY, int targetZ)
-        => pos.Elevation == targetZ && Math.Max(Math.Abs(pos.X - targetX), Math.Abs(pos.Y - targetY)) <= 1;
+        => pos.Z == targetZ && Math.Max(Math.Abs(pos.X - targetX), Math.Abs(pos.Y - targetY)) <= 1;
 
     private static string? FindSceneOccupantAt(GameContent content, string? sceneId, GridPosition target)
     {
@@ -5150,7 +5235,7 @@ public sealed class GameServerRuntime
                 string.Equals(n.SceneId, sceneId, StringComparison.OrdinalIgnoreCase) &&
                 n.X == target.X &&
                 n.Y == target.Y &&
-                (n.Z ?? 0) == target.Elevation);
+                (n.Z ?? 0) == target.Z);
         if (npc is not null)
         {
             return npc.Name;
@@ -5160,7 +5245,7 @@ public sealed class GameServerRuntime
             string.Equals(m.SceneId, sceneId, StringComparison.OrdinalIgnoreCase) &&
             m.X == target.X &&
             m.Y == target.Y &&
-            (m.Z ?? 0) == target.Elevation);
+            (m.Z ?? 0) == target.Z);
         return merchant?.Name;
     }
 

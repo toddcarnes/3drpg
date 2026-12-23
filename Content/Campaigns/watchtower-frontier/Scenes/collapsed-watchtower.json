@@ -4,15 +4,22 @@
   "description": "A ruined watchtower with two chambers, a hidden passage, locked and secret doors, two traps, and a goblin patrol. Search carefully and choose your route.",
   "width": 11,
   "height": 8,
-  "terrainRows": [
-    "###########",
-    "#....#....#",
-    "#....+....#",
-    "#....#....#",
-    "#....D....#",
-    "#....#....#",
-    "#.........#",
-    "###########"
+  "layers": [
+    {
+      "z": 0,
+      "elevationFeet": 0,
+      "ceilingHeightFeet": 10,
+      "terrainRows": [
+        "###########",
+        "#....#....#",
+        "#....+....#",
+        "#....#....#",
+        "#....D....#",
+        "#....#....#",
+        "#.........#",
+        "###########"
+      ]
+    }
   ],
   "terrainLegend": {
     "#": "wall",
@@ -76,13 +83,13 @@
       "trapId": "spike-trap",
       "x": 2,
       "y": 3,
-      "elevation": 0
+      "z": 0
     },
     {
       "trapId": "poison-needle-trap",
       "x": 7,
       "y": 3,
-      "elevation": 0
+      "z": 0
     }
   ],
   "encounterTableId": "watchtower-patrol",

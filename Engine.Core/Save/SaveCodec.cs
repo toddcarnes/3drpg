@@ -147,6 +147,7 @@ public static class SaveCodec
             WorldState = state.WorldState is null ? null : ToWorldDto(state.WorldState),
             TimestampTicks = state.Timestamp.Ticks,
             Exploration = state.Exploration is null ? null : ToExplorationDto(state.Exploration),
+            ProceduralWorld = state.ProceduralWorld is null ? null : ToProceduralWorldDto(state.ProceduralWorld),
         };
     }
 
@@ -174,7 +175,8 @@ public static class SaveCodec
             dto.ActiveCombat is null ? null : FromCombatDto(dto.ActiveCombat),
             dto.WorldState is null ? null : FromWorldDto(dto.WorldState),
             new DateTime(dto.TimestampTicks, DateTimeKind.Utc),
-            dto.Exploration is null ? null : FromExplorationDto(dto.Exploration));
+            dto.Exploration is null ? null : FromExplorationDto(dto.Exploration),
+            dto.ProceduralWorld is null ? null : FromProceduralWorldDto(dto.ProceduralWorld));
     }
 
     /// <summary>
@@ -804,7 +806,7 @@ public static class SaveCodec
     };
 
     private static GridPositionDto ToPositionDto(GridPosition position)
-        => new() { X = position.X, Y = position.Y, Elevation = position.Elevation };
+        => new() { X = position.X, Y = position.Y, Elevation = position.Z };
 
     private static GridPosition FromPositionDto(GridPositionDto dto)
         => new(dto.X, dto.Y, dto.Elevation);
@@ -890,6 +892,37 @@ public static class SaveCodec
             throw new InvalidDataException("Save snapshot compressed payload could not be decompressed.", ex);
         }
     }
+
+    private static ProceduralWorldStateDto ToProceduralWorldDto(ProceduralWorldState state) => new()
+    {
+        WorldSeed = state.WorldSeed,
+        ThemeId = state.ThemeId,
+        PresetId = state.PresetId,
+        GeneratorVersion = state.GeneratorVersion,
+        RealizedChunkIds = state.RealizedChunkIds.OrderBy(id => id, StringComparer.OrdinalIgnoreCase).ToList(),
+        RealizedSites = state.RealizedSites.Values
+            .OrderBy(s => s.SiteId, StringComparer.OrdinalIgnoreCase)
+            .Select(s => new RealizedSiteDto
+            {
+                SiteId = s.SiteId,
+                TemplateId = s.TemplateId,
+                Discovered = s.Discovered,
+                Mutated = s.Mutated,
+                RealizedAtSeconds = s.RealizedAtSeconds,
+            })
+            .ToList(),
+    };
+
+    private static ProceduralWorldState FromProceduralWorldDto(ProceduralWorldStateDto dto) => new(
+        dto.WorldSeed,
+        dto.ThemeId,
+        dto.PresetId,
+        string.IsNullOrWhiteSpace(dto.GeneratorVersion) ? "1.0.0" : dto.GeneratorVersion,
+        dto.RealizedChunkIds.ToArray(),
+        dto.RealizedSites.ToDictionary(
+            s => s.SiteId,
+            s => new RealizedSiteRecord(s.SiteId, s.TemplateId, s.Discovered, s.Mutated, s.RealizedAtSeconds),
+            StringComparer.OrdinalIgnoreCase));
 
     private static IEnumerable<ItemEntry> FlattenItems(IEnumerable<ItemEntry> entries)
     {

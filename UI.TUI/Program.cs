@@ -3297,7 +3297,7 @@ internal sealed class TuiApplication
         {
             var adjacent = talkable.Where(n =>
                 n.X < 0 || n.Y < 0 ||
-                (n.Z == controlled.Elevation && Math.Max(Math.Abs(controlled.X - n.X), Math.Abs(controlled.Y - n.Y)) <= 1)).ToArray();
+                (n.Z == controlled.Z && Math.Max(Math.Abs(controlled.X - n.X), Math.Abs(controlled.Y - n.Y)) <= 1)).ToArray();
             if (adjacent.Length == 0)
             {
                 var nearest = talkable[0];
@@ -3425,7 +3425,7 @@ internal sealed class TuiApplication
         {
             var adjacent = merchants.Where(m =>
                 m.X < 0 || m.Y < 0 ||
-                (m.Z == controlled.Elevation && Math.Max(Math.Abs(controlled.X - m.X), Math.Abs(controlled.Y - m.Y)) <= 1)).ToArray();
+                (m.Z == controlled.Z && Math.Max(Math.Abs(controlled.X - m.X), Math.Abs(controlled.Y - m.Y)) <= 1)).ToArray();
             if (adjacent.Length == 0)
             {
                 var nearest = merchants[0];
@@ -4002,7 +4002,7 @@ internal sealed class TuiApplication
             partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
             partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
             partyLines.Add($"[grey]XP {member.ExperiencePoints}/{member.NextLevelXp}[/]{levelUpTag}");
-            partyLines.Add($"[grey]Position ({member.X}, {member.Y}, {member.Elevation})[/]");
+            partyLines.Add($"[grey]Position ({member.X}, {member.Y}, Z:{member.Z})[/]");
             partyLines.Add(string.Empty);
         }
 

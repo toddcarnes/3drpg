@@ -862,7 +862,63 @@ public sealed record HazardDefinition(
     IReadOnlyList<string>? Effects = null)
     : ContentDefinition(Id, Name, Description);
 
-public sealed record SceneLight(string LightSourceId, int X, int Y, bool IsLit = true);
+/// <summary>Kind of 3D vertical traversal link between elevation layers.</summary>
+public enum VerticalConnectorKind
+{
+    /// <summary>Stairs connecting two layers.</summary>
+    Stairs,
+
+    /// <summary>Sloped ramp connecting two layers.</summary>
+    Ramp,
+
+    /// <summary>Vertical ladder requiring climbing.</summary>
+    Ladder,
+
+    /// <summary>Climbable ledge or drop-off.</summary>
+    Ledge,
+
+    /// <summary>Pit drop between layers.</summary>
+    Pit,
+
+    /// <summary>One-way chute or slide between layers.</summary>
+    Chute,
+}
+
+/// <summary>Explicit 3D transition connecting two cells across elevation layers.</summary>
+/// <param name="Id">Unique connector id within the scene.</param>
+/// <param name="Kind">Connector kind.</param>
+/// <param name="From">Source 3D grid position.</param>
+/// <param name="To">Destination 3D grid position.</param>
+/// <param name="Bidirectional">Whether creatures can traverse from <paramref name="To"/> back to <paramref name="From"/>.</param>
+/// <param name="ClimbDC">Optional Athletics DC when climbing.</param>
+public sealed record VerticalConnector(
+    string Id,
+    VerticalConnectorKind Kind,
+    GridPosition From,
+    GridPosition To,
+    bool Bidirectional = true,
+    int? ClimbDC = null);
+
+/// <summary>Optional per-cell vertical height offset in feet within an elevation layer (for slopes/ledges).</summary>
+/// <param name="X">Grid X coordinate.</param>
+/// <param name="Y">Grid Y coordinate.</param>
+/// <param name="OffsetFeet">Height offset in feet relative to the layer's <see cref="SceneElevationLayer.ElevationFeet"/>.</param>
+public sealed record CellHeightOffset(int X, int Y, int OffsetFeet);
+
+/// <summary>One horizontal 2D slice at a discrete vertical level Z within a 3D-native scene.</summary>
+/// <param name="Z">Vertical elevation layer index (0 = ground, positive = up, negative = down).</param>
+/// <param name="ElevationFeet">Canonical floor elevation in feet.</param>
+/// <param name="CeilingHeightFeet">Clear ceiling height in feet for this layer.</param>
+/// <param name="TerrainRows">2D terrain character grid for this layer.</param>
+/// <param name="HeightOffsets">Optional per-cell height offsets in feet.</param>
+public sealed record SceneElevationLayer(
+    int Z,
+    int ElevationFeet,
+    int CeilingHeightFeet,
+    IReadOnlyList<string> TerrainRows,
+    IReadOnlyList<CellHeightOffset>? HeightOffsets = null);
+
+public sealed record SceneLight(string LightSourceId, int X, int Y, int Z = 0, bool IsLit = true);
 
 public sealed record SceneDoor(
     string Id,
@@ -876,12 +932,12 @@ public sealed record SceneDoor(
 
 public sealed record SceneTrigger(string Id, string Event, string Effect, string? Condition = null, int? X = null, int? Y = null, int? Z = null);
 
-/// <summary>Placement of a trap on a scene grid cell.</summary>
+/// <summary>Placement of a trap on a 3D scene grid cell.</summary>
 /// <param name="TrapId">Trap content id.</param>
 /// <param name="X">Grid X coordinate.</param>
 /// <param name="Y">Grid Y coordinate.</param>
-/// <param name="Elevation">Elevation in feet.</param>
-public sealed record SceneTrapPlacement(string TrapId, int X, int Y, int Elevation = 0);
+/// <param name="Z">Vertical elevation layer index.</param>
+public sealed record SceneTrapPlacement(string TrapId, int X, int Y, int Z = 0);
 
 public sealed record SceneDefinition(
     string Id,
@@ -889,12 +945,103 @@ public sealed record SceneDefinition(
     string Description,
     int Width,
     int Height,
-    IReadOnlyList<string> TerrainRows,
+    IReadOnlyList<SceneElevationLayer> Layers,
     IReadOnlyDictionary<string, string> TerrainLegend,
     IReadOnlyList<SceneLight> Lights,
     IReadOnlyList<SceneDoor> Doors,
     IReadOnlyList<string> TrapIds,
     string? EncounterTableId,
     IReadOnlyList<SceneTrigger> Triggers,
-    IReadOnlyList<SceneTrapPlacement>? TrapPlacements = null)
-    : ContentDefinition(Id, Name, Description);
+    IReadOnlyList<SceneTrapPlacement>? TrapPlacements = null,
+    IReadOnlyList<VerticalConnector>? VerticalConnectors = null)
+    : ContentDefinition(Id, Name, Description)
+{
+    /// <summary>Default vertical spacing in feet between adjacent elevation layers.</summary>
+    public const int DefaultLayerHeightFeet = 10;
+
+    /// <summary>Gets the elevation layer at vertical level <paramref name="z"/>, or null if absent.</summary>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>Matching elevation layer, or null.</returns>
+    public SceneElevationLayer? GetLayer(int z)
+    {
+        if (this.Layers is null)
+        {
+            return null;
+        }
+
+        for (var i = 0; i < this.Layers.Count; i++)
+        {
+            if (this.Layers[i].Z == z)
+            {
+                return this.Layers[i];
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Gets the terrain rows for layer <paramref name="z"/>, or an empty list if absent.</summary>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>Terrain rows for the layer.</returns>
+    public IReadOnlyList<string> GetTerrainRows(int z = 0)
+        => this.GetLayer(z)?.TerrainRows ?? Array.Empty<string>();
+
+    /// <summary>Resolves exact floor elevation in feet for cell (<paramref name="x"/>, <paramref name="y"/>, <paramref name="z"/>).</summary>
+    /// <param name="x">Grid X coordinate.</param>
+    /// <param name="y">Grid Y coordinate.</param>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>Elevation in feet.</returns>
+    public int GetElevationFeet(int x, int y, int z)
+    {
+        var layer = this.GetLayer(z);
+        if (layer is null)
+        {
+            return z * DefaultLayerHeightFeet;
+        }
+
+        var offset = 0;
+        if (layer.HeightOffsets is not null)
+        {
+            for (var i = 0; i < layer.HeightOffsets.Count; i++)
+            {
+                var entry = layer.HeightOffsets[i];
+                if (entry.X == x && entry.Y == y)
+                {
+                    offset = entry.OffsetFeet;
+                    break;
+                }
+            }
+        }
+
+        return layer.ElevationFeet + offset;
+    }
+
+    /// <summary>Gets the ceiling height in feet for layer <paramref name="z"/>.</summary>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>Ceiling height in feet.</returns>
+    public int GetCeilingHeightFeet(int z)
+        => this.GetLayer(z)?.CeilingHeightFeet ?? DefaultLayerHeightFeet;
+
+    /// <summary>Returns all vertical connectors traversable starting from <paramref name="from"/>.</summary>
+    /// <param name="from">Origin 3D position.</param>
+    /// <returns>Traversable connectors.</returns>
+    public IReadOnlyList<VerticalConnector> GetConnectorsFrom(GridPosition from)
+    {
+        if (this.VerticalConnectors is null || this.VerticalConnectors.Count == 0)
+        {
+            return Array.Empty<VerticalConnector>();
+        }
+
+        var matches = new List<VerticalConnector>();
+        for (var i = 0; i < this.VerticalConnectors.Count; i++)
+        {
+            var connector = this.VerticalConnectors[i];
+            if (connector.From == from || (connector.Bidirectional && connector.To == from))
+            {
+                matches.Add(connector);
+            }
+        }
+
+        return matches;
+    }
+}

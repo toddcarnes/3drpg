@@ -4,16 +4,23 @@
   "description": "A hastily pitched expedition camp at the edge of an uncharted frontier. A flickering campfire lights the supply crates as the wilds stretch out in every direction.",
   "width": 11,
   "height": 9,
-  "terrainRows": [
-    "####...####",
-    "#.........#",
-    "#..#...#..#",
-    "#.........#",
-    "#....L....#",
-    "#.........#",
-    "#..#...#..#",
-    "#.........#",
-    "###########"
+  "layers": [
+    {
+      "z": 0,
+      "elevationFeet": 0,
+      "ceilingHeightFeet": 10,
+      "terrainRows": [
+        "####...####",
+        "#.........#",
+        "#..#...#..#",
+        "#.........#",
+        "#....L....#",
+        "#.........#",
+        "#..#...#..#",
+        "#.........#",
+        "###########"
+      ]
+    }
   ],
   "terrainLegend": {
     "#": "wall",

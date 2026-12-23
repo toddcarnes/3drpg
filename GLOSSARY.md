@@ -443,3 +443,13 @@
 **Spectre.Console**: .NET library for building rich TUIs (Text User Interfaces).
 
 **Godot**: Open-source game engine used for the 2D (and future 3D) client.
+
+**Elevation Layer**: A horizontal 2D grid slice (`SceneElevationLayer`) at a discrete vertical level `Z` (`0` = ground, positive = up, negative = down) within a 3D-native `SceneDefinition`, carrying its canonical floor height (`ElevationFeet`), `CeilingHeightFeet`, `TerrainRows`, and optional per-cell height offsets.
+
+**Vertical Connector**: An explicit 3D transition (`Stairs`, `Ramp`, `Ladder`, `Ledge`, `Pit`, or `Chute`) linking two `(X, Y, Z)` coordinates across Elevation Layers with traversal rules.
+
+**Scene Projection**: Pure server-side transformation (`SceneProjection` in `Engine.Core`) that projects a canonical 3D-native `SceneDefinition` into either a `Full3D` representation, a `LayerSlice2D` active-floor slice (with connector glyphs and drop-off depth hints), or a `TopDown2D` highest-surface projection according to the client's requested `SceneProjectionMode`.
+
+**Seed Scope**: A canonical, slash-delimited path (such as `world/overland`, `chunk/{cx},{cy}`, or `site/{siteId}/layout`) combined with `(worldSeed, attempt)` via SHA-256 (`SeedDerivation`) to produce an independent, order-invariant child `RngState`.
+
+**Realized World State**: The typed `ProceduralWorldState` stored on `GameState` recording the world seed, theme/preset/generator version, realized chunk IDs, realized/mutated site records, and scene overrides so untouched chunks regenerate deterministically from seed while modified state persists across saves.

@@ -64,3 +64,9 @@ The Procedural Content Generation ticket (`#28`) adds a hybrid hand-crafted + ge
 ### Neutral
 - Full details and rationale are on the `#28` resolution comment.
 - World scale is configurable/large-expandable; default is tiered generation, not infinite streaming or 3D voxel terrain.
+
+## Addendum (#55 — 3D-Native Spatial Model, Seed Derivation & Server-Side Projection)
+- **Canonical 3D-Native `SceneDefinition`**: Scenes use `Layers` (`IReadOnlyList<SceneElevationLayer>`, each with `Z`, `ElevationFeet`, `CeilingHeightFeet`, `TerrainRows`, and optional per-cell height offsets) and `VerticalConnectors` (`Stairs | Ramp | Ladder | Ledge | Pit | Chute`) instead of a single flat 2D `TerrainRows`. All vertical coordinates across `GridPosition`, `SceneLight`, `SceneDoor`, `SceneTrapPlacement`, `SceneTrigger`, and protocol snapshots unify onto discrete layer index `Z`, with `scene.GetElevationFeet(x, y, z)` resolving exact height in feet.
+- **Deterministic Seed Hierarchy**: `SeedDerivation` hashes canonical UTF-8 `"v1|{worldSeed}|{scopeKey}|{attempt}"` with SHA-256 and reads the first 8 bytes (little-endian) as the child `ulong` seed for `RngState.Create(childSeed)`, using slash-delimited scope keys (`world/overland`, `chunk/{cx},{cy}`, `site/{siteId}/{subsystem}`) for strict order-invariance across lazy generation.
+- **Server-Side `SceneProjection` & `SceneProjectionMode`**: Because third-party clients do not reference `Engine.Core`, the server executes `SceneProjection` (`ProjectLayerSlice`, `ProjectTopDown`, `RenderAscii`) according to the client's requested `SceneProjectionMode` (`Full3D`, `LayerSlice2D`, `TopDown2D`) on snapshot requests.
+- **Typed `ProceduralWorldState`**: `GameState.ProceduralWorld` holds `WorldSeed`, `ThemeId`, `PresetId`, `GeneratorVersion`, `RealizedChunkIds`, `RealizedSites`, and `RealizedScenes`, persisted via `SaveCodec`.

@@ -5,11 +5,11 @@
 
 namespace Engine.Core.Domain;
 
-/// <summary>Grid coordinate with optional elevation layer.</summary>
+/// <summary>3D grid coordinate with discrete vertical elevation layer Z (0 = ground, positive = up, negative = down).</summary>
 /// <param name="X">Grid X coordinate.</param>
 /// <param name="Y">Grid Y coordinate.</param>
-/// <param name="Elevation">Elevation in feet.</param>
-public readonly record struct GridPosition(int X, int Y, int Elevation = 0);
+/// <param name="Z">Vertical elevation layer index.</param>
+public readonly record struct GridPosition(int X, int Y, int Z = 0);
 
 /// <summary>Runtime trap state within a scene.</summary>
 /// <param name="TrapId">Trap content id.</param>

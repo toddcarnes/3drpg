@@ -7,6 +7,19 @@ namespace Engine.Protocol;
 
 using MessagePack;
 
+/// <summary>Server-side scene projection mode requested by a client.</summary>
+public enum SceneProjectionMode
+{
+    /// <summary>Server projects the active elevation layer Z into a 2D slice with connector glyphs and drop-off depth hints.</summary>
+    LayerSlice2D = 0,
+
+    /// <summary>Server projects the highest non-void surface across all elevation layers.</summary>
+    TopDown2D = 1,
+
+    /// <summary>Server sends all 3D elevation layers and vertical connectors alongside the active slice.</summary>
+    Full3D = 2,
+}
+
 /// <summary>Request the authoritative snapshot for a running game.</summary>
 [MessagePackObject]
 public sealed class GetGameSnapshotRequest
@@ -18,6 +31,14 @@ public sealed class GetGameSnapshotRequest
     /// <summary>Gets or sets game id.</summary>
     [Key(1)]
     public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets the requested server-side scene projection mode.</summary>
+    [Key(2)]
+    public SceneProjectionMode ProjectionMode { get; set; } = SceneProjectionMode.LayerSlice2D;
+
+    /// <summary>Gets or sets optional vertical elevation layer Z to project (defaults to the controlled character's Z).</summary>
+    [Key(3)]
+    public int? ActiveZ { get; set; }
 }
 
 /// <summary>Request moving the controlled character one grid step during exploration.</summary>
@@ -39,6 +60,10 @@ public sealed class ExplorationMoveRequest
     /// <summary>Gets or sets grid y delta (-1, 0, or 1).</summary>
     [Key(3)]
     public int Dy { get; set; }
+
+    /// <summary>Gets or sets optional vertical layer delta (-1, 0, or 1) for traversing a vertical connector.</summary>
+    [Key(4)]
+    public int Dz { get; set; }
 }
 
 /// <summary>Request searching the current scene for hidden features.</summary>
@@ -132,9 +157,9 @@ public sealed class GameTrapSnapshotMessage
     [Key(8)]
     public int Y { get; set; } = -1;
 
-    /// <summary>Gets or sets elevation in feet.</summary>
+    /// <summary>Gets or sets vertical elevation layer Z.</summary>
     [Key(9)]
-    public int Elevation { get; set; }
+    public int Z { get; set; }
 }
 
 /// <summary>Door runtime snapshot for game clients.</summary>
@@ -226,9 +251,9 @@ public sealed class GamePartyMemberSnapshotMessage
     [Key(9)]
     public int Y { get; set; }
 
-    /// <summary>Gets or sets elevation in feet.</summary>
+    /// <summary>Gets or sets vertical elevation layer Z.</summary>
     [Key(10)]
-    public int Elevation { get; set; }
+    public int Z { get; set; }
 
     /// <summary>Gets or sets whether this party member is dead.</summary>
     [Key(11)]
@@ -330,6 +355,129 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets merchants present in the current scene.</summary>
     [Key(17)]
     public SceneMerchantSnapshotMessage[] Merchants { get; set; } = Array.Empty<SceneMerchantSnapshotMessage>();
+
+    /// <summary>Gets or sets the server-side projection mode used to build this snapshot.</summary>
+    [Key(18)]
+    public SceneProjectionMode ProjectionMode { get; set; } = SceneProjectionMode.LayerSlice2D;
+
+    /// <summary>Gets or sets the active vertical elevation layer Z.</summary>
+    [Key(19)]
+    public int ActiveZ { get; set; }
+
+    /// <summary>Gets or sets canonical floor elevation in feet for <see cref="ActiveZ"/>.</summary>
+    [Key(20)]
+    public int ElevationFeet { get; set; }
+
+    /// <summary>Gets or sets clear ceiling height in feet for <see cref="ActiveZ"/>.</summary>
+    [Key(21)]
+    public int CeilingHeightFeet { get; set; } = 10;
+
+    /// <summary>Gets or sets vertical connectors visible on the active layer (or all layers in <see cref="SceneProjectionMode.Full3D"/>).</summary>
+    [Key(22)]
+    public SceneVerticalConnectorSnapshotMessage[] VerticalConnectors { get; set; } = Array.Empty<SceneVerticalConnectorSnapshotMessage>();
+
+    /// <summary>Gets or sets drop-off depth hints for void cells looking down onto a lower floor.</summary>
+    [Key(23)]
+    public SceneDepthHintSnapshotMessage[] DepthHints { get; set; } = Array.Empty<SceneDepthHintSnapshotMessage>();
+
+    /// <summary>Gets or sets full 3D elevation layers (populated when <see cref="ProjectionMode"/> is <see cref="SceneProjectionMode.Full3D"/>).</summary>
+    [Key(24)]
+    public SceneLayerSnapshotMessage[] Layers { get; set; } = Array.Empty<SceneLayerSnapshotMessage>();
+}
+
+/// <summary>One elevation layer snapshot for <see cref="SceneProjectionMode.Full3D"/> clients.</summary>
+[MessagePackObject]
+public sealed class SceneLayerSnapshotMessage
+{
+    /// <summary>Gets or sets vertical elevation layer Z.</summary>
+    [Key(0)]
+    public int Z { get; set; }
+
+    /// <summary>Gets or sets canonical floor elevation in feet.</summary>
+    [Key(1)]
+    public int ElevationFeet { get; set; }
+
+    /// <summary>Gets or sets clear ceiling height in feet.</summary>
+    [Key(2)]
+    public int CeilingHeightFeet { get; set; } = 10;
+
+    /// <summary>Gets or sets 2D terrain rows for this layer.</summary>
+    [Key(3)]
+    public string[] TerrainRows { get; set; } = Array.Empty<string>();
+}
+
+/// <summary>Vertical connector snapshot linking two elevation layers.</summary>
+[MessagePackObject]
+public sealed class SceneVerticalConnectorSnapshotMessage
+{
+    /// <summary>Gets or sets connector id.</summary>
+    [Key(0)]
+    public string ConnectorId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets connector kind (Stairs, Ramp, Ladder, Ledge, Pit, Chute).</summary>
+    [Key(1)]
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets source grid X.</summary>
+    [Key(2)]
+    public int FromX { get; set; }
+
+    /// <summary>Gets or sets source grid Y.</summary>
+    [Key(3)]
+    public int FromY { get; set; }
+
+    /// <summary>Gets or sets source layer Z.</summary>
+    [Key(4)]
+    public int FromZ { get; set; }
+
+    /// <summary>Gets or sets destination grid X.</summary>
+    [Key(5)]
+    public int ToX { get; set; }
+
+    /// <summary>Gets or sets destination grid Y.</summary>
+    [Key(6)]
+    public int ToY { get; set; }
+
+    /// <summary>Gets or sets destination layer Z.</summary>
+    [Key(7)]
+    public int ToZ { get; set; }
+
+    /// <summary>Gets or sets whether bidirectional.</summary>
+    [Key(8)]
+    public bool Bidirectional { get; set; } = true;
+
+    /// <summary>Gets or sets optional Athletics climb DC.</summary>
+    [Key(9)]
+    public int? ClimbDC { get; set; }
+
+    /// <summary>Gets or sets canonical ASCII/2D glyph for this connector on the active slice.</summary>
+    [Key(10)]
+    public string Glyph { get; set; } = string.Empty;
+}
+
+/// <summary>Drop-off depth hint for an open/void cell looking down onto a lower floor.</summary>
+[MessagePackObject]
+public sealed class SceneDepthHintSnapshotMessage
+{
+    /// <summary>Gets or sets grid X.</summary>
+    [Key(0)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid Y.</summary>
+    [Key(1)]
+    public int Y { get; set; }
+
+    /// <summary>Gets or sets lower layer Z.</summary>
+    [Key(2)]
+    public int BelowZ { get; set; }
+
+    /// <summary>Gets or sets vertical drop in feet.</summary>
+    [Key(3)]
+    public int DropFeet { get; set; }
+
+    /// <summary>Gets or sets terrain symbol of the lower surface.</summary>
+    [Key(4)]
+    public string BelowGlyph { get; set; } = string.Empty;
 }
 
 /// <summary>One unclaimed loot drop in the current scene.</summary>
@@ -552,9 +700,9 @@ public sealed class GameCombatantSnapshotMessage
     [Key(10)]
     public int Y { get; set; }
 
-    /// <summary>Gets or sets elevation in feet.</summary>
+    /// <summary>Gets or sets vertical elevation layer Z.</summary>
     [Key(11)]
-    public int Elevation { get; set; }
+    public int Z { get; set; }
 
     /// <summary>Gets or sets whether it is this combatant's turn.</summary>
     [Key(12)]

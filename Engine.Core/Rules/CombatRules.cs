@@ -551,7 +551,7 @@ public static class CombatRules
 
         if (context.Scene is not null)
         {
-            var terrain = ExplorationRules.GetCellTerrain(context.Scene, destination.X, destination.Y);
+            var terrain = ExplorationRules.GetCellTerrain(context.Scene, destination.X, destination.Y, destination.Z);
             if (ExplorationRules.IsBlockingTerrain(terrain))
             {
                 return Fail(state, rng, "Destination is blocked.");
@@ -568,7 +568,7 @@ public static class CombatRules
         var costFeet = distanceSquares * 5;
         if (context.Scene is not null)
         {
-            var terrain = ExplorationRules.GetCellTerrain(context.Scene, destination.X, destination.Y);
+            var terrain = ExplorationRules.GetCellTerrain(context.Scene, destination.X, destination.Y, destination.Z);
             if (ExplorationRules.IsDifficultTerrain(terrain))
             {
                 costFeet *= 2;
@@ -1473,12 +1473,12 @@ public static class CombatRules
                         var pushedCells = 0;
                         for (var step = 0; step < 2; step++)
                         {
-                            var next = new GridPosition(pos.X + dx, pos.Y + dy, pos.Elevation);
+                            var next = new GridPosition(pos.X + dx, pos.Y + dy, pos.Z);
                             var blockedByScene = context.Scene is { } sc &&
                                 (next.X < 0 || next.Y < 0 || next.X >= sc.Width || next.Y >= sc.Height ||
-                                 (next.Y < sc.TerrainRows.Count && next.X < sc.TerrainRows[next.Y].Length && sc.TerrainRows[next.Y][next.X] == '#'));
+                                 ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(sc, next.X, next.Y, next.Z)));
                             var occupied = state.Combatants.Values.Any(c =>
-                                c.Id != target.Id && !c.IsDead && c.Hp > 0 && c.Position.X == next.X && c.Position.Y == next.Y);
+                                c.Id != target.Id && !c.IsDead && c.Hp > 0 && c.Position.X == next.X && c.Position.Y == next.Y && c.Position.Z == next.Z);
                             if (blockedByScene || occupied)
                             {
                                 break;

@@ -189,7 +189,7 @@ public sealed class LobbySocialVaultProtocolTests
                     ArmorClass = 16,
                     X = 1,
                     Y = 1,
-                    Elevation = 5,
+                    Z = 5,
                 },
             },
             ElapsedSeconds = 30,
@@ -225,7 +225,7 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.True(response.Success);
         Assert.Equal(gameId, response.Snapshot.GameId);
         Assert.Equal(characterId, response.Snapshot.ActiveParty[0].CharacterId);
-        Assert.Equal(5, response.Snapshot.ActiveParty[0].Elevation);
+        Assert.Equal(5, response.Snapshot.ActiveParty[0].Z);
         Assert.Equal(6, response.Snapshot.Width);
         Assert.Equal("entry-door", response.Snapshot.Doors[0].DoorId);
         Assert.Equal(12, response.Snapshot.Doors[0].UnlockDC);
@@ -260,7 +260,7 @@ public sealed class LobbySocialVaultProtocolTests
                     Initiative = 19,
                     X = 1,
                     Y = 1,
-                    Elevation = 0,
+                    Z = 0,
                     IsCurrentTurn = true,
                     Actions = 1,
                     BonusActions = 1,
