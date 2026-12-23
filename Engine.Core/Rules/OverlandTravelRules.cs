@@ -6,7 +6,6 @@
 namespace Engine.Core.Rules;
 
 using System.Globalization;
-using System.Text;
 using Engine.Core.Abstractions;
 using Engine.Core.Content;
 using Engine.Core.Domain;
@@ -417,25 +416,9 @@ public static class OverlandTravelRules
             throw new InvalidOperationException($"Cannot drop into impassable water tile ({x},{y}).");
         }
 
-        const int sceneWidth = 16;
-        const int sceneHeight = 16;
-        var spawn = new GridPosition(sceneWidth / 2, sceneHeight / 2, 0);
-        var scopeKey = string.Create(CultureInfo.InvariantCulture, $"wilderness/{x},{y}");
         var sceneId = string.Create(CultureInfo.InvariantCulture, $"wilderness-{x}-{y}");
-
-        content.WorldgenThemes.TryGetValue(tile.ThemeId, out var theme);
-        var biome = theme?.Biomes.FirstOrDefault(b => string.Equals(b.Id, tile.BiomeId, StringComparison.OrdinalIgnoreCase));
-        var encounterTableId = biome?.EncounterTableIds?.FirstOrDefault(id => content.EncounterTables.ContainsKey(id));
-
-        var result = ProceduralRules.GenerateWithValidation(
-            worldSeed: map.WorldSeed,
-            scopeKey: scopeKey,
-            maxRetries: 4,
-            generate: (rng, _) => BuildWildernessScene(sceneId, tile, biome, encounterTableId, sceneWidth, sceneHeight, spawn, rng),
-            validate: scene => ProceduralRules.ValidateScene(scene, content, new[] { spawn }),
-            createFallback: () => BuildFallbackClearing(sceneId, tile, biome, encounterTableId, sceneWidth, sceneHeight));
-
-        return new WildernessDropInResult(result.Value, spawn, tile);
+        var result = DungeonGenerator.GenerateWildernessClearing(tile, map.WorldSeed, content, sceneId);
+        return new WildernessDropInResult(result.Value.Scene, result.Value.EntrancePosition, tile);
     }
 
     private static OverlandTravelResult ExecutePathTraversal(
@@ -717,188 +700,6 @@ public static class OverlandTravelRules
         var (idx, nextRng) = rng.NextInt(0, ids.Count - 1);
         rng = nextRng;
         return content.EncounterTables[ids[idx]];
-    }
-
-    private static SceneDefinition BuildWildernessScene(
-        string sceneId,
-        OverlandTile tile,
-        BiomeDefinition? biome,
-        string? encounterTableId,
-        int width,
-        int height,
-        GridPosition spawn,
-        RngState rng)
-    {
-        var grid = new char[height, width];
-        for (var y = 0; y < height; y++)
-        {
-            for (var x = 0; x < width; x++)
-            {
-                if (x == 0 || y == 0 || x == width - 1 || y == height - 1)
-                {
-                    grid[y, x] = '#';
-                }
-                else
-                {
-                    grid[y, x] = '.';
-                }
-            }
-        }
-
-        // Scatter biome-appropriate obstacles/cover away from central clearing around spawn
-        var scatterChars = tile.BiomeId.Contains("wood", StringComparison.OrdinalIgnoreCase) || tile.BiomeId.Contains("timber", StringComparison.OrdinalIgnoreCase)
-            ? new[] { 'T', 'T', '^' }
-            : tile.BiomeId.Contains("marsh", StringComparison.OrdinalIgnoreCase)
-                ? new[] { '~', ':', 'T' }
-                : new[] { '^', '#', '.' };
-
-        for (var y = 2; y < height - 2; y++)
-        {
-            for (var x = 2; x < width - 2; x++)
-            {
-                if (Math.Abs(x - spawn.X) <= 2 && Math.Abs(y - spawn.Y) <= 2)
-                {
-                    continue;
-                }
-
-                var (roll, r1) = rng.NextInt(0, 99);
-                rng = r1;
-                if (roll < 16)
-                {
-                    var (cIdx, r2) = rng.NextInt(0, scatterChars.Length - 1);
-                    rng = r2;
-                    grid[y, x] = scatterChars[cIdx];
-                }
-            }
-        }
-
-        // Keep road strip clear if the overland tile has a road
-        if (tile.Road != RoadKind.None)
-        {
-            for (var x = 1; x < width - 1; x++)
-            {
-                grid[spawn.Y, x] = '.';
-            }
-        }
-
-        var groundRows = ToRows(grid, width, height);
-        var layers = new List<SceneElevationLayer>
-        {
-            new(Z: 0, ElevationFeet: 0, CeilingHeightFeet: 30, TerrainRows: groundRows),
-        };
-        var connectors = new List<VerticalConnector>();
-
-        // Add an elevated ridge layer Z=1 on rugged/highland overland tiles
-        if (tile.Elevation >= 0.65)
-        {
-            var upperGrid = new char[height, width];
-            for (var y = 0; y < height; y++)
-            {
-                for (var x = 0; x < width; x++)
-                {
-                    upperGrid[y, x] = (x >= 2 && x <= 5 && y >= 2 && y <= 5) ? '.' : ' ';
-                }
-            }
-
-            grid[5, 5] = '.';
-            groundRows = ToRows(grid, width, height);
-            layers[0] = new SceneElevationLayer(Z: 0, ElevationFeet: 0, CeilingHeightFeet: 30, TerrainRows: groundRows);
-            layers.Add(new SceneElevationLayer(Z: 1, ElevationFeet: SceneDefinition.DefaultLayerHeightFeet, CeilingHeightFeet: 30, TerrainRows: ToRows(upperGrid, width, height)));
-            connectors.Add(new VerticalConnector(
-                Id: $"{sceneId}-ridge-ramp",
-                Kind: VerticalConnectorKind.Ramp,
-                From: new GridPosition(5, 5, 0),
-                To: new GridPosition(5, 5, 1)));
-        }
-
-        var sceneName = biome is not null
-            ? $"{biome.Name} Clearing ({tile.X}, {tile.Y})"
-            : $"Wilderness Clearing ({tile.X}, {tile.Y})";
-
-        var legend = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["."] = "Floor",
-            ["#"] = "Wall",
-            ["T"] = "Forest",
-            ["^"] = "Hill",
-            ["~"] = "Water",
-            [":"] = "Marsh",
-            [" "] = "Void",
-        };
-
-        return new SceneDefinition(
-            Id: sceneId,
-            Name: sceneName,
-            Description: $"Procedural wilderness clearing in {tile.BiomeId} (Danger Tier {tile.DangerTier}).",
-            Width: width,
-            Height: height,
-            Layers: layers,
-            TerrainLegend: legend,
-            Lights: Array.Empty<SceneLight>(),
-            Doors: Array.Empty<SceneDoor>(),
-            TrapIds: Array.Empty<string>(),
-            EncounterTableId: encounterTableId,
-            Triggers: Array.Empty<SceneTrigger>(),
-            TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: connectors);
-    }
-
-    private static SceneDefinition BuildFallbackClearing(
-        string sceneId,
-        OverlandTile tile,
-        BiomeDefinition? biome,
-        string? encounterTableId,
-        int width,
-        int height)
-    {
-        var rows = new List<string>(height);
-        for (var y = 0; y < height; y++)
-        {
-            var sb = new StringBuilder(width);
-            for (var x = 0; x < width; x++)
-            {
-                sb.Append((x == 0 || y == 0 || x == width - 1 || y == height - 1) ? '#' : '.');
-            }
-
-            rows.Add(sb.ToString());
-        }
-
-        var legend = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            ["."] = "Floor",
-            ["#"] = "Wall",
-        };
-
-        return new SceneDefinition(
-            Id: sceneId,
-            Name: biome is not null ? $"{biome.Name} Clearing" : "Wilderness Clearing",
-            Description: $"Fallback wilderness clearing at ({tile.X},{tile.Y}).",
-            Width: width,
-            Height: height,
-            Layers: new[] { new SceneElevationLayer(Z: 0, ElevationFeet: 0, CeilingHeightFeet: 30, TerrainRows: rows) },
-            TerrainLegend: legend,
-            Lights: Array.Empty<SceneLight>(),
-            Doors: Array.Empty<SceneDoor>(),
-            TrapIds: Array.Empty<string>(),
-            EncounterTableId: encounterTableId,
-            Triggers: Array.Empty<SceneTrigger>());
-    }
-
-    private static List<string> ToRows(char[,] grid, int width, int height)
-    {
-        var rows = new List<string>(height);
-        for (var y = 0; y < height; y++)
-        {
-            var sb = new StringBuilder(width);
-            for (var x = 0; x < width; x++)
-            {
-                sb.Append(grid[y, x]);
-            }
-
-            rows.Add(sb.ToString());
-        }
-
-        return rows;
     }
 
     private static void RevealRadius(OverlandMap map, int centerX, int centerY, int radius, HashSet<OverlandCoordinate> revealed)

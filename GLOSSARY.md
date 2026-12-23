@@ -466,4 +466,10 @@
 
 **Settlement Anchor**: A validated 3D `(X, Y, Z)` station inside a `GeneratedSettlement` (`SettlementAnchor`) binding an NPC template or merchant id (and optional containing building) to an unlocked-path reachable grid cell.
 
-**Overland Exit**: An explicit `>` perimeter tile on `Z = 0` of a local scene (`SettlementExit`, paired with an `exit-overland` scene trigger) oriented toward incoming overland roads where the party departs back to the `OverlandMap`.
+**Overland Exit**: An explicit `>` perimeter tile on `Z = 0` of a local scene (`SettlementExit` or `SiteExit`, paired with an `exit-overland` scene trigger) where the party departs back to the `OverlandMap`.
+
+**Generated Site**: A deterministic, validated 3D-native procedural adventure site artifact (`GeneratedSite`, produced by `DungeonGenerator`) wrapping a playable `SceneDefinition` for `Dungeon`, `Ruin`, `Cave`, `Shrine`, `Landmark`, or wilderness clearing encounters alongside typed `SiteRoom`, `SiteExit`, `SiteKeyPlacement`, `SiteEncounterZone`, and `SiteLootPlacement` metadata.
+
+**Objective Room**: The deepest or primary goal chamber (`SiteRoomRole.Objective`) inside a `GeneratedSite` — such as an inner crypt vault, ancient altar, or bandit command room — guaranteed to be reachable from the entrance without secret doors or lockpicking.
+
+**Key-Before-Lock Solvability**: The pure fixed-point 3D reachability invariant enforced by `DungeonGenerator.ValidateSite` ensuring every locked critical-path door can be unlocked by a `SiteKeyPlacement` reachable strictly prior to that door (while still allowing SRD lockpicking via `UnlockDC`), and that no secret door or one-way pit/chute ever soft-locks the site.
