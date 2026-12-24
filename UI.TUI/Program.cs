@@ -1686,7 +1686,10 @@ internal sealed class TuiApplication
                 }
             }
 
+            var me = this.currentLobby.Members.FirstOrDefault(m => m.PlayerId == this.playerId);
+            var myRole = me?.Role ?? 0;
             if (this.currentLobby.Status == 1 &&
+                myRole is 0 or 1 &&
                 this.activeGameId is { } autoGameId &&
                 lastAutoEnteredGameId != autoGameId)
             {
@@ -1708,7 +1711,16 @@ internal sealed class TuiApplication
             string[] lobbyOptions;
             if (this.currentLobby.Status == 1 && this.activeGameId is not null)
             {
-                lobbyOptions = new[] { "Enter Game", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" };
+                lobbyOptions = myRole switch
+                {
+                    0 => new[] { "Enter Game", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" },
+                    1 => new[] { "Watch Game", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" },
+                    _ => new[] { "Switch to Spectator", "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" },
+                };
+            }
+            else if (myRole != 0)
+            {
+                lobbyOptions = new[] { "Send Chat", "Friends", "Refresh", "Leave Lobby", "Back to Main Menu" };
             }
             else if (isHost)
             {
@@ -1735,9 +1747,30 @@ internal sealed class TuiApplication
             switch (choice)
             {
                 case "Enter Game":
+                case "Watch Game":
                     if (this.activeGameId is { } activeGameId)
                     {
                         await this.RunGameAsync(activeGameId);
+                    }
+
+                    break;
+                case "Switch to Spectator":
+                    var roleResp = await this.client.SendAsync(new SetLobbyRoleRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        LobbyId = this.currentLobby.LobbyId,
+                        TargetPlayerId = this.playerId.Value,
+                        Role = 1,
+                    });
+                    if (roleResp is LobbyStateUpdatedEvent switched)
+                    {
+                        this.currentLobby = switched.Lobby;
+                        this.pendingNotice = "[green]Now watching as a Spectator.[/]";
+                    }
+                    else
+                    {
+                        this.ShowError(roleResp);
+                        Pause();
                     }
 
                     break;
@@ -2313,6 +2346,12 @@ internal sealed class TuiApplication
             return;
         }
 
+        if (this.IsCurrentUserSpectator())
+        {
+            await this.RunObserverGameAsync(gameId);
+            return;
+        }
+
         this.overlandController.Reset();
         this.overlandMap = null;
         this.saveStatus.Reset();
@@ -2468,9 +2507,62 @@ internal sealed class TuiApplication
 
             if (key.Key is ConsoleKey.Q or ConsoleKey.Escape)
             {
-                if (await this.TrySaveAndLeaveAsync(gameId, log))
+                if (await this.TryLeaveGameAsync(gameId, log))
                 {
                     return;
+                }
+
+                logScroll = 0;
+                TrimGameLog(log);
+                continue;
+            }
+
+            if (snapshot.PendingSharedTimeAction is { } pendingAction)
+            {
+                if (key.Key is ConsoleKey.Y or ConsoleKey.N)
+                {
+                    var eligible = pendingAction.Voters.Any(voter => voter.PlayerId == this.playerId.Value);
+                    if (!eligible)
+                    {
+                        log.Add("You are not eligible to vote on this proposal.");
+                    }
+                    else
+                    {
+                        var voteResponse = await this.client.SendAsync(new VoteSharedTimeActionRequest
+                        {
+                            PlayerId = this.playerId.Value,
+                            GameId = gameId,
+                            ActionId = pendingAction.ActionId,
+                            Approve = key.Key == ConsoleKey.Y,
+                        });
+                        if (voteResponse is GameActionResponse voteAction)
+                        {
+                            snapshot = voteAction.Snapshot;
+                            log.Add(voteAction.Message);
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(voteResponse));
+                        }
+                    }
+                }
+                else if (key.Key == ConsoleKey.C && pendingAction.InitiatorPlayerId == this.playerId.Value)
+                {
+                    var cancelResponse = await this.client.SendAsync(new CancelSharedTimeActionRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        ActionId = pendingAction.ActionId,
+                    });
+                    if (cancelResponse is GameActionResponse cancelAction)
+                    {
+                        snapshot = cancelAction.Snapshot;
+                        log.Add(cancelAction.Message);
+                    }
+                    else
+                    {
+                        log.Add(FormatGameError(cancelResponse));
+                    }
                 }
 
                 logScroll = 0;
@@ -6237,7 +6329,48 @@ internal sealed class TuiApplication
             GameId = gameId,
         };
 
-    private async Task<bool> TrySaveAndLeaveAsync(Guid gameId, List<string> log)
+    private int GetCurrentLobbyRole()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return 0;
+        }
+
+        return this.currentLobby.Members.FirstOrDefault(m => m.PlayerId == this.playerId)?.Role ?? 0;
+    }
+
+    private bool IsCurrentUserSpectator() => this.GetCurrentLobbyRole() == 1;
+
+    private bool IsCurrentUserHost()
+        => this.currentLobby is null ||
+           (this.playerId is { } playerId && this.currentLobby.Members.Any(m => m.PlayerId == playerId && m.IsHost));
+
+    private Guid? GetCurrentFollowCharacterId()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return null;
+        }
+
+        return this.currentLobby.Members.FirstOrDefault(m => m.PlayerId == this.playerId)?.FollowCharacterId;
+    }
+
+    private async Task<bool> TryLeaveGameAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return true;
+        }
+
+        if (this.GetCurrentLobbyRole() == 0 && this.IsCurrentUserHost())
+        {
+            return await this.TryHostSaveAndLeaveAsync(gameId, log);
+        }
+
+        return await this.TryPlayerLeaveAsync(gameId, log, "Leave Session");
+    }
+
+    private async Task<bool> TryHostSaveAndLeaveAsync(Guid gameId, List<string> log)
     {
         if (this.playerId is null)
         {
@@ -6257,8 +6390,22 @@ internal sealed class TuiApplication
         {
             this.saveStatus.MarkCompleted(completed.UpdatedAtTicks);
             log.Add($"Saved game '{completed.DisplayName}' (slot: {completed.SaveId}).");
-            this.pendingNotice = $"[green]Saved '{Markup.Escape(completed.DisplayName)}'.[/]";
-            return true;
+            var leaveResp = await this.client.SendAsync(new LeaveGameRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+            });
+            if (leaveResp is LeaveGameResponse leave && leave.Success)
+            {
+                this.ApplyLeaveResult(gameId, leave);
+                this.pendingNotice = $"[green]Saved '{Markup.Escape(completed.DisplayName)}' and left the session.[/]";
+                return true;
+            }
+
+            log.Add(FormatGameError(leaveResp));
+            this.ShowError(leaveResp);
+            Pause();
+            return false;
         }
 
         if (resp is SaveFailedEvent failed)
@@ -6278,6 +6425,269 @@ internal sealed class TuiApplication
 
         log.Add(FormatGameError(resp));
         return false;
+    }
+
+    private async Task<bool> TryPlayerLeaveAsync(Guid gameId, List<string> log, string leaveLabel)
+    {
+        if (this.playerId is null)
+        {
+            return true;
+        }
+
+        ClearScreen();
+        var choice = Choose("Leave Game", new[] { leaveLabel, "Cancel" }, allowEscape: true);
+        if (choice != leaveLabel)
+        {
+            return false;
+        }
+
+        var leaveResp = await this.client.SendAsync(new LeaveGameRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (leaveResp is LeaveGameResponse leave && leave.Success)
+        {
+            log.Add(leave.Message);
+            this.ApplyLeaveResult(gameId, leave);
+            this.pendingNotice = leave.SessionEnded
+                ? "[yellow]Session ended.[/]"
+                : "[green]Left the session; you can re-enter from the lobby.[/]";
+            return true;
+        }
+
+        log.Add(FormatGameError(leaveResp));
+        this.ShowError(leaveResp);
+        Pause();
+        return false;
+    }
+
+    private void ApplyLeaveResult(Guid gameId, LeaveGameResponse leave)
+    {
+        if (leave.SessionEnded)
+        {
+            this.currentLobby = null;
+        }
+
+        if (this.activeGameId == gameId)
+        {
+            this.activeGameId = null;
+        }
+    }
+
+    private async Task RunObserverGameAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        this.saveStatus.Reset();
+        var initial = await this.client.SendAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            ProjectionMode = SceneProjectionMode.LayerSlice2D,
+        });
+        if (initial is not GameSnapshotResponse snapshot)
+        {
+            this.ShowError(initial);
+            return;
+        }
+
+        var log = new List<string>();
+        var syncedSharedCount = 0;
+        SyncSharedLog(log, snapshot, ref syncedSharedCount);
+        while (true)
+        {
+            SyncSharedLog(log, snapshot, ref syncedSharedCount);
+            ClearScreen();
+            this.RenderObserverDashboard(snapshot, log);
+            var polled = await this.ReadGameKeyOrPollAsync(gameId, snapshot, log);
+            if (polled.UpdatedSnapshot is not null)
+            {
+                snapshot = polled.UpdatedSnapshot;
+                continue;
+            }
+
+            if (polled.RefreshRequested || polled.Key is not { } key)
+            {
+                continue;
+            }
+
+            if (key.Key == ConsoleKey.F)
+            {
+                if (this.currentLobby is null)
+                {
+                    log.Add("Follow target selection requires an active lobby.");
+                    continue;
+                }
+
+                var labels = new List<string> { "Party Overview" };
+                labels.AddRange(snapshot.ActiveParty.Select(member => $"{member.Name} ({member.ClassId} {member.Level})"));
+                var picked = ChooseIndex("Follow Target", labels, null, allowEscape: true);
+                if (picked < 0)
+                {
+                    continue;
+                }
+
+                Guid? targetId = picked == 0 ? null : snapshot.ActiveParty[picked - 1].CharacterId;
+                var followResp = await this.client.SendAsync(new SetFollowTargetRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    LobbyId = this.currentLobby.LobbyId,
+                    TargetPlayerId = this.playerId.Value,
+                    FollowCharacterId = targetId,
+                });
+                if (followResp is LobbyStateUpdatedEvent updated)
+                {
+                    this.currentLobby = updated.Lobby;
+                    log.Add(targetId is null
+                        ? "Following party overview."
+                        : $"Following {snapshot.ActiveParty.FirstOrDefault(member => member.CharacterId == targetId.Value)?.Name ?? "character"}.");
+                }
+                else
+                {
+                    log.Add(FormatGameError(followResp));
+                    this.ShowError(followResp);
+                }
+
+                continue;
+            }
+
+            if (key.Key is ConsoleKey.Q or ConsoleKey.Escape)
+            {
+                if (await this.TryPlayerLeaveAsync(gameId, log, "Stop Watching"))
+                {
+                    return;
+                }
+            }
+        }
+    }
+
+    private void RenderObserverDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log)
+    {
+        var sceneTitle = snapshot.ViewMode == GameViewMode.Overland
+            ? (string.IsNullOrWhiteSpace(snapshot.SceneName) ? "Overland Map" : snapshot.SceneName)
+            : (string.IsNullOrWhiteSpace(snapshot.SceneName) ? "No Scene" : snapshot.SceneName);
+        var clock = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss");
+        AnsiConsole.Write(new Rule($"[bold yellow]OBSERVER MODE[/] - {Markup.Escape(sceneTitle)} - Clock {clock}").LeftJustified());
+        AnsiConsole.Write(new Panel("[bold yellow]You are watching as a Spectator.[/] Gameplay actions are disabled. Follow targets are presentation focus only.")
+        {
+            Header = new PanelHeader("OBSERVER"),
+            Border = BoxBorder.Rounded,
+            BorderStyle = new Style(Color.Yellow),
+            Expand = true,
+        });
+
+        var followId = this.GetCurrentFollowCharacterId();
+        var followed = snapshot.ActiveParty.FirstOrDefault(member => member.CharacterId == followId);
+        var partyTable = new Table().AddColumn("Focus").AddColumn("Name").AddColumn("Level").AddColumn("HP").AddColumn("AC").AddColumn("Status").AddColumn("Position");
+        foreach (var member in snapshot.ActiveParty)
+        {
+            var isFollowed = followed is not null && member.CharacterId == followed.CharacterId;
+            var status = FormatPartyStatusSummary(member);
+            partyTable.AddRow(
+                isFollowed ? ">" : string.Empty,
+                Markup.Escape(member.Name),
+                $"{Markup.Escape(member.ClassId)} {member.Level}",
+                $"{member.CurrentHp}/{member.MaxHp}",
+                member.ArmorClass.ToString(),
+                Markup.Escape(string.IsNullOrWhiteSpace(status) ? "-" : status),
+                snapshot.ViewMode == GameViewMode.Overland
+                    ? $"({snapshot.OverlandPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? 0})"
+                    : $"({member.X},{member.Y},{member.Z})");
+        }
+
+        var focusLabel = followed is null ? "Party Overview" : $"Following {followed.Name}";
+        AnsiConsole.Write(new Panel(partyTable)
+        {
+            Header = new PanelHeader($"PARTY - {focusLabel}"),
+            Border = BoxBorder.Rounded,
+            Expand = true,
+        });
+
+        if (snapshot.PendingSharedTimeAction is { } pending)
+        {
+            this.RenderPendingSharedTimePanel(pending, viewerPlayerId: null, observer: true);
+        }
+
+        var logLines = log.Count == 0 ? "[grey]No shared log entries yet.[/]" : string.Join('\n', log.TakeLast(10).Select(Markup.Escape));
+        AnsiConsole.Write(new Panel(logLines)
+        {
+            Header = new PanelHeader("SHARED LOG"),
+            Border = BoxBorder.Rounded,
+            Expand = true,
+        });
+        AnsiConsole.Write(new Panel("[bold]F[/] Change follow target  |  [bold]Q / Esc[/] Stop watching")
+        {
+            Border = BoxBorder.Rounded,
+            Expand = true,
+        });
+    }
+
+    internal static string FormatPendingSharedTimeAction(
+        GamePendingSharedTimeActionMessage pending,
+        Guid? viewerPlayerId = null,
+        DateTime? utcNow = null,
+        bool includeControls = true)
+    {
+        var now = (utcNow ?? DateTime.UtcNow).ToUniversalTime();
+        var deadline = new DateTime(pending.ExpiresAtUtcTicks, DateTimeKind.Utc);
+        var remaining = Math.Max(0, (int)Math.Ceiling((deadline - now).TotalSeconds));
+        var lines = new List<string>
+        {
+            $"{pending.Description} ({pending.YesVotes}/{pending.EligibleCount} yes, {remaining}s remaining)",
+        };
+        foreach (var voter in pending.Voters)
+        {
+            var status = voter.Status switch
+            {
+                1 => "approved",
+                2 => "rejected",
+                _ => "waiting",
+            };
+            lines.Add($"  {voter.DisplayName}: {status}");
+        }
+
+        if (includeControls)
+        {
+            if (viewerPlayerId is { } viewer)
+            {
+                var eligible = pending.Voters.Any(voter => voter.PlayerId == viewer);
+                if (!eligible)
+                {
+                    lines.Add("  You are not eligible to vote on this proposal.");
+                }
+                else
+                {
+                    var controls = "  [Y] Approve  [N] Reject";
+                    if (pending.InitiatorPlayerId == viewer)
+                    {
+                        controls += "  [C] Cancel";
+                    }
+
+                    lines.Add(controls);
+                }
+            }
+            else
+            {
+                lines.Add("  [Y] Approve  [N] Reject  [C] Cancel (initiator only)");
+            }
+        }
+
+        return string.Join("\n", lines);
+    }
+
+    private void RenderPendingSharedTimePanel(GamePendingSharedTimeActionMessage pending, Guid? viewerPlayerId, bool observer)
+    {
+        AnsiConsole.Write(new Panel(Markup.Escape(FormatPendingSharedTimeAction(pending, viewerPlayerId, includeControls: !observer)))
+        {
+            Header = new PanelHeader("PENDING PARTY VOTE"),
+            Border = BoxBorder.Rounded,
+            BorderStyle = new Style(Color.Yellow),
+            Expand = true,
+        });
     }
 
     private async Task PromptSaveGameAsync(Guid gameId, List<string> log)
@@ -7034,6 +7444,10 @@ internal sealed class TuiApplication
             Expand = true,
         });
         AnsiConsole.Write(root);
+        if (snapshot.PendingSharedTimeAction is { } pending)
+        {
+            this.RenderPendingSharedTimePanel(pending, this.playerId, observer: false);
+        }
     }
 
     private async Task LeaveLobbyAsync()

@@ -453,6 +453,12 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.True(
             pendingSave is SaveCompletedEvent,
             pendingSave is SaveFailedEvent pendingFailed ? $"{pendingFailed.Code}: {pendingFailed.Message}" : pendingSave.GetType().Name);
+        var pendingLeave = Assert.IsType<LeaveGameResponse>(await runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(pendingLeave.Success);
         var pendingLoad = Assert.IsType<GameRestoredEvent>(await runtime.HandleAsync(new LoadGameRequest
         {
             PlayerId = profile.PlayerId,
@@ -733,6 +739,12 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.True(
             saveResponse is SaveCompletedEvent,
             saveResponse is SaveFailedEvent failed ? $"{failed.Code}: {failed.Message}" : saveResponse.GetType().Name);
+        var persistLeave = Assert.IsType<LeaveGameResponse>(await runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(persistLeave.Success);
 
         var restored = Assert.IsType<GameRestoredEvent>(await runtime.HandleAsync(new LoadGameRequest
         {
@@ -877,6 +889,12 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
             saveResponse is SaveFailedEvent failed ? $"{failed.Code}: {failed.Message}" : saveResponse.GetType().Name);
         var saved = Assert.IsType<SaveCompletedEvent>(saveResponse);
         Assert.Equal("proc-save", saved.SaveId);
+        var leaveBeforeLoad = Assert.IsType<LeaveGameResponse>(await runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(leaveBeforeLoad.Success);
 
         var saves = Assert.IsType<SaveListResponse>(await runtime.HandleAsync(new ListSavesRequest { PlayerId = profile.PlayerId }));
         var slot = Assert.Single(saves.Saves, s => s.SaveId == "proc-save");

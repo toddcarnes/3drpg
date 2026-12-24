@@ -182,6 +182,25 @@ public sealed class LobbyRulesTests
         Assert.Throws<InvalidOperationException>(() => LobbyRules.JoinLobby(LobbyRules.CloseLobby(kicked), Guid.NewGuid(), "X", LobbyRole.Spectator));
     }
 
+    [Fact]
+    public void TransferHost_IsRejectedInResumeLobbyToKeepOwnerAsHost()
+    {
+        var hostId = Guid.NewGuid();
+        var guestId = Guid.NewGuid();
+        var lobby = LobbyRules.CreateLobby(
+            Guid.NewGuid(),
+            "RESUME",
+            hostId,
+            "Owner",
+            new LobbySettings("Resume Lobby", ResumeSaveId: "save-slot-1"));
+        lobby = LobbyRules.JoinLobby(lobby, guestId, "Guest", LobbyRole.Player);
+
+        var error = Assert.Throws<InvalidOperationException>(() => LobbyRules.TransferHost(lobby, hostId, guestId));
+        Assert.Contains("Resume Lobby", error.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.True(lobby.Members.Single(m => m.PlayerId == hostId).IsHost);
+        Assert.False(lobby.Members.Single(m => m.PlayerId == guestId).IsHost);
+    }
+
     [FsCheck.Xunit.Property(MaxTest = 50)]
     public bool JoinOrder_IsStrictlyIncreasingAcrossSuccessiveJoins(int rawCount)
     {

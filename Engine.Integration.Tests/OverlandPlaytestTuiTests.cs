@@ -645,6 +645,12 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
         Assert.Equal(string.Empty, saveAndLeaveRequest.SaveId);
         var saved = Assert.IsType<SaveCompletedEvent>(await client.SendAsync(saveAndLeaveRequest));
         Assert.Equal(started.SaveId, saved.SaveId);
+        var left = Assert.IsType<LeaveGameResponse>(await client.SendAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(left.Success);
 
         var restored = Assert.IsType<GameRestoredEvent>(await client.SendAsync(new LoadGameRequest
         {
@@ -1134,6 +1140,12 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
             Assert.True(
                 saveResponse is SaveCompletedEvent,
                 saveResponse is SaveFailedEvent failure ? $"{failure.Code}: {failure.Message}" : saveResponse.GetType().Name);
+            var leaveForReload = Assert.IsType<LeaveGameResponse>(await client.SendAsync(new LeaveGameRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+            }));
+            Assert.True(leaveForReload.Success);
             var restored = Assert.IsType<GameRestoredEvent>(await client.SendAsync(new LoadGameRequest
             {
                 PlayerId = profile.PlayerId,

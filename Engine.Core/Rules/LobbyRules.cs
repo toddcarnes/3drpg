@@ -239,6 +239,11 @@ public static class LobbyRules
     public static LobbyState TransferHost(LobbyState lobby, Guid actorId, Guid targetPlayerId)
     {
         RequirePreGame(lobby);
+        if (!string.IsNullOrWhiteSpace(lobby.Settings.ResumeSaveId))
+        {
+            throw new InvalidOperationException("Host role cannot be transferred in a Resume Lobby.");
+        }
+
         var actor = FindMember(lobby, actorId);
         if (!actor.IsHost)
         {

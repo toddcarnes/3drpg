@@ -484,7 +484,10 @@ public sealed class LobbyService
 
             try
             {
-                runtime.State = LobbyRules.SetFollowTarget(runtime.State, actorId, targetPlayerId, followCharacterId, runtime.ActivePartyCharacterIds);
+                var activePartyIds = runtime.State.Status == LobbyStatus.InGame && runtime.Session is not null
+                    ? runtime.Session.State.Party.Active.Select(member => member.CharacterId).ToArray()
+                    : runtime.ActivePartyCharacterIds.ToArray();
+                runtime.State = LobbyRules.SetFollowTarget(runtime.State, actorId, targetPlayerId, followCharacterId, activePartyIds);
                 return new LobbyOperationResult(true, runtime.State);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)

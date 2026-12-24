@@ -74,6 +74,8 @@
 
 **Long Rest**: An at-least-8-hour period of downtime (at least 6 hours asleep and at most 2 hours light activity) that restores Hit Points, all spent Hit Dice, reduced ability scores, one Exhaustion level, and Long-Rest features; at least 16 hours must pass between Long Rests.
 
+**Shared-Time Action Vote**: Strict-majority approval among connected Player-role session members who own an active-party character required before a party-wide Short/Long Rest or focused-rest attunement executes in co-op; pending votes are session-modal, expire after 60 seconds, and are ephemeral runtime state rather than saved Game State.
+
 **Exhaustion**: A cumulative condition rated in levels 1 through 6 that imposes escalating penalties and kills the creature at level 6; a Long Rest reduces its level by 1.
 
 **Trap**: A stationary hazard defined by structured content with trigger conditions, detection/disarm checks, and effects.
@@ -240,7 +242,7 @@
 
 **Owner**: The player who created a character; in solo play the solo player owns every character. Only the owner or the host may change a character's party membership.
 
-**Host**: The player with override authority over party composition.
+**Host**: The player with override authority over party composition and the single Save Owner for the session's save.
 
 **Base Rules**: The core SRD 5.2.1 ruleset foundation (classes, species, backgrounds, spells, items, monsters, conditions, skills, and core tables) on top of which every Campaign and Mod loads.
 
@@ -266,7 +268,11 @@
 
 **Lobby Role**: A member's role in a Lobby: Player (active party member, maximum six), Spectator (watches gameplay), or Lobby-only (stays in lobby chat).
 
-**Spectator**: A Lobby or session member who watches gameplay through an observer-filtered view and can follow any active party member without control or access to private or hidden information.
+**Spectator**: A Lobby or session member who watches gameplay through an observer-filtered view and can follow any active party member without control or access to private or hidden information. In a running session a Spectator is a read-only Session Participant: only snapshot, follow-target, leave, and chat requests are allowed.
+
+**Session Participant**: A Player or Spectator admitted to a running Game Session. Lobby-only members are not Session Participants until they switch to Spectator in an InGame lobby.
+
+**Controlled Character**: The active-party character whose OwnerId matches a Player participant's PlayerId. There is no fallback to the first party member; requests with no owned active character reject with no_controlled_character.
 
 **Lobby-only**: A Lobby member who remains in lobby chat without joining the party or watching gameplay; may switch to Spectator later.
 
@@ -442,6 +448,8 @@
 
 **Game Save**: A persisted instance of a party playing a specific Campaign (and any active Mods), stored as a SQLite save file holding the authoritative snapshot, metadata, backup generation, and bounded journal.
 
+**Save Owner**: The single profile recorded as a save's required HostPlayerId; only the Save Owner may list, load, save, or delete the save and host its Co-op Resume Lobby. Unowned saves are hidden and unusable.
+
 **Save Slot**: A named or identified save file representing a campaign branch; autosave writes the active slot, while a manual save-as creates another slot.
 
 **Snapshot**: An immutable serialized copy of the full Game State at a point in time; the authoritative restore source for a save.
@@ -500,7 +508,7 @@
 
 **Procedural World Export**: The pure headless `ProceduralWorldExporter` API in `Engine.Core` that materializes a generated world from its `ProceduralWorldState` + composed `GameContent` + world name into a byte-for-byte deterministic, self-contained authored Campaign `.3drpgpack` (scenes, generated factions, jurisdictions, economy policies, merchants, sanitized dialogues, referenced encounter tables, and a synthesized `WorldStates` catalog for generated NPCs/declarations plus provenance metadata in `pack.json`). The archive is written directly in memory via deterministic sorted ZIP entries and fixed timestamps, returning manifest, counts, warnings, errors, and SHA-256 hash.
 
-**Save Schema v3**: The current breaking pre-release SQLite snapshot schema (`SaveCodec.CurrentSchemaVersion = 3`) adding `GameStateDto.WorldRuntime` (v2) and the persisted name uniqueness snapshot on `WorldRuntimeDto` (v3); schema v1 and v2 snapshots are intentionally rejected without upcasters. The standalone Character Vault schema remains independently versioned (`CurrentCharacterSchemaVersion = 1`).
+**Save Schema v5**: The current breaking pre-release SQLite snapshot schema (`SaveCodec.CurrentSchemaVersion = 5`): v2 added `GameStateDto.WorldRuntime`, v3 added the persisted name uniqueness snapshot on `WorldRuntimeDto`, v4 added structured class-feature choice state, and v5 added persisted ground loot and one-shot spell-preparation windows. Older snapshots are intentionally rejected without upcasters. The standalone Character Vault schema remains independently versioned.
 
 **Danger Tier**: A regional threat rating (`1..MaxDangerTier`) on each overland tile radiating outward from the nearest settlement, where larger settlement tiers project a wider low-danger safety radius and roads moderate threat.
 

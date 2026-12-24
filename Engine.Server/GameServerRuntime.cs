@@ -67,6 +67,80 @@ public sealed class ServerOptions
 
     /// <summary>Gets or sets optional idle shutdown timeout after the last client disconnects (Zero disables).</summary>
     public TimeSpan IdleShutdownTimeout { get; set; } = TimeSpan.Zero;
+
+    /// <summary>Gets or sets real-time timeout for pending shared-time action votes.</summary>
+    public TimeSpan SharedTimeVoteTimeout { get; set; } = TimeSpan.FromSeconds(60);
+}
+
+internal enum SessionParticipantRole
+{
+    Player,
+    Spectator,
+}
+
+internal enum SharedTimeVoteStatus
+{
+    Pending,
+    Approve,
+    Reject,
+}
+
+internal enum SharedTimeActionKind
+{
+    ShortRest,
+    LongRest,
+    Attune,
+    EndAttunement,
+}
+
+internal sealed class PendingSharedTimeVoter
+{
+    public PendingSharedTimeVoter(Guid playerId, string displayName)
+    {
+        this.PlayerId = playerId;
+        this.DisplayName = displayName;
+    }
+
+    public Guid PlayerId { get; }
+
+    public string DisplayName { get; }
+
+    public SharedTimeVoteStatus Status { get; set; } = SharedTimeVoteStatus.Pending;
+}
+
+internal sealed class PendingSharedTimeAction
+{
+    public Guid ActionId { get; init; }
+
+    public Guid GameId { get; init; }
+
+    public SharedTimeActionKind Kind { get; init; }
+
+    public string KindKey { get; init; } = string.Empty;
+
+    public string Description { get; init; } = string.Empty;
+
+    public Guid InitiatorPlayerId { get; init; }
+
+    public Guid InitiatorCharacterId { get; init; }
+
+    public string InitiatorName { get; init; } = string.Empty;
+
+    public List<PendingSharedTimeVoter> Voters { get; init; } = new();
+
+    public long ExpiresAtUtcTicks { get; init; }
+
+    public int HitDiceToSpend { get; init; }
+
+    public string[]? PreparedSpellIds { get; init; }
+
+    public string? SwapOutWeaponMasteryId { get; init; }
+
+    public string? SwapInWeaponMasteryId { get; init; }
+
+    public string? EntryId { get; init; }
+
+    public CancellationTokenSource? Timer { get; set; }
 }
 
 /// <summary>
@@ -79,7 +153,10 @@ public sealed class GameServerRuntime
     private readonly SaveManager saveManager;
     private readonly Func<LobbyState, GameSession?>? sessionFactory;
     private readonly ConcurrentDictionary<Guid, GameSession> sessions = new();
-    private readonly ConcurrentDictionary<Guid, HashSet<Guid>> sessionPlayers = new();
+    private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<Guid, SessionParticipantRole>> sessionParticipants = new();
+    private readonly ConcurrentDictionary<Guid, byte> offlinePlayers = new();
+    private readonly ConcurrentDictionary<Guid, PendingSharedTimeAction> pendingSharedTimeActions = new();
+    private readonly object sharedTimeLock = new();
     private readonly ConcurrentDictionary<Guid, Guid> lobbyGameIds = new();
     private readonly ConcurrentDictionary<Guid, List<string>> sessionLogs = new();
     private readonly object sessionLogLock = new();
@@ -137,6 +214,9 @@ public sealed class GameServerRuntime
     /// <summary>Gets or sets autosave interval applied to new and restored sessions.</summary>
     public TimeSpan AutoSaveInterval { get; set; } = TimeSpan.FromMinutes(5);
 
+    /// <summary>Gets or sets real-time timeout for pending shared-time action votes.</summary>
+    public TimeSpan SharedTimeVoteTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
     /// <summary>Gets loaded content.</summary>
     public GameContent Content { get; }
 
@@ -167,13 +247,49 @@ public sealed class GameServerRuntime
     /// <summary>Gets running game sessions keyed by session id.</summary>
     public IReadOnlyDictionary<Guid, GameSession> Sessions => this.sessions;
 
-    /// <summary>Gets player ids participating in an active game session.</summary>
+    /// <summary>Gets player ids participating in an active game session (Players and Spectators).</summary>
     /// <param name="gameId">Game id.</param>
     /// <returns>Player ids in the session.</returns>
     public IReadOnlyCollection<Guid> GetSessionPlayerIds(Guid gameId)
-        => this.sessionPlayers.TryGetValue(gameId, out var players)
-            ? players.ToArray()
+        => this.sessionParticipants.TryGetValue(gameId, out var participants)
+            ? participants.Keys.ToArray()
             : Array.Empty<Guid>();
+
+    /// <summary>Marks a player connection as active for shared-time voter eligibility.</summary>
+    /// <param name="playerId">Connected player id.</param>
+    public void NotifyPlayerConnected(Guid playerId)
+    {
+        if (playerId != Guid.Empty)
+        {
+            this.offlinePlayers.TryRemove(playerId, out _);
+        }
+    }
+
+    /// <summary>Marks a player disconnected, cancelling initiated votes and removing them from pending electorates.</summary>
+    /// <param name="playerId">Disconnected player id.</param>
+    public void NotifyPlayerDisconnected(Guid playerId)
+    {
+        if (playerId == Guid.Empty)
+        {
+            return;
+        }
+
+        this.offlinePlayers[playerId] = 1;
+        Guid[] gameIds;
+        lock (this.sharedTimeLock)
+        {
+            gameIds = this.pendingSharedTimeActions.Values
+                .Where(action => action.Voters.Any(voter => voter.PlayerId == playerId) || action.InitiatorPlayerId == playerId)
+                .Select(action => action.GameId)
+                .Distinct()
+                .ToArray();
+        }
+
+        foreach (var gameId in gameIds)
+        {
+            this.HandleSharedTimeParticipantUnavailable(gameId, playerId, notify: true);
+        }
+    }
 
     /// <summary>Gets the current lobby state tailored for a specific member, or null if not found.</summary>
     /// <param name="lobbyId">Lobby id.</param>
@@ -213,7 +329,7 @@ public sealed class GameServerRuntime
     /// <returns>Save result, or null when the player has no active session.</returns>
     public async Task<SaveOperationResult?> FlushAutosaveForPlayerAsync(Guid playerId, CancellationToken cancellationToken = default)
     {
-        var gameId = this.sessionPlayers.FirstOrDefault(kvp => kvp.Value.Contains(playerId)).Key;
+        var gameId = this.FindGameIdForPlayer(playerId);
         if (gameId == Guid.Empty)
         {
             return null;
@@ -233,6 +349,11 @@ public sealed class GameServerRuntime
     public async Task<object?> HandleAsync(object message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+        if (this.TryBuildPreDispatchRejection(message, out var rejection))
+        {
+            return rejection;
+        }
+
         return message switch
         {
             CreateProfileRequest request => await this.HandleCreateProfileAsync(request, cancellationToken),
@@ -264,6 +385,9 @@ public sealed class GameServerRuntime
             ExplorationDisarmTrapRequest request => this.HandleExplorationDisarmTrap(request),
             ExplorationRecoverStableRequest request => this.HandleExplorationRecoverStable(request),
             ExplorationRestRequest request => this.HandleExplorationRest(request),
+            VoteSharedTimeActionRequest request => this.HandleVoteSharedTimeAction(request),
+            CancelSharedTimeActionRequest request => this.HandleCancelSharedTimeAction(request),
+            LeaveGameRequest request => await this.HandleLeaveGameAsync(request, cancellationToken),
             CombatAttackRequest request => this.HandleCombatAttack(request),
             CombatMoveRequest request => this.HandleCombatMove(request),
             CombatEndTurnRequest request => this.HandleCombatEndTurn(request),
@@ -327,7 +451,7 @@ public sealed class GameServerRuntime
         {
             this.AttachSessionEvents(session);
             this.sessions[session.SessionId] = session;
-            this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
+            this.RegisterLobbyParticipants(session.State.GameId, lobby);
             return session;
         }
 
@@ -547,7 +671,7 @@ public sealed class GameServerRuntime
         this.AttachRuntimePersistence(created);
         _ = created.SaveAsync().GetAwaiter().GetResult();
         this.sessions[created.SessionId] = created;
-        this.sessionPlayers[created.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
+        this.RegisterLobbyParticipants(created.State.GameId, lobby);
         return created;
     }
 
@@ -1017,6 +1141,17 @@ public sealed class GameServerRuntime
     private object HandleSetLobbyRole(SetLobbyRoleRequest request)
     {
         var result = this.Lobbies.SetRole(request.LobbyId, request.PlayerId, request.TargetPlayerId, (LobbyRole)request.Role);
+        if (result.Success && result.Lobby is not null && result.Lobby.Status == LobbyStatus.InGame)
+        {
+            var target = result.Lobby.Members.FirstOrDefault(m => m.PlayerId == request.TargetPlayerId);
+            if (target?.Role == LobbyRole.Spectator &&
+                this.lobbyGameIds.TryGetValue(result.Lobby.LobbyId, out var gameId) &&
+                this.sessionParticipants.TryGetValue(gameId, out var participants))
+            {
+                participants[target.PlayerId] = SessionParticipantRole.Spectator;
+            }
+        }
+
         return result.Success && result.Lobby is not null
             ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
@@ -1328,6 +1463,11 @@ public sealed class GameServerRuntime
     private object HandleGetGameSnapshot(GetGameSnapshotRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null && this.TryRegisterFromLobby(request.GameId, request.PlayerId))
+        {
+            session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        }
+
         if (session is null)
         {
             return Error("game_not_found", "Game session was not found or you are not a member.");
@@ -2351,32 +2491,49 @@ public sealed class GameServerRuntime
 
         try
         {
-            var updatedInventory = InventoryRules.Attune(
+            _ = InventoryRules.Attune(
                 character.Inventory,
                 this.Content.Items,
                 entry.InstanceId,
                 item => InventoryRules.MeetsAttunementPrerequisites(character, item, this.Content));
-            var updatedCharacter = character with { Inventory = updatedInventory };
-            var preRestState = state with
-            {
-                Characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter },
-            };
-            if (!this.TryCompleteFocusedShortRest(preRestState, out var restedState, out var restError) || restedState is null)
-            {
-                return this.ManagementResponse(false, restError ?? "Could not complete focused Short Rest.", state, character);
-            }
-
-            var finalCharacter = restedState.Characters[character.Id];
-            session.SetState(restedState);
-            var message = InventoryRules.IsCursedItem(definition)
-                ? $"{character.Name} attuned to {definition.Name} during a focused Short Rest. A curse takes hold!"
-                : $"{character.Name} attuned to {definition.Name} during a focused Short Rest.";
-            return this.ManagementResponse(true, message, restedState, finalCharacter);
         }
         catch (InvalidOperationException ex)
         {
             return this.ManagementResponse(false, ex.Message, state, character);
         }
+
+        var restCheck = ExplorationRules.StartRest(state, this.Content, RestKind.ShortRest);
+        if (!restCheck.Success)
+        {
+            return this.ManagementResponse(false, restCheck.Error ?? "Could not start focused Short Rest.", state, character);
+        }
+
+        var description = $"{character.Name} proposes to attune to {definition.Name} during a focused Short Rest (1h, whole party recovery).";
+        var action = this.CreatePendingSharedTimeAction(
+            session,
+            state,
+            request.PlayerId,
+            character.Id,
+            character.Name,
+            SharedTimeActionKind.Attune,
+            description,
+            entryId: entry.InstanceId);
+        if (!this.HasOtherEligibleVoter(action))
+        {
+            var (success, message, finalState) = this.ExecutePendingSharedTimeAction(state, action);
+            if (!success || finalState is null)
+            {
+                return this.ManagementResponse(false, message, state, character);
+            }
+
+            var finalCharacter = finalState.Characters[character.Id];
+            session.SetState(finalState);
+            return this.ManagementResponse(true, message, finalState, finalCharacter);
+        }
+
+        this.QueueSharedTimeAction(action);
+        var proposalMessage = $"{description} Awaiting party approval (1/{action.Voters.Count} approved).";
+        return this.ManagementResponse(true, proposalMessage, state, character);
     }
 
     private object HandleEndAttunementInventoryItem(EndAttunementInventoryItemRequest request)
@@ -2411,33 +2568,49 @@ public sealed class GameServerRuntime
 
         try
         {
-            var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, request.EntryId, StringComparison.Ordinal));
-            var updatedInventory = InventoryRules.EndAttunement(character.Inventory, this.Content.Items, request.EntryId);
-            var updatedCharacter = character with { Inventory = updatedInventory };
-            var preRestState = state with
-            {
-                Characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter },
-            };
-            if (!this.TryCompleteFocusedShortRest(preRestState, out var restedState, out var restError) || restedState is null)
-            {
-                return this.ManagementResponse(false, restError ?? "Could not complete focused Short Rest.", state, character);
-            }
-
-            var finalCharacter = restedState.Characters[character.Id];
-            session.SetState(restedState);
-            var itemName = entry is not null && this.Content.Items.TryGetValue(entry.ItemId, out var definition)
-                ? definition.Name
-                : request.EntryId;
-            return this.ManagementResponse(
-                true,
-                $"{character.Name} ended attunement to {itemName} during a focused Short Rest.",
-                restedState,
-                finalCharacter);
+            _ = InventoryRules.EndAttunement(character.Inventory, this.Content.Items, request.EntryId);
         }
         catch (InvalidOperationException ex)
         {
             return this.ManagementResponse(false, ex.Message, state, character);
         }
+
+        var restCheck = ExplorationRules.StartRest(state, this.Content, RestKind.ShortRest);
+        if (!restCheck.Success)
+        {
+            return this.ManagementResponse(false, restCheck.Error ?? "Could not start focused Short Rest.", state, character);
+        }
+
+        var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, request.EntryId, StringComparison.Ordinal));
+        var itemName = entry is not null && this.Content.Items.TryGetValue(entry.ItemId, out var definition)
+            ? definition.Name
+            : request.EntryId;
+        var description = $"{character.Name} proposes ending attunement to {itemName} during a focused Short Rest (1h, whole party recovery).";
+        var action = this.CreatePendingSharedTimeAction(
+            session,
+            state,
+            request.PlayerId,
+            character.Id,
+            character.Name,
+            SharedTimeActionKind.EndAttunement,
+            description,
+            entryId: request.EntryId);
+        if (!this.HasOtherEligibleVoter(action))
+        {
+            var (success, message, finalState) = this.ExecutePendingSharedTimeAction(state, action);
+            if (!success || finalState is null)
+            {
+                return this.ManagementResponse(false, message, state, character);
+            }
+
+            var finalCharacter = finalState.Characters[character.Id];
+            session.SetState(finalState);
+            return this.ManagementResponse(true, message, finalState, finalCharacter);
+        }
+
+        this.QueueSharedTimeAction(action);
+        var proposalMessage = $"{description} Awaiting party approval (1/{action.Voters.Count} approved).";
+        return this.ManagementResponse(true, proposalMessage, state, character);
     }
 
     private object HandleDropInventoryItem(DropInventoryItemRequest request)
@@ -2588,7 +2761,8 @@ public sealed class GameServerRuntime
         if (requestedCharacterId is { } requested && requested != Guid.Empty)
         {
             if (state.Characters.TryGetValue(requested, out var found) &&
-                (found.OwnerId == playerId || state.Party.Active.Any(member => member.CharacterId == requested)))
+                found.OwnerId == playerId &&
+                state.Party.Active.Any(member => member.CharacterId == requested))
             {
                 return found;
             }
@@ -3455,7 +3629,7 @@ public sealed class GameServerRuntime
 
     private GameSession? FindAuthorizedSession(Guid playerId, Guid gameId)
     {
-        if (!this.sessionPlayers.TryGetValue(gameId, out var players) || !players.Contains(playerId))
+        if (!this.sessionParticipants.TryGetValue(gameId, out var participants) || !participants.ContainsKey(playerId))
         {
             return null;
         }
@@ -3466,13 +3640,403 @@ public sealed class GameServerRuntime
     private static Guid GetControlledCharacterId(GameState state, Guid playerId)
     {
         var owned = state.Party.Active.FirstOrDefault(member => member.OwnerId == playerId);
-        if (owned is not null)
+        return owned?.CharacterId ?? Guid.Empty;
+    }
+
+    private void RegisterLobbyParticipants(Guid gameId, LobbyState lobby)
+    {
+        var participants = new ConcurrentDictionary<Guid, SessionParticipantRole>();
+        foreach (var member in lobby.Members)
         {
-            return owned.CharacterId;
+            if (member.Role == LobbyRole.Player)
+            {
+                participants[member.PlayerId] = SessionParticipantRole.Player;
+            }
+            else if (member.Role == LobbyRole.Spectator)
+            {
+                participants[member.PlayerId] = SessionParticipantRole.Spectator;
+            }
         }
 
-        return state.Party.Active.Count > 0 ? state.Party.Active[0].CharacterId : Guid.Empty;
+        this.sessionParticipants[gameId] = participants;
+        this.lobbyGameIds[lobby.LobbyId] = gameId;
     }
+
+    private Guid FindGameIdForPlayer(Guid playerId)
+        => this.sessionParticipants.FirstOrDefault(kvp => kvp.Value.ContainsKey(playerId)).Key;
+
+    private bool TryRegisterFromLobby(Guid gameId, Guid playerId)
+    {
+        var lobby = this.FindLobbyForGame(gameId);
+        var member = lobby?.Members.FirstOrDefault(m => m.PlayerId == playerId);
+        if (lobby is null || lobby.Status != LobbyStatus.InGame || member is null)
+        {
+            return false;
+        }
+
+        SessionParticipantRole role;
+        if (member.Role == LobbyRole.Player)
+        {
+            role = SessionParticipantRole.Player;
+        }
+        else if (member.Role == LobbyRole.Spectator)
+        {
+            role = SessionParticipantRole.Spectator;
+        }
+        else
+        {
+            return false;
+        }
+
+        if (this.sessionParticipants.TryGetValue(gameId, out var participants))
+        {
+            if (participants.ContainsKey(playerId))
+            {
+                return true;
+            }
+
+            participants[playerId] = role;
+            this.offlinePlayers.TryRemove(playerId, out _);
+            return true;
+        }
+
+        return false;
+    }
+
+    private LobbyState? FindLobbyForGame(Guid gameId)
+    {
+        foreach (var pair in this.lobbyGameIds)
+        {
+            if (pair.Value == gameId)
+            {
+                return this.Lobbies.GetLobby(pair.Key);
+            }
+        }
+
+        return null;
+    }
+
+    private string GetPlayerDisplayName(Guid playerId, LobbyState? lobby = null)
+    {
+        var member = lobby?.Members.FirstOrDefault(m => m.PlayerId == playerId);
+        if (member is not null)
+        {
+            return member.DisplayName;
+        }
+
+        return this.Social.GetProfileAsync(playerId).GetAwaiter().GetResult()?.DisplayName ?? "Player";
+    }
+
+    private List<Guid> GetEligibleVoterIds(GameState state, LobbyState? lobby)
+    {
+        if (!this.sessionParticipants.TryGetValue(state.GameId, out var participants))
+        {
+            return new List<Guid>();
+        }
+
+        var eligible = new List<Guid>();
+        var seenOwners = new HashSet<Guid>();
+        foreach (var member in state.Party.Active)
+        {
+            var ownerId = member.OwnerId;
+            if (ownerId == Guid.Empty ||
+                !seenOwners.Add(ownerId) ||
+                !participants.TryGetValue(ownerId, out var role) ||
+                role != SessionParticipantRole.Player ||
+                this.offlinePlayers.ContainsKey(ownerId))
+            {
+                continue;
+            }
+
+            if (lobby is not null && lobby.Members.Any(m => m.PlayerId == ownerId && !m.IsOnline))
+            {
+                continue;
+            }
+
+            eligible.Add(ownerId);
+        }
+
+        return eligible;
+    }
+
+    private bool TryBuildPreDispatchRejection(object message, out LobbyErrorEvent? rejection)
+    {
+        rejection = null;
+        if (!TryGetRequestGameId(message, out var gameId) || gameId == Guid.Empty)
+        {
+            return false;
+        }
+
+        var playerId = GetRequestPlayerId(message);
+        if (playerId == Guid.Empty ||
+            !this.sessionParticipants.TryGetValue(gameId, out var participants) ||
+            !participants.TryGetValue(playerId, out var role))
+        {
+            return false;
+        }
+
+        if (role == SessionParticipantRole.Spectator && !IsSpectatorAllowedRequest(message))
+        {
+            rejection = Error("not_a_player", "Spectators are read-only observers and cannot perform that action.");
+            return true;
+        }
+
+        if (!IsAllowedWhileSharedTimePending(message) && this.HasPendingSharedTimeAction(gameId))
+        {
+            rejection = Error("shared_time_pending", "A shared-time action is awaiting party approval.");
+            return true;
+        }
+
+        if (role == SessionParticipantRole.Player && !IsControlledCharacterOptionalRequest(message))
+        {
+            var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId);
+            if (session is not null && GetControlledCharacterId(session.State, playerId) == Guid.Empty)
+            {
+                rejection = Error("no_controlled_character", "You do not control an active party character.");
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool IsSpectatorAllowedRequest(object message)
+        => message is GetGameSnapshotRequest or LeaveGameRequest;
+
+    private static bool IsAllowedWhileSharedTimePending(object message)
+        => message is GetGameSnapshotRequest
+            or GetCharacterDetailRequest
+            or VoteSharedTimeActionRequest
+            or CancelSharedTimeActionRequest
+            or LeaveGameRequest
+            or SaveGameRequest
+            or GetQuestJournalRequest
+            or GetOverlandMapRequest
+            or GetMerchantInventoryRequest
+            or GetFactionsAndBountyRequest
+            or GetLevelUpOptionsRequest
+            or PreviewLevelUpRequest;
+
+    private static bool IsControlledCharacterOptionalRequest(object message)
+        => message is GetGameSnapshotRequest
+            or GetCharacterDetailRequest
+            or SaveGameRequest
+            or VoteSharedTimeActionRequest
+            or CancelSharedTimeActionRequest
+            or LeaveGameRequest
+            or GetQuestJournalRequest
+            or GetOverlandMapRequest
+            or GetMerchantInventoryRequest
+            or GetFactionsAndBountyRequest
+            or GetLevelUpOptionsRequest
+            or PreviewLevelUpRequest;
+
+    private static Guid GetRequestPlayerId(object message)
+    {
+        var property = message.GetType().GetProperty("PlayerId");
+        return property?.PropertyType == typeof(Guid) && property.GetValue(message) is Guid playerId
+            ? playerId
+            : Guid.Empty;
+    }
+
+    private static bool TryGetRequestGameId(object message, out Guid gameId)
+    {
+        var property = message.GetType().GetProperty("GameId");
+        if (property?.PropertyType == typeof(Guid) && property.GetValue(message) is Guid value)
+        {
+            gameId = value;
+            return true;
+        }
+
+        gameId = Guid.Empty;
+        return false;
+    }
+
+    private bool HasPendingSharedTimeAction(Guid gameId)
+    {
+        lock (this.sharedTimeLock)
+        {
+            return this.pendingSharedTimeActions.ContainsKey(gameId);
+        }
+    }
+
+    private GamePendingSharedTimeActionMessage? BuildPendingSharedTimeActionMessage(Guid gameId)
+    {
+        lock (this.sharedTimeLock)
+        {
+            if (!this.pendingSharedTimeActions.TryGetValue(gameId, out var action))
+            {
+                return null;
+            }
+
+            return new GamePendingSharedTimeActionMessage
+            {
+                ActionId = action.ActionId,
+                Kind = action.KindKey,
+                Description = action.Description,
+                InitiatorPlayerId = action.InitiatorPlayerId,
+                InitiatorCharacterId = action.InitiatorCharacterId,
+                InitiatorName = action.InitiatorName,
+                Voters = action.Voters.Select(voter => new GamePendingSharedTimeVoterMessage
+                {
+                    PlayerId = voter.PlayerId,
+                    DisplayName = voter.DisplayName,
+                    Status = (int)voter.Status,
+                }).ToArray(),
+                EligibleCount = action.Voters.Count,
+                YesVotes = action.Voters.Count(voter => voter.Status == SharedTimeVoteStatus.Approve),
+                ExpiresAtUtcTicks = action.ExpiresAtUtcTicks,
+            };
+        }
+    }
+
+    private void NotifyGameSnapshot(Guid gameId)
+    {
+        var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId);
+        if (session is not null)
+        {
+            this.SessionEventProduced?.Invoke(gameId, this.BuildGameSnapshot(session.State));
+        }
+    }
+
+    private void ScheduleSharedTimeExpiry(PendingSharedTimeAction action)
+    {
+        var timeout = this.SharedTimeVoteTimeout <= TimeSpan.Zero ? TimeSpan.FromSeconds(60) : this.SharedTimeVoteTimeout;
+        var cts = new CancellationTokenSource();
+        action.Timer = cts;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(timeout, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            this.ExpirePendingSharedTimeAction(action.GameId, action.ActionId);
+        });
+    }
+
+    private void CancelSharedTimeTimer(PendingSharedTimeAction action)
+    {
+        try
+        {
+            action.Timer?.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+    }
+
+    private void ExpirePendingSharedTimeAction(Guid gameId, Guid actionId)
+    {
+        var expired = false;
+        lock (this.sharedTimeLock)
+        {
+            if (this.pendingSharedTimeActions.TryGetValue(gameId, out var action) && action.ActionId == actionId)
+            {
+                this.pendingSharedTimeActions.TryRemove(gameId, out _);
+                this.CancelSharedTimeTimer(action);
+                expired = true;
+            }
+        }
+
+        if (expired)
+        {
+            this.AppendSessionLog(gameId, "Shared-time proposal expired without a majority. No changes were made.");
+            this.NotifyGameSnapshot(gameId);
+        }
+    }
+
+    private bool HandleSharedTimeParticipantUnavailable(Guid gameId, Guid playerId, bool notify)
+    {
+        var changed = false;
+        var notifySnapshot = false;
+        lock (this.sharedTimeLock)
+        {
+            if (!this.pendingSharedTimeActions.TryGetValue(gameId, out var action))
+            {
+                return false;
+            }
+
+            if (action.InitiatorPlayerId == playerId)
+            {
+                this.pendingSharedTimeActions.TryRemove(gameId, out _);
+                this.CancelSharedTimeTimer(action);
+                this.AppendSessionLog(gameId, $"{action.InitiatorName}'s shared-time proposal was cancelled because the initiator left.");
+                changed = true;
+                notifySnapshot = notify;
+            }
+            else
+            {
+                var voter = action.Voters.FirstOrDefault(v => v.PlayerId == playerId);
+                if (voter is null)
+                {
+                    return false;
+                }
+
+                action.Voters.Remove(voter);
+                changed = true;
+                notifySnapshot = notify;
+                var yes = action.Voters.Count(v => v.Status == SharedTimeVoteStatus.Approve);
+                var undecided = action.Voters.Count(v => v.Status == SharedTimeVoteStatus.Pending);
+                var count = action.Voters.Count;
+                if (count > 0 && yes > count / 2)
+                {
+                    this.pendingSharedTimeActions.TryRemove(gameId, out _);
+                    this.CancelSharedTimeTimer(action);
+                    var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId);
+                    if (session is not null)
+                    {
+                        var (success, message, finalState) = this.ExecutePendingSharedTimeAction(session.State, action);
+                        if (success && finalState is not null)
+                        {
+                            session.SetState(finalState);
+                            if (action.Kind == SharedTimeActionKind.LongRest)
+                            {
+                                session.RequestAutosave();
+                            }
+
+                            this.AppendSessionLog(gameId, message);
+                        }
+                        else
+                        {
+                            this.AppendSessionLog(gameId, message);
+                        }
+                    }
+                }
+                else if (count == 0 || yes + undecided <= count / 2)
+                {
+                    this.pendingSharedTimeActions.TryRemove(gameId, out _);
+                    this.CancelSharedTimeTimer(action);
+                    this.AppendSessionLog(gameId, "Shared-time proposal failed after voter departures. No changes were made.");
+                }
+                else
+                {
+                    this.AppendSessionLog(gameId, $"{voter.DisplayName} left; removed from the shared-time vote.");
+                }
+            }
+        }
+
+        if (notify && notifySnapshot)
+        {
+            this.NotifyGameSnapshot(gameId);
+        }
+
+        return changed;
+    }
+
+    private static string DescribeSharedTimeActionKind(SharedTimeActionKind kind)
+        => kind switch
+        {
+            SharedTimeActionKind.ShortRest => "short_rest",
+            SharedTimeActionKind.LongRest => "long_rest",
+            SharedTimeActionKind.Attune => "attune",
+            SharedTimeActionKind.EndAttunement => "end_attunement",
+            _ => "shared_time",
+        };
 
     private GameSnapshotResponse BuildGameSnapshot(
         GameState state,
@@ -3487,6 +4051,7 @@ public sealed class GameServerRuntime
             InCombat = state.ActiveCombat is not null,
             Combat = this.BuildCombatSnapshot(state.ActiveCombat, state),
             ProjectionMode = projectionMode,
+            PendingSharedTimeAction = this.BuildPendingSharedTimeActionMessage(state.GameId),
         };
         var sessionContent = this.GetContentForGame(state.GameId);
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
@@ -4257,7 +4822,7 @@ public sealed class GameServerRuntime
         }
 
         var characterId = GetControlledCharacterId(state, request.PlayerId);
-        if (characterId == Guid.Empty)
+        if (characterId == Guid.Empty || !state.Characters.TryGetValue(characterId, out var restCharacter))
         {
             return this.ActionResult(false, "No active character available to rest.", this.BuildGameSnapshot(state));
         }
@@ -4281,12 +4846,7 @@ public sealed class GameServerRuntime
                 return this.ActionResult(false, "Prepared spells can only be changed on a Long Rest.", this.BuildGameSnapshot(state));
             }
 
-            if (!state.Characters.TryGetValue(characterId, out var preparingCharacter))
-            {
-                return this.ActionResult(false, "No active character available to prepare spells.", this.BuildGameSnapshot(state));
-            }
-
-            var casterClass = this.ResolveCasterClass(preparingCharacter);
+            var casterClass = this.ResolveCasterClass(restCharacter);
             if (casterClass is null)
             {
                 return this.ActionResult(false, "Character is not a spellcaster.", this.BuildGameSnapshot(state));
@@ -4295,13 +4855,13 @@ public sealed class GameServerRuntime
             try
             {
                 var validated = SpellRules.PrepareSpells(
-                    preparingCharacter,
+                    restCharacter,
                     this.Content,
                     casterClass.Id,
                     request.PreparedSpellIds,
                     inCombat: false,
                     completedLongRest: true);
-                if (!SameSpellSet(preparingCharacter.Spellcasting.PreparedSpells, validated.Spellcasting.PreparedSpells))
+                if (!SameSpellSet(restCharacter.Spellcasting.PreparedSpells, validated.Spellcasting.PreparedSpells))
                 {
                     requestedPreparedSpells = validated.Spellcasting.PreparedSpells.ToArray();
                 }
@@ -4312,17 +4872,394 @@ public sealed class GameServerRuntime
             }
         }
 
+        var restPrecheck = ExplorationRules.StartRest(state, this.Content, kind);
+        if (!restPrecheck.Success)
+        {
+            return this.ActionResult(false, restPrecheck.Error ?? "Could not start rest.", this.BuildGameSnapshot(state));
+        }
+
+        var requestedDice = Math.Max(0, request.HitDiceToSpend);
+        if (kind == RestKind.ShortRest && requestedDice > 0)
+        {
+            if (!this.Content.Classes.TryGetValue(restCharacter.ClassId, out var restClass))
+            {
+                return this.ActionResult(false, "Unknown character class.", this.BuildGameSnapshot(state));
+            }
+
+            var classLevel = restCharacter.Progression.ClassLevels.GetValueOrDefault(restClass.Id);
+            var spentDice = restCharacter.Progression.HitDiceSpent.GetValueOrDefault(restClass.Id);
+            if (requestedDice > Math.Max(0, classLevel - spentDice))
+            {
+                return this.ActionResult(false, "Not enough Hit Dice remaining.", this.BuildGameSnapshot(state));
+            }
+        }
+
+        if (kind == RestKind.LongRest &&
+            !string.IsNullOrWhiteSpace(request.SwapOutWeaponMasteryId) &&
+            !string.IsNullOrWhiteSpace(request.SwapInWeaponMasteryId))
+        {
+            var swapCheck = ExplorationRules.SwapWeaponMastery(
+                restCharacter,
+                request.SwapOutWeaponMasteryId,
+                request.SwapInWeaponMasteryId,
+                this.Content);
+            if (!swapCheck.Success)
+            {
+                return this.ActionResult(false, swapCheck.Error ?? "Could not swap Weapon Mastery.", this.BuildGameSnapshot(state));
+            }
+        }
+
+        var label = kind == RestKind.ShortRest ? "Short Rest (1h)" : "Long Rest (8h)";
+        var proposalDetails = new List<string>();
+        if (requestedDice > 0)
+        {
+            proposalDetails.Add($"spend {requestedDice} Hit {(requestedDice == 1 ? "Die" : "Dice")}");
+        }
+
+        if (requestedPreparedSpells is not null)
+        {
+            proposalDetails.Add("change prepared spells");
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.SwapOutWeaponMasteryId) &&
+            !string.IsNullOrWhiteSpace(request.SwapInWeaponMasteryId))
+        {
+            proposalDetails.Add("swap Weapon Mastery");
+        }
+
+        var description = $"{restCharacter.Name} proposes a {label}" +
+            (proposalDetails.Count > 0 ? $" ({string.Join(", ", proposalDetails)})" : string.Empty) + ".";
+        var action = this.CreatePendingSharedTimeAction(
+            session,
+            state,
+            request.PlayerId,
+            characterId,
+            restCharacter.Name,
+            kind == RestKind.ShortRest ? SharedTimeActionKind.ShortRest : SharedTimeActionKind.LongRest,
+            description,
+            requestedDice,
+            requestedPreparedSpells,
+            request.SwapOutWeaponMasteryId,
+            request.SwapInWeaponMasteryId,
+            entryId: null);
+        if (!this.HasOtherEligibleVoter(action))
+        {
+            var (success, message, finalState) = this.ExecutePendingSharedTimeAction(state, action);
+            if (!success || finalState is null)
+            {
+                return this.ActionResult(false, message, this.BuildGameSnapshot(state));
+            }
+
+            session.SetState(finalState);
+            if (kind == RestKind.LongRest)
+            {
+                session.RequestAutosave();
+            }
+
+            return this.ActionResult(true, message, this.BuildGameSnapshot(finalState));
+        }
+
+        this.QueueSharedTimeAction(action);
+        var proposalMessage = $"{description} Awaiting party approval (1/{action.Voters.Count} approved).";
+        this.AppendSessionLog(state.GameId, proposalMessage);
+        return this.ActionResult(true, proposalMessage, this.BuildGameSnapshot(state));
+    }
+
+    private PendingSharedTimeAction CreatePendingSharedTimeAction(
+        GameSession session,
+        GameState state,
+        Guid initiatorPlayerId,
+        Guid initiatorCharacterId,
+        string initiatorName,
+        SharedTimeActionKind kind,
+        string description,
+        int hitDiceToSpend = 0,
+        string[]? preparedSpellIds = null,
+        string? swapOutWeaponMasteryId = null,
+        string? swapInWeaponMasteryId = null,
+        string? entryId = null)
+    {
+        var lobby = this.FindLobbyForGame(state.GameId);
+        var eligible = this.GetEligibleVoterIds(state, lobby);
+        if (!eligible.Contains(initiatorPlayerId))
+        {
+            eligible.Insert(0, initiatorPlayerId);
+        }
+
+        var voters = eligible.Select(id => new PendingSharedTimeVoter(id, this.GetPlayerDisplayName(id, lobby))).ToList();
+        var initiatorVoter = voters.FirstOrDefault(voter => voter.PlayerId == initiatorPlayerId);
+        if (initiatorVoter is not null)
+        {
+            initiatorVoter.Status = SharedTimeVoteStatus.Approve;
+        }
+
+        var timeout = this.SharedTimeVoteTimeout <= TimeSpan.Zero ? TimeSpan.FromSeconds(60) : this.SharedTimeVoteTimeout;
+        return new PendingSharedTimeAction
+        {
+            ActionId = Guid.NewGuid(),
+            GameId = state.GameId,
+            Kind = kind,
+            KindKey = DescribeSharedTimeActionKind(kind),
+            Description = description,
+            InitiatorPlayerId = initiatorPlayerId,
+            InitiatorCharacterId = initiatorCharacterId,
+            InitiatorName = initiatorName,
+            Voters = voters,
+            ExpiresAtUtcTicks = DateTime.UtcNow.Ticks + timeout.Ticks,
+            HitDiceToSpend = hitDiceToSpend,
+            PreparedSpellIds = preparedSpellIds,
+            SwapOutWeaponMasteryId = swapOutWeaponMasteryId,
+            SwapInWeaponMasteryId = swapInWeaponMasteryId,
+            EntryId = entryId,
+        };
+    }
+
+    private bool HasOtherEligibleVoter(PendingSharedTimeAction action)
+        => action.Voters.Count > 1;
+
+    private void QueueSharedTimeAction(PendingSharedTimeAction action)
+    {
+        lock (this.sharedTimeLock)
+        {
+            this.pendingSharedTimeActions[action.GameId] = action;
+            this.ScheduleSharedTimeExpiry(action);
+        }
+    }
+
+    private object HandleVoteSharedTimeAction(VoteSharedTimeActionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        lock (this.sharedTimeLock)
+        {
+            if (!this.pendingSharedTimeActions.TryGetValue(request.GameId, out var action) || action.ActionId != request.ActionId)
+            {
+                return Error("no_pending_shared_time_action", "That shared-time proposal is no longer pending.");
+            }
+
+            var voter = action.Voters.FirstOrDefault(v => v.PlayerId == request.PlayerId);
+            if (voter is null)
+            {
+                return Error("not_eligible_voter", "You are not eligible to vote on this proposal.");
+            }
+
+            voter.Status = request.Approve ? SharedTimeVoteStatus.Approve : SharedTimeVoteStatus.Reject;
+            var count = action.Voters.Count;
+            var yes = action.Voters.Count(v => v.Status == SharedTimeVoteStatus.Approve);
+            var pending = action.Voters.Count(v => v.Status == SharedTimeVoteStatus.Pending);
+            if (yes > count / 2)
+            {
+                this.pendingSharedTimeActions.TryRemove(request.GameId, out _);
+                this.CancelSharedTimeTimer(action);
+                var (success, message, finalState) = this.ExecutePendingSharedTimeAction(session.State, action);
+                if (!success || finalState is null)
+                {
+                    this.AppendSessionLog(request.GameId, message);
+                    return this.ActionResult(false, message, this.BuildGameSnapshot(session.State));
+                }
+
+                session.SetState(finalState);
+                if (action.Kind == SharedTimeActionKind.LongRest)
+                {
+                    session.RequestAutosave();
+                }
+
+                this.AppendSessionLog(request.GameId, message);
+                return this.ActionResult(true, message, this.BuildGameSnapshot(finalState));
+            }
+
+            if (yes + pending <= count / 2)
+            {
+                this.pendingSharedTimeActions.TryRemove(request.GameId, out _);
+                this.CancelSharedTimeTimer(action);
+                var rejected = $"Party rejected {action.InitiatorName}'s shared-time proposal ({yes}/{count} yes). No changes were made.";
+                this.AppendSessionLog(request.GameId, rejected);
+                return this.ActionResult(true, rejected, this.BuildGameSnapshot(session.State));
+            }
+
+            var voteMessage = $"{voter.DisplayName} voted {(request.Approve ? "yes" : "no")} ({yes}/{count} yes).";
+            return this.ActionResult(true, voteMessage, this.BuildGameSnapshot(session.State));
+        }
+    }
+
+    private object HandleCancelSharedTimeAction(CancelSharedTimeActionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        lock (this.sharedTimeLock)
+        {
+            if (!this.pendingSharedTimeActions.TryGetValue(request.GameId, out var action) || action.ActionId != request.ActionId)
+            {
+                return Error("no_pending_shared_time_action", "That shared-time proposal is no longer pending.");
+            }
+
+            if (action.InitiatorPlayerId != request.PlayerId)
+            {
+                return Error("not_initiator", "Only the initiating player can cancel this proposal.");
+            }
+
+            this.pendingSharedTimeActions.TryRemove(request.GameId, out _);
+            this.CancelSharedTimeTimer(action);
+            var cancelled = $"{action.InitiatorName}'s shared-time proposal was cancelled. No changes were made.";
+            this.AppendSessionLog(request.GameId, cancelled);
+            return this.ActionResult(true, cancelled, this.BuildGameSnapshot(session.State));
+        }
+    }
+
+    private async Task<object> HandleLeaveGameAsync(LeaveGameRequest request, CancellationToken cancellationToken)
+    {
+        if (!this.sessionParticipants.TryGetValue(request.GameId, out var participants) ||
+            !participants.TryRemove(request.PlayerId, out _))
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var pendingChanged = this.HandleSharedTimeParticipantUnavailable(request.GameId, request.PlayerId, notify: false);
+        var lobby = this.FindLobbyForGame(request.GameId);
+        if (participants.IsEmpty)
+        {
+            if (lobby is not null)
+            {
+                foreach (var member in lobby.Members.ToArray())
+                {
+                    this.Lobbies.LeaveLobby(lobby.LobbyId, member.PlayerId);
+                }
+            }
+            lock (this.sharedTimeLock)
+            {
+                if (this.pendingSharedTimeActions.TryRemove(request.GameId, out var action))
+                {
+                    this.CancelSharedTimeTimer(action);
+                }
+            }
+
+            var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == request.GameId);
+            if (session is not null)
+            {
+                await session.ShutdownAsync(cancellationToken);
+                this.sessions.TryRemove(session.SessionId, out _);
+            }
+
+            this.sessionWorlds.TryRemove(request.GameId, out _);
+            foreach (var pair in this.lobbyGameIds.Where(pair => pair.Value == request.GameId).ToArray())
+            {
+                this.lobbyGameIds.TryRemove(pair.Key, out _);
+            }
+        }
+        else
+        {
+            this.sessionParticipants[request.GameId] = participants;
+            if (pendingChanged)
+            {
+                this.NotifyGameSnapshot(request.GameId);
+            }
+        }
+
+        return new LeaveGameResponse
+        {
+            GameId = request.GameId,
+            Success = true,
+            Message = "Left the game session.",
+            SessionEnded = !this.sessionParticipants.TryGetValue(request.GameId, out var remaining) || remaining.IsEmpty,
+        };
+    }
+
+    private (bool Success, string Message, GameState? State) ExecutePendingSharedTimeAction(GameState state, PendingSharedTimeAction action)
+    {
+        if (action.Kind is SharedTimeActionKind.ShortRest or SharedTimeActionKind.LongRest)
+        {
+            var restKind = action.Kind == SharedTimeActionKind.ShortRest ? RestKind.ShortRest : RestKind.LongRest;
+            return this.ExecuteRestAction(
+                state,
+                action.InitiatorCharacterId,
+                restKind,
+                action.HitDiceToSpend,
+                action.PreparedSpellIds,
+                action.SwapOutWeaponMasteryId,
+                action.SwapInWeaponMasteryId);
+        }
+
+        if (!state.Characters.TryGetValue(action.InitiatorCharacterId, out var character) ||
+            string.IsNullOrWhiteSpace(action.EntryId))
+        {
+            return (false, "The initiating character or item was not found.", null);
+        }
+
+        try
+        {
+            var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, action.EntryId, StringComparison.Ordinal));
+            var itemName = entry is not null && this.Content.Items.TryGetValue(entry.ItemId, out var definition)
+                ? definition.Name
+                : action.EntryId;
+            InventoryState updatedInventory;
+            if (action.Kind == SharedTimeActionKind.Attune)
+            {
+                updatedInventory = InventoryRules.Attune(
+                    character.Inventory,
+                    this.Content.Items,
+                    action.EntryId,
+                    item => InventoryRules.MeetsAttunementPrerequisites(character, item, this.Content));
+            }
+            else
+            {
+                updatedInventory = InventoryRules.EndAttunement(character.Inventory, this.Content.Items, action.EntryId);
+            }
+
+            var updatedCharacter = character with { Inventory = updatedInventory };
+            var preRestState = state with
+            {
+                Characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter },
+            };
+            if (!this.TryCompleteFocusedShortRest(preRestState, out var restedState, out var restError) || restedState is null)
+            {
+                return (false, restError ?? "Could not complete focused Short Rest.", null);
+            }
+
+            var cursed = action.Kind == SharedTimeActionKind.Attune &&
+                         entry is not null &&
+                         this.Content.Items.TryGetValue(entry.ItemId, out var itemDefinition) &&
+                         InventoryRules.IsCursedItem(itemDefinition);
+            var message = action.Kind == SharedTimeActionKind.Attune
+                ? (cursed
+                    ? $"{character.Name} attuned to {itemName} during a focused Short Rest. A curse takes hold!"
+                    : $"{character.Name} attuned to {itemName} during a focused Short Rest.")
+                : $"{character.Name} ended attunement to {itemName} during a focused Short Rest.";
+            return (true, message, restedState);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return (false, ex.Message, null);
+        }
+    }
+
+    private (bool Success, string Message, GameState? State) ExecuteRestAction(
+        GameState state,
+        Guid characterId,
+        RestKind kind,
+        int hitDiceToSpend,
+        string[]? preparedSpellIds,
+        string? swapOutWeaponMasteryId,
+        string? swapInWeaponMasteryId)
+    {
         var started = ExplorationRules.StartRest(state, this.Content, kind);
         if (!started.Success)
         {
-            return this.ActionResult(false, started.Error ?? "Could not start rest.", this.BuildGameSnapshot(state));
+            return (false, started.Error ?? "Could not start rest.", null);
         }
 
         var working = started.State;
         var notes = new List<string>();
         if (kind == RestKind.ShortRest)
         {
-            var requestedDice = Math.Max(0, request.HitDiceToSpend);
+            var requestedDice = Math.Max(0, hitDiceToSpend);
             for (var i = 0; i < requestedDice; i++)
             {
                 var spent = ExplorationRules.SpendHitDie(working, this.Content, characterId);
@@ -4349,18 +5286,17 @@ public sealed class GameServerRuntime
         var completed = ExplorationRules.CompleteRest(working, this.Content);
         if (!completed.Success)
         {
-            return this.ActionResult(false, completed.Error ?? "Could not complete rest.", this.BuildGameSnapshot(state));
+            return (false, completed.Error ?? "Could not complete rest.", null);
         }
 
-        // In co-op, any Stable 0 HP non-dead teammate also regains 1 HP after a Long Rest (8h >= 1d4h).
         var finalState = completed.State;
         if (kind == RestKind.LongRest)
         {
-            if (requestedPreparedSpells is not null && finalState.Characters.TryGetValue(characterId, out var preparedCharacter))
+            if (preparedSpellIds is not null && finalState.Characters.TryGetValue(characterId, out var preparedCharacter))
             {
                 var updatedPreparedCharacter = preparedCharacter with
                 {
-                    Spellcasting = preparedCharacter.Spellcasting with { PreparedSpells = requestedPreparedSpells },
+                    Spellcasting = preparedCharacter.Spellcasting with { PreparedSpells = preparedSpellIds },
                 };
                 finalState = finalState with
                 {
@@ -4370,18 +5306,18 @@ public sealed class GameServerRuntime
                 notes.Add("Prepared spells updated");
             }
 
-            if (!string.IsNullOrWhiteSpace(request.SwapOutWeaponMasteryId) &&
-                !string.IsNullOrWhiteSpace(request.SwapInWeaponMasteryId) &&
+            if (!string.IsNullOrWhiteSpace(swapOutWeaponMasteryId) &&
+                !string.IsNullOrWhiteSpace(swapInWeaponMasteryId) &&
                 finalState.Characters.TryGetValue(characterId, out var swapTarget))
             {
                 var swapped = ExplorationRules.SwapWeaponMastery(
                     swapTarget,
-                    request.SwapOutWeaponMasteryId,
-                    request.SwapInWeaponMasteryId,
+                    swapOutWeaponMasteryId,
+                    swapInWeaponMasteryId,
                     this.Content);
                 if (!swapped.Success)
                 {
-                    return this.ActionResult(false, swapped.Error ?? "Could not swap Weapon Mastery.", this.BuildGameSnapshot(state));
+                    return (false, swapped.Error ?? "Could not swap Weapon Mastery.", null);
                 }
 
                 var updatedChars = new Dictionary<Guid, Character>(finalState.Characters)
@@ -4389,42 +5325,36 @@ public sealed class GameServerRuntime
                     [characterId] = swapped.Character,
                 };
                 finalState = finalState with { Characters = updatedChars };
-                var oldName = this.Content.Items.TryGetValue(request.SwapOutWeaponMasteryId, out var oldW) ? oldW.Name : request.SwapOutWeaponMasteryId;
-                var newName = this.Content.Items.TryGetValue(request.SwapInWeaponMasteryId, out var newW) ? newW.Name : request.SwapInWeaponMasteryId;
+                var oldName = this.Content.Items.TryGetValue(swapOutWeaponMasteryId, out var oldWeapon) ? oldWeapon.Name : swapOutWeaponMasteryId;
+                var newName = this.Content.Items.TryGetValue(swapInWeaponMasteryId, out var newWeapon) ? newWeapon.Name : swapInWeaponMasteryId;
                 notes.Add($"Swapped Weapon Mastery: {oldName} -> {newName}");
             }
 
             foreach (var member in finalState.Party.Active)
             {
-                if (finalState.Characters.TryGetValue(member.CharacterId, out var ch) &&
-                    ch.CurrentHp <= 0 &&
-                    !ch.IsDead)
+                if (finalState.Characters.TryGetValue(member.CharacterId, out var character) &&
+                    character.CurrentHp <= 0 &&
+                    !character.IsDead)
                 {
                     var wake = ExplorationRules.RecoverFromStable(finalState, member.CharacterId);
                     if (wake.Success)
                     {
                         finalState = wake.State;
-                        var msg = wake.Events?.FirstOrDefault()?.Message;
-                        if (!string.IsNullOrWhiteSpace(msg))
+                        var message = wake.Events?.FirstOrDefault()?.Message;
+                        if (!string.IsNullOrWhiteSpace(message))
                         {
-                            notes.Add(msg);
+                            notes.Add(message);
                         }
                     }
                 }
             }
         }
 
-        session.SetState(finalState);
-        if (kind == RestKind.LongRest)
-        {
-            session.RequestAutosave();
-        }
-
         var label = kind == RestKind.ShortRest ? "Short Rest (1h)" : "Long Rest (8h)";
         var summary = notes.Count > 0
             ? $"{label} completed: {string.Join("; ", notes)}."
             : $"{label} completed.";
-        return this.ActionResult(true, summary, this.BuildGameSnapshot(finalState));
+        return (true, summary, finalState);
     }
 
     private object HandleCombatCastSpell(CombatCastSpellRequest request)
@@ -5958,7 +6888,7 @@ public sealed class GameServerRuntime
             var gameId = request.GameId;
             if (gameId == Guid.Empty)
             {
-                gameId = this.sessionPlayers.FirstOrDefault(kvp => kvp.Value.Contains(request.PlayerId)).Key;
+                gameId = this.FindGameIdForPlayer(request.PlayerId);
             }
 
             if (gameId == Guid.Empty)
@@ -6389,12 +7319,18 @@ public sealed class GameServerRuntime
         };
     }
 
+    private bool IsSaveInUse(string saveId)
+        => this.sessions.Values.Any(session => string.Equals(session.SaveId, saveId, StringComparison.OrdinalIgnoreCase));
+
     private async Task<SaveListResponse> HandleListSavesAsync(ListSavesRequest request, CancellationToken cancellationToken)
     {
         var saves = await this.saveManager.ListSavesAsync(cancellationToken);
         return new SaveListResponse
         {
-            Saves = saves.Select(ToSaveSlotMessage).ToArray(),
+            Saves = saves
+                .Where(save => save.HostPlayerId.HasValue && save.HostPlayerId.Value == request.PlayerId)
+                .Select(ToSaveSlotMessage)
+                .ToArray(),
         };
     }
 
@@ -6407,7 +7343,7 @@ public sealed class GameServerRuntime
         }
         else
         {
-            var gameId = this.sessionPlayers.FirstOrDefault(kvp => kvp.Value.Contains(request.PlayerId)).Key;
+            var gameId = this.FindGameIdForPlayer(request.PlayerId);
             if (gameId != Guid.Empty)
             {
                 session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId);
@@ -6417,6 +7353,25 @@ public sealed class GameServerRuntime
         if (session is null)
         {
             return new SaveFailedEvent { Code = "session_not_found", Message = "No active game session was found to save." };
+        }
+
+        if (session.HostPlayerId is null ||
+            session.HostPlayerId != request.PlayerId ||
+            !this.sessionParticipants.TryGetValue(session.State.GameId, out var participants) ||
+            !participants.TryGetValue(request.PlayerId, out var role) ||
+            role != SessionParticipantRole.Player)
+        {
+            return new SaveFailedEvent { Code = "not_host", Message = "Only the session host can save this game." };
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.SaveId))
+        {
+            var existingSaves = await this.saveManager.ListSavesAsync(cancellationToken);
+            var existingTarget = existingSaves.FirstOrDefault(save => string.Equals(save.SaveId, request.SaveId, StringComparison.OrdinalIgnoreCase));
+            if (existingTarget is not null && existingTarget.HostPlayerId != request.PlayerId)
+            {
+                return new SaveFailedEvent { Code = "not_owner", Message = "That save slot belongs to another profile." };
+            }
         }
 
         var result = await session.SaveAsync(
@@ -6450,6 +7405,16 @@ public sealed class GameServerRuntime
         if (meta is null)
         {
             return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
+        }
+
+        if (!meta.HostPlayerId.HasValue || meta.HostPlayerId.Value != request.PlayerId)
+        {
+            return new SaveFailedEvent { Code = "not_owner", Message = "That save slot belongs to another profile." };
+        }
+
+        if (this.IsSaveInUse(request.SaveId))
+        {
+            return new SaveFailedEvent { Code = "save_in_use", Message = "That save slot is currently in use by a live session." };
         }
 
         var savedMods = meta.ModPackIds ?? Array.Empty<string>();
@@ -6603,7 +7568,7 @@ public sealed class GameServerRuntime
             WorldSeed = meta.WorldSeed,
             WorldgenPresetId = meta.WorldgenPresetId,
             WorldName = meta.WorldName,
-            HostPlayerId = meta.HostPlayerId ?? request.PlayerId,
+            HostPlayerId = meta.HostPlayerId,
         };
         this.sessionWorlds[restoredSession.State.GameId] = restoredRuntime;
         this.RestorePendingTravel(loaded.State);
@@ -6621,8 +7586,8 @@ public sealed class GameServerRuntime
         }
 
         this.sessions[restoredSession.SessionId] = restoredSession;
-        var playerIds = loaded.State.Party.Active.Select(p => p.OwnerId).Append(request.PlayerId).ToHashSet();
-        this.sessionPlayers[restoredSession.State.GameId] = playerIds;
+        this.sessionParticipants[restoredSession.State.GameId] = new ConcurrentDictionary<Guid, SessionParticipantRole>(
+            new[] { new KeyValuePair<Guid, SessionParticipantRole>(request.PlayerId, SessionParticipantRole.Player) });
         return new GameRestoredEvent
         {
             GameId = restoredSession.State.GameId,
@@ -6639,6 +7604,23 @@ public sealed class GameServerRuntime
         if (string.IsNullOrWhiteSpace(request.SaveId))
         {
             return new SaveFailedEvent { Code = "invalid_save_id", Message = "SaveId is required." };
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var meta = saves.FirstOrDefault(save => string.Equals(save.SaveId, request.SaveId, StringComparison.OrdinalIgnoreCase));
+        if (meta is null)
+        {
+            return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
+        }
+
+        if (!meta.HostPlayerId.HasValue || meta.HostPlayerId.Value != request.PlayerId)
+        {
+            return new SaveFailedEvent { Code = "not_owner", Message = "That save slot belongs to another profile." };
+        }
+
+        if (this.IsSaveInUse(request.SaveId))
+        {
+            return new SaveFailedEvent { Code = "save_in_use", Message = "That save slot is currently in use by a live session." };
         }
 
         var deleted = await this.saveManager.DeleteSaveAsync(request.SaveId, cancellationToken);
@@ -6679,8 +7661,14 @@ public sealed class GameServerRuntime
             fingerprint = composed.LoadOrderFingerprint ?? effectiveContent.Version.Hash;
         }
 
+        if (this.IsSaveInUse(saveId))
+        {
+            return null;
+        }
+
+        var lobbyHostId = lobby.Members.FirstOrDefault(m => m.IsHost)?.PlayerId;
         var loaded = this.saveManager.LoadAsync(saveId, effectiveContent).GetAwaiter().GetResult();
-        if (!loaded.Success || loaded.State is null)
+        if (!loaded.Success || loaded.State is null || !lobbyHostId.HasValue || loaded.Metadata?.HostPlayerId != lobbyHostId)
         {
             return null;
         }
@@ -6752,7 +7740,7 @@ public sealed class GameServerRuntime
         this.RestorePendingTravel(loaded.State);
         this.AttachRuntimePersistence(session);
         this.sessions[session.SessionId] = session;
-        this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
+        this.RegisterLobbyParticipants(session.State.GameId, lobby);
         return session;
     }
 

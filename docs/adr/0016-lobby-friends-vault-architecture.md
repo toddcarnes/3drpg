@@ -74,3 +74,10 @@ The Lobby System ticket (`#22`) covers pre-game coordination: lobby creation/joi
 ### Neutral
 - Full details and rationale are on the `#22` resolution comment.
 - Lobbies remain transient across server restarts; vault/saves are the durable state.
+
+## Addendum (#77 - Role-Aware Session Authority, Spectator Access & Leaving)
+
+- **Session participants**: Running sessions track Player and Spectator participants separately; Lobby-only members are not session participants until they switch to Spectator in an InGame lobby. Late spectator joins and re-entry from an InGame lobby re-register the member on snapshot access.
+- **Strict authorization**: Spectators may only request GetGameSnapshot, LeaveGameRequest, follow-target changes, and chat; all other game requests return not_a_player. Players control only the active-party character whose OwnerId matches their PlayerId (no first-character fallback): missing control returns no_controlled_character, and character management/detail requests may target only the caller's own active character (no host inventory override). Follow-target validation uses live session active-party character ids.
+- **Observer TUI and lobby gating**: Lobby menus gate staging/readiness to Players, show Enter Game for Players, Watch Game for Spectators, and Switch to Spectator for Lobby-only members. The observer view shows an observer banner, party overview, optional followed-character focus, shared log, read-only pending-vote status, follow-target and stop-watching controls, with no gameplay commands; #77 does not add new hidden/LOS/fog filtering (owned by #71).
+- **Leaving**: LeaveGameRequest is role-aware (host Save & Leave, Player Leave Session, Spectator Stop Watching). Leaving removes session membership immediately and updates/cancels pending votes like a disconnect; the session continues for remaining participants and ends only when the last participant leaves (LeaveGameResponse.SessionEnded), returning the TUI to the lobby when the session remains live.

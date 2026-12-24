@@ -194,6 +194,7 @@ public sealed class TcpGameServer : IAsyncDisposable
                     this.clients.TryRemove(clientId, out _);
                     if (connection.PlayerId is { } disconnectedPlayerId)
                     {
+                        this.runtime.NotifyPlayerDisconnected(disconnectedPlayerId);
                         try
                         {
                             await this.runtime.FlushAutosaveForPlayerAsync(disconnectedPlayerId, CancellationToken.None);
@@ -298,9 +299,9 @@ public sealed class TcpGameServer : IAsyncDisposable
                 var (id, _, message) = ProtocolPacketCodec.Unpack(frame);
                 requestId = id;
                 requestMessage = message;
-                BindPlayerIdFromRequest(connection, message);
+                this.BindPlayerIdFromRequest(connection, message);
                 response = await this.runtime.HandleAsync(message, cancellationToken);
-                BindPlayerIdFromResponse(connection, response);
+                this.BindPlayerIdFromResponse(connection, response);
             }
             catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException)
             {
@@ -333,7 +334,7 @@ public sealed class TcpGameServer : IAsyncDisposable
         }
     }
 
-    private static void BindPlayerIdFromRequest(ClientConnection connection, object request)
+    private void BindPlayerIdFromRequest(ClientConnection connection, object request)
     {
         var playerIdProp = request.GetType().GetProperty("PlayerId");
         if (playerIdProp is not null && playerIdProp.PropertyType == typeof(Guid))
@@ -341,22 +342,38 @@ public sealed class TcpGameServer : IAsyncDisposable
             var value = (Guid)playerIdProp.GetValue(request)!;
             if (value != Guid.Empty)
             {
-                connection.PlayerId = value;
+                this.SetConnectionPlayerId(connection, value);
             }
         }
     }
 
-    private static void BindPlayerIdFromResponse(ClientConnection connection, object? response)
+    private void BindPlayerIdFromResponse(ClientConnection connection, object? response)
     {
         switch (response)
         {
             case CreateProfileResponse created when created.PlayerId != Guid.Empty:
-                connection.PlayerId = created.PlayerId;
+                this.SetConnectionPlayerId(connection, created.PlayerId);
                 break;
             case ProfileAuthenticatedResponse authed when authed.PlayerId != Guid.Empty:
-                connection.PlayerId = authed.PlayerId;
+                this.SetConnectionPlayerId(connection, authed.PlayerId);
                 break;
         }
+    }
+
+    private void SetConnectionPlayerId(ClientConnection connection, Guid playerId)
+    {
+        if (connection.PlayerId == playerId)
+        {
+            return;
+        }
+
+        if (connection.PlayerId is { } previous && previous != Guid.Empty)
+        {
+            this.runtime.NotifyPlayerDisconnected(previous);
+        }
+
+        connection.PlayerId = playerId;
+        this.runtime.NotifyPlayerConnected(playerId);
     }
 
     private async Task BroadcastMutationAsync(

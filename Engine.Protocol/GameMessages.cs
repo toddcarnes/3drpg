@@ -415,6 +415,10 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets pending interrupted overland travel summary, if any.</summary>
     [Key(27)]
     public PendingTravelMessage? PendingTravel { get; set; }
+
+    /// <summary>Gets or sets the pending shared-time action vote, if any.</summary>
+    [Key(28)]
+    public GamePendingSharedTimeActionMessage? PendingSharedTimeAction { get; set; }
 }
 
 /// <summary>One elevation layer snapshot for <see cref="SceneProjectionMode.Full3D"/> clients.</summary>
@@ -1637,4 +1641,138 @@ public sealed class GameCharacterManagementResponse
     /// <summary>Gets or sets refreshed snapshot.</summary>
     [Key(3)]
     public GameSnapshotResponse Snapshot { get; set; } = new();
+}
+
+/// <summary>Per-voter state in a pending shared-time action vote.</summary>
+[MessagePackObject]
+public sealed class GamePendingSharedTimeVoterMessage
+{
+    /// <summary>Gets or sets voter player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets voter display name.</summary>
+    [Key(1)]
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets vote status (0 = pending, 1 = approve, 2 = reject).</summary>
+    [Key(2)]
+    public int Status { get; set; }
+}
+
+/// <summary>Snapshot projection of a pending shared-time action (rest or focused-rest attunement) vote.</summary>
+[MessagePackObject]
+public sealed class GamePendingSharedTimeActionMessage
+{
+    /// <summary>Gets or sets pending action id.</summary>
+    [Key(0)]
+    public Guid ActionId { get; set; }
+
+    /// <summary>Gets or sets action kind (short_rest, long_rest, attune, end_attunement).</summary>
+    [Key(1)]
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets human-readable proposal description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets initiating player id.</summary>
+    [Key(3)]
+    public Guid InitiatorPlayerId { get; set; }
+
+    /// <summary>Gets or sets initiating character id.</summary>
+    [Key(4)]
+    public Guid InitiatorCharacterId { get; set; }
+
+    /// <summary>Gets or sets initiating player/character display label.</summary>
+    [Key(5)]
+    public string InitiatorName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets eligible voters and their current votes.</summary>
+    [Key(6)]
+    public GamePendingSharedTimeVoterMessage[] Voters { get; set; } = Array.Empty<GamePendingSharedTimeVoterMessage>();
+
+    /// <summary>Gets or sets number of eligible voters.</summary>
+    [Key(7)]
+    public int EligibleCount { get; set; }
+
+    /// <summary>Gets or sets number of approve votes cast so far.</summary>
+    [Key(8)]
+    public int YesVotes { get; set; }
+
+    /// <summary>Gets or sets deadline UTC ticks.</summary>
+    [Key(9)]
+    public long ExpiresAtUtcTicks { get; set; }
+}
+
+/// <summary>Request voting on a pending shared-time action.</summary>
+[MessagePackObject]
+public sealed class VoteSharedTimeActionRequest
+{
+    /// <summary>Gets or sets voting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets pending action id.</summary>
+    [Key(2)]
+    public Guid ActionId { get; set; }
+
+    /// <summary>Gets or sets whether the voter approves the action.</summary>
+    [Key(3)]
+    public bool Approve { get; set; }
+}
+
+/// <summary>Request cancelling a pending shared-time action (initiator only).</summary>
+[MessagePackObject]
+public sealed class CancelSharedTimeActionRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets pending action id.</summary>
+    [Key(2)]
+    public Guid ActionId { get; set; }
+}
+
+/// <summary>Request leaving an in-progress game session.</summary>
+[MessagePackObject]
+public sealed class LeaveGameRequest
+{
+    /// <summary>Gets or sets leaving player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
+/// <summary>Response confirming a player left a game session.</summary>
+[MessagePackObject]
+public sealed class LeaveGameResponse
+{
+    /// <summary>Gets or sets game id.</summary>
+    [Key(0)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets whether leave succeeded.</summary>
+    [Key(1)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets result message.</summary>
+    [Key(2)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether this leave ended the session (last participant).</summary>
+    [Key(3)]
+    public bool SessionEnded { get; set; }
 }

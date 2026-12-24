@@ -76,6 +76,7 @@ internal static class Program
             storagePaths: storage)
         {
             AutoSaveInterval = options.AutoSaveInterval,
+            SharedTimeVoteTimeout = options.SharedTimeVoteTimeout,
         };
         var server = new TcpGameServer(runtime, options);
         using var shutdown = new ManualResetEventSlim(false);

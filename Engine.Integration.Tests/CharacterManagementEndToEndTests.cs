@@ -81,6 +81,23 @@ public sealed class CharacterManagementEndToEndTests : IDisposable
             RestKind = (int)RestKind.LongRest,
         }));
         Assert.True(hostRest.Success, hostRest.Message);
+        var pendingRest = Assert.IsType<GamePendingSharedTimeActionMessage>(hostRest.Snapshot.PendingSharedTimeAction);
+        Assert.Equal("long_rest", pendingRest.Kind);
+        Assert.Equal(2, pendingRest.EligibleCount);
+        Assert.Equal(1, pendingRest.YesVotes);
+        Assert.Equal(0, hostRest.Snapshot.ElapsedSeconds);
+
+        var approvedRest = Assert.IsType<GameActionResponse>(await guestClient.SendAsync(new VoteSharedTimeActionRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = started.GameId,
+            ActionId = pendingRest.ActionId,
+            Approve = true,
+        }));
+        Assert.True(approvedRest.Success, approvedRest.Message);
+        Assert.Null(approvedRest.Snapshot.PendingSharedTimeAction);
+        Assert.Equal(8 * 3600, approvedRest.Snapshot.ElapsedSeconds);
+
         var hostDetail = Assert.IsType<GameCharacterDetailResponse>(await hostClient.SendAsync(new GetCharacterDetailRequest
         {
             PlayerId = host.PlayerId,

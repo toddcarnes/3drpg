@@ -128,6 +128,12 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
             DisplayName = "Village Checkpoint",
         }));
         Assert.Equal("village-slot-1", saved.SaveId);
+        var leaveBeforeResume = Assert.IsType<LeaveGameResponse>(await runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leaveBeforeResume.Success);
 
         var saves = Assert.IsType<SaveListResponse>(await runtime.HandleAsync(new ListSavesRequest { PlayerId = profile.PlayerId }));
         var slot = Assert.Single(saves.Saves, s => s.SaveId == "village-slot-1");
@@ -141,6 +147,12 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
             ResumeAsLobby = false,
         }));
         Assert.Equal("watchtower-village", soloResume.SceneId);
+        var leaveSoloResume = Assert.IsType<LeaveGameResponse>(await runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = soloResume.GameId,
+        }));
+        Assert.True(leaveSoloResume.Success);
 
         var coopResume = Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new LoadGameRequest
         {
@@ -205,6 +217,12 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
         await runtime.HandleAsync(new SetLobbyReadyRequest { LobbyId = lobby.Lobby.LobbyId, PlayerId = profile.PlayerId, Ready = true });
         var started = Assert.IsType<LobbyStartedEvent>(await runtime.HandleAsync(new StartLobbyRequest { LobbyId = lobby.Lobby.LobbyId, PlayerId = profile.PlayerId }));
         await runtime.HandleAsync(new SaveGameRequest { PlayerId = profile.PlayerId, GameId = started.GameId, SaveId = "modded-save", DisplayName = "Modded Save" });
+        var leaveModded = Assert.IsType<LeaveGameResponse>(await runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leaveModded.Success);
 
         // Removing unreferenced mod requires explicit host confirmation
         var blocked = Assert.IsType<SaveFailedEvent>(await runtime.HandleAsync(new LoadGameRequest
