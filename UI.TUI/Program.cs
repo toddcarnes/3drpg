@@ -149,6 +149,8 @@ internal sealed class TuiApplication
     private Guid? playerId;
     private string? displayName;
     private string? friendTag;
+    private string? loginUsername;
+    private string? loginPassword;
     private LobbyStateMessage? currentLobby;
     private Guid? activeGameId;
     private string? creationClassId;
@@ -181,12 +183,226 @@ internal sealed class TuiApplication
     {
         try
         {
-            await this.MainMenuLoopAsync();
+            while (true)
+            {
+                Exception? failure = null;
+                try
+                {
+                    await this.MainMenuLoopAsync();
+                    return;
+                }
+                catch (Exception ex) when (TuiRecovery.IsConnectionException(ex))
+                {
+                    failure = ex;
+                }
+                catch (Exception ex)
+                {
+                    this.ShowUnexpectedErrorAndReturnToMenu(ex);
+                    continue;
+                }
+
+                while (failure is not null)
+                {
+                    var shouldResume = await this.HandleRecoveryAsync(failure);
+                    if (!shouldResume)
+                    {
+                        this.ResetConnectionToMainMenu();
+                        break;
+                    }
+
+                    try
+                    {
+                        await this.ResumeAfterRecoveryAsync();
+                        failure = null;
+                    }
+                    catch (Exception ex) when (TuiRecovery.IsConnectionException(ex))
+                    {
+                        failure = ex;
+                    }
+                    catch (Exception ex)
+                    {
+                        this.ShowUnexpectedErrorAndReturnToMenu(ex);
+                        failure = null;
+                    }
+                }
+            }
         }
         finally
         {
             await this.ShutdownAsync();
         }
+    }
+
+    private async Task<bool> HandleRecoveryAsync(Exception initialException)
+    {
+        var failure = initialException;
+        while (true)
+        {
+            var inActiveGame = this.activeGameId is not null;
+            ClearScreen();
+            AnsiConsole.Write(new Panel(
+                $"{Markup.Escape(TuiRecovery.DescribeConnectionFailure(failure, inActiveGame))}\n\n" +
+                $"[grey]{Markup.Escape(failure.Message)}[/]")
+            {
+                Header = new PanelHeader("CONNECTION PROBLEM"),
+                Border = BoxBorder.Rounded,
+                BorderStyle = new Style(Color.Yellow),
+                Expand = true,
+            });
+            this.RenderPendingNotice();
+            var options = TuiRecovery.BuildRecoveryOptions(failure is TimeoutException, inActiveGame);
+            var choice = Choose("Connection Recovery", options);
+            if (choice == "Return to Main Menu")
+            {
+                this.pendingNotice = "[yellow]Returned to the main menu disconnected. Choose a menu action to reconnect and log in.[/]";
+                return false;
+            }
+
+            if (choice == "Retry")
+            {
+                try
+                {
+                    if (await this.TryRetryCurrentContextAsync())
+                    {
+                        this.pendingNotice = "[green]Connection recovered.[/]";
+                        return true;
+                    }
+
+                    this.pendingNotice = "[yellow]The current session could not be refreshed. Returned to the main menu.[/]";
+                    return false;
+                }
+                catch (Exception ex) when (TuiRecovery.IsConnectionException(ex))
+                {
+                    failure = ex;
+                    continue;
+                }
+            }
+
+            if (choice == "Reconnect & Resume")
+            {
+                var result = await TuiRecovery.ReconnectAndAuthenticateAsync(
+                    this.client,
+                    this.host,
+                    this.port,
+                    this.loginUsername,
+                    this.loginPassword);
+                if (result.Success)
+                {
+                    if (result.Authenticated)
+                    {
+                        this.playerId = result.PlayerId;
+                        this.displayName = result.DisplayName;
+                        this.friendTag = result.FriendTag;
+                    }
+
+                    this.pendingNotice = "[green]Reconnected.[/]";
+                    return true;
+                }
+
+                if (!result.ConnectionFailed)
+                {
+                    this.pendingNotice = $"[red]{Markup.Escape(result.ErrorMessage ?? "Could not log in again.")}[/]";
+                    return false;
+                }
+
+                failure = new IOException(result.ErrorMessage ?? "Could not reconnect to the server.");
+            }
+        }
+    }
+
+    private async Task<bool> TryRetryCurrentContextAsync()
+    {
+        if (this.playerId is not null && this.activeGameId is { } gameId)
+        {
+            var response = await this.client.SendAsync(
+                new GetGameSnapshotRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    ProjectionMode = SceneProjectionMode.LayerSlice2D,
+                },
+                timeout: TimeSpan.FromSeconds(5));
+            return response is GameSnapshotResponse;
+        }
+
+        return this.client.IsConnected;
+    }
+
+    private async Task ResumeAfterRecoveryAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        if (this.currentLobby is not null)
+        {
+            var lobbyResponse = await this.client.SendAsync(
+                new GetLobbyStateRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    LobbyId = this.currentLobby.LobbyId,
+                },
+                timeout: TimeSpan.FromSeconds(10));
+            if (lobbyResponse is LobbyStateUpdatedEvent updated)
+            {
+                this.currentLobby = updated.Lobby;
+                if (updated.Lobby.ActiveGameId is not null)
+                {
+                    this.activeGameId = updated.Lobby.ActiveGameId;
+                }
+                else if (updated.Lobby.Status != 1)
+                {
+                    this.activeGameId = null;
+                }
+
+                await this.LobbyMenuAsync();
+                return;
+            }
+
+            var detail = lobbyResponse is LobbyErrorEvent error ? error.Message : "the lobby is no longer available";
+            this.pendingNotice = $"[yellow]Could not resume the lobby: {Markup.Escape(detail)} Returned to the main menu.[/]";
+            this.currentLobby = null;
+            this.activeGameId = null;
+            return;
+        }
+
+        if (this.activeGameId is { } gameId)
+        {
+            await this.RunGameAsync(gameId);
+        }
+    }
+
+    private void ResetConnectionToMainMenu()
+    {
+        this.client.Disconnect();
+        this.playerId = null;
+        this.displayName = null;
+        this.friendTag = null;
+        this.loginUsername = null;
+        this.loginPassword = null;
+        this.currentLobby = null;
+        this.activeGameId = null;
+        this.pendingFriendRequests = Array.Empty<PendingFriendRequestMessage>();
+        this.saveStatus.Reset();
+        this.overlandController.Reset();
+        this.overlandMap = null;
+        this.creationClassId = null;
+    }
+
+    private void ShowUnexpectedErrorAndReturnToMenu(Exception ex)
+    {
+        ClearScreen();
+        AnsiConsole.Write(new Panel($"[red]{Markup.Escape(ex.Message)}[/]")
+        {
+            Header = new PanelHeader("UNEXPECTED ERROR - RETURNING TO MAIN MENU"),
+            Border = BoxBorder.Rounded,
+            BorderStyle = new Style(Color.Red),
+            Expand = true,
+        });
+        Pause();
+        this.ResetConnectionToMainMenu();
+        this.pendingNotice = $"[red]Something went wrong: {Markup.Escape(ex.Message)}. Returned to the main menu.[/]";
     }
 
     internal async Task EnsureConnectedAsync(bool allowAutoStartLocalServer = true)
@@ -291,6 +507,8 @@ internal sealed class TuiApplication
                     this.playerId = created.PlayerId;
                     this.displayName = created.DisplayName;
                     this.friendTag = created.FriendTag;
+                    this.loginUsername = username;
+                    this.loginPassword = password;
                     this.ShowProfile(created);
                     return true;
                 }
@@ -307,6 +525,8 @@ internal sealed class TuiApplication
                     this.playerId = authenticated.PlayerId;
                     this.displayName = authenticated.DisplayName;
                     this.friendTag = authenticated.FriendTag;
+                    this.loginUsername = username;
+                    this.loginPassword = password;
                     this.pendingNotice = $"[green]Welcome back, {Markup.Escape(authenticated.DisplayName)} ({Markup.Escape(authenticated.FriendTag)})[/]";
                     return true;
                 }
@@ -366,7 +586,7 @@ internal sealed class TuiApplication
                     ClearScreen();
                     AnsiConsole.Write(new Rule("[yellow]Join Co-op Game[/]").LeftJustified());
                     var joinHost = AskText("Server host (localhost or LAN/Tailscale IP)", this.host);
-                    var joinPort = AskInt("Server port", this.port);
+                    var joinPort = AskInt("Server port", this.port, 1, 65535);
                     if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: false, joinHost, joinPort))
                     {
                         await this.JoinLobbyAsync();
@@ -699,7 +919,7 @@ internal sealed class TuiApplication
                     return backRequest;
                 }
 
-                var characterName = AskText("Character name (blank to go back):");
+                var characterName = AskText("Character name (blank to go back):").Trim();
                 if (string.IsNullOrWhiteSpace(characterName))
                 {
                     return backRequest;
@@ -735,11 +955,18 @@ internal sealed class TuiApplication
         Dictionary<string, int>? baseScores = null;
         if (method != 2)
         {
-            var defaultScores = methodName == "PointBuy" ? "15,14,13,12,10,8" : "15,14,13,12,10,8";
-            var raw = AskText("Ability scores (Str,Dex,Con,Int,Wis,Cha):", defaultScores);
-            var values = raw.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(v => int.Parse(v.Trim(), CultureInfo.InvariantCulture)).ToArray();
-            var names = new[] { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
-            baseScores = names.Select((name, index) => (name, value: index < values.Length ? values[index] : 10)).ToDictionary(x => x.name, x => x.value);
+            const string defaultScores = "15,14,13,12,10,8";
+            while (true)
+            {
+                var raw = AskText("Ability scores (Str,Dex,Con,Int,Wis,Cha):", defaultScores);
+                if (TuiInputValidation.TryParseBaseAbilityScores(method, raw, out var parsedScores, out var scoreError))
+                {
+                    baseScores = parsedScores;
+                    break;
+                }
+
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(scoreError!)}[/]");
+            }
         }
 
         if (method == 2)
@@ -756,41 +983,12 @@ internal sealed class TuiApplication
         while (true)
         {
             var increaseRaw = AskText(increasePrompt, defaultIncreases);
-            increases = new Dictionary<string, int>();
-            var invalid = false;
-            foreach (var token in increaseRaw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            if (TuiInputValidation.TryParseBackgroundIncreases(increaseRaw, allowed, out increases, out var increaseError))
             {
-                var parts = token.Split(':', 2);
-                if (parts.Length != 2 || !int.TryParse(parts[1].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var amount))
-                {
-                    invalid = true;
-                    break;
-                }
-
-                var ability = allowed.FirstOrDefault(a => string.Equals(a, parts[0].Trim(), StringComparison.OrdinalIgnoreCase));
-                if (ability is null)
-                {
-                    invalid = true;
-                    break;
-                }
-
-                increases[ability] = amount;
+                break;
             }
 
-            if (invalid || increases.Count == 0)
-            {
-                AnsiConsole.MarkupLine($"[red]Use Ability:Amount entries for only: {allowedText}. Example: {defaultIncreases}[/]");
-                continue;
-            }
-
-            var pattern = increases.Values.Where(v => v > 0).OrderBy(v => v).ToArray();
-            if (!pattern.SequenceEqual(new[] { 1, 1, 1 }) && !pattern.SequenceEqual(new[] { 1, 2 }))
-            {
-                AnsiConsole.MarkupLine("[red]Background increases must be +2/+1 or +1/+1/+1 across the background's abilities.[/]");
-                continue;
-            }
-
-            break;
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(increaseError!)}[/]");
         }
 
         return new CreationChoiceRequest
@@ -1318,8 +1516,8 @@ internal sealed class TuiApplication
         var name = AskText("Lobby name", defaultName);
         var visibilityName = Choose("Visibility", new[] { "Public", "FriendsOrInvite", "Private" });
         var visibility = visibilityName switch { "Public" => 0, "FriendsOrInvite" => 1, _ => 2 };
-        var maxPlayers = AskInt("Max players (1-6)", 6);
-        var maxSpectators = AskInt("Max spectators", 16);
+        var maxPlayers = AskInt("Max players (1-6)", 6, 1, 6);
+        var maxSpectators = AskInt("Max spectators (0-64)", 16, 0, 64);
         var password = AskText("Password (optional)", string.Empty);
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
@@ -2363,6 +2561,13 @@ internal sealed class TuiApplication
         });
         if (initial is not GameSnapshotResponse snapshot)
         {
+            if (initial is LobbyErrorEvent initialError &&
+                initialError.Code == "game_not_found" &&
+                this.activeGameId == gameId)
+            {
+                this.activeGameId = null;
+            }
+
             this.ShowError(initial);
             return;
         }
@@ -3071,7 +3276,8 @@ internal sealed class TuiApplication
                             PlayerId = this.playerId.Value,
                             GameId = gameId,
                         });
-                        if (restDetailResponse is GameCharacterDetailResponse restDetail &&
+                        var restDetail = restDetailResponse as GameCharacterDetailResponse;
+                        if (restDetail is not null &&
                             restDetail.PreparedSpellLimit > 0 &&
                             restDetail.PrepareSpellCandidates.Length > 0)
                         {
@@ -3090,8 +3296,42 @@ internal sealed class TuiApplication
 
                         if (restIdx == 2)
                         {
-                            swapOutId = AskText("Weapon id to replace (e.g. flail):");
-                            swapInId = AskText("New mastered weapon id (e.g. longsword):");
+                            if (restDetail is null)
+                            {
+                                this.ShowError(restDetailResponse);
+                                continue;
+                            }
+
+                            if (restDetail.WeaponMasteryReplaceOptions.Length == 0)
+                            {
+                                log.Add("No Weapon Mastery is available to replace.");
+                                continue;
+                            }
+
+                            if (restDetail.WeaponMasteryLearnOptions.Length == 0)
+                            {
+                                log.Add("No proficient weapon with a Mastery property is available to learn.");
+                                continue;
+                            }
+
+                            var replaceLabels = restDetail.WeaponMasteryReplaceOptions.Select(FormatWeaponMasteryOption).ToArray();
+                            var replaceIndex = ChooseIndex("Weapon Mastery: choose a mastered weapon to replace", replaceLabels, null, true);
+                            if (replaceIndex < 0)
+                            {
+                                log.Add("Long Rest cancelled.");
+                                continue;
+                            }
+
+                            var learnLabels = restDetail.WeaponMasteryLearnOptions.Select(FormatWeaponMasteryOption).ToArray();
+                            var learnIndex = ChooseIndex("Weapon Mastery: choose a proficient weapon to learn", learnLabels, null, true);
+                            if (learnIndex < 0)
+                            {
+                                log.Add("Long Rest cancelled.");
+                                continue;
+                            }
+
+                            swapOutId = restDetail.WeaponMasteryReplaceOptions[replaceIndex].ItemId;
+                            swapInId = restDetail.WeaponMasteryLearnOptions[learnIndex].ItemId;
                         }
                     }
 
@@ -3497,16 +3737,7 @@ internal sealed class TuiApplication
             var quantity = 1;
             if (action.Kind == "drop" && selected.Quantity > 1)
             {
-                while (true)
-                {
-                    quantity = AskInt($"Quantity to drop (1-{selected.Quantity})", 1);
-                    if (quantity >= 1 && quantity <= selected.Quantity)
-                    {
-                        break;
-                    }
-
-                    AnsiConsole.MarkupLine($"[red]Enter a quantity between 1 and {selected.Quantity}.[/]");
-                }
+                quantity = AskInt($"Quantity to drop (1-{selected.Quantity})", 1, 1, selected.Quantity);
             }
 
             object result = action.Kind switch
@@ -3653,17 +3884,7 @@ internal sealed class TuiApplication
                 }
 
                 var selectedGroup = candidateGroups[itemIndex];
-                int quantity;
-                while (true)
-                {
-                    quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity);
-                    if (quantity >= 1 && quantity <= selectedGroup.TotalQuantity)
-                    {
-                        break;
-                    }
-
-                    AnsiConsole.MarkupLine($"[red]Enter a quantity between 1 and {selectedGroup.TotalQuantity}.[/]");
-                }
+                var quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity, 1, selectedGroup.TotalQuantity);
 
                 var remaining = quantity;
                 foreach (var entry in selectedGroup.Entries)
@@ -3704,17 +3925,7 @@ internal sealed class TuiApplication
             else
             {
                 var selectedGroup = contentGroups[choiceIndex - 1];
-                int quantity;
-                while (true)
-                {
-                    quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity);
-                    if (quantity >= 1 && quantity <= selectedGroup.TotalQuantity)
-                    {
-                        break;
-                    }
-
-                    AnsiConsole.MarkupLine($"[red]Enter a quantity between 1 and {selectedGroup.TotalQuantity}.[/]");
-                }
+                var quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity, 1, selectedGroup.TotalQuantity);
 
                 var remaining = quantity;
                 foreach (var content in selectedGroup.Entries)
@@ -6491,6 +6702,13 @@ internal sealed class TuiApplication
         });
         if (initial is not GameSnapshotResponse snapshot)
         {
+            if (initial is LobbyErrorEvent initialError &&
+                initialError.Code == "game_not_found" &&
+                this.activeGameId == gameId)
+            {
+                this.activeGameId = null;
+            }
+
             this.ShowError(initial);
             return;
         }
@@ -6690,6 +6908,11 @@ internal sealed class TuiApplication
         });
     }
 
+    internal static string FormatWeaponMasteryOption(GameWeaponMasteryOptionMessage option)
+        => string.IsNullOrWhiteSpace(option.MasteryProperty)
+            ? option.Name
+            : $"{option.Name} ({option.MasteryProperty})";
+
     private async Task PromptSaveGameAsync(Guid gameId, List<string> log)
     {
         if (this.playerId is null)
@@ -6699,8 +6922,67 @@ internal sealed class TuiApplication
 
         ClearScreen();
         AnsiConsole.Write(new Rule("[bold yellow]Save Game[/]").LeftJustified());
-        var saveId = AskText("Save slot id (letters/numbers/hyphens, blank for current slot)", string.Empty).Trim();
-        var displayName = AskText("Save display name", $"{this.displayName ?? "Hero"} Save").Trim();
+        var savesResponse = await this.client.SendAsync(new ListSavesRequest { PlayerId = this.playerId.Value });
+        var slots = savesResponse is SaveListResponse saveList
+            ? saveList.Saves.OrderByDescending(slot => slot.UpdatedAtTicks).ToArray()
+            : Array.Empty<SaveSlotMessage>();
+        var choices = new List<string> { "Save to Current Slot" };
+        choices.AddRange(slots.Select(slot =>
+            $"Save As Existing Slot: {slot.DisplayName} — {new DateTime(slot.UpdatedAtTicks, DateTimeKind.Utc).ToLocalTime():yyyy-MM-dd HH:mm}"));
+        choices.Add("Create New Save Slot...");
+        choices.Add("Cancel");
+        var choiceIndex = ChooseIndex("Save Game", choices, null, allowEscape: true);
+        if (choiceIndex < 0 || choiceIndex == choices.Count - 1)
+        {
+            return;
+        }
+
+        var saveId = string.Empty;
+        var displayName = string.Empty;
+        if (choiceIndex == 0)
+        {
+            saveId = string.Empty;
+            displayName = string.Empty;
+        }
+        else if (choiceIndex <= slots.Length)
+        {
+            var selectedSlot = slots[choiceIndex - 1];
+            if (!Confirm($"Overwrite save '{selectedSlot.DisplayName}'?"))
+            {
+                return;
+            }
+
+            saveId = selectedSlot.SaveId;
+            displayName = selectedSlot.DisplayName;
+        }
+        else
+        {
+            string validatedName;
+            while (true)
+            {
+                var rawName = AskText("New save display name (blank to cancel):", string.Empty);
+                if (string.IsNullOrWhiteSpace(rawName))
+                {
+                    return;
+                }
+
+                if (TuiInputValidation.TryValidateSaveDisplayName(rawName, out validatedName, out var nameError))
+                {
+                    break;
+                }
+
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(nameError!)}[/]");
+            }
+
+            displayName = validatedName;
+            var existingIds = slots.Select(slot => slot.SaveId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            saveId = TuiInputValidation.GenerateSaveSlotId(displayName, DateTime.UtcNow);
+            for (var attempt = 0; attempt < 5 && existingIds.Contains(saveId); attempt++)
+            {
+                saveId = TuiInputValidation.GenerateSaveSlotId(displayName, DateTime.UtcNow);
+            }
+        }
+
         this.saveStatus.MarkStarted();
         var resp = await this.client.SendAsync(new SaveGameRequest
         {
@@ -7687,68 +7969,179 @@ internal sealed class TuiApplication
                 continue;
             }
 
-            object request;
-            switch (choice)
+            if (choice == "List Friends")
             {
-                case "List Friends":
-                    request = new ListFriendsRequest { PlayerId = this.playerId.Value };
-                    break;
-                case "Send Friend Request":
-                    var targetId = PromptGuidOrCancel("Target PlayerId");
-                    if (targetId is null)
-                    {
-                        continue;
-                    }
+                var listResponse = await this.client.SendAsync(new ListFriendsRequest { PlayerId = this.playerId.Value });
+                if (listResponse is FriendListUpdatedEvent list)
+                {
+                    this.RenderFriends(list.Friends);
+                    Pause();
+                }
+                else
+                {
+                    this.ShowError(listResponse);
+                }
 
-                    request = new SendFriendRequestMessage
-                    {
-                        PlayerId = this.playerId.Value,
-                        TargetPlayerId = targetId.Value,
-                    };
-                    break;
-                case "Remove Friend":
-                    var friendId = PromptGuidOrCancel("Friend PlayerId");
-                    if (friendId is null)
-                    {
-                        continue;
-                    }
-
-                    request = new RemoveFriendMessage
-                    {
-                        PlayerId = this.playerId.Value,
-                        FriendId = friendId.Value,
-                    };
-                    break;
-                default:
-                    var blockedId = PromptGuidOrCancel("Blocked PlayerId");
-                    if (blockedId is null)
-                    {
-                        continue;
-                    }
-
-                    request = new BlockPlayerMessage
-                    {
-                        PlayerId = this.playerId.Value,
-                        TargetPlayerId = blockedId.Value,
-                    };
-                    break;
+                continue;
             }
 
-            var response = await this.client.SendAsync(request);
-            if (response is FriendListUpdatedEvent list)
+            if (choice == "Send Friend Request")
             {
-                this.RenderFriends(list.Friends);
+                var target = await this.PromptSearchProfileAsync();
+                if (target is null)
+                {
+                    continue;
+                }
+
+                var sendResponse = await this.client.SendAsync(new SendFriendRequestMessage
+                {
+                    PlayerId = this.playerId.Value,
+                    TargetPlayerId = target.PlayerId,
+                });
+                if (sendResponse is FriendRequestReceivedEvent received)
+                {
+                    this.pendingNotice = $"[green]Friend request sent to {Markup.Escape(target.DisplayName)} ({Markup.Escape(target.FriendTag)}).[/]";
+                }
+                else if (sendResponse is FriendListUpdatedEvent list)
+                {
+                    this.RenderFriends(list.Friends);
+                    Pause();
+                }
+                else
+                {
+                    this.ShowError(sendResponse);
+                }
+
+                continue;
+            }
+
+            if (choice == "Remove Friend")
+            {
+                var friend = await this.PromptSelectFriendAsync("Remove Friend");
+                if (friend is null)
+                {
+                    continue;
+                }
+
+                if (!Confirm($"Remove {friend.DisplayName} ({friend.FriendTag}) from friends?"))
+                {
+                    continue;
+                }
+
+                var removeResponse = await this.client.SendAsync(new RemoveFriendMessage
+                {
+                    PlayerId = this.playerId.Value,
+                    FriendId = friend.PlayerId,
+                });
+                if (removeResponse is FriendListUpdatedEvent list)
+                {
+                    this.RenderFriends(list.Friends);
+                    Pause();
+                }
+                else
+                {
+                    this.ShowError(removeResponse);
+                }
+
+                continue;
+            }
+
+            var blocked = await this.PromptSelectFriendAsync("Block Player");
+            if (blocked is null)
+            {
+                continue;
+            }
+
+            if (!Confirm($"Block {blocked.DisplayName} ({blocked.FriendTag})? This also removes the friendship."))
+            {
+                continue;
+            }
+
+            var blockResponse = await this.client.SendAsync(new BlockPlayerMessage
+            {
+                PlayerId = this.playerId.Value,
+                TargetPlayerId = blocked.PlayerId,
+            });
+            if (blockResponse is FriendListUpdatedEvent blockedList)
+            {
+                this.RenderFriends(blockedList.Friends);
                 Pause();
-            }
-            else if (response is FriendRequestReceivedEvent received)
-            {
-                this.pendingNotice = $"[green]Friend request sent to {received.ToPlayerId}[/]";
             }
             else
             {
-                this.ShowError(response);
+                this.ShowError(blockResponse);
             }
         }
+    }
+
+    private async Task<ProfileSearchResultMessage?> PromptSearchProfileAsync()
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        while (true)
+        {
+            var query = AskText("Search profiles by display name or friend tag (blank to cancel):");
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return null;
+            }
+
+            var response = await this.client.SendAsync(new SearchProfilesRequest
+            {
+                PlayerId = this.playerId.Value,
+                Query = query.Trim(),
+            });
+            if (response is not ProfileSearchResponse results)
+            {
+                this.ShowError(response);
+                Pause();
+                return null;
+            }
+
+            if (results.Results.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[yellow]No matching profiles found. Try another display name or friend tag.[/]");
+                continue;
+            }
+
+            var labels = results.Results
+                .Select(result => $"{result.DisplayName} ({result.FriendTag})")
+                .ToArray();
+            var picked = ChooseIndex("Matching Profiles", labels, null, true);
+            return picked < 0 ? null : results.Results[picked];
+        }
+    }
+
+    private async Task<FriendProfileMessage?> PromptSelectFriendAsync(string title)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var response = await this.client.SendAsync(new ListFriendsRequest { PlayerId = this.playerId.Value });
+        if (response is not FriendListUpdatedEvent list)
+        {
+            this.ShowError(response);
+            Pause();
+            return null;
+        }
+
+        if (list.Friends.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[grey]You have no friends in your friends list yet.[/]");
+            Pause();
+            return null;
+        }
+
+        var labels = list.Friends
+            .Select(friend => $"{friend.DisplayName} ({friend.FriendTag})")
+            .ToArray();
+        var picked = ChooseIndex(title, labels, null, true);
+        return picked < 0 ? null : list.Friends[picked];
     }
 
     private async Task SettingsMenuAsync()
@@ -9212,17 +9605,28 @@ internal sealed class TuiApplication
         return string.IsNullOrWhiteSpace(raw) && defaultValue is not null ? defaultValue : raw ?? string.Empty;
     }
 
-    private static int AskInt(string prompt, int defaultValue)
+    internal static int AskInt(string prompt, int defaultValue, int min = int.MinValue, int max = int.MaxValue)
     {
         while (true)
         {
-            var raw = AskText(prompt, defaultValue.ToString(CultureInfo.InvariantCulture));
-            if (int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            var safeDefault = Math.Clamp(defaultValue, min, max);
+            var raw = AskText(prompt, safeDefault.ToString(CultureInfo.InvariantCulture));
+            if (!int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
             {
-                return value;
+                var message = min != int.MinValue && max != int.MaxValue
+                    ? $"Enter a whole number between {min} and {max}."
+                    : "Enter a whole number.";
+                AnsiConsole.MarkupLine($"[red]{message}[/]");
+                continue;
             }
 
-            AnsiConsole.MarkupLine("[red]Enter a number.[/]");
+            if (value < min || value > max)
+            {
+                AnsiConsole.MarkupLine($"[red]Enter a number between {min} and {max}.[/]");
+                continue;
+            }
+
+            return value;
         }
     }
 
@@ -9230,26 +9634,5 @@ internal sealed class TuiApplication
     {
         var raw = AskText($"{prompt} (y/N)", "n");
         return raw.Trim().StartsWith("y", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static Guid? PromptGuidOrCancel(string prompt)
-    {
-        while (true)
-        {
-            var raw = AskText(prompt + " (blank to cancel):");
-            if (string.IsNullOrWhiteSpace(raw) ||
-                string.Equals(raw.Trim(), "cancel", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(raw.Trim(), "back", StringComparison.OrdinalIgnoreCase))
-            {
-                return null;
-            }
-
-            if (Guid.TryParse(raw.Trim(), out var value))
-            {
-                return value;
-            }
-
-            AnsiConsole.MarkupLine("[red]Invalid GUID. Press Enter on a blank line to cancel.[/]");
-        }
     }
 }

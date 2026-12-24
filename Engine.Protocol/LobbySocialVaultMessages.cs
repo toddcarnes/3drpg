@@ -924,6 +924,49 @@ public sealed class VaultCharacterDeletedEvent
     public bool Deleted { get; set; }
 }
 
+/// <summary>Request searching player profiles by friend tag, username, or display name fragment.</summary>
+[MessagePackObject]
+public sealed class SearchProfilesRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets search query.</summary>
+    [Key(1)]
+    public string Query { get; set; } = string.Empty;
+}
+
+/// <summary>Profile summary result for player-search pickers.</summary>
+[MessagePackObject]
+public sealed class ProfileSearchResultMessage
+{
+    /// <summary>Gets or sets player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets friend tag.</summary>
+    [Key(2)]
+    public string FriendTag { get; set; } = string.Empty;
+}
+
+/// <summary>Response listing matching profiles for friend request pickers.</summary>
+[MessagePackObject]
+public sealed class ProfileSearchResponse
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets matching profiles.</summary>
+    [Key(1)]
+    public ProfileSearchResultMessage[] Results { get; set; } = Array.Empty<ProfileSearchResultMessage>();
+}
+
 /// <summary>Friend profile DTO.</summary>
 [MessagePackObject]
 public sealed class FriendProfileMessage

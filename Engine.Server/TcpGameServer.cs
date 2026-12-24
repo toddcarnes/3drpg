@@ -327,10 +327,36 @@ public sealed class TcpGameServer : IAsyncDisposable
                 break;
             }
 
+            if (response is ProfileAuthenticatedResponse authenticated)
+            {
+                await this.NotifyReconnectedPlayerAsync(authenticated.PlayerId, cancellationToken);
+            }
+
             if (requestMessage is not null)
             {
                 await this.BroadcastMutationAsync(connection, requestMessage, response, cancellationToken);
             }
+        }
+    }
+
+    private async Task NotifyReconnectedPlayerAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var reconnect = this.runtime.Lobbies.ReconnectMember(playerId);
+        if (!reconnect.Success || reconnect.Lobby is null)
+        {
+            return;
+        }
+
+        foreach (var member in reconnect.Lobby.Members)
+        {
+            var tailored = this.runtime.GetLobbyStateForPlayer(reconnect.Lobby.LobbyId, member.PlayerId);
+            if (tailored is null)
+            {
+                continue;
+            }
+
+            var payload = ProtocolPacketCodec.Pack(new LobbyStateUpdatedEvent { Lobby = tailored }, Guid.Empty);
+            await this.PushToPlayersAsync(new[] { member.PlayerId }, -1, payload, cancellationToken);
         }
     }
 

@@ -366,6 +366,7 @@ public sealed class GameServerRuntime
             RemoveFriendMessage request => await this.HandleRemoveFriendAsync(request, cancellationToken),
             BlockPlayerMessage request => await this.HandleBlockPlayerAsync(request, cancellationToken),
             ListFriendsRequest request => await this.HandleListFriendsAsync(request, cancellationToken),
+            SearchProfilesRequest request => await this.HandleSearchProfilesAsync(request, cancellationToken),
             ListPendingFriendRequestsRequest request => await this.HandleListPendingFriendRequestsAsync(request, cancellationToken),
             CreateLobbyRequest request => this.HandleCreateLobby(request),
             JoinLobbyRequest request => this.HandleJoinLobby(request),
@@ -1035,6 +1036,35 @@ public sealed class GameServerRuntime
 
     private async Task<object> HandleListFriendsAsync(ListFriendsRequest request, CancellationToken cancellationToken)
         => await this.BuildFriendListAsync(request.PlayerId, cancellationToken);
+
+    private async Task<object> HandleSearchProfilesAsync(SearchProfilesRequest request, CancellationToken cancellationToken)
+    {
+        var query = (request.Query ?? string.Empty).Trim();
+        if (query.Length == 0)
+        {
+            return new ProfileSearchResponse { PlayerId = request.PlayerId };
+        }
+
+        if (query.Length > 64)
+        {
+            query = query[..64];
+        }
+
+        var profiles = await this.Social.FindProfilesAsync(query, cancellationToken);
+        return new ProfileSearchResponse
+        {
+            PlayerId = request.PlayerId,
+            Results = profiles
+                .Where(profile => profile.PlayerId != request.PlayerId)
+                .Select(profile => new ProfileSearchResultMessage
+                {
+                    PlayerId = profile.PlayerId,
+                    DisplayName = profile.DisplayName,
+                    FriendTag = profile.FriendTag,
+                })
+                .ToArray(),
+        };
+    }
 
     private async Task<object> HandleListPendingFriendRequestsAsync(ListPendingFriendRequestsRequest request, CancellationToken cancellationToken)
     {
@@ -2887,6 +2917,8 @@ public sealed class GameServerRuntime
                     return mastery is not null ? $"{weapon.Name} ({mastery})" : weapon.Name;
                 })
                 .ToArray(),
+            WeaponMasteryReplaceOptions = this.BuildWeaponMasteryReplaceOptions(character),
+            WeaponMasteryLearnOptions = this.BuildWeaponMasteryLearnOptions(character),
             ExpertiseSkills = sheet.Proficiencies.ExpertiseSkills.OrderBy(s => s, StringComparer.Ordinal).ToArray(),
             Alignment = character.Alignment is { } alignment ? CharacterAlignmentFormatting.ToDisplayName(alignment) : null,
             PassivePerception = sheet.PassivePerception,
@@ -2969,6 +3001,44 @@ public sealed class GameServerRuntime
             .OrderBy(level => level.Key, StringComparer.OrdinalIgnoreCase)
             .Select(level => this.Content.Classes.GetValueOrDefault(level.Key))
             .FirstOrDefault(cls => cls?.Spellcasting is not null);
+    }
+
+    private GameWeaponMasteryOptionMessage[] BuildWeaponMasteryReplaceOptions(Character character)
+        => character.WeaponMasteries
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(id =>
+            {
+                var definition = this.Content.Items.GetValueOrDefault(id);
+                return new GameWeaponMasteryOptionMessage
+                {
+                    ItemId = id,
+                    Name = definition?.Name ?? id,
+                    MasteryProperty = definition?.Mechanics?.Weapon?.MasteryProperty?.ToString() ?? string.Empty,
+                };
+            })
+            .OrderBy(option => option.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(option => option.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
+    private GameWeaponMasteryOptionMessage[] BuildWeaponMasteryLearnOptions(Character character)
+    {
+        var proficiencies = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
+        var mastered = character.WeaponMasteries.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return this.Content.Items.Values
+            .Where(item =>
+                item.Type == ItemType.Weapon &&
+                item.Mechanics?.Weapon?.MasteryProperty is not null &&
+                !mastered.Contains(item.Id) &&
+                SkillRules.IsProficientWithWeapon(proficiencies, item))
+            .Select(item => new GameWeaponMasteryOptionMessage
+            {
+                ItemId = item.Id,
+                Name = item.Name,
+                MasteryProperty = item.Mechanics?.Weapon?.MasteryProperty?.ToString() ?? string.Empty,
+            })
+            .OrderBy(option => option.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(option => option.ItemId, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     private GameSpellOptionMessage[] BuildPrepareSpellCandidates(Character character, ClassDefinition? casterClass)

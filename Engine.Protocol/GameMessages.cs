@@ -1196,6 +1196,31 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets formatted concentration duration text when concentrating.</summary>
     [Key(61)]
     public string? ConcentrationDurationText { get; set; }
+
+    /// <summary>Gets or sets valid currently mastered weapon options for a Long Rest Weapon Mastery swap.</summary>
+    [Key(62)]
+    public GameWeaponMasteryOptionMessage[] WeaponMasteryReplaceOptions { get; set; } = Array.Empty<GameWeaponMasteryOptionMessage>();
+
+    /// <summary>Gets or sets valid proficient weapons with a Mastery property available to learn.</summary>
+    [Key(63)]
+    public GameWeaponMasteryOptionMessage[] WeaponMasteryLearnOptions { get; set; } = Array.Empty<GameWeaponMasteryOptionMessage>();
+}
+
+/// <summary>Option summary for a Weapon Mastery swap picker.</summary>
+[MessagePackObject]
+public sealed class GameWeaponMasteryOptionMessage
+{
+    /// <summary>Gets or sets weapon content id.</summary>
+    [Key(0)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets weapon display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets mastery property display label.</summary>
+    [Key(2)]
+    public string MasteryProperty { get; set; } = string.Empty;
 }
 
 /// <summary>Summary of one spell for UI spell pickers and spellbooks.</summary>

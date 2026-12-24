@@ -603,6 +603,15 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal(0, shortRest.Snapshot.ActiveParty[0].HitDiceRemaining);
         Assert.Equal(1, shortRest.Snapshot.ActiveParty[0].HitDiceTotal);
 
+        var detailBeforeSwap = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Contains(detailBeforeSwap.WeaponMasteryReplaceOptions, option => option.ItemId == "flail" && option.Name == "Flail" && option.MasteryProperty == "Sap");
+        Assert.Contains(detailBeforeSwap.WeaponMasteryLearnOptions, option => option.ItemId == "longsword" && option.Name == "Longsword" && option.MasteryProperty == "Sap");
+        Assert.DoesNotContain(detailBeforeSwap.WeaponMasteryLearnOptions, option => option.ItemId is "greatsword" or "javelin" or "flail");
+
         // Injure again, then Long Rest restores full HP and Hit Dice
         ch = session.State.Characters.Values.Single();
         session.SetState(
@@ -631,6 +640,9 @@ public sealed class TuiClientEndToEndTests : IDisposable
         }));
         Assert.Contains("Longsword (Sap)", detailAfterSwap.WeaponMasteries);
         Assert.DoesNotContain("Flail (Sap)", detailAfterSwap.WeaponMasteries);
+        Assert.Contains(detailAfterSwap.WeaponMasteryReplaceOptions, option => option.ItemId == "longsword");
+        Assert.DoesNotContain(detailAfterSwap.WeaponMasteryReplaceOptions, option => option.ItemId == "flail");
+        Assert.Contains(detailAfterSwap.WeaponMasteryLearnOptions, option => option.ItemId == "flail");
 
         // Immediate second Long Rest is blocked by SRD 16-hour cooldown
         var tooSoon = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRestRequest

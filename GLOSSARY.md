@@ -90,7 +90,7 @@
 
 **Language**: A spoken, signed, or secret tongue from the SRD Standard or Rare language tables; every character begins with Common plus two Standard languages, with additional languages granted by features or backgrounds.
 
-**Weapon Mastery**: A class feature allowing a character to master specific proficient weapon types and unlock each weapon's mastery property (Cleave, Graze, Nick, Push, Sap, Slow, Topple, or Vex).
+**Weapon Mastery**: A class feature allowing a character to master specific proficient weapon types and unlock each weapon's mastery property (Cleave, Graze, Nick, Push, Sap, Slow, Topple, or Vex). Weapon Mastery swap candidates are exposed structurally by character detail so Long Rest swap pickers display names and properties instead of raw item ids.
 
 **Character Sheet**: The canonical rules record of a character — identity, chosen class/species/lineage/background, final ability scores, hit points, AC, initiative, attack bonuses, save DCs, spell slots and spells, equipment, traits and features — consumed by the other rules systems.
 
@@ -292,6 +292,8 @@
 
 **Presence**: A player's availability status (Online, InLobby, InGame, Spectating, Away, or Appear Offline) visible only to Friends.
 
+**Profile Search**: The protocol-backed discovery flow (`SearchProfilesRequest` / `ProfileSearchResponse`, backed by `SocialService.FindProfilesAsync`) that finds profiles by display name, username, or Friend Tag for the friend-request picker, avoiding raw PlayerId prompts.
+
 **Blocked Player**: A player whose requests, invites, and chat are rejected to prevent harassment.
 
 **Procedural Generation**: Deterministic seeded creation of world terrain, dungeons, settlements, NPCs, quests, encounters, and loot from content templates rather than hand-authoring every instance.
@@ -450,7 +452,9 @@
 
 **Save Owner**: The single profile recorded as a save's required HostPlayerId; only the Save Owner may list, load, save, or delete the save and host its Co-op Resume Lobby. Unowned saves are hidden and unusable.
 
-**Save Slot**: A named or identified save file representing a campaign branch; autosave writes the active slot, while a manual save-as creates another slot.
+**Save Slot**: A named or identified save file representing a campaign branch; autosave writes the active slot, while a manual save-as creates another slot. The TUI presents owned slots through pickers and generates a safe slot id automatically for new saves.
+
+**Connection Recovery**: The TUI recovery boundary for connection/timeout failures: a non-fatal panel explaining server autosave behavior and offering Retry (active-game request timeout), Reconnect & Resume (in-memory credential re-authentication, server lobby reconnect, state refresh), or Return to Main Menu (client reset, app kept running).
 
 **Snapshot**: An immutable serialized copy of the full Game State at a point in time; the authoritative restore source for a save.
 
