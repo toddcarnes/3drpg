@@ -140,6 +140,7 @@ internal sealed class TuiApplication
     private readonly string? savesPath;
     private readonly string? profilesPath;
     private readonly OverlandPlayController overlandController = new();
+    private readonly SaveStatusTracker saveStatus = new();
     private MapRenderMode mapRenderMode = MapRenderMode.DawnLikeNative16;
     private OverlandMapSnapshotMessage? overlandMap;
     private string host;
@@ -2313,6 +2314,7 @@ internal sealed class TuiApplication
 
         this.overlandController.Reset();
         this.overlandMap = null;
+        this.saveStatus.Reset();
         var initial = await this.client.SendAsync(new GetGameSnapshotRequest
         {
             PlayerId = this.playerId.Value,
@@ -2449,17 +2451,29 @@ internal sealed class TuiApplication
                 return;
             }
 
-            var (polledKey, polledSnapshot) = await this.ReadGameKeyOrPollAsync(gameId, snapshot);
-            if (polledSnapshot is not null)
+            var polled = await this.ReadGameKeyOrPollAsync(gameId, snapshot, log);
+            if (polled.UpdatedSnapshot is not null)
             {
-                snapshot = polledSnapshot;
+                snapshot = polled.UpdatedSnapshot;
                 SyncSharedLog(log, snapshot, ref syncedSharedCount);
                 logScroll = 0;
                 continue;
             }
 
-            if (polledKey is not { } key)
+            if (polled.RefreshRequested || polled.Key is not { } key)
             {
+                continue;
+            }
+
+            if (key.Key is ConsoleKey.Q or ConsoleKey.Escape)
+            {
+                if (await this.TrySaveAndLeaveAsync(gameId, log))
+                {
+                    return;
+                }
+
+                logScroll = 0;
+                TrimGameLog(log);
                 continue;
             }
 
@@ -4897,6 +4911,56 @@ internal sealed class TuiApplication
     private static string? NullIfWhiteSpace(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+    internal static SaveGameRequest BuildSaveAndLeaveRequest(Guid playerId, Guid gameId)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+        };
+
+    private async Task<bool> TrySaveAndLeaveAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return true;
+        }
+
+        ClearScreen();
+        var choice = Choose("Leave Game", new[] { "Save & Leave", "Cancel" }, allowEscape: true);
+        if (choice != "Save & Leave")
+        {
+            return false;
+        }
+
+        this.saveStatus.MarkStarted();
+        var resp = await this.client.SendAsync(BuildSaveAndLeaveRequest(this.playerId.Value, gameId));
+        if (resp is SaveCompletedEvent completed)
+        {
+            this.saveStatus.MarkCompleted(completed.UpdatedAtTicks);
+            log.Add($"Saved game '{completed.DisplayName}' (slot: {completed.SaveId}).");
+            this.pendingNotice = $"[green]Saved '{Markup.Escape(completed.DisplayName)}'.[/]";
+            return true;
+        }
+
+        if (resp is SaveFailedEvent failed)
+        {
+            this.saveStatus.MarkFailed(failed.Code, failed.Message);
+            log.Add($"Save failed ({failed.Code}): {failed.Message}");
+            ClearScreen();
+            AnsiConsole.Write(new Panel($"[bold red]Save failed[/] ({Markup.Escape(failed.Code)}): {Markup.Escape(failed.Message)}\nProgress was not saved; you are still in the game.")
+            {
+                Header = new PanelHeader("SAVE FAILED"),
+                Border = BoxBorder.Rounded,
+                BorderStyle = new Style(Color.Red),
+            });
+            Pause();
+            return false;
+        }
+
+        log.Add(FormatGameError(resp));
+        return false;
+    }
+
     private async Task PromptSaveGameAsync(Guid gameId, List<string> log)
     {
         if (this.playerId is null)
@@ -4908,6 +4972,7 @@ internal sealed class TuiApplication
         AnsiConsole.Write(new Rule("[bold yellow]Save Game[/]").LeftJustified());
         var saveId = AskText("Save slot id (letters/numbers/hyphens, blank for current slot)", string.Empty).Trim();
         var displayName = AskText("Save display name", $"{this.displayName ?? "Hero"} Save").Trim();
+        this.saveStatus.MarkStarted();
         var resp = await this.client.SendAsync(new SaveGameRequest
         {
             PlayerId = this.playerId.Value,
@@ -4917,17 +4982,22 @@ internal sealed class TuiApplication
         });
         if (resp is SaveCompletedEvent completed)
         {
+            this.saveStatus.MarkCompleted(completed.UpdatedAtTicks);
             var msg = $"Saved game '{completed.DisplayName}' (slot: {completed.SaveId}).";
             log.Add(msg);
             AnsiConsole.MarkupLine($"[green]{Markup.Escape(msg)}[/]");
         }
         else if (resp is SaveFailedEvent failed)
         {
+            this.saveStatus.MarkFailed(failed.Code, failed.Message);
+            log.Add($"Save failed ({failed.Code}): {failed.Message}");
             AnsiConsole.MarkupLine($"[red]Save failed ({Markup.Escape(failed.Code)}): {Markup.Escape(failed.Message)}[/]");
         }
         else
         {
+            this.saveStatus.MarkFailed("unexpected_response", resp.GetType().Name);
             this.ShowError(resp);
+            log.Add(FormatGameError(resp));
         }
 
         Pause();
@@ -5117,35 +5187,72 @@ internal sealed class TuiApplication
         TrimGameLog(log);
     }
 
-    private async Task<(ConsoleKeyInfo? Key, GameSnapshotResponse? UpdatedSnapshot)> ReadGameKeyOrPollAsync(Guid gameId, GameSnapshotResponse currentSnapshot)
+    private async Task<GamePollResult> ReadGameKeyOrPollAsync(Guid gameId, GameSnapshotResponse currentSnapshot, List<string> log)
     {
         if (Console.IsInputRedirected || this.playerId is null)
         {
-            return (Console.ReadKey(intercept: true), null);
+            return new GamePollResult(Console.ReadKey(intercept: true), null, false);
         }
 
         _ = currentSnapshot;
-        while (!Console.KeyAvailable)
+        while (true)
         {
             GameSnapshotResponse? latestSnapshot = null;
+            var refreshRequested = false;
             while (this.client.TryDequeuePush(out var pushed))
             {
                 if (pushed is GameSnapshotResponse snapshot && snapshot.GameId == gameId)
                 {
                     latestSnapshot = snapshot;
                 }
+                else if (this.TryApplySavePush(pushed, log))
+                {
+                    refreshRequested = true;
+                }
             }
 
             if (latestSnapshot is not null)
             {
-                return (null, latestSnapshot);
+                return new GamePollResult(null, latestSnapshot, refreshRequested);
+            }
+
+            if (refreshRequested)
+            {
+                return new GamePollResult(null, null, true);
+            }
+
+            if (Console.KeyAvailable)
+            {
+                return new GamePollResult(Console.ReadKey(intercept: true), null, false);
             }
 
             await Task.Delay(50);
         }
-
-        return (Console.ReadKey(intercept: true), null);
     }
+
+    private bool TryApplySavePush(object pushed, List<string> log)
+    {
+        switch (pushed)
+        {
+            case AutoSaveStartedEvent started:
+                this.saveStatus.Apply(started);
+                return true;
+            case AutoSaveCompletedEvent completed:
+                this.saveStatus.Apply(completed);
+                return true;
+            case SaveFailedEvent failed:
+                this.saveStatus.Apply(failed);
+                log.Add($"Autosave failed ({failed.Code}): {failed.Message}");
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private readonly record struct GamePollResult(
+        ConsoleKeyInfo? Key,
+        GameSnapshotResponse? UpdatedSnapshot,
+        bool RefreshRequested);
 
     private static void TrimGameLog(List<string> log)
     {
@@ -5185,6 +5292,12 @@ internal sealed class TuiApplication
             : isOverland
                 ? $"[bold green]OVERLAND[/]  ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
                 : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [Enter][/]" : string.Empty);
+        var saveStatusMarkup = this.saveStatus.BuildMarkup();
+        if (!string.IsNullOrEmpty(saveStatusMarkup))
+        {
+            headerText += $"  •  {saveStatusMarkup}";
+        }
+
         root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  {headerText}")
         {
             Border = BoxBorder.Rounded,

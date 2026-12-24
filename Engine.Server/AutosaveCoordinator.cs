@@ -19,9 +19,17 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
     private readonly SemaphoreSlim writeGate = new(1, 1);
     private readonly CancellationTokenSource loopCts = new();
     private readonly TimeSpan? interval;
-    private (GameState State, SaveMetadata Metadata)? pending;
+    private PendingSave? pending;
     private Task? loopTask;
+    private Task? immediateFlushTask;
+    private bool immediateFlushRequested;
     private bool disposed;
+
+    /// <summary>Raised when an automatic save attempt starts.</summary>
+    public event Action<SaveMetadata>? AutosaveStarted;
+
+    /// <summary>Raised when an automatic save attempt finishes (success or failure).</summary>
+    public event Action<SaveOperationResult, SaveMetadata>? AutosaveFinished;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="AutosaveCoordinator"/> class.
@@ -99,7 +107,55 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
                 this.CoalescedCount++;
             }
 
-            this.pending = (state, metadata);
+            this.pending = new PendingSave(state, metadata, AutoSave: true);
+        }
+    }
+
+    /// <summary>
+    /// Queues an automatic save snapshot and starts an immediate coalesced background flush.
+    /// </summary>
+    /// <param name="state">Immutable game state snapshot.</param>
+    /// <param name="metadata">Save metadata.</param>
+    public void QueueAutosave(GameState state, SaveMetadata metadata)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(metadata);
+        lock (this.gate)
+        {
+            if (this.disposed)
+            {
+                return;
+            }
+
+            if (this.pending is not null)
+            {
+                this.CoalescedCount++;
+            }
+
+            this.pending = new PendingSave(state, metadata, AutoSave: true);
+            this.immediateFlushRequested = true;
+            if (this.immediateFlushTask is null)
+            {
+                this.immediateFlushTask = Task.Run(this.RunImmediateFlushLoopAsync);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Ensures a dirty snapshot is pending for periodic autosave without replacing a newer pending snapshot.
+    /// </summary>
+    /// <param name="state">Immutable game state snapshot.</param>
+    /// <param name="metadata">Save metadata.</param>
+    public void EnsureDirty(GameState state, SaveMetadata metadata)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(metadata);
+        lock (this.gate)
+        {
+            if (!this.disposed && this.pending is null)
+            {
+                this.pending = new PendingSave(state, metadata, AutoSave: true);
+            }
         }
     }
 
@@ -145,10 +201,26 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
     /// <param name="state">Game state snapshot.</param>
     /// <param name="metadata">Save metadata.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="autoSave">Whether this save is an automatic save (emits autosave events and retries on failure).</param>
     /// <returns>Save operation result.</returns>
-    public async Task<SaveOperationResult> TriggerAsync(GameState state, SaveMetadata metadata, CancellationToken cancellationToken = default)
+    public async Task<SaveOperationResult> TriggerAsync(
+        GameState state,
+        SaveMetadata metadata,
+        CancellationToken cancellationToken = default,
+        bool autoSave = false)
     {
-        this.NotifyDirty(state, metadata);
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(metadata);
+        lock (this.gate)
+        {
+            if (this.pending is not null)
+            {
+                this.CoalescedCount++;
+            }
+
+            this.pending = new PendingSave(state, metadata, autoSave);
+        }
+
         var result = await this.FlushCoreAsync(cancellationToken);
         return result.Result ?? new SaveOperationResult(false, metadata, SaveErrorCode.Io, "Save did not complete.");
     }
@@ -174,6 +246,23 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
             }
         }
 
+        Task? immediateTask;
+        lock (this.gate)
+        {
+            immediateTask = this.immediateFlushTask;
+        }
+
+        if (immediateTask is not null)
+        {
+            try
+            {
+                await immediateTask;
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }
+
         await this.FlushCoreAsync(CancellationToken.None);
         this.loopCts.Dispose();
         this.writeGate.Dispose();
@@ -184,7 +273,7 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
         await this.writeGate.WaitAsync(cancellationToken);
         try
         {
-            (GameState State, SaveMetadata Metadata)? request;
+            PendingSave? request;
             lock (this.gate)
             {
                 request = this.pending;
@@ -196,11 +285,57 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
                 return (false, null);
             }
 
-            var result = await this.saveManager.SaveSlotAsync(request.Value.State, request.Value.Metadata, cancellationToken);
+            var pendingSave = request.Value;
+            if (pendingSave.AutoSave)
+            {
+                this.RaiseAutosaveStarted(pendingSave.Metadata);
+            }
+
+            SaveOperationResult result;
+            try
+            {
+                result = await this.saveManager.SaveSlotAsync(pendingSave.State, pendingSave.Metadata, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                if (pendingSave.AutoSave)
+                {
+                    lock (this.gate)
+                    {
+                        if (this.pending is null)
+                        {
+                            this.pending = pendingSave;
+                        }
+                    }
+                }
+
+                throw;
+            }
+            catch (Exception ex)
+            {
+                result = new SaveOperationResult(false, pendingSave.Metadata, SaveErrorCode.Io, ex.Message);
+            }
+
+            if (!result.Success && pendingSave.AutoSave)
+            {
+                lock (this.gate)
+                {
+                    if (this.pending is null)
+                    {
+                        this.pending = pendingSave;
+                    }
+                }
+            }
+
             this.LastResult = result;
             if (result.Success)
             {
                 this.SaveCount++;
+            }
+
+            if (pendingSave.AutoSave)
+            {
+                this.RaiseAutosaveFinished(result, pendingSave.Metadata);
             }
 
             return (true, result);
@@ -225,4 +360,57 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
         {
         }
     }
+
+    private async Task RunImmediateFlushLoopAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                lock (this.gate)
+                {
+                    if (!this.immediateFlushRequested)
+                    {
+                        this.immediateFlushTask = null;
+                        return;
+                    }
+
+                    this.immediateFlushRequested = false;
+                }
+
+                await this.FlushCoreAsync(CancellationToken.None);
+            }
+        }
+        catch (Exception)
+        {
+            lock (this.gate)
+            {
+                this.immediateFlushTask = null;
+            }
+        }
+    }
+
+    private void RaiseAutosaveStarted(SaveMetadata metadata)
+    {
+        try
+        {
+            this.AutosaveStarted?.Invoke(metadata);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private void RaiseAutosaveFinished(SaveOperationResult result, SaveMetadata metadata)
+    {
+        try
+        {
+            this.AutosaveFinished?.Invoke(result, metadata);
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private readonly record struct PendingSave(GameState State, SaveMetadata Metadata, bool AutoSave);
 }

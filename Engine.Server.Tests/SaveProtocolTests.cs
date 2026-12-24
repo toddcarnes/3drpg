@@ -77,6 +77,8 @@ public sealed class SaveProtocolTests
         });
         Assert.Equal(2, restored.CharacterCount);
         Assert.Equal("Recovered backup", restored.Warnings[0]);
+        var autoStarted = RoundTrip(new AutoSaveStartedEvent { SaveId = "slot-1" });
+        Assert.Equal("slot-1", autoStarted.SaveId);
         var auto = RoundTrip(new AutoSaveCompletedEvent { SaveId = "slot-1", UpdatedAtTicks = 300 });
         Assert.Equal("slot-1", auto.SaveId);
     }

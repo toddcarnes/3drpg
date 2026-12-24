@@ -73,7 +73,10 @@ internal static class Program
             new JsonContentLoader(options.ContentPath),
             options.SavesPath,
             options.ProfileDatabasePath,
-            storagePaths: storage);
+            storagePaths: storage)
+        {
+            AutoSaveInterval = options.AutoSaveInterval,
+        };
         var server = new TcpGameServer(runtime, options);
         using var shutdown = new ManualResetEventSlim(false);
         Console.CancelKeyPress += (_, eventArgs) =>

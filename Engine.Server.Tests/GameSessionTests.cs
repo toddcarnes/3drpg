@@ -3,6 +3,7 @@ namespace Engine.Server.Tests;
 using Engine.Core.Domain;
 using Engine.Core.Rules;
 using Engine.Core.Save;
+using Engine.Protocol;
 using Engine.Server;
 using Microsoft.Data.Sqlite;
 using Xunit;
@@ -105,6 +106,137 @@ public sealed class GameSessionTests : IDisposable
     }
 
     [Fact]
+    public async Task AutosaveCoordinator_RetainsPendingSnapshotOnFailureAndRetries()
+    {
+        var fake = new FakeSaveManager { FailNextSave = true };
+        await using var coordinator = new AutosaveCoordinator(fake);
+        var results = new List<SaveOperationResult>();
+        coordinator.AutosaveFinished += (result, _) => results.Add(result);
+        coordinator.NotifyDirty(CreateState(55), Metadata("slot", "Campaign"));
+
+        var first = await coordinator.FlushWithResultAsync();
+        Assert.False(first.Success);
+        Assert.True(coordinator.HasPending);
+        Assert.Single(results);
+        Assert.False(results[0].Success);
+
+        var second = await coordinator.FlushWithResultAsync();
+        Assert.True(second.Success, second.Error);
+        Assert.False(coordinator.HasPending);
+        Assert.Equal(2, results.Count);
+        Assert.Equal(1, coordinator.SaveCount);
+        Assert.Single(fake.SavedStates);
+        Assert.Equal(55, fake.SavedStates[0].Clock.ElapsedSeconds);
+    }
+
+    [Fact]
+    public async Task AutosaveCoordinator_TriggerAutoSaveEmitsStartedAndCompletedEvents()
+    {
+        var fake = new FakeSaveManager();
+        await using var coordinator = new AutosaveCoordinator(fake);
+        var started = 0;
+        var completed = 0;
+        SaveMetadata? startedMetadata = null;
+        coordinator.AutosaveStarted += metadata =>
+        {
+            started++;
+            startedMetadata = metadata;
+        };
+        coordinator.AutosaveFinished += (result, _) =>
+        {
+            Assert.True(result.Success);
+            completed++;
+        };
+
+        var result = await coordinator.TriggerAsync(CreateState(66), Metadata("slot", "Campaign"), autoSave: true);
+        Assert.True(result.Success, result.Error);
+        Assert.Equal(1, started);
+        Assert.Equal(1, completed);
+        Assert.Equal("slot", startedMetadata?.SaveId);
+        Assert.Single(fake.SavedStates);
+    }
+
+    [Fact]
+    public async Task GameSession_RequestAutosaveQueuesImmediateFlushAndRaisesProtocolEvents()
+    {
+        var fake = new FakeSaveManager();
+        var initial = CreateState(10);
+        await using var session = new GameSession(
+            Guid.NewGuid(),
+            initial,
+            fake,
+            "active-slot",
+            "Active Campaign",
+            autosaveInterval: TimeSpan.FromHours(1));
+        var started = new TaskCompletionSource<AutoSaveStartedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completed = new TaskCompletionSource<AutoSaveCompletedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.AutoSaveStarted += evt => started.TrySetResult(evt);
+        session.AutoSaveCompleted += evt => completed.TrySetResult(evt);
+
+        session.SetState(initial with { Clock = new GameClock(42) });
+        session.RequestAutosave();
+
+        var startedEvent = await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var completedEvent = await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("active-slot", startedEvent.SaveId);
+        Assert.Equal("active-slot", completedEvent.SaveId);
+        Assert.True(completedEvent.UpdatedAtTicks > 0);
+        Assert.Single(fake.SavedStates);
+        Assert.Equal(42, fake.SavedStates[0].Clock.ElapsedSeconds);
+    }
+
+    [Fact]
+    public async Task GameSession_PeriodicAutosaveIntervalIsWiredFromConstructor()
+    {
+        var fake = new FakeSaveManager();
+        var initial = CreateState(10);
+        await using var session = new GameSession(
+            Guid.NewGuid(),
+            initial,
+            fake,
+            "active-slot",
+            "Active Campaign",
+            autosaveInterval: TimeSpan.FromMilliseconds(20));
+        session.SetState(initial with { Clock = new GameClock(77) });
+
+        for (var i = 0; i < 100 && fake.SavedStates.Count == 0; i++)
+        {
+            await Task.Delay(10);
+        }
+
+        Assert.Single(fake.SavedStates);
+        Assert.Equal(77, fake.SavedStates[0].Clock.ElapsedSeconds);
+    }
+
+    [Fact]
+    public async Task GameSession_AutosaveFailureRaisesFailedEventAndKeepsStatePending()
+    {
+        var fake = new FakeSaveManager { FailNextSave = true };
+        var initial = CreateState(10);
+        await using var session = new GameSession(
+            Guid.NewGuid(),
+            initial,
+            fake,
+            "active-slot",
+            "Active Campaign",
+            autosaveInterval: TimeSpan.FromHours(1));
+        var failed = new TaskCompletionSource<SaveFailedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        session.AutoSaveFailed += evt => failed.TrySetResult(evt);
+
+        var result = await session.TriggerAutosaveAsync();
+
+        Assert.False(result.Success);
+        var failedEvent = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("io", failedEvent.Code);
+        Assert.Equal("disk full", failedEvent.Message);
+        Assert.True(session.Autosave.HasPending);
+
+        var retry = await session.FlushAutosaveAsync();
+        Assert.True(retry.Success, retry.Error);
+        Assert.False(session.Autosave.HasPending);
+    }
+
+    [Fact]
     public async Task GameSession_ManualSaveLoadSaveAsAndShutdownWorkWithSqliteManager()
     {
         var manager = new SaveManager(this.tempDirectory);
@@ -147,6 +279,8 @@ public sealed class GameSessionTests : IDisposable
     {
         public List<GameState> SavedStates { get; } = new();
 
+        public bool FailNextSave { get; set; }
+
         public Task SaveAsync(GameState state, CancellationToken cancellationToken = default)
         {
             this.SavedStates.Add(state);
@@ -155,6 +289,12 @@ public sealed class GameSessionTests : IDisposable
 
         public Task<SaveOperationResult> SaveSlotAsync(GameState state, SaveMetadata metadata, CancellationToken cancellationToken = default)
         {
+            if (this.FailNextSave)
+            {
+                this.FailNextSave = false;
+                return Task.FromResult(new SaveOperationResult(false, metadata, SaveErrorCode.Io, "disk full"));
+            }
+
             this.SavedStates.Add(state);
             return Task.FromResult(new SaveOperationResult(true, metadata));
         }

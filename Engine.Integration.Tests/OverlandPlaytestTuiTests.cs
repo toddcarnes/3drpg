@@ -513,6 +513,154 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
         await server.StopAsync();
     }
 
+    [Fact]
+    public async Task SaveAndLeave_PersistsProgressAfterLastManualSaveAndEmitsSaveStatusEvents()
+    {
+        var contentRoot = FindContentRoot();
+        var dataDir = Path.Combine(this.tempDirectory, "save-leave-flow");
+        var storage = new ServerStoragePaths(
+            dataDir,
+            Path.Combine(dataDir, "saves"),
+            Path.Combine(dataDir, "packs"),
+            Path.Combine(dataDir, "profiles.db"),
+            Path.Combine(dataDir, "settings.json"));
+        storage.EnsureDirectoriesExist();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(contentRoot),
+            storage.SavesDirectory,
+            storage.ProfileDatabasePath,
+            rng: RngState.Create(424242),
+            storagePaths: storage)
+        {
+            AutoSaveInterval = TimeSpan.FromHours(1),
+        };
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest
+        {
+            Username = "saveleavetui",
+            Password = "secret",
+        }));
+        var character = await CreateFighterAsync(client, profile.PlayerId, "Bram");
+        var worldCreation = new WorldCreationSettingsMessage
+        {
+            CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+            WorldName = "Save & Leave Frontier",
+            WorldgenPresetId = "raider-gauntlet",
+            WorldSize = (int)WorldSize.Small,
+            Options = new WorldGenerationOptionsMessage
+            {
+                SettlementDensity = 0.85,
+                SiteDensity = 0.75,
+                MonsterAbundance = 1.0,
+                WildlifeAbundance = 1.0,
+                HazardIntensity = 0.0,
+            },
+        };
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = profile.DisplayName,
+            Settings = TuiApplication.CreateSoloLobbySettings(profile.DisplayName, worldCreation),
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = character.CharacterId,
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            Ready = true,
+        }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+        }));
+        var gameId = started.GameId;
+        var snapshot = Assert.IsType<GameSnapshotResponse>(await client.SendAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var leave = Assert.IsType<OverlandActionResponse>(await client.SendAsync(
+            OverlandPlayController.BuildExitRequest(
+                profile.PlayerId,
+                gameId,
+                snapshot.Exits.First(exit => exit.TargetSceneId == "overland"))));
+        Assert.True(leave.Success, leave.Message);
+
+        var manualSave = Assert.IsType<SaveCompletedEvent>(await client.SendAsync(new SaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            SaveId = started.SaveId,
+            DisplayName = "Manual Baseline",
+        }));
+        Assert.Equal(started.SaveId, manualSave.SaveId);
+
+        // Progress after the last manual save: drop into a generated wilderness scene (also a scene-transition autosave trigger).
+        var controller = new OverlandPlayController();
+        var dropIn = Assert.IsType<OverlandActionResponse>(await client.SendAsync(
+            controller.BuildDropInRequest(profile.PlayerId, gameId, leave.Overland)));
+        Assert.True(dropIn.Success, dropIn.Message);
+        Assert.NotNull(dropIn.Snapshot);
+        Assert.Equal(GameViewMode.LocalScene, dropIn.Snapshot!.ViewMode);
+        Assert.StartsWith("wilderness-", dropIn.Snapshot.SceneId, StringComparison.Ordinal);
+
+        var saveEvents = new List<object>();
+        var deadline = DateTime.UtcNow.AddSeconds(5);
+        while (DateTime.UtcNow < deadline && !saveEvents.OfType<AutoSaveCompletedEvent>().Any())
+        {
+            while (client.TryDequeuePush(out var pushed))
+            {
+                saveEvents.Add(pushed);
+            }
+
+            if (!saveEvents.OfType<AutoSaveCompletedEvent>().Any())
+            {
+                await Task.Delay(20);
+            }
+        }
+
+        Assert.Contains(saveEvents, evt => evt is AutoSaveStartedEvent startedEvent && startedEvent.SaveId == started.SaveId);
+        var completedEvents = saveEvents.OfType<AutoSaveCompletedEvent>().ToArray();
+        Assert.NotEmpty(completedEvents);
+        Assert.All(completedEvents, completed =>
+        {
+            Assert.Equal(started.SaveId, completed.SaveId);
+            Assert.True(completed.UpdatedAtTicks > 0);
+        });
+
+        var saveAndLeaveRequest = TuiApplication.BuildSaveAndLeaveRequest(profile.PlayerId, gameId);
+        Assert.Equal(profile.PlayerId, saveAndLeaveRequest.PlayerId);
+        Assert.Equal(gameId, saveAndLeaveRequest.GameId);
+        Assert.Equal(string.Empty, saveAndLeaveRequest.SaveId);
+        var saved = Assert.IsType<SaveCompletedEvent>(await client.SendAsync(saveAndLeaveRequest));
+        Assert.Equal(started.SaveId, saved.SaveId);
+
+        var restored = Assert.IsType<GameRestoredEvent>(await client.SendAsync(new LoadGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            SaveId = started.SaveId,
+        }));
+        var restoredSnapshot = Assert.IsType<GameSnapshotResponse>(await client.SendAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+        }));
+        Assert.Equal(GameViewMode.LocalScene, restoredSnapshot.ViewMode);
+        Assert.StartsWith("wilderness-", restoredSnapshot.SceneId, StringComparison.Ordinal);
+        await server.StopAsync();
+    }
+
     private static async Task<SeedPlaytestResult> RunSeedPlaytestAsync(
         ulong seed,
         string worldName,

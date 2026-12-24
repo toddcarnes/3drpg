@@ -252,6 +252,15 @@ public sealed class GameRestoredEvent
     public string[] Warnings { get; set; } = Array.Empty<string>();
 }
 
+/// <summary>Server event indicating an autosave is starting.</summary>
+[MessagePackObject]
+public sealed class AutoSaveStartedEvent
+{
+    /// <summary>Gets or sets save id.</summary>
+    [Key(0)]
+    public string SaveId { get; set; } = string.Empty;
+}
+
 /// <summary>Server event indicating an autosave completed.</summary>
 [MessagePackObject]
 public sealed class AutoSaveCompletedEvent

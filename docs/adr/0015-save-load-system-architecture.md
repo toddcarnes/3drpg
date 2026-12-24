@@ -58,3 +58,11 @@ The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations,
 ### Neutral
 - Full details and rationale are on the `#19` resolution comment.
 - No full event sourcing; journal is bounded history/debug only.
+
+## Addendum (#74 — Autosave Wiring, Save Status & Exit Safety)
+
+- **Autosave wiring**: Every `GameSession` construction path (new lobby session, solo restore, resumed lobby) receives the server's configured `AutoSaveInterval` (default 5 minutes), starting the periodic dirty-flush loop. Event triggers flush immediately after scene transitions (including overland local-scene transitions/travel/drop-in/return), Long Rest completion, level-up completion, player disconnect, and graceful shutdown; explicit manual saves remain supported. `GameServerRuntime.AutoSaveInterval` is initialized from `ServerOptions.AutoSaveInterval`.
+- **Execution semantics**: Gameplay state is committed and the immutable snapshot captured immediately; event-driven triggers queue an immediate coalesced background flush without blocking the gameplay response. Save & Leave and graceful shutdown await the flush. Triggers capture through the same `StateSnapshotDecorator` used by manual saves so `WorldRuntimeState` overlays are included.
+- **Failure policy**: Automatic save failures retain/re-queue the latest dirty snapshot (without overwriting a newer pending state), emit `SaveFailedEvent`, and retry on the next interval or trigger rather than in a tight loop; manual save failures keep an active-slot dirty snapshot pending for later autosave and surface the failure immediately.
+- **Status protocol & TUI**: Successful autosaves broadcast `AutoSaveStartedEvent` and `AutoSaveCompletedEvent`; failures broadcast `SaveFailedEvent`, to session players over `TcpGameServer` push events. The TUI renders non-blocking header status (`Saving…`, `Saved HH:mm:ss`, `Save failed — progress not saved`) and logs failures. Manual saves keep explicit confirmation.
+- **Exit safety**: In-game `Q`/`Esc` opens a confirmation with **Save & Leave** / **Cancel**. Save & Leave issues a `SaveGameRequest` targeting the active slot, waits for completion, and returns to the lobby/menu only on success; on failure the player remains in-game with a visible error and the failure status. Disconnecting clients trigger a runtime flush for their active session.

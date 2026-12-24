@@ -87,6 +87,7 @@ public sealed class GameServerRuntime
     private readonly object sessionLootLock = new();
     private readonly ConcurrentDictionary<Guid, SessionWorldRuntime> sessionWorlds = new();
     private readonly ConcurrentDictionary<Guid, PendingTravelState> pendingOverlandTravel = new();
+    private readonly ConcurrentDictionary<Guid, byte> sessionEventsWired = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
@@ -135,6 +136,9 @@ public sealed class GameServerRuntime
             settingsValidator: this.ValidateLobbyPackSettings);
     }
 
+    /// <summary>Gets or sets autosave interval applied to new and restored sessions.</summary>
+    public TimeSpan AutoSaveInterval { get; set; } = TimeSpan.FromMinutes(5);
+
     /// <summary>Gets loaded content.</summary>
     public GameContent Content { get; }
 
@@ -158,6 +162,9 @@ public sealed class GameServerRuntime
 
     /// <summary>Gets transient lobby service.</summary>
     public LobbyService Lobbies { get; }
+
+    /// <summary>Raised when a session produces an unsolicited protocol event (for example autosave status) for its players.</summary>
+    public event Action<Guid, object>? SessionEventProduced;
 
     /// <summary>Gets running game sessions keyed by session id.</summary>
     public IReadOnlyDictionary<Guid, GameSession> Sessions => this.sessions;
@@ -196,7 +203,26 @@ public sealed class GameServerRuntime
     public void RegisterSession(GameSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
+        this.AttachSessionEvents(session);
         this.sessions[session.SessionId] = session;
+    }
+
+    /// <summary>
+    /// Flushes pending autosave work for the session containing the given player, if any.
+    /// </summary>
+    /// <param name="playerId">Disconnected or leaving player id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save result, or null when the player has no active session.</returns>
+    public async Task<SaveOperationResult?> FlushAutosaveForPlayerAsync(Guid playerId, CancellationToken cancellationToken = default)
+    {
+        var gameId = this.sessionPlayers.FirstOrDefault(kvp => kvp.Value.Contains(playerId)).Key;
+        if (gameId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId);
+        return session is null ? null : await session.FlushAutosaveAsync(cancellationToken);
     }
 
     /// <summary>
@@ -295,6 +321,7 @@ public sealed class GameServerRuntime
         var session = this.sessionFactory?.Invoke(lobby);
         if (session is not null)
         {
+            this.AttachSessionEvents(session);
             this.sessions[session.SessionId] = session;
             this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
             return session;
@@ -494,6 +521,7 @@ public sealed class GameServerRuntime
             this.saveManager,
             state.GameId.ToString("N"),
             lobby.Settings.Name,
+            autosaveInterval: this.AutoSaveInterval,
             contentFingerprint: fingerprint)
         {
             EffectiveContent = effectiveContent,
@@ -1405,6 +1433,7 @@ public sealed class GameServerRuntime
             updatedState = this.CaptureSceneMutationForState(updatedState, world);
             updatedState = updatedState with { CurrentSceneId = null, Exploration = null };
             session.SetState(updatedState);
+            session.RequestAutosave();
             var exitMessage = "Returned to the overland map.";
             this.AppendSessionLog(updatedState.GameId, exitMessage);
             return this.ActionResult(true, exitMessage, this.BuildGameSnapshot(updatedState));
@@ -3801,6 +3830,11 @@ public sealed class GameServerRuntime
         }
 
         session.SetState(finalState);
+        if (kind == RestKind.LongRest)
+        {
+            session.RequestAutosave();
+        }
+
         var label = kind == RestKind.ShortRest ? "Short Rest (1h)" : "Long Rest (8h)";
         var summary = notes.Count > 0
             ? $"{label} completed: {string.Join("; ", notes)}."
@@ -4595,6 +4629,7 @@ public sealed class GameServerRuntime
             Rng = levelUp.Rng,
         };
         session.SetState(updatedState);
+        session.RequestAutosave();
         var hpGained = levelUp.Character.MaxHp - actor.MaxHp;
         var unlockedNames = levelUp.UnlockedFeatures.Select(f => f.Feature.Name).Distinct().ToArray();
         var unlockedText = unlockedNames.Length > 0
@@ -5522,6 +5557,7 @@ public sealed class GameServerRuntime
             this.saveManager,
             request.SaveId,
             meta.DisplayName,
+            autosaveInterval: this.AutoSaveInterval,
             contentFingerprint: fingerprint)
         {
             EffectiveContent = effectiveContent,
@@ -5665,6 +5701,7 @@ public sealed class GameServerRuntime
             this.saveManager,
             saveId,
             loaded.Metadata?.DisplayName ?? lobby.Settings.Name,
+            autosaveInterval: this.AutoSaveInterval,
             contentFingerprint: fingerprint)
         {
             EffectiveContent = effectiveContent,
@@ -5742,8 +5779,21 @@ public sealed class GameServerRuntime
     private SessionWorldRuntime GetWorldRuntime(Guid gameId, GameContent content)
         => this.sessionWorlds.GetOrAdd(gameId, _ => SessionWorldRuntime.Create(content));
 
+    private void AttachSessionEvents(GameSession session)
+    {
+        if (!this.sessionEventsWired.TryAdd(session.SessionId, 0))
+        {
+            return;
+        }
+
+        session.AutoSaveStarted += evt => this.SessionEventProduced?.Invoke(session.State.GameId, evt);
+        session.AutoSaveCompleted += evt => this.SessionEventProduced?.Invoke(session.State.GameId, evt);
+        session.AutoSaveFailed += evt => this.SessionEventProduced?.Invoke(session.State.GameId, evt);
+    }
+
     private void AttachRuntimePersistence(GameSession session)
     {
+        this.AttachSessionEvents(session);
         session.StateSnapshotDecorator = state =>
         {
             var content = session.EffectiveContent ?? this.Content;
@@ -5999,6 +6049,7 @@ public sealed class GameServerRuntime
             workingState = this.CaptureSceneMutationForState(workingState, world);
             workingState = workingState with { CurrentSceneId = null, Exploration = null };
             session.SetState(workingState);
+            session.RequestAutosave();
         }
 
         OverlandTravelResult result;
@@ -6108,6 +6159,7 @@ public sealed class GameServerRuntime
         }
 
         session.SetState(updated);
+        session.RequestAutosave();
         var message = $"Entered {site.Name}.";
         this.AppendSessionLog(updated.GameId, message);
         return this.BuildOverlandActionResponse(session, contentWithScene, world, "enter-site", true, null, message, null, scene.Id);
@@ -6163,6 +6215,7 @@ public sealed class GameServerRuntime
         var entered = ExplorationRules.EnterScene(state, contentWithScene, dropIn.Scene.Id, positions);
         var enteredState = world.ApplySceneMutation(dropIn.Scene.Id, entered.State);
         session.SetState(enteredState);
+        session.RequestAutosave();
         var message = $"Dropped into the wilderness clearing at ({pos.Value.X},{pos.Value.Y}).";
         this.AppendSessionLog(entered.State.GameId, message);
         return this.BuildOverlandActionResponse(session, contentWithScene, world, "drop-in", true, null, message, null, dropIn.Scene.Id);
@@ -6197,6 +6250,7 @@ public sealed class GameServerRuntime
         var updated = this.CaptureSceneMutationForState(state, world);
         updated = updated with { CurrentSceneId = null, Exploration = null };
         session.SetState(updated);
+        session.RequestAutosave();
         var message = "Returned to the overland map.";
         this.AppendSessionLog(updated.GameId, message);
         return this.BuildOverlandActionResponse(session, content, world, "leave-to-overland", true, null, message, null, null);
@@ -6255,6 +6309,7 @@ public sealed class GameServerRuntime
 
             this.pendingOverlandTravel[encounterState.GameId] = new PendingTravelState(targetSiteId, targetX, targetY, pace, dropIn.Scene.Id, destinationLabel);
             session.SetState(encounterState);
+            session.RequestAutosave();
             var encounterMessage = $"Travel interrupted by an encounter at ({encounterPos.X},{encounterPos.Y}). Roll for initiative!";
             this.AppendSessionLog(encounterState.GameId, encounterMessage);
             return this.BuildOverlandActionResponse(session, contentWithScene, world, action, true, null, encounterMessage, result, dropIn.Scene.Id);
@@ -6262,6 +6317,7 @@ public sealed class GameServerRuntime
 
         this.pendingOverlandTravel.TryRemove(result.State.GameId, out _);
         session.SetState(result.State);
+        session.RequestAutosave();
         var message = result.Arrived
             ? $"Arrived at {destinationLabel ?? "destination"}."
             : result.Error ?? "Traveled across the overland map.";
@@ -6524,6 +6580,7 @@ public sealed class GameServerRuntime
             var returnedState = this.CaptureSceneMutationForState(state, overlandWorld);
             returnedState = returnedState with { CurrentSceneId = null, Exploration = null };
             session.SetState(returnedState);
+            session.RequestAutosave();
             const string overlandMessage = "Returned to the overland map.";
             this.AppendSessionLog(returnedState.GameId, overlandMessage);
             return this.ActionResult(true, overlandMessage, this.BuildGameSnapshot(returnedState));
@@ -6585,6 +6642,7 @@ public sealed class GameServerRuntime
         }
 
         session.SetState(updated);
+        session.RequestAutosave();
         this.AppendSessionLog(updated.GameId, msg);
         foreach (var line in travelFeedback)
         {

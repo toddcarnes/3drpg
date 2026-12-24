@@ -39,6 +39,7 @@ public sealed class TcpGameServer : IAsyncDisposable
     {
         this.runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.runtime.SessionEventProduced += this.OnSessionEventProduced;
     }
 
     /// <summary>Gets bound port after startup.</summary>
@@ -133,6 +134,7 @@ public sealed class TcpGameServer : IAsyncDisposable
             await session.ShutdownAsync();
         }
 
+        this.runtime.SessionEventProduced -= this.OnSessionEventProduced;
         this.cts?.Dispose();
         this.cts = null;
         this.listener = null;
@@ -192,6 +194,14 @@ public sealed class TcpGameServer : IAsyncDisposable
                     this.clients.TryRemove(clientId, out _);
                     if (connection.PlayerId is { } disconnectedPlayerId)
                     {
+                        try
+                        {
+                            await this.runtime.FlushAutosaveForPlayerAsync(disconnectedPlayerId, CancellationToken.None);
+                        }
+                        catch (Exception)
+                        {
+                        }
+
                         var disc = this.runtime.Lobbies.DisconnectMember(disconnectedPlayerId);
                         if (disc.Success && disc.Lobby is not null)
                         {
@@ -410,6 +420,38 @@ public sealed class TcpGameServer : IAsyncDisposable
                 await this.PushToAllExceptAsync(sender.ClientId, payload, cancellationToken);
                 break;
             }
+        }
+    }
+
+    private void OnSessionEventProduced(Guid gameId, object message)
+    {
+        var playerIds = this.runtime.GetSessionPlayerIds(gameId);
+        if (playerIds.Count == 0)
+        {
+            return;
+        }
+
+        byte[] payload;
+        try
+        {
+            payload = ProtocolPacketCodec.Pack(message, Guid.Empty);
+        }
+        catch (Exception)
+        {
+            return;
+        }
+
+        _ = this.PushSessionEventAsync(playerIds, payload);
+    }
+
+    private async Task PushSessionEventAsync(IReadOnlyCollection<Guid> playerIds, byte[] payload)
+    {
+        try
+        {
+            await this.PushToPlayersAsync(playerIds, -1, payload, this.cts?.Token ?? CancellationToken.None);
+        }
+        catch (Exception)
+        {
         }
     }
 

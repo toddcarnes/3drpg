@@ -8,6 +8,7 @@ namespace Engine.Server;
 using Engine.Core.Abstractions;
 using Engine.Core.Domain;
 using Engine.Core.Save;
+using Engine.Protocol;
 
 /// <summary>
 /// Authoritative in-memory game session runtime coordinating immutable GameState updates,
@@ -49,6 +50,27 @@ public sealed class GameSession : IAsyncDisposable
         this.DisplayName = displayName;
         this.contentFingerprint = contentFingerprint ?? string.Empty;
         this.Autosave = new AutosaveCoordinator(saveManager, autosaveInterval);
+        this.Autosave.AutosaveStarted += metadata =>
+            this.AutoSaveStarted?.Invoke(new AutoSaveStartedEvent { SaveId = metadata.SaveId });
+        this.Autosave.AutosaveFinished += (result, metadata) =>
+        {
+            if (result.Success)
+            {
+                this.AutoSaveCompleted?.Invoke(new AutoSaveCompletedEvent
+                {
+                    SaveId = result.Metadata?.SaveId ?? metadata.SaveId,
+                    UpdatedAtTicks = (result.Metadata?.UpdatedAt ?? metadata.UpdatedAt).Ticks,
+                });
+            }
+            else
+            {
+                this.AutoSaveFailed?.Invoke(new SaveFailedEvent
+                {
+                    Code = result.Code.ToString().ToLowerInvariant(),
+                    Message = result.Error ?? "Autosave failed.",
+                });
+            }
+        };
     }
 
     /// <summary>Gets runtime session id.</summary>
@@ -105,6 +127,15 @@ public sealed class GameSession : IAsyncDisposable
     /// <summary>Raised whenever the authoritative state is replaced or loaded.</summary>
     public event Action<GameState>? StateChanged;
 
+    /// <summary>Raised when an autosave attempt starts.</summary>
+    public event Action<AutoSaveStartedEvent>? AutoSaveStarted;
+
+    /// <summary>Raised when an autosave attempt completes successfully.</summary>
+    public event Action<AutoSaveCompletedEvent>? AutoSaveCompleted;
+
+    /// <summary>Raised when an autosave attempt fails.</summary>
+    public event Action<SaveFailedEvent>? AutoSaveFailed;
+
     /// <summary>
     /// Replaces authoritative state and optionally queues a coalesced dirty autosave snapshot.
     /// </summary>
@@ -145,6 +176,31 @@ public sealed class GameSession : IAsyncDisposable
     }
 
     /// <summary>
+    /// Queues an immediate background autosave of the current authoritative state.
+    /// </summary>
+    public void RequestAutosave()
+    {
+        this.ThrowIfDisposed();
+        var state = this.ApplySnapshotDecorator(this.State);
+        this.State = state;
+        this.Autosave.QueueAutosave(state, this.BuildMetadata(this.SaveId, this.DisplayName));
+    }
+
+    /// <summary>
+    /// Immediately triggers an autosave and awaits its result.
+    /// </summary>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save operation result.</returns>
+    public async Task<SaveOperationResult> TriggerAutosaveAsync(CancellationToken cancellationToken = default)
+    {
+        this.ThrowIfDisposed();
+        var state = this.ApplySnapshotDecorator(this.State);
+        this.State = state;
+        var metadata = this.BuildMetadata(this.SaveId, this.DisplayName);
+        return await this.Autosave.TriggerAsync(state, metadata, cancellationToken, autoSave: true);
+    }
+
+    /// <summary>
     /// Saves a snapshot manually (host save/save-as).
     /// </summary>
     /// <param name="saveId">Optional slot id override.</param>
@@ -162,11 +218,17 @@ public sealed class GameSession : IAsyncDisposable
         var state = this.ApplySnapshotDecorator(this.State);
         this.State = state;
         var metadata = this.BuildMetadata(targetSaveId, targetDisplayName);
-        var result = await this.Autosave.TriggerAsync(state, metadata, cancellationToken);
+        var result = await this.Autosave.TriggerAsync(state, metadata, cancellationToken, autoSave: false);
         if (result.Success)
         {
             this.SaveId = targetSaveId;
             this.DisplayName = targetDisplayName;
+        }
+        else
+        {
+            // Keep the current state pending for autosave to the active slot even when a manual save fails,
+            // without overwriting a newer dirty snapshot that arrived while the manual save was in flight.
+            this.Autosave.EnsureDirty(state, this.BuildMetadata(this.SaveId, this.DisplayName));
         }
 
         return result;

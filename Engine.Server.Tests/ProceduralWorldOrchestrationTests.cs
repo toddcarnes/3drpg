@@ -1125,6 +1125,85 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.Equal("lobby_error", afterStart.Code);
     }
 
+    [Fact]
+    public async Task RuntimeAutosave_TriggersOnLongRestAndFlushesOnPlayerDisconnect()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "autosave triggers",
+            new LobbySettingsMessage
+            {
+                Name = "Autosave Frontier",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Autosave Frontier",
+                    WorldgenPresetId = "raider-gauntlet",
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.75,
+                        MonsterAbundance = 1.0,
+                        WildlifeAbundance = 1.0,
+                        HazardIntensity = 0.0,
+                    },
+                },
+            });
+
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        var started = new TaskCompletionSource<AutoSaveStartedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completed = new TaskCompletionSource<AutoSaveCompletedEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
+        runtime.SessionEventProduced += (eventGameId, evt) =>
+        {
+            if (eventGameId != gameId)
+            {
+                return;
+            }
+
+            if (evt is AutoSaveStartedEvent saveStarted)
+            {
+                started.TrySetResult(saveStarted);
+            }
+            else if (evt is AutoSaveCompletedEvent saveCompleted)
+            {
+                completed.TrySetResult(saveCompleted);
+            }
+        };
+
+        var clockBefore = session.State.Clock.ElapsedSeconds;
+        var rest = Assert.IsType<GameActionResponse>(await runtime.HandleAsync(new ExplorationRestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            RestKind = (int)RestKind.LongRest,
+        }));
+        Assert.True(rest.Success, rest.Message);
+
+        var startedEvent = await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var completedEvent = await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(session.SaveId, startedEvent.SaveId);
+        Assert.Equal(session.SaveId, completedEvent.SaveId);
+        Assert.True(completedEvent.UpdatedAtTicks > 0);
+
+        var savedAfterRest = await runtime.SaveManager.LoadAsync(session.SaveId);
+        Assert.True(savedAfterRest.Success, savedAfterRest.Error);
+        Assert.True(savedAfterRest.State!.Clock.ElapsedSeconds >= clockBefore + (8 * 3600));
+
+        // A dirty state without an explicit trigger is flushed when the player disconnects.
+        var dirtyClock = session.State.Clock.ElapsedSeconds + 123;
+        session.SetState(session.State with { Clock = new GameClock(dirtyClock) });
+        var flushed = await runtime.FlushAutosaveForPlayerAsync(profile.PlayerId);
+        Assert.NotNull(flushed);
+        Assert.True(flushed!.Success, flushed.Error);
+        var savedAfterDisconnect = await runtime.SaveManager.LoadAsync(session.SaveId);
+        Assert.True(savedAfterDisconnect.Success, savedAfterDisconnect.Error);
+        Assert.Equal(dirtyClock, savedAfterDisconnect.State!.Clock.ElapsedSeconds);
+
+        await session.ShutdownAsync();
+    }
+
     private async Task<(GameServerRuntime Runtime, CreateProfileResponse Profile, Guid GameId)> StartProceduralSessionAsync(
         string seedLabel,
         LobbySettingsMessage settings,
