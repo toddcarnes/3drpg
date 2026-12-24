@@ -1258,7 +1258,8 @@ public static class CharacterCreationRules
         string Source,
         string? ChoiceFilter = null,
         IReadOnlyList<string>? SkillReferences = null,
-        IReadOnlyList<string>? ChoiceOptions = null);
+        IReadOnlyList<string>? ChoiceOptions = null,
+        string? ChoiceGrant = null);
 
     private static IReadOnlyList<PendingFeatureChoice> GetPendingFeatureChoices(CreationState state, GameContent content)
     {
@@ -1337,7 +1338,8 @@ public static class CharacterCreationRules
                     $"class:{cls.Id}:{feature.Id}",
                     mechanics.ChoiceFilter,
                     mechanics.SkillReferences,
-                    mechanics.ChoiceOptions));
+                    mechanics.ChoiceOptions,
+                    mechanics.ChoiceGrant));
             }
         }
 
@@ -1910,9 +1912,10 @@ public static class CharacterCreationRules
         {
             if (state.ResolvedFeatureChoices.TryGetValue(pending.Key, out var picked))
             {
+                var grantsExpertise = string.Equals(pending.ChoiceGrant, "expertise", StringComparison.OrdinalIgnoreCase);
                 foreach (var skill in picked)
                 {
-                    grants.Add(new ProficiencyGrant(ProficiencyKind.Skill, skill, pending.Source));
+                    grants.Add(new ProficiencyGrant(ProficiencyKind.Skill, skill, pending.Source, GrantsExpertise: grantsExpertise));
                 }
             }
         }

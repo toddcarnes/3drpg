@@ -178,6 +178,12 @@
 
 **Pending Level-Up**: An earned but unresolved level advancement, resolved outside combat with level-up choices.
 
+**Level-Up Choice Group**: A server-supplied, ordered step of required level-up inputs (HP mode, subclass, ASI/feat, feature choice, or spell picks) with options and min/max picks; missing groups are pending, invalid selections are structured errors.
+
+**Level-Up Preview**: A non-mutating, best-effort evaluation of the current level-up draft showing resulting HP, abilities, subclass/feat, features, spells, and spell slots; pending groups and invalid choices are reported separately, with `CanCommit` gating confirmation.
+
+**Choice Grant**: Structured class-feature metadata (`proficiency` or `expertise`) declaring what a skill choosing feature grants, with `skillReferencesRestricted` controlling whether `skillReferences` limit or merely recommend options.
+
 **Feature Resource**: Limited uses of a class, subclass, feat, or item feature tracked on the character and restored by rest or feature rules.
 
 **Milestone Leveling**: Optional progression mode where the host awards level-ups instead of XP from monsters.

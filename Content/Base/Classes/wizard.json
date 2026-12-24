@@ -123,6 +123,8 @@
             "kind": "passive",
             "requiresChoice": true,
             "choiceKind": "skill-proficiency",
+            "choiceGrant": "expertise",
+            "skillReferencesRestricted": true,
             "skillReferences": [
               "arcana",
               "history",

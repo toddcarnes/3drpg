@@ -7,6 +7,7 @@ namespace UI.TUI;
 
 using System.Globalization;
 using System.Net.Sockets;
+using System.Text;
 using Engine.Protocol;
 using Spectre.Console;
 
@@ -3834,49 +3835,962 @@ internal sealed class TuiApplication
             return;
         }
 
-        var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
-        if (controlled is null)
+        var currentSnapshot = snapshot;
+        var loggedSkippedNotes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var firstPass = true;
+        while (true)
         {
-            log.Add("No active character found.");
-            return;
-        }
+            var controlled = currentSnapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? currentSnapshot.ActiveParty.FirstOrDefault();
+            if (controlled is null)
+            {
+                log.Add("No active character found.");
+                return;
+            }
 
-        if (controlled.PendingLevelUps <= 0)
+            if (controlled.PendingLevelUps <= 0)
+            {
+                if (firstPass)
+                {
+                    log.Add($"{controlled.Name} needs {Math.Max(0, controlled.NextLevelXp - controlled.ExperiencePoints)} more XP to reach Level {controlled.Level + 1}.");
+                }
+
+                return;
+            }
+
+            firstPass = false;
+            var controller = new LevelUpFlowController(this.playerId.Value, gameId, new ClientLevelUpTransport(this.client));
+            if (!await controller.StartAsync())
+            {
+                log.Add(controller.ErrorMessage ?? "Unable to start level-up.");
+                return;
+            }
+
+            var options = controller.Options!;
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]Level Up: {Markup.Escape(options.CharacterName)} (Level {options.CurrentLevel} -> {options.NextLevel})[/]").LeftJustified());
+            LogSkippedLevelUpNotes(controller, log, loggedSkippedNotes);
+            var committedSnapshot = await this.RunLevelUpWizardAsync(controller, currentSnapshot, log, loggedSkippedNotes);
+            if (committedSnapshot is null)
+            {
+                return;
+            }
+
+            currentSnapshot = committedSnapshot;
+            onSnapshot(currentSnapshot);
+            var updatedControlled = currentSnapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? currentSnapshot.ActiveParty.FirstOrDefault();
+            if (updatedControlled is null || updatedControlled.PendingLevelUps <= 0)
+            {
+                return;
+            }
+
+            log.Add($"{updatedControlled.Name} still has a pending level-up to Level {updatedControlled.Level + 1}.");
+        }
+    }
+
+    private async Task<GameSnapshotResponse?> RunLevelUpWizardAsync(
+        LevelUpFlowController controller,
+        GameSnapshotResponse fallbackSnapshot,
+        List<string> log,
+        HashSet<string> loggedSkippedNotes)
+    {
+        while (true)
         {
-            log.Add($"{controlled.Name} needs {Math.Max(0, controlled.NextLevelXp - controlled.ExperiencePoints)} more XP to reach Level {controlled.Level + 1}.");
-            return;
-        }
+            if (controller.Phase == LevelUpFlowPhase.Choosing && controller.CurrentGroup is { } group)
+            {
+                var promptResult = await this.PromptLevelUpGroupAsync(controller, group);
+                if (promptResult.Action == LevelUpWizardAction.Cancel)
+                {
+                    controller.Cancel();
+                    log.Add("Level-up cancelled; no changes were made.");
+                    return null;
+                }
 
+                if (promptResult.Action == LevelUpWizardAction.Back)
+                {
+                    if (!controller.CanGoBack)
+                    {
+                        controller.Cancel();
+                        log.Add("Level-up cancelled; no changes were made.");
+                        return null;
+                    }
+
+                    if (!await controller.BackAsync())
+                    {
+                        log.Add(controller.ErrorMessage ?? "Could not return to the previous step.");
+                        return null;
+                    }
+
+                    continue;
+                }
+
+                if (promptResult.Choice is null)
+                {
+                    continue;
+                }
+
+                var applied = await controller.ApplyCurrentGroupAsync(promptResult.Choice);
+                LogSkippedLevelUpNotes(controller, log, loggedSkippedNotes);
+                if (!applied && controller.Phase == LevelUpFlowPhase.Error)
+                {
+                    log.Add(controller.ErrorMessage ?? "Level-up preview failed.");
+                    return null;
+                }
+
+                continue;
+            }
+
+            if (controller.Phase == LevelUpFlowPhase.Confirm)
+            {
+                ClearScreen();
+                AnsiConsole.Write(new Rule("[yellow]Level-Up Preview[/]").LeftJustified());
+                if (controller.Preview?.Preview is { } preview)
+                {
+                    RenderLevelUpPreview(preview, controller.Errors);
+                }
+
+                if (!string.IsNullOrWhiteSpace(controller.CommitFailureMessage))
+                {
+                    AnsiConsole.MarkupLine($"[red]Level-up failed: {Markup.Escape(controller.CommitFailureMessage)}[/]");
+                    log.Add($"Level-up failed: {controller.CommitFailureMessage}");
+                }
+
+                var confirmLabels = new List<string>();
+                var confirmDescriptions = new List<string>();
+                if (!string.IsNullOrWhiteSpace(controller.CommitFailureMessage))
+                {
+                    confirmLabels.Add("Retry Level Up");
+                    confirmDescriptions.Add("Retry committing this level-up with the same choices.");
+                }
+                else
+                {
+                    confirmLabels.Add("Confirm Level Up");
+                    confirmDescriptions.Add("Commit this level-up with the shown choices.");
+                }
+
+                if (controller.CanGoBack)
+                {
+                    confirmLabels.Add("← Back");
+                    confirmDescriptions.Add("Return to the previous choice step and amend choices.");
+                }
+
+                confirmLabels.Add("Cancel Level Up");
+                confirmDescriptions.Add("Abandon level-up without applying any changes.");
+                var confirmIdx = ChooseTableOptionIndex("Confirm Level-Up", confirmLabels, confirmDescriptions, confirmDescriptions, allowEscape: true);
+                if (confirmIdx < 0)
+                {
+                    if (controller.CanGoBack)
+                    {
+                        if (!await controller.BackAsync())
+                        {
+                            log.Add(controller.ErrorMessage ?? "Could not return to the previous step.");
+                            return null;
+                        }
+
+                        continue;
+                    }
+
+                    controller.Cancel();
+                    log.Add("Level-up cancelled; no changes were made.");
+                    return null;
+                }
+
+                var selected = confirmLabels[confirmIdx];
+                if (selected == "Cancel Level Up")
+                {
+                    controller.Cancel();
+                    log.Add("Level-up cancelled; no changes were made.");
+                    return null;
+                }
+
+                if (selected == "← Back")
+                {
+                    if (!await controller.BackAsync())
+                    {
+                        log.Add(controller.ErrorMessage ?? "Could not return to the previous step.");
+                        return null;
+                    }
+
+                    continue;
+                }
+
+                if (await controller.ConfirmAsync())
+                {
+                    if (!string.IsNullOrWhiteSpace(controller.CommitMessage))
+                    {
+                        log.Add(controller.CommitMessage!);
+                    }
+
+                    return controller.CommitSnapshot ?? fallbackSnapshot;
+                }
+
+                continue;
+            }
+
+            log.Add(controller.ErrorMessage ?? "Level-up flow ended unexpectedly.");
+            return null;
+        }
+    }
+
+    private async Task<LevelUpGroupPromptResult> PromptLevelUpGroupAsync(LevelUpFlowController controller, LevelUpChoiceGroupMessage group)
+    {
         ClearScreen();
-        AnsiConsole.Write(new Rule($"[yellow]Level Up: {Markup.Escape(controlled.Name)} (Level {controlled.Level} -> {controlled.Level + 1})[/]").LeftJustified());
-        var hpLabels = new[] { "Fixed Average HP", "Roll Hit Die" };
-        var hpDescs = new[]
+        AnsiConsole.Write(new Rule($"[yellow]Level Up Step: {Markup.Escape(group.Title)}[/]").LeftJustified());
+        RenderLevelUpErrors(controller.Errors);
+        switch ((LevelUpChoiceKind)group.Kind)
         {
-            "Take the safe SRD fixed average Hit Point gain for your class plus your Constitution modifier.",
-            "Roll your class Hit Die on the server plus your Constitution modifier (minimum 1 HP).",
-        };
-        var hpMode = ChooseTableOptionIndex("Hit Point Gain Method", hpLabels, hpDescs, hpDescs, allowEscape: true);
-        if (hpMode < 0)
+            case LevelUpChoiceKind.HitPointGain:
+                {
+                    var pick = PromptLevelUpSingleChoice(group, controller.CanGoBack);
+                    if (pick.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (pick.Cancel || pick.Option is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    int? mode = pick.Option.Id switch
+                    {
+                        "fixed" => 0,
+                        "rolled" => 1,
+                        _ => int.TryParse(pick.Option.Id, out var parsed) ? parsed : null,
+                    };
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(HitPointGainMode: mode));
+                }
+
+            case LevelUpChoiceKind.Subclass:
+                {
+                    var pick = PromptLevelUpSingleChoice(group, controller.CanGoBack);
+                    if (pick.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (pick.Cancel || pick.Option is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(SubclassId: pick.Option.Id));
+                }
+
+            case LevelUpChoiceKind.AbilityScoreIncreaseOrFeat:
+                return this.PromptLevelUpAsiOrFeatAsync(controller, group);
+
+            case LevelUpChoiceKind.FeatureChoice:
+                {
+                    var multi = PromptLevelUpMultiSelect(group, controller.CanGoBack);
+                    if (multi.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (multi.Cancel || multi.Ids is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(FeatureChoices: multi.Ids));
+                }
+
+            case LevelUpChoiceKind.Cantrips:
+                {
+                    var multi = PromptLevelUpMultiSelect(group, controller.CanGoBack);
+                    if (multi.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (multi.Cancel || multi.Ids is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(Cantrips: multi.Ids));
+                }
+
+            case LevelUpChoiceKind.Spellbook:
+                {
+                    var multi = PromptLevelUpMultiSelect(group, controller.CanGoBack);
+                    if (multi.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (multi.Cancel || multi.Ids is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(Spellbook: multi.Ids));
+                }
+
+            case LevelUpChoiceKind.PreparedSpells:
+                {
+                    var multi = PromptLevelUpMultiSelect(group, controller.CanGoBack);
+                    if (multi.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (multi.Cancel || multi.Ids is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(PreparedSpells: multi.Ids));
+                }
+
+            case LevelUpChoiceKind.Invocations:
+                {
+                    var multi = PromptLevelUpMultiSelect(group, controller.CanGoBack);
+                    if (multi.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (multi.Cancel || multi.Ids is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(Invocations: multi.Ids));
+                }
+
+            default:
+                RenderLevelUpPreview(controller.Preview?.Preview ?? new LevelUpPreviewMessage(), controller.Errors);
+                return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+        }
+    }
+
+    private LevelUpGroupPromptResult PromptLevelUpAsiOrFeatAsync(LevelUpFlowController controller, LevelUpChoiceGroupMessage group)
+    {
+        while (true)
         {
-            return;
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]Level Up Step: {Markup.Escape(group.Title)}[/]").LeftJustified());
+            RenderLevelUpErrors(controller.Errors);
+            var pick = PromptLevelUpSingleChoice(group, controller.CanGoBack);
+            if (pick.Back)
+            {
+                return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+            }
+
+            if (pick.Cancel || pick.Option is null)
+            {
+                return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+            }
+
+            var option = pick.Option;
+            if (string.Equals(option.Id, "asi", StringComparison.OrdinalIgnoreCase))
+            {
+                var asi = PromptAsiAllocation(controller.Options!.AbilityOptions);
+                if (asi.Cancel)
+                {
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                }
+
+                if (asi.Back)
+                {
+                    continue;
+                }
+
+                return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(AbilityScoreIncreases: asi.Increases));
+            }
+
+            var metadata = option.Metadata;
+            var requiresAbilityIncrease = metadata is not null &&
+                                          metadata.TryGetValue("requiresAbilityIncrease", out var requires) &&
+                                          string.Equals(requires, "true", StringComparison.OrdinalIgnoreCase);
+            if (!requiresAbilityIncrease)
+            {
+                return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(FeatId: option.Id));
+            }
+
+            var amount = GetMetadataInt(metadata, "abilityIncreaseAmount", 1);
+            var cap = GetMetadataInt(metadata, "abilityIncreaseCap", 20);
+            var allowedNames = metadata is not null && metadata.TryGetValue("abilityChoices", out var rawChoices)
+                ? rawChoices.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                : null;
+            var candidates = controller.Options!.AbilityOptions
+                .Where(a => allowedNames is null || allowedNames.Contains(a.Ability, StringComparer.OrdinalIgnoreCase))
+                .Where(a => a.CurrentScore + amount <= cap)
+                .ToArray();
+            if (candidates.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[red]No ability can be increased by this feat.[/]");
+                continue;
+            }
+
+            var abilityPick = PromptLevelUpAbilityChoice(
+                $"Feat Ability Increase: {option.Label}",
+                $"Choose an ability to increase by {amount} (maximum {cap}).",
+                candidates,
+                allowBack: true);
+            if (abilityPick.Cancel)
+            {
+                return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+            }
+
+            if (abilityPick.Back || abilityPick.Ability is null)
+            {
+                continue;
+            }
+
+            return new LevelUpGroupPromptResult(
+                LevelUpWizardAction.Applied,
+                new LevelUpStepChoice(FeatId: option.Id, FeatAbilityIncrease: abilityPick.Ability.Ability));
+        }
+    }
+
+    private static LevelUpAsiResult PromptAsiAllocation(IReadOnlyList<LevelUpAbilityOptionMessage> abilities)
+    {
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[yellow]Ability Score Improvement[/]").LeftJustified());
+            var patternLabels = new[]
+            {
+                "Ability Score Improvement (+2 to one ability)",
+                "Split Improvement (+1 to two abilities)",
+                "Cancel Level Up",
+            };
+            var patternDescriptions = new[]
+            {
+                "Increase one ability score by 2 (maximum 20).",
+                "Increase two different ability scores by 1 each (maximum 20).",
+                "Abandon level-up without applying any changes.",
+            };
+            var patternIndex = ChooseTableOptionIndex("Choose Improvement Pattern", patternLabels, patternDescriptions, patternDescriptions, allowEscape: true);
+            if (patternIndex < 0)
+            {
+                return new LevelUpAsiResult(null, Back: true, Cancel: false);
+            }
+
+            if (patternIndex == 2)
+            {
+                return new LevelUpAsiResult(null, Back: false, Cancel: true);
+            }
+
+            if (patternIndex == 0)
+            {
+                var candidates = abilities.Where(a => a.CurrentScore + 2 <= 20).ToArray();
+                if (candidates.Length == 0)
+                {
+                    AnsiConsole.MarkupLine("[red]No ability can be increased by 2.[/]");
+                    continue;
+                }
+
+                var pick = PromptLevelUpAbilityChoice(
+                    "Ability Score Improvement (+2)",
+                    "Choose one ability to increase by 2 (maximum 20).",
+                    candidates,
+                    allowBack: true);
+                if (pick.Cancel)
+                {
+                    return new LevelUpAsiResult(null, Back: false, Cancel: true);
+                }
+
+                if (pick.Back || pick.Ability is null)
+                {
+                    continue;
+                }
+
+                return new LevelUpAsiResult(
+                    new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [pick.Ability.Ability] = 2 },
+                    Back: false,
+                    Cancel: false);
+            }
+
+            var splitCandidates = abilities.Where(a => a.CurrentScore + 1 <= 20).ToArray();
+            if (splitCandidates.Length < 2)
+            {
+                AnsiConsole.MarkupLine("[red]At least two abilities must be below the cap for a split improvement.[/]");
+                continue;
+            }
+
+            var first = PromptLevelUpAbilityChoice(
+                "Ability Score Improvement (+1/+1)",
+                "Choose the first ability to increase by 1 (maximum 20).",
+                splitCandidates,
+                allowBack: true);
+            if (first.Cancel)
+            {
+                return new LevelUpAsiResult(null, Back: false, Cancel: true);
+            }
+
+            if (first.Back || first.Ability is null)
+            {
+                continue;
+            }
+
+            var secondCandidates = splitCandidates
+                .Where(a => !string.Equals(a.Ability, first.Ability.Ability, StringComparison.OrdinalIgnoreCase))
+                .ToArray();
+            var second = PromptLevelUpAbilityChoice(
+                "Ability Score Improvement (+1/+1)",
+                $"Choose the second ability to increase by 1 (maximum 20; already chose {first.Ability.Ability}).",
+                secondCandidates,
+                allowBack: true);
+            if (second.Cancel)
+            {
+                return new LevelUpAsiResult(null, Back: false, Cancel: true);
+            }
+
+            if (second.Back || second.Ability is null)
+            {
+                continue;
+            }
+
+            return new LevelUpAsiResult(
+                new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [first.Ability.Ability] = 1,
+                    [second.Ability.Ability] = 1,
+                },
+                Back: false,
+                Cancel: false);
+        }
+    }
+
+    private static LevelUpAbilityPickResult PromptLevelUpAbilityChoice(
+        string title,
+        string prompt,
+        IReadOnlyList<LevelUpAbilityOptionMessage> abilities,
+        bool allowBack)
+    {
+        while (true)
+        {
+            var labels = new List<string>();
+            var descriptions = new List<string>();
+            foreach (var ability in abilities)
+            {
+                labels.Add($"{ability.Ability} (current {ability.CurrentScore}, max {ability.Cap})");
+                descriptions.Add($"{ability.Ability}: current {ability.CurrentScore}, maximum {ability.Cap}.");
+            }
+
+            var backIndex = -1;
+            var cancelIndex = -1;
+            if (allowBack)
+            {
+                backIndex = labels.Count;
+                labels.Add("← Back");
+                descriptions.Add("Return to the previous selection.");
+            }
+
+            cancelIndex = labels.Count;
+            labels.Add("Cancel Level Up");
+            descriptions.Add("Abandon level-up without applying any changes.");
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(prompt)}[/]");
+            var index = ChooseTableOptionIndex(title, labels, descriptions, descriptions, allowEscape: true);
+            if (index < 0)
+            {
+                return new LevelUpAbilityPickResult(null, Back: allowBack, Cancel: !allowBack);
+            }
+
+            if (index == backIndex)
+            {
+                return new LevelUpAbilityPickResult(null, Back: true, Cancel: false);
+            }
+
+            if (index == cancelIndex)
+            {
+                return new LevelUpAbilityPickResult(null, Back: false, Cancel: true);
+            }
+
+            return new LevelUpAbilityPickResult(abilities[index], Back: false, Cancel: false);
+        }
+    }
+
+    private static (LevelUpChoiceOptionMessage? Option, bool Back, bool Cancel) PromptLevelUpSingleChoice(
+        LevelUpChoiceGroupMessage group,
+        bool allowBack)
+    {
+        AnsiConsole.MarkupLine($"[grey]{Markup.Escape(group.Prompt)}[/]");
+        var labels = new List<string>();
+        var descriptions = new List<string>();
+        foreach (var option in group.Options)
+        {
+            labels.Add(option.Label);
+            descriptions.Add(option.Description);
         }
 
-        var response = await this.client.SendAsync(new LevelUpCharacterRequest
+        var backIndex = -1;
+        var cancelIndex = -1;
+        if (allowBack)
         {
-            PlayerId = this.playerId.Value,
-            GameId = gameId,
-            HitPointGainMode = hpMode,
-        });
-        if (response is GameActionResponse result)
+            backIndex = labels.Count;
+            labels.Add("← Back");
+            descriptions.Add("Return to the previous step.");
+        }
+
+        cancelIndex = labels.Count;
+        labels.Add("Cancel Level Up");
+        descriptions.Add("Abandon level-up without applying any changes.");
+        var index = ChooseTableOptionIndex(group.Title, labels, descriptions, descriptions, allowEscape: true);
+        if (index < 0)
         {
-            onSnapshot(result.Snapshot);
-            log.Add(result.Message);
+            return allowBack ? (null, true, false) : (null, false, true);
+        }
+
+        if (index == backIndex)
+        {
+            return (null, true, false);
+        }
+
+        if (index == cancelIndex)
+        {
+            return (null, false, true);
+        }
+
+        return (group.Options[index], false, false);
+    }
+
+    private static LevelUpMultiSelectResult PromptLevelUpMultiSelect(LevelUpChoiceGroupMessage group, bool allowBack)
+    {
+        var labels = new List<string>();
+        var descriptions = new List<string>();
+        foreach (var option in group.Options)
+        {
+            labels.Add(option.Label);
+            descriptions.Add(option.Description);
+        }
+
+        var optionCount = labels.Count;
+        var backIndex = -1;
+        var cancelIndex = -1;
+        if (allowBack)
+        {
+            backIndex = labels.Count;
+            labels.Add("← Back");
+            descriptions.Add("Return to the previous step.");
+        }
+
+        cancelIndex = labels.Count;
+        labels.Add("Cancel Level Up");
+        descriptions.Add("Abandon level-up without applying any changes.");
+        AnsiConsole.MarkupLine($"[grey]{Markup.Escape(group.Prompt)}[/]");
+        if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
+        {
+            while (true)
+            {
+                var commands = new List<string>();
+                var indices = ChooseMultiTableIndices(
+                    group.Title,
+                    labels,
+                    descriptions,
+                    descriptions,
+                    0,
+                    group.MaxPicks,
+                    allowEscape: true,
+                    issuedCommands: commands);
+                if (indices is null)
+                {
+                    if (commands.Contains("cancel", StringComparer.OrdinalIgnoreCase))
+                    {
+                        return new LevelUpMultiSelectResult(null, Back: false, Cancel: true);
+                    }
+
+                    return allowBack
+                        ? new LevelUpMultiSelectResult(null, Back: true, Cancel: false)
+                        : new LevelUpMultiSelectResult(null, Back: false, Cancel: true);
+                }
+
+                if (indices.Contains(cancelIndex))
+                {
+                    return new LevelUpMultiSelectResult(null, Back: false, Cancel: true);
+                }
+
+                if (backIndex >= 0 && indices.Contains(backIndex))
+                {
+                    return new LevelUpMultiSelectResult(null, Back: true, Cancel: false);
+                }
+
+                var chosen = indices
+                    .Where(i => i < optionCount)
+                    .Select(i => group.Options[i].Id)
+                    .ToArray();
+                if (chosen.Length < group.MinPicks || chosen.Length > group.MaxPicks)
+                {
+                    ClearScreen();
+                    AnsiConsole.MarkupLine($"[red]Choose exactly {group.MinPicks} option{(group.MinPicks == 1 ? string.Empty : "s")}.[/]");
+                    AnsiConsole.MarkupLine($"[grey]{Markup.Escape(group.Prompt)}[/]");
+                    continue;
+                }
+
+                return new LevelUpMultiSelectResult(chosen, Back: false, Cancel: false);
+            }
+        }
+
+        AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(group.Title)}[/]");
+        for (var i = 0; i < labels.Count; i++)
+        {
+            AnsiConsole.MarkupLine($"  [yellow]{i + 1}[/]. {Markup.Escape(labels[i])}");
+            if (!string.IsNullOrWhiteSpace(descriptions[i]))
+            {
+                foreach (var line in descriptions[i].Replace("\r\n", "\n").Split('\n'))
+                {
+                    AnsiConsole.MarkupLine($"     [grey]{Markup.Escape(line)}[/]");
+                }
+            }
+        }
+
+        while (true)
+        {
+            var raw = AskText($"Select {group.MinPicks}-{group.MaxPicks} option numbers (or /back, /cancel):");
+            var trimmed = raw.Trim();
+            if (string.Equals(trimmed, "/back", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, "back", StringComparison.OrdinalIgnoreCase))
+            {
+                return allowBack
+                    ? new LevelUpMultiSelectResult(null, Back: true, Cancel: false)
+                    : new LevelUpMultiSelectResult(null, Back: false, Cancel: true);
+            }
+
+            if (string.Equals(trimmed, "/cancel", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(trimmed, "cancel", StringComparison.OrdinalIgnoreCase))
+            {
+                return new LevelUpMultiSelectResult(null, Back: false, Cancel: true);
+            }
+
+            var tokens = trimmed.Split(new[] { ',', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var picked = new List<string>();
+            var invalid = false;
+            var wantBack = false;
+            var wantCancel = false;
+            foreach (var token in tokens)
+            {
+                if (string.Equals(token, "/back", StringComparison.OrdinalIgnoreCase) || string.Equals(token, "back", StringComparison.OrdinalIgnoreCase))
+                {
+                    wantBack = true;
+                    continue;
+                }
+
+                if (string.Equals(token, "/cancel", StringComparison.OrdinalIgnoreCase) || string.Equals(token, "cancel", StringComparison.OrdinalIgnoreCase))
+                {
+                    wantCancel = true;
+                    continue;
+                }
+
+                if (int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) &&
+                    number >= 1 &&
+                    number <= labels.Count)
+                {
+                    var row = number - 1;
+                    if (row == cancelIndex)
+                    {
+                        wantCancel = true;
+                    }
+                    else if (row == backIndex)
+                    {
+                        wantBack = true;
+                    }
+                    else if (row < optionCount)
+                    {
+                        picked.Add(group.Options[row].Id);
+                    }
+                    else
+                    {
+                        invalid = true;
+                        break;
+                    }
+
+                    continue;
+                }
+
+                var match = group.Options.FirstOrDefault(o => string.Equals(o.Id, token, StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                {
+                    picked.Add(match.Id);
+                    continue;
+                }
+
+                invalid = true;
+                break;
+            }
+
+            if (wantCancel)
+            {
+                return new LevelUpMultiSelectResult(null, Back: false, Cancel: true);
+            }
+
+            if (wantBack)
+            {
+                return allowBack
+                    ? new LevelUpMultiSelectResult(null, Back: true, Cancel: false)
+                    : new LevelUpMultiSelectResult(null, Back: false, Cancel: true);
+            }
+
+            if (invalid)
+            {
+                AnsiConsole.MarkupLine("[red]Invalid choice. Use the listed item numbers or option ids.[/]");
+                continue;
+            }
+
+            if (picked.Distinct(StringComparer.OrdinalIgnoreCase).Count() != picked.Count)
+            {
+                AnsiConsole.MarkupLine("[red]Do not choose the same option twice.[/]");
+                continue;
+            }
+
+            if (picked.Count < group.MinPicks || picked.Count > group.MaxPicks)
+            {
+                AnsiConsole.MarkupLine($"[red]Choose exactly {group.MinPicks} option{(group.MinPicks == 1 ? string.Empty : "s")}.[/]");
+                continue;
+            }
+
+            return new LevelUpMultiSelectResult(picked.ToArray(), Back: false, Cancel: false);
+        }
+    }
+
+    private static void RenderLevelUpErrors(IReadOnlyList<LevelUpValidationErrorMessage> errors)
+    {
+        foreach (var error in errors)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error.Message)}[/]");
+        }
+    }
+
+    private static void RenderLevelUpPreview(LevelUpPreviewMessage preview, IReadOnlyList<LevelUpValidationErrorMessage> errors)
+    {
+        var lines = new List<string>();
+        if (preview.RolledHp)
+        {
+            lines.Add($"HP: Max HP {preview.MaxHpBefore} -> {preview.MaxHpAfterMin}-{preview.MaxHpAfterMax} (rolled gain +{preview.HpGainMin} to +{preview.HpGainMax}; rolled on Confirm)");
+        }
+        else if (preview.MaxHpAfterMin == preview.MaxHpAfterMax)
+        {
+            lines.Add($"HP: Max HP {preview.MaxHpBefore} -> {preview.MaxHpAfterMin} (+{preview.HpGainMin})");
         }
         else
         {
-            log.Add(FormatGameError(response));
+            lines.Add($"HP: Max HP {preview.MaxHpBefore} -> {preview.MaxHpAfterMin}-{preview.MaxHpAfterMax} (+{preview.HpGainMin} to +{preview.HpGainMax})");
+        }
+
+        foreach (var ability in preview.AbilityScoresAfter.Keys.OrderBy(k => k, StringComparer.Ordinal))
+        {
+            var before = preview.AbilityScoresBefore.GetValueOrDefault(ability);
+            var after = preview.AbilityScoresAfter[ability];
+            if (before != after)
+            {
+                lines.Add($"{ability}: {before} -> {after}");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(preview.SubclassName))
+        {
+            lines.Add($"Subclass: {preview.SubclassName}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(preview.FeatName))
+        {
+            var increase = string.IsNullOrWhiteSpace(preview.FeatAbilityIncrease) ? string.Empty : $" (+1 {preview.FeatAbilityIncrease})";
+            lines.Add($"Feat: {preview.FeatName}{increase}");
+        }
+
+        foreach (var chosen in preview.ChosenFeatures)
+        {
+            var expertise = chosen.GrantsExpertise ? " (Expertise)" : string.Empty;
+            lines.Add($"{chosen.FeatureName}: {chosen.OptionLabel}{expertise}");
+        }
+
+        if (preview.NewFeatureNames.Length > 0)
+        {
+            lines.Add($"New features: {string.Join(", ", preview.NewFeatureNames)}");
+        }
+
+        if (preview.NewCantripNames.Length > 0)
+        {
+            lines.Add($"Cantrips: {string.Join(", ", preview.NewCantripNames)}");
+        }
+
+        if (preview.NewPreparedSpellNames.Length > 0)
+        {
+            lines.Add($"Prepared spells: {string.Join(", ", preview.NewPreparedSpellNames)}");
+        }
+
+        if (preview.NewSpellbookSpellNames.Length > 0)
+        {
+            lines.Add($"Spellbook: {string.Join(", ", preview.NewSpellbookSpellNames)}");
+        }
+
+        if (preview.NewInvocationNames.Length > 0)
+        {
+            lines.Add($"Invocations: {string.Join(", ", preview.NewInvocationNames)}");
+        }
+
+        var slotLevels = preview.SpellSlotsBefore.Keys
+            .Concat(preview.SpellSlotsAfter.Keys)
+            .Concat(preview.MaxSpellSlotsBefore.Keys)
+            .Concat(preview.MaxSpellSlotsAfter.Keys)
+            .Distinct()
+            .OrderBy(l => l);
+        foreach (var level in slotLevels)
+        {
+            var beforeRem = preview.SpellSlotsBefore.GetValueOrDefault(level);
+            var afterRem = preview.SpellSlotsAfter.GetValueOrDefault(level);
+            var beforeMax = preview.MaxSpellSlotsBefore.GetValueOrDefault(level);
+            var afterMax = preview.MaxSpellSlotsAfter.GetValueOrDefault(level);
+            if (beforeRem != afterRem || beforeMax != afterMax)
+            {
+                lines.Add($"Spell slots L{level}: {beforeRem}/{beforeMax} -> {afterRem}/{afterMax}");
+            }
+        }
+
+        if (lines.Count > 0)
+        {
+            foreach (var line in lines)
+            {
+                AnsiConsole.MarkupLine($"[grey]{Markup.Escape(line)}[/]");
+            }
+        }
+
+        RenderLevelUpErrors(errors);
+    }
+
+    private static void LogSkippedLevelUpNotes(
+        LevelUpFlowController controller,
+        List<string> log,
+        HashSet<string> loggedSkippedNotes)
+    {
+        foreach (var note in controller.SkippedChoiceNotes)
+        {
+            if (loggedSkippedNotes.Add(note))
+            {
+                log.Add(note);
+                AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(note)}[/]");
+            }
         }
     }
+
+    private static int GetMetadataInt(IReadOnlyDictionary<string, string>? metadata, string key, int fallback)
+    {
+        if (metadata is not null &&
+            metadata.TryGetValue(key, out var raw) &&
+            int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+        {
+            return value;
+        }
+
+        return fallback;
+    }
+
+    private enum LevelUpWizardAction
+    {
+        Applied,
+        Back,
+        Cancel,
+    }
+
+    private sealed record LevelUpGroupPromptResult(LevelUpWizardAction Action, LevelUpStepChoice? Choice = null);
+
+    private sealed record LevelUpAbilityPickResult(LevelUpAbilityOptionMessage? Ability, bool Back, bool Cancel);
+
+    private sealed record LevelUpAsiResult(Dictionary<string, int>? Increases, bool Back, bool Cancel);
+
+    private sealed record LevelUpMultiSelectResult(string[]? Ids, bool Back, bool Cancel);
 
     private async Task PromptAndUseItemAsync(
         Guid gameId,
@@ -6768,7 +7682,8 @@ internal sealed class TuiApplication
         IReadOnlyList<string>? fullDetails,
         int minCount,
         int maxCount,
-        bool allowEscape = false)
+        bool allowEscape = false,
+        ICollection<string>? issuedCommands = null)
     {
         if (labels.Count == 0)
         {
@@ -6909,9 +7824,10 @@ internal sealed class TuiApplication
                     : $"{selectedSet.Count} (need {minCount}-{maxCount})";
                 var descScrollHint = detailOverflows ? ", PgUp/PgDn scroll desc" : string.Empty;
                 var escHint = allowEscape ? ", Esc back" : string.Empty;
+                var commandHint = issuedCommands is not null ? ", /back, /cancel" : string.Empty;
                 var hint = statusError is not null
                     ? $"{statusError}  [Selected: {rangeText}]"
-                    : $"Selected: {rangeText} — Up/Down move, Space toggle, Enter confirm{descScrollHint}{escHint}";
+                    : $"Selected: {rangeText} - Up/Down move, Space toggle, Enter confirm{descScrollHint}{escHint}{commandHint}";
                 if (visibleCount < labels.Count)
                 {
                     hint += $" [{state.SelectedIndex + 1}/{labels.Count}]";
@@ -6932,6 +7848,24 @@ internal sealed class TuiApplication
                 var key = Console.ReadKey(intercept: true);
                 var prevIndex = state.SelectedIndex;
                 statusError = null;
+                if (issuedCommands is not null && key.KeyChar == '/')
+                {
+                    var command = ReadSlashCommand(hintTop, width);
+                    if (string.Equals(command, "/cancel", StringComparison.OrdinalIgnoreCase))
+                    {
+                        issuedCommands.Add("cancel");
+                        return null;
+                    }
+
+                    if (string.Equals(command, "/back", StringComparison.OrdinalIgnoreCase))
+                    {
+                        issuedCommands.Add("back");
+                        return null;
+                    }
+
+                    continue;
+                }
+
                 switch (key.Key)
                 {
                     case ConsoleKey.UpArrow:
@@ -7011,6 +7945,41 @@ internal sealed class TuiApplication
                 {
                 }
             }
+        }
+    }
+
+    private static string ReadSlashCommand(int hintTop, int width)
+    {
+        var builder = new StringBuilder("/");
+        Console.SetCursorPosition(0, hintTop);
+        Console.Write(FitLine("Command: / (Enter to run, Esc to cancel)", width));
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Enter)
+            {
+                return builder.ToString().Trim();
+            }
+
+            if (key.Key == ConsoleKey.Escape)
+            {
+                return string.Empty;
+            }
+
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (builder.Length > 1)
+                {
+                    builder.Length--;
+                }
+            }
+            else if (!char.IsControl(key.KeyChar) && builder.Length < 24)
+            {
+                builder.Append(key.KeyChar);
+            }
+
+            Console.SetCursorPosition(0, hintTop);
+            Console.Write(FitLine($"Command: {builder} (Enter to run, Esc to cancel)", width));
         }
     }
 

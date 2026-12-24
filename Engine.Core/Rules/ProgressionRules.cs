@@ -38,15 +38,23 @@ public enum HitPointGainMode
 /// <param name="AbilityScoreIncreases">ASI allocation (+2 one ability or +1/+1 two abilities).</param>
 /// <param name="FeatId">Feat chosen for an ASI or feat-granting feature.</param>
 /// <param name="FeatAbilityIncrease">Ability increased by a feat that grants an ability increase.</param>
-/// <param name="FeatureChoices">Generic feature choice selections gained at this level.</param>
+/// <param name="FeatureChoiceGroups">Generic feature choice selections keyed by choice group/feature key.</param>
+/// <param name="CantripChoices">New cantrip ids chosen at this level.</param>
+/// <param name="PreparedSpellChoices">New prepared/known spell ids chosen at this level.</param>
+/// <param name="SpellbookChoices">New spellbook spell ids chosen at this level.</param>
+/// <param name="InvocationChoices">New invocation ids chosen at this level.</param>
 public sealed record LevelUpChoices(
     string ClassId,
-    HitPointGainMode HitPointGainMode = HitPointGainMode.FixedAverage,
+    HitPointGainMode? HitPointGainMode = HitPointGainMode.FixedAverage,
     string? SubclassId = null,
     IReadOnlyDictionary<Ability, int>? AbilityScoreIncreases = null,
     string? FeatId = null,
     Ability? FeatAbilityIncrease = null,
-    IReadOnlyList<string>? FeatureChoices = null);
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? FeatureChoiceGroups = null,
+    IReadOnlyList<string>? CantripChoices = null,
+    IReadOnlyList<string>? PreparedSpellChoices = null,
+    IReadOnlyList<string>? SpellbookChoices = null,
+    IReadOnlyList<string>? InvocationChoices = null);
 
 /// <summary>A feature unlocked by class or subclass level.</summary>
 /// <param name="ClassId">Owning class id.</param>
@@ -136,7 +144,7 @@ public sealed record HitDicePool(
 /// <summary>
 /// Pure progression rules: XP, level-up, HP/Hit Dice, feats/ASI, features, and resources (ADR 0013).
 /// </summary>
-public static class ProgressionRules
+public static partial class ProgressionRules
 {
     private static readonly int[] ExperienceThresholds =
     {
@@ -745,400 +753,56 @@ public static class ProgressionRules
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(choices);
-        settings ??= ProgressionSettings.Default;
-        if (inCombat)
+        var plan = BuildLevelUpPlan(character, content, choices, settings, inCombat);
+        if (!plan.Evaluation.CanCommit)
         {
-            throw new InvalidOperationException("Cannot level up during combat.");
+            var message = plan.Evaluation.Errors.Count > 0
+                ? plan.Evaluation.Errors[0].Message
+                : plan.Evaluation.PendingGroups.Count > 0
+                    ? plan.Evaluation.PendingGroups[0].Prompt
+                    : "Level-up choices are incomplete.";
+            throw new InvalidOperationException(message);
         }
 
-        if (character.CurrentHp <= 0)
-        {
-            throw new InvalidOperationException("Cannot level up a dead or unconscious character.");
-        }
-
-        var totalLevel = character.Level;
-        if (totalLevel >= MaxCharacterLevel)
-        {
-            throw new InvalidOperationException("Character has reached maximum level 20.");
-        }
-
-        var classDefinition = ResolveClass(content, choices.ClassId);
-        var existingClasses = character.Progression.ClassLevels;
-        var isNewClass = !existingClasses.ContainsKey(classDefinition.Id);
-        if (isNewClass && existingClasses.Count > 0)
-        {
-            if (!settings.MulticlassingEnabled)
-            {
-                throw new InvalidOperationException("Multiclassing is disabled.");
-            }
-
-            if (character.AbilityScores[classDefinition.PrimaryAbility] < 13)
-            {
-                throw new InvalidOperationException($"Multiclassing into {classDefinition.Name} requires {classDefinition.PrimaryAbility} 13.");
-            }
-        }
-        else if (!isNewClass && existingClasses.Count > 1 && !settings.MulticlassingEnabled)
-        {
-            throw new InvalidOperationException("Multiclassing is disabled.");
-        }
-
-        var newTotalLevel = totalLevel + 1;
-        if (!settings.MilestoneLeveling && character.Progression.ExperiencePoints < GetXpThreshold(newTotalLevel))
-        {
-            throw new InvalidOperationException($"Insufficient XP for level {newTotalLevel}.");
-        }
-
-        var currentClassLevel = existingClasses.TryGetValue(classDefinition.Id, out var current) ? current : 0;
-        var targetClassLevel = currentClassLevel + 1;
-
-        var subclassSelection = ValidateSubclassSelection(character, classDefinition, targetClassLevel, choices.SubclassId);
-        var levelFeatures = classDefinition.LevelFeatures.TryGetValue(targetClassLevel, out var lf)
-            ? lf.Features
-            : Array.Empty<FeatureDefinition>();
-        var asiFeature = levelFeatures.FirstOrDefault(IsAsiFeature);
-        var featChoiceFeature = levelFeatures.FirstOrDefault(IsFeatChoiceFeature);
-
-        var previewClassLevels = new Dictionary<string, int>(existingClasses, StringComparer.OrdinalIgnoreCase)
-        {
-            [classDefinition.Id] = targetClassLevel,
-        };
-        var previewSubclasses = new Dictionary<string, string>(character.Progression.SubclassByClass, StringComparer.OrdinalIgnoreCase);
-        if (subclassSelection is not null)
-        {
-            previewSubclasses[classDefinition.Id] = subclassSelection;
-        }
-
-        var previewCharacter = character with
-        {
-            Progression = character.Progression with
-            {
-                ClassLevels = previewClassLevels,
-                SubclassByClass = previewSubclasses,
-            },
-        };
-
-        var selectedFeat = ValidateFeatSelection(
-            previewCharacter,
-            content,
-            choices,
-            asiFeature,
-            featChoiceFeature);
-        ValidateGenericFeatureChoices(character, content, levelFeatures, choices.FeatureChoices);
-
-        var updatedAbilities = character.AbilityScores;
-        var newAbilitiesIncreases = character.Progression.AbilityScoreIncreases.ToList();
-        if (choices.AbilityScoreIncreases is not null)
-        {
-            if (asiFeature is null)
-            {
-                throw new InvalidOperationException("Ability Score Improvement is not available at this level.");
-            }
-
-            var asiErrors = ValidateAbilityScoreImprovement(updatedAbilities, choices.AbilityScoreIncreases, 20);
-            if (asiErrors.Count > 0)
-            {
-                throw new InvalidOperationException(string.Join(" ", asiErrors));
-            }
-
-            foreach (var kvp in choices.AbilityScoreIncreases.Where(kvp => kvp.Value > 0))
-            {
-                updatedAbilities = ApplyAbilityIncrease(updatedAbilities, kvp.Key, kvp.Value);
-                newAbilitiesIncreases.Add(new AbilityScoreIncrease(kvp.Key, kvp.Value, asiFeature!.Id));
-            }
-        }
-
-        var existingFeats = character.Progression.FeatIds.ToList();
-        if (selectedFeat is not null)
-        {
-            updatedAbilities = ApplyFeatAbilityIncrease(
-                updatedAbilities,
-                choices,
-                selectedFeat,
-                newAbilitiesIncreases);
-            existingFeats.Add(selectedFeat.Id);
-        }
-
-        var baseGain = ResolveHitPointBaseGain(classDefinition.HitDie, choices.HitPointGainMode, ref rng);
-        if (character.Progression.HitPointGains.Count != character.Level)
-        {
-            throw new InvalidOperationException("HitPointGains must contain one base gain per existing character level.");
-        }
-
+        var classDefinition = plan.ClassDefinition!;
+        var hpMode = choices.HitPointGainMode ?? HitPointGainMode.FixedAverage;
+        var baseGain = ResolveHitPointBaseGain(classDefinition.HitDie, hpMode, ref rng);
         var newGains = character.Progression.HitPointGains.Append(baseGain).ToArray();
-        var newClassLevels = new Dictionary<string, int>(existingClasses, StringComparer.OrdinalIgnoreCase)
-        {
-            [classDefinition.Id] = targetClassLevel,
-        };
-        var newSubclasses = new Dictionary<string, string>(character.Progression.SubclassByClass, StringComparer.OrdinalIgnoreCase);
-        if (subclassSelection is not null)
-        {
-            newSubclasses[classDefinition.Id] = subclassSelection;
-        }
-
-        var featureChoices = character.Progression.FeatureChoices.ToList();
-        if (choices.FeatureChoices is not null)
-        {
-            featureChoices.AddRange(choices.FeatureChoices);
-        }
-
         var newProgression = character.Progression with
         {
-            ClassLevels = newClassLevels,
-            SubclassByClass = newSubclasses,
-            FeatIds = existingFeats,
+            ClassLevels = plan.ClassLevelsAfter,
+            SubclassByClass = plan.SubclassAfter,
+            FeatIds = character.Progression.FeatIds.Concat(plan.AddedFeatIds).ToArray(),
             HitPointGains = newGains,
-            FeatureChoices = featureChoices,
-            AbilityScoreIncreases = newAbilitiesIncreases,
+            FeatureChoices = character.Progression.FeatureChoices.Concat(plan.NewFeatureChoices).ToArray(),
+            AbilityScoreIncreases = character.Progression.AbilityScoreIncreases.Concat(plan.NewAbilityIncreases).ToArray(),
         };
-        var newMaxHp = CalculateMaxHp(newProgression, updatedAbilities);
+        var newMaxHp = CalculateMaxHp(newProgression, plan.AbilitiesAfter);
         var hpDelta = newMaxHp - character.MaxHp;
         var newCurrentHp = Math.Min(newMaxHp, character.CurrentHp + Math.Max(0, hpDelta));
+        var spellcasting = character.Spellcasting;
+        if (classDefinition.Spellcasting is not null)
+        {
+            spellcasting = spellcasting with
+            {
+                Cantrips = spellcasting.Cantrips.Concat(plan.NewCantripIds).ToArray(),
+                PreparedSpells = spellcasting.PreparedSpells.Concat(plan.NewPreparedSpellIds).ToArray(),
+                Spellbook = spellcasting.Spellbook.Concat(plan.NewSpellbookIds).ToArray(),
+                KnownInvocations = spellcasting.Invocations.Concat(plan.NewInvocationIds).ToArray(),
+                SlotsRemaining = plan.SlotsAfter,
+            };
+        }
+
         var updatedCharacter = character with
         {
-            AbilityScores = updatedAbilities,
+            AbilityScores = plan.AbilitiesAfter,
             Progression = newProgression,
+            ProficiencyGrants = character.ProficiencyGrants.Concat(plan.NewProficiencyGrants).ToArray(),
+            Spellcasting = spellcasting,
             MaxHp = newMaxHp,
             CurrentHp = Math.Max(0, newCurrentHp),
         };
-
-        var unlocked = new List<UnlockedFeature>();
-        if (classDefinition.LevelFeatures.TryGetValue(targetClassLevel, out var gained))
-        {
-            unlocked.AddRange(gained.Features.Select(feature => new UnlockedFeature(classDefinition.Id, targetClassLevel, null, feature)));
-        }
-
-        if (newSubclasses.TryGetValue(classDefinition.Id, out var chosenSubclassId) &&
-            classDefinition.Subclasses?.FirstOrDefault(s => string.Equals(s.Id, chosenSubclassId, StringComparison.OrdinalIgnoreCase)) is { } subclass &&
-            subclass.LevelFeatures.TryGetValue(targetClassLevel, out var subclassLevel))
-        {
-            unlocked.AddRange(subclassLevel.Features.Select(feature => new UnlockedFeature(classDefinition.Id, targetClassLevel, subclass.Id, feature)));
-        }
-
-        return new LevelUpResult(updatedCharacter, rng, unlocked);
-    }
-
-    private static ClassDefinition ResolveClass(GameContent content, string classId)
-    {
-        if (string.IsNullOrWhiteSpace(classId) || !content.Classes.TryGetValue(classId, out var classDefinition))
-        {
-            throw new InvalidOperationException($"Unknown class id '{classId}'.");
-        }
-
-        return classDefinition;
-    }
-
-    private static string? ValidateSubclassSelection(
-        Character character,
-        ClassDefinition classDefinition,
-        int targetClassLevel,
-        string? requestedSubclassId)
-    {
-        if (classDefinition.Subclasses is not { Count: > 0 } subclasses)
-        {
-            if (!string.IsNullOrWhiteSpace(requestedSubclassId))
-            {
-                throw new InvalidOperationException($"Class '{classDefinition.Id}' has no subclasses.");
-            }
-
-            return null;
-        }
-
-        var availableAt = subclasses.Min(s => s.AvailableAtLevel);
-        var hasExisting = character.Progression.SubclassByClass.TryGetValue(classDefinition.Id, out var existingId);
-        if (targetClassLevel >= availableAt)
-        {
-            if (hasExisting)
-            {
-                if (!string.IsNullOrWhiteSpace(requestedSubclassId) &&
-                    !string.Equals(existingId, requestedSubclassId, StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new InvalidOperationException($"Subclass is already set to '{existingId}'.");
-                }
-
-                return null;
-            }
-
-            if (string.IsNullOrWhiteSpace(requestedSubclassId))
-            {
-                throw new InvalidOperationException($"Subclass selection is required at {classDefinition.Name} level {targetClassLevel}.");
-            }
-
-            var match = subclasses.FirstOrDefault(s => string.Equals(s.Id, requestedSubclassId, StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidOperationException($"Unknown subclass '{requestedSubclassId}' for class '{classDefinition.Id}'.");
-            return match.Id;
-        }
-
-        if (!string.IsNullOrWhiteSpace(requestedSubclassId))
-        {
-            throw new InvalidOperationException($"Subclass cannot be selected before {classDefinition.Name} level {availableAt}.");
-        }
-
-        return null;
-    }
-
-    private static FeatDefinition? ValidateFeatSelection(
-        Character character,
-        GameContent content,
-        LevelUpChoices choices,
-        FeatureDefinition? asiFeature,
-        FeatureDefinition? featChoiceFeature)
-    {
-        if (asiFeature is not null && choices.AbilityScoreIncreases is not null && !string.IsNullOrWhiteSpace(choices.FeatId))
-        {
-            throw new InvalidOperationException("Choose either Ability Score Improvement or a feat, not both.");
-        }
-
-        if (asiFeature is not null && choices.AbilityScoreIncreases is null && string.IsNullOrWhiteSpace(choices.FeatId))
-        {
-            throw new InvalidOperationException("Ability Score Improvement requires either ability score increases or a feat.");
-        }
-
-        if (featChoiceFeature is not null && string.IsNullOrWhiteSpace(choices.FeatId))
-        {
-            throw new InvalidOperationException($"Feature '{featChoiceFeature.Name}' requires a feat choice.");
-        }
-
-        if (string.IsNullOrWhiteSpace(choices.FeatId))
-        {
-            if (choices.AbilityScoreIncreases is not null && asiFeature is not null)
-            {
-                return null;
-            }
-
-            if (choices.FeatAbilityIncrease is not null)
-            {
-                throw new InvalidOperationException("FeatAbilityIncrease requires a selected feat.");
-            }
-
-            return null;
-        }
-
-        if (asiFeature is null && featChoiceFeature is null)
-        {
-            throw new InvalidOperationException("No feat choice is available at this level.");
-        }
-
-        if (!content.Feats.TryGetValue(choices.FeatId, out var feat))
-        {
-            throw new InvalidOperationException($"Unknown feat id '{choices.FeatId}'.");
-        }
-
-        FeatCategory? requiredCategory = null;
-        if (featChoiceFeature is not null && IsFightingStyleFeature(featChoiceFeature))
-        {
-            requiredCategory = FeatCategory.FightingStyle;
-        }
-        else if (featChoiceFeature is not null && IsEpicBoonFeature(featChoiceFeature))
-        {
-            requiredCategory = FeatCategory.EpicBoon;
-        }
-
-        if (requiredCategory is not null && feat.Category != requiredCategory.Value)
-        {
-            throw new InvalidOperationException($"Feature '{featChoiceFeature!.Name}' requires a {requiredCategory.Value} feat.");
-        }
-
-        var errors = GetFeatPrerequisiteErrors(character, content, feat);
-        if (errors.Count > 0)
-        {
-            throw new InvalidOperationException(string.Join(" ", errors));
-        }
-
-        return feat;
-    }
-
-    private static AbilityScores ApplyFeatAbilityIncrease(
-        AbilityScores abilities,
-        LevelUpChoices choices,
-        FeatDefinition feat,
-        List<AbilityScoreIncrease> increases)
-    {
-        var effect = feat.Benefits
-            .SelectMany(b => b.Mechanics?.Effects ?? Array.Empty<string>())
-            .FirstOrDefault(e => e.StartsWith("ability-score-increase:+", StringComparison.OrdinalIgnoreCase) &&
-                                 e.Contains(":cap", StringComparison.OrdinalIgnoreCase) &&
-                                 !e.Contains("-or+", StringComparison.OrdinalIgnoreCase));
-        if (effect is null)
-        {
-            if (choices.FeatAbilityIncrease is not null)
-            {
-                throw new InvalidOperationException($"Feat '{feat.Id}' does not grant an ability score increase.");
-            }
-
-            return abilities;
-        }
-
-        var parts = effect.Split(':');
-        if (parts.Length < 3 ||
-            !int.TryParse(parts[1][1..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var amount) ||
-            !int.TryParse(parts[2]["cap".Length..], NumberStyles.Integer, CultureInfo.InvariantCulture, out var cap))
-        {
-            return abilities;
-        }
-
-        var ability = choices.FeatAbilityIncrease
-            ?? throw new InvalidOperationException($"Feat '{feat.Id}' requires choosing which ability to increase.");
-        if (abilities[ability] + amount > cap)
-        {
-            throw new InvalidOperationException($"Ability {ability} cannot exceed {cap}.");
-        }
-
-        increases.Add(new AbilityScoreIncrease(ability, amount, $"feat:{feat.Id}"));
-        return ApplyAbilityIncrease(abilities, ability, amount);
-    }
-
-    private static void ValidateGenericFeatureChoices(
-        Character character,
-        GameContent content,
-        IReadOnlyList<FeatureDefinition> levelFeatures,
-        IReadOnlyList<string>? featureChoices)
-    {
-        foreach (var feature in levelFeatures)
-        {
-            var mechanics = feature.Mechanics;
-            if (mechanics is null || mechanics.Kind.Equals("subclass", StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (mechanics.RequiresChoice &&
-                string.Equals(mechanics.ChoiceKind, "skill-proficiency", StringComparison.OrdinalIgnoreCase) &&
-                (featureChoices is null || featureChoices.Count == 0))
-            {
-                throw new InvalidOperationException($"Feature '{feature.Name}' requires skill proficiency choices.");
-            }
-        }
-
-        if (featureChoices is null)
-        {
-            return;
-        }
-
-        if (featureChoices.Any(string.IsNullOrWhiteSpace))
-        {
-            throw new InvalidOperationException("Feature choices cannot be null or empty.");
-        }
-
-        if (featureChoices.Distinct(StringComparer.OrdinalIgnoreCase).Count() != featureChoices.Count)
-        {
-            throw new InvalidOperationException("Feature choices cannot contain duplicates.");
-        }
-
-        foreach (var feature in levelFeatures)
-        {
-            if (string.Equals(feature.Mechanics?.ChoiceKind, "skill-proficiency", StringComparison.OrdinalIgnoreCase))
-            {
-                foreach (var choice in featureChoices)
-                {
-                    if (!content.Skills.ContainsKey(choice) && !SkillCatalog.BuiltIn.ContainsKey(choice))
-                    {
-                        throw new InvalidOperationException($"Unknown skill choice '{choice}'.");
-                    }
-                }
-            }
-        }
-
-        _ = character;
+        return new LevelUpResult(updatedCharacter, rng, plan.NewFeatures);
     }
 
     private static int ResolveHitPointBaseGain(int hitDie, HitPointGainMode mode, ref RngState rng)

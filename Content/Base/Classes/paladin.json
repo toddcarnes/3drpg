@@ -175,8 +175,6 @@
             "kind": "resource",
             "trigger": "when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest",
             "recharge": "short-or-long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "channel-divinity"
             ]

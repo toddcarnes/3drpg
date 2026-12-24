@@ -1016,7 +1016,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             GameId = started.GameId,
-            HitPointGainMode = 0,
+            Selection = new LevelUpSelectionMessage { HitPointGainMode = 0 },
         }));
         Assert.True(levelUp.Success, levelUp.Message);
         Assert.Equal(2, levelUp.Snapshot.ActiveParty[0].Level);

@@ -210,14 +210,44 @@ public sealed class ProgressionRulesTests
     {
         var content = await this.LoadContentAsync();
         var bard1 = this.characterFixture.CreateLevelOne("bard");
+        bard1 = SpellRules.InitializeSpellcasting(
+            bard1,
+            content,
+            "bard",
+            new[] { "dancing-lights", "light" },
+            new[] { "animal-friendship", "bane", "charm-person", "color-spray" });
         bard1 = bard1 with { Progression = bard1.Progression with { ExperiencePoints = 300 } };
 
-        Assert.Throws<InvalidOperationException>(() => ProgressionRules.LevelUp(bard1, content, new LevelUpChoices("bard"), RngState.Create(1)));
-        Assert.Throws<InvalidOperationException>(() => ProgressionRules.LevelUp(bard1, content, new LevelUpChoices("bard", FeatureChoices: new[] { "not-a-skill" }), RngState.Create(1)));
+        var options = ProgressionRules.GetLevelUpOptions(bard1, content);
+        var expertiseGroup = Assert.Single(options.PendingGroups, g => g.Key == "class:bard:expertise-2");
+        Assert.Equal(2, expertiseGroup.MinPicks);
+        var preparedGroup = Assert.Single(options.PendingGroups, g => g.Key == "prepared-spells");
+        Assert.True(preparedGroup.MinPicks >= 1);
+        var picks = expertiseGroup.Options.Take(2).Select(o => o.Id).ToArray();
+        var prepared = preparedGroup.Options.Take(preparedGroup.MinPicks).Select(o => o.Id).ToArray();
 
-        var result = ProgressionRules.LevelUp(bard1, content, new LevelUpChoices("bard", FeatureChoices: new[] { SkillIds.Perception }), RngState.Create(1));
+        Assert.Throws<InvalidOperationException>(() => ProgressionRules.LevelUp(bard1, content, new LevelUpChoices("bard"), RngState.Create(1)));
+        Assert.Throws<InvalidOperationException>(() => ProgressionRules.LevelUp(
+            bard1,
+            content,
+            new LevelUpChoices(
+                "bard",
+                FeatureChoiceGroups: new Dictionary<string, IReadOnlyList<string>> { [expertiseGroup.Key] = new[] { "not-a-skill", "arcana" } },
+                PreparedSpellChoices: prepared),
+            RngState.Create(1)));
+
+        var result = ProgressionRules.LevelUp(
+            bard1,
+            content,
+            new LevelUpChoices(
+                "bard",
+                FeatureChoiceGroups: new Dictionary<string, IReadOnlyList<string>> { [expertiseGroup.Key] = picks },
+                PreparedSpellChoices: prepared),
+            RngState.Create(1));
         Assert.Equal(2, result.Character.Level);
-        Assert.Contains(SkillIds.Perception, result.Character.Progression.FeatureChoices);
+        Assert.All(picks, pick => Assert.Contains($"{expertiseGroup.Key}:{pick}", result.Character.Progression.FeatureChoices));
+        Assert.All(picks, pick => Assert.Contains(result.Character.ProficiencyGrants, g => g.Id == pick && g.GrantsExpertise));
+        Assert.All(prepared, spellId => Assert.Contains(spellId, result.Character.Spellcasting.PreparedSpells));
     }
 
     [Fact]
@@ -286,7 +316,7 @@ public sealed class ProgressionRulesTests
         var fighter = this.characterFixture.CreateLevelOne("fighter");
         fighter = fighter with { Progression = fighter.Progression with { ExperiencePoints = 300 } };
 
-        Assert.Throws<InvalidOperationException>(() => ProgressionRules.LevelUp(fighter, content, new LevelUpChoices("wizard", FeatureChoices: new[] { SkillIds.Arcana }), RngState.Create(1)));
+        Assert.Throws<InvalidOperationException>(() => ProgressionRules.LevelUp(fighter, content, new LevelUpChoices("wizard"), RngState.Create(1)));
 
         var lowInt = fighter with
         {
@@ -296,7 +326,7 @@ public sealed class ProgressionRulesTests
         Assert.Throws<InvalidOperationException>(() => ProgressionRules.LevelUp(
             lowInt,
             content,
-            new LevelUpChoices("wizard", FeatureChoices: new[] { SkillIds.Arcana }),
+            new LevelUpChoices("wizard"),
             RngState.Create(1),
             new ProgressionSettings(MulticlassingEnabled: true)));
 
@@ -304,16 +334,38 @@ public sealed class ProgressionRulesTests
         {
             AbilityScores = new AbilityScores(15, 14, 13, 15, 10, 8),
         };
+        var settings = new ProgressionSettings(MulticlassingEnabled: true);
+        var evaluation = ProgressionRules.EvaluateLevelUp(multiclassReady, content, new LevelUpChoices("wizard"), settings);
+        var cantripGroup = Assert.Single(evaluation.PendingGroups, g => g.Key == "cantrips");
+        var spellbookGroup = Assert.Single(evaluation.PendingGroups, g => g.Key == "spellbook");
+        Assert.Contains(evaluation.PendingGroups, g => g.Key == "prepared-spells");
+        var cantrips = cantripGroup.Options.Take(cantripGroup.MinPicks).Select(o => o.Id).ToArray();
+        var spellbook = spellbookGroup.Options.Take(spellbookGroup.MinPicks).Select(o => o.Id).ToArray();
+        var afterSpellbook = ProgressionRules.EvaluateLevelUp(
+            multiclassReady,
+            content,
+            new LevelUpChoices("wizard", CantripChoices: cantrips, SpellbookChoices: spellbook),
+            settings);
+        var preparedGroup = Assert.Single(afterSpellbook.PendingGroups, g => g.Key == "prepared-spells");
+        var prepared = preparedGroup.Options.Take(preparedGroup.MinPicks).Select(o => o.Id).ToArray();
+        Assert.Equal(preparedGroup.MinPicks, prepared.Length);
         var result = ProgressionRules.LevelUp(
             multiclassReady,
             content,
-            new LevelUpChoices("wizard", FeatureChoices: new[] { SkillIds.Arcana }),
+            new LevelUpChoices(
+                "wizard",
+                CantripChoices: cantrips,
+                SpellbookChoices: spellbook,
+                PreparedSpellChoices: prepared),
             RngState.Create(1),
-            new ProgressionSettings(MulticlassingEnabled: true));
+            settings);
         Assert.Equal(2, result.Character.Level);
         Assert.Equal(1, result.Character.Progression.ClassLevels["fighter"]);
         Assert.Equal(1, result.Character.Progression.ClassLevels["wizard"]);
         Assert.Equal(2, ProficiencyBonus.ForLevel(result.Character.Level));
+        Assert.Equal(3, result.Character.Spellcasting.Cantrips.Count);
+        Assert.Equal(6, result.Character.Spellcasting.Spellbook.Count);
+        Assert.Equal(4, result.Character.Spellcasting.PreparedSpells.Count);
     }
 
     [Fact]

@@ -125,7 +125,9 @@ public sealed record ClassFeatureMechanics(
     IReadOnlyList<string>? ToolReferences = null,
     bool Unsupported = false,
     string? UnsupportedReason = null,
-    string? Notes = null);
+    string? Notes = null,
+    string? ChoiceGrant = null,
+    bool SkillReferencesRestricted = false);
 
 public enum FeatureType
 {

@@ -122,8 +122,6 @@
             "activation": "action",
             "trigger": "when you finish a Short Rest, and you regain all expended uses when you finish a Long Rest",
             "recharge": "short-or-long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "channel-divinity",
               "condition:frightened",
@@ -268,7 +266,12 @@
             "kind": "spellcasting",
             "trigger": "if you get either option from a Cleric subclass in an older book, use only the option you choose for this feature)",
             "requiresChoice": true,
-            "choiceKind": "feat",
+            "choiceKind": "feature-choice",
+            "choiceCount": 1,
+            "choiceOptions": [
+              "divine-strike",
+              "potent-spellcasting"
+            ],
             "effects": [
               "damage-bonus",
               "spells"
@@ -327,9 +330,7 @@
             "kind": "active",
             "activation": "action",
             "trigger": "As part of the same action, you cast that spell without expending a spell slot or needing Material components",
-            "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "recharge": "long-rest"
           }
         }
       ],
@@ -493,9 +494,7 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "When you use your Divine Intervention feature, you can choose Wish when you select a spell",
-            "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "recharge": "long-rest"
           }
         }
       ],

@@ -139,12 +139,13 @@
         {
           "id": "deft-explorer-2",
           "name": "Deft Explorer",
-          "description": "Thanks to your travels, you gain the following benefits. Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of your choice from the language tables in “Character Creation.”",
+          "description": "Thanks to your travels, you gain the following benefits. Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of your choice from the language tables in \u201cCharacter Creation.\u201d",
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
             "requiresChoice": true,
-            "choiceKind": "skill-proficiency"
+            "choiceKind": "skill-proficiency",
+            "choiceGrant": "expertise"
           }
         },
         {
@@ -328,7 +329,9 @@
           "mechanics": {
             "kind": "passive",
             "requiresChoice": true,
-            "choiceKind": "skill-proficiency"
+            "choiceKind": "skill-proficiency",
+            "choiceCount": 2,
+            "choiceGrant": "expertise"
           }
         }
       ],

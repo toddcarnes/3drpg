@@ -162,11 +162,14 @@
             "trigger": "when you attempt certain tasks; whenever you make an ability check using one of the following skills, you can make it as a Stren",
             "requiresChoice": true,
             "choiceKind": "skill-proficiency",
+            "choiceGrant": "proficiency",
+            "skillReferencesRestricted": true,
             "skillReferences": [
-              "acrobatics",
+              "animal-handling",
+              "athletics",
               "intimidation",
+              "nature",
               "perception",
-              "stealth",
               "survival"
             ]
           }
@@ -292,8 +295,6 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "If you use Reckless Attack, you can forgo any Advantage on one Strength-based attack roll of your choice on your turn",
-            "requiresChoice": true,
-            "choiceKind": "feature-choice",
             "effects": [
               "damage-bonus"
             ]

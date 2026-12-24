@@ -274,6 +274,8 @@ public sealed class GameServerRuntime
             CombatCastSpellRequest request => this.HandleCombatCastSpell(request),
             UseItemRequest request => this.HandleUseItem(request),
             PickupLootRequest request => this.HandlePickupLoot(request),
+            GetLevelUpOptionsRequest request => this.HandleGetLevelUpOptions(request),
+            PreviewLevelUpRequest request => this.HandlePreviewLevelUp(request),
             LevelUpCharacterRequest request => this.HandleLevelUpCharacter(request),
             GetCharacterDetailRequest request => this.HandleGetCharacterDetail(request),
             EquipInventoryItemRequest request => this.HandleEquipInventoryItem(request),
@@ -4556,6 +4558,109 @@ public sealed class GameServerRuntime
         return this.ActionResult(true, pickupMessage, this.BuildGameSnapshot(updatedState));
     }
 
+    private object HandleGetLevelUpOptions(GetLevelUpOptionsRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return Error("level_up_unavailable", "No active character available to level up.");
+        }
+
+        var pending = ProgressionRules.GetPendingLevelUps(actor.Progression);
+        if (pending <= 0)
+        {
+            var nextXp = actor.Level < 20 ? ProgressionRules.GetXpThreshold(actor.Level + 1) : actor.Progression.ExperiencePoints;
+            return Error("level_up_unavailable", $"{actor.Name} needs {Math.Max(0, nextXp - actor.Progression.ExperiencePoints)} more XP to reach level {actor.Level + 1}.");
+        }
+
+        var content = session.EffectiveContent ?? this.Content;
+        try
+        {
+            var options = ProgressionRules.GetLevelUpOptions(actor, content, inCombat: state.ActiveCombat is not null);
+            return new LevelUpOptionsResponse
+            {
+                CharacterId = options.CharacterId,
+                CharacterName = options.CharacterName,
+                ClassId = options.ClassId,
+                ClassName = options.ClassName,
+                CurrentLevel = options.CurrentLevel,
+                NextLevel = options.NextLevel,
+                PendingLevelUps = options.PendingLevelUps,
+                HitDie = options.HitDie,
+                ConstitutionModifier = options.ConstitutionModifier,
+                FixedAverageHpGain = options.FixedAverageHpGain,
+                MinRolledHpGain = options.MinRolledHpGain,
+                MaxRolledHpGain = options.MaxRolledHpGain,
+                AbilityOptions = options.AbilityOptions
+                    .Select(option => new LevelUpAbilityOptionMessage
+                    {
+                        Ability = option.Ability.ToString(),
+                        CurrentScore = option.CurrentScore,
+                        Cap = option.Cap,
+                    })
+                    .ToArray(),
+                PendingGroups = MapChoiceGroups(options.PendingGroups),
+                SkippedChoiceNotes = options.SkippedChoiceNotes.ToArray(),
+            };
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Error("level_up_unavailable", ex.Message);
+        }
+    }
+
+    private object HandlePreviewLevelUp(PreviewLevelUpRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var actor))
+        {
+            return Error("level_up_unavailable", "No active character available to level up.");
+        }
+
+        var content = session.EffectiveContent ?? this.Content;
+        if (!TryBuildLevelUpChoices(request.Selection, actor.ClassId, out var choices, out var conversionError))
+        {
+            return Error("invalid_level_up_selection", conversionError);
+        }
+
+        var evaluation = ProgressionRules.EvaluateLevelUp(actor, content, choices, inCombat: state.ActiveCombat is not null);
+        if (evaluation.Preview is null)
+        {
+            return Error("level_up_unavailable", evaluation.Errors.FirstOrDefault()?.Message ?? "Cannot level up.");
+        }
+
+        var classDefinition = content.Classes[actor.ClassId];
+        return new LevelUpPreviewResponse
+        {
+            CanCommit = evaluation.CanCommit,
+            PendingGroups = MapChoiceGroups(evaluation.PendingGroups),
+            Errors = evaluation.Errors
+                .Select(error => new LevelUpValidationErrorMessage
+                {
+                    Code = error.Code,
+                    Message = error.Message,
+                    GroupKey = error.GroupKey,
+                })
+                .ToArray(),
+            Preview = MapLevelUpPreview(evaluation.Preview, choices, content, classDefinition),
+            SkippedChoiceNotes = evaluation.SkippedChoiceNotes.ToArray(),
+        };
+    }
+
     private object HandleLevelUpCharacter(LevelUpCharacterRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
@@ -4588,31 +4693,16 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, $"{actor.Name} needs {Math.Max(0, nextXp - actor.Progression.ExperiencePoints)} more XP to reach level {actor.Level + 1}.", this.BuildGameSnapshot(state));
         }
 
-        Dictionary<Ability, int>? asi = null;
-        if (request.AbilityScoreIncreases is { Count: > 0 })
+        if (!TryBuildLevelUpChoices(request.Selection, actor.ClassId, out var choices, out var conversionError))
         {
-            asi = new Dictionary<Ability, int>();
-            foreach (var kvp in request.AbilityScoreIncreases)
-            {
-                if (Enum.TryParse<Ability>(kvp.Key, ignoreCase: true, out var ability))
-                {
-                    asi[ability] = kvp.Value;
-                }
-            }
+            return this.ActionResult(false, conversionError, this.BuildGameSnapshot(state));
         }
 
-        var hpMode = request.HitPointGainMode == 1 ? HitPointGainMode.Rolled : HitPointGainMode.FixedAverage;
-        var choices = new LevelUpChoices(
-            ClassId: actor.ClassId,
-            HitPointGainMode: hpMode,
-            SubclassId: request.SubclassId,
-            AbilityScoreIncreases: asi,
-            FeatId: request.FeatId);
-
+        var content = session.EffectiveContent ?? this.Content;
         LevelUpResult levelUp;
         try
         {
-            levelUp = ProgressionRules.LevelUp(actor, this.Content, choices, state.Rng);
+            levelUp = ProgressionRules.LevelUp(actor, content, choices, state.Rng);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
@@ -4635,8 +4725,233 @@ public sealed class GameServerRuntime
         var unlockedText = unlockedNames.Length > 0
             ? $" Unlocked: {string.Join(", ", unlockedNames)}."
             : string.Empty;
-        var msg = $"{actor.Name} reached Level {levelUp.Character.Level}! Max HP +{hpGained} ({levelUp.Character.MaxHp} HP).{unlockedText}";
+        var choiceSummary = BuildLevelUpChoiceSummary(actor, levelUp.Character, content);
+        var summaryText = string.IsNullOrWhiteSpace(choiceSummary) ? string.Empty : $" {choiceSummary}";
+        var msg = $"{actor.Name} reached Level {levelUp.Character.Level}! Max HP +{hpGained} ({levelUp.Character.MaxHp} HP).{unlockedText}{summaryText}";
         return this.ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
+    }
+
+    private static bool TryBuildLevelUpChoices(
+        LevelUpSelectionMessage selection,
+        string classId,
+        out LevelUpChoices choices,
+        out string error)
+    {
+        choices = new LevelUpChoices(classId);
+        error = string.Empty;
+        HitPointGainMode? hpMode = null;
+        if (selection.HitPointGainMode is { } rawHpMode)
+        {
+            hpMode = rawHpMode switch
+            {
+                0 => HitPointGainMode.FixedAverage,
+                1 => HitPointGainMode.Rolled,
+                _ => (HitPointGainMode)rawHpMode,
+            };
+        }
+
+        Dictionary<Ability, int>? asi = null;
+        if (selection.AbilityScoreIncreases is not null)
+        {
+            asi = new Dictionary<Ability, int>();
+            foreach (var kvp in selection.AbilityScoreIncreases)
+            {
+                if (!Enum.TryParse<Ability>(kvp.Key, ignoreCase: true, out var ability))
+                {
+                    error = $"Unknown ability '{kvp.Key}'.";
+                    return false;
+                }
+
+                asi[ability] = kvp.Value;
+            }
+        }
+
+        Ability? featAbilityIncrease = null;
+        if (!string.IsNullOrWhiteSpace(selection.FeatAbilityIncrease))
+        {
+            if (!Enum.TryParse<Ability>(selection.FeatAbilityIncrease, ignoreCase: true, out var featAbility))
+            {
+                error = $"Unknown ability '{selection.FeatAbilityIncrease}'.";
+                return false;
+            }
+
+            featAbilityIncrease = featAbility;
+        }
+
+        Dictionary<string, IReadOnlyList<string>>? featureChoices = null;
+        if (selection.FeatureChoices is not null)
+        {
+            featureChoices = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kvp in selection.FeatureChoices)
+            {
+                featureChoices[kvp.Key] = kvp.Value.ToArray();
+            }
+        }
+
+        choices = new LevelUpChoices(
+            ClassId: classId,
+            HitPointGainMode: hpMode,
+            SubclassId: selection.SubclassId,
+            AbilityScoreIncreases: asi,
+            FeatId: selection.FeatId,
+            FeatAbilityIncrease: featAbilityIncrease,
+            FeatureChoiceGroups: featureChoices,
+            CantripChoices: selection.CantripChoices,
+            PreparedSpellChoices: selection.PreparedSpellChoices,
+            SpellbookChoices: selection.SpellbookChoices,
+            InvocationChoices: selection.InvocationChoices);
+        return true;
+    }
+
+    private static LevelUpChoiceGroupMessage[] MapChoiceGroups(IReadOnlyList<LevelUpChoiceGroup> groups)
+    {
+        return groups
+            .Select(group => new LevelUpChoiceGroupMessage
+            {
+                Key = group.Key,
+                Kind = (int)group.Kind,
+                Title = group.Title,
+                Prompt = group.Prompt,
+                MinPicks = group.MinPicks,
+                MaxPicks = group.MaxPicks,
+                Options = group.Options
+                    .Select(option => new LevelUpChoiceOptionMessage
+                    {
+                        Id = option.Id,
+                        Label = option.Label,
+                        Description = option.Description,
+                        Metadata = option.Metadata is null ? null : new Dictionary<string, string>(option.Metadata),
+                    })
+                    .ToArray(),
+            })
+            .ToArray();
+    }
+
+    private static LevelUpPreviewMessage MapLevelUpPreview(
+        LevelUpPreview preview,
+        LevelUpChoices choices,
+        GameContent content,
+        ClassDefinition classDefinition)
+    {
+        var subclassName = preview.SubclassId is not null && classDefinition.Subclasses is not null
+            ? classDefinition.Subclasses.FirstOrDefault(s => string.Equals(s.Id, preview.SubclassId, StringComparison.OrdinalIgnoreCase))?.Name ?? preview.SubclassId
+            : preview.SubclassId;
+        var featName = preview.FeatId is not null && content.Feats.TryGetValue(preview.FeatId, out var feat)
+            ? feat.Name
+            : preview.FeatId;
+        return new LevelUpPreviewMessage
+        {
+            MaxHpBefore = preview.MaxHpBefore,
+            MaxHpAfterMin = preview.MaxHpAfterMin,
+            MaxHpAfterMax = preview.MaxHpAfterMax,
+            HpGainMin = preview.HpGainMin,
+            HpGainMax = preview.HpGainMax,
+            RolledHp = choices.HitPointGainMode == HitPointGainMode.Rolled,
+            AbilityScoresBefore = preview.AbilityScoresBefore.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
+            AbilityScoresAfter = preview.AbilityScoresAfter.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
+            SubclassId = preview.SubclassId,
+            SubclassName = subclassName,
+            FeatId = preview.FeatId,
+            FeatName = featName,
+            FeatAbilityIncrease = preview.FeatAbilityIncrease?.ToString(),
+            NewFeatureNames = preview.NewFeatures.Select(f => f.Feature.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            ChosenFeatures = preview.ChosenFeatureChoices
+                .Select(chosen => new LevelUpChosenFeatureMessage
+                {
+                    GroupKey = chosen.GroupKey,
+                    FeatureName = chosen.FeatureName,
+                    OptionId = chosen.OptionId,
+                    OptionLabel = ResolveChoiceOptionLabel(content, chosen.OptionId),
+                    GrantsExpertise = chosen.GrantsExpertise,
+                })
+                .ToArray(),
+            NewCantripNames = preview.NewCantrips.Select(spell => spell.Name).ToArray(),
+            NewPreparedSpellNames = preview.NewPreparedSpells.Select(spell => spell.Name).ToArray(),
+            NewSpellbookSpellNames = preview.NewSpellbookSpells.Select(spell => spell.Name).ToArray(),
+            NewInvocationNames = preview.NewInvocations.ToArray(),
+            SpellSlotsBefore = new Dictionary<int, int>(preview.SlotsBefore),
+            SpellSlotsAfter = new Dictionary<int, int>(preview.SlotsAfter),
+            MaxSpellSlotsBefore = new Dictionary<int, int>(preview.MaxSlotsBefore),
+            MaxSpellSlotsAfter = new Dictionary<int, int>(preview.MaxSlotsAfter),
+        };
+    }
+
+    private static string ResolveChoiceOptionLabel(GameContent content, string optionId)
+    {
+        if (content.Skills.TryGetValue(optionId, out var skill))
+        {
+            return skill.Name;
+        }
+
+        if (SkillCatalog.BuiltIn.TryGetValue(optionId, out var builtIn))
+        {
+            return builtIn.Name;
+        }
+
+        if (content.Spells.TryGetValue(optionId, out var spell))
+        {
+            return spell.Name;
+        }
+
+        return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(optionId.Replace('-', ' '));
+    }
+
+    private static string BuildLevelUpChoiceSummary(Character before, Character after, GameContent content)
+    {
+        var parts = new List<string>();
+        var newSubclasses = after.Progression.SubclassByClass
+            .Where(kvp => !before.Progression.SubclassByClass.TryGetValue(kvp.Key, out var oldValue) ||
+                          !string.Equals(oldValue, kvp.Value, StringComparison.OrdinalIgnoreCase))
+            .Select(kvp =>
+            {
+                var subclassName = content.Classes.TryGetValue(kvp.Key, out var cls) && cls.Subclasses is not null
+                    ? cls.Subclasses.FirstOrDefault(s => string.Equals(s.Id, kvp.Value, StringComparison.OrdinalIgnoreCase))?.Name ?? kvp.Value
+                    : kvp.Value;
+                return $"Subclass: {subclassName}";
+            })
+            .ToArray();
+        if (newSubclasses.Length > 0)
+        {
+            parts.AddRange(newSubclasses);
+        }
+
+        var feats = after.Progression.FeatIds
+            .Where(id => !before.Progression.FeatIds.Contains(id, StringComparer.OrdinalIgnoreCase))
+            .Select(id => content.Feats.TryGetValue(id, out var feat) ? feat.Name : id)
+            .ToArray();
+        if (feats.Length > 0)
+        {
+            parts.Add($"Feat: {string.Join(", ", feats)}");
+        }
+
+        var cantrips = after.Spellcasting.Cantrips
+            .Where(id => !before.Spellcasting.Cantrips.Contains(id, StringComparer.OrdinalIgnoreCase))
+            .Select(id => content.Spells.TryGetValue(id, out var spell) ? spell.Name : id)
+            .ToArray();
+        if (cantrips.Length > 0)
+        {
+            parts.Add($"Cantrips: {string.Join(", ", cantrips)}");
+        }
+
+        var prepared = after.Spellcasting.PreparedSpells
+            .Where(id => !before.Spellcasting.PreparedSpells.Contains(id, StringComparer.OrdinalIgnoreCase))
+            .Select(id => content.Spells.TryGetValue(id, out var spell) ? spell.Name : id)
+            .ToArray();
+        if (prepared.Length > 0)
+        {
+            parts.Add($"Spells: {string.Join(", ", prepared)}");
+        }
+
+        var spellbook = after.Spellcasting.Spellbook
+            .Where(id => !before.Spellcasting.Spellbook.Contains(id, StringComparer.OrdinalIgnoreCase))
+            .Select(id => content.Spells.TryGetValue(id, out var spell) ? spell.Name : id)
+            .ToArray();
+        if (spellbook.Length > 0)
+        {
+            parts.Add($"Spellbook: {string.Join(", ", spellbook)}");
+        }
+
+        return parts.Count > 0 ? string.Join(". ", parts) + "." : string.Empty;
     }
 
     private static bool TryGetIncapacitatedError(GameState state, Guid characterId, out string message)
@@ -4663,6 +4978,7 @@ public sealed class GameServerRuntime
         }
 
         string? suffix = null;
+        var choicePrefix = $"class:{character.ClassId}:{feature.Id}:";
         if (string.Equals(mechanics.ChoiceKind, "expertise", StringComparison.OrdinalIgnoreCase) &&
             sheet.Proficiencies.ExpertiseSkills.Count > 0)
         {
@@ -4707,12 +5023,27 @@ public sealed class GameServerRuntime
                 .Select(id => this.Content.Languages.TryGetValue(id, out var l) ? l.Name : id);
             suffix = $"Languages: {string.Join(", ", langNames)}";
         }
+        else if ((string.Equals(mechanics.ChoiceKind, "skill-proficiency", StringComparison.OrdinalIgnoreCase) ||
+                  string.Equals(mechanics.ChoiceKind, "expertise", StringComparison.OrdinalIgnoreCase)) &&
+                 character.Progression.FeatureChoices.Any(fc => fc.StartsWith(choicePrefix, StringComparison.OrdinalIgnoreCase)))
+        {
+            var grantsExpertise = string.Equals(mechanics.ChoiceGrant, "expertise", StringComparison.OrdinalIgnoreCase) ||
+                                  string.Equals(mechanics.ChoiceKind, "expertise", StringComparison.OrdinalIgnoreCase);
+            var picked = character.Progression.FeatureChoices
+                .Where(fc => fc.StartsWith(choicePrefix, StringComparison.OrdinalIgnoreCase))
+                .Select(fc => ResolveChoiceOptionLabel(this.Content, fc[choicePrefix.Length..]) + (grantsExpertise ? " (Expertise)" : string.Empty))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            if (picked.Length > 0)
+            {
+                suffix = $"Chosen: {string.Join(", ", picked)}";
+            }
+        }
         else if (string.Equals(mechanics.ChoiceKind, "feature-choice", StringComparison.OrdinalIgnoreCase))
         {
-            var prefix = $"class:{character.ClassId}:{feature.Id}:";
             var picked = character.Progression.FeatureChoices
-                .Where(fc => fc.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
-                .Select(fc => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(fc[prefix.Length..].Replace('-', ' ')))
+                .Where(fc => fc.StartsWith(choicePrefix, StringComparison.OrdinalIgnoreCase))
+                .Select(fc => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(fc[choicePrefix.Length..].Replace('-', ' ')))
                 .ToArray();
             if (picked.Length > 0)
             {

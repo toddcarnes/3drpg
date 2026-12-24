@@ -146,9 +146,7 @@
           "type": "Active",
           "mechanics": {
             "kind": "active",
-            "trigger": "If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack’s force",
-            "requiresChoice": true,
-            "choiceKind": "feature-choice"
+            "trigger": "If you reduce the damage to 0, you can expend 1 Focus Point to redirect some of the attack's force"
           }
         },
         {
@@ -309,9 +307,7 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "trigger": "When you expend a Focus Point to use Patient Defense, you gain a number of Temporary Hit Points equal to two rolls of your Marti",
-            "requiresChoice": true,
-            "choiceKind": "feature-choice"
+            "trigger": "When you expend a Focus Point to use Patient Defense, you gain a number of Temporary Hit Points equal to two rolls of your Marti"
           }
         },
         {

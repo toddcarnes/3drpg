@@ -129,6 +129,8 @@
             "trigger": "if you have proficiency in them",
             "requiresChoice": true,
             "choiceKind": "skill-proficiency",
+            "choiceCount": 2,
+            "choiceGrant": "expertise",
             "skillReferences": [
               "performance",
               "persuasion"
@@ -843,7 +845,9 @@
               "mechanics": {
                 "kind": "passive",
                 "requiresChoice": true,
-                "choiceKind": "skill-proficiency"
+                "choiceKind": "skill-proficiency",
+                "choiceCount": 3,
+                "choiceGrant": "proficiency"
               }
             },
             {
