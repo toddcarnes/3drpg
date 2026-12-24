@@ -500,6 +500,128 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
     }
 
     [Fact]
+    public async Task ProceduralScene_LegacyOverlandExitAndReplacingPendingTravelWork()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "legacy exit and pending replacement",
+            new LobbySettingsMessage
+            {
+                Name = "Pending Replacement Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Replacement Frontier",
+                    WorldgenPresetId = "raider-gauntlet",
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.75,
+                        MonsterAbundance = 1.0,
+                        WildlifeAbundance = 1.0,
+                        HazardIntensity = 0.0,
+                    },
+                },
+            },
+            includeGameIdOnly: true);
+
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        var startingSceneId = session.State.CurrentSceneId!;
+        var startingSiteId = startingSceneId["scene-".Length..];
+        var legacyExit = Assert.IsType<GameActionResponse>(await runtime.HandleAsync(new ExplorationTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            TargetSceneId = "overland",
+        }));
+        Assert.True(legacyExit.Success, legacyExit.Message);
+        Assert.Equal(GameViewMode.Overland, legacyExit.Snapshot.ViewMode);
+        Assert.Null(legacyExit.Snapshot.SceneId);
+
+        var mapResponse = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var overland = mapResponse.Overland;
+        var targetSite = overland.Sites
+            .Where(s => !string.Equals(s.SiteId, startingSiteId, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(s => Math.Max(Math.Abs(s.X - overland.PartyPosition.X), Math.Abs(s.Y - overland.PartyPosition.Y)))
+            .First();
+        OverlandActionResponse? encounter = null;
+        for (var attempt = 0; attempt < 12 && encounter is null; attempt++)
+        {
+            var current = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+            }));
+            var atTarget = current.Overland.PartyPosition.X == targetSite.X && current.Overland.PartyPosition.Y == targetSite.Y;
+            var destination = atTarget
+                ? current.Overland.Sites.First(s => string.Equals(s.SiteId, startingSiteId, StringComparison.OrdinalIgnoreCase))
+                : targetSite;
+            var travel = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandTravelRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+                TargetSiteId = destination.SiteId,
+                TravelPace = OverlandTravelPace.Normal,
+            }));
+            Assert.True(travel.Success, travel.Message);
+            if (travel.EncounterTriggered)
+            {
+                encounter = travel;
+            }
+        }
+
+        Assert.NotNull(encounter);
+        Assert.NotNull(encounter!.PendingTravel);
+        var oldDestinationLabel = encounter.PendingTravel!.DestinationLabel;
+        session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
+        var leaveClearing = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(leaveClearing.Success, leaveClearing.Message);
+        Assert.NotNull(leaveClearing.PendingTravel);
+        Assert.Equal(oldDestinationLabel, leaveClearing.PendingTravel!.DestinationLabel);
+
+        // Starting a different travel replaces the old pending route rather than leaving it stale.
+        var startingSite = overland.Sites.Single(s => string.Equals(s.SiteId, startingSiteId, StringComparison.OrdinalIgnoreCase));
+        var replacement = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            TargetSiteId = startingSiteId,
+            TravelPace = OverlandTravelPace.Fast,
+        }));
+        Assert.True(replacement.Success, replacement.Message);
+        if (replacement.EncounterTriggered)
+        {
+            Assert.NotNull(replacement.PendingTravel);
+            Assert.Equal(OverlandTravelPace.Fast, replacement.PendingTravel!.TravelPace);
+            Assert.NotEqual(oldDestinationLabel, replacement.PendingTravel.DestinationLabel);
+            Assert.Equal(startingSite.Name, replacement.PendingTravel.DestinationLabel);
+        }
+        else
+        {
+            Assert.True(replacement.Arrived);
+            Assert.Null(replacement.PendingTravel);
+            var staleContinue = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandContinueTravelRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+            }));
+            Assert.False(staleContinue.Success);
+            Assert.Equal("no_pending_travel", staleContinue.Code);
+        }
+    }
+
+    [Fact]
     public async Task ProceduralWorld_PersistsRuntimeMutationsHiddenInteriorsAndExportsPack()
     {
         var (runtime, profile, gameId) = await StartProceduralSessionAsync(

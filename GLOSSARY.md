@@ -448,6 +448,8 @@
 
 **Elevation Layer**: A horizontal 2D grid slice (`SceneElevationLayer`) at a discrete vertical level `Z` (`0` = ground, positive = up, negative = down) within a 3D-native `SceneDefinition`, carrying its canonical floor height (`ElevationFeet`), `CeilingHeightFeet`, `TerrainRows`, and optional per-cell height offsets.
 
+**Elevation Slice**: The active horizontal layer (`ActiveZ`) of a 3D-native scene projected for 2D/TUI presentation, showing only party members, enemies, NPCs, doors, traps, exits, merchants, loot, and lights on that layer together with floor/ceiling feet, vertical connector glyphs (`<` up, `>` down, `=` ramp, `H` ladder, `^`/`v` ledge), and drop-off depth hints (`:`); vertical traversal moves a character between connected layers while preserving the 3D coordinate model.
+
 **Vertical Connector**: An explicit 3D transition (`Stairs`, `Ramp`, `Ladder`, `Ledge`, `Pit`, or `Chute`) linking two `(X, Y, Z)` coordinates across Elevation Layers with traversal rules.
 
 **Scene Projection**: Pure server-side transformation (`SceneProjection` in `Engine.Core`) that projects a canonical 3D-native `SceneDefinition` into either a `Full3D` representation, a `LayerSlice2D` active-floor slice (with connector glyphs and drop-off depth hints), or a `TopDown2D` highest-surface projection according to the client's requested `SceneProjectionMode`.

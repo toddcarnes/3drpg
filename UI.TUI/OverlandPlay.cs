@@ -1,0 +1,787 @@
+// <copyright file="OverlandPlay.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace UI.TUI;
+
+using System.Text;
+using Engine.Protocol;
+using Spectre.Console;
+
+/// <summary>One rendered cell in the overland viewport.</summary>
+/// <param name="Glyph">Display glyph.</param>
+/// <param name="RevealedOnly">True when the tile is currently <c>Revealed</c> rather than <c>Visited</c>.</param>
+/// <param name="IsUnexplored">True when no tile data is present (fog of war).</param>
+/// <param name="IsParty">True when this cell is the party's current position.</param>
+/// <param name="IsSite">True when this cell contains a discovered site.</param>
+/// <param name="SiteKind">Discovered site kind when <see cref="IsSite"/> is true.</param>
+internal sealed record OverlandViewCell(
+    char Glyph,
+    bool RevealedOnly,
+    bool IsUnexplored,
+    bool IsParty,
+    bool IsSite,
+    string? SiteKind);
+
+/// <summary>Party-centered overland viewport sliced from a sparse fog-of-war snapshot.</summary>
+/// <param name="StartX">Left-most map tile X rendered.</param>
+/// <param name="StartY">Top-most map tile Y rendered.</param>
+/// <param name="Width">Rendered tile columns.</param>
+/// <param name="Height">Rendered tile rows.</param>
+/// <param name="Cells">Row-major viewport cells.</param>
+internal sealed record OverlandViewport(
+    int StartX,
+    int StartY,
+    int Width,
+    int Height,
+    OverlandViewCell[][] Cells);
+
+/// <summary>Summary entry for one discovered overland site in the Actions panel and travel chooser.</summary>
+/// <param name="SiteId">Site identifier.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="SiteKind">Site kind.</param>
+/// <param name="X">Overland tile X.</param>
+/// <param name="Y">Overland tile Y.</param>
+/// <param name="DangerTier">Regional danger tier.</param>
+/// <param name="DistanceMiles">Distance from the party in overland miles.</param>
+/// <param name="IsCurrent">True when the party is standing on this site's tile.</param>
+internal sealed record OverlandSiteEntry(
+    string SiteId,
+    string Name,
+    string SiteKind,
+    int X,
+    int Y,
+    int DangerTier,
+    double DistanceMiles,
+    bool IsCurrent);
+
+/// <summary>Renders and summarizes the sparse fog-of-war overland map.</summary>
+internal static class OverlandMapView
+{
+    /// <summary>Gets the basic glyph for a discovered site kind.</summary>
+    /// <param name="siteKind">Site kind string from the protocol.</param>
+    /// <returns>Single-character map glyph.</returns>
+    public static char GetSiteGlyph(string siteKind) => siteKind switch
+    {
+        "Settlement" => 'S',
+        "Camp" => 'C',
+        "Dungeon" => 'D',
+        "Ruin" => 'R',
+        "Cave" => 'V',
+        "Shrine" => '+',
+        "Landmark" => '*',
+        _ => '?',
+    };
+
+    /// <summary>Gets the basic terrain glyph for one revealed or visited overland tile.</summary>
+    /// <param name="tile">Overland tile snapshot.</param>
+    /// <returns>Single-character glyph.</returns>
+    public static char GetTileGlyph(OverlandTileMessage tile)
+    {
+        if (tile.HasBridge)
+        {
+            return '=';
+        }
+
+        if (tile.IsWater)
+        {
+            return '~';
+        }
+
+        if (tile.HasRiver)
+        {
+            return 'r';
+        }
+
+        if (string.Equals(tile.RoadKind, "Highway", StringComparison.OrdinalIgnoreCase))
+        {
+            return '#';
+        }
+
+        if (string.Equals(tile.RoadKind, "Road", StringComparison.OrdinalIgnoreCase))
+        {
+            return '-';
+        }
+
+        if (string.Equals(tile.RoadKind, "Trail", StringComparison.OrdinalIgnoreCase))
+        {
+            return ':';
+        }
+
+        var biome = tile.BiomeId;
+        if (biome.Contains("wood", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("forest", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("timber", StringComparison.OrdinalIgnoreCase))
+        {
+            return '"';
+        }
+
+        if (biome.Contains("hill", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("crag", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("mountain", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("ridge", StringComparison.OrdinalIgnoreCase))
+        {
+            return '^';
+        }
+
+        if (biome.Contains("marsh", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("moor", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("swamp", StringComparison.OrdinalIgnoreCase))
+        {
+            return ',';
+        }
+
+        if (biome.Contains("tundra", StringComparison.OrdinalIgnoreCase) ||
+            biome.Contains("frozen", StringComparison.OrdinalIgnoreCase))
+        {
+            return '`';
+        }
+
+        return '.';
+    }
+
+    /// <summary>Builds a party-centered overland viewport bounded by the requested character grid size.</summary>
+    /// <param name="map">Sparse fog-of-war overland snapshot.</param>
+    /// <param name="maxCols">Available character columns.</param>
+    /// <param name="maxRows">Available character rows.</param>
+    /// <returns>Viewport with fog cells blank and discovered sites/party overlaid.</returns>
+    public static OverlandViewport BuildViewport(OverlandMapSnapshotMessage map, int maxCols, int maxRows)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var mapWidth = Math.Max(1, map.Width);
+        var mapHeight = Math.Max(1, map.Height);
+        var cols = Math.Clamp(maxCols, 1, mapWidth);
+        var rows = Math.Clamp(maxRows, 1, mapHeight);
+        var focusX = map.PartyPosition?.X ?? 0;
+        var focusY = map.PartyPosition?.Y ?? 0;
+        var startX = Math.Clamp(focusX - (cols / 2), 0, Math.Max(0, mapWidth - cols));
+        var startY = Math.Clamp(focusY - (rows / 2), 0, Math.Max(0, mapHeight - rows));
+
+        var tiles = new Dictionary<(int X, int Y), OverlandTileMessage>();
+        foreach (var tile in map.Tiles ?? Array.Empty<OverlandTileMessage>())
+        {
+            tiles[(tile.X, tile.Y)] = tile;
+        }
+
+        var sites = new Dictionary<(int X, int Y), OverlandSiteMessage>();
+        foreach (var site in map.Sites ?? Array.Empty<OverlandSiteMessage>())
+        {
+            sites[(site.X, site.Y)] = site;
+        }
+
+        var cells = new OverlandViewCell[rows][];
+        for (var row = 0; row < rows; row++)
+        {
+            cells[row] = new OverlandViewCell[cols];
+            for (var col = 0; col < cols; col++)
+            {
+                var x = startX + col;
+                var y = startY + row;
+                var isParty = focusX == x && focusY == y;
+                var hasSite = sites.TryGetValue((x, y), out var site);
+                if (!tiles.TryGetValue((x, y), out var tile))
+                {
+                    cells[row][col] = hasSite
+                        ? new OverlandViewCell(GetSiteGlyph(site!.SiteKind), true, false, false, true, site.SiteKind)
+                        : new OverlandViewCell(' ', false, true, false, false, null);
+                    continue;
+                }
+
+                var glyph = hasSite ? GetSiteGlyph(site!.SiteKind) : GetTileGlyph(tile);
+                var revealedOnly = string.Equals(tile.Visibility, "Revealed", StringComparison.OrdinalIgnoreCase);
+                if (isParty)
+                {
+                    glyph = '@';
+                }
+
+                cells[row][col] = new OverlandViewCell(glyph, revealedOnly, false, isParty, hasSite, site?.SiteKind);
+            }
+        }
+
+        return new OverlandViewport(startX, startY, cols, rows, cells);
+    }
+
+    /// <summary>Renders a party-centered overland viewport as plain text lines for deterministic assertions.</summary>
+    /// <param name="map">Sparse fog-of-war overland snapshot.</param>
+    /// <param name="maxCols">Available character columns.</param>
+    /// <param name="maxRows">Available character rows.</param>
+    /// <returns>Plain-text lines.</returns>
+    public static IReadOnlyList<string> RenderPlainLines(OverlandMapSnapshotMessage map, int maxCols, int maxRows)
+    {
+        var viewport = BuildViewport(map, maxCols, maxRows);
+        var lines = new List<string>(viewport.Height);
+        for (var row = 0; row < viewport.Height; row++)
+        {
+            var sb = new StringBuilder(viewport.Width);
+            for (var col = 0; col < viewport.Width; col++)
+            {
+                sb.Append(viewport.Cells[row][col].Glyph);
+            }
+
+            lines.Add(sb.ToString());
+        }
+
+        return lines;
+    }
+
+    /// <summary>Renders a party-centered overland viewport as Spectre markup lines.</summary>
+    /// <param name="map">Sparse fog-of-war overland snapshot.</param>
+    /// <param name="maxCols">Available character columns.</param>
+    /// <param name="maxRows">Available character rows.</param>
+    /// <returns>Spectre markup lines.</returns>
+    public static IReadOnlyList<string> RenderMarkupLines(OverlandMapSnapshotMessage map, int maxCols, int maxRows)
+    {
+        var viewport = BuildViewport(map, maxCols, maxRows);
+        var lines = new List<string>(viewport.Height);
+        for (var row = 0; row < viewport.Height; row++)
+        {
+            var sb = new StringBuilder(viewport.Width * 12);
+            for (var col = 0; col < viewport.Width; col++)
+            {
+                var cell = viewport.Cells[row][col];
+                if (cell.IsUnexplored)
+                {
+                    sb.Append(' ');
+                    continue;
+                }
+
+                if (cell.IsParty)
+                {
+                    sb.Append("[bold yellow]@[/]");
+                    continue;
+                }
+
+                if (cell.IsSite)
+                {
+                    sb.Append(cell.SiteKind switch
+                    {
+                        "Settlement" => "[bold yellow]",
+                        "Dungeon" or "Ruin" or "Cave" => "[bold red]",
+                        "Shrine" or "Landmark" => "[bold magenta]",
+                        _ => "[bold cyan]",
+                    });
+                    sb.Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
+                    continue;
+                }
+
+                var color = cell.Glyph switch
+                {
+                    '~' or '=' or 'r' => "blue",
+                    '"' => "green",
+                    '^' or '`' => "khaki1",
+                    ',' => "darkolivegreen3",
+                    '-' or '#' or ':' => "gold3",
+                    _ => "grey",
+                };
+                if (cell.RevealedOnly)
+                {
+                    sb.Append("[grey42]").Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
+                }
+                else
+                {
+                    sb.Append('[').Append(color).Append(']')
+                        .Append(Markup.Escape(cell.Glyph.ToString()))
+                        .Append("[/]");
+                }
+            }
+
+            lines.Add(sb.ToString());
+        }
+
+        return lines;
+    }
+
+    /// <summary>Builds discovered site summaries sorted by distance from the party, then name.</summary>
+    /// <param name="map">Sparse overland snapshot.</param>
+    /// <returns>Site entries for panels and travel menus.</returns>
+    public static IReadOnlyList<OverlandSiteEntry> GetSiteEntries(OverlandMapSnapshotMessage map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        var miles = map.TileMiles > 0 ? map.TileMiles : 6.0;
+        return (map.Sites ?? Array.Empty<OverlandSiteMessage>())
+            .Select(site =>
+            {
+                var dx = site.X - (map.PartyPosition?.X ?? 0);
+                var dy = site.Y - (map.PartyPosition?.Y ?? 0);
+                var distance = Math.Round(Math.Sqrt((dx * dx) + (dy * dy)) * miles, 1);
+                var isCurrent = dx == 0 && dy == 0;
+                return new OverlandSiteEntry(
+                    site.SiteId,
+                    site.Name,
+                    site.SiteKind,
+                    site.X,
+                    site.Y,
+                    site.DangerTier,
+                    distance,
+                    isCurrent);
+            })
+            .OrderBy(site => site.DistanceMiles)
+            .ThenBy(site => site.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(site => site.SiteId, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+    }
+
+    /// <summary>Gets travel destinations (discovered sites excluding the party's current tile).</summary>
+    /// <param name="map">Sparse overland snapshot.</param>
+    /// <returns>Candidate site entries for one-action travel.</returns>
+    public static IReadOnlyList<OverlandSiteEntry> GetTravelDestinations(OverlandMapSnapshotMessage map)
+        => GetSiteEntries(map).Where(site => !site.IsCurrent).ToArray();
+
+    /// <summary>Formats the discovered site entry marker used in markup panes.</summary>
+    /// <param name="siteKind">Site kind.</param>
+    /// <returns>Single-character glyph.</returns>
+    public static string FormatSiteKindGlyph(string siteKind)
+        => GetSiteGlyph(siteKind).ToString();
+}
+
+/// <summary>Action kinds resolved from overland hotkeys.</summary>
+internal enum OverlandKeyActionKind
+{
+    /// <summary>No overland action handled.</summary>
+    None,
+
+    /// <summary>One-tile free exploration.</summary>
+    Explore,
+
+    /// <summary>Open one-action destination travel chooser.</summary>
+    Travel,
+
+    /// <summary>Enter the discovered site on the current tile.</summary>
+    EnterSite,
+
+    /// <summary>Drop into a wilderness clearing on the current tile.</summary>
+    DropIn,
+
+    /// <summary>Cycle Fast/Normal/Slow travel pace.</summary>
+    CyclePace,
+
+    /// <summary>Continue interrupted pending travel.</summary>
+    ContinueTravel,
+
+    /// <summary>Open quest journal.</summary>
+    Journal,
+
+    /// <summary>Open factions/law view.</summary>
+    Factions,
+
+    /// <summary>Save game.</summary>
+    Save,
+
+    /// <summary>Open character sheet.</summary>
+    CharacterSheet,
+
+    /// <summary>Open inventory.</summary>
+    Inventory,
+
+    /// <summary>Leave the game session.</summary>
+    Quit,
+}
+
+/// <summary>Resolved overland key action with directional delta when applicable.</summary>
+/// <param name="Kind">Action kind.</param>
+/// <param name="Dx">Grid X delta for exploration.</param>
+/// <param name="Dy">Grid Y delta for exploration.</param>
+internal readonly record struct OverlandKeyAction(OverlandKeyActionKind Kind, int Dx = 0, int Dy = 0);
+
+/// <summary>
+/// Stateful overland TUI controller: travel pace, protocol request builders, and overland key routing.
+/// </summary>
+internal sealed class OverlandPlayController
+{
+    /// <summary>Gets the current travel pace. Defaults to Normal for each game session.</summary>
+    public OverlandTravelPace Pace { get; private set; } = OverlandTravelPace.Normal;
+
+    /// <summary>Resets travel pace to Normal when entering a game session.</summary>
+    public void Reset()
+    {
+        this.Pace = OverlandTravelPace.Normal;
+    }
+
+    /// <summary>Cycles pace Fast -> Normal -> Slow -> Fast.</summary>
+    /// <returns>The newly selected pace.</returns>
+    public OverlandTravelPace CyclePace()
+    {
+        this.Pace = this.Pace switch
+        {
+            OverlandTravelPace.Fast => OverlandTravelPace.Normal,
+            OverlandTravelPace.Normal => OverlandTravelPace.Slow,
+            _ => OverlandTravelPace.Fast,
+        };
+        return this.Pace;
+    }
+
+    /// <summary>Formats the pace label for headers.</summary>
+    /// <param name="pace">Travel pace.</param>
+    /// <returns>Display label.</returns>
+    public static string FormatPace(OverlandTravelPace pace) => pace switch
+    {
+        OverlandTravelPace.Fast => "Fast",
+        OverlandTravelPace.Slow => "Slow",
+        _ => "Normal",
+    };
+
+    /// <summary>Resolves an overland-screen key into a controller action.</summary>
+    /// <param name="key">Console key pressed.</param>
+    /// <returns>Resolved action.</returns>
+    public static OverlandKeyAction ResolveKey(ConsoleKey key) => key switch
+    {
+        ConsoleKey.UpArrow or ConsoleKey.W => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, -1),
+        ConsoleKey.DownArrow or ConsoleKey.S => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, 1),
+        ConsoleKey.LeftArrow or ConsoleKey.A => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 0),
+        ConsoleKey.RightArrow or ConsoleKey.D => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 0),
+        ConsoleKey.O => new OverlandKeyAction(OverlandKeyActionKind.Travel),
+        ConsoleKey.E => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
+        ConsoleKey.X => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
+        ConsoleKey.P => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
+        ConsoleKey.Enter => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
+        ConsoleKey.J => new OverlandKeyAction(OverlandKeyActionKind.Journal),
+        ConsoleKey.K => new OverlandKeyAction(OverlandKeyActionKind.Factions),
+        ConsoleKey.V => new OverlandKeyAction(OverlandKeyActionKind.Save),
+        ConsoleKey.C => new OverlandKeyAction(OverlandKeyActionKind.CharacterSheet),
+        ConsoleKey.I => new OverlandKeyAction(OverlandKeyActionKind.Inventory),
+        ConsoleKey.Q or ConsoleKey.Escape => new OverlandKeyAction(OverlandKeyActionKind.Quit),
+        _ => new OverlandKeyAction(OverlandKeyActionKind.None),
+    };
+
+    /// <summary>Builds one-tile free exploration request using the current pace.</summary>
+    /// <param name="playerId">Requesting player id.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <param name="dx">Grid X delta (-1, 0, or 1).</param>
+    /// <param name="dy">Grid Y delta (-1, 0, or 1).</param>
+    /// <returns>Overland exploration request at the current pace.</returns>
+    public OverlandExploreRequest BuildExploreRequest(Guid playerId, Guid gameId, int dx, int dy)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            Dx = dx,
+            Dy = dy,
+            TravelPace = this.Pace,
+        };
+
+    /// <summary>Builds one-action site travel request using the current pace.</summary>
+    /// <param name="playerId">Requesting player id.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <param name="siteId">Destination site id.</param>
+    /// <returns>Overland travel request at the current pace.</returns>
+    public OverlandTravelRequest BuildTravelRequest(Guid playerId, Guid gameId, string siteId)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            TargetSiteId = siteId,
+            TravelPace = this.Pace,
+        };
+
+    /// <summary>Builds enter-site request.</summary>
+    /// <param name="playerId">Requesting player id.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <param name="siteId">Site id to enter.</param>
+    /// <returns>Overland enter-site request.</returns>
+    public OverlandEnterSiteRequest BuildEnterSiteRequest(Guid playerId, Guid gameId, string siteId)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            SiteId = siteId,
+        };
+
+    /// <summary>Finds the discovered site on the party's current overland tile.</summary>
+    /// <param name="map">Sparse overland snapshot.</param>
+    /// <returns>Site on the current tile, or null.</returns>
+    public static OverlandSiteMessage? FindCurrentSite(OverlandMapSnapshotMessage? map)
+    {
+        if (map?.PartyPosition is not { } pos)
+        {
+            return null;
+        }
+
+        return (map.Sites ?? Array.Empty<OverlandSiteMessage>())
+            .FirstOrDefault(site => site.X == pos.X && site.Y == pos.Y);
+    }
+
+    /// <summary>Builds wilderness drop-in request for the party's current tile.</summary>
+    /// <param name="playerId">Requesting player id.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <param name="map">Current overland snapshot supplying the party tile.</param>
+    /// <returns>Wilderness drop-in request.</returns>
+    public OverlandDropInRequest BuildDropInRequest(
+        Guid playerId,
+        Guid gameId,
+        OverlandMapSnapshotMessage? map)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            X = map?.PartyPosition?.X,
+            Y = map?.PartyPosition?.Y,
+        };
+
+    /// <summary>Builds continue interrupted travel request.</summary>
+    /// <param name="playerId">Requesting player id.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <returns>Continue-travel request.</returns>
+    public OverlandContinueTravelRequest BuildContinueTravelRequest(Guid playerId, Guid gameId)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+        };
+
+    /// <summary>Builds an exit request appropriate for the selected scene exit.</summary>
+    /// <param name="playerId">Requesting player id.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <param name="exit">Selected scene exit snapshot.</param>
+    /// <returns><see cref="OverlandLeaveToOverlandRequest"/> for the procedural overland exit, otherwise <see cref="ExplorationTravelRequest"/>.</returns>
+    public static object BuildExitRequest(Guid playerId, Guid gameId, SceneExitSnapshotMessage exit)
+    {
+        ArgumentNullException.ThrowIfNull(exit);
+        return string.Equals(exit.TargetSceneId, "overland", StringComparison.OrdinalIgnoreCase)
+            ? new OverlandLeaveToOverlandRequest { PlayerId = playerId, GameId = gameId }
+            : new ExplorationTravelRequest
+            {
+                PlayerId = playerId,
+                GameId = gameId,
+                TargetSceneId = exit.TargetSceneId,
+            };
+    }
+}
+
+/// <summary>Active-slice local-scene projection helper shared by TUI renderer and tests.</summary>
+/// <param name="ActiveZ">Active elevation layer Z.</param>
+/// <param name="Grid">Character grid with active-slice overlays applied.</param>
+/// <param name="PartyColorIndexAt">Party index keyed by grid position for coloring.</param>
+/// <param name="Doors">Doors on the active slice.</param>
+/// <param name="Traps">Traps on the active slice.</param>
+/// <param name="Exits">Exits on the active slice.</param>
+/// <param name="Npcs">NPCs on the active slice.</param>
+/// <param name="Merchants">Merchants on the active slice.</param>
+/// <param name="Loot">Loot on the active slice.</param>
+internal sealed record LocalSceneSliceView(
+    int ActiveZ,
+    char[][] Grid,
+    IReadOnlyDictionary<(int X, int Y), int> PartyColorIndexAt,
+    IReadOnlyList<GameDoorSnapshotMessage> Doors,
+    IReadOnlyList<GameTrapSnapshotMessage> Traps,
+    IReadOnlyList<SceneExitSnapshotMessage> Exits,
+    IReadOnlyList<SceneNpcSnapshotMessage> Npcs,
+    IReadOnlyList<SceneMerchantSnapshotMessage> Merchants,
+    IReadOnlyList<GameLootDropMessage> Loot);
+
+/// <summary>Presentation helpers for active-slice local scenes and vertical traversal.</summary>
+internal static class LocalScenePresenter
+{
+    /// <summary>Finds the local player's controlled party member, falling back to the first member.</summary>
+    /// <param name="snapshot">Game snapshot.</param>
+    /// <param name="playerId">Local player id when known.</param>
+    /// <returns>Focused party member, or null.</returns>
+    public static GamePartyMemberSnapshotMessage? GetFocusMember(
+        GameSnapshotResponse snapshot,
+        Guid? playerId)
+        => snapshot.ActiveParty.FirstOrDefault(member => playerId is { } id && member.OwnerId == id)
+            ?? snapshot.ActiveParty.FirstOrDefault();
+
+    /// <summary>Formats the compact elevation-slice indicator for headers.</summary>
+    /// <param name="snapshot">Local-scene snapshot.</param>
+    /// <returns>Slice indicator text.</returns>
+    public static string BuildSliceIndicator(GameSnapshotResponse snapshot)
+        => $"Slice Z={snapshot.ActiveZ} · Floor {snapshot.ElevationFeet} ft · Ceiling {snapshot.CeilingHeightFeet} ft";
+
+    /// <summary>Gets the compact glyph legend for elevation connectors and depth hints.</summary>
+    /// <returns>Legend text.</returns>
+    public static string BuildConnectorLegend()
+        => "< up  > down  = ramp  H ladder  ^/v ledge  : drop";
+
+    /// <summary>Builds the active-slice character grid and filtered overlay lists.</summary>
+    /// <param name="snapshot">Local-scene snapshot.</param>
+    /// <returns>Projected grid and only active-slice entities.</returns>
+    public static LocalSceneSliceView BuildSliceView(GameSnapshotResponse snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var activeZ = snapshot.ActiveZ;
+        var grid = snapshot.TerrainRows.Select(row => row.ToCharArray()).ToArray();
+        var doors = snapshot.Doors.Where(door => door.Z == activeZ).ToArray();
+        var traps = snapshot.Traps.Where(trap => trap.Z == activeZ).ToArray();
+        var exits = snapshot.Exits.Where(exit => exit.Z == activeZ).ToArray();
+        var npcs = snapshot.Npcs.Where(npc => npc.Z == activeZ).ToArray();
+        var merchants = snapshot.Merchants.Where(merchant => merchant.Z == activeZ).ToArray();
+        var loot = snapshot.Loot.Where(drop => drop.Z == activeZ).ToArray();
+        var partyAt = new Dictionary<(int X, int Y), int>();
+
+        if (grid.Length > 0)
+        {
+            foreach (var door in doors)
+            {
+                if (door.Secret && !door.Discovered)
+                {
+                    SetCell(grid, door.X, door.Y, '#');
+                    continue;
+                }
+
+                SetCell(grid, door.X, door.Y, door.Open ? '\'' : door.Locked && !door.Unlocked ? 'D' : '+');
+            }
+
+            foreach (var trap in traps)
+            {
+                if ((!trap.Detected && !trap.Triggered) || trap.X < 0 || trap.Y < 0)
+                {
+                    continue;
+                }
+
+                SetCell(grid, trap.X, trap.Y, trap.Disarmed ? 'x' : trap.Triggered ? '*' : '!');
+            }
+
+            foreach (var exit in exits)
+            {
+                SetCell(grid, exit.X, exit.Y, '>');
+            }
+
+            foreach (var merchant in merchants)
+            {
+                SetCell(grid, merchant.X, merchant.Y, 'M');
+            }
+
+            foreach (var npc in npcs)
+            {
+                SetCell(grid, npc.X, npc.Y, 'N');
+            }
+
+            foreach (var drop in loot)
+            {
+                SetCell(grid, drop.X, drop.Y, '$');
+            }
+
+            for (var i = 0; i < snapshot.ActiveParty.Length; i++)
+            {
+                var member = snapshot.ActiveParty[i];
+                if (member.Z != activeZ || !SetCell(grid, member.X, member.Y, '@'))
+                {
+                    continue;
+                }
+
+                partyAt[(member.X, member.Y)] = i;
+            }
+
+            var enemyIndex = 0;
+            foreach (var enemy in snapshot.Combat?.Combatants.Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0) ?? Array.Empty<GameCombatantSnapshotMessage>())
+            {
+                if (enemy.Z == activeZ)
+                {
+                    SetCell(grid, enemy.X, enemy.Y, (char)('a' + Math.Min(25, enemyIndex)));
+                }
+
+                enemyIndex++;
+            }
+        }
+
+        return new LocalSceneSliceView(activeZ, grid, partyAt, doors, traps, exits, npcs, merchants, loot);
+    }
+
+    /// <summary>Returns a traversable vertical connector at the local player's cell for the requested delta.</summary>
+    /// <param name="snapshot">Local-scene snapshot.</param>
+    /// <param name="playerId">Local player id when known.</param>
+    /// <param name="dz">Vertical layer delta (+1 up, -1 down).</param>
+    /// <returns>Matching connector, or null when none is traversable in that direction.</returns>
+    public static SceneVerticalConnectorSnapshotMessage? FindVerticalConnector(
+        GameSnapshotResponse snapshot,
+        Guid? playerId,
+        int dz)
+    {
+        if (dz == 0)
+        {
+            return null;
+        }
+
+        var focus = GetFocusMember(snapshot, playerId);
+        if (focus is null || focus.Z != snapshot.ActiveZ)
+        {
+            return null;
+        }
+
+        var targetZ = snapshot.ActiveZ + dz;
+        foreach (var connector in snapshot.VerticalConnectors)
+        {
+            var forward = connector.FromX == focus.X && connector.FromY == focus.Y &&
+                          connector.FromZ == snapshot.ActiveZ && connector.ToZ == targetZ;
+            var backward = connector.Bidirectional &&
+                           connector.ToX == focus.X && connector.ToY == focus.Y &&
+                           connector.ToZ == snapshot.ActiveZ && connector.FromZ == targetZ;
+            if (forward || backward)
+            {
+                return connector;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Builds the vertical traversal request when a matching connector exists.</summary>
+    /// <param name="snapshot">Local-scene snapshot.</param>
+    /// <param name="playerId">Local player id when known.</param>
+    /// <param name="requestingPlayerId">Requesting player id for the protocol.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <param name="dz">Vertical layer delta.</param>
+    /// <returns>Exploration move request with only Dz set, or null when no connector is traversable.</returns>
+    public static ExplorationMoveRequest? BuildVerticalMoveRequest(
+        GameSnapshotResponse snapshot,
+        Guid? playerId,
+        Guid requestingPlayerId,
+        Guid gameId,
+        int dz)
+    {
+        return FindVerticalConnector(snapshot, playerId, dz) is null
+            ? null
+            : new ExplorationMoveRequest
+            {
+                PlayerId = requestingPlayerId,
+                GameId = gameId,
+                Dx = 0,
+                Dy = 0,
+                Dz = dz,
+            };
+    }
+
+    /// <summary>Formats a contextual vertical connector hint for the Actions panel.</summary>
+    /// <param name="snapshot">Local-scene snapshot.</param>
+    /// <param name="playerId">Local player id when known.</param>
+    /// <returns>Hint lines describing available up/down connectors.</returns>
+    public static IReadOnlyList<string> BuildConnectorHints(GameSnapshotResponse snapshot, Guid? playerId)
+    {
+        var lines = new List<string>();
+        var up = FindVerticalConnector(snapshot, playerId, 1);
+        if (up is not null)
+        {
+            lines.Add($"Up: {DescribeConnector(up)} [PgUp]");
+        }
+
+        var down = FindVerticalConnector(snapshot, playerId, -1);
+        if (down is not null)
+        {
+            lines.Add($"Down: {DescribeConnector(down)} [PgDn]");
+        }
+
+        return lines;
+    }
+
+    /// <summary>Formats one vertical connector kind/glyph/destination description.</summary>
+    /// <param name="connector">Connector snapshot.</param>
+    /// <returns>Display text.</returns>
+    public static string DescribeConnector(SceneVerticalConnectorSnapshotMessage connector)
+    {
+        var kind = string.IsNullOrWhiteSpace(connector.Kind) ? "connector" : connector.Kind.ToLowerInvariant();
+        var glyph = string.IsNullOrWhiteSpace(connector.Glyph) ? "?" : connector.Glyph;
+        return $"{kind} ({glyph}) to Z={connector.ToZ}";
+    }
+
+    private static bool SetCell(char[][] grid, int x, int y, char glyph)
+    {
+        if (y < 0 || y >= grid.Length || x < 0 || x >= grid[y].Length)
+        {
+            return false;
+        }
+
+        grid[y][x] = glyph;
+        return true;
+    }
+}

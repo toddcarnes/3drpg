@@ -139,7 +139,9 @@ internal sealed class TuiApplication
     private readonly string? contentPath;
     private readonly string? savesPath;
     private readonly string? profilesPath;
+    private readonly OverlandPlayController overlandController = new();
     private MapRenderMode mapRenderMode = MapRenderMode.DawnLikeNative16;
+    private OverlandMapSnapshotMessage? overlandMap;
     private string host;
     private int port;
     private Guid? playerId;
@@ -2309,11 +2311,23 @@ internal sealed class TuiApplication
             return;
         }
 
-        var initial = await this.client.SendAsync(new GetGameSnapshotRequest { PlayerId = this.playerId.Value, GameId = gameId });
+        this.overlandController.Reset();
+        this.overlandMap = null;
+        var initial = await this.client.SendAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            ProjectionMode = SceneProjectionMode.LayerSlice2D,
+        });
         if (initial is not GameSnapshotResponse snapshot)
         {
             this.ShowError(initial);
             return;
+        }
+
+        if (snapshot.ViewMode == GameViewMode.Overland)
+        {
+            await this.EnsureOverlandMapAsync(gameId);
         }
 
         var log = new List<string>();
@@ -2324,6 +2338,29 @@ internal sealed class TuiApplication
         while (true)
         {
             SyncSharedLog(log, snapshot, ref syncedSharedCount);
+            if (snapshot.ViewMode == GameViewMode.Overland && this.overlandMap is null)
+            {
+                await this.EnsureOverlandMapAsync(gameId);
+            }
+
+            if (snapshot.ViewMode == GameViewMode.LocalScene &&
+                this.playerId is { } slicePlayerId &&
+                LocalScenePresenter.GetFocusMember(snapshot, slicePlayerId) is { } sliceFocus &&
+                sliceFocus.Z != snapshot.ActiveZ)
+            {
+                var slicedResponse = await this.client.SendAsync(new GetGameSnapshotRequest
+                {
+                    PlayerId = slicePlayerId,
+                    GameId = gameId,
+                    ProjectionMode = SceneProjectionMode.LayerSlice2D,
+                    ActiveZ = sliceFocus.Z,
+                });
+                if (slicedResponse is GameSnapshotResponse sliced)
+                {
+                    snapshot = sliced;
+                }
+            }
+
             var inCombat = snapshot.InCombat && snapshot.Combat is not null;
             var enemies = snapshot.Combat?.Combatants
                 .Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
@@ -2426,6 +2463,132 @@ internal sealed class TuiApplication
                 continue;
             }
 
+            if (!inCombat && key.Key == ConsoleKey.Enter && snapshot.PendingTravel is not null && snapshot.ViewMode == GameViewMode.LocalScene)
+            {
+                snapshot = await this.ExecuteOverlandActionAsync(
+                    this.overlandController.BuildContinueTravelRequest(this.playerId.Value, gameId),
+                    snapshot,
+                    log);
+                logScroll = 0;
+                TrimGameLog(log);
+                continue;
+            }
+
+            if (snapshot.ViewMode == GameViewMode.Overland)
+            {
+                var overlandAction = OverlandPlayController.ResolveKey(key.Key);
+                switch (overlandAction.Kind)
+                {
+                    case OverlandKeyActionKind.Explore:
+                        snapshot = await this.ExecuteOverlandActionAsync(
+                            this.overlandController.BuildExploreRequest(this.playerId.Value, gameId, overlandAction.Dx, overlandAction.Dy),
+                            snapshot,
+                            log);
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.Travel:
+                        await this.PromptOverlandTravelAsync(gameId, snapshot, next => snapshot = next, log);
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.EnterSite:
+                        await this.EnterOverlandSiteAsync(gameId, snapshot, next => snapshot = next, log);
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.DropIn:
+                        await this.EnsureOverlandMapAsync(gameId);
+                        snapshot = await this.ExecuteOverlandActionAsync(
+                            this.overlandController.BuildDropInRequest(this.playerId.Value, gameId, this.overlandMap),
+                            snapshot,
+                            log);
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.CyclePace:
+                        var pace = this.overlandController.CyclePace();
+                        log.Add($"Travel pace: {OverlandPlayController.FormatPace(pace)}.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.ContinueTravel:
+                        if (snapshot.PendingTravel is null && this.overlandMap?.PendingTravel is null)
+                        {
+                            log.Add("There is no interrupted travel to continue.");
+                        }
+                        else
+                        {
+                            snapshot = await this.ExecuteOverlandActionAsync(
+                                this.overlandController.BuildContinueTravelRequest(this.playerId.Value, gameId),
+                                snapshot,
+                                log);
+                        }
+
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.Journal:
+                        await this.ShowQuestJournalAsync(gameId);
+                        continue;
+                    case OverlandKeyActionKind.Factions:
+                        await this.ShowFactionsAndLawAsync(gameId);
+                        continue;
+                    case OverlandKeyActionKind.Save:
+                        await this.PromptSaveGameAsync(gameId, log);
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.CharacterSheet:
+                        var overlandDetail = await this.client.SendAsync(new GetCharacterDetailRequest
+                        {
+                            PlayerId = this.playerId.Value,
+                            GameId = gameId,
+                        });
+                        if (overlandDetail is GameCharacterDetailResponse overlandCharacter)
+                        {
+                            this.ShowCharacterSheet(overlandCharacter);
+                            Pause();
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(overlandDetail));
+                            logScroll = 0;
+                        }
+
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.Inventory:
+                        await this.ShowInventoryAsync(gameId);
+                        continue;
+                    case OverlandKeyActionKind.Quit:
+                        return;
+                    default:
+                        if (key.Key == ConsoleKey.Y)
+                        {
+                            await this.PromptExportProceduralWorldAsync(
+                                gameId,
+                                null,
+                                "Active Game Session",
+                                $"Game {gameId}",
+                                log);
+                            logScroll = 0;
+                            TrimGameLog(log);
+                            continue;
+                        }
+
+                        if (key.Key != ConsoleKey.PageUp &&
+                            key.Key != ConsoleKey.PageDown &&
+                            key.Key != ConsoleKey.Home &&
+                            key.Key != ConsoleKey.End)
+                        {
+                            continue;
+                        }
+
+                        break;
+                }
+            }
+
             var dx = 0;
             var dy = 0;
             switch (key.Key)
@@ -2481,9 +2644,49 @@ internal sealed class TuiApplication
                     dx = 1;
                     break;
                 case ConsoleKey.PageUp:
+                    if (!inCombat &&
+                        snapshot.ViewMode == GameViewMode.LocalScene &&
+                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, 1) is { } upRequest)
+                    {
+                        var upResponse = await this.client.SendAsync(upRequest);
+                        if (upResponse is GameActionResponse upAction)
+                        {
+                            snapshot = upAction.Snapshot;
+                            log.Add(upAction.Success ? upAction.Message : $"Blocked: {upAction.Message}");
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(upResponse));
+                        }
+
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
                     logScroll = Math.Min(Math.Max(0, log.Count - GameLogVisibleLines), logScroll + GameLogVisibleLines);
                     continue;
                 case ConsoleKey.PageDown:
+                    if (!inCombat &&
+                        snapshot.ViewMode == GameViewMode.LocalScene &&
+                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, -1) is { } downRequest)
+                    {
+                        var downResponse = await this.client.SendAsync(downRequest);
+                        if (downResponse is GameActionResponse downAction)
+                        {
+                            snapshot = downAction.Snapshot;
+                            log.Add(downAction.Success ? downAction.Message : $"Blocked: {downAction.Message}");
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(downResponse));
+                        }
+
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
                     logScroll = Math.Max(0, logScroll - GameLogVisibleLines);
                     continue;
                 case ConsoleKey.Home:
@@ -4064,6 +4267,152 @@ internal sealed class TuiApplication
         }
     }
 
+    private async Task<OverlandMapSnapshotMessage?> EnsureOverlandMapAsync(Guid gameId, bool force = false)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        if (!force && this.overlandMap is not null)
+        {
+            return this.overlandMap;
+        }
+
+        var response = await this.client.SendAsync(new GetOverlandMapRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (response is OverlandMapResponse mapResponse)
+        {
+            this.overlandMap = mapResponse.Overland;
+        }
+
+        return this.overlandMap;
+    }
+
+    private bool TryApplyOverlandActionResult(
+        object response,
+        GameSnapshotResponse current,
+        out GameSnapshotResponse next,
+        List<string> log)
+    {
+        next = current;
+        if (response is not OverlandActionResponse action)
+        {
+            log.Add(FormatGameError(response));
+            return false;
+        }
+
+        if (action.Overland is not null)
+        {
+            this.overlandMap = action.Overland;
+        }
+
+        if (action.Snapshot is not null)
+        {
+            next = action.Snapshot;
+        }
+
+        if (!string.IsNullOrWhiteSpace(action.Message))
+        {
+            log.Add(action.Success ? action.Message : $"Failed: {action.Message}");
+        }
+
+        if (action.Success)
+        {
+            foreach (var idea in action.Events.Where(ev => !string.IsNullOrWhiteSpace(ev.Message)))
+            {
+                var line = idea.Message!;
+                if (!log.Contains(line))
+                {
+                    log.Add(line);
+                }
+            }
+        }
+
+        return action.Success;
+    }
+
+    private async Task<GameSnapshotResponse> ExecuteOverlandActionAsync(
+        object request,
+        GameSnapshotResponse snapshot,
+        List<string> log)
+    {
+        var response = await this.client.SendAsync(request);
+        this.TryApplyOverlandActionResult(response, snapshot, out var next, log);
+        return next;
+    }
+
+    private async Task PromptOverlandTravelAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var map = await this.EnsureOverlandMapAsync(gameId, force: true);
+        if (map is null)
+        {
+            log.Add("Overland map is unavailable.");
+            return;
+        }
+
+        var destinations = OverlandMapView.GetTravelDestinations(map);
+        if (destinations.Count == 0)
+        {
+            log.Add("No discovered sites to travel to yet. Explore the map first.");
+            return;
+        }
+
+        ClearScreen();
+        var labels = destinations
+            .Select(site => $"{site.Name} ({site.SiteKind}) - {site.DistanceMiles:0.0} mi, danger {site.DangerTier}")
+            .Append("Cancel")
+            .ToList();
+        var pick = Choose("Travel to...", labels);
+        if (pick == "Cancel")
+        {
+            return;
+        }
+
+        var target = destinations[labels.IndexOf(pick)];
+        var response = await this.client.SendAsync(
+            this.overlandController.BuildTravelRequest(this.playerId.Value, gameId, target.SiteId));
+        this.TryApplyOverlandActionResult(response, snapshot, out var next, log);
+        onUpdated(next);
+    }
+
+    private async Task EnterOverlandSiteAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var map = await this.EnsureOverlandMapAsync(gameId);
+        var site = OverlandPlayController.FindCurrentSite(map);
+        if (site is null)
+        {
+            log.Add("No discovered site at your current location.");
+            return;
+        }
+
+        var response = await this.client.SendAsync(
+            this.overlandController.BuildEnterSiteRequest(this.playerId.Value, gameId, site.SiteId));
+        this.TryApplyOverlandActionResult(response, snapshot, out var next, log);
+        onUpdated(next);
+    }
+
     private async Task PromptTravelExitAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
@@ -4090,13 +4439,23 @@ internal sealed class TuiApplication
         }
 
         var exit = snapshot.Exits[labels.IndexOf(pick)];
-        var resp = await this.client.SendAsync(new ExplorationTravelRequest
+        var request = OverlandPlayController.BuildExitRequest(this.playerId.Value, gameId, exit);
+        var resp = await this.client.SendAsync(request);
+        if (resp is OverlandActionResponse overlandAction)
         {
-            PlayerId = this.playerId.Value,
-            GameId = gameId,
-            TargetSceneId = exit.TargetSceneId,
-        });
-        if (resp is GameActionResponse act)
+            if (overlandAction.Overland is not null)
+            {
+                this.overlandMap = overlandAction.Overland;
+            }
+
+            if (overlandAction.Snapshot is not null)
+            {
+                onUpdated(overlandAction.Snapshot);
+            }
+
+            log.Add(overlandAction.Success ? overlandAction.Message : $"Failed: {overlandAction.Message}");
+        }
+        else if (resp is GameActionResponse act)
         {
             onUpdated(act.Snapshot);
             log.Add(act.Message);
@@ -4706,6 +5065,26 @@ internal sealed class TuiApplication
             ? $"Error ({error.Code}): {error.Message}"
             : $"Unexpected response: {response.GetType().Name}";
 
+    private static string DescribePendingTravel(PendingTravelMessage pending)
+    {
+        if (!string.IsNullOrWhiteSpace(pending.DestinationLabel))
+        {
+            return pending.DestinationLabel!;
+        }
+
+        if (!string.IsNullOrWhiteSpace(pending.TargetSiteId))
+        {
+            return pending.TargetSiteId!;
+        }
+
+        if (pending.TargetX.HasValue && pending.TargetY.HasValue)
+        {
+            return $"({pending.TargetX},{pending.TargetY})";
+        }
+
+        return "destination";
+    }
+
     private static void SyncSharedLog(List<string> log, GameSnapshotResponse snapshot, ref int syncedSharedCount)
     {
         if (snapshot.RecentLog.Length == 0)
@@ -4778,7 +5157,12 @@ internal sealed class TuiApplication
 
     private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log, int logScroll, Guid? selectedTargetId)
     {
-        var sceneTitle = string.IsNullOrWhiteSpace(snapshot.SceneName) ? "No Scene" : snapshot.SceneName;
+        var isOverland = snapshot.ViewMode == GameViewMode.Overland;
+        var sceneTitle = isOverland
+            ? (string.IsNullOrWhiteSpace(this.overlandMap?.WorldName)
+                ? (string.IsNullOrWhiteSpace(snapshot.SceneName) ? "Overland Map" : snapshot.SceneName)
+                : this.overlandMap!.WorldName)
+            : (string.IsNullOrWhiteSpace(snapshot.SceneName) ? "No Scene" : snapshot.SceneName);
         var clock = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss");
         var combat = snapshot.Combat;
         var currentCombatant = combat?.Combatants.FirstOrDefault(c => c.IsCurrentTurn);
@@ -4793,11 +5177,14 @@ internal sealed class TuiApplication
                 new Layout("Viewport"),
                 new Layout("Log").Size(11)),
             new Layout("Actions").Size(34));
+        var pendingTravel = snapshot.PendingTravel ?? this.overlandMap?.PendingTravel;
         var headerText = combat is not null
             ? this.IsMyCombatTurn(snapshot, out _)
-                ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  [bold green]YOUR TURN ({Markup.Escape(currentCombatant?.Name ?? "—")})[/]"
-                : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "—")}"
-            : "Exploration";
+                ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  [bold green]YOUR TURN ({Markup.Escape(currentCombatant?.Name ?? "-")})[/]"
+                : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "-")}"
+            : isOverland
+                ? $"[bold green]OVERLAND[/]  ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
+                : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [Enter][/]" : string.Empty);
         root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  {headerText}")
         {
             Border = BoxBorder.Rounded,
@@ -4815,7 +5202,9 @@ internal sealed class TuiApplication
             partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
             partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
             partyLines.Add($"[grey]XP {member.ExperiencePoints}/{member.NextLevelXp}[/]{levelUpTag}");
-            partyLines.Add($"[grey]Position ({member.X}, {member.Y}, Z:{member.Z})[/]");
+            partyLines.Add(isOverland
+                ? $"[grey]Overland ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0}, {snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})[/]"
+                : $"[grey]Position ({member.X}, {member.Y}, Z:{member.Z})[/]");
             partyLines.Add(string.Empty);
         }
 
@@ -4826,105 +5215,35 @@ internal sealed class TuiApplication
             Expand = true,
         });
 
+        LocalSceneSliceView? sliceView = null;
         var mapLines = new List<string>();
-        if (snapshot.TerrainRows.Length == 0)
+        if (isOverland)
+        {
+            var overlandCols = Math.Max(20, GetConsoleWidth() - 32 - 34 - 4);
+            var overlandRows = Math.Max(8, Console.WindowHeight - 3 - 3 - GameLogVisibleLines - 6);
+            if (this.overlandMap is null)
+            {
+                mapLines.Add("[grey]Overland map unavailable.[/]");
+            }
+            else
+            {
+                mapLines.AddRange(OverlandMapView.RenderMarkupLines(this.overlandMap, overlandCols, overlandRows));
+            }
+        }
+        else if (snapshot.TerrainRows.Length == 0)
         {
             mapLines.Add("[grey]No active scene.[/]");
         }
         else
         {
-            var grid = snapshot.TerrainRows.Select(row => row.ToCharArray()).ToArray();
-            foreach (var door in snapshot.Doors)
-            {
-                if (door.Secret && !door.Discovered)
-                {
-                    if (door.Y >= 0 && door.Y < grid.Length && door.X >= 0 && door.X < grid[door.Y].Length)
-                    {
-                        grid[door.Y][door.X] = '#';
-                    }
-
-                    continue;
-                }
-
-                if (door.Y >= 0 && door.Y < grid.Length && door.X >= 0 && door.X < grid[door.Y].Length)
-                {
-                    grid[door.Y][door.X] = door.Open ? '\'' : door.Locked && !door.Unlocked ? 'D' : '+';
-                }
-            }
-
-            foreach (var trap in snapshot.Traps)
-            {
-                if ((!trap.Detected && !trap.Triggered) || trap.X < 0 || trap.Y < 0)
-                {
-                    continue;
-                }
-
-                if (trap.Y < grid.Length && trap.X < grid[trap.Y].Length)
-                {
-                    grid[trap.Y][trap.X] = trap.Disarmed ? 'x' : trap.Triggered ? '*' : '!';
-                }
-            }
-
-            foreach (var exit in snapshot.Exits)
-            {
-                if (exit.Y >= 0 && exit.Y < grid.Length && exit.X >= 0 && exit.X < grid[exit.Y].Length)
-                {
-                    grid[exit.Y][exit.X] = '>';
-                }
-            }
-
-            foreach (var merchant in snapshot.Merchants)
-            {
-                if (merchant.Y >= 0 && merchant.Y < grid.Length && merchant.X >= 0 && merchant.X < grid[merchant.Y].Length)
-                {
-                    grid[merchant.Y][merchant.X] = 'M';
-                }
-            }
-
-            foreach (var npc in snapshot.Npcs)
-            {
-                if (npc.Y >= 0 && npc.Y < grid.Length && npc.X >= 0 && npc.X < grid[npc.Y].Length)
-                {
-                    grid[npc.Y][npc.X] = 'N';
-                }
-            }
-
-            foreach (var drop in snapshot.Loot)
-            {
-                if (drop.Y >= 0 && drop.Y < grid.Length && drop.X >= 0 && drop.X < grid[drop.Y].Length)
-                {
-                    grid[drop.Y][drop.X] = '$';
-                }
-            }
-
-            var partyColorAt = new Dictionary<(int X, int Y), string>();
-            for (var i = 0; i < snapshot.ActiveParty.Length; i++)
-            {
-                var member = snapshot.ActiveParty[i];
-                if (member.Y >= 0 && member.Y < grid.Length && member.X >= 0 && member.X < grid[member.Y].Length)
-                {
-                    grid[member.Y][member.X] = '@';
-                    partyColorAt[(member.X, member.Y)] = PartyColors[i % PartyColors.Length];
-                }
-            }
-
-            var enemyIndex = 0;
-            foreach (var enemy in snapshot.Combat?.Combatants.Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0) ?? Array.Empty<GameCombatantSnapshotMessage>())
-            {
-                if (enemy.Y >= 0 && enemy.Y < grid.Length && enemy.X >= 0 && enemy.X < grid[enemy.Y].Length)
-                {
-                    grid[enemy.Y][enemy.X] = (char)('a' + Math.Min(25, enemyIndex));
-                }
-
-                enemyIndex++;
-            }
-
+            sliceView = LocalScenePresenter.BuildSliceView(snapshot);
+            var grid = sliceView.Grid;
             if (this.mapRenderMode != MapRenderMode.ClassicAscii && this.dawnLikeRenderer is not null)
             {
                 var viewportCols = Math.Max(32, GetConsoleWidth() - 32 - 34 - 4);
                 var viewportRows = Math.Max(16, Console.WindowHeight - 3 - 3 - GameLogVisibleLines - 6);
-                var focusMember = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
-                var centerX = focusMember?.X ?? (grid[0].Length / 2);
+                var focusMember = LocalScenePresenter.GetFocusMember(snapshot, this.playerId);
+                var centerX = focusMember?.X ?? (grid.Length > 0 ? grid[0].Length / 2 : 0);
                 var centerY = focusMember?.Y ?? (grid.Length / 2);
                 var tilePx = this.mapRenderMode == MapRenderMode.DawnLikeNative16 ? 16 : 8;
                 mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, tilePx));
@@ -4939,8 +5258,8 @@ internal sealed class TuiApplication
                     {
                         var cell = grid[y][x];
                         var background = cell == '#' ? "#4b5a68" : "#1b232b";
-                        var foreground = cell == '@' && partyColorAt.TryGetValue((x, y), out var partyColor)
-                            ? partyColor
+                        var foreground = cell == '@' && sliceView.PartyColorIndexAt.TryGetValue((x, y), out var partyColorIndex)
+                            ? PartyColors[partyColorIndex % PartyColors.Length]
                             : cell switch
                             {
                                 '@' => "bold yellow",
@@ -4954,6 +5273,9 @@ internal sealed class TuiApplication
                                 '$' => "bold gold1",
                                 '\'' => "green",
                                 'x' => "green",
+                                '<' or '^' or 'H' => "bold cyan",
+                                '=' or ':' => "grey",
+                                'v' => "bold magenta",
                                 _ when cell is >= 'a' and <= 'z' => "bold red",
                                 _ => "grey",
                             };
@@ -4966,7 +5288,6 @@ internal sealed class TuiApplication
                 }
             }
         }
-
         var renderModeTag = this.dawnLikeRenderer is null || this.mapRenderMode == MapRenderMode.ClassicAscii
             ? "ASCII • [[P]] DawnLike 16x16"
             : this.mapRenderMode == MapRenderMode.DawnLikeNative16
@@ -4974,9 +5295,11 @@ internal sealed class TuiApplication
                 : "DawnLike 8x8 • [[P]] ASCII";
         root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
-            Header = new PanelHeader(combat is null
-                ? $"MAP ({renderModeTag})  —  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap"
-                : $"MAP ({renderModeTag})  —  @ party  $ loot  a-z enemies"),
+            Header = new PanelHeader(isOverland
+                ? "OVERLAND MAP  -  @ party  S settlement  C camp  D dungeon  R ruin  V cave  + shrine  * landmark  ~ water  \" forest  ^ hills  = bridge  r river  - road"
+                : combat is null
+                    ? $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap  |  {LocalScenePresenter.BuildConnectorLegend()}"
+                    : $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  $ loot  a-z enemies"),
             Border = BoxBorder.Rounded,
             Expand = true,
         });
@@ -5030,7 +5353,65 @@ internal sealed class TuiApplication
 
         var actionLines = new List<string>();
         string commandText;
-        if (combat is not null)
+        if (isOverland)
+        {
+            actionLines.Add("[bold green]OVERLAND[/]");
+            actionLines.Add(string.Empty);
+            if (this.overlandMap is { } map)
+            {
+                var pos = map.PartyPosition;
+                var tile = map.Tiles?.FirstOrDefault(t => t.X == pos?.X && t.Y == pos?.Y);
+                if (tile is not null)
+                {
+                    var road = string.Equals(tile.RoadKind, "None", StringComparison.OrdinalIgnoreCase) ? string.Empty : $"  Road: {tile.RoadKind}";
+                    var water = tile.IsWater ? "  Water" : tile.HasRiver ? "  River" : string.Empty;
+                    var biomeName = string.IsNullOrWhiteSpace(tile.BiomeName) ? tile.BiomeId : tile.BiomeName;
+                    actionLines.Add($"[grey]Tile ({tile.X},{tile.Y}) {Markup.Escape(biomeName)} - Danger {tile.DangerTier}{water}{road}[/]");
+                }
+                else
+                {
+                    actionLines.Add($"[grey]Tile ({pos?.X ?? 0},{pos?.Y ?? 0}) - unexplored[/]");
+                }
+            }
+
+            actionLines.Add(string.Empty);
+            actionLines.Add($"Move/Explore: arrows or W/A/S/D  |  Pace: {OverlandPlayController.FormatPace(this.overlandController.Pace)} (P)");
+            actionLines.Add("Travel to discovered site: O");
+            actionLines.Add("Enter site here: E  |  Drop into wilderness here: X");
+            var currentSite = OverlandPlayController.FindCurrentSite(this.overlandMap);
+            if (currentSite is not null)
+            {
+                actionLines.Add($"  Current site: {Markup.Escape(currentSite.Name)} ({Markup.Escape(currentSite.SiteKind)})");
+            }
+
+            if (pendingTravel is not null)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add($"[bold yellow]INTERRUPTED TRAVEL[/] -> {Markup.Escape(DescribePendingTravel(pendingTravel))}");
+                actionLines.Add("Continue travel: Enter");
+            }
+
+            if (this.overlandMap is not null)
+            {
+                var entries = OverlandMapView.GetSiteEntries(this.overlandMap);
+                if (entries.Count > 0)
+                {
+                    actionLines.Add(string.Empty);
+                    actionLines.Add("[bold yellow]DISCOVERED SITES (O)[/]");
+                    foreach (var entry in entries)
+                    {
+                        var marker = entry.IsCurrent ? "*" : " ";
+                        actionLines.Add($" {marker} {OverlandMapView.FormatSiteKindGlyph(entry.SiteKind)} {Markup.Escape(entry.Name)} ({Markup.Escape(entry.SiteKind)}) {entry.DistanceMiles:0.0} mi  T{entry.DangerTier}");
+                    }
+                }
+            }
+
+            actionLines.Add(string.Empty);
+            actionLines.Add("Quests: J  |  Factions: K  |  Sheet: C  |  Inv: I");
+            actionLines.Add("Save: V  |  Export: Y  |  Leave: Q/Esc");
+            commandText = "[bold]Overland[/]: [[WASD/Arrows]] Explore [[O]] Travel [[E]] Enter Site [[X]] Drop In [[P]] Pace [[Enter]] Continue [[J]] Quests [[V]] Save [[Y]] Export [[Q]] Leave";
+        }
+        else if (combat is not null)
         {
             actionLines.Add($"[bold red]COMBAT — ROUND {combat.Round}[/]");
             actionLines.Add(string.Empty);
@@ -5085,6 +5466,7 @@ internal sealed class TuiApplication
         }
         else
         {
+            var localSlice = sliceView ?? LocalScenePresenter.BuildSliceView(snapshot);
             actionLines.Add("[bold yellow]EXPLORATION[/]");
             actionLines.Add(string.Empty);
             actionLines.Add("Move: arrows or W/A/S/D");
@@ -5095,12 +5477,28 @@ internal sealed class TuiApplication
             actionLines.Add("Leave: Q/Esc");
             actionLines.Add(string.Empty);
             actionLines.Add($"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]");
+            actionLines.Add(string.Empty);
+            actionLines.Add($"[grey]{Markup.Escape(LocalScenePresenter.BuildSliceIndicator(snapshot))}  |  {Markup.Escape(LocalScenePresenter.BuildConnectorLegend())}[/]");
 
-            if (snapshot.Npcs.Length > 0)
+            var connectorHints = LocalScenePresenter.BuildConnectorHints(snapshot, this.playerId);
+            if (connectorHints.Count > 0)
+            {
+                actionLines.Add("[bold cyan]VERTICAL[/]");
+                actionLines.AddRange(connectorHints.Select(line => $"  {Markup.Escape(line)}"));
+            }
+
+            if (pendingTravel is not null)
+            {
+                actionLines.Add(string.Empty);
+                actionLines.Add($"[bold yellow]INTERRUPTED TRAVEL[/] -> {Markup.Escape(DescribePendingTravel(pendingTravel))}");
+                actionLines.Add("Continue travel: Enter");
+            }
+
+            if (localSlice.Npcs.Count > 0)
             {
                 actionLines.Add(string.Empty);
                 actionLines.Add("[bold cyan]NPCS (N)[/]");
-                foreach (var npc in snapshot.Npcs)
+                foreach (var npc in localSlice.Npcs)
                 {
                     var title = string.IsNullOrWhiteSpace(npc.Title) ? string.Empty : $", {npc.Title}";
                     var pos = npc.X >= 0 && npc.Y >= 0 ? $" ({npc.X},{npc.Y},{npc.Z})" : string.Empty;
@@ -5108,33 +5506,33 @@ internal sealed class TuiApplication
                 }
             }
 
-            if (snapshot.Merchants.Length > 0)
+            if (localSlice.Merchants.Count > 0)
             {
                 actionLines.Add(string.Empty);
                 actionLines.Add("[bold green]MERCHANTS (B)[/]");
-                foreach (var m in snapshot.Merchants)
+                foreach (var m in localSlice.Merchants)
                 {
                     var pos = m.X >= 0 && m.Y >= 0 ? $" ({m.X},{m.Y},{m.Z})" : string.Empty;
                     actionLines.Add($"  {Markup.Escape(m.Name)}{pos} ({Markup.Escape(m.MerchantType)})");
                 }
             }
 
-            if (snapshot.Exits.Length > 0)
+            if (localSlice.Exits.Count > 0)
             {
                 actionLines.Add(string.Empty);
                 actionLines.Add("[bold yellow]EXITS (O)[/]");
-                foreach (var ex in snapshot.Exits)
+                foreach (var ex in localSlice.Exits)
                 {
                     var pos = ex.X >= 0 && ex.Y >= 0 ? $" ({ex.X},{ex.Y},{ex.Z})" : string.Empty;
                     actionLines.Add($"  -> {Markup.Escape(ex.TargetSceneName)}{pos}");
                 }
             }
-            var doorLines = snapshot.Doors
+            var doorLines = localSlice.Doors
                 .Where(door => !(door.Secret && !door.Discovered))
                 .Select(door =>
                 {
                     var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "unlocked";
-                    return $"  Door {door.DoorId} ({door.X},{door.Y},{door.Z}) — {state}";
+                    return $"  Door {door.DoorId} ({door.X},{door.Y},{door.Z}) - {state}";
                 })
                 .ToList();
             if (doorLines.Count > 0)
@@ -5144,11 +5542,11 @@ internal sealed class TuiApplication
                 actionLines.AddRange(doorLines.Select(Markup.Escape));
             }
 
-            var trapLines = snapshot.Traps
+            var trapLines = localSlice.Traps
                 .Select(trap =>
                 {
                     var state = trap.Disarmed ? "disarmed" : trap.Triggered ? "triggered" : trap.Detected ? $"detected (DC {trap.DisarmDC})" : "hidden";
-                    return $"  {trap.Name} ({trap.TrapId}) — {state}";
+                    return $"  {trap.Name} ({trap.TrapId}) - {state}";
                 })
                 .ToList();
             if (trapLines.Count > 0)
@@ -5158,11 +5556,11 @@ internal sealed class TuiApplication
                 actionLines.AddRange(trapLines.Select(Markup.Escape));
             }
 
-            if (snapshot.Loot.Length > 0)
+            if (localSlice.Loot.Count > 0)
             {
                 actionLines.Add(string.Empty);
                 actionLines.Add("[bold gold1]LOOT (G)[/]");
-                foreach (var drop in snapshot.Loot.Take(4))
+                foreach (var drop in localSlice.Loot.Take(4))
                 {
                     actionLines.Add($"  {Markup.Escape(drop.Label)} ({drop.X},{drop.Y},{drop.Z})");
                 }

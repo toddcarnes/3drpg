@@ -1383,6 +1383,22 @@ public sealed class GameServerRuntime
             }
         }
 
+        if (updatedState.ProceduralWorld is not null && scene is not null)
+        {
+            updatedState = this.TryTriggerGeneratedSiteEncounter(
+                updatedState,
+                scene,
+                sessionContent,
+                world,
+                target,
+                trapMessages);
+            if (updatedState.ActiveCombat is not null)
+            {
+                session.SetState(updatedState);
+                return this.ActionResult(true, string.Join(" ", trapMessages.Distinct()), this.BuildGameSnapshot(updatedState));
+            }
+        }
+
         if (updatedState.ProceduralWorld is not null &&
             scene?.Triggers.Any(t => IsOverlandExitTrigger(t) && t.X == target.X && t.Y == target.Y && (t.Z ?? 0) == target.Z) == true)
         {
@@ -1397,6 +1413,170 @@ public sealed class GameServerRuntime
         session.SetState(updatedState);
         var message = trapMessages.Count > 0 ? string.Join(" ", trapMessages) : string.Empty;
         return this.ActionResult(true, message, this.BuildGameSnapshot(updatedState));
+    }
+
+    private GameState TryTriggerGeneratedSiteEncounter(
+        GameState state,
+        SceneDefinition scene,
+        GameContent content,
+        SessionWorldRuntime world,
+        GridPosition target,
+        List<string> messages)
+    {
+        if (state.ActiveCombat is not null ||
+            state.ProceduralWorld is null ||
+            world.OverlandMap is null ||
+            string.IsNullOrWhiteSpace(state.CurrentSceneId))
+        {
+            return state;
+        }
+
+        if (!world.OverlandMap.Sites.TryGetValue(state.CurrentSceneId, out var site) || site.IsSettlement)
+        {
+            return state;
+        }
+
+        var generated = DungeonGenerator.GenerateForSite(world.OverlandMap, site, content).Value;
+        if (generated is null)
+        {
+            return state;
+        }
+
+        foreach (var zone in generated.EncounterZones)
+        {
+            if (world.IsSceneMarkerCleared(scene.Id, zone.ZoneId))
+            {
+                continue;
+            }
+
+            var room = generated.Rooms.FirstOrDefault(r =>
+                string.Equals(r.RoomId, zone.RoomId, StringComparison.OrdinalIgnoreCase));
+            var inZoneRoom = room is not null
+                ? target.Z == room.Z &&
+                  target.X >= room.X && target.X < room.X + room.Width &&
+                  target.Y >= room.Y && target.Y < room.Y + room.Height
+                : target == zone.SpawnPosition;
+            if (!inZoneRoom)
+            {
+                continue;
+            }
+
+            var livingLevels = state.Party.Active
+                .Select(member => state.Characters.GetValueOrDefault(member.CharacterId))
+                .Where(character => character is not null && !character.IsDead)
+                .Select(character => character!.Level)
+                .ToArray();
+            var partySize = Math.Max(1, livingLevels.Length);
+            var partyLevel = livingLevels.Length == 0
+                ? 1
+                : Math.Max(1, (int)Math.Round(livingLevels.Average()));
+            var rolled = world.GetOrRollSiteEncounter(content, generated, zone, partyLevel, partySize);
+            if (rolled.IsEmpty)
+            {
+                world.MarkSceneMarkerCleared(scene.Id, zone.ZoneId);
+                continue;
+            }
+
+            var positions = state.Exploration?.Positions ?? new Dictionary<Guid, GridPosition>();
+            var spawns = BuildSiteEncounterSpawns(scene, rolled.Groups, zone, room, positions);
+            if (spawns.Count == 0)
+            {
+                world.MarkSceneMarkerCleared(scene.Id, zone.ZoneId);
+                continue;
+            }
+
+            var combat = CombatRules.StartCombat(state, content, spawns);
+            if (!combat.Success)
+            {
+                continue;
+            }
+
+            world.MarkSceneMarkerCleared(scene.Id, zone.ZoneId);
+            var updated = state with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+            var automaticMessages = new List<string>();
+            updated = this.RunAutomaticMonsterTurns(updated, automaticMessages);
+            var summary = string.Join(", ", rolled.Groups
+                .Where(group => group.Count > 0)
+                .Select(group => $"{group.Count}x {group.Name}"));
+            messages.Add($"Encounter in {scene.Name}: {summary}. Roll for initiative!");
+            messages.AddRange(automaticMessages);
+            return updated;
+        }
+
+        return state;
+    }
+
+    private static List<MonsterSpawn> BuildSiteEncounterSpawns(
+        SceneDefinition scene,
+        IReadOnlyList<RolledEncounterGroup> groups,
+        SiteEncounterZone zone,
+        SiteRoom? room,
+        IReadOnlyDictionary<Guid, GridPosition> partyPositions)
+    {
+        var used = partyPositions.Values.ToHashSet();
+        var z = room?.Z ?? zone.SpawnPosition.Z;
+        var candidates = new List<GridPosition>();
+        if (room is not null)
+        {
+            for (var y = room.Y; y < room.Y + room.Height; y++)
+            {
+                for (var x = room.X; x < room.X + room.Width; x++)
+                {
+                    var cell = new GridPosition(x, y, z);
+                    if (scene.Width > x && scene.Height > y && scene.Height > 0 && scene.Width > 0 &&
+                        !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, x, y, z)) &&
+                        !used.Contains(cell))
+                    {
+                        candidates.Add(cell);
+                    }
+                }
+            }
+        }
+
+        var required = groups.Where(group => !string.IsNullOrWhiteSpace(group.MonsterId) && group.Count > 0)
+            .Sum(group => group.Count);
+        if (candidates.Count < required)
+        {
+            for (var y = 0; y < scene.Height; y++)
+            {
+                for (var x = 0; x < scene.Width; x++)
+                {
+                    var cell = new GridPosition(x, y, z);
+                    if (candidates.Contains(cell) || used.Contains(cell))
+                    {
+                        continue;
+                    }
+
+                    if (!ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, x, y, z)))
+                    {
+                        candidates.Add(cell);
+                    }
+                }
+            }
+        }
+
+        var ordered = candidates
+            .OrderBy(cell => Math.Max(Math.Abs(cell.X - zone.SpawnPosition.X), Math.Abs(cell.Y - zone.SpawnPosition.Y)))
+            .ThenBy(cell => cell.Y)
+            .ThenBy(cell => cell.X)
+            .ToList();
+        var spawns = new List<MonsterSpawn>();
+        var next = 0;
+        foreach (var group in groups)
+        {
+            if (string.IsNullOrWhiteSpace(group.MonsterId) || group.Count <= 0)
+            {
+                continue;
+            }
+
+            for (var i = 0; i < group.Count && next < ordered.Count; i++)
+            {
+                spawns.Add(new MonsterSpawn(group.MonsterId, ordered[next], Team: "monsters"));
+                next++;
+            }
+        }
+
+        return spawns;
     }
 
     private GameActionResponse ActionResult(bool success, string message, GameSnapshotResponse snapshot)
@@ -5553,6 +5733,12 @@ public sealed class GameServerRuntime
         return content;
     }
 
+    /// <summary>Gets the attached session world runtime for a game when one exists.</summary>
+    /// <param name="gameId">Game session id.</param>
+    /// <returns>World runtime, or null when not initialized/loaded.</returns>
+    public SessionWorldRuntime? TryGetWorldRuntime(Guid gameId)
+        => this.sessionWorlds.TryGetValue(gameId, out var runtime) ? runtime : null;
+
     private SessionWorldRuntime GetWorldRuntime(Guid gameId, GameContent content)
         => this.sessionWorlds.GetOrAdd(gameId, _ => SessionWorldRuntime.Create(content));
 
@@ -5722,11 +5908,13 @@ public sealed class GameServerRuntime
             targetX = site.X;
             targetY = site.Y;
             destinationLabel = site.Name;
+            this.pendingOverlandTravel.TryRemove(state.GameId, out _);
             result = OverlandTravelRules.TravelToDestination(state, map, content, targetSiteId, pace);
         }
         else if (request.TargetX.HasValue && request.TargetY.HasValue)
         {
             destinationLabel = $"({request.TargetX.Value},{request.TargetY.Value})";
+            this.pendingOverlandTravel.TryRemove(state.GameId, out _);
             result = OverlandTravelRules.TravelToDestination(state, map, content, request.TargetX.Value, request.TargetY.Value, pace);
         }
         else
@@ -6329,6 +6517,18 @@ public sealed class GameServerRuntime
         }
 
         var sessionContent = session.EffectiveContent ?? this.Content;
+        if (string.Equals(request.TargetSceneId, "overland", StringComparison.OrdinalIgnoreCase) &&
+            state.ProceduralWorld is not null)
+        {
+            var overlandWorld = this.GetWorldRuntime(state.GameId, sessionContent);
+            var returnedState = this.CaptureSceneMutationForState(state, overlandWorld);
+            returnedState = returnedState with { CurrentSceneId = null, Exploration = null };
+            session.SetState(returnedState);
+            const string overlandMessage = "Returned to the overland map.";
+            this.AppendSessionLog(returnedState.GameId, overlandMessage);
+            return this.ActionResult(true, overlandMessage, this.BuildGameSnapshot(returnedState));
+        }
+
         if (string.IsNullOrWhiteSpace(request.TargetSceneId) || !sessionContent.Scenes.TryGetValue(request.TargetSceneId, out var targetScene))
         {
             return this.ActionResult(false, $"Destination scene '{request.TargetSceneId}' was not found.", this.BuildGameSnapshot(state));

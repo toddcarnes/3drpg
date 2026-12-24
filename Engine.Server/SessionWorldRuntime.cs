@@ -1219,6 +1219,39 @@ public sealed class SessionWorldRuntime
         return encounter;
     }
 
+    /// <summary>Checks whether a cleared-marker id has been recorded for a scene.</summary>
+    /// <param name="sceneId">Scene id.</param>
+    /// <param name="markerId">Marker id (for example a generated site encounter zone id).</param>
+    /// <returns>True when the marker is cleared.</returns>
+    public bool IsSceneMarkerCleared(string sceneId, string markerId)
+        => this.sceneMutations.TryGetValue(sceneId, out var overlay) &&
+           overlay.ClearedMarkerIds.Contains(markerId, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Records a cleared marker id for a scene, preserving existing door/trap mutation state.</summary>
+    /// <param name="sceneId">Scene id.</param>
+    /// <param name="markerId">Marker id to mark cleared.</param>
+    public void MarkSceneMarkerCleared(string sceneId, string markerId)
+    {
+        if (string.IsNullOrWhiteSpace(sceneId) || string.IsNullOrWhiteSpace(markerId))
+        {
+            return;
+        }
+
+        var existing = this.sceneMutations.TryGetValue(sceneId, out var overlay)
+            ? overlay
+            : new SceneMutationState(
+                sceneId,
+                new Dictionary<string, DoorRuntimeState>(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, TrapRuntimeState>(StringComparer.OrdinalIgnoreCase),
+                Array.Empty<string>());
+        var markers = existing.ClearedMarkerIds.ToList();
+        if (!markers.Contains(markerId, StringComparer.OrdinalIgnoreCase))
+        {
+            markers.Add(markerId);
+            this.sceneMutations[sceneId] = existing with { ClearedMarkerIds = markers.ToArray() };
+        }
+    }
+
     /// <summary>Gets or lazily seeds runtime wealth/stock state for a merchant definition.</summary>
     /// <param name="merchant">Merchant definition.</param>
     /// <returns>Runtime merchant state.</returns>

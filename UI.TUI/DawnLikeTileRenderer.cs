@@ -74,6 +74,13 @@ internal sealed class DawnLikeTileRenderer
                 ["trap"] = floor.CompositeOver(trapSheet.ExtractTile(1, 1)),
                 ["trap_disarmed"] = floor.CompositeOver(trapSheet.ExtractTile(0, 3)),
                 ["loot"] = floor.CompositeOver(moneySheet.ExtractTile(0, 1)),
+                ["connector_up"] = CreateGlyphTile('<', new Rgba(92, 220, 255, 255)),
+                ["connector_down"] = CreateGlyphTile('>', new Rgba(255, 196, 64, 255)),
+                ["connector_ramp"] = CreateGlyphTile('=', new Rgba(124, 232, 132, 255)),
+                ["connector_ladder"] = CreateGlyphTile('H', new Rgba(245, 168, 86, 255)),
+                ["connector_ledge_up"] = CreateGlyphTile('^', new Rgba(228, 128, 255, 255)),
+                ["connector_ledge_down"] = CreateGlyphTile('v', new Rgba(228, 128, 255, 255)),
+                ["depth_hint"] = CreateGlyphTile(':', new Rgba(170, 180, 190, 255)),
             };
 
             return new DawnLikeTileRenderer(map);
@@ -154,25 +161,74 @@ internal sealed class DawnLikeTileRenderer
         return output;
     }
 
+    /// <summary>Resolves a map glyph to its DawnLike tile key (internal seam for presentation tests).</summary>
+    /// <param name="cell">Map glyph.</param>
+    /// <returns>Tile key used by the renderer.</returns>
+    internal static string ResolveTileKey(char cell) => cell switch
+    {
+        '#' => "wall",
+        '@' => "player",
+        'N' => "npc",
+        'M' => "merchant",
+        '>' => "exit",
+        'D' => "door_locked",
+        '+' => "door_closed",
+        '\'' => "door_open",
+        '!' or '*' => "trap",
+        'x' => "trap_disarmed",
+        '$' => "loot",
+        '<' => "connector_up",
+        '=' => "connector_ramp",
+        'H' => "connector_ladder",
+        '^' => "connector_ledge_up",
+        'v' => "connector_ledge_down",
+        ':' => "depth_hint",
+        _ when cell is >= 'a' and <= 'z' => "enemy",
+        _ => "floor",
+    };
+
     private RgbaTile ResolveTile(char cell)
     {
-        var key = cell switch
-        {
-            '#' => "wall",
-            '@' => "player",
-            'N' => "npc",
-            'M' => "merchant",
-            '>' => "exit",
-            'D' => "door_locked",
-            '+' => "door_closed",
-            '\'' => "door_open",
-            '!' or '*' => "trap",
-            'x' => "trap_disarmed",
-            '$' => "loot",
-            _ when cell is >= 'a' and <= 'z' => "enemy",
-            _ => "floor",
-        };
+        var key = ResolveTileKey(cell);
         return this.tiles.TryGetValue(key, out var tile) ? tile : this.tiles["floor"];
+    }
+
+    private static RgbaTile CreateGlyphTile(char glyph, Rgba color)
+    {
+        var baseTile = RgbaTile.CreateSubtleFloor();
+        var pixels = new Rgba[TileSize * TileSize];
+        for (var y = 0; y < TileSize; y++)
+        {
+            for (var x = 0; x < TileSize; x++)
+            {
+                pixels[(y * TileSize) + x] = baseTile.GetPixel(x, y);
+            }
+        }
+
+        var pattern = glyph switch
+        {
+            '<' => new[] { "  ## ", " #   ", "#    ", " #   ", "  ## " },
+            '>' => new[] { " ##  ", "   # ", "    #", "   # ", " ##  " },
+            '=' => new[] { "     ", "#####", "     ", "#####", "     " },
+            'H' => new[] { "#   #", "#   #", "#####", "#   #", "#   #" },
+            '^' => new[] { "  #  ", " ### ", "#   #", "     ", "     " },
+            'v' => new[] { "     ", "     ", "#   #", " ### ", "  #  " },
+            _ => new[] { "     ", "  #  ", "     ", "  #  ", "     " },
+        };
+        var offsetX = 5;
+        var offsetY = 5;
+        for (var py = 0; py < pattern.Length; py++)
+        {
+            for (var px = 0; px < pattern[py].Length; px++)
+            {
+                if (pattern[py][px] == '#')
+                {
+                    pixels[((offsetY + py) * TileSize) + offsetX + px] = color;
+                }
+            }
+        }
+
+        return new RgbaTile(pixels);
     }
 
     private static string? FindDawnLikeRoot()
