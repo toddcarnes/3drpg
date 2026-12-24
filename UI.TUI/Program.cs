@@ -1196,10 +1196,16 @@ internal sealed class TuiApplication
             AnsiConsole.Write(table);
             AnsiConsole.MarkupLine($"[grey]Packs Dir: {Markup.Escape(list.PacksDirectory)} | Saves Dir: {Markup.Escape(list.SavesDirectory)}[/]");
 
-            var action = Choose("Pack Manager", new[] { "Import .3drpgpack Archive", "Uninstall User Pack", "Back" });
+            var action = Choose("Pack Manager", new[] { "Import .3drpgpack Archive", "Export Procedural World", "Uninstall User Pack", "Back" });
             if (action == "Back")
             {
                 return;
+            }
+
+            if (action == "Export Procedural World")
+            {
+                await this.BrowseAndExportProceduralWorldAsync();
+                continue;
             }
 
             if (action == "Import .3drpgpack Archive")
@@ -2100,6 +2106,24 @@ internal sealed class TuiApplication
                     continue;
                 case ConsoleKey.V:
                     await this.PromptSaveGameAsync(gameId, log);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                case ConsoleKey.Y:
+                    if (inCombat)
+                    {
+                        log.Add("Cannot export a world during combat.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
+                    await this.PromptExportProceduralWorldAsync(
+                        gameId,
+                        null,
+                        "Active Game Session",
+                        $"Game {gameId}",
+                        log);
                     logScroll = 0;
                     TrimGameLog(log);
                     continue;
@@ -3731,6 +3755,340 @@ internal sealed class TuiApplication
         Pause();
     }
 
+    internal static bool IsProceduralSaveSlot(SaveSlotMessage slot)
+        => slot.WorldSeed.HasValue ||
+           !string.IsNullOrWhiteSpace(slot.WorldName) ||
+           !string.IsNullOrWhiteSpace(slot.WorldgenThemeId);
+
+    internal static ExportProceduralWorldRequest CreateExportRequest(
+        Guid playerId,
+        Guid? gameId,
+        string? saveId,
+        string? packId,
+        string? packVersion,
+        string? fileName,
+        bool overwrite,
+        bool installInPackRegistry)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId ?? Guid.Empty,
+            SaveId = string.IsNullOrWhiteSpace(saveId) ? null : saveId,
+            PackId = string.IsNullOrWhiteSpace(packId) ? null : packId,
+            PackVersion = string.IsNullOrWhiteSpace(packVersion) ? null : packVersion,
+            FileName = string.IsNullOrWhiteSpace(fileName) ? null : fileName,
+            Overwrite = overwrite,
+            InstallInPackRegistry = installInPackRegistry,
+        };
+
+    internal static string GetDefaultLocalExportPath(string archiveFileName)
+        => Path.Combine(Environment.CurrentDirectory, archiveFileName);
+
+    internal static async Task<string> SaveExportedArchiveLocallyAsync(
+        byte[] archiveBytes,
+        string destinationPath,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(archiveBytes);
+        ArgumentException.ThrowIfNullOrWhiteSpace(destinationPath);
+        var fullPath = Path.GetFullPath(destinationPath);
+        var directory = Path.GetDirectoryName(fullPath);
+        if (!string.IsNullOrEmpty(directory))
+        {
+            Directory.CreateDirectory(directory);
+        }
+
+        await File.WriteAllBytesAsync(fullPath, archiveBytes, cancellationToken);
+        return fullPath;
+    }
+
+    private async Task BrowseAndExportProceduralWorldAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[bold yellow]Export Procedural World[/]").LeftJustified());
+        var savesResponse = await this.client.SendAsync(new ListSavesRequest { PlayerId = this.playerId.Value });
+        if (savesResponse is not SaveListResponse saveList)
+        {
+            this.ShowError(savesResponse);
+            Pause();
+            return;
+        }
+
+        var proceduralSaves = saveList.Saves
+            .Where(IsProceduralSaveSlot)
+            .OrderByDescending(slot => slot.UpdatedAtTicks)
+            .ToArray();
+        var choices = new List<string>();
+        var details = new List<string>();
+        Guid? activeGameId = null;
+        if (this.activeGameId is { } liveGameId)
+        {
+            var mapResponse = await this.client.SendAsync(new GetOverlandMapRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = liveGameId,
+            });
+            if (mapResponse is OverlandMapResponse liveMap)
+            {
+                activeGameId = liveGameId;
+                choices.Add($"Active Game Session - {liveMap.Overland.WorldName}");
+                details.Add(
+                    $"Export the current live procedural session (game {liveGameId}) | Theme: {liveMap.Overland.ThemeId}" +
+                    (string.IsNullOrWhiteSpace(liveMap.Overland.PresetId) ? string.Empty : $" | Preset: {liveMap.Overland.PresetId}") +
+                    ".");
+            }
+        }
+
+        foreach (var slot in proceduralSaves)
+        {
+            var worldName = string.IsNullOrWhiteSpace(slot.WorldName) ? slot.DisplayName : slot.WorldName;
+            choices.Add($"{slot.DisplayName} - {worldName}");
+            details.Add(
+                $"Save: {slot.SaveId} | Seed: {slot.WorldSeed} | Theme: {slot.WorldgenThemeId ?? "unknown"} | " +
+                $"Updated: {new DateTime(slot.UpdatedAtTicks, DateTimeKind.Utc):yyyy-MM-dd HH:mm} UTC" +
+                (slot.Corrupt ? " | CORRUPT" : string.Empty));
+        }
+
+        if (choices.Count == 0)
+        {
+            AnsiConsole.MarkupLine("[grey]No active procedural session or procedural saves are available to export.[/]");
+            Pause();
+            return;
+        }
+
+        choices.Add("Back");
+        details.Add("Return to Pack Manager.");
+        var selectedIndex = ChooseIndex("Select Procedural World to Export", choices, details);
+        if (selectedIndex < 0 || choices[selectedIndex] == "Back")
+        {
+            return;
+        }
+
+        if (activeGameId is not null && selectedIndex == 0)
+        {
+            await this.PromptExportProceduralWorldAsync(
+                activeGameId,
+                null,
+                "Active Game Session",
+                $"Game {activeGameId}");
+            return;
+        }
+
+        var saveOffset = activeGameId is not null ? 1 : 0;
+        var selected = proceduralSaves[selectedIndex - saveOffset];
+        var selectedWorldName = string.IsNullOrWhiteSpace(selected.WorldName) ? selected.DisplayName : selected.WorldName;
+        await this.PromptExportProceduralWorldAsync(
+            null,
+            selected.SaveId,
+            selectedWorldName,
+            $"Save: {selected.SaveId} | Seed: {selected.WorldSeed} | Theme: {selected.WorldgenThemeId ?? "unknown"}");
+    }
+
+    private async Task PromptExportProceduralWorldAsync(
+        Guid? gameId,
+        string? saveId,
+        string sourceLabel,
+        string? sourceDetail,
+        List<string>? log = null)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[bold yellow]Export Procedural World[/]").LeftJustified());
+        var summary = new Table().AddColumn("Field").AddColumn("Value");
+        summary.AddRow("Source", Markup.Escape(sourceLabel));
+        if (!string.IsNullOrWhiteSpace(sourceDetail))
+        {
+            summary.AddRow("Details", Markup.Escape(sourceDetail));
+        }
+
+        if (gameId is { } activeGameId)
+        {
+            var mapResponse = await this.client.SendAsync(new GetOverlandMapRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = activeGameId,
+            });
+            if (mapResponse is OverlandMapResponse overlandMap)
+            {
+                summary.AddRow("World", Markup.Escape(overlandMap.Overland.WorldName));
+                summary.AddRow("Theme", Markup.Escape(overlandMap.Overland.ThemeId));
+                if (!string.IsNullOrWhiteSpace(overlandMap.Overland.PresetId))
+                {
+                    summary.AddRow("Preset", Markup.Escape(overlandMap.Overland.PresetId));
+                }
+            }
+        }
+
+        var packsResponse = await this.client.SendAsync(new ListContentPacksRequest { PlayerId = this.playerId.Value });
+        if (packsResponse is ListContentPacksResponse packList &&
+            !string.IsNullOrWhiteSpace(packList.ExportsDirectory))
+        {
+            summary.AddRow("Server Exports Folder", Markup.Escape(packList.ExportsDirectory));
+        }
+
+        AnsiConsole.Write(summary);
+        var mode = Choose(
+            "Export Options",
+            new[] { "Use Default Pack Metadata", "Customize Pack ID / Version / File Name", "Cancel" });
+        if (mode == "Cancel")
+        {
+            return;
+        }
+
+        string? packId = null;
+        string? packVersion = null;
+        string? fileName = null;
+        if (mode == "Customize Pack ID / Version / File Name")
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[bold yellow]Customize Export Metadata[/]").LeftJustified());
+            packId = NullIfWhiteSpace(AskText("Pack ID (blank for generated default)", string.Empty));
+            packVersion = NullIfWhiteSpace(AskText("Pack Version (SemVer)", "1.0.0"));
+            fileName = NullIfWhiteSpace(AskText("Archive file name (blank for <pack-id>.3drpgpack)", string.Empty));
+        }
+
+        var installChoice = Choose(
+            "Install into Content Packs?",
+            new[] { "No - write export archive only", "Yes - also install into Pack Registry" });
+        var installInPackRegistry = installChoice.StartsWith("Yes", StringComparison.OrdinalIgnoreCase);
+        var overwrite = false;
+        ExportProceduralWorldResponse? exported = null;
+        while (exported is null)
+        {
+            var request = CreateExportRequest(
+                this.playerId.Value,
+                gameId,
+                saveId,
+                packId,
+                packVersion,
+                fileName,
+                overwrite,
+                installInPackRegistry);
+            var response = await this.client.SendAsync(request, timeout: TimeSpan.FromSeconds(60));
+            if (response is not ExportProceduralWorldResponse exportResponse)
+            {
+                this.ShowError(response);
+                Pause();
+                return;
+            }
+
+            if (!exportResponse.Success && exportResponse.Code == "already_exists" && !overwrite)
+            {
+                AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(exportResponse.Message)}[/]");
+                var overwriteChoice = Choose("Archive Already Exists", new[] { "Cancel", "Overwrite Existing Archive" });
+                if (overwriteChoice != "Overwrite Existing Archive")
+                {
+                    return;
+                }
+
+                overwrite = true;
+                continue;
+            }
+
+            exported = exportResponse;
+        }
+
+        if (!exported.Success)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[bold red]Export Failed[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[red]({Markup.Escape(exported.Code ?? "export_failed")}): {Markup.Escape(exported.Message)}[/]");
+            foreach (var error in exported.Errors)
+            {
+                AnsiConsole.MarkupLine($"  [red]{Markup.Escape(error.Code)}: {Markup.Escape(error.Message)}[/]");
+            }
+
+            foreach (var warning in exported.Warnings)
+            {
+                AnsiConsole.MarkupLine($"  [yellow]Warning: {Markup.Escape(warning)}[/]");
+            }
+
+            Pause();
+            return;
+        }
+
+        await this.ShowExportResultAsync(exported);
+        log?.Add($"Exported procedural world '{exported.WorldName}' to '{exported.ArchivePath}'.");
+    }
+
+    private async Task ShowExportResultAsync(ExportProceduralWorldResponse exported)
+    {
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[bold green]Export Complete[/]").LeftJustified());
+        var table = new Table().AddColumn("Field").AddColumn("Value");
+        table.AddRow("World", Markup.Escape(exported.WorldName));
+        table.AddRow(
+            "Source",
+            Markup.Escape(exported.SourceKind == "save"
+                ? $"Save {exported.SaveId}"
+                : $"Active Session {exported.GameId}"));
+        table.AddRow("Pack", Markup.Escape($"{exported.PackId} v{exported.PackVersion}"));
+        table.AddRow("Manifest", Markup.Escape(exported.ManifestName));
+        if (!string.IsNullOrWhiteSpace(exported.ManifestDescription))
+        {
+            table.AddRow("Description", Markup.Escape(exported.ManifestDescription));
+        }
+
+        table.AddRow("Server Archive", Markup.Escape(exported.ArchivePath));
+        table.AddRow("File", Markup.Escape(exported.ArchiveFileName));
+        table.AddRow("SHA-256", Markup.Escape(exported.ArchiveHash));
+        table.AddRow("Size", $"{exported.ArchiveSizeBytes} bytes");
+        table.AddRow(
+            "Contents",
+            Markup.Escape(
+                $"{exported.SceneCount} scenes, {exported.FactionCount} factions, {exported.JurisdictionCount} jurisdictions, " +
+                $"{exported.EconomyPolicyCount} economy policies, {exported.MerchantCount} merchants, {exported.DialogueCount} dialogues, " +
+                $"{exported.WorldNpcCount} NPCs, {exported.EncounterTableCount} encounter tables"));
+        var installSummary = exported.Installed
+            ? exported.InstalledPack is null
+                ? "Yes"
+                : $"Yes - {exported.InstalledPack.Id} v{exported.InstalledPack.Version}"
+            : !string.IsNullOrWhiteSpace(exported.InstallMessage)
+                ? $"No - {exported.InstallMessage}"
+                : "No";
+        table.AddRow("Installed", Markup.Escape(installSummary));
+        AnsiConsole.Write(table);
+        foreach (var warning in exported.Warnings)
+        {
+            AnsiConsole.MarkupLine($"[yellow]Warning: {Markup.Escape(warning)}[/]");
+        }
+
+        var localChoice = Choose("Save a copy to this computer?", new[] { "Skip Local Copy", "Save Copy..." });
+        if (localChoice == "Save Copy...")
+        {
+            var defaultPath = GetDefaultLocalExportPath(exported.ArchiveFileName);
+            var destinationPath = AskText("Local file path", defaultPath).Trim().Trim('"');
+            if (string.IsNullOrWhiteSpace(destinationPath))
+            {
+                destinationPath = defaultPath;
+            }
+
+            try
+            {
+                var savedPath = await SaveExportedArchiveLocallyAsync(exported.ArchiveBytes, destinationPath);
+                AnsiConsole.MarkupLine($"[green]Saved local copy to {Markup.Escape(savedPath)}.[/]");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                AnsiConsole.MarkupLine($"[red]Could not save local copy: {Markup.Escape(ex.Message)}[/]");
+            }
+        }
+
+        Pause();
+    }
+
+    private static string? NullIfWhiteSpace(string? value)
+        => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
     private async Task PromptSaveGameAsync(Guid gameId, List<string> log)
     {
         if (this.playerId is null)
@@ -4284,7 +4642,8 @@ internal sealed class TuiApplication
             actionLines.Add("Interact with door: E  |  Trap: T  |  Search: F");
             actionLines.Add("Talk: N  |  Shop: B  |  Travel: O  |  Quests: J  |  Factions: K");
             actionLines.Add("Cast: Z  |  Spellbook: M  |  Item: U  |  Rest: R  |  Save: V");
-            actionLines.Add("Loot: G  |  Level Up: L  |  Sheet: C  |  Inv: I  |  Leave: Q/Esc");
+            actionLines.Add("Loot: G  |  Level Up: L  |  Sheet: C  |  Inv: I  |  Export: Y");
+            actionLines.Add("Leave: Q/Esc");
             actionLines.Add(string.Empty);
             actionLines.Add($"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]");
 
@@ -4360,7 +4719,7 @@ internal sealed class TuiApplication
                 }
             }
 
-            commandText = "[bold]Explore[/]: [[WASD]] Move [[N]] Talk [[B]] Shop [[O]] Travel [[J]] Quests [[K]] Factions [[E]] Door [[F]] Search [[R]] Rest [[C]] Sheet [[I]] Inv [[V]] Save [[Q]] Leave";
+            commandText = "[bold]Explore[/]: [[WASD]] Move [[N]] Talk [[B]] Shop [[O]] Travel [[J]] Quests [[K]] Factions [[E]] Door [[F]] Search [[R]] Rest [[C]] Sheet [[I]] Inv [[V]] Save [[Y]] Export [[Q]] Leave";
         }
 
         root["Actions"].Update(new Panel(string.Join('\n', actionLines))

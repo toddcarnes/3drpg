@@ -228,6 +228,8 @@
 
 **Generated World**: A player-created, player-named world instance produced deterministically from a Generator Pack, a World Seed, and compatible Universal Mods; distinct from the reusable Generator Pack that created it.
 
+**Generated World Export**: A deterministic standalone `.3drpgpack` archive materialized from a Generated World's seed, theme, preset, and generation options as an editable authored Campaign pack. The server writes it under the managed exports folder and returns it so clients may save a local copy.
+
 **Mod**: An optional add-on content package that layers on top of Base Rules and/or a Campaign to add or override content (such as items, spells, monsters, quests, or scenes) without necessarily being a standalone playable world.
 
 **Universal Mod**: A Mod that depends only on Base Rules (or other Universal Mods) and declares no campaign restriction, making it safe to load into any authored Campaign or procedural Generated World.

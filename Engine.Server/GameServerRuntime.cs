@@ -266,6 +266,7 @@ public sealed class GameServerRuntime
             ListContentPacksRequest request => this.HandleListContentPacks(request),
             ImportContentPackRequest request => this.HandleImportContentPack(request),
             UninstallContentPackRequest request => await this.HandleUninstallContentPackAsync(request, cancellationToken),
+            ExportProceduralWorldRequest request => await this.HandleExportProceduralWorldAsync(request, cancellationToken),
             ValidateLoadOrderRequest request => this.HandleValidateLoadOrder(request),
             ListSavesRequest request => await this.HandleListSavesAsync(request, cancellationToken),
             SaveGameRequest request => await this.HandleSaveGameAsync(request, cancellationToken),
@@ -4627,6 +4628,7 @@ public sealed class GameServerRuntime
             DataDirectory = this.StoragePaths.DataDirectory,
             SavesDirectory = this.StoragePaths.SavesDirectory,
             PacksDirectory = this.StoragePaths.PacksDirectory,
+            ExportsDirectory = this.StoragePaths.ExportsDirectory,
         };
     }
 
@@ -4674,6 +4676,455 @@ public sealed class GameServerRuntime
             Message = result.Message,
         };
     }
+
+    private async Task<ExportProceduralWorldResponse> HandleExportProceduralWorldAsync(
+        ExportProceduralWorldRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (request.PlayerId == Guid.Empty)
+        {
+            return ExportFailure("unauthorized", "A valid player id is required to export procedural worlds.");
+        }
+
+        var hasGame = request.GameId != Guid.Empty;
+        var hasSave = !string.IsNullOrWhiteSpace(request.SaveId);
+        if (hasGame && hasSave)
+        {
+            return ExportFailure("ambiguous_source", "Specify either GameId or SaveId, not both.");
+        }
+
+        ProceduralExportSource? source;
+        if (hasSave)
+        {
+            var resolved = await this.ResolveSavedExportSourceAsync(request.SaveId!.Trim(), cancellationToken);
+            if (resolved.Failure is not null)
+            {
+                return resolved.Failure;
+            }
+
+            source = resolved.Source!;
+        }
+        else
+        {
+            var gameId = request.GameId;
+            if (gameId == Guid.Empty)
+            {
+                gameId = this.sessionPlayers.FirstOrDefault(kvp => kvp.Value.Contains(request.PlayerId)).Key;
+            }
+
+            if (gameId == Guid.Empty)
+            {
+                return ExportFailure("session_not_found", "No active game session was found to export.");
+            }
+
+            var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId || s.SessionId == gameId);
+            if (session is null)
+            {
+                return ExportFailure("session_not_found", $"Game session '{gameId}' was not found.");
+            }
+
+            if (session.HostPlayerId != request.PlayerId)
+            {
+                return ExportFailure("forbidden", "Only the host may export an active procedural world.");
+            }
+
+            if (session.State.ProceduralWorld is null)
+            {
+                return ExportFailure("not_procedural_world", "The selected game session is not a procedural world.");
+            }
+
+            var worldName = session.WorldName;
+            if (string.IsNullOrWhiteSpace(worldName) &&
+                this.sessionWorlds.TryGetValue(session.State.GameId, out var worldRuntime))
+            {
+                worldName = worldRuntime.OverlandMap?.WorldName;
+            }
+
+            source = new ProceduralExportSource(
+                SourceKind: "active",
+                GameId: session.State.GameId,
+                SaveId: null,
+                WorldState: session.State.ProceduralWorld,
+                Content: session.EffectiveContent ?? this.Content,
+                WorldName: string.IsNullOrWhiteSpace(worldName) ? "Generated World" : worldName,
+                SourceGeneratorPackId: session.CampaignId,
+                Warnings: new List<string>());
+        }
+
+        string? packId = null;
+        if (!string.IsNullOrWhiteSpace(request.PackId))
+        {
+            packId = request.PackId.Trim();
+            if (!IsValidExportPackId(packId))
+            {
+                return ExportFailure(
+                    "invalid_pack_id",
+                    "PackId must be 1-64 lowercase ASCII letters, digits, or hyphens and start with a letter or digit.");
+            }
+        }
+
+        string? packVersion = null;
+        if (!string.IsNullOrWhiteSpace(request.PackVersion))
+        {
+            packVersion = request.PackVersion.Trim();
+            if (!SemVer.TryParse(packVersion, out _))
+            {
+                return ExportFailure("invalid_version", $"PackVersion '{packVersion}' is not a valid SemVer string.");
+            }
+        }
+
+        string? requestedFileName = null;
+        if (!string.IsNullOrWhiteSpace(request.FileName))
+        {
+            if (!TryNormalizeExportFileName(request.FileName, out requestedFileName, out var fileNameError))
+            {
+                return ExportFailure("invalid_file_name", fileNameError);
+            }
+        }
+
+        ProceduralWorldExportResult exportResult;
+        try
+        {
+            exportResult = ProceduralWorldExporter.Export(new ProceduralWorldExportRequest(
+                source.WorldState,
+                source.Content,
+                source.WorldName,
+                packId,
+                packVersion,
+                source.SourceGeneratorPackId));
+        }
+        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
+        {
+            return ExportFailure("export_failed", ex.Message, source.Warnings);
+        }
+
+        if (!exportResult.Success)
+        {
+            var issues = exportResult.Errors
+                .Select(error => new ExportProceduralWorldIssue { Code = error.Code, Message = error.Message })
+                .ToArray();
+            var failure = ExportFailure(
+                issues.FirstOrDefault()?.Code ?? "export_failed",
+                issues.FirstOrDefault()?.Message ?? "Procedural world export failed.",
+                source.Warnings.Concat(exportResult.Warnings).ToArray(),
+                issues);
+            failure.SourceKind = source.SourceKind;
+            failure.GameId = source.GameId;
+            failure.SaveId = source.SaveId;
+            failure.WorldName = source.WorldName;
+            failure.PackId = exportResult.PackId ?? string.Empty;
+            failure.PackVersion = packVersion ?? "1.0.0";
+            return failure;
+        }
+
+        var fileName = requestedFileName ?? $"{exportResult.PackId}{ContentPackLoader.ArchiveExtension}";
+        var exportsDirectory = Path.GetFullPath(this.StoragePaths.ExportsDirectory);
+        string archivePath;
+        try
+        {
+            archivePath = ResolveExportArchivePath(exportsDirectory, fileName);
+        }
+        catch (ArgumentException ex)
+        {
+            return ExportFailure("invalid_file_name", ex.Message, source.Warnings);
+        }
+
+        if (File.Exists(archivePath) && !request.Overwrite)
+        {
+            return ExportFailure(
+                "already_exists",
+                $"Archive '{fileName}' already exists in the exports directory. Set Overwrite to replace it.",
+                source.Warnings);
+        }
+
+        try
+        {
+            Directory.CreateDirectory(exportsDirectory);
+            var tempPath = Path.Combine(exportsDirectory, $".export-{Guid.NewGuid():N}.tmp");
+            try
+            {
+                await File.WriteAllBytesAsync(tempPath, exportResult.ArchiveBytes, cancellationToken);
+                File.Move(tempPath, archivePath, overwrite: request.Overwrite);
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                {
+                    try
+                    {
+                        File.Delete(tempPath);
+                    }
+                    catch (IOException)
+                    {
+                    }
+                }
+            }
+        }
+        catch (IOException ex)
+        {
+            if (!request.Overwrite && File.Exists(archivePath))
+            {
+                return ExportFailure(
+                    "already_exists",
+                    $"Archive '{fileName}' already exists in the exports directory. Set Overwrite to replace it.",
+                    source.Warnings);
+            }
+
+            return ExportFailure("write_failed", $"Could not write export archive: {ex.Message}", source.Warnings);
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return ExportFailure("write_failed", $"Could not write export archive: {ex.Message}", source.Warnings);
+        }
+
+        var warnings = source.Warnings.Concat(exportResult.Warnings).ToList();
+        var manifestVersion = exportResult.Manifest?.Version ?? packVersion ?? "1.0.0";
+        var response = new ExportProceduralWorldResponse
+        {
+            Success = true,
+            Code = null,
+            Message = $"Exported procedural world '{source.WorldName}' to '{archivePath}' as pack '{exportResult.PackId}' v{manifestVersion}.",
+            SourceKind = source.SourceKind,
+            GameId = source.GameId,
+            SaveId = source.SaveId,
+            WorldName = source.WorldName,
+            PackId = exportResult.PackId ?? string.Empty,
+            PackVersion = manifestVersion,
+            ArchivePath = archivePath,
+            ArchiveFileName = Path.GetFileName(archivePath),
+            ArchiveHash = exportResult.ArchiveHash ?? string.Empty,
+            ArchiveSizeBytes = exportResult.ArchiveBytes.LongLength,
+            ArchiveBytes = exportResult.ArchiveBytes,
+            ManifestName = exportResult.Manifest?.Name ?? string.Empty,
+            ManifestDescription = exportResult.Manifest?.Description ?? string.Empty,
+            SceneCount = exportResult.SceneCount,
+            FactionCount = exportResult.FactionCount,
+            JurisdictionCount = exportResult.JurisdictionCount,
+            EconomyPolicyCount = exportResult.EconomyPolicyCount,
+            MerchantCount = exportResult.MerchantCount,
+            DialogueCount = exportResult.DialogueCount,
+            WorldNpcCount = exportResult.WorldNpcCount,
+            EncounterTableCount = exportResult.EncounterTableCount,
+            Warnings = warnings.ToArray(),
+        };
+
+        if (request.InstallInPackRegistry)
+        {
+            var install = this.PackRegistry.ImportArchive(response.ArchiveFileName, exportResult.ArchiveBytes);
+            if (install.Warnings is not null)
+            {
+                warnings.AddRange(install.Warnings);
+            }
+
+            if (install.Success)
+            {
+                response.Installed = true;
+                response.InstalledPack = install.Pack is not null ? ToPackSummaryMessage(install.Pack) : null;
+                response.InstallMessage = install.Message;
+            }
+            else
+            {
+                response.Installed = false;
+                response.InstallCode = install.Code;
+                response.InstallMessage = install.Message;
+                warnings.Add($"Install failed ({install.Code}): {install.Message}");
+            }
+
+            response.Warnings = warnings.ToArray();
+        }
+
+        return response;
+    }
+
+    private async Task<(ProceduralExportSource? Source, ExportProceduralWorldResponse? Failure)> ResolveSavedExportSourceAsync(
+        string saveId,
+        CancellationToken cancellationToken)
+    {
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var meta = saves.FirstOrDefault(slot => string.Equals(slot.SaveId, saveId, StringComparison.OrdinalIgnoreCase));
+        if (meta is null)
+        {
+            return (null, ExportFailure("save_not_found", $"Save slot '{saveId}' was not found."));
+        }
+
+        var warnings = new List<string>();
+        var effectiveContent = this.Content;
+        var campaignId = meta.CampaignId;
+        PackDescriptor? campaignPack = null;
+        if (this.PackRegistry.Packs.Count > 0)
+        {
+            var effectiveCampaignId = campaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
+            var modPackIds = meta.ModPackIds ?? Array.Empty<string>();
+            var composed = this.PackRegistry.ResolveAndCompose(effectiveCampaignId, modPackIds, validateDomainRules: false);
+            if (!composed.Success || composed.Content is null)
+            {
+                return (null, ExportFailure(
+                    "pack_composition_failed",
+                    string.Join("; ", composed.Errors.Select(error => error.Message)),
+                    warnings));
+            }
+
+            effectiveContent = composed.Content;
+            campaignPack = composed.AppliedPacks.FirstOrDefault(pack => pack.Kind == PackKind.Campaign);
+            campaignId = campaignPack?.Id ?? effectiveCampaignId;
+        }
+
+        var loaded = await this.saveManager.LoadAsync(meta.SaveId, effectiveContent, cancellationToken);
+        if (!loaded.Success || loaded.State is null)
+        {
+            return (null, ExportFailure(
+                loaded.Code.ToString().ToLowerInvariant(),
+                loaded.Error ?? "Failed to load save.",
+                warnings));
+        }
+
+        if (loaded.Warnings is not null)
+        {
+            warnings.AddRange(loaded.Warnings);
+        }
+
+        if (loaded.State.ProceduralWorld is null)
+        {
+            return (null, ExportFailure(
+                "not_procedural_world",
+                $"Save slot '{meta.SaveId}' is not a procedural world.",
+                warnings));
+        }
+
+        var worldState = loaded.State.ProceduralWorld;
+        if (string.IsNullOrWhiteSpace(worldState.ThemeId) ||
+            !effectiveContent.WorldgenThemes.ContainsKey(worldState.ThemeId))
+        {
+            var fallbackTheme = campaignPack?.Manifest.Campaign?.WorldgenThemeIds?
+                .FirstOrDefault(id => effectiveContent.WorldgenThemes.ContainsKey(id))
+                ?? effectiveContent.WorldgenThemes.Keys.OrderBy(key => key, StringComparer.Ordinal).FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(fallbackTheme))
+            {
+                warnings.Add($"Saved worldgen theme '{worldState.ThemeId}' was not found in composed content; using fallback theme '{fallbackTheme}'.");
+                worldState = worldState with { ThemeId = fallbackTheme };
+            }
+        }
+
+        var loadedMeta = loaded.Metadata ?? meta;
+        var worldName = !string.IsNullOrWhiteSpace(loadedMeta.WorldName)
+            ? loadedMeta.WorldName!
+            : !string.IsNullOrWhiteSpace(meta.WorldName)
+                ? meta.WorldName!
+                : loadedMeta.DisplayName;
+        var source = new ProceduralExportSource(
+            SourceKind: "save",
+            GameId: meta.GameId,
+            SaveId: loadedMeta.SaveId,
+            WorldState: worldState,
+            Content: effectiveContent,
+            WorldName: string.IsNullOrWhiteSpace(worldName) ? "Generated World" : worldName,
+            SourceGeneratorPackId: campaignId,
+            Warnings: warnings);
+        return (source, null);
+    }
+
+    private static ExportProceduralWorldResponse ExportFailure(
+        string code,
+        string message,
+        IReadOnlyList<string>? warnings = null,
+        IReadOnlyList<ExportProceduralWorldIssue>? errors = null)
+        => new()
+        {
+            Success = false,
+            Code = code,
+            Message = message,
+            Warnings = warnings?.ToArray() ?? Array.Empty<string>(),
+            Errors = errors?.ToArray() ?? Array.Empty<ExportProceduralWorldIssue>(),
+        };
+
+    private static bool IsValidExportPackId(string packId)
+    {
+        if (packId.Length is < 1 or > 64)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < packId.Length; i++)
+        {
+            var ch = packId[i];
+            var isLowerOrDigit = ch is >= 'a' and <= 'z' or >= '0' and <= '9';
+            if (isLowerOrDigit)
+            {
+                continue;
+            }
+
+            if (i > 0 && ch == '-')
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool TryNormalizeExportFileName(string raw, out string normalized, out string error)
+    {
+        normalized = string.Empty;
+        error = string.Empty;
+        var trimmed = raw.Trim();
+        var invalidChars = Path.GetInvalidFileNameChars();
+        if (string.IsNullOrWhiteSpace(trimmed) ||
+            trimmed is "." or ".." ||
+            trimmed.Contains("..", StringComparison.Ordinal) ||
+            trimmed.IndexOfAny(invalidChars) >= 0 ||
+            trimmed.IndexOfAny(new[] { '/', '\\', ':' }) >= 0)
+        {
+            error = "FileName must be a plain filename inside the exports directory (no directory separators, traversal, or invalid characters).";
+            return false;
+        }
+
+        if (!trimmed.EndsWith(ContentPackLoader.ArchiveExtension, StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed += ContentPackLoader.ArchiveExtension;
+        }
+
+        if (trimmed.Length <= ContentPackLoader.ArchiveExtension.Length || trimmed.Length > 180)
+        {
+            error = "FileName must include a base name and be no longer than 180 characters.";
+            return false;
+        }
+
+        if (!string.Equals(Path.GetFileName(trimmed), trimmed, StringComparison.Ordinal))
+        {
+            error = "FileName must be a plain filename inside the exports directory.";
+            return false;
+        }
+
+        normalized = trimmed;
+        return true;
+    }
+
+    private static string ResolveExportArchivePath(string exportsDirectory, string fileName)
+    {
+        var fullExports = Path.GetFullPath(exportsDirectory)
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        var fullPath = Path.GetFullPath(Path.Combine(fullExports, fileName));
+        var parent = Path.GetDirectoryName(fullPath)?
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        if (!string.Equals(parent, fullExports, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("FileName must resolve directly inside the exports directory.");
+        }
+
+        return fullPath;
+    }
+
+    private sealed record ProceduralExportSource(
+        string SourceKind,
+        Guid GameId,
+        string? SaveId,
+        ProceduralWorldState WorldState,
+        GameContent Content,
+        string WorldName,
+        string? SourceGeneratorPackId,
+        List<string> Warnings);
 
     private ValidateLoadOrderResponse HandleValidateLoadOrder(ValidateLoadOrderRequest request)
     {

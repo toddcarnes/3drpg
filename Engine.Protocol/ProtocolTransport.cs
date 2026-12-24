@@ -29,8 +29,8 @@ public sealed class WireMessage
 /// <summary>Length-prefixed TCP framing helpers (4-byte big-endian length + payload).</summary>
 public static class MessageFraming
 {
-    /// <summary>Default maximum accepted frame size (4 MiB).</summary>
-    public const int DefaultMaxFrameBytes = 4 * 1024 * 1024;
+    /// <summary>Default maximum accepted frame size (68 MiB, allowing 64 MiB content-pack/export payloads plus envelope overhead).</summary>
+    public const int DefaultMaxFrameBytes = 68 * 1024 * 1024;
 
     /// <summary>
     /// Frames a payload with a 4-byte big-endian length prefix.

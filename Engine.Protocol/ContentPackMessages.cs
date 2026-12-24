@@ -161,6 +161,10 @@ public sealed class ListContentPacksResponse
     /// <summary>Gets or sets active user packs directory.</summary>
     [Key(3)]
     public string PacksDirectory { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets active procedural world exports directory.</summary>
+    [Key(4)]
+    public string ExportsDirectory { get; set; } = string.Empty;
 }
 
 /// <summary>Host/admin request to import a .3drpgpack archive into the server Pack Registry.</summary>

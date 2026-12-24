@@ -63,6 +63,9 @@ public sealed class ServerStoragePaths
     /// <summary>Gets resolved user mods directory.</summary>
     public string UserModsDirectory => Path.Combine(this.PacksDirectory, "mods");
 
+    /// <summary>Gets resolved procedural world exports directory.</summary>
+    public string ExportsDirectory => Path.Combine(this.DataDirectory, "exports");
+
     /// <summary>Gets resolved profiles SQLite database path.</summary>
     public string ProfileDatabasePath { get; }
 
@@ -197,5 +200,6 @@ public sealed class ServerStoragePaths
         Directory.CreateDirectory(this.PacksDirectory);
         Directory.CreateDirectory(this.UserCampaignsDirectory);
         Directory.CreateDirectory(this.UserModsDirectory);
+        Directory.CreateDirectory(this.ExportsDirectory);
     }
 }

@@ -191,6 +191,87 @@ public sealed class ProtocolRoundTripTests
     }
 
     [Fact]
+    public void ProceduralWorldExportMessagesAndExportsDirectory_RoundTrip()
+    {
+        var playerId = Guid.NewGuid();
+        var gameId = Guid.NewGuid();
+        var request = RoundTrip(new ExportProceduralWorldRequest
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            SaveId = "save-1",
+            PackId = "my-export",
+            PackVersion = "2.1.0",
+            FileName = "custom-name",
+            Overwrite = true,
+            InstallInPackRegistry = true,
+        });
+        Assert.Equal(playerId, request.PlayerId);
+        Assert.Equal(gameId, request.GameId);
+        Assert.Equal("save-1", request.SaveId);
+        Assert.Equal("my-export", request.PackId);
+        Assert.Equal("2.1.0", request.PackVersion);
+        Assert.Equal("custom-name", request.FileName);
+        Assert.True(request.Overwrite);
+        Assert.True(request.InstallInPackRegistry);
+
+        var archiveBytes = new byte[] { 1, 2, 3, 4 };
+        var response = RoundTrip(new ExportProceduralWorldResponse
+        {
+            Success = true,
+            Code = null,
+            Message = "Exported.",
+            SourceKind = "save",
+            GameId = gameId,
+            SaveId = "save-1",
+            WorldName = "Roundtrip World",
+            PackId = "my-export",
+            PackVersion = "2.1.0",
+            ArchivePath = "C:/data/exports/my-export.3drpgpack",
+            ArchiveFileName = "my-export.3drpgpack",
+            ArchiveHash = "abc123",
+            ArchiveSizeBytes = archiveBytes.LongLength,
+            ArchiveBytes = archiveBytes,
+            ManifestName = "Roundtrip World (Generated World)",
+            ManifestDescription = "Description",
+            SceneCount = 2,
+            FactionCount = 3,
+            JurisdictionCount = 4,
+            EconomyPolicyCount = 5,
+            MerchantCount = 6,
+            DialogueCount = 7,
+            WorldNpcCount = 8,
+            EncounterTableCount = 9,
+            Installed = false,
+            InstalledPack = null,
+            InstallCode = "packs_dir_unconfigured",
+            InstallMessage = "Install failed.",
+            Warnings = new[] { "warning-1" },
+            Errors = new[] { new ExportProceduralWorldIssue { Code = "issue", Message = "Issue message" } },
+        });
+        Assert.True(response.Success);
+        Assert.Equal("save", response.SourceKind);
+        Assert.Equal("Roundtrip World", response.WorldName);
+        Assert.Equal("my-export", response.PackId);
+        Assert.Equal(archiveBytes, response.ArchiveBytes);
+        Assert.Equal(9, response.EncounterTableCount);
+        Assert.Equal("packs_dir_unconfigured", response.InstallCode);
+        Assert.Equal("warning-1", Assert.Single(response.Warnings));
+        Assert.Equal("issue", Assert.Single(response.Errors).Code);
+
+        var packs = RoundTrip(new ListContentPacksResponse
+        {
+            Packs = new[] { new ContentPackSummaryMessage { Id = "p", Name = "Pack" } },
+            DataDirectory = "data",
+            SavesDirectory = "saves",
+            PacksDirectory = "packs",
+            ExportsDirectory = "exports",
+        });
+        Assert.Equal("exports", packs.ExportsDirectory);
+        Assert.Equal("p", Assert.Single(packs.Packs).Id);
+    }
+
+    [Fact]
     public void Messages_TolerateUnknownFields()
     {
         var playerId = Guid.NewGuid();
