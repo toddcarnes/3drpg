@@ -12,6 +12,8 @@ Default canonical labels (needs-triage, needs-info, ready-for-agent, ready-for-h
 
 Single-context layout (GLOSSARY.md + docs/adr/ at repo root). See `docs/agents/domain.md`.
 
+**Update ADRs as decisions are made**: Whenever a ticket resolves an important or hard-to-reverse architectural decision (or changes earlier behavior), add a new ADR or an addendum to the relevant ADR in the same change rather than deferring documentation.
+
 ### Git workflow
 
 **Merge strategy**: All merges to `main` must use a true merge commit (`git merge --no-ff`). This preserves the full branch topology and history. Squash merges and fast-forward merges are prohibited for `main`.

@@ -28,3 +28,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0022](0022-developer-console-admin-commands-architecture.md) | In-Game Developer Console and Admin Commands Architecture |
 | [0023](0023-mod-playtest-live-world-editing-architecture.md) | Mod Playtest and Live World Editing Architecture |
 | [0024](0024-campaigns-content-layering-and-save-lifecycle.md) | Campaigns, Content Layering & Save/Lobby Lifecycle |
+| [0025](0025-procedural-world-runtime-state-lazy-realization-and-export.md) | Procedural World Runtime State, Lazy Realization & Export |
