@@ -96,6 +96,12 @@ public sealed class GameSession : IAsyncDisposable
     /// <summary>Gets or sets host player id for this session.</summary>
     public Guid? HostPlayerId { get; set; }
 
+    /// <summary>
+    /// Gets or sets an optional decorator applied to every persisted state snapshot.
+    /// Used by the server to attach the current mutable world-runtime snapshot before saving/autosaving.
+    /// </summary>
+    public Func<GameState, GameState>? StateSnapshotDecorator { get; set; }
+
     /// <summary>Raised whenever the authoritative state is replaced or loaded.</summary>
     public event Action<GameState>? StateChanged;
 
@@ -108,11 +114,12 @@ public sealed class GameSession : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(state);
         this.ThrowIfDisposed();
-        this.State = state;
-        this.StateChanged?.Invoke(state);
+        var decorated = this.ApplySnapshotDecorator(state);
+        this.State = decorated;
+        this.StateChanged?.Invoke(decorated);
         if (markDirty)
         {
-            this.Autosave.NotifyDirty(state, this.BuildMetadata(this.SaveId, this.DisplayName));
+            this.Autosave.NotifyDirty(decorated, this.BuildMetadata(this.SaveId, this.DisplayName));
         }
     }
 
@@ -125,8 +132,13 @@ public sealed class GameSession : IAsyncDisposable
         this.ThrowIfDisposed();
         if (state is not null)
         {
-            this.State = state;
-            this.StateChanged?.Invoke(state);
+            var decorated = this.ApplySnapshotDecorator(state);
+            this.State = decorated;
+            this.StateChanged?.Invoke(decorated);
+        }
+        else
+        {
+            this.State = this.ApplySnapshotDecorator(this.State);
         }
 
         this.Autosave.NotifyDirty(this.State, this.BuildMetadata(this.SaveId, this.DisplayName));
@@ -147,8 +159,10 @@ public sealed class GameSession : IAsyncDisposable
         this.ThrowIfDisposed();
         var targetSaveId = string.IsNullOrWhiteSpace(saveId) ? this.SaveId : saveId;
         var targetDisplayName = string.IsNullOrWhiteSpace(displayName) ? this.DisplayName : displayName;
+        var state = this.ApplySnapshotDecorator(this.State);
+        this.State = state;
         var metadata = this.BuildMetadata(targetSaveId, targetDisplayName);
-        var result = await this.Autosave.TriggerAsync(this.State, metadata, cancellationToken);
+        var result = await this.Autosave.TriggerAsync(state, metadata, cancellationToken);
         if (result.Success)
         {
             this.SaveId = targetSaveId;
@@ -248,6 +262,9 @@ public sealed class GameSession : IAsyncDisposable
             HostPlayerId: this.HostPlayerId,
             WorldName: this.WorldName);
     }
+
+    private GameState ApplySnapshotDecorator(GameState state)
+        => this.StateSnapshotDecorator is null ? state : this.StateSnapshotDecorator(state);
 
     private void ThrowIfDisposed()
     {

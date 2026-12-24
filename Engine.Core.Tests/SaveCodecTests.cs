@@ -256,12 +256,18 @@ public sealed class SaveCodecTests
         var state = this.BuildRichState();
         var oldBytes = SaveCodec.Serialize(state, schemaVersion: 0);
         Assert.Throws<InvalidDataException>(() => SaveCodec.Decode(oldBytes));
-        var upcaster = new TestUpcaster(0, 1);
-        var decoded = SaveCodec.Decode(oldBytes, new ISaveUpcaster[] { upcaster });
-        Assert.Equal(1, decoded.Dto.WorldState!.Flags.Count(f => f.Key == "upcasted" && f.Value));
+        var upcasters = Enumerable.Range(0, SaveCodec.CurrentSchemaVersion)
+            .Select(version => (ISaveUpcaster)new TestUpcaster(version, version + 1))
+            .ToArray();
+        var decoded = SaveCodec.Decode(oldBytes, upcasters);
+        Assert.Contains(decoded.Dto.WorldState!.Flags, f => f.Key == "upcasted" && f.Value);
         Assert.NotEmpty(decoded.Warnings);
         Assert.Equal(state.GameId, decoded.State.GameId);
         Assert.NotNull(decoded.Envelope);
+
+        // Schema v1 (pre-#64) is intentionally rejected: breaking pre-release schema cleanup.
+        var previousSchema = SaveCodec.Serialize(state, schemaVersion: SaveCodec.CurrentSchemaVersion - 1);
+        Assert.Throws<InvalidDataException>(() => SaveCodec.Decode(previousSchema));
     }
 
     [Fact]
@@ -326,7 +332,11 @@ public sealed class SaveCodecTests
         public GameStateDto Upcast(GameStateDto dto)
         {
             dto.WorldState ??= new WorldStateDto();
-            dto.WorldState.Flags.Add(new StringBoolDto { Key = "upcasted", Value = true });
+            if (!dto.WorldState.Flags.Any(f => f.Key == "upcasted"))
+            {
+                dto.WorldState.Flags.Add(new StringBoolDto { Key = "upcasted", Value = true });
+            }
+
             return dto;
         }
     }

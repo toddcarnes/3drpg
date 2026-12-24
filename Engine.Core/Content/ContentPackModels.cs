@@ -79,6 +79,21 @@ public sealed record WorldgenPresetDefinition(
     string ThemeId,
     ulong? Seed = null);
 
+/// <summary>Informational provenance metadata recorded on authored exports of generated worlds.</summary>
+/// <param name="WorldName">Player-facing exported world name.</param>
+/// <param name="WorldSeed">Master procedural world seed that generated the world.</param>
+/// <param name="ThemeId">Source worldgen theme id.</param>
+/// <param name="PresetId">Optional source worldgen preset id.</param>
+/// <param name="GeneratorVersion">Semantic version of the procedural generator that produced the world.</param>
+/// <param name="SourceGeneratorPackId">Optional source Generator Pack id.</param>
+public sealed record GeneratedWorldOriginDefinition(
+    string WorldName,
+    ulong WorldSeed,
+    string ThemeId,
+    string? PresetId = null,
+    string? GeneratorVersion = null,
+    string? SourceGeneratorPackId = null);
+
 /// <summary>Campaign-specific metadata inside pack.json (required when Kind == Campaign).</summary>
 public sealed record CampaignMetadata(
     WorldMode WorldMode,
@@ -90,7 +105,8 @@ public sealed record CampaignMetadata(
     RuleVariantDefaults? DefaultRuleVariants = null,
     bool AllowVaultImport = true,
     LevelRange? AllowedImportLevelRange = null,
-    IReadOnlyList<string>? Tags = null);
+    IReadOnlyList<string>? Tags = null,
+    GeneratedWorldOriginDefinition? GeneratedWorldOrigin = null);
 
 /// <summary>Mod-specific compatibility metadata inside pack.json (optional, allowed only when Kind == Mod).</summary>
 /// <param name="CompatibleWorldModes">Optional list of world modes this mod supports. When null or empty, compatible with all world modes unless restricted by target campaigns or campaign dependencies.</param>

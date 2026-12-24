@@ -442,8 +442,34 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.False(blockedContinue.Success);
         Assert.Equal("in_combat", blockedContinue.Code);
 
+        // Persist and restore while travel is interrupted so pending travel survives SQLite save/reload.
+        var pendingSave = await runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            SaveId = "pending-encounter-save",
+            DisplayName = "Pending Encounter",
+        });
+        Assert.True(
+            pendingSave is SaveCompletedEvent,
+            pendingSave is SaveFailedEvent pendingFailed ? $"{pendingFailed.Code}: {pendingFailed.Message}" : pendingSave.GetType().Name);
+        var pendingLoad = Assert.IsType<GameRestoredEvent>(await runtime.HandleAsync(new LoadGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            SaveId = "pending-encounter-save",
+        }));
+        session = runtime.Sessions.Values.Single(s => s.State.GameId == pendingLoad.GameId);
+        gameId = pendingLoad.GameId;
+        Assert.NotNull(session.State.WorldRuntime?.PendingTravel);
+        Assert.Equal(encounterResponse.EnteredSceneId, session.State.WorldRuntime!.PendingTravel!.EncounterSceneId);
+        var restoredPendingSnapshot = Assert.IsType<GameSnapshotResponse>(await runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.Equal(encounterResponse.EnteredSceneId, restoredPendingSnapshot.PendingTravel?.EncounterSceneId);
+
         // Resolve encounter combat (test seam: clear active combat) and continue travel to destination.
-        session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
         session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
         OverlandActionResponse? arrived = null;
         for (var i = 0; i < 12; i++)
@@ -471,6 +497,192 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.Null(arrived!.PendingTravel);
         Assert.Equal(GameViewMode.Overland, arrived.Snapshot!.ViewMode);
         Assert.Null(arrived.Snapshot.SceneId);
+    }
+
+    [Fact]
+    public async Task ProceduralWorld_PersistsRuntimeMutationsHiddenInteriorsAndExportsPack()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "persistence",
+            new LobbySettingsMessage
+            {
+                Name = "Procedural Persistence Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Persistence World",
+                    WorldgenThemeId = "wilds-borderlands",
+                    WorldSeed = 424242UL,
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.75,
+                        HazardIntensity = 0.0,
+                        MonsterAbundance = 0.0,
+                        WildlifeAbundance = 0.0,
+                    },
+                },
+            },
+            includeGameIdOnly: true);
+
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        var content = session.EffectiveContent!;
+        var procedural = session.State.ProceduralWorld!;
+        var map = OverlandGenerator.Generate(
+            procedural.WorldSeed,
+            content,
+            procedural.ThemeId,
+            procedural.GenerationOptions,
+            procedural.PresetId,
+            session.WorldName);
+        var worldCivics = CivicsGenerator.GenerateWorldCivics(procedural.WorldSeed, map, content);
+        var customRuntime = SessionWorldRuntime.CreateForProceduralWorld(content, worldCivics);
+        customRuntime.SetOverlandMap(map);
+        var startingSite = map.GetStartingSite();
+        var settlement = SettlementGenerator.GenerateForSite(map, startingSite, content).Value;
+        _ = customRuntime.GetOrGenerateSettlementCivics(startingSite, content, isStartingSite: true);
+        var populace = customRuntime.GetOrGenerateSettlementPopulace(startingSite, map, content, isStartingSite: true, settlement);
+        Assert.NotEmpty(populace.Npcs);
+        Assert.NotEmpty(populace.Merchants);
+
+        var factionId = worldCivics.Factions[0].Id;
+        customRuntime.FactionReputations[factionId] = 37;
+        var npcId = populace.Npcs[0].NpcId;
+        customRuntime.NpcAttitudes[npcId] = NpcAttitude.Hostile;
+        var merchantId = populace.Merchants[0].MerchantId;
+        var merchantState = customRuntime.Merchants[merchantId];
+        merchantState.Copper = 4321;
+        var stockItemId = merchantState.Stock.Keys.First();
+        merchantState.Stock[stockItemId] = 99;
+        runtime.AttachSessionWorldRuntime(gameId, customRuntime);
+
+        // Mutate a local scene (open a door) so the site mutation overlay is populated.
+        var sceneId = session.State.CurrentSceneId!;
+        var scene = content.Scenes[sceneId];
+        var door = scene.Doors.FirstOrDefault();
+        Assert.NotNull(door);
+        var opened = ExplorationRules.OpenDoor(session.State, content, door!.Id);
+        if (!opened.Success)
+        {
+            var unlocked = ExplorationRules.UnlockDoor(session.State, content, door.Id);
+            opened = ExplorationRules.OpenDoor(unlocked.State, content, door.Id);
+        }
+
+        Assert.True(opened.Success, opened.Error ?? "Could not open starting scene door.");
+        session.SetState(opened.State, markDirty: false);
+        var stateRuntime = session.State.WorldRuntime!;
+        Assert.Equal(37, stateRuntime.FactionReputations[factionId]);
+        Assert.Equal(NpcAttitude.Hostile, stateRuntime.NpcAttitudes[npcId]);
+        Assert.Equal(4321, stateRuntime.Merchants[merchantId].Copper);
+        Assert.Equal(99, stateRuntime.Merchants[merchantId].Stock[stockItemId]);
+        Assert.True(stateRuntime.SceneMutations[sceneId].Doors[door.Id].Open);
+        Assert.True(session.State.ProceduralWorld!.RealizedSites[startingSite.SiteId].Mutated);
+
+        // An unvisited discovered settlement is not materialized until entry.
+        var discoveredMap = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var otherSettlement = discoveredMap.Overland.Sites.FirstOrDefault(s =>
+            s.IsSettlement && !string.Equals(s.SiteId, startingSite.SiteId, StringComparison.OrdinalIgnoreCase));
+        Assert.NotNull(otherSettlement);
+        var otherSceneId = $"scene-{otherSettlement!.SiteId}";
+        Assert.False(session.EffectiveContent!.Scenes.ContainsKey(otherSceneId));
+
+        var saveResponse = await runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            SaveId = "proc-persist",
+            DisplayName = "Runtime Persistence",
+        });
+        Assert.True(
+            saveResponse is SaveCompletedEvent,
+            saveResponse is SaveFailedEvent failed ? $"{failed.Code}: {failed.Message}" : saveResponse.GetType().Name);
+
+        var restored = Assert.IsType<GameRestoredEvent>(await runtime.HandleAsync(new LoadGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            SaveId = "proc-persist",
+        }));
+        var restoredSession = runtime.Sessions.Values.Single(s => s.State.GameId == restored.GameId);
+        var restoredRuntime = restoredSession.State.WorldRuntime!;
+        Assert.Equal(37, restoredRuntime.FactionReputations[factionId]);
+        Assert.Equal(NpcAttitude.Hostile, restoredRuntime.NpcAttitudes[npcId]);
+        Assert.Equal(4321, restoredRuntime.Merchants[merchantId].Copper);
+        Assert.Equal(99, restoredRuntime.Merchants[merchantId].Stock[stockItemId]);
+        Assert.True(restoredRuntime.SceneMutations[sceneId].Doors[door.Id].Open);
+        Assert.True(restoredSession.State.ProceduralWorld!.RealizedSites[startingSite.SiteId].Mutated);
+        var restoredFactions = Assert.IsType<FactionsAndBountyResponse>(await runtime.HandleAsync(new GetFactionsAndBountyRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+        }));
+        Assert.Contains(restoredFactions.Factions, f => f.FactionId == factionId && f.Reputation == 37);
+
+        // Export the restored world into a valid standalone authored pack archive.
+        var exportRequest = new ProceduralWorldExportRequest(
+            restoredSession.State.ProceduralWorld!,
+            restoredSession.EffectiveContent!,
+            restoredSession.WorldName ?? "Persistence World",
+            SourceGeneratorPackId: CoreProtectedContent.DefaultProceduralCampaignId);
+        var exportPath = Path.Combine(this.tempDir, "persistence-export.3drpgpack");
+        var exported = ProceduralWorldExporter.ExportToFile(exportRequest, exportPath);
+        Assert.True(exported.Success, string.Join("; ", exported.Errors.Select(e => e.Message)));
+        Assert.Empty(ContentPackLoader.ValidateArchiveSafety(exportPath));
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(FindContentRoot(), "Base"), isBuiltIn: true);
+        var exportedPack = ContentPackLoader.ReadDescriptor(exportPath);
+        var composed = ContentPackLoader.Compose(new[] { basePack, exportedPack }, validateDomainRules: true);
+        Assert.True(composed.Success, string.Join("; ", composed.Errors.Select(e => e.Message)));
+
+        // Leaving and re-entering the restored starting scene re-applies its persisted door mutation.
+        var leaveStarting = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+        }));
+        Assert.True(leaveStarting.Success, leaveStarting.Message);
+        var reenterStarting = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandEnterSiteRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+            SiteId = startingSite.SiteId,
+        }));
+        Assert.True(reenterStarting.Success, reenterStarting.Message);
+        Assert.Equal(sceneId, reenterStarting.EnteredSceneId);
+        Assert.True(restoredSession.State.Exploration!.Doors[door.Id].Open);
+
+        // Lazy interior generation: entering the previously unvisited settlement materializes its scene on demand.
+        var leave = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+        }));
+        Assert.True(leave.Success, leave.Message);
+        var travel = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+            TargetSiteId = otherSettlement.SiteId,
+            TravelPace = OverlandTravelPace.Normal,
+        }));
+        Assert.True(travel.Success, travel.Message);
+        Assert.True(travel.Arrived, travel.Message);
+        Assert.False(travel.EncounterTriggered);
+        Assert.False(restoredSession.EffectiveContent!.Scenes.ContainsKey(otherSceneId));
+        var enter = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandEnterSiteRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+            SiteId = otherSettlement.SiteId,
+        }));
+        Assert.True(enter.Success, enter.Message);
+        Assert.Equal(otherSceneId, enter.EnteredSceneId);
+        Assert.Contains(otherSceneId, restoredSession.EffectiveContent!.Scenes.Keys);
     }
 
     [Fact]

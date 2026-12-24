@@ -135,6 +135,10 @@ public sealed class GameStateDto
     /// <summary>Gets or sets host player id that owns this save.</summary>
     [Key(22)]
     public Guid? HostPlayerId { get; set; }
+
+    /// <summary>Gets or sets persisted mutable world/session runtime snapshot.</summary>
+    [Key(24)]
+    public WorldRuntimeDto? WorldRuntime { get; set; }
 }
 
 /// <summary>Pack reference persisted inside a Game Save snapshot.</summary>
@@ -1172,4 +1176,795 @@ public sealed class ProceduralWorldStateDto
     /// <summary>Gets or sets compact list of visited overland tiles.</summary>
     [Key(9)]
     public List<OverlandCoordinateDto> VisitedTiles { get; set; } = new();
+}
+
+/// <summary>Mutable world/session runtime snapshot DTO.</summary>
+[MessagePackObject]
+public sealed class WorldRuntimeDto
+{
+    /// <summary>Gets or sets world variables.</summary>
+    [Key(0)]
+    public List<StringStringDto> Variables { get; set; } = new();
+
+    /// <summary>Gets or sets faction reputations.</summary>
+    [Key(1)]
+    public List<StringIntDto> FactionReputations { get; set; } = new();
+
+    /// <summary>Gets or sets NPC attitudes.</summary>
+    [Key(2)]
+    public List<StringIntDto> NpcAttitudes { get; set; } = new();
+
+    /// <summary>Gets or sets region states.</summary>
+    [Key(3)]
+    public List<StringStringDto> RegionStates { get; set; } = new();
+
+    /// <summary>Gets or sets unlocked discovery ids.</summary>
+    [Key(4)]
+    public List<string> Discoveries { get; set; } = new();
+
+    /// <summary>Gets or sets authored quest runtime progress.</summary>
+    [Key(5)]
+    public List<QuestRuntimeSnapshotDto> Quests { get; set; } = new();
+
+    /// <summary>Gets or sets merchant runtime states.</summary>
+    [Key(6)]
+    public List<MerchantRuntimeSnapshotDto> Merchants { get; set; } = new();
+
+    /// <summary>Gets or sets jurisdiction runtime states.</summary>
+    [Key(7)]
+    public List<JurisdictionRuntimeSnapshotDto> Jurisdictions { get; set; } = new();
+
+    /// <summary>Gets or sets active dialogues.</summary>
+    [Key(8)]
+    public List<ActiveDialogueSnapshotDto> ActiveDialogues { get; set; } = new();
+
+    /// <summary>Gets or sets instantiated radiant quests.</summary>
+    [Key(9)]
+    public List<RadiantQuestInstanceDto> RadiantQuests { get; set; } = new();
+
+    /// <summary>Gets or sets pending radiant quest offers.</summary>
+    [Key(10)]
+    public List<RadiantQuestInstanceDto> PendingRadiantOffers { get; set; } = new();
+
+    /// <summary>Gets or sets radiant offer sequences.</summary>
+    [Key(11)]
+    public List<StringIntDto> RadiantOfferSequences { get; set; } = new();
+
+    /// <summary>Gets or sets unlocked radiant quest templates.</summary>
+    [Key(12)]
+    public List<string> UnlockedRadiantTemplates { get; set; } = new();
+
+    /// <summary>Gets or sets lazily rolled container loot entries.</summary>
+    [Key(13)]
+    public List<RolledLootEntryDto> RolledContainerLoot { get; set; } = new();
+
+    /// <summary>Gets or sets lazily rolled site encounter entries.</summary>
+    [Key(14)]
+    public List<RolledEncounterEntryDto> RolledSiteEncounters { get; set; } = new();
+
+    /// <summary>Gets or sets per-scene mutation overlays.</summary>
+    [Key(15)]
+    public List<SceneMutationStateDto> SceneMutations { get; set; } = new();
+
+    /// <summary>Gets or sets pending interrupted overland travel.</summary>
+    [Key(16)]
+    public PendingTravelDto? PendingTravel { get; set; }
+}
+
+/// <summary>Authored quest runtime snapshot DTO.</summary>
+[MessagePackObject]
+public sealed class QuestRuntimeSnapshotDto
+{
+    /// <summary>Gets or sets quest id.</summary>
+    [Key(0)]
+    public string QuestId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets status label.</summary>
+    [Key(1)]
+    public string Status { get; set; } = "Active";
+
+    /// <summary>Gets or sets current stage id.</summary>
+    [Key(2)]
+    public string StageId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets objective progress counts.</summary>
+    [Key(3)]
+    public List<StringIntDto> ObjectiveCounts { get; set; } = new();
+}
+
+/// <summary>Merchant runtime snapshot DTO.</summary>
+[MessagePackObject]
+public sealed class MerchantRuntimeSnapshotDto
+{
+    /// <summary>Gets or sets merchant id.</summary>
+    [Key(0)]
+    public string MerchantId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets remaining copper.</summary>
+    [Key(1)]
+    public int Copper { get; set; }
+
+    /// <summary>Gets or sets current stock quantities.</summary>
+    [Key(2)]
+    public List<StringIntDto> Stock { get; set; } = new();
+}
+
+/// <summary>Jurisdiction runtime snapshot DTO.</summary>
+[MessagePackObject]
+public sealed class JurisdictionRuntimeSnapshotDto
+{
+    /// <summary>Gets or sets jurisdiction id.</summary>
+    [Key(0)]
+    public string JurisdictionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets accumulated heat.</summary>
+    [Key(1)]
+    public int Heat { get; set; }
+
+    /// <summary>Gets or sets accumulated bounty in copper pieces.</summary>
+    [Key(2)]
+    public int BountyCopper { get; set; }
+}
+
+/// <summary>Active dialogue snapshot DTO.</summary>
+[MessagePackObject]
+public sealed class ActiveDialogueSnapshotDto
+{
+    /// <summary>Gets or sets player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets dialogue id.</summary>
+    [Key(1)]
+    public string DialogueId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets current node id.</summary>
+    [Key(2)]
+    public string NodeId { get; set; } = string.Empty;
+}
+
+/// <summary>Per-scene mutation overlay DTO.</summary>
+[MessagePackObject]
+public sealed class SceneMutationStateDto
+{
+    /// <summary>Gets or sets scene id.</summary>
+    [Key(0)]
+    public string SceneId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets door runtime states.</summary>
+    [Key(1)]
+    public List<DoorStateDto> Doors { get; set; } = new();
+
+    /// <summary>Gets or sets trap runtime states.</summary>
+    [Key(2)]
+    public List<TrapStateDto> Traps { get; set; } = new();
+
+    /// <summary>Gets or sets cleared encounter/site marker ids.</summary>
+    [Key(3)]
+    public List<string> ClearedMarkerIds { get; set; } = new();
+}
+
+/// <summary>Pending interrupted overland travel DTO.</summary>
+[MessagePackObject]
+public sealed class PendingTravelDto
+{
+    /// <summary>Gets or sets destination site id.</summary>
+    [Key(0)]
+    public string? TargetSiteId { get; set; }
+
+    /// <summary>Gets or sets destination tile X coordinate.</summary>
+    [Key(1)]
+    public int? TargetX { get; set; }
+
+    /// <summary>Gets or sets destination tile Y coordinate.</summary>
+    [Key(2)]
+    public int? TargetY { get; set; }
+
+    /// <summary>Gets or sets travel pace enum value.</summary>
+    [Key(3)]
+    public int Pace { get; set; }
+
+    /// <summary>Gets or sets encounter clearing scene id.</summary>
+    [Key(4)]
+    public string? EncounterSceneId { get; set; }
+
+    /// <summary>Gets or sets destination label.</summary>
+    [Key(5)]
+    public string? DestinationLabel { get; set; }
+}
+
+/// <summary>Rolled container loot entry DTO.</summary>
+[MessagePackObject]
+public sealed class RolledLootEntryDto
+{
+    /// <summary>Gets or sets cache key.</summary>
+    [Key(0)]
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets rolled loot.</summary>
+    [Key(1)]
+    public RolledLootDto Loot { get; set; } = new();
+}
+
+/// <summary>Rolled encounter entry DTO.</summary>
+[MessagePackObject]
+public sealed class RolledEncounterEntryDto
+{
+    /// <summary>Gets or sets cache key.</summary>
+    [Key(0)]
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets rolled encounter.</summary>
+    [Key(1)]
+    public RolledEncounterDto Encounter { get; set; } = new();
+}
+
+/// <summary>Rolled loot DTO.</summary>
+[MessagePackObject]
+public sealed class RolledLootDto
+{
+    /// <summary>Gets or sets primary table id.</summary>
+    [Key(0)]
+    public string PrimaryTableId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets rolled currency entries.</summary>
+    [Key(1)]
+    public List<RolledLootCurrencyDto> Currency { get; set; } = new();
+
+    /// <summary>Gets or sets rolled item drops.</summary>
+    [Key(2)]
+    public List<RolledLootItemDto> Items { get; set; } = new();
+
+    /// <summary>Gets or sets rolled valuables.</summary>
+    [Key(3)]
+    public List<RolledLootValuableDto> Valuables { get; set; } = new();
+
+    /// <summary>Gets or sets consulted source table ids.</summary>
+    [Key(4)]
+    public List<string> SourceTableIds { get; set; } = new();
+
+    /// <summary>Gets or sets diagnostics.</summary>
+    [Key(5)]
+    public List<string> Diagnostics { get; set; } = new();
+}
+
+/// <summary>Rolled loot currency entry DTO.</summary>
+[MessagePackObject]
+public sealed class RolledLootCurrencyDto
+{
+    /// <summary>Gets or sets coin denomination enum value.</summary>
+    [Key(0)]
+    public int Denomination { get; set; }
+
+    /// <summary>Gets or sets amount.</summary>
+    [Key(1)]
+    public int Amount { get; set; }
+
+    /// <summary>Gets or sets copper value.</summary>
+    [Key(2)]
+    public int CopperValue { get; set; }
+
+    /// <summary>Gets or sets source table id.</summary>
+    [Key(3)]
+    public string SourceTableId { get; set; } = string.Empty;
+}
+
+/// <summary>Rolled loot item DTO.</summary>
+[MessagePackObject]
+public sealed class RolledLootItemDto
+{
+    /// <summary>Gets or sets item id.</summary>
+    [Key(0)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity.</summary>
+    [Key(2)]
+    public int Quantity { get; set; }
+
+    /// <summary>Gets or sets source table id.</summary>
+    [Key(3)]
+    public string SourceTableId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional generated name.</summary>
+    [Key(4)]
+    public string? GeneratedName { get; set; }
+}
+
+/// <summary>Rolled loot valuable DTO.</summary>
+[MessagePackObject]
+public sealed class RolledLootValuableDto
+{
+    /// <summary>Gets or sets valuable id.</summary>
+    [Key(0)]
+    public string ValuableId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets valuable name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets valuable category enum value.</summary>
+    [Key(2)]
+    public int Category { get; set; }
+
+    /// <summary>Gets or sets unit value in gold pieces.</summary>
+    [Key(3)]
+    public int UnitValueGp { get; set; }
+
+    /// <summary>Gets or sets quantity.</summary>
+    [Key(4)]
+    public int Quantity { get; set; }
+
+    /// <summary>Gets or sets source table id.</summary>
+    [Key(5)]
+    public string SourceTableId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional generated name.</summary>
+    [Key(6)]
+    public string? GeneratedName { get; set; }
+}
+
+/// <summary>Rolled encounter DTO.</summary>
+[MessagePackObject]
+public sealed class RolledEncounterDto
+{
+    /// <summary>Gets or sets encounter table id.</summary>
+    [Key(0)]
+    public string TableId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets party level.</summary>
+    [Key(1)]
+    public int PartyLevel { get; set; }
+
+    /// <summary>Gets or sets party size.</summary>
+    [Key(2)]
+    public int PartySize { get; set; }
+
+    /// <summary>Gets or sets danger tier.</summary>
+    [Key(3)]
+    public int DangerTier { get; set; }
+
+    /// <summary>Gets or sets rolled monster groups.</summary>
+    [Key(4)]
+    public List<RolledEncounterGroupDto> Groups { get; set; } = new();
+
+    /// <summary>Gets or sets total encounter XP.</summary>
+    [Key(5)]
+    public int TotalXp { get; set; }
+
+    /// <summary>Gets or sets encounter XP budget.</summary>
+    [Key(6)]
+    public int BudgetXp { get; set; }
+
+    /// <summary>Gets or sets difficulty label.</summary>
+    [Key(7)]
+    public string DifficultyLabel { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether fallback filters were used.</summary>
+    [Key(8)]
+    public bool UsedFallback { get; set; }
+
+    /// <summary>Gets or sets diagnostics.</summary>
+    [Key(9)]
+    public List<string> Diagnostics { get; set; } = new();
+}
+
+/// <summary>Rolled encounter group DTO.</summary>
+[MessagePackObject]
+public sealed class RolledEncounterGroupDto
+{
+    /// <summary>Gets or sets monster id.</summary>
+    [Key(0)]
+    public string MonsterId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets monster name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets creature count.</summary>
+    [Key(2)]
+    public int Count { get; set; }
+
+    /// <summary>Gets or sets challenge rating.</summary>
+    [Key(3)]
+    public double ChallengeRating { get; set; }
+
+    /// <summary>Gets or sets XP per creature.</summary>
+    [Key(4)]
+    public int XpEach { get; set; }
+
+    /// <summary>Gets or sets source table weight.</summary>
+    [Key(5)]
+    public int Weight { get; set; }
+}
+
+/// <summary>Instantiated radiant quest DTO.</summary>
+[MessagePackObject]
+public sealed class RadiantQuestInstanceDto
+{
+    /// <summary>Gets or sets quest id.</summary>
+    [Key(0)]
+    public string QuestId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets template id.</summary>
+    [Key(1)]
+    public string TemplateId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets title.</summary>
+    [Key(2)]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets summary.</summary>
+    [Key(3)]
+    public string Summary { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets offer text.</summary>
+    [Key(4)]
+    public string OfferText { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets completion text.</summary>
+    [Key(5)]
+    public string CompletionText { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quest category enum value.</summary>
+    [Key(6)]
+    public int Category { get; set; }
+
+    /// <summary>Gets or sets quest status enum value.</summary>
+    [Key(7)]
+    public int Status { get; set; }
+
+    /// <summary>Gets or sets giver NPC id.</summary>
+    [Key(8)]
+    public string GiverNpcId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets giver template id.</summary>
+    [Key(9)]
+    public string? GiverTemplateId { get; set; }
+
+    /// <summary>Gets or sets giver site id.</summary>
+    [Key(10)]
+    public string? GiverSiteId { get; set; }
+
+    /// <summary>Gets or sets giver scene id.</summary>
+    [Key(11)]
+    public string? GiverSceneId { get; set; }
+
+    /// <summary>Gets or sets giver faction id.</summary>
+    [Key(12)]
+    public string? GiverFactionId { get; set; }
+
+    /// <summary>Gets or sets giver name.</summary>
+    [Key(13)]
+    public string GiverName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets giver settlement name.</summary>
+    [Key(14)]
+    public string GiverSettlementName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets bound quest targets.</summary>
+    [Key(15)]
+    public List<BoundQuestTargetDto> Targets { get; set; } = new();
+
+    /// <summary>Gets or sets objective progress records.</summary>
+    [Key(16)]
+    public List<RadiantQuestObjectiveStateDto> Objectives { get; set; } = new();
+
+    /// <summary>Gets or sets rolled reward bundle.</summary>
+    [Key(17)]
+    public RadiantQuestRewardBundleDto Rewards { get; set; } = new();
+
+    /// <summary>Gets or sets whether the template is repeatable.</summary>
+    [Key(18)]
+    public bool Repeatable { get; set; }
+
+    /// <summary>Gets or sets cooldown hours.</summary>
+    [Key(19)]
+    public int CooldownHours { get; set; }
+
+    /// <summary>Gets or sets optional active time limit in hours.</summary>
+    [Key(20)]
+    public int? TimeLimitHours { get; set; }
+
+    /// <summary>Gets or sets expiry behavior enum value.</summary>
+    [Key(21)]
+    public int ExpiryBehavior { get; set; }
+
+    /// <summary>Gets or sets per-giver offer sequence.</summary>
+    [Key(22)]
+    public int OfferSequence { get; set; }
+
+    /// <summary>Gets or sets creation clock seconds.</summary>
+    [Key(23)]
+    public long CreatedAtSeconds { get; set; }
+
+    /// <summary>Gets or sets start clock seconds.</summary>
+    [Key(24)]
+    public long? StartedAtSeconds { get; set; }
+
+    /// <summary>Gets or sets completion clock seconds.</summary>
+    [Key(25)]
+    public long? CompletedAtSeconds { get; set; }
+
+    /// <summary>Gets or sets expiry clock seconds.</summary>
+    [Key(26)]
+    public long? ExpiresAtSeconds { get; set; }
+
+    /// <summary>Gets or sets cooldown-until clock seconds.</summary>
+    [Key(27)]
+    public long? CooldownUntilSeconds { get; set; }
+
+    /// <summary>Gets or sets instance seed.</summary>
+    [Key(28)]
+    public ulong Seed { get; set; }
+
+    /// <summary>Gets or sets party level at instantiation.</summary>
+    [Key(29)]
+    public int Level { get; set; }
+
+    /// <summary>Gets or sets danger tier at instantiation.</summary>
+    [Key(30)]
+    public int DangerTier { get; set; }
+}
+
+/// <summary>Bound radiant quest target DTO.</summary>
+[MessagePackObject]
+public sealed class BoundQuestTargetDto
+{
+    /// <summary>Gets or sets slot id.</summary>
+    [Key(0)]
+    public string SlotId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets target kind enum value.</summary>
+    [Key(1)]
+    public int TargetKind { get; set; }
+
+    /// <summary>Gets or sets target resolution enum value.</summary>
+    [Key(2)]
+    public int Resolution { get; set; }
+
+    /// <summary>Gets or sets primary bound id.</summary>
+    [Key(3)]
+    public string TargetId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(4)]
+    public string DisplayName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets concrete entity ids.</summary>
+    [Key(5)]
+    public List<string> EntityIds { get; set; } = new();
+
+    /// <summary>Gets or sets optional scene id.</summary>
+    [Key(6)]
+    public string? SceneId { get; set; }
+
+    /// <summary>Gets or sets optional region id.</summary>
+    [Key(7)]
+    public string? RegionId { get; set; }
+
+    /// <summary>Gets or sets optional faction id.</summary>
+    [Key(8)]
+    public string? FactionId { get; set; }
+
+    /// <summary>Gets or sets whether on-demand generation is required.</summary>
+    [Key(9)]
+    public bool NeedsGeneration { get; set; }
+
+    /// <summary>Gets or sets requested procedural site kind enum value.</summary>
+    [Key(10)]
+    public int? RequestedSiteKind { get; set; }
+
+    /// <summary>Gets or sets theme id.</summary>
+    [Key(11)]
+    public string? ThemeId { get; set; }
+
+    /// <summary>Gets or sets biome id.</summary>
+    [Key(12)]
+    public string? BiomeId { get; set; }
+
+    /// <summary>Gets or sets danger tier.</summary>
+    [Key(13)]
+    public int DangerTier { get; set; }
+
+    /// <summary>Gets or sets fallback scene id.</summary>
+    [Key(14)]
+    public string? FallbackSceneId { get; set; }
+}
+
+/// <summary>Radiant quest objective state DTO.</summary>
+[MessagePackObject]
+public sealed class RadiantQuestObjectiveStateDto
+{
+    /// <summary>Gets or sets objective id.</summary>
+    [Key(0)]
+    public string ObjectiveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets objective type enum value.</summary>
+    [Key(1)]
+    public int ObjectiveType { get; set; }
+
+    /// <summary>Gets or sets target slot id.</summary>
+    [Key(2)]
+    public string TargetSlotId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets resolved description.</summary>
+    [Key(3)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets required count.</summary>
+    [Key(4)]
+    public int RequiredCount { get; set; }
+
+    /// <summary>Gets or sets current count.</summary>
+    [Key(5)]
+    public int CurrentCount { get; set; }
+
+    /// <summary>Gets or sets whether optional.</summary>
+    [Key(6)]
+    public bool Optional { get; set; }
+
+    /// <summary>Gets or sets optional crafting recipe id.</summary>
+    [Key(7)]
+    public string? CraftingRecipeId { get; set; }
+}
+
+/// <summary>Radiant quest reward bundle DTO.</summary>
+[MessagePackObject]
+public sealed class RadiantQuestRewardBundleDto
+{
+    /// <summary>Gets or sets rolled XP.</summary>
+    [Key(0)]
+    public int Xp { get; set; }
+
+    /// <summary>Gets or sets rolled currency in copper pieces.</summary>
+    [Key(1)]
+    public int CurrencyCp { get; set; }
+
+    /// <summary>Gets or sets item grants.</summary>
+    [Key(2)]
+    public List<RadiantItemGrantDto> Items { get; set; } = new();
+
+    /// <summary>Gets or sets reputation grants.</summary>
+    [Key(3)]
+    public List<RadiantFactionReputationGrantDto> Reputation { get; set; } = new();
+
+    /// <summary>Gets or sets structured loot rolls.</summary>
+    [Key(4)]
+    public List<RolledLootDto> LootRolls { get; set; } = new();
+
+    /// <summary>Gets or sets unlocked template ids.</summary>
+    [Key(5)]
+    public List<string> UnlockedTemplateIds { get; set; } = new();
+
+    /// <summary>Gets or sets follow-up template ids.</summary>
+    [Key(6)]
+    public List<string> FollowUpTemplateIds { get; set; } = new();
+
+    /// <summary>Gets or sets additional effects.</summary>
+    [Key(7)]
+    public List<EffectActionDto> Effects { get; set; } = new();
+}
+
+/// <summary>Radiant quest item grant DTO.</summary>
+[MessagePackObject]
+public sealed class RadiantItemGrantDto
+{
+    /// <summary>Gets or sets item id.</summary>
+    [Key(0)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity.</summary>
+    [Key(1)]
+    public int Quantity { get; set; }
+}
+
+/// <summary>Radiant quest reputation grant DTO.</summary>
+[MessagePackObject]
+public sealed class RadiantFactionReputationGrantDto
+{
+    /// <summary>Gets or sets bound faction id.</summary>
+    [Key(0)]
+    public string FactionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets source faction id.</summary>
+    [Key(1)]
+    public string? SourceFactionId { get; set; }
+
+    /// <summary>Gets or sets reputation delta.</summary>
+    [Key(2)]
+    public int Delta { get; set; }
+}
+
+/// <summary>Typed effect action DTO.</summary>
+[MessagePackObject]
+public sealed class EffectActionDto
+{
+    /// <summary>Gets or sets effect kind enum value.</summary>
+    [Key(0)]
+    public int Kind { get; set; }
+
+    /// <summary>Gets or sets key.</summary>
+    [Key(1)]
+    public string? Key { get; set; }
+
+    /// <summary>Gets or sets target id.</summary>
+    [Key(2)]
+    public string? TargetId { get; set; }
+
+    /// <summary>Gets or sets secondary id.</summary>
+    [Key(3)]
+    public string? SecondaryId { get; set; }
+
+    /// <summary>Gets or sets bool value.</summary>
+    [Key(4)]
+    public bool? BoolValue { get; set; }
+
+    /// <summary>Gets or sets int value.</summary>
+    [Key(5)]
+    public int? IntValue { get; set; }
+
+    /// <summary>Gets or sets string value.</summary>
+    [Key(6)]
+    public string? StringValue { get; set; }
+
+    /// <summary>Gets or sets optional condition.</summary>
+    [Key(7)]
+    public ConditionExpressionDto? Condition { get; set; }
+
+    /// <summary>Gets or sets then-effects.</summary>
+    [Key(8)]
+    public List<EffectActionDto>? ThenEffects { get; set; }
+
+    /// <summary>Gets or sets else-effects.</summary>
+    [Key(9)]
+    public List<EffectActionDto>? ElseEffects { get; set; }
+}
+
+/// <summary>Typed condition expression DTO.</summary>
+[MessagePackObject]
+public sealed class ConditionExpressionDto
+{
+    /// <summary>Gets or sets condition kind enum value.</summary>
+    [Key(0)]
+    public int Kind { get; set; }
+
+    /// <summary>Gets or sets child conditions.</summary>
+    [Key(1)]
+    public List<ConditionExpressionDto>? Children { get; set; }
+
+    /// <summary>Gets or sets nested child condition.</summary>
+    [Key(2)]
+    public ConditionExpressionDto? Child { get; set; }
+
+    /// <summary>Gets or sets key.</summary>
+    [Key(3)]
+    public string? Key { get; set; }
+
+    /// <summary>Gets or sets target id.</summary>
+    [Key(4)]
+    public string? TargetId { get; set; }
+
+    /// <summary>Gets or sets secondary id.</summary>
+    [Key(5)]
+    public string? SecondaryId { get; set; }
+
+    /// <summary>Gets or sets operator.</summary>
+    [Key(6)]
+    public string? Operator { get; set; }
+
+    /// <summary>Gets or sets bool value.</summary>
+    [Key(7)]
+    public bool? BoolValue { get; set; }
+
+    /// <summary>Gets or sets int value.</summary>
+    [Key(8)]
+    public int? IntValue { get; set; }
+
+    /// <summary>Gets or sets string value.</summary>
+    [Key(9)]
+    public string? StringValue { get; set; }
 }

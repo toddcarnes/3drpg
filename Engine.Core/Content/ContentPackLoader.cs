@@ -26,6 +26,8 @@ public static class ContentPackLoader
     /// <summary>Default maximum allowed .3drpgpack archive size for import (64 MiB).</summary>
     public const long DefaultMaxArchiveBytes = 64L * 1024 * 1024;
 
+    private static readonly DateTimeOffset FixedArchiveTimestamp = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
     /// <summary>Canonical list of all 36 content-type directories supported in a Content Pack.</summary>
     public static readonly string[] AllContentTypes =
     {
@@ -266,6 +268,54 @@ public static class ContentPackLoader
                 var entryName = $"Compiled/{Path.GetFileName(file)}";
                 archive.CreateEntryFromFile(file, entryName, CompressionLevel.Optimal);
             }
+        }
+    }
+
+    /// <summary>
+    /// Creates a deterministic .3drpgpack ZIP archive in memory from explicit entry name/content pairs.
+    /// Entries are written in ordinal filename order with fixed ZIP timestamps so identical inputs yield identical bytes.
+    /// </summary>
+    /// <param name="entries">Pack archive entries keyed by archive-relative path (pack.json at root).</param>
+    /// <returns>Deterministic ZIP archive bytes.</returns>
+    public static byte[] CreateArchiveBytes(IReadOnlyDictionary<string, byte[]> entries)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        using var stream = new MemoryStream();
+        using (var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            WriteArchiveEntries(archive, entries);
+        }
+
+        return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Writes a deterministic .3drpgpack ZIP archive to disk from explicit entry name/content pairs.
+    /// </summary>
+    /// <param name="outputArchivePath">Destination .3drpgpack file path.</param>
+    /// <param name="entries">Pack archive entries keyed by archive-relative path (pack.json at root).</param>
+    public static void WriteArchive(string outputArchivePath, IReadOnlyDictionary<string, byte[]> entries)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(outputArchivePath);
+        ArgumentNullException.ThrowIfNull(entries);
+        var bytes = CreateArchiveBytes(entries);
+        var parent = Path.GetDirectoryName(Path.GetFullPath(outputArchivePath));
+        if (!string.IsNullOrEmpty(parent))
+        {
+            Directory.CreateDirectory(parent);
+        }
+
+        File.WriteAllBytes(outputArchivePath, bytes);
+    }
+
+    private static void WriteArchiveEntries(ZipArchive archive, IReadOnlyDictionary<string, byte[]> entries)
+    {
+        foreach (var kvp in entries.OrderBy(e => e.Key, StringComparer.Ordinal))
+        {
+            var entry = archive.CreateEntry(kvp.Key, CompressionLevel.Optimal);
+            entry.LastWriteTime = FixedArchiveTimestamp;
+            using var entryStream = entry.Open();
+            entryStream.Write(kvp.Value, 0, kvp.Value.Length);
         }
     }
 

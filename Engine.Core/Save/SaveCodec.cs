@@ -122,7 +122,10 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 1;
+    public const int CurrentSchemaVersion = 2;
+
+    /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
+    public const int CurrentCharacterSchemaVersion = 1;
 
     /// <summary>
     /// Converts canonical GameState into deterministic snapshot DTO.
@@ -150,6 +153,7 @@ public static class SaveCodec
             TimestampTicks = state.Timestamp.Ticks,
             Exploration = state.Exploration is null ? null : ToExplorationDto(state.Exploration),
             ProceduralWorld = state.ProceduralWorld is null ? null : ToProceduralWorldDto(state.ProceduralWorld),
+            WorldRuntime = state.WorldRuntime is null ? null : ToWorldRuntimeDto(state.WorldRuntime),
         };
     }
 
@@ -178,7 +182,8 @@ public static class SaveCodec
             dto.WorldState is null ? null : FromWorldDto(dto.WorldState),
             new DateTime(dto.TimestampTicks, DateTimeKind.Utc),
             dto.Exploration is null ? null : FromExplorationDto(dto.Exploration),
-            dto.ProceduralWorld is null ? null : FromProceduralWorldDto(dto.ProceduralWorld));
+            dto.ProceduralWorld is null ? null : FromProceduralWorldDto(dto.ProceduralWorld),
+            dto.WorldRuntime is null ? null : FromWorldRuntimeDto(dto.WorldRuntime));
     }
 
     /// <summary>
@@ -241,7 +246,7 @@ public static class SaveCodec
         Character character,
         string contentFingerprint = "",
         bool compress = false,
-        int schemaVersion = CurrentSchemaVersion)
+        int schemaVersion = CurrentCharacterSchemaVersion)
     {
         ArgumentNullException.ThrowIfNull(character);
         var payload = MessagePackSerializer.Serialize(ToCharacterDto(character));
@@ -296,9 +301,9 @@ public static class SaveCodec
                 : $"Save envelope version {envelope.EnvelopeVersion} is unsupported.");
         }
 
-        if (envelope.SchemaVersion > CurrentSchemaVersion)
+        if (envelope.SchemaVersion > CurrentCharacterSchemaVersion)
         {
-            throw new InvalidDataException($"Save schema version {envelope.SchemaVersion} is newer than supported version {CurrentSchemaVersion}.");
+            throw new InvalidDataException($"Character schema version {envelope.SchemaVersion} is newer than supported version {CurrentCharacterSchemaVersion}.");
         }
 
         var payload = envelope.Compressed ? Decompress(envelope.Payload) : envelope.Payload;
@@ -321,12 +326,12 @@ public static class SaveCodec
         var warnings = new List<string>();
         var schemaVersion = envelope.SchemaVersion;
         var chain = (upcasters ?? Array.Empty<ICharacterUpcaster>()).OrderBy(u => u.FromSchemaVersion).ToList();
-        while (schemaVersion < CurrentSchemaVersion)
+        while (schemaVersion < CurrentCharacterSchemaVersion)
         {
             var next = chain.FirstOrDefault(u => u.FromSchemaVersion == schemaVersion);
             if (next is null || next.ToSchemaVersion <= schemaVersion)
             {
-                throw new InvalidDataException($"No character upcaster available from schema version {schemaVersion} to {CurrentSchemaVersion}.");
+                throw new InvalidDataException($"No character upcaster available from schema version {schemaVersion} to {CurrentCharacterSchemaVersion}.");
             }
 
             dto = next.Upcast(dto);
@@ -983,6 +988,502 @@ public static class SaveCodec
         (dto.VisitedTiles ?? new List<OverlandCoordinateDto>())
             .Select(c => new OverlandCoordinate(c.X, c.Y))
             .ToArray());
+
+    private static WorldRuntimeDto ToWorldRuntimeDto(WorldRuntimeState state) => new()
+    {
+        Variables = state.Variables
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new StringStringDto { Key = kvp.Key, Value = kvp.Value })
+            .ToList(),
+        FactionReputations = state.FactionReputations
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new StringIntDto { Key = kvp.Key, Value = kvp.Value })
+            .ToList(),
+        NpcAttitudes = state.NpcAttitudes
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new StringIntDto { Key = kvp.Key, Value = (int)kvp.Value })
+            .ToList(),
+        RegionStates = state.RegionStates
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new StringStringDto { Key = kvp.Key, Value = kvp.Value })
+            .ToList(),
+        Discoveries = state.Discoveries.OrderBy(id => id, StringComparer.Ordinal).ToList(),
+        Quests = state.Quests
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new QuestRuntimeSnapshotDto
+            {
+                QuestId = kvp.Value.QuestId,
+                Status = kvp.Value.Status,
+                StageId = kvp.Value.StageId,
+                ObjectiveCounts = kvp.Value.ObjectiveCounts
+                    .OrderBy(o => o.Key, StringComparer.Ordinal)
+                    .Select(o => new StringIntDto { Key = o.Key, Value = o.Value })
+                    .ToList(),
+            })
+            .ToList(),
+        Merchants = state.Merchants
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new MerchantRuntimeSnapshotDto
+            {
+                MerchantId = kvp.Value.MerchantId,
+                Copper = kvp.Value.Copper,
+                Stock = kvp.Value.Stock
+                    .OrderBy(s => s.Key, StringComparer.Ordinal)
+                    .Select(s => new StringIntDto { Key = s.Key, Value = s.Value })
+                    .ToList(),
+            })
+            .ToList(),
+        Jurisdictions = state.Jurisdictions
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new JurisdictionRuntimeSnapshotDto
+            {
+                JurisdictionId = kvp.Value.JurisdictionId,
+                Heat = kvp.Value.Heat,
+                BountyCopper = kvp.Value.BountyCopper,
+            })
+            .ToList(),
+        ActiveDialogues = state.ActiveDialogues
+            .OrderBy(d => d.PlayerId)
+            .Select(d => new ActiveDialogueSnapshotDto { PlayerId = d.PlayerId, DialogueId = d.DialogueId, NodeId = d.NodeId })
+            .ToList(),
+        RadiantQuests = state.RadiantQuests
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => ToRadiantQuestDto(kvp.Value))
+            .ToList(),
+        PendingRadiantOffers = state.PendingRadiantOffers
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => ToRadiantQuestDto(kvp.Value))
+            .ToList(),
+        RadiantOfferSequences = state.RadiantOfferSequences
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new StringIntDto { Key = kvp.Key, Value = kvp.Value })
+            .ToList(),
+        UnlockedRadiantTemplates = state.UnlockedRadiantTemplates
+            .OrderBy(id => id, StringComparer.Ordinal)
+            .ToList(),
+        RolledContainerLoot = state.RolledContainerLoot
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new RolledLootEntryDto { Key = kvp.Key, Loot = ToRolledLootDto(kvp.Value) })
+            .ToList(),
+        RolledSiteEncounters = state.RolledSiteEncounters
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new RolledEncounterEntryDto { Key = kvp.Key, Encounter = ToRolledEncounterDto(kvp.Value) })
+            .ToList(),
+        SceneMutations = state.SceneMutations
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .Select(kvp => new SceneMutationStateDto
+            {
+                SceneId = kvp.Value.SceneId,
+                Doors = kvp.Value.Doors.Values
+                    .OrderBy(d => d.DoorId, StringComparer.Ordinal)
+                    .Select(d => new DoorStateDto { DoorId = d.DoorId, Open = d.Open, Discovered = d.Discovered, Unlocked = d.Unlocked })
+                    .ToList(),
+                Traps = kvp.Value.Traps.Values
+                    .OrderBy(t => t.TrapId, StringComparer.Ordinal)
+                    .Select(t => new TrapStateDto { TrapId = t.TrapId, Detected = t.Detected, Disarmed = t.Disarmed, Triggered = t.Triggered })
+                    .ToList(),
+                ClearedMarkerIds = kvp.Value.ClearedMarkerIds.OrderBy(id => id, StringComparer.Ordinal).ToList(),
+            })
+            .ToList(),
+        PendingTravel = state.PendingTravel is null
+            ? null
+            : new PendingTravelDto
+            {
+                TargetSiteId = state.PendingTravel.TargetSiteId,
+                TargetX = state.PendingTravel.TargetX,
+                TargetY = state.PendingTravel.TargetY,
+                Pace = (int)state.PendingTravel.Pace,
+                EncounterSceneId = state.PendingTravel.EncounterSceneId,
+                DestinationLabel = state.PendingTravel.DestinationLabel,
+            },
+    };
+
+    private static WorldRuntimeState FromWorldRuntimeDto(WorldRuntimeDto dto) => new()
+    {
+        Variables = dto.Variables.ToDictionary(
+            item => item.Key,
+            item => item.Value,
+            StringComparer.OrdinalIgnoreCase),
+        FactionReputations = dto.FactionReputations.ToDictionary(
+            item => item.Key,
+            item => item.Value,
+            StringComparer.OrdinalIgnoreCase),
+        NpcAttitudes = dto.NpcAttitudes.ToDictionary(
+            item => item.Key,
+            item => (NpcAttitude)item.Value,
+            StringComparer.OrdinalIgnoreCase),
+        RegionStates = dto.RegionStates.ToDictionary(
+            item => item.Key,
+            item => item.Value,
+            StringComparer.OrdinalIgnoreCase),
+        Discoveries = (dto.Discoveries ?? new List<string>()).ToArray(),
+        Quests = dto.Quests.ToDictionary(
+            q => q.QuestId,
+            q => new QuestRuntimeSnapshot(
+                q.QuestId,
+                q.Status,
+                q.StageId,
+                (q.ObjectiveCounts ?? new List<StringIntDto>()).ToDictionary(
+                    item => item.Key,
+                    item => item.Value,
+                    StringComparer.OrdinalIgnoreCase)),
+            StringComparer.OrdinalIgnoreCase),
+        Merchants = dto.Merchants.ToDictionary(
+            m => m.MerchantId,
+            m => new MerchantRuntimeSnapshot(
+                m.MerchantId,
+                m.Copper,
+                (m.Stock ?? new List<StringIntDto>()).ToDictionary(
+                    item => item.Key,
+                    item => item.Value,
+                    StringComparer.OrdinalIgnoreCase)),
+            StringComparer.OrdinalIgnoreCase),
+        Jurisdictions = dto.Jurisdictions.ToDictionary(
+            j => j.JurisdictionId,
+            j => new JurisdictionRuntimeSnapshot(j.JurisdictionId, j.Heat, j.BountyCopper),
+            StringComparer.OrdinalIgnoreCase),
+        ActiveDialogues = (dto.ActiveDialogues ?? new List<ActiveDialogueSnapshotDto>())
+            .Select(d => new ActiveDialogueSnapshot(d.PlayerId, d.DialogueId, d.NodeId))
+            .ToArray(),
+        RadiantQuests = dto.RadiantQuests
+            .Select(FromRadiantQuestDto)
+            .ToDictionary(q => q.QuestId, StringComparer.OrdinalIgnoreCase),
+        PendingRadiantOffers = dto.PendingRadiantOffers
+            .Select(FromRadiantQuestDto)
+            .ToDictionary(q => q.GiverNpcId, StringComparer.OrdinalIgnoreCase),
+        RadiantOfferSequences = dto.RadiantOfferSequences.ToDictionary(
+            item => item.Key,
+            item => item.Value,
+            StringComparer.OrdinalIgnoreCase),
+        UnlockedRadiantTemplates = (dto.UnlockedRadiantTemplates ?? new List<string>()).ToArray(),
+        RolledContainerLoot = (dto.RolledContainerLoot ?? new List<RolledLootEntryDto>())
+            .ToDictionary(entry => entry.Key, entry => FromRolledLootDto(entry.Loot), StringComparer.OrdinalIgnoreCase),
+        RolledSiteEncounters = (dto.RolledSiteEncounters ?? new List<RolledEncounterEntryDto>())
+            .ToDictionary(entry => entry.Key, entry => FromRolledEncounterDto(entry.Encounter), StringComparer.OrdinalIgnoreCase),
+        SceneMutations = (dto.SceneMutations ?? new List<SceneMutationStateDto>())
+            .ToDictionary(
+                entry => entry.SceneId,
+                entry => new SceneMutationState(
+                    entry.SceneId,
+                    (entry.Doors ?? new List<DoorStateDto>()).ToDictionary(
+                        d => d.DoorId,
+                        d => new DoorRuntimeState(d.DoorId, d.Open, d.Discovered, d.Unlocked),
+                        StringComparer.OrdinalIgnoreCase),
+                    (entry.Traps ?? new List<TrapStateDto>()).ToDictionary(
+                        t => t.TrapId,
+                        t => new TrapRuntimeState(t.TrapId, t.Detected, t.Disarmed, t.Triggered),
+                        StringComparer.OrdinalIgnoreCase),
+                    entry.ClearedMarkerIds ?? new List<string>()),
+                StringComparer.OrdinalIgnoreCase),
+        PendingTravel = dto.PendingTravel is null
+            ? null
+            : new PendingTravelSnapshot(
+                dto.PendingTravel.TargetSiteId,
+                dto.PendingTravel.TargetX,
+                dto.PendingTravel.TargetY,
+                (TravelPace)dto.PendingTravel.Pace,
+                dto.PendingTravel.EncounterSceneId,
+                dto.PendingTravel.DestinationLabel),
+    };
+
+    private static RadiantQuestInstanceDto ToRadiantQuestDto(RadiantQuestInstance quest) => new()
+    {
+        QuestId = quest.QuestId,
+        TemplateId = quest.TemplateId,
+        Title = quest.Title,
+        Summary = quest.Summary,
+        OfferText = quest.OfferText,
+        CompletionText = quest.CompletionText,
+        Category = (int)quest.Category,
+        Status = (int)quest.Status,
+        GiverNpcId = quest.GiverNpcId,
+        GiverTemplateId = quest.GiverTemplateId,
+        GiverSiteId = quest.GiverSiteId,
+        GiverSceneId = quest.GiverSceneId,
+        GiverFactionId = quest.GiverFactionId,
+        GiverName = quest.GiverName,
+        GiverSettlementName = quest.GiverSettlementName,
+        Targets = quest.Targets.Select(ToBoundQuestTargetDto).ToList(),
+        Objectives = quest.Objectives.Select(o => new RadiantQuestObjectiveStateDto
+        {
+            ObjectiveId = o.ObjectiveId,
+            ObjectiveType = (int)o.ObjectiveType,
+            TargetSlotId = o.TargetSlotId,
+            Description = o.Description,
+            RequiredCount = o.RequiredCount,
+            CurrentCount = o.CurrentCount,
+            Optional = o.Optional,
+            CraftingRecipeId = o.CraftingRecipeId,
+        }).ToList(),
+        Rewards = ToRewardBundleDto(quest.Rewards),
+        Repeatable = quest.Repeatable,
+        CooldownHours = quest.CooldownHours,
+        TimeLimitHours = quest.TimeLimitHours,
+        ExpiryBehavior = (int)quest.ExpiryBehavior,
+        OfferSequence = quest.OfferSequence,
+        CreatedAtSeconds = quest.CreatedAtSeconds,
+        StartedAtSeconds = quest.StartedAtSeconds,
+        CompletedAtSeconds = quest.CompletedAtSeconds,
+        ExpiresAtSeconds = quest.ExpiresAtSeconds,
+        CooldownUntilSeconds = quest.CooldownUntilSeconds,
+        Seed = quest.Seed,
+        Level = quest.Level,
+        DangerTier = quest.DangerTier,
+    };
+
+    private static RadiantQuestInstance FromRadiantQuestDto(RadiantQuestInstanceDto dto) => new(
+        dto.QuestId,
+        dto.TemplateId,
+        dto.Title,
+        dto.Summary,
+        dto.OfferText,
+        dto.CompletionText,
+        (QuestTemplateCategory)dto.Category,
+        (RadiantQuestStatus)dto.Status,
+        dto.GiverNpcId,
+        dto.GiverTemplateId,
+        dto.GiverSiteId,
+        dto.GiverSceneId,
+        dto.GiverFactionId,
+        dto.GiverName,
+        dto.GiverSettlementName,
+        (dto.Targets ?? new List<BoundQuestTargetDto>()).Select(FromBoundQuestTargetDto).ToArray(),
+        (dto.Objectives ?? new List<RadiantQuestObjectiveStateDto>()).Select(o => new RadiantQuestObjectiveState(
+            o.ObjectiveId,
+            (QuestTemplateObjectiveType)o.ObjectiveType,
+            o.TargetSlotId,
+            o.Description,
+            o.RequiredCount,
+            o.CurrentCount,
+            o.Optional,
+            o.CraftingRecipeId)).ToArray(),
+        FromRewardBundleDto(dto.Rewards ?? new RadiantQuestRewardBundleDto()),
+        dto.Repeatable,
+        dto.CooldownHours,
+        dto.TimeLimitHours,
+        (QuestExpiryBehavior)dto.ExpiryBehavior,
+        dto.OfferSequence,
+        dto.CreatedAtSeconds,
+        dto.StartedAtSeconds,
+        dto.CompletedAtSeconds,
+        dto.ExpiresAtSeconds,
+        dto.CooldownUntilSeconds,
+        dto.Seed,
+        dto.Level,
+        dto.DangerTier);
+
+    private static BoundQuestTargetDto ToBoundQuestTargetDto(BoundQuestTarget target) => new()
+    {
+        SlotId = target.SlotId,
+        TargetKind = (int)target.TargetKind,
+        Resolution = (int)target.Resolution,
+        TargetId = target.TargetId,
+        DisplayName = target.DisplayName,
+        EntityIds = target.EntityIds.ToList(),
+        SceneId = target.SceneId,
+        RegionId = target.RegionId,
+        FactionId = target.FactionId,
+        NeedsGeneration = target.NeedsGeneration,
+        RequestedSiteKind = target.RequestedSiteKind is null ? null : (int)target.RequestedSiteKind.Value,
+        ThemeId = target.ThemeId,
+        BiomeId = target.BiomeId,
+        DangerTier = target.DangerTier,
+        FallbackSceneId = target.FallbackSceneId,
+    };
+
+    private static BoundQuestTarget FromBoundQuestTargetDto(BoundQuestTargetDto dto) => new(
+        dto.SlotId,
+        (QuestTargetKind)dto.TargetKind,
+        (RadiantTargetResolution)dto.Resolution,
+        dto.TargetId,
+        dto.DisplayName,
+        dto.EntityIds ?? new List<string>(),
+        dto.SceneId,
+        dto.RegionId,
+        dto.FactionId,
+        dto.NeedsGeneration,
+        dto.RequestedSiteKind is null ? null : (ProceduralSiteKind)dto.RequestedSiteKind.Value,
+        dto.ThemeId,
+        dto.BiomeId,
+        dto.DangerTier,
+        dto.FallbackSceneId);
+
+    private static RadiantQuestRewardBundleDto ToRewardBundleDto(RadiantQuestRewardBundle bundle) => new()
+    {
+        Xp = bundle.Xp,
+        CurrencyCp = bundle.CurrencyCp,
+        Items = bundle.Items.Select(i => new RadiantItemGrantDto { ItemId = i.ItemId, Quantity = i.Quantity }).ToList(),
+        Reputation = bundle.Reputation.Select(r => new RadiantFactionReputationGrantDto
+        {
+            FactionId = r.FactionId,
+            SourceFactionId = r.SourceFactionId,
+            Delta = r.Delta,
+        }).ToList(),
+        LootRolls = bundle.LootRolls.Select(ToRolledLootDto).ToList(),
+        UnlockedTemplateIds = bundle.UnlockedTemplateIds.ToList(),
+        FollowUpTemplateIds = bundle.FollowUpTemplateIds.ToList(),
+        Effects = bundle.Effects.Select(ToEffectActionDto).ToList(),
+    };
+
+    private static RadiantQuestRewardBundle FromRewardBundleDto(RadiantQuestRewardBundleDto dto) => new(
+        dto.Xp,
+        dto.CurrencyCp,
+        (dto.Items ?? new List<RadiantItemGrantDto>()).Select(i => new RadiantItemGrant(i.ItemId, i.Quantity)).ToArray(),
+        (dto.Reputation ?? new List<RadiantFactionReputationGrantDto>())
+            .Select(r => new RadiantFactionReputationGrant(r.FactionId, r.SourceFactionId, r.Delta))
+            .ToArray(),
+        (dto.LootRolls ?? new List<RolledLootDto>()).Select(FromRolledLootDto).ToArray(),
+        dto.UnlockedTemplateIds ?? new List<string>(),
+        dto.FollowUpTemplateIds ?? new List<string>(),
+        (dto.Effects ?? new List<EffectActionDto>()).Select(FromEffectActionDto).ToArray());
+
+    private static EffectActionDto ToEffectActionDto(EffectAction effect) => new()
+    {
+        Kind = (int)effect.Kind,
+        Key = effect.Key,
+        TargetId = effect.TargetId,
+        SecondaryId = effect.SecondaryId,
+        BoolValue = effect.BoolValue,
+        IntValue = effect.IntValue,
+        StringValue = effect.StringValue,
+        Condition = effect.Condition is null ? null : ToConditionDto(effect.Condition),
+        ThenEffects = effect.ThenEffects?.Select(ToEffectActionDto).ToList(),
+        ElseEffects = effect.ElseEffects?.Select(ToEffectActionDto).ToList(),
+    };
+
+    private static EffectAction FromEffectActionDto(EffectActionDto dto) => new(
+        (EffectKind)dto.Kind,
+        dto.Key,
+        dto.TargetId,
+        dto.SecondaryId,
+        dto.BoolValue,
+        dto.IntValue,
+        dto.StringValue,
+        dto.Condition is null ? null : FromConditionDto(dto.Condition),
+        dto.ThenEffects?.Select(FromEffectActionDto).ToList(),
+        dto.ElseEffects?.Select(FromEffectActionDto).ToList());
+
+    private static ConditionExpressionDto ToConditionDto(ConditionExpression condition) => new()
+    {
+        Kind = (int)condition.Kind,
+        Children = condition.Children?.Select(ToConditionDto).ToList(),
+        Child = condition.Child is null ? null : ToConditionDto(condition.Child),
+        Key = condition.Key,
+        TargetId = condition.TargetId,
+        SecondaryId = condition.SecondaryId,
+        Operator = condition.Operator,
+        BoolValue = condition.BoolValue,
+        IntValue = condition.IntValue,
+        StringValue = condition.StringValue,
+    };
+
+    private static ConditionExpression FromConditionDto(ConditionExpressionDto dto) => new(
+        (ConditionKind)dto.Kind,
+        dto.Children?.Select(FromConditionDto).ToList(),
+        dto.Child is null ? null : FromConditionDto(dto.Child),
+        dto.Key,
+        dto.TargetId,
+        dto.SecondaryId,
+        dto.Operator,
+        dto.BoolValue,
+        dto.IntValue,
+        dto.StringValue);
+
+    private static RolledLootDto ToRolledLootDto(RolledLoot loot) => new()
+    {
+        PrimaryTableId = loot.PrimaryTableId,
+        Currency = loot.Currency.Select(c => new RolledLootCurrencyDto
+        {
+            Denomination = (int)c.Denomination,
+            Amount = c.Amount,
+            CopperValue = c.CopperValue,
+            SourceTableId = c.SourceTableId,
+        }).ToList(),
+        Items = loot.Items.Select(i => new RolledLootItemDto
+        {
+            ItemId = i.ItemId,
+            Name = i.Name,
+            Quantity = i.Quantity,
+            SourceTableId = i.SourceTableId,
+            GeneratedName = i.GeneratedName,
+        }).ToList(),
+        Valuables = loot.Valuables.Select(v => new RolledLootValuableDto
+        {
+            ValuableId = v.ValuableId,
+            Name = v.Name,
+            Category = (int)v.Category,
+            UnitValueGp = v.UnitValueGp,
+            Quantity = v.Quantity,
+            SourceTableId = v.SourceTableId,
+            GeneratedName = v.GeneratedName,
+        }).ToList(),
+        SourceTableIds = loot.SourceTableIds.ToList(),
+        Diagnostics = loot.Diagnostics.ToList(),
+    };
+
+    private static RolledLoot FromRolledLootDto(RolledLootDto dto) => new(
+        dto.PrimaryTableId,
+        (dto.Currency ?? new List<RolledLootCurrencyDto>()).Select(c => new RolledLootCurrency(
+            (CoinDenomination)c.Denomination,
+            c.Amount,
+            c.CopperValue,
+            c.SourceTableId)).ToArray(),
+        (dto.Items ?? new List<RolledLootItemDto>()).Select(i => new RolledLootItem(
+            i.ItemId,
+            i.Name,
+            i.Quantity,
+            i.SourceTableId,
+            i.GeneratedName)).ToArray(),
+        (dto.Valuables ?? new List<RolledLootValuableDto>()).Select(v => new RolledLootValuable(
+            v.ValuableId,
+            v.Name,
+            (LootValuableCategory)v.Category,
+            v.UnitValueGp,
+            v.Quantity,
+            v.SourceTableId,
+            v.GeneratedName)).ToArray(),
+        dto.SourceTableIds ?? new List<string>(),
+        dto.Diagnostics ?? new List<string>());
+
+    private static RolledEncounterDto ToRolledEncounterDto(RolledEncounter encounter) => new()
+    {
+        TableId = encounter.TableId,
+        PartyLevel = encounter.PartyLevel,
+        PartySize = encounter.PartySize,
+        DangerTier = encounter.DangerTier,
+        Groups = encounter.Groups.Select(g => new RolledEncounterGroupDto
+        {
+            MonsterId = g.MonsterId,
+            Name = g.Name,
+            Count = g.Count,
+            ChallengeRating = g.ChallengeRating,
+            XpEach = g.XpEach,
+            Weight = g.Weight,
+        }).ToList(),
+        TotalXp = encounter.TotalXp,
+        BudgetXp = encounter.BudgetXp,
+        DifficultyLabel = encounter.DifficultyLabel,
+        UsedFallback = encounter.UsedFallback,
+        Diagnostics = encounter.Diagnostics.ToList(),
+    };
+
+    private static RolledEncounter FromRolledEncounterDto(RolledEncounterDto dto) => new(
+        dto.TableId,
+        dto.PartyLevel,
+        dto.PartySize,
+        dto.DangerTier,
+        (dto.Groups ?? new List<RolledEncounterGroupDto>()).Select(g => new RolledEncounterGroup(
+            g.MonsterId,
+            g.Name,
+            g.Count,
+            g.ChallengeRating,
+            g.XpEach,
+            g.Weight)).ToArray(),
+        dto.TotalXp,
+        dto.BudgetXp,
+        dto.DifficultyLabel,
+        dto.UsedFallback,
+        dto.Diagnostics ?? new List<string>());
 
     private static IEnumerable<ItemEntry> FlattenItems(IEnumerable<ItemEntry> entries)
     {

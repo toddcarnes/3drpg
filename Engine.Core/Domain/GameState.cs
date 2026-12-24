@@ -21,6 +21,7 @@ using Engine.Core.Rules;
 /// <param name="Timestamp">Optional timestamp metadata.</param>
 /// <param name="Exploration">Optional exploration scene/spatial/rest state.</param>
 /// <param name="ProceduralWorld">Optional procedural world realized-state tracking (null for hand-crafted campaigns).</param>
+/// <param name="WorldRuntime">Optional persisted mutable world/session runtime snapshot.</param>
 public sealed record GameState(
     Guid GameId,
     Party Party,
@@ -32,7 +33,8 @@ public sealed record GameState(
     WorldState? WorldState = null,
     DateTime Timestamp = default,
     ExplorationState? Exploration = null,
-    ProceduralWorldState? ProceduralWorld = null)
+    ProceduralWorldState? ProceduralWorld = null,
+    WorldRuntimeState? WorldRuntime = null)
 {
     /// <summary>
     /// Derives a character sheet for a character in this game state.

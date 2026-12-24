@@ -58,6 +58,7 @@ public sealed class SessionWorldRuntime
     private readonly HashSet<string> unlockedRadiantTemplates = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, RolledLoot> rolledContainerLoot = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, RolledEncounter> rolledSiteEncounters = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, SceneMutationState> sceneMutations = new(StringComparer.OrdinalIgnoreCase);
     private OverlandMap? overlandMap;
     private GameContent? contentReference;
 
@@ -81,6 +82,327 @@ public sealed class SessionWorldRuntime
 
     /// <summary>Gets templates unlocked by completed radiant quest rewards and follow-ups.</summary>
     public IReadOnlySet<string> UnlockedRadiantTemplates => this.unlockedRadiantTemplates;
+
+    /// <summary>Gets per-scene mutation overlays keyed by scene id.</summary>
+    public IReadOnlyDictionary<string, SceneMutationState> SceneMutations => this.sceneMutations;
+
+    /// <summary>
+    /// Exports the mutable runtime state as a serializable snapshot for persistence.
+    /// </summary>
+    /// <returns>Immutable snapshot of current runtime state.</returns>
+    public WorldRuntimeState ExportState()
+    {
+        var quests = new Dictionary<string, QuestRuntimeSnapshot>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in this.Quests)
+        {
+            quests[kvp.Key] = new QuestRuntimeSnapshot(
+                kvp.Value.QuestId,
+                kvp.Value.Status,
+                kvp.Value.StageId,
+                new Dictionary<string, int>(kvp.Value.ObjectiveCounts, StringComparer.OrdinalIgnoreCase));
+        }
+
+        var merchants = new Dictionary<string, MerchantRuntimeSnapshot>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in this.Merchants)
+        {
+            merchants[kvp.Key] = new MerchantRuntimeSnapshot(
+                kvp.Value.MerchantId,
+                kvp.Value.Copper,
+                new Dictionary<string, int>(kvp.Value.Stock, StringComparer.OrdinalIgnoreCase));
+        }
+
+        var jurisdictions = new Dictionary<string, JurisdictionRuntimeSnapshot>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in this.Jurisdictions)
+        {
+            jurisdictions[kvp.Key] = new JurisdictionRuntimeSnapshot(kvp.Key, kvp.Value.Heat, kvp.Value.BountyCopper);
+        }
+
+        var sceneMutationsCopy = new Dictionary<string, SceneMutationState>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in this.sceneMutations)
+        {
+            sceneMutationsCopy[kvp.Key] = new SceneMutationState(
+                kvp.Value.SceneId,
+                new Dictionary<string, DoorRuntimeState>(kvp.Value.Doors, StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, TrapRuntimeState>(kvp.Value.Traps, StringComparer.OrdinalIgnoreCase),
+                kvp.Value.ClearedMarkerIds.ToArray());
+        }
+
+        return new WorldRuntimeState
+        {
+            Variables = new Dictionary<string, string>(this.Variables, StringComparer.OrdinalIgnoreCase),
+            FactionReputations = new Dictionary<string, int>(this.FactionReputations, StringComparer.OrdinalIgnoreCase),
+            NpcAttitudes = new Dictionary<string, NpcAttitude>(this.NpcAttitudes, StringComparer.OrdinalIgnoreCase),
+            RegionStates = new Dictionary<string, string>(this.RegionStates, StringComparer.OrdinalIgnoreCase),
+            Discoveries = this.Discoveries.ToArray(),
+            Quests = quests,
+            Merchants = merchants,
+            Jurisdictions = jurisdictions,
+            ActiveDialogues = this.ActiveDialogues
+                .Select(kvp => new ActiveDialogueSnapshot(kvp.Key, kvp.Value.DialogueId, kvp.Value.NodeId))
+                .ToArray(),
+            RadiantQuests = new Dictionary<string, RadiantQuestInstance>(this.radiantQuests, StringComparer.OrdinalIgnoreCase),
+            PendingRadiantOffers = new Dictionary<string, RadiantQuestInstance>(this.pendingRadiantOffers, StringComparer.OrdinalIgnoreCase),
+            RadiantOfferSequences = new Dictionary<string, int>(this.radiantOfferSequences, StringComparer.OrdinalIgnoreCase),
+            UnlockedRadiantTemplates = this.unlockedRadiantTemplates.ToArray(),
+            RolledContainerLoot = new Dictionary<string, RolledLoot>(this.rolledContainerLoot, StringComparer.OrdinalIgnoreCase),
+            RolledSiteEncounters = new Dictionary<string, RolledEncounter>(this.rolledSiteEncounters, StringComparer.OrdinalIgnoreCase),
+            SceneMutations = sceneMutationsCopy,
+        };
+    }
+
+    /// <summary>
+    /// Imports a previously persisted runtime snapshot into this runtime, replacing mutable state.
+    /// Deterministic content caches (civics, populace, generated definitions) are regenerated separately.
+    /// </summary>
+    /// <param name="state">Runtime snapshot to import, or null for no-op.</param>
+    public void ImportState(WorldRuntimeState? state)
+    {
+        if (state is null)
+        {
+            return;
+        }
+
+        this.Variables.Clear();
+        foreach (var kvp in state.Variables)
+        {
+            this.Variables[kvp.Key] = kvp.Value;
+        }
+
+        this.FactionReputations.Clear();
+        foreach (var kvp in state.FactionReputations)
+        {
+            this.FactionReputations[kvp.Key] = kvp.Value;
+        }
+
+        this.NpcAttitudes.Clear();
+        foreach (var kvp in state.NpcAttitudes)
+        {
+            this.NpcAttitudes[kvp.Key] = kvp.Value;
+        }
+
+        this.RegionStates.Clear();
+        foreach (var kvp in state.RegionStates)
+        {
+            this.RegionStates[kvp.Key] = kvp.Value;
+        }
+
+        this.Discoveries.Clear();
+        foreach (var discovery in state.Discoveries)
+        {
+            this.Discoveries.Add(discovery);
+        }
+
+        this.Quests.Clear();
+        foreach (var kvp in state.Quests)
+        {
+            var entry = new QuestRuntimeEntry
+            {
+                QuestId = kvp.Value.QuestId,
+                Status = kvp.Value.Status,
+                StageId = kvp.Value.StageId,
+            };
+            foreach (var objective in kvp.Value.ObjectiveCounts)
+            {
+                entry.ObjectiveCounts[objective.Key] = objective.Value;
+            }
+
+            this.Quests[kvp.Key] = entry;
+        }
+
+        this.Merchants.Clear();
+        foreach (var kvp in state.Merchants)
+        {
+            var merchant = new MerchantRuntimeState
+            {
+                MerchantId = kvp.Value.MerchantId,
+                Copper = kvp.Value.Copper,
+            };
+            foreach (var stock in kvp.Value.Stock)
+            {
+                merchant.Stock[stock.Key] = stock.Value;
+            }
+
+            this.Merchants[kvp.Key] = merchant;
+        }
+
+        this.Jurisdictions.Clear();
+        foreach (var kvp in state.Jurisdictions)
+        {
+            this.Jurisdictions[kvp.Key] = (kvp.Value.Heat, kvp.Value.BountyCopper);
+        }
+
+        this.ActiveDialogues.Clear();
+        foreach (var dialogue in state.ActiveDialogues)
+        {
+            this.ActiveDialogues[dialogue.PlayerId] = (dialogue.DialogueId, dialogue.NodeId);
+        }
+
+        this.radiantQuests.Clear();
+        foreach (var kvp in state.RadiantQuests)
+        {
+            this.radiantQuests[kvp.Key] = kvp.Value;
+        }
+
+        this.pendingRadiantOffers.Clear();
+        foreach (var kvp in state.PendingRadiantOffers)
+        {
+            this.pendingRadiantOffers[kvp.Key] = kvp.Value;
+        }
+
+        this.radiantOfferSequences.Clear();
+        foreach (var kvp in state.RadiantOfferSequences)
+        {
+            this.radiantOfferSequences[kvp.Key] = kvp.Value;
+        }
+
+        this.unlockedRadiantTemplates.Clear();
+        foreach (var templateId in state.UnlockedRadiantTemplates)
+        {
+            this.unlockedRadiantTemplates.Add(templateId);
+        }
+
+        this.rolledContainerLoot.Clear();
+        foreach (var kvp in state.RolledContainerLoot)
+        {
+            this.rolledContainerLoot[kvp.Key] = kvp.Value;
+        }
+
+        this.rolledSiteEncounters.Clear();
+        foreach (var kvp in state.RolledSiteEncounters)
+        {
+            this.rolledSiteEncounters[kvp.Key] = kvp.Value;
+        }
+
+        this.sceneMutations.Clear();
+        foreach (var kvp in state.SceneMutations)
+        {
+            this.sceneMutations[kvp.Key] = new SceneMutationState(
+                kvp.Value.SceneId,
+                new Dictionary<string, DoorRuntimeState>(kvp.Value.Doors, StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, TrapRuntimeState>(kvp.Value.Traps, StringComparer.OrdinalIgnoreCase),
+                kvp.Value.ClearedMarkerIds.ToArray());
+        }
+    }
+
+    /// <summary>
+    /// Captures the mutable door/trap state of a scene into its compact mutation overlay.
+    /// </summary>
+    /// <param name="sceneId">Scene id being left or saved.</param>
+    /// <param name="exploration">Exploration state for that scene.</param>
+    /// <returns>True when the scene has persisted mutations after capture.</returns>
+    public bool CaptureSceneMutation(string sceneId, ExplorationState? exploration)
+    {
+        if (string.IsNullOrWhiteSpace(sceneId) || exploration is null)
+        {
+            return false;
+        }
+
+        var doors = new Dictionary<string, DoorRuntimeState>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in exploration.Doors)
+        {
+            if (kvp.Value.Open || kvp.Value.Discovered || kvp.Value.Unlocked)
+            {
+                doors[kvp.Key] = kvp.Value;
+            }
+        }
+
+        var traps = new Dictionary<string, TrapRuntimeState>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in exploration.Traps)
+        {
+            if (kvp.Value.Detected || kvp.Value.Disarmed || kvp.Value.Triggered)
+            {
+                traps[kvp.Key] = kvp.Value;
+            }
+        }
+
+        var existingMarkers = this.sceneMutations.TryGetValue(sceneId, out var existing)
+            ? existing.ClearedMarkerIds
+            : Array.Empty<string>();
+        if (doors.Count == 0 && traps.Count == 0 && existingMarkers.Count == 0)
+        {
+            this.sceneMutations.Remove(sceneId);
+            return false;
+        }
+
+        this.sceneMutations[sceneId] = new SceneMutationState(sceneId, doors, traps, existingMarkers.ToArray());
+        return true;
+    }
+
+    /// <summary>
+    /// Applies a stored per-scene mutation overlay to an entered scene's exploration state.
+    /// </summary>
+    /// <param name="sceneId">Scene id.</param>
+    /// <param name="state">State after entering the scene.</param>
+    /// <returns>State with persisted door/trap mutations applied.</returns>
+    public GameState ApplySceneMutation(string sceneId, GameState state)
+    {
+        if (state.Exploration is null ||
+            !string.Equals(state.Exploration.SceneId, sceneId, StringComparison.OrdinalIgnoreCase) ||
+            !this.sceneMutations.TryGetValue(sceneId, out var overlay))
+        {
+            return state;
+        }
+
+        var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase);
+        foreach (var door in overlay.Doors.Values)
+        {
+            if (doors.ContainsKey(door.DoorId))
+            {
+                doors[door.DoorId] = door;
+            }
+        }
+
+        var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase);
+        foreach (var trap in overlay.Traps.Values)
+        {
+            if (traps.ContainsKey(trap.TrapId))
+            {
+                traps[trap.TrapId] = trap;
+            }
+        }
+
+        return state with
+        {
+            Exploration = state.Exploration with { Doors = doors, Traps = traps },
+        };
+    }
+
+    /// <summary>
+    /// Marks a realized procedural site as mutated when its scene mapping matches the given scene id.
+    /// </summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="sceneId">Scene id whose site should be marked mutated.</param>
+    /// <returns>Updated state.</returns>
+    public GameState MarkSiteMutated(GameState state, string sceneId)
+    {
+        if (state.ProceduralWorld is null || string.IsNullOrWhiteSpace(sceneId))
+        {
+            return state;
+        }
+
+        string? siteId = null;
+        if (sceneId.StartsWith("scene-", StringComparison.OrdinalIgnoreCase))
+        {
+            siteId = sceneId["scene-".Length..];
+        }
+        else if (this.overlandMap?.Sites.ContainsKey(sceneId) == true)
+        {
+            siteId = sceneId;
+        }
+
+        if (siteId is null ||
+            !state.ProceduralWorld.RealizedSites.TryGetValue(siteId, out var record) ||
+            record.Mutated)
+        {
+            return state;
+        }
+
+        var records = new Dictionary<string, RealizedSiteRecord>(state.ProceduralWorld.RealizedSites, StringComparer.OrdinalIgnoreCase)
+        {
+            [siteId] = record with { Mutated = true },
+        };
+        return state with { ProceduralWorld = state.ProceduralWorld with { RealizedSites = records } };
+    }
 
     /// <summary>Associates the procedural overland map with this runtime for quest target binding and reveal.</summary>
     /// <param name="map">Generated overland map.</param>
@@ -640,7 +962,35 @@ public sealed class SessionWorldRuntime
         Character actor,
         GameContent content,
         List<string> feedback)
-        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.SiteCleared, siteOrSceneId), state, actor, content, feedback);
+    {
+        var (updatedState, updatedActor) = this.ApplyRadiantEvent(
+            new RadiantQuestEvent(RadiantQuestEventKind.SiteCleared, siteOrSceneId),
+            state,
+            actor,
+            content,
+            feedback);
+        if (string.IsNullOrWhiteSpace(siteOrSceneId))
+        {
+            return (updatedState, updatedActor);
+        }
+
+        var existing = this.sceneMutations.TryGetValue(siteOrSceneId, out var overlay)
+            ? overlay
+            : new SceneMutationState(
+                siteOrSceneId,
+                new Dictionary<string, DoorRuntimeState>(StringComparer.OrdinalIgnoreCase),
+                new Dictionary<string, TrapRuntimeState>(StringComparer.OrdinalIgnoreCase),
+                Array.Empty<string>());
+        var markers = existing.ClearedMarkerIds.ToList();
+        if (!markers.Contains(siteOrSceneId, StringComparer.OrdinalIgnoreCase))
+        {
+            markers.Add(siteOrSceneId);
+            this.sceneMutations[siteOrSceneId] = existing with { ClearedMarkerIds = markers.ToArray() };
+        }
+
+        updatedState = this.MarkSiteMutated(updatedState, siteOrSceneId);
+        return (updatedState, updatedActor);
+    }
 
     /// <summary>Records an NPC or merchant interaction for radiant Talk and Deliver objectives.</summary>
     /// <param name="targetId">NPC or merchant id interacted with.</param>
