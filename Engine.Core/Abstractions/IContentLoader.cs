@@ -140,6 +140,12 @@ public sealed record GameContent
     /// <summary>Procedural economy archetype definitions instantiated per settlement by CivicsGenerator.</summary>
     public IReadOnlyDictionary<string, EconomyArchetypeDefinition> EconomyArchetypes { get; init; } = new Dictionary<string, EconomyArchetypeDefinition>();
 
+    /// <summary>Procedural merchant archetype definitions instantiated per settlement by PopulaceGenerator.</summary>
+    public IReadOnlyDictionary<string, MerchantArchetypeDefinition> MerchantArchetypes { get; init; } = new Dictionary<string, MerchantArchetypeDefinition>();
+
+    /// <summary>Procedural dialogue archetype definitions instantiated per generated NPC by PopulaceGenerator.</summary>
+    public IReadOnlyDictionary<string, DialogueArchetypeDefinition> DialogueArchetypes { get; init; } = new Dictionary<string, DialogueArchetypeDefinition>();
+
     /// <summary>Content version.</summary>
     public required ContentVersion Version { get; init; }
 

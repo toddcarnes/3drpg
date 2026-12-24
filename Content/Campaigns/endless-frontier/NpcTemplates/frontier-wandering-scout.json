@@ -18,6 +18,7 @@
   "currencyCpMin": 100,
   "currencyCpMax": 400,
   "factionId": "wilds-wardens",
+  "eligibleFactionCategories": ["Militia", "Region", "Guild"],
   "defaultAttitude": "Friendly",
   "dispositionTags": ["observant", "pragmatic"],
   "schedule": [

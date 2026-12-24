@@ -1180,7 +1180,8 @@ public sealed class GameServerRuntime
 
         var target = new GridPosition(current.X + request.Dx, current.Y + request.Dy, current.Z + request.Dz);
         var sessionContent = session.EffectiveContent ?? this.Content;
-        var blockingOccupant = FindSceneOccupantAt(sessionContent, state.CurrentSceneId, target);
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        var blockingOccupant = FindSceneOccupantAt(sessionContent, world, state.CurrentSceneId, target);
         if (blockingOccupant is not null)
         {
             return this.ActionResult(false, $"{blockingOccupant} is standing at ({target.X},{target.Y},{target.Z}).", snapshot);
@@ -2703,34 +2704,67 @@ public sealed class GameServerRuntime
                 })
                 .ToArray();
 
-            snapshot.Npcs = sessionContent.WorldStates.Values
-                .SelectMany(ws => ws.Npcs ?? Array.Empty<WorldNpcDefinition>())
-                .Where(npc => string.Equals(npc.SceneId, scene.Id, StringComparison.OrdinalIgnoreCase))
+            var isProceduralWorld = world.GeneratedCivics is not null;
+            var staticNpcMessages = isProceduralWorld
+                ? Array.Empty<SceneNpcSnapshotMessage>()
+                : sessionContent.WorldStates.Values
+                    .SelectMany(ws => ws.Npcs ?? Array.Empty<WorldNpcDefinition>())
+                    .Where(npc => string.Equals(npc.SceneId, scene.Id, StringComparison.OrdinalIgnoreCase))
+                    .Select(npc => new SceneNpcSnapshotMessage
+                    {
+                        NpcId = npc.Id,
+                        Name = npc.Name,
+                        Title = npc.Title,
+                        Attitude = world.NpcAttitudes.GetValueOrDefault(npc.Id, npc.DefaultAttitude).ToString(),
+                        DialogueId = npc.DefaultDialogueId,
+                        X = npc.X ?? -1,
+                        Y = npc.Y ?? -1,
+                        Z = npc.Z ?? 0,
+                    })
+                    .ToArray();
+            var generatedNpcMessages = world.GetGeneratedNpcsForScene(scene.Id)
+                .OrderBy(n => n.NpcId, StringComparer.Ordinal)
                 .Select(npc => new SceneNpcSnapshotMessage
                 {
-                    NpcId = npc.Id,
+                    NpcId = npc.NpcId,
                     Name = npc.Name,
-                    Title = npc.Title,
-                    Attitude = world.NpcAttitudes.GetValueOrDefault(npc.Id, npc.DefaultAttitude).ToString(),
-                    DialogueId = npc.DefaultDialogueId,
-                    X = npc.X ?? -1,
-                    Y = npc.Y ?? -1,
-                    Z = npc.Z ?? 0,
+                    Title = npc.Definition.Title,
+                    Attitude = world.NpcAttitudes.GetValueOrDefault(npc.NpcId, npc.Attitude).ToString(),
+                    DialogueId = npc.Definition.DefaultDialogueId,
+                    X = npc.Definition.X ?? -1,
+                    Y = npc.Definition.Y ?? -1,
+                    Z = npc.Definition.Z ?? 0,
                 })
                 .ToArray();
+            snapshot.Npcs = staticNpcMessages.Concat(generatedNpcMessages).ToArray();
 
-            snapshot.Merchants = sessionContent.Merchants.Values
-                .Where(m => string.Equals(m.SceneId, scene.Id, StringComparison.OrdinalIgnoreCase))
+            var staticMerchantMessages = isProceduralWorld
+                ? Array.Empty<SceneMerchantSnapshotMessage>()
+                : sessionContent.Merchants.Values
+                    .Where(m => string.Equals(m.SceneId, scene.Id, StringComparison.OrdinalIgnoreCase))
+                    .Select(m => new SceneMerchantSnapshotMessage
+                    {
+                        MerchantId = m.Id,
+                        Name = m.Name,
+                        MerchantType = m.MerchantType.ToString(),
+                        X = m.X ?? -1,
+                        Y = m.Y ?? -1,
+                        Z = m.Z ?? 0,
+                    })
+                    .ToArray();
+            var generatedMerchantMessages = world.GetGeneratedMerchantsForScene(scene.Id)
+                .OrderBy(m => m.MerchantId, StringComparer.Ordinal)
                 .Select(m => new SceneMerchantSnapshotMessage
                 {
-                    MerchantId = m.Id,
-                    Name = m.Name,
-                    MerchantType = m.MerchantType.ToString(),
-                    X = m.X ?? -1,
-                    Y = m.Y ?? -1,
-                    Z = m.Z ?? 0,
+                    MerchantId = m.MerchantId,
+                    Name = m.Definition.Name,
+                    MerchantType = m.Definition.MerchantType.ToString(),
+                    X = m.Position.X,
+                    Y = m.Position.Y,
+                    Z = m.Position.Z,
                 })
                 .ToArray();
+            snapshot.Merchants = staticMerchantMessages.Concat(generatedMerchantMessages).ToArray();
         }
 
         var positions = state.Exploration?.Positions ?? new Dictionary<Guid, GridPosition>();
@@ -4570,6 +4604,18 @@ public sealed class GameServerRuntime
     private SessionWorldRuntime GetWorldRuntime(Guid gameId, GameContent content)
         => this.sessionWorlds.GetOrAdd(gameId, _ => SessionWorldRuntime.Create(content));
 
+    /// <summary>
+    /// Attaches an explicit runtime (for example a procedural-world runtime created with
+    /// <see cref="SessionWorldRuntime.CreateForProceduralWorld"/>) to a running session.
+    /// </summary>
+    /// <param name="gameId">Game id.</param>
+    /// <param name="runtime">Session world runtime.</param>
+    public void AttachSessionWorldRuntime(Guid gameId, SessionWorldRuntime runtime)
+    {
+        ArgumentNullException.ThrowIfNull(runtime);
+        this.sessionWorlds[gameId] = runtime;
+    }
+
     private Character? ResolveControlledCharacter(GameState state, Guid playerId)
     {
         var member = state.Party.Active.FirstOrDefault(m => m.OwnerId == playerId)
@@ -4659,8 +4705,14 @@ public sealed class GameServerRuntime
             return Error("character_not_found", "Controlled character not found.");
         }
 
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
         DialogueDefinition? dialogue = null;
-        if (sessionContent.Dialogues.TryGetValue(request.NpcId, out var direct))
+        var generatedDialogue = world.FindGeneratedDialogue(request.NpcId);
+        if (generatedDialogue is not null)
+        {
+            dialogue = generatedDialogue.Definition;
+        }
+        else if (sessionContent.Dialogues.TryGetValue(request.NpcId, out var direct))
         {
             dialogue = direct;
         }
@@ -4674,9 +4726,10 @@ public sealed class GameServerRuntime
             return Error("dialogue_not_found", $"No dialogue found for '{request.NpcId}'.");
         }
 
-        var npcDef = sessionContent.WorldStates.Values
-            .SelectMany(ws => ws.Npcs ?? Array.Empty<WorldNpcDefinition>())
-            .FirstOrDefault(n => string.Equals(n.Id, dialogue.NpcId, StringComparison.OrdinalIgnoreCase));
+        var npcDef = world.FindGeneratedNpc(dialogue.NpcId)?.Definition
+            ?? sessionContent.WorldStates.Values
+                .SelectMany(ws => ws.Npcs ?? Array.Empty<WorldNpcDefinition>())
+                .FirstOrDefault(n => string.Equals(n.Id, dialogue.NpcId, StringComparison.OrdinalIgnoreCase));
         if (npcDef is not null && npcDef.X.HasValue && npcDef.Y.HasValue &&
             state.Exploration is not null &&
             state.Exploration.Positions.TryGetValue(actor.Id, out var actorPos))
@@ -4688,7 +4741,6 @@ public sealed class GameServerRuntime
             }
         }
 
-        var world = this.GetWorldRuntime(state.GameId, sessionContent);
         var feedback = new List<string>();
         (state, actor) = world.ApplyEffects(dialogue.OnEnterEffects, state, actor, sessionContent, feedback);
         var entryNode = dialogue.Nodes.FirstOrDefault(n => string.Equals(n.Id, dialogue.EntryNodeId, StringComparison.OrdinalIgnoreCase));
@@ -4725,8 +4777,22 @@ public sealed class GameServerRuntime
         }
 
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
-        if (!world.ActiveDialogues.TryGetValue(request.PlayerId, out var active) ||
-            !sessionContent.Dialogues.TryGetValue(active.DialogueId, out var dialogue))
+        if (!world.ActiveDialogues.TryGetValue(request.PlayerId, out var active))
+        {
+            return Error("no_active_dialogue", "No active dialogue.");
+        }
+
+        DialogueDefinition? dialogue = null;
+        if (sessionContent.Dialogues.TryGetValue(active.DialogueId, out var staticDialogue))
+        {
+            dialogue = staticDialogue;
+        }
+        else
+        {
+            dialogue = world.FindGeneratedDialogue(active.DialogueId)?.Definition;
+        }
+
+        if (dialogue is null)
         {
             return Error("no_active_dialogue", "No active dialogue.");
         }
@@ -4945,7 +5011,9 @@ public sealed class GameServerRuntime
         }
 
         var sessionContent = session.EffectiveContent ?? this.Content;
-        if (!sessionContent.Merchants.TryGetValue(request.MerchantId, out var merchant))
+        var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
+        MerchantDefinition? merchant = world.FindGeneratedMerchant(request.MerchantId)?.Definition;
+        if (merchant is null && !sessionContent.Merchants.TryGetValue(request.MerchantId, out merchant))
         {
             return Error("merchant_not_found", $"Merchant '{request.MerchantId}' was not found.");
         }
@@ -4967,8 +5035,7 @@ public sealed class GameServerRuntime
             }
         }
 
-        var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
-        var mState = world.Merchants.GetValueOrDefault(merchant.Id) ?? new MerchantRuntimeState { MerchantId = merchant.Id, Copper = 25000 };
+        var mState = world.GetOrCreateMerchantState(merchant);
         var buyMult = merchant.TradePolicy?.BuyPriceMultiplier ?? 1.0;
         var sellMult = merchant.TradePolicy?.SellEquipmentFraction ?? 0.5;
 
@@ -5045,7 +5112,9 @@ public sealed class GameServerRuntime
 
         var state = session.State;
         var sessionContent = session.EffectiveContent ?? this.Content;
-        if (!sessionContent.Merchants.TryGetValue(request.MerchantId, out var merchant))
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        MerchantDefinition? merchant = world.FindGeneratedMerchant(request.MerchantId)?.Definition;
+        if (merchant is null && !sessionContent.Merchants.TryGetValue(request.MerchantId, out merchant))
         {
             return this.ActionResult(false, $"Merchant '{request.MerchantId}' not found.", this.BuildGameSnapshot(state));
         }
@@ -5067,12 +5136,7 @@ public sealed class GameServerRuntime
             }
         }
 
-        var world = this.GetWorldRuntime(state.GameId, sessionContent);
-        var mState = world.Merchants.GetValueOrDefault(merchant.Id);
-        if (mState is null)
-        {
-            return this.ActionResult(false, "Merchant stock unavailable.", this.BuildGameSnapshot(state));
-        }
+        var mState = world.GetOrCreateMerchantState(merchant);
 
         var qty = Math.Max(1, request.Quantity);
         var buyMult = merchant.TradePolicy?.BuyPriceMultiplier ?? 1.0;
@@ -5222,11 +5286,29 @@ public sealed class GameServerRuntime
     private static bool IsAdjacent(GridPosition pos, int targetX, int targetY, int targetZ)
         => pos.Z == targetZ && Math.Max(Math.Abs(pos.X - targetX), Math.Abs(pos.Y - targetY)) <= 1;
 
-    private static string? FindSceneOccupantAt(GameContent content, string? sceneId, GridPosition target)
+    private static string? FindSceneOccupantAt(GameContent content, SessionWorldRuntime world, string? sceneId, GridPosition target)
     {
         if (string.IsNullOrWhiteSpace(sceneId))
         {
             return null;
+        }
+
+        if (world.GeneratedCivics is not null)
+        {
+            var generatedNpc = world.GetGeneratedNpcsForScene(sceneId).FirstOrDefault(n =>
+                n.Position.X == target.X &&
+                n.Position.Y == target.Y &&
+                n.Position.Z == target.Z);
+            if (generatedNpc is not null)
+            {
+                return generatedNpc.Name;
+            }
+
+            var generatedMerchant = world.GetGeneratedMerchantsForScene(sceneId).FirstOrDefault(m =>
+                m.Position.X == target.X &&
+                m.Position.Y == target.Y &&
+                m.Position.Z == target.Z);
+            return generatedMerchant?.Definition.Name;
         }
 
         var npc = content.WorldStates.Values

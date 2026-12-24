@@ -56,7 +56,8 @@ public static class SettlementGenerator
             ThemeId: site.ThemeId,
             BiomeId: site.BiomeId,
             SettlementTier: tier,
-            IncomingRoadDirections: incomingDirections);
+            IncomingRoadDirections: incomingDirections,
+            DangerTier: site.DangerTier);
 
         return Generate(request, content);
     }
@@ -202,7 +203,9 @@ public static class SettlementGenerator
         // 4. Content reference validation for merchant & NPC anchors
         foreach (var merchantAnchor in settlement.MerchantAnchors)
         {
-            if (content.Merchants.Count > 0 && !content.Merchants.ContainsKey(merchantAnchor.ReferenceId))
+            if ((content.Merchants.Count > 0 || content.MerchantArchetypes.Count > 0) &&
+                !content.MerchantArchetypes.ContainsKey(merchantAnchor.ReferenceId) &&
+                !content.Merchants.ContainsKey(merchantAnchor.ReferenceId))
             {
                 issues.Add(new ProceduralValidationIssue(
                     "content_ref",
@@ -321,7 +324,9 @@ public static class SettlementGenerator
         };
 
         var merchantAnchors = new List<SettlementAnchor>();
-        var fallbackMerchant = content.Merchants.Keys.OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault();
+        var fallbackMerchant = content.MerchantArchetypes.Count > 0
+            ? content.MerchantArchetypes.Keys.OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault()
+            : content.Merchants.Keys.OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(fallbackMerchant))
         {
             var merchantPos = new GridPosition(4, 4, 0);
@@ -463,7 +468,7 @@ public static class SettlementGenerator
         var (tentCount, r1) = rng.NextInt(2, 3);
         rng = r1;
 
-        var merchants = ResolveMerchantIds(template, content, maxCount: 1);
+        var merchants = ResolveMerchantIds(template, request, theme, content, maxCount: 1, ref rng);
         var npcs = ResolveNpcIds(template, content, maxCount: 3);
 
         for (var i = 0; i < tentCount; i++)
@@ -613,9 +618,10 @@ public static class SettlementGenerator
             (SettlementBuildingKind.Watchtower, "Timber Watchtower", 2),
         };
 
-        var merchants = ResolveMerchantIds(template, content, maxCount: 3);
+        var merchants = ResolveMerchantIds(template, request, theme, content, maxCount: 3, ref rng);
         var npcs = ResolveNpcIds(template, content, maxCount: 5);
         var merchantIdx = 0;
+        var usedMerchants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var i = 0; i < roles.Length; i++)
         {
@@ -653,7 +659,7 @@ public static class SettlementGenerator
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "candle"), slot.X + 3, slot.Y + 2, 0, IsLit: true));
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "candle"), slot.X + 5, slot.Y + 2, 1, IsLit: true));
 
-                var tavernMerchant = PickPreferredMerchant(merchants, "tavern", ref merchantIdx);
+                var tavernMerchant = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Tavern, usedMerchants, ref merchantIdx);
                 if (tavernMerchant is not null)
                 {
                     AddMerchantAnchor(request.SiteId, tavernMerchant, centerPos, bId, merchantAnchors, triggers);
@@ -687,7 +693,7 @@ public static class SettlementGenerator
             {
                 ground[slot.Y + 1, slot.X + 1] = '+';
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "torch"), slot.X + 1, slot.Y + 1, 0, IsLit: true));
-                var smithMerchant = PickPreferredMerchant(merchants, "blacksmith", ref merchantIdx);
+                var smithMerchant = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Smithy, usedMerchants, ref merchantIdx);
                 if (smithMerchant is not null)
                 {
                     AddMerchantAnchor(request.SiteId, smithMerchant, centerPos, bId, merchantAnchors, triggers);
@@ -696,7 +702,7 @@ public static class SettlementGenerator
             else
             {
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "hooded-lantern"), slot.X + 2, slot.Y + 2, 0, IsLit: true));
-                var apothMerchant = PickPreferredMerchant(merchants, "apothecary", ref merchantIdx);
+                var apothMerchant = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Apothecary, usedMerchants, ref merchantIdx);
                 if (apothMerchant is not null)
                 {
                     AddMerchantAnchor(request.SiteId, apothMerchant, centerPos, bId, merchantAnchors, triggers);
@@ -869,9 +875,10 @@ public static class SettlementGenerator
             (SettlementBuildingKind.Residence, "Wayfarer Lodge", 1),
         };
 
-        var merchants = ResolveMerchantIds(template, content, maxCount: 4);
+        var merchants = ResolveMerchantIds(template, request, theme, content, maxCount: 4, ref rng);
         var npcs = ResolveNpcIds(template, content, maxCount: 6);
         var merchantIdx = 0;
+        var usedMerchants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         for (var i = 0; i < buildingCount && i < townRoles.Length && i < orderedSlots.Count; i++)
         {
@@ -909,7 +916,7 @@ public static class SettlementGenerator
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "candle"), slot.X + 2, slot.Y + 2, 0, IsLit: true));
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "candle"), slot.X + 3, slot.Y + 2, 1, IsLit: true));
 
-                var m = PickPreferredMerchant(merchants, "tavern", ref merchantIdx);
+                var m = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Tavern, usedMerchants, ref merchantIdx);
                 if (m is not null)
                 {
                     AddMerchantAnchor(request.SiteId, m, anchorPos, bId, merchantAnchors, triggers);
@@ -919,7 +926,7 @@ public static class SettlementGenerator
             {
                 ground[slot.Y + 1, slot.X + 1] = '+';
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "torch"), slot.X + 1, slot.Y + 1, 0, IsLit: true));
-                var m = PickPreferredMerchant(merchants, "blacksmith", ref merchantIdx);
+                var m = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Smithy, usedMerchants, ref merchantIdx);
                 if (m is not null)
                 {
                     AddMerchantAnchor(request.SiteId, m, anchorPos, bId, merchantAnchors, triggers);
@@ -928,7 +935,7 @@ public static class SettlementGenerator
             else if (kind == SettlementBuildingKind.Apothecary)
             {
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "hooded-lantern"), slot.X + 1, slot.Y + 2, 0, IsLit: true));
-                var m = PickPreferredMerchant(merchants, "apothecary", ref merchantIdx);
+                var m = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Apothecary, usedMerchants, ref merchantIdx);
                 if (m is not null)
                 {
                     AddMerchantAnchor(request.SiteId, m, anchorPos, bId, merchantAnchors, triggers);
@@ -937,7 +944,7 @@ public static class SettlementGenerator
             else if (kind == SettlementBuildingKind.Quartermaster)
             {
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "hooded-lantern"), slot.X + 1, slot.Y + 2, 0, IsLit: true));
-                var m = PickPreferredMerchant(merchants, "quartermaster", ref merchantIdx);
+                var m = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Quartermaster, usedMerchants, ref merchantIdx);
                 if (m is not null)
                 {
                     AddMerchantAnchor(request.SiteId, m, anchorPos, bId, merchantAnchors, triggers);
@@ -1500,26 +1507,198 @@ public static class SettlementGenerator
         return content.LightSources.Keys.OrderBy(k => k, StringComparer.Ordinal).FirstOrDefault() ?? preferred;
     }
 
-    private static List<string> ResolveMerchantIds(SiteTemplate? template, GameContent content, int maxCount)
+    private static List<string> ResolveMerchantIds(
+        SiteTemplate? template,
+        SettlementGenerationRequest request,
+        WorldgenThemeDefinition? theme,
+        GameContent content,
+        int maxCount,
+        ref RngState rng)
     {
-        var result = new List<string>();
+        var useArchetypes = content.MerchantArchetypes.Count > 0;
+        var universe = useArchetypes ? content.MerchantArchetypes.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase) : content.Merchants.Keys.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var allowedIds = new List<string>();
         if (template?.MerchantIds is not null)
         {
             foreach (var id in template.MerchantIds)
             {
-                if (content.Merchants.ContainsKey(id) && !result.Contains(id, StringComparer.OrdinalIgnoreCase))
+                if (universe.Contains(id) && !allowedIds.Contains(id, StringComparer.OrdinalIgnoreCase))
                 {
-                    result.Add(id);
+                    allowedIds.Add(id);
                 }
             }
         }
 
-        if (result.Count == 0)
+        if (allowedIds.Count == 0)
         {
-            result.AddRange(content.Merchants.Keys.OrderBy(k => k, StringComparer.Ordinal).Take(maxCount));
+            allowedIds.AddRange(universe.OrderBy(k => k, StringComparer.Ordinal));
         }
 
-        return result.Take(maxCount).ToList();
+        if (!useArchetypes)
+        {
+            return allowedIds.Take(maxCount).ToList();
+        }
+
+        var themeTags = theme?.ThemeTags is not null
+            ? new HashSet<string>(theme.ThemeTags, StringComparer.OrdinalIgnoreCase)
+            : new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var tier = Math.Clamp(request.SettlementTier, 1, 3);
+        var danger = Math.Clamp(request.DangerTier, 1, 4);
+        var allowedSet = allowedIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        bool IsCompatible(MerchantArchetypeDefinition archetype)
+        {
+            if (archetype.Weight < 1 || !allowedSet.Contains(archetype.Id))
+            {
+                return false;
+            }
+
+            if (archetype.ThemeTags is { Count: > 0 } &&
+                (themeTags.Count == 0 || !archetype.ThemeTags.Any(themeTags.Contains)))
+            {
+                return false;
+            }
+
+            if (archetype.AnyBiomeIds is { Count: > 0 } &&
+                !archetype.AnyBiomeIds.Contains(request.BiomeId, StringComparer.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (archetype.EligibleSettlementTiers is { Count: > 0 } && !archetype.EligibleSettlementTiers.Contains(tier))
+            {
+                return false;
+            }
+
+            return danger >= archetype.MinDangerTier && danger <= archetype.MaxDangerTier;
+        }
+
+        var compatible = allowedIds
+            .Where(id => content.MerchantArchetypes.TryGetValue(id, out var archetype) && IsCompatible(archetype))
+            .Select(id => content.MerchantArchetypes[id])
+            .OrderBy(a => a.Id, StringComparer.Ordinal)
+            .ToList();
+        var normal = compatible.Where(a => !a.IsFallback).ToList();
+        var pool = normal.Count > 0 ? normal : compatible.Where(a => a.IsFallback).ToList();
+        if (pool.Count == 0)
+        {
+            pool = allowedIds
+                .Where(id => content.MerchantArchetypes.ContainsKey(id))
+                .Select(id => content.MerchantArchetypes[id])
+                .OrderBy(a => a.Id, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        if (pool.Count == 0)
+        {
+            return allowedIds.Take(maxCount).ToList();
+        }
+
+        var roleGroups = maxCount switch
+        {
+            1 => new[]
+            {
+                new[] { MerchantType.GuildQuartermaster, MerchantType.GeneralStore, MerchantType.TravelingMerchant, MerchantType.Artisan, MerchantType.Apothecary, MerchantType.Blacksmith },
+            },
+            3 => new[]
+            {
+                new[] { MerchantType.Tavern, MerchantType.Inn },
+                new[] { MerchantType.Blacksmith, MerchantType.Armorer, MerchantType.Artisan },
+                new[] { MerchantType.Apothecary, MerchantType.Alchemist, MerchantType.Temple },
+            },
+            _ => new[]
+            {
+                new[] { MerchantType.Tavern, MerchantType.Inn },
+                new[] { MerchantType.Blacksmith, MerchantType.Armorer, MerchantType.Artisan },
+                new[] { MerchantType.Apothecary, MerchantType.Alchemist, MerchantType.Temple },
+                new[] { MerchantType.GuildQuartermaster, MerchantType.GeneralStore, MerchantType.TravelingMerchant, MerchantType.ArcaneShop, MerchantType.Fence, MerchantType.BlackMarket },
+            },
+        };
+
+        var remaining = new List<MerchantArchetypeDefinition>(pool);
+        var selected = new List<string>();
+        foreach (var group in roleGroups)
+        {
+            if (selected.Count >= maxCount || remaining.Count == 0)
+            {
+                break;
+            }
+
+            var matching = remaining.Where(a => group.Contains(a.MerchantType)).OrderBy(a => a.Id, StringComparer.Ordinal).ToList();
+            var candidates = matching.Count > 0 ? matching : remaining.OrderBy(a => a.Id, StringComparer.Ordinal).ToList();
+            var totalWeight = candidates.Sum(a => Math.Max(1, a.Weight));
+            var roll = rng.NextInt(0, Math.Max(0, totalWeight - 1));
+            rng = roll.Next;
+            var cumulative = 0;
+            MerchantArchetypeDefinition? picked = null;
+            foreach (var candidate in candidates)
+            {
+                cumulative += Math.Max(1, candidate.Weight);
+                if (roll.Value < cumulative)
+                {
+                    picked = candidate;
+                    break;
+                }
+            }
+
+            picked ??= candidates[0];
+            remaining.Remove(picked);
+            selected.Add(picked.Id);
+        }
+
+        return selected;
+    }
+
+    private static string? PickMerchantForBuilding(
+        List<string> merchants,
+        GameContent content,
+        SettlementBuildingKind kind,
+        HashSet<string> used,
+        ref int fallbackIdx)
+    {
+        var acceptableTypes = kind switch
+        {
+            SettlementBuildingKind.Tavern => new[] { MerchantType.Tavern, MerchantType.Inn },
+            SettlementBuildingKind.Smithy => new[] { MerchantType.Blacksmith, MerchantType.Armorer, MerchantType.Artisan },
+            SettlementBuildingKind.Apothecary => new[] { MerchantType.Apothecary, MerchantType.Alchemist, MerchantType.Temple },
+            SettlementBuildingKind.Quartermaster => new[] { MerchantType.GuildQuartermaster, MerchantType.GeneralStore, MerchantType.TravelingMerchant, MerchantType.ArcaneShop, MerchantType.Fence, MerchantType.BlackMarket, MerchantType.Artisan },
+            _ => Array.Empty<MerchantType>(),
+        };
+
+        foreach (var merchantId in merchants)
+        {
+            if (used.Contains(merchantId))
+            {
+                continue;
+            }
+
+            MerchantType? merchantType = null;
+            if (content.MerchantArchetypes.TryGetValue(merchantId, out var archetype))
+            {
+                merchantType = archetype.MerchantType;
+            }
+            else if (content.Merchants.TryGetValue(merchantId, out var legacy))
+            {
+                merchantType = legacy.MerchantType;
+            }
+
+            if (merchantType is { } type && acceptableTypes.Contains(type))
+            {
+                used.Add(merchantId);
+                return merchantId;
+            }
+        }
+
+        foreach (var merchantId in merchants)
+        {
+            if (used.Add(merchantId))
+            {
+                fallbackIdx++;
+                return merchantId;
+            }
+        }
+
+        return null;
     }
 
     private static List<string> ResolveNpcIds(SiteTemplate? template, GameContent content, int maxCount)

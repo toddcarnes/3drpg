@@ -1,0 +1,141 @@
+{
+  "id": "frontier-temple-alms",
+  "name": "Temple Alms & Healing",
+  "description": "A shrine counter providing healing, holy items, and quiet counsel.",
+  "schemaVersion": 1,
+  "merchantType": "Temple",
+  "weight": 9,
+  "tags": [
+    "temple",
+    "healing",
+    "faith"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "minDangerTier": 1,
+  "maxDangerTier": 4,
+  "npcTemplateIds": [
+    "temple-healer"
+  ],
+  "specializations": [
+    "Healing",
+    "HolyItems"
+  ],
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 20000,
+    "maxCopper": 40000,
+    "restockCopperDelta": 8000,
+    "restockTargetCopper": 20000
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": false,
+    "minBuyValueCopper": 1
+  },
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 7,
+    "closeHour": 20
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 13,
+    "allowedSkills": [
+      "persuasion",
+      "intimidation"
+    ],
+    "maxAttemptsPerVisit": 2
+  },
+  "stockEntries": [
+    {
+      "entryId": "healers-kit",
+      "itemIds": [
+        "healers-kit"
+      ],
+      "minQuantity": 2,
+      "maxQuantity": 5,
+      "weight": 5,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "holy-water",
+      "itemIds": [
+        "holy-water"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 4,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "holy-symbol",
+      "itemIds": [
+        "holy-symbol"
+      ],
+      "minQuantity": 2,
+      "maxQuantity": 6,
+      "weight": 4,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "candle",
+      "itemIds": [
+        "candle"
+      ],
+      "minQuantity": 4,
+      "maxQuantity": 12,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "rations",
+      "itemIds": [
+        "rations"
+      ],
+      "minQuantity": 3,
+      "maxQuantity": 8,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    }
+  ],
+  "version": 1,
+  "serviceIds": [
+    "spell-cure-wounds",
+    "spell-identify"
+  ],
+  "eligibleFactionCategories": [
+    "Order",
+    "Town",
+    "City",
+    "Cult"
+  ]
+}

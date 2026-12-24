@@ -1,0 +1,77 @@
+{
+  "id": "frontier-magistrate",
+  "name": "Frontier Magistrate",
+  "description": "A appointed local magistrate or noble who administers frontier law and commissions regional work.",
+  "schemaVersion": 1,
+  "role": "Noble",
+  "speciesIds": [
+    "human",
+    "halfling",
+    "dwarf",
+    "elf"
+  ],
+  "backgroundIds": [
+    "acolyte",
+    "sage"
+  ],
+  "minLevel": 2,
+  "maxLevel": 4,
+  "alignmentOptions": [
+    "Lawful Neutral",
+    "Lawful Good",
+    "Neutral"
+  ],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": [
+    "insight",
+    "persuasion"
+  ],
+  "languageIds": [
+    "common"
+  ],
+  "startingItemIds": [
+    "dagger",
+    "rations",
+    "torch"
+  ],
+  "currencyCpMin": 500,
+  "currencyCpMax": 2000,
+  "factionId": "wilds-wardens",
+  "eligibleFactionCategories": [
+    "Town",
+    "City",
+    "Region",
+    "Guild"
+  ],
+  "defaultAttitude": "Indifferent",
+  "dispositionTags": [
+    "formal",
+    "judicious"
+  ],
+  "schedule": [
+    {
+      "startHour": 7,
+      "endHour": 19,
+      "activity": "Administer",
+      "locationTag": "guildhall"
+    },
+    {
+      "startHour": 19,
+      "endHour": 22,
+      "activity": "Dine",
+      "locationTag": "tavern-common-room"
+    },
+    {
+      "startHour": 22,
+      "endHour": 7,
+      "activity": "Sleep",
+      "locationTag": "residence"
+    }
+  ],
+  "questTemplateIds": [
+    "radiant-investigate-shrine",
+    "radiant-scout-region"
+  ],
+  "exportableToModPack": true
+}

@@ -17,7 +17,7 @@
     {
       "slotId": "recipient-merchant",
       "targetKind": "Merchant",
-      "merchantIds": ["frontier-camp-quartermaster", "settlement-blacksmith", "settlement-apothecary", "settlement-tavern-keeper"]
+      "merchantIds": ["frontier-quartermaster", "frontier-general-store", "frontier-blacksmith", "frontier-apothecary", "frontier-tavern"]
     }
   ],
   "objectives": [

@@ -18,6 +18,7 @@
   "currencyCpMin": 150,
   "currencyCpMax": 600,
   "factionId": "lantern-scholars",
+  "eligibleFactionCategories": ["Order", "Cult", "Town", "City", "Guild"],
   "defaultAttitude": "Friendly",
   "dispositionTags": ["compassionate", "calm"],
   "schedule": [

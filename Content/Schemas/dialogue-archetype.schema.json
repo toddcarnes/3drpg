@@ -1,0 +1,159 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/dialogue-archetype.schema.json",
+  "title": "Procedural Dialogue Archetype",
+  "type": "object",
+  "required": ["id", "name", "description", "entryNodeId", "nodes"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "integer", "minimum": 1, "default": 1 },
+    "entryNodeId": { "type": "string", "minLength": 1 },
+    "weight": { "type": "integer", "minimum": 1, "default": 10 },
+    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "themeTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "anyBiomeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleSettlementTiers": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 3 } },
+    "eligibleNpcRoles": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["Guard", "Scout", "Merchant", "Innkeeper", "Artisan", "Scholar", "Priest", "Bandit", "Adventurer", "Noble", "Commoner", "GuildAgent", "Fence", "Custom"]
+      }
+    },
+    "eligibleFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "excludedFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "eligibleFactionTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "requiresQuestTemplate": { "type": "boolean", "default": false },
+    "eligibleQuestTemplateCategories": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["Bounty", "ClearSite", "Fetch", "Delivery", "Escort", "Defend", "Investigation", "Exploration", "Crafting", "FactionTask", "Custom"]
+      }
+    },
+    "eligibleQuestTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "entryConditions": { "$ref": "#/definitions/condition" },
+    "onEnterEffects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
+    "onExitEffects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "speaker", "text"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "speaker": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 },
+          "localizationKey": { "type": "string", "minLength": 1 },
+          "autoNextNodeId": { "type": "string", "minLength": 1 },
+          "endsDialogue": { "type": "boolean" },
+          "onEnterEffects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["id", "text"],
+              "properties": {
+                "id": { "type": "string", "minLength": 1 },
+                "text": { "type": "string", "minLength": 1 },
+                "localizationKey": { "type": "string", "minLength": 1 },
+                "condition": { "$ref": "#/definitions/condition" },
+                "visibilityWhenUnavailable": { "type": "string", "enum": ["Hide", "ShowDisabled"] },
+                "disabledReason": { "type": "string" },
+                "nextNodeId": { "type": "string", "minLength": 1 },
+                "endsDialogue": { "type": "boolean" },
+                "skillCheck": {
+                  "type": "object",
+                  "required": ["ability", "dc", "successNodeId", "failureNodeId"],
+                  "properties": {
+                    "ability": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
+                    "skillId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                    "toolId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+                    "dc": { "type": "integer", "minimum": 1, "maximum": 40 },
+                    "advantage": { "type": "boolean" },
+                    "disadvantage": { "type": "boolean" },
+                    "influenceRetryHours": { "type": "integer", "minimum": 0 },
+                    "successNodeId": { "type": "string", "minLength": 1 },
+                    "failureNodeId": { "type": "string", "minLength": 1 },
+                    "successEffects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
+                    "failureEffects": { "type": "array", "items": { "$ref": "#/definitions/effect" } }
+                  },
+                  "additionalProperties": false
+                },
+                "effects": { "type": "array", "items": { "$ref": "#/definitions/effect" } }
+              },
+              "additionalProperties": false
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "isFallback": { "type": "boolean", "default": false },
+    "version": { "type": "integer", "minimum": 1, "default": 1 }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "factionCategory": {
+      "type": "string",
+      "enum": ["Guild", "Order", "Town", "City", "Region", "Militia", "MerchantLeague", "Cult", "CriminalOrganization", "Tribe", "Custom"]
+    },
+    "condition": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not", "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/condition" } },
+        "child": { "$ref": "#/definitions/condition" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "effect": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
+            "ModifyFactionReputation", "SetNpcAttitude",
+            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
+            "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
+            "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",
+            "Conditional"
+          ]
+        },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" },
+        "condition": { "$ref": "#/definitions/condition" },
+        "thenEffects": { "type": "array", "items": { "$ref": "#/definitions/effect" } },
+        "elseEffects": { "type": "array", "items": { "$ref": "#/definitions/effect" } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-scholar-lore",
+  "name": "Scholar Lore",
+  "description": "A scholar offering local history and warnings about nearby sites.",
+  "schemaVersion": 1,
+  "weight": 16,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Ah, a visitor in {settlement.name}. I study the old places of {region.name}.",
+      "choices": [
+        {
+          "id": "lore",
+          "text": "Tell me of {site.name}.",
+          "nextNodeId": "lore"
+        },
+        {
+          "id": "leave",
+          "text": "Goodbye.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "lore",
+      "speaker": "{npc.name}",
+      "text": "The ruins near {site.name} predate {faction.name}. Mind the wards, and bring an extra light.",
+      "choices": [
+        {
+          "id": "leave-lore",
+          "text": "I will be careful.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Scholar"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

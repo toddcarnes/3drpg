@@ -26,7 +26,7 @@ public static class ContentPackLoader
     /// <summary>Default maximum allowed .3drpgpack archive size for import (64 MiB).</summary>
     public const long DefaultMaxArchiveBytes = 64L * 1024 * 1024;
 
-    /// <summary>Canonical list of all 34 content-type directories supported in a Content Pack.</summary>
+    /// <summary>Canonical list of all 36 content-type directories supported in a Content Pack.</summary>
     public static readonly string[] AllContentTypes =
     {
         "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Skills", "Languages", "Conditions",
@@ -35,6 +35,7 @@ public static class ContentPackLoader
         "Merchants", "Services", "CraftingRecipes", "EconomyPolicies",
         "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables",
         "FactionArchetypes", "JurisdictionArchetypes", "EconomyArchetypes",
+        "MerchantArchetypes", "DialogueArchetypes",
     };
 
     /// <summary>Validates that a .3drpgpack archive is within size limits, has no path-traversal entries, and contains a valid pack.json.</summary>
@@ -334,6 +335,8 @@ public static class ContentPackLoader
         var factionArchetypes = new SortedDictionary<string, FactionArchetypeDefinition>(StringComparer.Ordinal);
         var jurisdictionArchetypes = new SortedDictionary<string, JurisdictionArchetypeDefinition>(StringComparer.Ordinal);
         var economyArchetypes = new SortedDictionary<string, EconomyArchetypeDefinition>(StringComparer.Ordinal);
+        var merchantArchetypes = new SortedDictionary<string, MerchantArchetypeDefinition>(StringComparer.Ordinal);
+        var dialogueArchetypes = new SortedDictionary<string, DialogueArchetypeDefinition>(StringComparer.Ordinal);
 
         foreach (var pack in orderedPacks)
         {
@@ -373,6 +376,8 @@ public static class ContentPackLoader
             ApplyLayer("FactionArchetypes", pack.Id, rawLayers, factionArchetypes, owners, warnings, settings, errors);
             ApplyLayer("JurisdictionArchetypes", pack.Id, rawLayers, jurisdictionArchetypes, owners, warnings, settings, errors);
             ApplyLayer("EconomyArchetypes", pack.Id, rawLayers, economyArchetypes, owners, warnings, settings, errors);
+            ApplyLayer("MerchantArchetypes", pack.Id, rawLayers, merchantArchetypes, owners, warnings, settings, errors);
+            ApplyLayer("DialogueArchetypes", pack.Id, rawLayers, dialogueArchetypes, owners, warnings, settings, errors);
 
             if (pack.Manifest.Removals is not null)
             {
@@ -425,7 +430,9 @@ public static class ContentPackLoader
                             nameTables,
                             factionArchetypes,
                             jurisdictionArchetypes,
-                            economyArchetypes);
+                            economyArchetypes,
+                            merchantArchetypes,
+                            dialogueArchetypes);
 
                         if (removed && owners.TryGetValue(contentType, out var typeOwners) && typeOwners.TryGetValue(id, out var prevOwner))
                         {
@@ -479,6 +486,8 @@ public static class ContentPackLoader
             FactionArchetypes = factionArchetypes,
             JurisdictionArchetypes = jurisdictionArchetypes,
             EconomyArchetypes = economyArchetypes,
+            MerchantArchetypes = merchantArchetypes,
+            DialogueArchetypes = dialogueArchetypes,
             Version = new ContentVersion(1, 0, 0, fingerprint),
             LoadedAt = DateTime.UtcNow,
         };
@@ -993,7 +1002,9 @@ public static class ContentPackLoader
         SortedDictionary<string, NameTableDefinition> nameTables,
         SortedDictionary<string, FactionArchetypeDefinition> factionArchetypes,
         SortedDictionary<string, JurisdictionArchetypeDefinition> jurisdictionArchetypes,
-        SortedDictionary<string, EconomyArchetypeDefinition> economyArchetypes)
+        SortedDictionary<string, EconomyArchetypeDefinition> economyArchetypes,
+        SortedDictionary<string, MerchantArchetypeDefinition> merchantArchetypes,
+        SortedDictionary<string, DialogueArchetypeDefinition> dialogueArchetypes)
         => contentType.ToLowerInvariant() switch
         {
             "classes" => classes.Remove(id),
@@ -1030,6 +1041,8 @@ public static class ContentPackLoader
             "factionarchetypes" => factionArchetypes.Remove(id),
             "jurisdictionarchetypes" => jurisdictionArchetypes.Remove(id),
             "economyarchetypes" => economyArchetypes.Remove(id),
+            "merchantarchetypes" => merchantArchetypes.Remove(id),
+            "dialoguearchetypes" => dialogueArchetypes.Remove(id),
             _ => false,
         };
 

@@ -72,7 +72,8 @@ public sealed class ProceduralContentTests
     /// <summary>
     /// Verifies that the Starter Procedural Generator Pack (endless-frontier) ships the full
     /// Watchtower-free building block set: 2 themes with 8 biomes and 8 site templates, 4 factions,
-    /// 1 jurisdiction, 10 NPC archetypes spanning all 9 SRD species, 4 merchants, 9 name tables,
+    /// 1 jurisdiction, 13 NPC archetypes spanning all 9 SRD species, 4 static merchants,
+    /// 16 procedural merchant archetypes, 20 dialogue archetypes, 9 name tables,
     /// 8 radiant quest templates, 8 CR 0-5 encounter tables, and 6 CR 0-5 loot tables.
     /// </summary>
     [Fact]
@@ -139,7 +140,7 @@ public sealed class ProceduralContentTests
         Assert.Contains("frontier-common-law", content.Jurisdictions.Keys);
         Assert.True(content.Jurisdictions["frontier-common-law"].LegalCode.Count >= 6);
 
-        // 10 NPC templates spanning core roles and all 9 SRD species
+        // 13 NPC templates spanning core roles and all 9 SRD species
         var expectedNpcs = new[]
         {
             "wilds-warden",
@@ -152,6 +153,9 @@ public sealed class ProceduralContentTests
             "frontier-commoner",
             "road-bandit",
             "wandering-adventurer",
+            "frontier-magistrate",
+            "frontier-guild-agent",
+            "frontier-fence",
         };
         foreach (var npcId in expectedNpcs)
         {
@@ -176,6 +180,12 @@ public sealed class ProceduralContentTests
         {
             Assert.Contains(merchantId, content.Merchants.Keys);
         }
+
+        Assert.Equal(16, content.MerchantArchetypes.Count);
+        Assert.Contains(content.MerchantArchetypes.Values, a => a.IsFallback);
+        Assert.Equal(20, content.DialogueArchetypes.Count);
+        Assert.Contains(content.DialogueArchetypes.Values, a => a.IsFallback);
+        Assert.Contains(content.DialogueArchetypes.Values, a => a.RequiresQuestTemplate);
 
         // 9 name tables covering all generator categories
         var expectedNameTables = new[]

@@ -90,7 +90,7 @@
         "village-blacksmith",
         "frontier-commoner"
       ],
-      "merchantIds": ["frontier-camp-quartermaster", "settlement-blacksmith", "settlement-tavern-keeper"],
+      "merchantIds": ["frozen-outpost-trader", "frontier-quartermaster", "frontier-general-store", "frontier-tavern", "frontier-blacksmith", "frontier-apothecary", "frontier-traveling-merchant", "frontier-caravan-provisions"],
       "nameTableId": "frontier-settlement-names",
       "fallbackSceneId": "frontier-camp"
     },

@@ -163,6 +163,7 @@ public sealed class JsonContentLoader : IContentLoader
             "Merchants", "Services", "CraftingRecipes", "EconomyPolicies",
             "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables",
             "FactionArchetypes", "JurisdictionArchetypes", "EconomyArchetypes",
+            "MerchantArchetypes", "DialogueArchetypes",
         };
         var hash = ComputeContentHash(this.contentRoot, folders);
         return new GameContent
@@ -201,6 +202,8 @@ public sealed class JsonContentLoader : IContentLoader
             FactionArchetypes = LoadOptionalType<FactionArchetypeDefinition>(this.contentRoot, "FactionArchetypes", this.settings),
             JurisdictionArchetypes = LoadOptionalType<JurisdictionArchetypeDefinition>(this.contentRoot, "JurisdictionArchetypes", this.settings),
             EconomyArchetypes = LoadOptionalType<EconomyArchetypeDefinition>(this.contentRoot, "EconomyArchetypes", this.settings),
+            MerchantArchetypes = LoadOptionalType<MerchantArchetypeDefinition>(this.contentRoot, "MerchantArchetypes", this.settings),
+            DialogueArchetypes = LoadOptionalType<DialogueArchetypeDefinition>(this.contentRoot, "DialogueArchetypes", this.settings),
             Version = new ContentVersion(1, 0, 0, hash),
             LoadedAt = DateTime.UtcNow,
         };

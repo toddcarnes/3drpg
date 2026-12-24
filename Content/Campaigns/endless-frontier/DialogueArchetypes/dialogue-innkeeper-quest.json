@@ -1,0 +1,88 @@
+{
+  "id": "dialogue-innkeeper-quest",
+  "name": "Innkeeper Quest Offer",
+  "description": "An innkeeper passing along a traveler's request.",
+  "schemaVersion": 1,
+  "weight": 12,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "A traveler left a request: {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "more",
+          "text": "Tell me more.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "decline",
+          "text": "No thanks.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} The road from {settlement.name} toward {site.name} is watched by {controller.name}.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will take it on.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            }
+          ]
+        },
+        {
+          "id": "decline-details",
+          "text": "Not tonight.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Safe travels, and come back to {merchant.name} when the work is done.",
+      "choices": [
+        {
+          "id": "leave",
+          "text": "I will.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Innkeeper"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Bounty",
+    "Delivery",
+    "ClearSite"
+  ]
+}

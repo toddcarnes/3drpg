@@ -1,0 +1,254 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/merchant-archetype.schema.json",
+  "title": "Procedural Merchant Archetype",
+  "type": "object",
+  "required": ["id", "name", "description", "merchantType", "wealth", "tradePolicy"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "schemaVersion": { "type": "integer", "minimum": 1, "default": 1 },
+    "merchantType": {
+      "type": "string",
+      "enum": [
+        "GeneralStore", "Blacksmith", "Armorer", "Apothecary", "Alchemist", "ArcaneShop",
+        "Tavern", "Inn", "Temple", "Stable", "GuildQuartermaster", "TravelingMerchant",
+        "Fence", "BlackMarket", "Trainer", "Artisan", "Custom"
+      ]
+    },
+    "weight": { "type": "integer", "minimum": 1, "default": 10 },
+    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "themeTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "anyBiomeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleSettlementTiers": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 3 } },
+    "minDangerTier": { "type": "integer", "minimum": 1, "maximum": 20, "default": 1 },
+    "maxDangerTier": { "type": "integer", "minimum": 1, "maximum": 20, "default": 4 },
+    "eligibleFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "excludedFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "eligibleFactionTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleEconomyTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleEconomyArchetypeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "npcTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "specializations": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "wealth": { "$ref": "#/definitions/merchantWealth" },
+    "tradePolicy": { "$ref": "#/definitions/merchantTradePolicy" },
+    "restockSchedule": { "$ref": "#/definitions/restockSchedule" },
+    "operatingHours": { "$ref": "#/definitions/shopSchedule" },
+    "haggling": { "$ref": "#/definitions/merchantHagglePolicy" },
+    "fence": { "$ref": "#/definitions/fencePolicy" },
+    "stockEntries": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/merchantStockPoolEntry" }
+    },
+    "stockProfiles": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/stockTableProfile" }
+    },
+    "serviceIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "recipeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "priceModifiers": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/priceModifierRule" }
+    },
+    "isFallback": { "type": "boolean", "default": false },
+    "version": { "type": "integer", "minimum": 1, "default": 1 }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "factionCategory": {
+      "type": "string",
+      "enum": ["Guild", "Order", "Town", "City", "Region", "Militia", "MerchantLeague", "Cult", "CriminalOrganization", "Tribe", "Custom"]
+    },
+    "merchantWealth": {
+      "type": "object",
+      "required": ["startingCopper"],
+      "properties": {
+        "unlimited": { "type": "boolean", "default": false },
+        "startingCopper": { "type": "integer", "minimum": 0 },
+        "maxCopper": { "type": "integer", "minimum": 0 },
+        "restockCopperDelta": { "type": "integer", "minimum": 0, "default": 0 },
+        "restockTargetCopper": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "merchantTradePolicy": {
+      "type": "object",
+      "properties": {
+        "buyPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0, "default": 1.0 },
+        "sellEquipmentFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 0.5 },
+        "sellValuablesFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 1.0 },
+        "sellMagicItemFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0, "default": 0.5 },
+        "acceptedItemTypes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "refusedItemTypes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "acceptedItemIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "refusedItemIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "acceptsStolenGoods": { "type": "boolean", "default": false },
+        "acceptsContraband": { "type": "boolean", "default": false },
+        "reportsStolenAttempt": { "type": "boolean", "default": false },
+        "minBuyValueCopper": { "type": "integer", "minimum": 0, "default": 0 },
+        "maxBuyValueCopper": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "merchantStockPoolEntry": {
+      "type": "object",
+      "required": ["entryId"],
+      "anyOf": [
+        { "required": ["itemId"] },
+        { "required": ["itemIds"] }
+      ],
+      "properties": {
+        "entryId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "itemId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "itemIds": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "minQuantity": { "type": "integer", "minimum": 0, "default": 1 },
+        "maxQuantity": { "type": "integer", "minimum": 1, "default": 1 },
+        "weight": { "type": "integer", "minimum": 1, "default": 1 },
+        "minSettlementTier": { "type": "integer", "minimum": 1, "maximum": 3, "default": 1 },
+        "maxSettlementTier": { "type": "integer", "minimum": 1, "maximum": 3, "default": 3 },
+        "minDangerTier": { "type": "integer", "minimum": 1, "maximum": 20, "default": 1 },
+        "maxDangerTier": { "type": "integer", "minimum": 1, "maximum": 20, "default": 4 },
+        "unique": { "type": "boolean", "default": false },
+        "limited": { "type": "boolean", "default": false },
+        "restockBehavior": { "type": "string", "enum": ["Full", "Incremental", "None", "Chance"], "default": "Full" },
+        "restockChance": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 1.0 },
+        "restockAmount": { "type": "integer", "minimum": 0, "default": 0 },
+        "priceMultiplierOverride": { "type": "number", "exclusiveMinimum": 0.0 },
+        "isContraband": { "type": "boolean", "default": false },
+        "isStolen": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "stockTableProfile": {
+      "type": "object",
+      "required": ["profileId", "minRolls", "maxRolls"],
+      "properties": {
+        "profileId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "categories": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "rarities": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "minLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "maxLevel": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "minRolls": { "type": "integer", "minimum": 0 },
+        "maxRolls": { "type": "integer", "minimum": 1 },
+        "budgetCopper": { "type": "integer", "minimum": 0 },
+        "tags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "allowedItemIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "excludedItemIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "lootTableId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "restockSchedule": {
+      "type": "object",
+      "required": ["mode"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["Never", "DailyDawn", "OnLongRest", "IntervalHours", "IntervalDays", "OnWorldEvent"] },
+        "intervalHours": { "type": "integer", "minimum": 0, "default": 24 },
+        "triggerEventKey": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._:-]*$" },
+        "restockCondition": { "$ref": "#/definitions/conditionExpression" },
+        "clearPlayerSoldItemsOnRestock": { "type": "boolean", "default": false }
+      },
+      "additionalProperties": false
+    },
+    "shopSchedule": {
+      "type": "object",
+      "properties": {
+        "alwaysOpen": { "type": "boolean", "default": false },
+        "openHour": { "type": "integer", "minimum": 0, "maximum": 23, "default": 8 },
+        "closeHour": { "type": "integer", "minimum": 1, "maximum": 24, "default": 20 },
+        "closedDays": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "accessCondition": { "$ref": "#/definitions/conditionExpression" },
+        "requiredFactionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "minReputationScore": { "type": "integer" },
+        "requiredGuildRankId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "greetingDialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "closedDialogueId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "merchantHagglePolicy": {
+      "type": "object",
+      "properties": {
+        "allowHaggling": { "type": "boolean", "default": true },
+        "baseDc": { "type": "integer", "minimum": 1, "maximum": 35, "default": 12 },
+        "allowedSkills": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "maxAttemptsPerVisit": { "type": "integer", "minimum": 0, "maximum": 20, "default": 2 },
+        "maxDiscountPercent": { "type": "number", "minimum": 0.0, "maximum": 0.75, "default": 0.2 },
+        "maxSellBonusPercent": { "type": "number", "minimum": 0.0, "maximum": 0.75, "default": 0.15 },
+        "successDiscountStep": { "type": "number", "minimum": 0.0, "maximum": 0.5, "default": 0.1 },
+        "failureMarkupStep": { "type": "number", "minimum": 0.0, "maximum": 0.5, "default": 0.05 },
+        "refuseTradeOnCriticalFail": { "type": "boolean", "default": false },
+        "cooldownHours": { "type": "integer", "minimum": 0, "default": 24 },
+        "attitudeDeltaOnFail": { "type": "integer", "minimum": -100, "maximum": 0, "default": -5 }
+      },
+      "additionalProperties": false
+    },
+    "fencePolicy": {
+      "type": "object",
+      "required": ["stolenSellFraction", "contrabandSellFraction"],
+      "properties": {
+        "isBlackMarket": { "type": "boolean", "default": false },
+        "stolenSellFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "contrabandSellFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+        "acceptedStolenCategories": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "acceptedContrabandCategories": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "launderingEnabled": { "type": "boolean", "default": true },
+        "launderingFeeFraction": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.2 },
+        "launderingMinFeeCopper": { "type": "integer", "minimum": 0, "default": 100 },
+        "launderingDurationHours": { "type": "integer", "minimum": 0, "default": 24 },
+        "heatRiskPerTransaction": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.05 },
+        "stingRiskChance": { "type": "number", "minimum": 0.0, "maximum": 1.0, "default": 0.0 },
+        "exposureCrimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "discoveryCondition": { "$ref": "#/definitions/conditionExpression" },
+        "contactNpcId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "priceModifierRule": {
+      "type": "object",
+      "required": ["id", "name", "scope"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "enum": ["Buy", "Sell", "Service", "All"] },
+        "multiplierDelta": { "type": "number", "minimum": -0.95, "maximum": 5.0 },
+        "flatCopperDelta": { "type": "integer" },
+        "priority": { "type": "integer" },
+        "regionIds": { "type": "array", "items": { "type": "string", "pattern": "^(\\{siteId\\}|[a-z0-9-]+)$" } },
+        "factionIds": { "type": "array", "items": { "type": "string", "pattern": "^(\\{controller\\}|[a-z0-9-]+)$" } },
+        "itemTypes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "itemTags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "visibleToPlayer": { "type": "boolean" },
+        "displayLabel": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "conditionExpression": {
+      "type": "object",
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "And", "Or", "Not", "Flag", "Counter", "Variable",
+            "QuestStatus", "QuestStage", "ObjectiveComplete",
+            "FactionReputation", "NpcAttitude",
+            "ActorLevel", "ActorClass", "ActorSpecies", "ActorSkillProficiency",
+            "HasItem", "KnowsSpell", "Discovery", "RegionState", "ClockElapsed"
+          ]
+        },
+        "children": { "type": "array", "items": { "$ref": "#/definitions/conditionExpression" } },
+        "child": { "$ref": "#/definitions/conditionExpression" },
+        "key": { "type": "string" },
+        "targetId": { "type": "string" },
+        "secondaryId": { "type": "string" },
+        "operator": { "type": "string", "enum": ["==", "!=", "<", "<=", ">", ">="] },
+        "boolValue": { "type": "boolean" },
+        "intValue": { "type": "integer" },
+        "stringValue": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

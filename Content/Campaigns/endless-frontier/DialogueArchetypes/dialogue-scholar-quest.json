@@ -1,0 +1,88 @@
+{
+  "id": "dialogue-scholar-quest",
+  "name": "Scholar Quest Offer",
+  "description": "A scholar commissioning an investigation or fetch.",
+  "schemaVersion": 1,
+  "weight": 14,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "I have a commission: {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "go-on",
+          "text": "Go on.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "later",
+          "text": "Another time.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Look for answers near {site.name}.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will investigate.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text": "Not today.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Bring what you find back to {settlement.name}. {faction.name} will be grateful.",
+      "choices": [
+        {
+          "id": "leave",
+          "text": "I will return.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Scholar"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Investigation",
+    "Fetch",
+    "Exploration"
+  ]
+}

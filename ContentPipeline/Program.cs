@@ -58,7 +58,9 @@ internal static class Program
         "NameTables",
         "FactionArchetypes",
         "JurisdictionArchetypes",
-        "EconomyArchetypes"
+        "EconomyArchetypes",
+        "MerchantArchetypes",
+        "DialogueArchetypes"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -96,7 +98,9 @@ internal static class Program
         ["NameTables"] = "name-table.schema.json",
         ["FactionArchetypes"] = "faction-archetype.schema.json",
         ["JurisdictionArchetypes"] = "jurisdiction-archetype.schema.json",
-        ["EconomyArchetypes"] = "economy-archetype.schema.json"
+        ["EconomyArchetypes"] = "economy-archetype.schema.json",
+        ["MerchantArchetypes"] = "merchant-archetype.schema.json",
+        ["DialogueArchetypes"] = "dialogue-archetype.schema.json"
     };
 
     /// <summary>

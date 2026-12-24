@@ -1,0 +1,94 @@
+{
+  "id": "dialogue-merchant-quest",
+  "name": "Merchant Quest Offer",
+  "description": "A merchant offering a delivery, fetch, crafting, or guild contract.",
+  "schemaVersion": 1,
+  "weight": 14,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Looking for work? {quest.title} needs doing. {quest.offer}",
+      "choices": [
+        {
+          "id": "listen",
+          "text": "I am listening.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "leave",
+          "text": "Not today.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Visit {site.name} and ask for {target.name}.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "Consider it handled.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            },
+            {
+              "intValue": 1,
+              "kind": "ModifyFactionReputation",
+              "targetId": "{faction.id}"
+            }
+          ]
+        },
+        {
+          "id": "decline-details",
+          "text": "Maybe later.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Good. {merchant.name} will have your payment ready.",
+      "choices": [
+        {
+          "id": "leave-accepted",
+          "text": "Done.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Merchant"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Delivery",
+    "Fetch",
+    "Crafting",
+    "FactionTask"
+  ]
+}

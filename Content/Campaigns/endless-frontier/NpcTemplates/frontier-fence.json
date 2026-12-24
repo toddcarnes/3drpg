@@ -1,0 +1,70 @@
+{
+  "id": "frontier-fence",
+  "name": "Frontier Fence",
+  "description": "A discreet black-market contact dealing in stolen goods and forbidden wares.",
+  "schemaVersion": 1,
+  "role": "Fence",
+  "speciesIds": [
+    "human",
+    "halfling",
+    "gnome",
+    "tiefling"
+  ],
+  "backgroundIds": [
+    "criminal"
+  ],
+  "minLevel": 1,
+  "maxLevel": 3,
+  "alignmentOptions": [
+    "Neutral",
+    "Chaotic Neutral"
+  ],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": [
+    "deception",
+    "sleight-of-hand"
+  ],
+  "languageIds": [
+    "common"
+  ],
+  "startingItemIds": [
+    "dagger",
+    "backpack",
+    "rations"
+  ],
+  "currencyCpMin": 200,
+  "currencyCpMax": 900,
+  "factionId": "iron-raiders",
+  "eligibleFactionCategories": [
+    "CriminalOrganization",
+    "MerchantLeague",
+    "City"
+  ],
+  "defaultAttitude": "Indifferent",
+  "dispositionTags": [
+    "secretive",
+    "wary"
+  ],
+  "schedule": [
+    {
+      "startHour": 8,
+      "endHour": 16,
+      "activity": "Rest",
+      "locationTag": "quarters"
+    },
+    {
+      "startHour": 16,
+      "endHour": 23,
+      "activity": "Fence",
+      "locationTag": "market"
+    },
+    {
+      "startHour": 23,
+      "endHour": 8,
+      "activity": "Sleep",
+      "locationTag": "quarters"
+    }
+  ],
+  "exportableToModPack": true
+}

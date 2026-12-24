@@ -1,0 +1,75 @@
+{
+  "id": "dialogue-innkeeper-greeting",
+  "name": "Innkeeper Greeting",
+  "description": "An innkeeper offering lodging and local rumors.",
+  "schemaVersion": 1,
+  "weight": 20,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Welcome to {merchant.name}. A warm bed and a hot meal await you in {settlement.name}.",
+      "choices": [
+        {
+          "id": "rumor",
+          "text": "What is the word around town?",
+          "nextNodeId": "rumor"
+        },
+        {
+          "id": "room",
+          "text": "I will take a room.",
+          "nextNodeId": "room"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "rumor",
+      "speaker": "{npc.name}",
+      "text": "Folk speak of {site.name}. {faction.name} has been asking questions.",
+      "choices": [
+        {
+          "id": "leave-rumor",
+          "text": "Interesting.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "room",
+      "speaker": "{npc.name}",
+      "text": "Modest lodging is available for the night. Rest well in {settlement.name}.",
+      "choices": [
+        {
+          "id": "leave-room",
+          "text": "Thank you.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Innkeeper"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

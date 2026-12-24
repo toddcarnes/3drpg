@@ -1,0 +1,93 @@
+{
+  "id": "dialogue-priest-quest",
+  "name": "Priest Quest Offer",
+  "description": "A priest requesting help with an investigation, fetch, or exploration.",
+  "schemaVersion": 1,
+  "weight": 12,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "The faithful ask for aid: {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "needed",
+          "text": "Tell me what is needed.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "later",
+          "text": "Not now.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Look for answers near {site.name}.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will help.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            },
+            {
+              "intValue": 2,
+              "kind": "ModifyFactionReputation",
+              "targetId": "{faction.id}"
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text": "I cannot right now.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "May your path be clear. Return to {settlement.name} when it is done.",
+      "choices": [
+        {
+          "id": "leave",
+          "text": "I will return.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Priest"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Investigation",
+    "Fetch",
+    "Exploration"
+  ]
+}

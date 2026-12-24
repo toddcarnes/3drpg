@@ -1,0 +1,94 @@
+{
+  "id": "dialogue-guard-quest",
+  "name": "Guard Quest Offer",
+  "description": "A guard offering a bounty or patrol contract.",
+  "schemaVersion": 1,
+  "weight": 14,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "We could use help with a contract: {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "ask-details",
+          "text": "Tell me more.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "decline",
+          "text": "Not now.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Track it down near {site.name}.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will look into it.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            },
+            {
+              "intValue": 1,
+              "kind": "ModifyFactionReputation",
+              "targetId": "{faction.id}"
+            }
+          ]
+        },
+        {
+          "id": "later",
+          "text": "Maybe later.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Good. {controller.name} will remember this.",
+      "choices": [
+        {
+          "id": "done",
+          "text": "Until then.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Guard"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Bounty",
+    "ClearSite",
+    "Investigation",
+    "Exploration"
+  ]
+}

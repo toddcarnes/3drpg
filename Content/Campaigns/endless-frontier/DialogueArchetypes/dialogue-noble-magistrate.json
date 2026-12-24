@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-noble-magistrate",
+  "name": "Noble Magistrate",
+  "description": "A magistrate explaining local law and authority.",
+  "schemaVersion": 1,
+  "weight": 18,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "I administer {settlement.name}. See that you respect the laws of {jurisdiction.name}.",
+      "choices": [
+        {
+          "id": "of-course",
+          "text": "Of course.",
+          "nextNodeId": "law"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "law",
+      "speaker": "{npc.name}",
+      "text": "Under {controller.name}, theft and brawling are costly affairs.",
+      "choices": [
+        {
+          "id": "leave-law",
+          "text": "I understand.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Noble"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

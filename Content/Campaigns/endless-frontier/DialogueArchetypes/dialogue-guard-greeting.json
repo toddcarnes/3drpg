@@ -1,0 +1,75 @@
+{
+  "id": "dialogue-guard-greeting",
+  "name": "Guard Greeting",
+  "description": "A settlement guard greeting, law reminder, and local warning.",
+  "schemaVersion": 1,
+  "weight": 18,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Halt, traveler. I keep the watch over {settlement.name} under the authority of {faction.name}.",
+      "choices": [
+        {
+          "id": "pass-through",
+          "text": "Just passing through.",
+          "nextNodeId": "pass"
+        },
+        {
+          "id": "ask-law",
+          "text": "What troubles the town?",
+          "nextNodeId": "info"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "pass",
+      "speaker": "{npc.name}",
+      "text": "Then keep your blade sheathed inside {jurisdiction.name}. Move along.",
+      "choices": [
+        {
+          "id": "leave-pass",
+          "text": "Understood.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "info",
+      "speaker": "{npc.name}",
+      "text": "Watch out for trouble near {site.name}. {controller.name} pays for information that keeps the peace.",
+      "choices": [
+        {
+          "id": "leave-info",
+          "text": "Good to know.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Guard"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

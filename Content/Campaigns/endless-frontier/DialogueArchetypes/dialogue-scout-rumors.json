@@ -1,0 +1,100 @@
+{
+  "id": "dialogue-scout-rumors",
+  "name": "Scout Rumors",
+  "description": "A scout shares trail warnings and can be persuaded for more detail.",
+  "schemaVersion": 1,
+  "weight": 16,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "You look like someone who can handle the wilds around {settlement.name}.",
+      "choices": [
+        {
+          "id": "report",
+          "text": "What have you seen?",
+          "nextNodeId": "report"
+        },
+        {
+          "id": "press",
+          "text": "[Persuasion DC 10] Press for details.",
+          "skillCheck": {
+            "ability": "Charisma",
+            "skillId": "persuasion",
+            "dc": 10,
+            "successNodeId": "success",
+            "failureNodeId": "failure",
+            "successEffects": [
+              {
+                "stringValue": "Friendly",
+                "kind": "SetNpcAttitude",
+                "targetId": "{npc.id}"
+              }
+            ]
+          }
+        },
+        {
+          "id": "leave",
+          "text": "Safe roads.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "report",
+      "speaker": "{npc.name}",
+      "text": "A path leads toward {site.name}. Keep an eye on the weather in {region.name}.",
+      "choices": [
+        {
+          "id": "leave-report",
+          "text": "I will.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "success",
+      "speaker": "{npc.name}",
+      "text": "You have a steady manner. I will mark the trail toward {site.name} on your map.",
+      "choices": [
+        {
+          "id": "leave-success",
+          "text": "Much obliged.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "failure",
+      "speaker": "{npc.name}",
+      "text": "Nothing more to share. Move carefully in {region.name}.",
+      "choices": [
+        {
+          "id": "leave-failure",
+          "text": "Fair enough.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Scout"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

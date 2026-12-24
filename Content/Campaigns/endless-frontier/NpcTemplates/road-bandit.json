@@ -19,6 +19,7 @@
   "currencyCpMin": 50,
   "currencyCpMax": 300,
   "factionId": "iron-raiders",
+  "eligibleFactionCategories": ["CriminalOrganization", "Tribe", "Cult"],
   "defaultAttitude": "Hostile",
   "dispositionTags": ["opportunistic", "ruthless"],
   "schedule": [

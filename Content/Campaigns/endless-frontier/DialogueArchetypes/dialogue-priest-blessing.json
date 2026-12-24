@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-priest-blessing",
+  "name": "Priest Blessing",
+  "description": "A temple healer offering a blessing and local reassurance.",
+  "schemaVersion": 1,
+  "weight": 18,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Peace be upon you. {jurisdiction.name} shelters all who come in good faith.",
+      "choices": [
+        {
+          "id": "blessing",
+          "text": "A blessing?",
+          "nextNodeId": "blessing"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "blessing",
+      "speaker": "{npc.name}",
+      "text": "May {faction.name} watch your steps near {site.name}.",
+      "choices": [
+        {
+          "id": "leave-blessing",
+          "text": "Thank you.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Priest"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

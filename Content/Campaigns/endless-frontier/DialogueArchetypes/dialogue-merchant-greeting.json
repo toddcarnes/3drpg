@@ -1,0 +1,75 @@
+{
+  "id": "dialogue-merchant-greeting",
+  "name": "Merchant Greeting",
+  "description": "A friendly shopkeeper greeting and trade invitation.",
+  "schemaVersion": 1,
+  "weight": 20,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Welcome to {merchant.name}! Fresh stock from across {settlement.name}.",
+      "choices": [
+        {
+          "id": "shop",
+          "text": "Let us talk shop.",
+          "nextNodeId": "shop"
+        },
+        {
+          "id": "look",
+          "text": "Just looking.",
+          "nextNodeId": "look"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "shop",
+      "speaker": "{npc.name}",
+      "text": "Ask about anything you need. {economy.name} keeps prices fair here.",
+      "choices": [
+        {
+          "id": "leave-shop",
+          "text": "Thanks.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "look",
+      "speaker": "{npc.name}",
+      "text": "Take your time. The roads around {site.name} are long, so stock up well.",
+      "choices": [
+        {
+          "id": "leave-look",
+          "text": "I will.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Merchant"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

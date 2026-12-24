@@ -737,7 +737,9 @@ public sealed record NpcTemplateDefinition(
     IReadOnlyList<string>? ServiceIds = null,
     bool ExportableToModPack = true,
     string? UniqueOverrideNpcId = null,
-    IReadOnlyList<NpcTemplateMigration>? Migrations = null)
+    IReadOnlyList<NpcTemplateMigration>? Migrations = null,
+    IReadOnlyList<FactionCategory>? EligibleFactionCategories = null,
+    IReadOnlyList<string>? EligibleFactionTags = null)
     : ContentDefinition(Id, Name, Description);
 
 /// <summary>

@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-adventurer-banter",
+  "name": "Adventurer Banter",
+  "description": "A fellow adventurer swapping road stories.",
+  "schemaVersion": 1,
+  "weight": 16,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Hail! {settlement.name} is the best stop before {site.name}.",
+      "choices": [
+        {
+          "id": "tale",
+          "text": "Seen anything strange?",
+          "nextNodeId": "tale"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "tale",
+      "speaker": "{npc.name}",
+      "text": "A company set out into {region.name} and came back talking of {site.name}.",
+      "choices": [
+        {
+          "id": "leave-tale",
+          "text": "Sounds worth a look.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Adventurer"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

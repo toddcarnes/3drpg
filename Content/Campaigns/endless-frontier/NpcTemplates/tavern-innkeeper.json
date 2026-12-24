@@ -16,6 +16,7 @@
   "currencyCpMin": 300,
   "currencyCpMax": 1200,
   "factionId": "free-merchants-league",
+  "eligibleFactionCategories": ["MerchantLeague", "Guild", "Town", "City"],
   "defaultAttitude": "Friendly",
   "dispositionTags": ["jovial", "connected"],
   "schedule": [

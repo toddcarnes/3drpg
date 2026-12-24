@@ -1,0 +1,81 @@
+{
+  "id": "frontier-guild-agent",
+  "name": "Guild Factor",
+  "description": "A guild or trade-league representative recruiting freelancers and brokering contracts.",
+  "schemaVersion": 1,
+  "role": "GuildAgent",
+  "speciesIds": [
+    "human",
+    "halfling",
+    "gnome",
+    "dwarf",
+    "tiefling"
+  ],
+  "backgroundIds": [
+    "criminal",
+    "sage",
+    "soldier"
+  ],
+  "minLevel": 2,
+  "maxLevel": 4,
+  "alignmentOptions": [
+    "Lawful Neutral",
+    "Neutral",
+    "Neutral Good"
+  ],
+  "nameTableId": "frontier-human-names",
+  "abilityMethod": "StandardArray",
+  "skillProficiencyIds": [
+    "persuasion",
+    "insight",
+    "deception"
+  ],
+  "languageIds": [
+    "common"
+  ],
+  "startingItemIds": [
+    "dagger",
+    "backpack",
+    "rations"
+  ],
+  "lootTableId": "wilds-individual-tier2",
+  "currencyCpMin": 300,
+  "currencyCpMax": 1500,
+  "factionId": "free-merchants-league",
+  "eligibleFactionCategories": [
+    "Guild",
+    "MerchantLeague",
+    "Town",
+    "City"
+  ],
+  "defaultAttitude": "Indifferent",
+  "dispositionTags": [
+    "shrewd",
+    "connected"
+  ],
+  "schedule": [
+    {
+      "startHour": 8,
+      "endHour": 18,
+      "activity": "Broker",
+      "locationTag": "guildhall"
+    },
+    {
+      "startHour": 18,
+      "endHour": 22,
+      "activity": "Socialize",
+      "locationTag": "tavern-common-room"
+    },
+    {
+      "startHour": 22,
+      "endHour": 8,
+      "activity": "Sleep",
+      "locationTag": "quarters"
+    }
+  ],
+  "questTemplateIds": [
+    "radiant-recover-relic",
+    "radiant-clear-ruin"
+  ],
+  "exportableToModPack": true
+}

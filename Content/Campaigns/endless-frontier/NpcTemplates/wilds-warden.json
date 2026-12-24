@@ -19,8 +19,10 @@
   "currencyCpMin": 50,
   "currencyCpMax": 200,
   "factionId": "wilds-wardens",
+  "eligibleFactionCategories": ["Militia", "Region", "Town", "City"],
   "defaultAttitude": "Friendly",
   "dispositionTags": ["dutiful", "vigilant"],
+  "questTemplateIds": ["radiant-goblin-bounty", "radiant-clear-cavern", "radiant-beast-hunt"],
   "schedule": [
     { "startHour": 6, "endHour": 18, "activity": "Patrol", "locationTag": "outpost-gate" },
     { "startHour": 18, "endHour": 22, "activity": "Rest", "locationTag": "barracks" },

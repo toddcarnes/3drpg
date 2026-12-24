@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-commoner-greeting",
+  "name": "Commoner Greeting",
+  "description": "Everyday town gossip and directions for travelers.",
+  "schemaVersion": 1,
+  "weight": 20,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Good day, traveler. Welcome to {settlement.name} in the {region.name}.",
+      "choices": [
+        {
+          "id": "ask-news",
+          "text": "Any news from the road?",
+          "nextNodeId": "rumors"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "rumors",
+      "speaker": "{npc.name}",
+      "text": "They say trouble stirs near {site.name}, and {faction.name} is looking for capable hands.",
+      "choices": [
+        {
+          "id": "leave-rumors",
+          "text": "I will keep my eyes open.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Commoner"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

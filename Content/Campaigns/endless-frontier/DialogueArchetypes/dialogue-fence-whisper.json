@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-fence-whisper",
+  "name": "Fence Whisper",
+  "description": "A quiet black-market contact with contraband and a price.",
+  "schemaVersion": 1,
+  "weight": 18,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Keep your voice down. {merchant.name} moves cargo that never crossed a customs post.",
+      "choices": [
+        {
+          "id": "wares",
+          "text": "What is for sale?",
+          "nextNodeId": "wares"
+        },
+        {
+          "id": "leave",
+          "text": "I was never here.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "wares",
+      "speaker": "{npc.name}",
+      "text": "Tools, weapons, and forgotten goods from {settlement.name}. Coin first.",
+      "choices": [
+        {
+          "id": "leave-wares",
+          "text": "Understood.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Fence"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "id": "frontier-tavern",
+  "name": "Frontier Tavern & Inn",
+  "description": "Serves hot meals, ale, provisions, and modest lodging to road-weary travelers.",
+  "schemaVersion": 1,
+  "merchantType": "Tavern",
+  "weight": 16,
+  "tags": [
+    "tavern",
+    "inn",
+    "lodging",
+    "food"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "minDangerTier": 1,
+  "maxDangerTier": 4,
+  "npcTemplateIds": [
+    "tavern-innkeeper"
+  ],
+  "specializations": [
+    "Food",
+    "Lodging"
+  ],
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 20000,
+    "maxCopper": 40000,
+    "restockCopperDelta": 8000,
+    "restockTargetCopper": 20000
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": false,
+    "minBuyValueCopper": 1
+  },
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": true
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 12,
+    "allowedSkills": [
+      "persuasion"
+    ],
+    "maxAttemptsPerVisit": 2
+  },
+  "stockEntries": [
+    {
+      "entryId": "ale-mug",
+      "itemIds": [
+        "ale-mug"
+      ],
+      "minQuantity": 6,
+      "maxQuantity": 20,
+      "weight": 6,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "bread-loaf",
+      "itemIds": [
+        "bread-loaf"
+      ],
+      "minQuantity": 4,
+      "maxQuantity": 12,
+      "weight": 5,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "rations",
+      "itemIds": [
+        "rations"
+      ],
+      "minQuantity": 4,
+      "maxQuantity": 12,
+      "weight": 4,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "waterskin",
+      "itemIds": [
+        "waterskin"
+      ],
+      "minQuantity": 3,
+      "maxQuantity": 8,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "bedroll",
+      "itemIds": [
+        "bedroll"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "torch",
+      "itemIds": [
+        "torch"
+      ],
+      "minQuantity": 2,
+      "maxQuantity": 8,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    }
+  ],
+  "version": 1,
+  "serviceIds": [
+    "lodging-modest",
+    "hireling-skilled"
+  ]
+}

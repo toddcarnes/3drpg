@@ -18,6 +18,21 @@ using Engine.Core.Content;
 public static class ProceduralContentValidator
 {
     private static readonly Regex PatternTokenRegex = new(@"\{([a-z0-9-]+)\}", RegexOptions.Compiled);
+    private static readonly Regex DialogueTokenRegex = new(@"\{([A-Za-z0-9._-]+)\}", RegexOptions.Compiled);
+
+    private static readonly HashSet<string> KnownDialogueTokens = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "npc.name", "npc.title", "npc.role", "npc.id",
+        "settlement.name", "settlement.id", "settlement.tier",
+        "world.name", "region.name",
+        "faction.name", "faction.id", "controller.name", "controller.id",
+        "jurisdiction.name", "jurisdiction.id", "economy.name", "economy.id",
+        "merchant.name", "merchant.id",
+        "site.id", "site.name",
+        "quest.title", "quest.summary", "quest.offer", "quest.completion", "quest.target", "quest.templateId",
+        "speaker.name", "speaker.class", "speaker.species",
+        "target.name", "target.id",
+    };
 
     /// <summary>
     /// Validates all procedural content templates in <paramref name="content"/>.
@@ -35,7 +50,9 @@ public static class ProceduralContentValidator
             && content.NameTables.Count == 0
             && content.FactionArchetypes.Count == 0
             && content.JurisdictionArchetypes.Count == 0
-            && content.EconomyArchetypes.Count == 0)
+            && content.EconomyArchetypes.Count == 0
+            && content.MerchantArchetypes.Count == 0
+            && content.DialogueArchetypes.Count == 0)
         {
             return errors;
         }
@@ -53,6 +70,7 @@ public static class ProceduralContentValidator
         ValidateWorldgenThemes(content, errors);
         ValidateQuestTemplates(content, worldIndex, allFactionIds, errors);
         ValidateCivicsArchetypes(content, errors);
+        ValidatePopulaceArchetypes(content, errors);
         return errors;
     }
 
@@ -254,6 +272,351 @@ public static class ProceduralContentValidator
             }
 
             ValidateAffinities(ctx, archetype.Affinities, content, errors);
+        }
+    }
+
+    private static void ValidatePopulaceArchetypes(GameContent content, List<string> errors)
+    {
+        if (content.MerchantArchetypes.Count > 0 && !content.MerchantArchetypes.Values.Any(a => a.IsFallback))
+        {
+            errors.Add("MerchantArchetypes: at least one archetype must be marked isFallback true.");
+        }
+
+        if (content.DialogueArchetypes.Count > 0 && !content.DialogueArchetypes.Values.Any(a => a.IsFallback))
+        {
+            errors.Add("DialogueArchetypes: at least one archetype must be marked isFallback true.");
+        }
+
+        foreach (var archetype in content.MerchantArchetypes.Values)
+        {
+            var ctx = $"MerchantArchetypes/{archetype.Id}";
+            if (archetype.SchemaVersion < 1 || archetype.Version < 1)
+            {
+                errors.Add($"{ctx}: schemaVersion and version must be >= 1.");
+            }
+
+            if (archetype.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (archetype.Wealth is null)
+            {
+                errors.Add($"{ctx}: wealth is required.");
+            }
+
+            if (archetype.TradePolicy is null)
+            {
+                errors.Add($"{ctx}: tradePolicy is required.");
+            }
+
+            if (archetype.MinDangerTier < 1 || archetype.MaxDangerTier > 20 || archetype.MinDangerTier > archetype.MaxDangerTier)
+            {
+                errors.Add($"{ctx}: invalid danger tier range ({archetype.MinDangerTier}..{archetype.MaxDangerTier}).");
+            }
+
+            foreach (var tier in archetype.EligibleSettlementTiers ?? Array.Empty<int>())
+            {
+                if (tier < 1 || tier > 3)
+                {
+                    errors.Add($"{ctx}: eligibleSettlementTier {tier} must be within [1, 3].");
+                }
+            }
+
+            foreach (var npcTemplateId in archetype.NpcTemplateIds ?? Array.Empty<string>())
+            {
+                if (!content.NpcTemplates.ContainsKey(npcTemplateId))
+                {
+                    errors.Add($"{ctx}: references unknown NPC template '{npcTemplateId}'.");
+                }
+            }
+
+            foreach (var serviceId in archetype.ServiceIds ?? Array.Empty<string>())
+            {
+                if (!content.Services.ContainsKey(serviceId))
+                {
+                    errors.Add($"{ctx}: references unknown service '{serviceId}'.");
+                }
+            }
+
+            foreach (var recipeId in archetype.RecipeIds ?? Array.Empty<string>())
+            {
+                if (!content.CraftingRecipes.ContainsKey(recipeId))
+                {
+                    errors.Add($"{ctx}: references unknown recipe '{recipeId}'.");
+                }
+            }
+
+            var entryIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var entry in archetype.StockEntries ?? Array.Empty<MerchantStockPoolEntryDefinition>())
+            {
+                var entryCtx = $"{ctx}/stockEntries/{entry.EntryId}";
+                if (!entryIds.Add(entry.EntryId))
+                {
+                    errors.Add($"{entryCtx}: duplicate stock entry id.");
+                }
+
+                if (string.IsNullOrWhiteSpace(entry.ItemId) && (entry.ItemIds is null || entry.ItemIds.Count == 0))
+                {
+                    errors.Add($"{entryCtx}: requires itemId or itemIds.");
+                }
+
+                if (!string.IsNullOrWhiteSpace(entry.ItemId) && !content.Items.ContainsKey(entry.ItemId))
+                {
+                    errors.Add($"{entryCtx}: references unknown item '{entry.ItemId}'.");
+                }
+
+                foreach (var itemId in entry.ItemIds ?? Array.Empty<string>())
+                {
+                    if (!content.Items.ContainsKey(itemId))
+                    {
+                        errors.Add($"{entryCtx}: references unknown item '{itemId}'.");
+                    }
+                }
+
+                if (entry.MinQuantity < 0 || entry.MaxQuantity < 1 || entry.MinQuantity > entry.MaxQuantity)
+                {
+                    errors.Add($"{entryCtx}: invalid quantity range ({entry.MinQuantity}..{entry.MaxQuantity}).");
+                }
+
+                if (entry.Weight < 1)
+                {
+                    errors.Add($"{entryCtx}: weight must be >= 1.");
+                }
+
+                if (entry.MinSettlementTier < 1 || entry.MaxSettlementTier > 3 || entry.MinSettlementTier > entry.MaxSettlementTier)
+                {
+                    errors.Add($"{entryCtx}: invalid settlement tier range ({entry.MinSettlementTier}..{entry.MaxSettlementTier}).");
+                }
+
+                if (entry.MinDangerTier < 1 || entry.MaxDangerTier > 20 || entry.MinDangerTier > entry.MaxDangerTier)
+                {
+                    errors.Add($"{entryCtx}: invalid danger tier range ({entry.MinDangerTier}..{entry.MaxDangerTier}).");
+                }
+            }
+
+            foreach (var profile in archetype.StockProfiles ?? Array.Empty<StockTableProfileDefinition>())
+            {
+                var profileCtx = $"{ctx}/stockProfiles/{profile.ProfileId}";
+                if (profile.MinRolls < 0 || profile.MaxRolls < 1 || profile.MinRolls > profile.MaxRolls)
+                {
+                    errors.Add($"{profileCtx}: invalid roll range ({profile.MinRolls}..{profile.MaxRolls}).");
+                }
+
+                foreach (var itemId in profile.AllowedItemIds ?? Array.Empty<string>())
+                {
+                    if (!content.Items.ContainsKey(itemId))
+                    {
+                        errors.Add($"{profileCtx}: references unknown allowed item '{itemId}'.");
+                    }
+                }
+
+                foreach (var itemId in profile.ExcludedItemIds ?? Array.Empty<string>())
+                {
+                    if (!content.Items.ContainsKey(itemId))
+                    {
+                        errors.Add($"{profileCtx}: references unknown excluded item '{itemId}'.");
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(profile.LootTableId) && !content.LootTables.ContainsKey(profile.LootTableId))
+                {
+                    errors.Add($"{profileCtx}: references unknown loot table '{profile.LootTableId}'.");
+                }
+            }
+        }
+
+        foreach (var archetype in content.DialogueArchetypes.Values)
+        {
+            var ctx = $"DialogueArchetypes/{archetype.Id}";
+            if (archetype.SchemaVersion < 1 || archetype.Version < 1)
+            {
+                errors.Add($"{ctx}: schemaVersion and version must be >= 1.");
+            }
+
+            if (archetype.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (archetype.Nodes is null || archetype.Nodes.Count == 0)
+            {
+                errors.Add($"{ctx}: nodes must contain at least one node.");
+                continue;
+            }
+
+            if (!archetype.Nodes.Any(n => string.Equals(n.Id, archetype.EntryNodeId, StringComparison.OrdinalIgnoreCase)))
+            {
+                errors.Add($"{ctx}: entryNodeId '{archetype.EntryNodeId}' does not exist.");
+            }
+
+            foreach (var questTemplateId in archetype.EligibleQuestTemplateIds ?? Array.Empty<string>())
+            {
+                if (!content.QuestTemplates.ContainsKey(questTemplateId))
+                {
+                    errors.Add($"{ctx}: references unknown quest template '{questTemplateId}'.");
+                }
+            }
+
+            var nodeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var choiceIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var referencedNodeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var node in archetype.Nodes)
+            {
+                var nodeCtx = $"{ctx}/nodes/{node.Id}";
+                if (!nodeIds.Add(node.Id))
+                {
+                    errors.Add($"{nodeCtx}: duplicate node id.");
+                }
+
+                if (string.IsNullOrWhiteSpace(node.Speaker) || string.IsNullOrWhiteSpace(node.Text))
+                {
+                    errors.Add($"{nodeCtx}: speaker and text must not be empty.");
+                }
+
+                ValidateDialogueTokens(nodeCtx, node.Speaker, errors);
+                ValidateDialogueTokens(nodeCtx, node.Text, errors);
+                foreach (var effect in node.OnEnterEffects ?? Array.Empty<EffectAction>())
+                {
+                    ValidateEffectTokens(nodeCtx, effect, errors);
+                }
+
+                foreach (var choice in node.Choices ?? Array.Empty<DialogueChoiceDefinition>())
+                {
+                    var choiceCtx = $"{nodeCtx}/choices/{choice.Id}";
+                    if (!choiceIds.Add(choice.Id))
+                    {
+                        errors.Add($"{choiceCtx}: duplicate choice id.");
+                    }
+
+                    ValidateDialogueTokens(choiceCtx, choice.Text, errors);
+                    ValidateDialogueTokens(choiceCtx, choice.DisabledReason, errors);
+                    if (choice.Condition is not null)
+                    {
+                        ValidateConditionTokens(choiceCtx, choice.Condition, errors);
+                    }
+
+                    foreach (var effect in choice.Effects ?? Array.Empty<EffectAction>())
+                    {
+                        ValidateEffectTokens(choiceCtx, effect, errors);
+                    }
+
+                    var hasOutcome = !string.IsNullOrWhiteSpace(choice.NextNodeId) || choice.EndsDialogue || choice.SkillCheck is not null;
+                    if (!hasOutcome)
+                    {
+                        errors.Add($"{choiceCtx}: choice must specify nextNodeId, skillCheck, or endsDialogue true.");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(choice.NextNodeId))
+                    {
+                        referencedNodeIds.Add(choice.NextNodeId);
+                    }
+
+                    if (choice.SkillCheck is { } check)
+                    {
+                        referencedNodeIds.Add(check.SuccessNodeId);
+                        referencedNodeIds.Add(check.FailureNodeId);
+                        if (check.SkillId is not null && !content.Skills.ContainsKey(check.SkillId))
+                        {
+                            errors.Add($"{choiceCtx}: skillCheck references unknown skill '{check.SkillId}'.");
+                        }
+
+                        foreach (var effect in check.SuccessEffects ?? Array.Empty<EffectAction>())
+                        {
+                            ValidateEffectTokens(choiceCtx, effect, errors);
+                        }
+
+                        foreach (var effect in check.FailureEffects ?? Array.Empty<EffectAction>())
+                        {
+                            ValidateEffectTokens(choiceCtx, effect, errors);
+                        }
+                    }
+                }
+            }
+
+            foreach (var referenced in referencedNodeIds)
+            {
+                if (!nodeIds.Contains(referenced))
+                {
+                    errors.Add($"{ctx}: references unknown dialogue node '{referenced}'.");
+                }
+            }
+
+            foreach (var effect in archetype.OnEnterEffects ?? Array.Empty<EffectAction>())
+            {
+                ValidateEffectTokens(ctx, effect, errors);
+            }
+
+            foreach (var effect in archetype.OnExitEffects ?? Array.Empty<EffectAction>())
+            {
+                ValidateEffectTokens(ctx, effect, errors);
+            }
+
+            if (archetype.EntryConditions is not null)
+            {
+                ValidateConditionTokens(ctx, archetype.EntryConditions, errors);
+            }
+        }
+    }
+
+    private static void ValidateDialogueTokens(string ctx, string? text, List<string> errors)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            return;
+        }
+
+        foreach (Match match in DialogueTokenRegex.Matches(text))
+        {
+            var token = match.Groups[1].Value;
+            if (token.StartsWith("counter.", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!KnownDialogueTokens.Contains(token))
+            {
+                errors.Add($"{ctx}: unknown dialogue token '{{{token}}}'.");
+            }
+        }
+    }
+
+    private static void ValidateConditionTokens(string ctx, ConditionExpression condition, List<string> errors)
+    {
+        ValidateDialogueTokens(ctx, condition.Key, errors);
+        ValidateDialogueTokens(ctx, condition.TargetId, errors);
+        ValidateDialogueTokens(ctx, condition.SecondaryId, errors);
+        ValidateDialogueTokens(ctx, condition.StringValue, errors);
+        foreach (var child in condition.Children ?? Array.Empty<ConditionExpression>())
+        {
+            ValidateConditionTokens(ctx, child, errors);
+        }
+
+        if (condition.Child is not null)
+        {
+            ValidateConditionTokens(ctx, condition.Child, errors);
+        }
+    }
+
+    private static void ValidateEffectTokens(string ctx, EffectAction effect, List<string> errors)
+    {
+        ValidateDialogueTokens(ctx, effect.Key, errors);
+        ValidateDialogueTokens(ctx, effect.TargetId, errors);
+        ValidateDialogueTokens(ctx, effect.SecondaryId, errors);
+        ValidateDialogueTokens(ctx, effect.StringValue, errors);
+        if (effect.Condition is not null)
+        {
+            ValidateConditionTokens(ctx, effect.Condition, errors);
+        }
+
+        foreach (var child in effect.ThenEffects ?? Array.Empty<EffectAction>())
+        {
+            ValidateEffectTokens(ctx, child, errors);
+        }
+
+        foreach (var child in effect.ElseEffects ?? Array.Empty<EffectAction>())
+        {
+            ValidateEffectTokens(ctx, child, errors);
         }
     }
 
@@ -1071,14 +1434,14 @@ public static class ProceduralContentValidator
             {
                 foreach (var dialogueId in npc.DialogueIds)
                 {
-                    if (!content.Dialogues.ContainsKey(dialogueId))
+                    if (!content.Dialogues.ContainsKey(dialogueId) && !content.DialogueArchetypes.ContainsKey(dialogueId))
                     {
                         errors.Add($"{ctx}: references unknown dialogue '{dialogueId}'.");
                     }
                 }
             }
 
-            if (!string.IsNullOrWhiteSpace(npc.MerchantId) && !content.Merchants.ContainsKey(npc.MerchantId))
+            if (!string.IsNullOrWhiteSpace(npc.MerchantId) && !content.Merchants.ContainsKey(npc.MerchantId) && !content.MerchantArchetypes.ContainsKey(npc.MerchantId))
             {
                 errors.Add($"{ctx}: references unknown merchant '{npc.MerchantId}'.");
             }
@@ -1380,7 +1743,7 @@ public static class ProceduralContentValidator
                     {
                         foreach (var merchantId in site.MerchantIds)
                         {
-                            if (!content.Merchants.ContainsKey(merchantId))
+                            if (!content.Merchants.ContainsKey(merchantId) && !content.MerchantArchetypes.ContainsKey(merchantId))
                             {
                                 errors.Add($"{siteCtx}: references unknown merchant '{merchantId}'.");
                             }
@@ -1576,7 +1939,7 @@ public static class ProceduralContentValidator
                     {
                         foreach (var merchantId in selector.MerchantIds)
                         {
-                            if (!content.Merchants.ContainsKey(merchantId))
+                            if (!content.Merchants.ContainsKey(merchantId) && !content.MerchantArchetypes.ContainsKey(merchantId))
                             {
                                 errors.Add($"{selCtx}: references unknown merchant '{merchantId}'.");
                             }

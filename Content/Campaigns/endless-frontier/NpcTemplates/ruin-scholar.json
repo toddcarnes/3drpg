@@ -18,6 +18,7 @@
   "currencyCpMin": 200,
   "currencyCpMax": 900,
   "factionId": "lantern-scholars",
+  "eligibleFactionCategories": ["Guild", "Order", "City", "Town"],
   "defaultAttitude": "Indifferent",
   "dispositionTags": ["curious", "bookish"],
   "schedule": [

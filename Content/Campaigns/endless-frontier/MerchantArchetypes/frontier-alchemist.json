@@ -1,0 +1,159 @@
+{
+  "id": "frontier-alchemist",
+  "name": "Frontier Alchemist",
+  "description": "Sells volatile brews, kits, and alchemical supplies to adventurers.",
+  "schemaVersion": 1,
+  "merchantType": "Alchemist",
+  "weight": 9,
+  "tags": [
+    "alchemist",
+    "alchemy",
+    "supplies"
+  ],
+  "eligibleSettlementTiers": [
+    2,
+    3
+  ],
+  "minDangerTier": 2,
+  "maxDangerTier": 4,
+  "npcTemplateIds": [
+    "temple-healer"
+  ],
+  "specializations": [
+    "Potions",
+    "Alchemy"
+  ],
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 20000,
+    "maxCopper": 40000,
+    "restockCopperDelta": 8000,
+    "restockTargetCopper": 20000
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": false,
+    "minBuyValueCopper": 1
+  },
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 7,
+    "closeHour": 20
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 13,
+    "allowedSkills": [
+      "persuasion",
+      "intimidation"
+    ],
+    "maxAttemptsPerVisit": 2
+  },
+  "stockEntries": [
+    {
+      "entryId": "alchemists-fire",
+      "itemIds": [
+        "alchemists-fire"
+      ],
+      "minQuantity": 2,
+      "maxQuantity": 5,
+      "weight": 5,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "antitoxin",
+      "itemIds": [
+        "antitoxin"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 4,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "poisoners-kit",
+      "itemIds": [
+        "poisoners-kit"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "herbalism-kit",
+      "itemIds": [
+        "herbalism-kit"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "healers-kit",
+      "itemIds": [
+        "healers-kit"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "caltrops",
+      "itemIds": [
+        "caltrops"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "potion-of-healing",
+      "itemIds": [
+        "potion-of-healing"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "minSettlementTier": 2,
+      "maxSettlementTier": 3,
+      "minDangerTier": 2,
+      "maxDangerTier": 4
+    }
+  ],
+  "version": 1,
+  "serviceIds": [
+    "spell-identify"
+  ]
+}

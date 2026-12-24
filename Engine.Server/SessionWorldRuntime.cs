@@ -48,6 +48,10 @@ public sealed class SessionWorldRuntime
     private readonly Dictionary<string, FactionDefinition> activeFactions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, JurisdictionDefinition> activeJurisdictions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SettlementCivics> settlementCivicsBySite = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, SettlementPopulace> populaceBySite = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, GeneratedNpc> generatedNpcs = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, GeneratedDialogue> generatedDialogues = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, GeneratedMerchant> generatedMerchants = new(StringComparer.OrdinalIgnoreCase);
     private GameContent? contentReference;
 
     /// <summary>Gets generated world civic roster when this runtime belongs to a procedural world.</summary>
@@ -92,7 +96,7 @@ public sealed class SessionWorldRuntime
     public static SessionWorldRuntime Create(GameContent content)
     {
         var runtime = new SessionWorldRuntime { contentReference = content };
-        runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: true);
+        runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: true, includeCatalogNpcs: true, includeStaticMerchants: true);
 
         foreach (var faction in content.Factions.Values)
         {
@@ -121,7 +125,7 @@ public sealed class SessionWorldRuntime
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(worldCivics);
         var runtime = new SessionWorldRuntime { contentReference = content, GeneratedCivics = worldCivics };
-        runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: false);
+        runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: false, includeCatalogNpcs: false, includeStaticMerchants: false);
 
         foreach (var generatedFaction in worldCivics.Factions)
         {
@@ -180,6 +184,138 @@ public sealed class SessionWorldRuntime
     public EconomyPolicyDefinition? GetEconomyPolicyForSite(string siteId)
         => this.settlementCivicsBySite.TryGetValue(siteId, out var civics) ? civics.EconomyPolicy : null;
 
+    /// <summary>
+    /// Lazily generates and caches a settlement populace (NPCs, merchants, and dialogue graphs) for a procedural-world
+    /// settlement, seeding generated NPC attitudes and merchant runtime state.
+    /// </summary>
+    /// <param name="site">Settlement overland site.</param>
+    /// <param name="map">Generated overland map.</param>
+    /// <param name="content">Composed GameContent.</param>
+    /// <param name="isStartingSite">Whether this is the party's starting settlement.</param>
+    /// <param name="settlement">Optional pre-generated settlement; generated from the map when null.</param>
+    /// <returns>Cached or newly generated settlement populace.</returns>
+    public SettlementPopulace GetOrGenerateSettlementPopulace(
+        OverlandSite site,
+        OverlandMap map,
+        GameContent content,
+        bool isStartingSite = false,
+        GeneratedSettlement? settlement = null)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(content);
+        if (this.GeneratedCivics is null)
+        {
+            throw new InvalidOperationException("Settlement populace can only be generated for a procedural-world runtime created with CreateForProceduralWorld.");
+        }
+
+        if (this.populaceBySite.TryGetValue(site.SiteId, out var existing))
+        {
+            return existing;
+        }
+
+        var civics = this.GetOrGenerateSettlementCivics(site, content, isStartingSite);
+        settlement ??= SettlementGenerator.GenerateForSite(map, site, content).Value;
+        var populace = PopulaceGenerator.GenerateSettlementPopulace(
+            this.GeneratedCivics.WorldSeed,
+            map,
+            site,
+            settlement,
+            content,
+            this.GeneratedCivics,
+            civics);
+        this.populaceBySite[site.SiteId] = populace;
+        foreach (var npc in populace.Npcs)
+        {
+            this.generatedNpcs[npc.NpcId] = npc;
+            this.NpcAttitudes.TryAdd(npc.NpcId, npc.Attitude);
+        }
+
+        foreach (var dialogue in populace.Dialogues)
+        {
+            this.generatedDialogues[dialogue.DialogueId] = dialogue;
+        }
+
+        foreach (var merchant in populace.Merchants)
+        {
+            this.generatedMerchants[merchant.MerchantId] = merchant;
+            if (!this.Merchants.ContainsKey(merchant.MerchantId))
+            {
+                this.Merchants[merchant.MerchantId] = CreateMerchantRuntimeState(merchant.Definition);
+            }
+        }
+
+        return populace;
+    }
+
+    /// <summary>Attempts to retrieve cached settlement populace for a site.</summary>
+    /// <param name="siteId">Settlement site id.</param>
+    /// <param name="populace">Cached populace when present.</param>
+    /// <returns>True when settlement populace has been generated.</returns>
+    public bool TryGetSettlementPopulace(string siteId, out SettlementPopulace? populace)
+        => this.populaceBySite.TryGetValue(siteId, out populace);
+
+    /// <summary>Finds a generated NPC by id.</summary>
+    /// <param name="npcId">Generated NPC id.</param>
+    /// <returns>Generated NPC or null when not generated/found.</returns>
+    public GeneratedNpc? FindGeneratedNpc(string npcId)
+        => this.generatedNpcs.TryGetValue(npcId, out var npc) ? npc : null;
+
+    /// <summary>Finds a generated dialogue by dialogue id or bound NPC id.</summary>
+    /// <param name="dialogueOrNpcId">Generated dialogue id or bound generated NPC id.</param>
+    /// <returns>Generated dialogue or null when not generated/found.</returns>
+    public GeneratedDialogue? FindGeneratedDialogue(string dialogueOrNpcId)
+    {
+        if (this.generatedDialogues.TryGetValue(dialogueOrNpcId, out var dialogue))
+        {
+            return dialogue;
+        }
+
+        foreach (var candidate in this.generatedDialogues.Values)
+        {
+            if (string.Equals(candidate.NpcId, dialogueOrNpcId, StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Finds a generated merchant by id.</summary>
+    /// <param name="merchantId">Generated merchant id.</param>
+    /// <returns>Generated merchant or null when not generated/found.</returns>
+    public GeneratedMerchant? FindGeneratedMerchant(string merchantId)
+        => this.generatedMerchants.TryGetValue(merchantId, out var merchant) ? merchant : null;
+
+    /// <summary>Gets generated NPCs located in a scene.</summary>
+    /// <param name="sceneId">Scene id.</param>
+    /// <returns>Generated NPCs in the scene.</returns>
+    public IEnumerable<GeneratedNpc> GetGeneratedNpcsForScene(string sceneId)
+        => this.generatedNpcs.Values.Where(n => string.Equals(n.SceneId, sceneId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Gets generated merchants located in a scene.</summary>
+    /// <param name="sceneId">Scene id.</param>
+    /// <returns>Generated merchants in the scene.</returns>
+    public IEnumerable<GeneratedMerchant> GetGeneratedMerchantsForScene(string sceneId)
+        => this.generatedMerchants.Values.Where(m => string.Equals(m.SceneId, sceneId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Gets or lazily seeds runtime wealth/stock state for a merchant definition.</summary>
+    /// <param name="merchant">Merchant definition.</param>
+    /// <returns>Runtime merchant state.</returns>
+    public MerchantRuntimeState GetOrCreateMerchantState(MerchantDefinition merchant)
+    {
+        ArgumentNullException.ThrowIfNull(merchant);
+        if (this.Merchants.TryGetValue(merchant.Id, out var existing))
+        {
+            return existing;
+        }
+
+        var state = CreateMerchantRuntimeState(merchant);
+        this.Merchants[merchant.Id] = state;
+        return state;
+    }
+
     /// <summary>Resolves a faction definition by id across active factions and fallback static content.</summary>
     /// <param name="factionId">Faction id.</param>
     /// <param name="content">Optional composed content for static fallback lookup.</param>
@@ -204,7 +340,11 @@ public sealed class SessionWorldRuntime
         return null;
     }
 
-    private void SeedCatalogsAndMerchants(GameContent content, bool includeCatalogFactions)
+    private void SeedCatalogsAndMerchants(
+        GameContent content,
+        bool includeCatalogFactions,
+        bool includeCatalogNpcs,
+        bool includeStaticMerchants)
     {
         foreach (var catalog in content.WorldStates.Values)
         {
@@ -224,7 +364,7 @@ public sealed class SessionWorldRuntime
                 }
             }
 
-            if (catalog.Npcs is not null)
+            if (includeCatalogNpcs && catalog.Npcs is not null)
             {
                 foreach (var npc in catalog.Npcs)
                 {
@@ -241,24 +381,32 @@ public sealed class SessionWorldRuntime
             }
         }
 
-        foreach (var merchant in content.Merchants.Values)
+        if (includeStaticMerchants)
         {
-            var mState = new MerchantRuntimeState
+            foreach (var merchant in content.Merchants.Values)
             {
-                MerchantId = merchant.Id,
-                Copper = merchant.Wealth?.StartingCopper ?? 25000,
-            };
-            if (merchant.StockEntries is not null)
-            {
-                foreach (var entry in merchant.StockEntries)
-                {
-                    var qty = Math.Max(1, (entry.MinQuantity + entry.MaxQuantity) / 2);
-                    mState.Stock[entry.ItemId] = mState.Stock.GetValueOrDefault(entry.ItemId) + qty;
-                }
+                this.Merchants[merchant.Id] = CreateMerchantRuntimeState(merchant);
             }
-
-            this.Merchants[merchant.Id] = mState;
         }
+    }
+
+    private static MerchantRuntimeState CreateMerchantRuntimeState(MerchantDefinition merchant)
+    {
+        var mState = new MerchantRuntimeState
+        {
+            MerchantId = merchant.Id,
+            Copper = merchant.Wealth?.StartingCopper ?? 25000,
+        };
+        if (merchant.StockEntries is not null)
+        {
+            foreach (var entry in merchant.StockEntries)
+            {
+                var qty = Math.Max(1, (entry.MinQuantity + entry.MaxQuantity) / 2);
+                mState.Stock[entry.ItemId] = mState.Stock.GetValueOrDefault(entry.ItemId) + qty;
+            }
+        }
+
+        return mState;
     }
 
     /// <summary>Evaluates a typed ConditionExpression AST against current world, game, and actor state.</summary>

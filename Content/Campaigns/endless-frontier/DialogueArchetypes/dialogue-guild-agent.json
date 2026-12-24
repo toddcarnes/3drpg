@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-guild-agent",
+  "name": "Guild Agent",
+  "description": "A guild representative pointing travelers toward opportunities.",
+  "schemaVersion": 1,
+  "weight": 18,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "The guilds of {settlement.name} always need reliable folk. {faction.name} pays well.",
+      "choices": [
+        {
+          "id": "work",
+          "text": "What is the job?",
+          "nextNodeId": "work"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "work",
+      "speaker": "{npc.name}",
+      "text": "Ask about work near {site.name}; {economy.name} rewards those who deliver.",
+      "choices": [
+        {
+          "id": "leave-work",
+          "text": "I will ask around.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "GuildAgent"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

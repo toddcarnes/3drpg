@@ -114,7 +114,7 @@
       "biomeIds": ["borderland-woods", "grassy-plains", "craggy-hills"],
       "lightSourceIds": ["torch", "hooded-lantern"],
       "npcTemplateIds": ["wilds-warden", "frontier-wandering-scout", "frontier-commoner"],
-      "merchantIds": ["frontier-camp-quartermaster"],
+      "merchantIds": ["frontier-quartermaster", "frontier-general-store", "frontier-traveling-merchant", "frontier-caravan-provisions", "frontier-apothecary", "frontier-blacksmith"],
       "nameTableId": "frontier-settlement-names",
       "fallbackSceneId": "frontier-camp"
     },
@@ -134,13 +134,15 @@
       "lightSourceIds": ["torch", "hooded-lantern", "candle"],
       "npcTemplateIds": [
         "wilds-warden",
-        "settlement-merchant",
-        "tavern-innkeeper",
         "village-blacksmith",
+        "tavern-innkeeper",
         "temple-healer",
+        "frontier-guild-agent",
+        "frontier-magistrate",
+        "settlement-merchant",
         "frontier-commoner"
       ],
-      "merchantIds": ["settlement-blacksmith", "settlement-tavern-keeper", "settlement-apothecary"],
+      "merchantIds": ["frontier-general-store", "frontier-quartermaster", "frontier-blacksmith", "frontier-armorer", "frontier-apothecary", "frontier-alchemist", "frontier-tavern", "frontier-inn", "frontier-traveling-merchant", "frontier-caravan-provisions", "frontier-guild-trader", "frontier-arcane-scrivener", "frontier-temple-alms", "frontier-fence", "frontier-smuggler-market"],
       "nameTableId": "frontier-settlement-names",
       "fallbackSceneId": "frontier-camp"
     },
@@ -160,20 +162,33 @@
       "lightSourceIds": ["torch", "hooded-lantern", "bullseye-lantern", "candle"],
       "npcTemplateIds": [
         "wilds-warden",
-        "frontier-wandering-scout",
+        "frontier-guild-agent",
+        "frontier-magistrate",
         "settlement-merchant",
         "tavern-innkeeper",
         "village-blacksmith",
         "temple-healer",
         "ruin-scholar",
+        "frontier-fence",
         "frontier-commoner",
         "wandering-adventurer"
       ],
       "merchantIds": [
-        "frontier-camp-quartermaster",
-        "settlement-blacksmith",
-        "settlement-apothecary",
-        "settlement-tavern-keeper"
+        "frontier-general-store",
+        "frontier-quartermaster",
+        "frontier-blacksmith",
+        "frontier-armorer",
+        "frontier-apothecary",
+        "frontier-alchemist",
+        "frontier-tavern",
+        "frontier-inn",
+        "frontier-traveling-merchant",
+        "frontier-caravan-provisions",
+        "frontier-guild-trader",
+        "frontier-arcane-scrivener",
+        "frontier-temple-alms",
+        "frontier-fence",
+        "frontier-smuggler-market"
       ],
       "nameTableId": "frontier-settlement-names",
       "fallbackSceneId": "frontier-camp"

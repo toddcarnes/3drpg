@@ -1,0 +1,88 @@
+{
+  "id": "dialogue-adventurer-quest",
+  "name": "Adventurer Quest Offer",
+  "description": "An adventurer recruiting help for a bounty or site clear.",
+  "schemaVersion": 1,
+  "weight": 14,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Here is one worth coin: {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "count-me-in",
+          "text": "Count me in.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "pass",
+          "text": "Pass.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Meet me near {site.name}.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will be there.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            }
+          ]
+        },
+        {
+          "id": "decline",
+          "text": "Changed my mind.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Good. Between us we might make {world.name} a little safer.",
+      "choices": [
+        {
+          "id": "leave",
+          "text": "Agreed.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Adventurer"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "ClearSite",
+    "Bounty",
+    "Exploration"
+  ]
+}

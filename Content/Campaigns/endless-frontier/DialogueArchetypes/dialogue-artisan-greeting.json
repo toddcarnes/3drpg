@@ -1,0 +1,58 @@
+{
+  "id": "dialogue-artisan-greeting",
+  "name": "Artisan Greeting",
+  "description": "An artisan or smith talking shop and local roads.",
+  "schemaVersion": 1,
+  "weight": 18,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Fine steel and honest work, friend. {faction.name} vouches for this forge in {settlement.name}.",
+      "choices": [
+        {
+          "id": "wares",
+          "text": "What do you make?",
+          "nextNodeId": "wares"
+        },
+        {
+          "id": "leave",
+          "text": "Farewell.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "wares",
+      "speaker": "{npc.name}",
+      "text": "Tools, blades, and armor for the road ahead near {site.name}.",
+      "choices": [
+        {
+          "id": "leave-wares",
+          "text": "Good craft.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Artisan"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

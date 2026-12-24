@@ -49,6 +49,11 @@
     "currencyCpMin": { "type": "integer", "minimum": 0 },
     "currencyCpMax": { "type": "integer", "minimum": 0 },
     "factionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "eligibleFactionCategories": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["Guild", "Order", "Town", "City", "Region", "Militia", "MerchantLeague", "Cult", "CriminalOrganization", "Tribe", "Custom"] }
+    },
+    "eligibleFactionTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
     "defaultAttitude": {
       "type": "string",
       "enum": ["Friendly", "Indifferent", "Hostile"]

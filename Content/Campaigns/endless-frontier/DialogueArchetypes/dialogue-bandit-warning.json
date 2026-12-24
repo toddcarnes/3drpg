@@ -1,0 +1,76 @@
+{
+  "id": "dialogue-bandit-warning",
+  "name": "Bandit Warning",
+  "description": "A hostile shakedown with an intimidation escape.",
+  "schemaVersion": 1,
+  "weight": 16,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Hand over your coin or taste steel! {controller.name} does not rule the road to {site.name}.",
+      "choices": [
+        {
+          "id": "stand",
+          "text": "[Intimidation DC 12] Stand your ground.",
+          "skillCheck": {
+            "ability": "Charisma",
+            "skillId": "intimidation",
+            "dc": 12,
+            "successNodeId": "cowed",
+            "failureNodeId": "attack"
+          }
+        },
+        {
+          "id": "flee",
+          "text": "Flee.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "cowed",
+      "speaker": "{npc.name}",
+      "text": "{npc.name} spits and steps aside. Take the road to {site.name} before I change my mind.",
+      "choices": [
+        {
+          "id": "leave-cowed",
+          "text": "Smart choice.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "attack",
+      "speaker": "{npc.name}",
+      "text": "Then draw steel! {site.name} will be your grave.",
+      "choices": [
+        {
+          "id": "leave-attack",
+          "text": "Try it.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Bandit"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ]
+}

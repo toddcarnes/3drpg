@@ -1,0 +1,178 @@
+{
+  "id": "frontier-smuggler-market",
+  "name": "Smugglers Market Stall",
+  "description": "A shadowy stall trading in contraband and off-ledger cargo.",
+  "schemaVersion": 1,
+  "merchantType": "BlackMarket",
+  "weight": 7,
+  "tags": [
+    "smuggler",
+    "black-market",
+    "contraband",
+    "river"
+  ],
+  "eligibleSettlementTiers": [
+    2,
+    3
+  ],
+  "minDangerTier": 1,
+  "maxDangerTier": 4,
+  "npcTemplateIds": [
+    "frontier-fence"
+  ],
+  "specializations": [
+    "Contraband",
+    "Trade"
+  ],
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 20000,
+    "maxCopper": 40000,
+    "restockCopperDelta": 8000,
+    "restockTargetCopper": 20000
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 0.9,
+    "sellEquipmentFraction": 0.4,
+    "sellValuablesFraction": 0.5,
+    "sellMagicItemFraction": 0.35,
+    "acceptsStolenGoods": true,
+    "acceptsContraband": true,
+    "reportsStolenAttempt": false,
+    "minBuyValueCopper": 1
+  },
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 7,
+    "closeHour": 20
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 13,
+    "allowedSkills": [
+      "persuasion",
+      "intimidation"
+    ],
+    "maxAttemptsPerVisit": 2
+  },
+  "stockEntries": [
+    {
+      "entryId": "dagger",
+      "itemIds": [
+        "dagger"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 4,
+      "weight": 4,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "shortsword",
+      "itemIds": [
+        "shortsword"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "thieves-tools",
+      "itemIds": [
+        "thieves-tools"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "poisoners-kit",
+      "itemIds": [
+        "poisoners-kit"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "caltrops",
+      "itemIds": [
+        "caltrops"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 3,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "rope",
+      "itemIds": [
+        "rope"
+      ],
+      "minQuantity": 2,
+      "maxQuantity": 4,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "potion-of-healing",
+      "itemIds": [
+        "potion-of-healing"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "minSettlementTier": 2,
+      "maxSettlementTier": 3,
+      "minDangerTier": 2,
+      "maxDangerTier": 4
+    }
+  ],
+  "version": 1,
+  "fence": {
+    "stolenSellFraction": 0.4,
+    "contrabandSellFraction": 0.45,
+    "isBlackMarket": true,
+    "launderingEnabled": true,
+    "launderingFeeFraction": 0.15,
+    "launderingMinFeeCopper": 50,
+    "launderingDurationHours": 12,
+    "heatRiskPerTransaction": 0.04,
+    "stingRiskChance": 0.03
+  },
+  "eligibleEconomyTags": [
+    "smugglers",
+    "black-market",
+    "contraband"
+  ],
+  "eligibleFactionCategories": [
+    "CriminalOrganization",
+    "MerchantLeague",
+    "City"
+  ]
+}

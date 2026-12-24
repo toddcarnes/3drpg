@@ -1,0 +1,169 @@
+{
+  "id": "frontier-caravan-provisions",
+  "name": "Caravan Provisions",
+  "description": "A supply wagon selling trail food, camp gear, and travel comforts.",
+  "schemaVersion": 1,
+  "merchantType": "GeneralStore",
+  "weight": 10,
+  "tags": [
+    "caravan",
+    "provisions",
+    "camp"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2
+  ],
+  "minDangerTier": 1,
+  "maxDangerTier": 3,
+  "npcTemplateIds": [
+    "settlement-merchant"
+  ],
+  "specializations": [
+    "Food",
+    "Camping"
+  ],
+  "wealth": {
+    "unlimited": false,
+    "startingCopper": 20000,
+    "maxCopper": 40000,
+    "restockCopperDelta": 8000,
+    "restockTargetCopper": 20000
+  },
+  "tradePolicy": {
+    "buyPriceMultiplier": 1.0,
+    "sellEquipmentFraction": 0.5,
+    "sellValuablesFraction": 1.0,
+    "sellMagicItemFraction": 0.5,
+    "acceptsStolenGoods": false,
+    "acceptsContraband": false,
+    "reportsStolenAttempt": false,
+    "minBuyValueCopper": 1
+  },
+  "restockSchedule": {
+    "mode": "DailyDawn",
+    "intervalHours": 24,
+    "clearPlayerSoldItemsOnRestock": false
+  },
+  "operatingHours": {
+    "alwaysOpen": false,
+    "openHour": 7,
+    "closeHour": 20
+  },
+  "haggling": {
+    "allowHaggling": true,
+    "baseDc": 13,
+    "allowedSkills": [
+      "persuasion",
+      "intimidation"
+    ],
+    "maxAttemptsPerVisit": 2
+  },
+  "stockEntries": [
+    {
+      "entryId": "rations",
+      "itemIds": [
+        "rations"
+      ],
+      "minQuantity": 6,
+      "maxQuantity": 18,
+      "weight": 6,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "waterskin",
+      "itemIds": [
+        "waterskin"
+      ],
+      "minQuantity": 3,
+      "maxQuantity": 8,
+      "weight": 4,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "torch",
+      "itemIds": [
+        "torch"
+      ],
+      "minQuantity": 4,
+      "maxQuantity": 12,
+      "weight": 4,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "rope",
+      "itemIds": [
+        "rope"
+      ],
+      "minQuantity": 2,
+      "maxQuantity": 6,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "bedroll",
+      "itemIds": [
+        "bedroll"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 4,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "bread-loaf",
+      "itemIds": [
+        "bread-loaf"
+      ],
+      "minQuantity": 3,
+      "maxQuantity": 10,
+      "weight": 3,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "candles",
+      "itemIds": [
+        "candle"
+      ],
+      "minQuantity": 4,
+      "maxQuantity": 10,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    },
+    {
+      "entryId": "tent",
+      "itemIds": [
+        "tent"
+      ],
+      "minQuantity": 1,
+      "maxQuantity": 2,
+      "weight": 2,
+      "minSettlementTier": 1,
+      "maxSettlementTier": 3,
+      "minDangerTier": 1,
+      "maxDangerTier": 4
+    }
+  ],
+  "version": 1
+}
