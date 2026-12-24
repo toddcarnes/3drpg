@@ -383,6 +383,18 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets full 3D elevation layers (populated when <see cref="ProjectionMode"/> is <see cref="SceneProjectionMode.Full3D"/>).</summary>
     [Key(24)]
     public SceneLayerSnapshotMessage[] Layers { get; set; } = Array.Empty<SceneLayerSnapshotMessage>();
+
+    /// <summary>Gets or sets current view mode (Overland or LocalScene).</summary>
+    [Key(25)]
+    public GameViewMode ViewMode { get; set; } = GameViewMode.LocalScene;
+
+    /// <summary>Gets or sets current overland position when the session is procedural.</summary>
+    [Key(26)]
+    public OverlandCoordinateMessage? OverlandPosition { get; set; }
+
+    /// <summary>Gets or sets pending interrupted overland travel summary, if any.</summary>
+    [Key(27)]
+    public PendingTravelMessage? PendingTravel { get; set; }
 }
 
 /// <summary>One elevation layer snapshot for <see cref="SceneProjectionMode.Full3D"/> clients.</summary>

@@ -129,7 +129,10 @@ public sealed class SceneProjectionProtocolTests : IDisposable
                 Name = "Projection Test",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = "watchtower-frontier",
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = "watchtower-frontier",
+                },
             },
         }));
         await runtime.HandleAsync(new AssignLobbyCharacterRequest { LobbyId = lobby.Lobby.LobbyId, PlayerId = profile.PlayerId, TargetPlayerId = profile.PlayerId, CharacterId = character.Id });

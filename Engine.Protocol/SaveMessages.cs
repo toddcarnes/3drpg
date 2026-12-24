@@ -166,6 +166,10 @@ public sealed class SaveSlotMessage
     /// <summary>Gets or sets host player id.</summary>
     [Key(18)]
     public Guid? HostPlayerId { get; set; }
+
+    /// <summary>Gets or sets optional player-facing procedural world name.</summary>
+    [Key(19)]
+    public string? WorldName { get; set; }
 }
 
 /// <summary>Server response listing save slots.</summary>

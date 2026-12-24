@@ -814,11 +814,14 @@ internal sealed class TuiApplication
             Visibility = 2,
             MaxPlayers = 1,
             MaxSpectators = 0,
-            CampaignId = campaignId,
-            ModPackIds = modPackIds is { Length: > 0 } ? modPackIds : null,
-            WorldgenThemeId = worldgenThemeId,
-            WorldSeed = worldSeed,
-            WorldName = string.IsNullOrWhiteSpace(worldName) ? null : worldName.Trim(),
+            WorldCreation = new WorldCreationSettingsMessage
+            {
+                CampaignId = campaignId,
+                ModPackIds = modPackIds is { Length: > 0 } ? modPackIds : null,
+                WorldgenThemeId = worldgenThemeId,
+                WorldSeed = worldSeed,
+                WorldName = string.IsNullOrWhiteSpace(worldName) ? null : worldName.Trim(),
+            },
         };
 
     private async Task<(string CampaignId, string[] ModPackIds, string? WorldgenThemeId, ulong? WorldSeed, string? WorldName)?> SelectCampaignAndModsAsync()
@@ -1032,11 +1035,14 @@ internal sealed class TuiApplication
                 MaxPlayers = Math.Clamp(maxPlayers, 1, 6),
                 MaxSpectators = Math.Clamp(maxSpectators, 0, 64),
                 Password = string.IsNullOrWhiteSpace(password) ? null : password,
-                CampaignId = campaignId,
-                ModPackIds = modPackIds.Length > 0 ? modPackIds : null,
-                WorldgenThemeId = themeId,
-                WorldSeed = seed,
-                WorldName = worldName,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = campaignId,
+                    ModPackIds = modPackIds.Length > 0 ? modPackIds : null,
+                    WorldgenThemeId = themeId,
+                    WorldSeed = seed,
+                    WorldName = worldName,
+                },
             },
         });
         if (response is LobbyStateUpdatedEvent updated)

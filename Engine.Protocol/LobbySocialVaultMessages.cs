@@ -83,6 +83,104 @@ public sealed class ProfileAuthenticatedResponse
     public string FriendTag { get; set; } = string.Empty;
 }
 
+/// <summary>Optional procedural world generation slider overrides.</summary>
+[MessagePackObject]
+public sealed class WorldGenerationOptionsMessage
+{
+    /// <summary>Gets or sets target ocean coverage fraction in [0.0, 0.70].</summary>
+    [Key(0)]
+    public double? WaterCoverage { get; set; }
+
+    /// <summary>Gets or sets global temperature shift in [-1.0, 1.0].</summary>
+    [Key(1)]
+    public double? TemperatureBias { get; set; }
+
+    /// <summary>Gets or sets global moisture shift in [-1.0, 1.0].</summary>
+    [Key(2)]
+    public double? MoistureBias { get; set; }
+
+    /// <summary>Gets or sets terrain relief / mountain ruggedness in [0.0, 1.0].</summary>
+    [Key(3)]
+    public double? Ruggedness { get; set; }
+
+    /// <summary>Gets or sets river network abundance in [0.0, 1.0].</summary>
+    [Key(4)]
+    public double? RiverDensity { get; set; }
+
+    /// <summary>Gets or sets settlement abundance in [0.0, 1.0].</summary>
+    [Key(5)]
+    public double? SettlementDensity { get; set; }
+
+    /// <summary>Gets or sets adventure site abundance in [0.0, 1.0].</summary>
+    [Key(6)]
+    public double? SiteDensity { get; set; }
+
+    /// <summary>Gets or sets road and trail interconnectivity in [0.0, 1.0].</summary>
+    [Key(7)]
+    public double? RoadDensity { get; set; }
+
+    /// <summary>Gets or sets hostile travel encounter abundance in [0.0, 1.0].</summary>
+    [Key(8)]
+    public double? MonsterAbundance { get; set; }
+
+    /// <summary>Gets or sets wilderness wildlife abundance in [0.0, 1.0].</summary>
+    [Key(9)]
+    public double? WildlifeAbundance { get; set; }
+
+    /// <summary>Gets or sets environmental hazard severity/frequency in [0.0, 1.0].</summary>
+    [Key(10)]
+    public double? HazardIntensity { get; set; }
+
+    /// <summary>Gets or sets maximum regional danger tier in [1, 20].</summary>
+    [Key(11)]
+    public int? MaxDangerTier { get; set; }
+
+    /// <summary>Gets or sets whether biomes blend across all loaded themes by climate.</summary>
+    [Key(12)]
+    public bool? MultiClimateWorld { get; set; }
+
+    /// <summary>Gets or sets optional generated faction count override (clamped 2-12).</summary>
+    [Key(13)]
+    public int? FactionCount { get; set; }
+}
+
+/// <summary>Nested lobby world and pack creation settings.</summary>
+[MessagePackObject]
+public sealed class WorldCreationSettingsMessage
+{
+    /// <summary>Gets or sets campaign or generator pack id.</summary>
+    [Key(0)]
+    public string? CampaignId { get; set; }
+
+    /// <summary>Gets or sets ordered mod pack ids.</summary>
+    [Key(1)]
+    public string[]? ModPackIds { get; set; }
+
+    /// <summary>Gets or sets optional player-chosen name for a procedural generated world.</summary>
+    [Key(2)]
+    public string? WorldName { get; set; }
+
+    /// <summary>Gets or sets optional worldgen theme id.</summary>
+    [Key(3)]
+    public string? WorldgenThemeId { get; set; }
+
+    /// <summary>Gets or sets optional procedural world seed.</summary>
+    [Key(4)]
+    public ulong? WorldSeed { get; set; }
+
+    /// <summary>Gets or sets optional worldgen preset id.</summary>
+    [Key(5)]
+    public string? WorldgenPresetId { get; set; }
+
+    /// <summary>Gets or sets world size int value (0=Small,1=Medium,2=Large,3=ExtraLarge,4=Giant).</summary>
+    [Key(6)]
+    public int WorldSize { get; set; } = 1;
+
+    /// <summary>Gets or sets optional world generation slider overrides.</summary>
+    [Key(7)]
+    public WorldGenerationOptionsMessage? Options { get; set; }
+}
+
 /// <summary>Lobby settings DTO.</summary>
 [MessagePackObject]
 public sealed class LobbySettingsMessage
@@ -127,37 +225,13 @@ public sealed class LobbySettingsMessage
     [Key(9)]
     public bool WeightlessCoins { get; set; }
 
-    /// <summary>Gets or sets content pack ids (legacy alias).</summary>
+    /// <summary>Gets or sets nested world/pack creation settings.</summary>
     [Key(10)]
-    public string[]? ContentPackIds { get; set; }
-
-    /// <summary>Gets or sets selected campaign pack id.</summary>
-    [Key(11)]
-    public string? CampaignId { get; set; }
-
-    /// <summary>Gets or sets ordered mod pack ids.</summary>
-    [Key(12)]
-    public string[]? ModPackIds { get; set; }
-
-    /// <summary>Gets or sets optional worldgen theme id.</summary>
-    [Key(13)]
-    public string? WorldgenThemeId { get; set; }
-
-    /// <summary>Gets or sets optional procedural world seed.</summary>
-    [Key(14)]
-    public ulong? WorldSeed { get; set; }
-
-    /// <summary>Gets or sets optional worldgen preset id.</summary>
-    [Key(15)]
-    public string? WorldgenPresetId { get; set; }
+    public WorldCreationSettingsMessage WorldCreation { get; set; } = new();
 
     /// <summary>Gets or sets optional save id when this lobby is a Co-op Resume Lobby.</summary>
-    [Key(16)]
+    [Key(11)]
     public string? ResumeSaveId { get; set; }
-
-    /// <summary>Gets or sets optional player-chosen name for a procedural Generated World.</summary>
-    [Key(17)]
-    public string? WorldName { get; set; }
 }
 
 /// <summary>Lobby member DTO.</summary>

@@ -204,6 +204,11 @@ public sealed class SaveManager : ISaveManager
                 await SetMetaAsync(connection, transaction, "host_player_id", metadata.HostPlayerId.Value.ToString(), cancellationToken);
             }
 
+            if (!string.IsNullOrWhiteSpace(metadata.WorldName))
+            {
+                await SetMetaAsync(connection, transaction, "world_name", metadata.WorldName, cancellationToken);
+            }
+
             await transaction.CommitAsync(cancellationToken);
             return new SaveOperationResult(true, metadata with { CreatedAt = createdAt, UpdatedAt = updatedAt });
         }
@@ -648,6 +653,7 @@ public sealed class SaveManager : ISaveManager
             var worldgenThemeId = meta.GetValueOrDefault("worldgen_theme_id");
             ulong? worldSeed = ulong.TryParse(meta.GetValueOrDefault("world_seed"), CultureInfo.InvariantCulture, out var parsedSeed) ? parsedSeed : null;
             var worldgenPresetId = meta.GetValueOrDefault("worldgen_preset_id");
+            var worldName = meta.GetValueOrDefault("world_name");
             Guid? hostPlayerId = Guid.TryParse(meta.GetValueOrDefault("host_player_id"), out var parsedHost) ? parsedHost : null;
             return new SaveMetadata(
                 saveId,
@@ -667,7 +673,8 @@ public sealed class SaveManager : ISaveManager
                 WorldgenThemeId: string.IsNullOrWhiteSpace(worldgenThemeId) ? null : worldgenThemeId,
                 WorldSeed: worldSeed,
                 WorldgenPresetId: string.IsNullOrWhiteSpace(worldgenPresetId) ? null : worldgenPresetId,
-                HostPlayerId: hostPlayerId);
+                HostPlayerId: hostPlayerId,
+                WorldName: string.IsNullOrWhiteSpace(worldName) ? null : worldName);
         }
         catch (Exception)
         {

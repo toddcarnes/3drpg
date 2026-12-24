@@ -14,6 +14,15 @@ using Engine.Core.Rules;
 using Engine.Core.Save;
 using Engine.Protocol;
 
+/// <summary>Pending interrupted overland travel state stored per game session.</summary>
+public sealed record PendingTravelState(
+    string? TargetSiteId,
+    int? TargetX,
+    int? TargetY,
+    TravelPace Pace,
+    string? EncounterSceneId,
+    string? DestinationLabel);
+
 /// <summary>Server startup options (ADR 0007/0015/0016).</summary>
 public sealed class ServerOptions
 {
@@ -77,6 +86,7 @@ public sealed class GameServerRuntime
     private readonly ConcurrentDictionary<Guid, List<GameLootDropMessage>> sessionLoot = new();
     private readonly object sessionLootLock = new();
     private readonly ConcurrentDictionary<Guid, SessionWorldRuntime> sessionWorlds = new();
+    private readonly ConcurrentDictionary<Guid, PendingTravelState> pendingOverlandTravel = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
     private RngState rng;
@@ -262,6 +272,13 @@ public sealed class GameServerRuntime
             LoadGameRequest request => await this.HandleLoadGameAsync(request, cancellationToken),
             DeleteSaveRequest request => await this.HandleDeleteSaveAsync(request, cancellationToken),
             ExplorationTravelRequest request => this.HandleExplorationTravel(request),
+            GetOverlandMapRequest request => this.HandleGetOverlandMap(request),
+            OverlandTravelRequest request => this.HandleOverlandTravel(request),
+            OverlandExploreRequest request => this.HandleOverlandExplore(request),
+            OverlandContinueTravelRequest request => this.HandleOverlandContinueTravel(request),
+            OverlandEnterSiteRequest request => this.HandleOverlandEnterSite(request),
+            OverlandDropInRequest request => this.HandleOverlandDropIn(request),
+            OverlandLeaveToOverlandRequest request => this.HandleOverlandLeaveToOverland(request),
             StartDialogueRequest request => this.HandleStartDialogue(request),
             ChooseDialogueOptionRequest request => this.HandleChooseDialogueOption(request),
             GetQuestJournalRequest request => this.HandleGetQuestJournal(request),
@@ -288,20 +305,15 @@ public sealed class GameServerRuntime
         }
 
         // Resolve campaign & ordered mods into immutable per-session EffectiveGameContent.
-        var campaignId = lobby.Settings.CampaignId;
+        var worldCreation = lobby.Settings.EffectiveWorldCreation;
+        var campaignId = worldCreation.CampaignId;
         if (string.IsNullOrWhiteSpace(campaignId) &&
-            string.IsNullOrWhiteSpace(lobby.Settings.SceneId) &&
             this.PackRegistry.GetPack(CoreProtectedContent.DefaultStarterCampaignId) is not null)
         {
             campaignId = CoreProtectedContent.DefaultStarterCampaignId;
         }
-        else if (string.IsNullOrWhiteSpace(campaignId) &&
-                 this.PackRegistry.GetPack(CoreProtectedContent.DefaultStarterCampaignId) is not null)
-        {
-            campaignId = CoreProtectedContent.DefaultStarterCampaignId;
-        }
 
-        var modPackIds = lobby.Settings.ModPackIds ?? lobby.Settings.ContentPackIds ?? Array.Empty<string>();
+        var modPackIds = worldCreation.ModPackIds ?? Array.Empty<string>();
         var effectiveContent = this.Content;
         PackDescriptor? campaignPack = null;
         string fingerprint = this.Content.Version.Hash;
@@ -344,58 +356,129 @@ public sealed class GameServerRuntime
             return null;
         }
 
-        var startingSceneId = !string.IsNullOrWhiteSpace(lobby.Settings.SceneId)
-            ? lobby.Settings.SceneId
-            : campaignPack?.Manifest.Campaign?.StartingSceneId;
-        var initialWorldState = SeedWorldState(effectiveContent, campaignPack?.Manifest.Campaign?.InitialWorldStateId);
-        var worldgenThemeId = lobby.Settings.WorldgenThemeId
-            ?? campaignPack?.Manifest.Campaign?.WorldgenThemeIds?.FirstOrDefault();
-        var worldSeed = lobby.Settings.WorldSeed
-            ?? (campaignPack?.Manifest.Campaign?.WorldMode == WorldMode.Procedural
-                ? (ulong)Random.Shared.NextInt64(1, long.MaxValue)
-                : (ulong?)null);
+        var campaignMeta = campaignPack?.Manifest.Campaign;
+        var isProcedural = campaignMeta?.WorldMode == WorldMode.Procedural;
+        var preset = !string.IsNullOrWhiteSpace(worldCreation.WorldgenPresetId)
+            ? campaignMeta?.WorldgenPresets?.FirstOrDefault(p => string.Equals(p.Id, worldCreation.WorldgenPresetId, StringComparison.OrdinalIgnoreCase))
+            : null;
+        var worldgenThemeId = worldCreation.WorldgenThemeId
+            ?? preset?.ThemeId
+            ?? campaignMeta?.WorldgenThemeIds?.FirstOrDefault();
+        var worldSeed = worldCreation.WorldSeed
+            ?? preset?.Seed
+            ?? (isProcedural ? (ulong)Random.Shared.NextInt64(1, long.MaxValue) : (ulong?)null);
         var sessionRng = worldSeed.HasValue ? new RngState(worldSeed.Value, 0) : CreateRandomRng();
+        var initialWorldState = SeedWorldState(effectiveContent, campaignMeta?.InitialWorldStateId);
+        SessionWorldRuntime? proceduralRuntime = null;
+        OverlandMap? proceduralMap = null;
+        GameState state;
+        string? startingSceneId;
 
-        var state = new GameState(
-            Guid.NewGuid(),
-            new Party(active.ToArray(), active.ToArray()),
-            characters,
-            GameClock.Zero,
-            sessionRng,
-            startingSceneId,
-            WorldState: initialWorldState,
-            Timestamp: DateTime.UtcNow);
-        if (!string.IsNullOrWhiteSpace(startingSceneId) && effectiveContent.Scenes.TryGetValue(startingSceneId, out var scene))
+        if (isProcedural)
         {
-            var freeCells = new List<GridPosition>();
-            for (var y = 0; y < scene.Height; y++)
+            if (string.IsNullOrWhiteSpace(worldgenThemeId) || !effectiveContent.WorldgenThemes.ContainsKey(worldgenThemeId))
             {
-                for (var x = 0; x < scene.Width; x++)
+                worldgenThemeId = campaignMeta?.WorldgenThemeIds?.FirstOrDefault(id => effectiveContent.WorldgenThemes.ContainsKey(id))
+                    ?? effectiveContent.WorldgenThemes.Keys.OrderBy(key => key, StringComparer.Ordinal).FirstOrDefault();
+            }
+
+            if (string.IsNullOrWhiteSpace(worldgenThemeId) || !effectiveContent.WorldgenThemes.ContainsKey(worldgenThemeId))
+            {
+                return null;
+            }
+
+            var effectiveSeed = worldSeed!.Value;
+            var baseOptions = worldCreation.GenerationOptions ?? WorldGenerationOptions.Default;
+            var options = baseOptions with { Size = worldCreation.WorldSize };
+            options = options.Normalize();
+            proceduralMap = OverlandGenerator.Generate(
+                effectiveSeed,
+                effectiveContent,
+                worldgenThemeId,
+                options,
+                worldCreation.WorldgenPresetId,
+                worldCreation.WorldName);
+            var worldCivics = CivicsGenerator.GenerateWorldCivics(effectiveSeed, proceduralMap, effectiveContent);
+            proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, worldCivics);
+            proceduralRuntime.SetOverlandMap(proceduralMap);
+            var startingSite = proceduralMap.GetStartingSite();
+            var settlement = SettlementGenerator.GenerateForSite(proceduralMap, startingSite, effectiveContent).Value;
+            _ = proceduralRuntime.GetOrGenerateSettlementCivics(startingSite, effectiveContent, isStartingSite: true);
+            _ = proceduralRuntime.GetOrGenerateSettlementPopulace(
+                startingSite,
+                proceduralMap,
+                effectiveContent,
+                isStartingSite: true,
+                settlement: settlement);
+            effectiveContent = WithGeneratedScenes(effectiveContent, settlement.Scene);
+            startingSceneId = settlement.Scene.Id;
+            var proceduralState = OverlandTravelRules.InitializeOverlandState(
+                proceduralMap,
+                new ProceduralWorldState(
+                    WorldSeed: effectiveSeed,
+                    ThemeId: worldgenThemeId,
+                    PresetId: worldCreation.WorldgenPresetId,
+                    GenerationOptions: options));
+            state = new GameState(
+                Guid.NewGuid(),
+                new Party(active.ToArray(), active.ToArray()),
+                characters,
+                GameClock.Zero,
+                sessionRng,
+                startingSceneId,
+                WorldState: initialWorldState,
+                Timestamp: DateTime.UtcNow,
+                ProceduralWorld: proceduralState);
+            var startingPositions = BuildPartyPositionsAround(settlement.Scene, active, settlement.SpawnPosition);
+            var entered = ExplorationRules.EnterScene(state, effectiveContent, startingSceneId, startingPositions);
+            state = entered.State;
+        }
+        else
+        {
+            startingSceneId = !string.IsNullOrWhiteSpace(lobby.Settings.SceneId)
+                ? lobby.Settings.SceneId
+                : campaignMeta?.StartingSceneId;
+            state = new GameState(
+                Guid.NewGuid(),
+                new Party(active.ToArray(), active.ToArray()),
+                characters,
+                GameClock.Zero,
+                sessionRng,
+                startingSceneId,
+                WorldState: initialWorldState,
+                Timestamp: DateTime.UtcNow);
+            if (!string.IsNullOrWhiteSpace(startingSceneId) && effectiveContent.Scenes.TryGetValue(startingSceneId, out var scene))
+            {
+                var freeCells = new List<GridPosition>();
+                for (var y = 0; y < scene.Height; y++)
                 {
-                    var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
-                    if (!ExplorationRules.IsBlockingTerrain(terrain))
+                    for (var x = 0; x < scene.Width; x++)
                     {
-                        freeCells.Add(new GridPosition(x, y));
+                        var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
+                        if (!ExplorationRules.IsBlockingTerrain(terrain))
+                        {
+                            freeCells.Add(new GridPosition(x, y));
+                        }
                     }
                 }
-            }
 
-            var positions = new Dictionary<Guid, GridPosition>();
-            for (var i = 0; i < active.Count && i < freeCells.Count; i++)
-            {
-                positions[active[i].CharacterId] = freeCells[i];
-            }
-
-            var entered = ExplorationRules.EnterScene(state, effectiveContent, startingSceneId, positions);
-            state = entered.State;
-            var spawns = BuildEncounterSpawns(entered.Events, scene, positions);
-            if (spawns.Count > 0)
-            {
-                var combat = CombatRules.StartCombat(state, effectiveContent, spawns);
-                if (combat.Success)
+                var positions = new Dictionary<Guid, GridPosition>();
+                for (var i = 0; i < active.Count && i < freeCells.Count; i++)
                 {
-                    state = state with { ActiveCombat = combat.Combat, Rng = combat.Rng };
-                    state = this.RunAutomaticMonsterTurns(state, new List<string>());
+                    positions[active[i].CharacterId] = freeCells[i];
+                }
+
+                var entered = ExplorationRules.EnterScene(state, effectiveContent, startingSceneId, positions);
+                state = entered.State;
+                var spawns = BuildEncounterSpawns(entered.Events, scene, positions);
+                if (spawns.Count > 0)
+                {
+                    var combat = CombatRules.StartCombat(state, effectiveContent, spawns);
+                    if (combat.Success)
+                    {
+                        state = state with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+                        state = this.RunAutomaticMonsterTurns(state, new List<string>());
+                    }
                 }
             }
         }
@@ -416,13 +499,93 @@ public sealed class GameServerRuntime
             ModPackIds = modPackIds.ToArray(),
             WorldgenThemeId = worldgenThemeId,
             WorldSeed = worldSeed,
-            WorldgenPresetId = lobby.Settings.WorldgenPresetId,
+            WorldgenPresetId = worldCreation.WorldgenPresetId,
+            WorldName = proceduralMap?.WorldName,
             HostPlayerId = hostPlayerId,
         };
+        if (proceduralRuntime is not null)
+        {
+            this.sessionWorlds[created.State.GameId] = proceduralRuntime;
+        }
+
         _ = created.SaveAsync().GetAwaiter().GetResult();
         this.sessions[created.SessionId] = created;
         this.sessionPlayers[created.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
         return created;
+    }
+
+    private static GameContent WithGeneratedScenes(GameContent content, params SceneDefinition[] scenes)
+    {
+        var merged = new Dictionary<string, SceneDefinition>(content.Scenes, StringComparer.OrdinalIgnoreCase);
+        foreach (var scene in scenes)
+        {
+            merged[scene.Id] = scene;
+        }
+
+        return content with { Scenes = merged };
+    }
+
+    private static Dictionary<Guid, GridPosition> BuildPartyPositionsAround(
+        SceneDefinition scene,
+        IReadOnlyList<PartyMember> active,
+        GridPosition preferred)
+    {
+        var used = new HashSet<GridPosition>();
+        var positions = new Dictionary<Guid, GridPosition>();
+        if (active.Count == 0)
+        {
+            return positions;
+        }
+
+        var preferredFree = !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, preferred.X, preferred.Y, preferred.Z));
+        var freeCells = new List<GridPosition>();
+        for (var y = 0; y < scene.Height; y++)
+        {
+            for (var x = 0; x < scene.Width; x++)
+            {
+                var terrain = ExplorationRules.GetCellTerrain(scene, x, y, preferred.Z);
+                if (!ExplorationRules.IsBlockingTerrain(terrain))
+                {
+                    freeCells.Add(new GridPosition(x, y, preferred.Z));
+                }
+            }
+        }
+
+        var ordered = freeCells
+            .OrderBy(cell => Math.Max(Math.Abs(cell.X - preferred.X), Math.Abs(cell.Y - preferred.Y)))
+            .ThenBy(cell => cell.Y)
+            .ThenBy(cell => cell.X)
+            .ToList();
+        if (preferredFree)
+        {
+            positions[active[0].CharacterId] = preferred;
+            used.Add(preferred);
+            ordered.Remove(preferred);
+        }
+
+        var next = 0;
+        for (var i = positions.Count; i < active.Count; i++)
+        {
+            if (next < ordered.Count)
+            {
+                while (next < ordered.Count && used.Contains(ordered[next]))
+                {
+                    next++;
+                }
+
+                if (next < ordered.Count)
+                {
+                    positions[active[i].CharacterId] = ordered[next];
+                    used.Add(ordered[next]);
+                    next++;
+                    continue;
+                }
+            }
+
+            positions[active[i].CharacterId] = preferred;
+        }
+
+        return positions;
     }
 
     private static List<MonsterSpawn> BuildEncounterSpawns(
@@ -860,8 +1023,9 @@ public sealed class GameServerRuntime
                 var lobbyForCheck = this.Lobbies.GetLobby(request.LobbyId);
                 if (lobbyForCheck is not null && this.PackRegistry.Packs.Count > 0)
                 {
-                    var activeCampaignId = lobbyForCheck.Settings.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
-                    var activeMods = lobbyForCheck.Settings.ModPackIds ?? lobbyForCheck.Settings.ContentPackIds ?? Array.Empty<string>();
+                    var activeWorld = lobbyForCheck.Settings.EffectiveWorldCreation;
+                    var activeCampaignId = activeWorld.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
+                    var activeMods = activeWorld.ModPackIds ?? Array.Empty<string>();
                     var composed = this.PackRegistry.ResolveAndCompose(activeCampaignId, activeMods, validateDomainRules: false);
                     if (composed.Success && composed.Content is not null)
                     {
@@ -1212,6 +1376,16 @@ public sealed class GameServerRuntime
                     trapMessages.Add($"Triggered {trap.Name}! {string.Join("; ", trap.Effects)}");
                 }
             }
+        }
+
+        if (updatedState.ProceduralWorld is not null &&
+            scene?.Triggers.Any(t => IsOverlandExitTrigger(t) && t.X == target.X && t.Y == target.Y && (t.Z ?? 0) == target.Z) == true)
+        {
+            updatedState = updatedState with { CurrentSceneId = null, Exploration = null };
+            session.SetState(updatedState);
+            var exitMessage = "Returned to the overland map.";
+            this.AppendSessionLog(updatedState.GameId, exitMessage);
+            return this.ActionResult(true, exitMessage, this.BuildGameSnapshot(updatedState));
         }
 
         session.SetState(updatedState);
@@ -2592,6 +2766,27 @@ public sealed class GameServerRuntime
             ProjectionMode = projectionMode,
         };
         var sessionContent = this.GetContentForGame(state.GameId);
+        var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        if (state.ProceduralWorld is not null)
+        {
+            snapshot.ViewMode = string.IsNullOrWhiteSpace(state.CurrentSceneId) ? GameViewMode.Overland : GameViewMode.LocalScene;
+            if (state.ProceduralWorld.PartyOverlandPosition is { } overlandPosition)
+            {
+                snapshot.OverlandPosition = new OverlandCoordinateMessage { X = overlandPosition.X, Y = overlandPosition.Y };
+            }
+
+            snapshot.PendingTravel = this.BuildPendingTravelMessage(state.GameId);
+            if (snapshot.ViewMode == GameViewMode.Overland)
+            {
+                snapshot.SceneName = "Overland Map";
+                snapshot.SceneDescription = world.OverlandMap?.WorldName ?? "Endless Frontier";
+            }
+        }
+        else
+        {
+            snapshot.ViewMode = GameViewMode.LocalScene;
+        }
+
         if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && sessionContent.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
         {
             var resolvedZ = activeZ ?? state.Exploration?.Positions.Values.FirstOrDefault().Z ?? (scene.Layers.Count > 0 ? scene.Layers[0].Z : 0);
@@ -2707,13 +2902,16 @@ public sealed class GameServerRuntime
                 })
                 .ToArray();
 
-            var world = this.GetWorldRuntime(state.GameId, sessionContent);
             snapshot.Exits = scene.Triggers
-                .Where(t => !string.IsNullOrWhiteSpace(t.Effect) && t.Effect.StartsWith("travel-scene:", StringComparison.OrdinalIgnoreCase))
+                .Where(t => (!string.IsNullOrWhiteSpace(t.Effect) && t.Effect.StartsWith("travel-scene:", StringComparison.OrdinalIgnoreCase)) ||
+                            IsOverlandExitTrigger(t))
                 .Select(t =>
                 {
-                    var targetId = t.Effect["travel-scene:".Length..].Trim();
-                    var targetName = sessionContent.Scenes.TryGetValue(targetId, out var targetScene) ? targetScene.Name : targetId;
+                    var overlandExit = IsOverlandExitTrigger(t);
+                    var targetId = overlandExit ? "overland" : t.Effect!["travel-scene:".Length..].Trim();
+                    var targetName = overlandExit
+                        ? "Overland Map"
+                        : sessionContent.Scenes.TryGetValue(targetId, out var targetScene) ? targetScene.Name : targetId;
                     return new SceneExitSnapshotMessage
                     {
                         TriggerId = t.Id,
@@ -2995,15 +3193,45 @@ public sealed class GameServerRuntime
 
     private (string Code, string Message)? ValidateLobbyPackSettings(LobbySettings settings)
     {
+        var world = settings.EffectiveWorldCreation;
+        if (!Enum.IsDefined(world.WorldSize))
+        {
+            return ("invalid_world_size", $"World size '{world.WorldSize}' is invalid.");
+        }
+
+        if (world.GenerationOptions is { } options)
+        {
+            var normalized = options.Normalize();
+            if (options.WaterCoverage is < 0.0 or > 0.70 ||
+                options.TemperatureBias is < -1.0 or > 1.0 ||
+                options.MoistureBias is < -1.0 or > 1.0 ||
+                options.Ruggedness is < 0.0 or > 1.0 ||
+                options.RiverDensity is < 0.0 or > 1.0 ||
+                options.SettlementDensity is < 0.0 or > 1.0 ||
+                options.SiteDensity is < 0.0 or > 1.0 ||
+                options.RoadDensity is < 0.0 or > 1.0 ||
+                options.MonsterAbundance is < 0.0 or > 1.0 ||
+                options.WildlifeAbundance is < 0.0 or > 1.0 ||
+                options.HazardIntensity is < 0.0 or > 1.0 ||
+                options.MaxDangerTier is < 1 or > 20 ||
+                (options.FactionCount is { } count && (count < WorldGenerationOptions.MinFactionCount || count > WorldGenerationOptions.MaxFactionCount)))
+            {
+                return ("invalid_worldgen_options", "World generation options are outside valid bounds.");
+            }
+
+            _ = normalized;
+        }
+
         if (this.PackRegistry.Packs.Count == 0)
         {
             return null;
         }
 
-        var campaignId = settings.CampaignId;
+        var campaignId = world.CampaignId;
+        PackDescriptor? campaign = null;
         if (!string.IsNullOrWhiteSpace(campaignId))
         {
-            var campaign = this.PackRegistry.GetPack(campaignId);
+            campaign = this.PackRegistry.GetPack(campaignId);
             if (campaign is null)
             {
                 return ("missing_campaign", $"Campaign pack '{campaignId}' is not installed.");
@@ -3013,9 +3241,29 @@ public sealed class GameServerRuntime
             {
                 return ("invalid_campaign_kind", $"Pack '{campaignId}' is kind '{campaign.Kind}', not 'campaign'.");
             }
+
+            var campaignMeta = campaign.Manifest.Campaign;
+            if (!string.IsNullOrWhiteSpace(world.WorldgenThemeId))
+            {
+                var allowedThemes = campaignMeta?.WorldgenThemeIds;
+                if (allowedThemes is { Count: > 0 } &&
+                    !allowedThemes.Contains(world.WorldgenThemeId, StringComparer.OrdinalIgnoreCase))
+                {
+                    return ("invalid_worldgen_theme", $"Worldgen theme '{world.WorldgenThemeId}' is not supported by generator pack '{campaignId}'.");
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(world.WorldgenPresetId))
+            {
+                var presets = campaignMeta?.WorldgenPresets;
+                if (presets is null || !presets.Any(p => string.Equals(p.Id, world.WorldgenPresetId, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return ("invalid_worldgen_preset", $"Worldgen preset '{world.WorldgenPresetId}' is not defined by generator pack '{campaignId}'.");
+                }
+            }
         }
 
-        var modPackIds = settings.ModPackIds ?? settings.ContentPackIds;
+        var modPackIds = world.ModPackIds;
         if (modPackIds is { Count: > 0 })
         {
             var effectiveCampaignId = !string.IsNullOrWhiteSpace(campaignId)
@@ -3039,8 +3287,56 @@ public sealed class GameServerRuntime
         return null;
     }
 
+    private static WorldGenerationOptions? ToDomainGenerationOptions(WorldGenerationOptionsMessage? message, WorldSize size)
+    {
+        if (message is null)
+        {
+            return null;
+        }
+
+        var defaults = WorldGenerationOptions.Default;
+        return new WorldGenerationOptions(
+            Size: size,
+            WaterCoverage: message.WaterCoverage ?? defaults.WaterCoverage,
+            TemperatureBias: message.TemperatureBias ?? defaults.TemperatureBias,
+            MoistureBias: message.MoistureBias ?? defaults.MoistureBias,
+            Ruggedness: message.Ruggedness ?? defaults.Ruggedness,
+            RiverDensity: message.RiverDensity ?? defaults.RiverDensity,
+            SettlementDensity: message.SettlementDensity ?? defaults.SettlementDensity,
+            SiteDensity: message.SiteDensity ?? defaults.SiteDensity,
+            RoadDensity: message.RoadDensity ?? defaults.RoadDensity,
+            MonsterAbundance: message.MonsterAbundance ?? defaults.MonsterAbundance,
+            WildlifeAbundance: message.WildlifeAbundance ?? defaults.WildlifeAbundance,
+            HazardIntensity: message.HazardIntensity ?? defaults.HazardIntensity,
+            MaxDangerTier: message.MaxDangerTier ?? defaults.MaxDangerTier,
+            MultiClimateWorld: message.MultiClimateWorld ?? defaults.MultiClimateWorld,
+            FactionCount: message.FactionCount ?? defaults.FactionCount);
+    }
+
+    private static WorldGenerationOptionsMessage ToMessageGenerationOptions(WorldGenerationOptions options)
+        => new()
+        {
+            WaterCoverage = options.WaterCoverage,
+            TemperatureBias = options.TemperatureBias,
+            MoistureBias = options.MoistureBias,
+            Ruggedness = options.Ruggedness,
+            RiverDensity = options.RiverDensity,
+            SettlementDensity = options.SettlementDensity,
+            SiteDensity = options.SiteDensity,
+            RoadDensity = options.RoadDensity,
+            MonsterAbundance = options.MonsterAbundance,
+            WildlifeAbundance = options.WildlifeAbundance,
+            HazardIntensity = options.HazardIntensity,
+            MaxDangerTier = options.MaxDangerTier,
+            MultiClimateWorld = options.MultiClimateWorld,
+            FactionCount = options.FactionCount,
+        };
+
     private static LobbySettings ToDomainSettings(LobbySettingsMessage message)
-        => new(
+    {
+        var world = message.WorldCreation ?? new WorldCreationSettingsMessage();
+        var worldSize = (WorldSize)world.WorldSize;
+        return new(
             message.Name,
             (LobbyVisibility)message.Visibility,
             message.MaxPlayers,
@@ -3051,17 +3347,22 @@ public sealed class GameServerRuntime
             message.MilestoneLeveling,
             message.EncumbranceVariant,
             message.WeightlessCoins,
-            message.ContentPackIds,
-            message.CampaignId,
-            message.ModPackIds,
-            message.WorldgenThemeId,
-            message.WorldSeed,
-            message.WorldgenPresetId,
-            message.ResumeSaveId,
-            message.WorldName);
+            new WorldCreationSettings(
+                CampaignId: world.CampaignId,
+                ModPackIds: world.ModPackIds,
+                WorldName: world.WorldName,
+                WorldgenThemeId: world.WorldgenThemeId,
+                WorldSeed: world.WorldSeed,
+                WorldgenPresetId: world.WorldgenPresetId,
+                WorldSize: worldSize,
+                GenerationOptions: ToDomainGenerationOptions(world.Options, worldSize)),
+            message.ResumeSaveId);
+    }
 
     private static LobbySettingsMessage ToMessageSettings(LobbySettings settings)
-        => new()
+    {
+        var world = settings.EffectiveWorldCreation;
+        return new()
         {
             Name = settings.Name,
             Visibility = (int)settings.Visibility,
@@ -3073,15 +3374,20 @@ public sealed class GameServerRuntime
             MilestoneLeveling = settings.MilestoneLeveling,
             EncumbranceVariant = settings.EncumbranceVariant,
             WeightlessCoins = settings.WeightlessCoins,
-            ContentPackIds = settings.ContentPackIds?.ToArray(),
-            CampaignId = settings.CampaignId,
-            ModPackIds = settings.ModPackIds?.ToArray(),
-            WorldgenThemeId = settings.WorldgenThemeId,
-            WorldSeed = settings.WorldSeed,
-            WorldgenPresetId = settings.WorldgenPresetId,
             ResumeSaveId = settings.ResumeSaveId,
-            WorldName = settings.WorldName,
+            WorldCreation = new WorldCreationSettingsMessage
+            {
+                CampaignId = world.CampaignId,
+                ModPackIds = world.ModPackIds?.ToArray(),
+                WorldName = world.WorldName,
+                WorldgenThemeId = world.WorldgenThemeId,
+                WorldSeed = world.WorldSeed,
+                WorldgenPresetId = world.WorldgenPresetId,
+                WorldSize = (int)world.WorldSize,
+                Options = world.GenerationOptions is null ? null : ToMessageGenerationOptions(world.GenerationOptions),
+            },
         };
+    }
 
     private LobbyStateMessage ToMessage(LobbyState lobby, Guid? viewerId = null)
     {
@@ -4259,6 +4565,14 @@ public sealed class GameServerRuntime
             DependencyIds = manifest.Dependencies?.Select(d => d.Id).ToArray() ?? Array.Empty<string>(),
             CompatibleWorldModes = mod?.CompatibleWorldModes?.Select(m => m.ToString().ToLowerInvariant()).ToArray() ?? Array.Empty<string>(),
             TargetCampaignIds = mod?.TargetCampaignIds?.ToArray() ?? Array.Empty<string>(),
+            WorldgenPresets = campaign?.WorldgenPresets?.Select(p => new WorldgenPresetMessage
+            {
+                Id = p.Id,
+                Name = p.Name,
+                Description = p.Description,
+                ThemeId = p.ThemeId,
+                Seed = p.Seed,
+            }).ToArray() ?? Array.Empty<WorldgenPresetMessage>(),
         };
     }
 
@@ -4284,6 +4598,7 @@ public sealed class GameServerRuntime
             WorldSeed = meta.WorldSeed,
             WorldgenThemeId = meta.WorldgenThemeId,
             HostPlayerId = meta.HostPlayerId,
+            WorldName = meta.WorldName,
         };
 
     private ListContentPacksResponse HandleListContentPacks(ListContentPacksRequest request)
@@ -4508,11 +4823,13 @@ public sealed class GameServerRuntime
                 Visibility: LobbyVisibility.FriendsOrInvite,
                 MaxPlayers: Math.Max(1, loaded.State.Party.Active.Count),
                 SceneId: loaded.State.CurrentSceneId,
-                CampaignId: meta.CampaignId ?? campaignPack?.Id,
-                ModPackIds: requestedMods,
-                WorldgenThemeId: meta.WorldgenThemeId,
-                WorldSeed: meta.WorldSeed,
-                WorldgenPresetId: meta.WorldgenPresetId,
+                WorldCreation: new WorldCreationSettings(
+                    CampaignId: meta.CampaignId ?? campaignPack?.Id,
+                    ModPackIds: requestedMods,
+                    WorldName: meta.WorldName,
+                    WorldgenThemeId: meta.WorldgenThemeId,
+                    WorldSeed: meta.WorldSeed,
+                    WorldgenPresetId: meta.WorldgenPresetId),
                 ResumeSaveId: request.SaveId);
             var lobbyResult = this.Lobbies.CreateLobby(request.PlayerId, displayName, resumeSettings);
             if (!lobbyResult.Success || lobbyResult.Lobby is null)
@@ -4524,6 +4841,34 @@ public sealed class GameServerRuntime
         }
 
         // Solo direct-resume: register restored session immediately.
+        SessionWorldRuntime? loadedProceduralRuntime = null;
+        if (loaded.State.ProceduralWorld is { } loadedProcedural)
+        {
+            var themeId = string.IsNullOrWhiteSpace(loadedProcedural.ThemeId)
+                ? campaignPack?.Manifest.Campaign?.WorldgenThemeIds?.FirstOrDefault()
+                : loadedProcedural.ThemeId;
+            if (string.IsNullOrWhiteSpace(themeId) || !effectiveContent.WorldgenThemes.ContainsKey(themeId))
+            {
+                themeId = campaignPack?.Manifest.Campaign?.WorldgenThemeIds?.FirstOrDefault(id => effectiveContent.WorldgenThemes.ContainsKey(id))
+                    ?? effectiveContent.WorldgenThemes.Keys.OrderBy(key => key, StringComparer.Ordinal).FirstOrDefault();
+            }
+
+            if (!string.IsNullOrWhiteSpace(themeId) && effectiveContent.WorldgenThemes.ContainsKey(themeId))
+            {
+                var map = OverlandGenerator.Generate(
+                    loadedProcedural.WorldSeed,
+                    effectiveContent,
+                    themeId,
+                    loadedProcedural.GenerationOptions,
+                    loadedProcedural.PresetId,
+                    meta.WorldName);
+                var civics = CivicsGenerator.GenerateWorldCivics(loadedProcedural.WorldSeed, map, effectiveContent);
+                loadedProceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics);
+                loadedProceduralRuntime.SetOverlandMap(map);
+                effectiveContent = RebuildCurrentProceduralScene(loaded.State, map, effectiveContent, loadedProceduralRuntime);
+            }
+        }
+
         var restoredSession = new GameSession(
             Guid.NewGuid(),
             loaded.State,
@@ -4540,8 +4885,14 @@ public sealed class GameServerRuntime
             WorldgenThemeId = meta.WorldgenThemeId,
             WorldSeed = meta.WorldSeed,
             WorldgenPresetId = meta.WorldgenPresetId,
+            WorldName = meta.WorldName,
             HostPlayerId = meta.HostPlayerId ?? request.PlayerId,
         };
+        if (loadedProceduralRuntime is not null)
+        {
+            this.sessionWorlds[restoredSession.State.GameId] = loadedProceduralRuntime;
+        }
+
         if (modsChanged)
         {
             _ = await restoredSession.SaveAsync(cancellationToken: cancellationToken);
@@ -4591,14 +4942,15 @@ public sealed class GameServerRuntime
             return null;
         }
 
-        var modPackIds = lobby.Settings.ModPackIds ?? Array.Empty<string>();
+        var worldCreation = lobby.Settings.EffectiveWorldCreation;
+        var modPackIds = worldCreation.ModPackIds ?? Array.Empty<string>();
         var effectiveContent = this.Content;
         PackDescriptor? campaignPack = null;
         string fingerprint = this.Content.Version.Hash;
         if (this.PackRegistry.Packs.Count > 0)
         {
             var composed = this.PackRegistry.ResolveAndCompose(
-                lobby.Settings.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId,
+                worldCreation.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId,
                 modPackIds,
                 validateDomainRules: false);
             if (!composed.Success || composed.Content is null)
@@ -4617,6 +4969,38 @@ public sealed class GameServerRuntime
             return null;
         }
 
+        SessionWorldRuntime? proceduralRuntime = null;
+        if (loaded.State.ProceduralWorld is { } procedural)
+        {
+            var themeId = string.IsNullOrWhiteSpace(procedural.ThemeId)
+                ? campaignPack?.Manifest.Campaign?.WorldgenThemeIds?.FirstOrDefault()
+                : procedural.ThemeId;
+            if (string.IsNullOrWhiteSpace(themeId) || !effectiveContent.WorldgenThemes.ContainsKey(themeId))
+            {
+                themeId = campaignPack?.Manifest.Campaign?.WorldgenThemeIds?.FirstOrDefault(id => effectiveContent.WorldgenThemes.ContainsKey(id))
+                    ?? effectiveContent.WorldgenThemes.Keys.OrderBy(key => key, StringComparer.Ordinal).FirstOrDefault();
+            }
+
+            if (string.IsNullOrWhiteSpace(themeId) || !effectiveContent.WorldgenThemes.ContainsKey(themeId))
+            {
+                return null;
+            }
+
+            var worldName = loaded.Metadata?.WorldName ?? worldCreation.WorldName;
+            var map = OverlandGenerator.Generate(
+                procedural.WorldSeed,
+                effectiveContent,
+                themeId,
+                procedural.GenerationOptions,
+                procedural.PresetId,
+                worldName);
+            var civics = CivicsGenerator.GenerateWorldCivics(procedural.WorldSeed, map, effectiveContent);
+            proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics);
+            proceduralRuntime.SetOverlandMap(map);
+            effectiveContent = RebuildCurrentProceduralScene(loaded.State, map, effectiveContent, proceduralRuntime);
+            this.sessionWorlds[loaded.State.GameId] = proceduralRuntime;
+        }
+
         var hostPlayerId = lobby.Members.FirstOrDefault(m => m.IsHost)?.PlayerId;
         var session = new GameSession(
             Guid.NewGuid(),
@@ -4627,18 +5011,66 @@ public sealed class GameServerRuntime
             contentFingerprint: fingerprint)
         {
             EffectiveContent = effectiveContent,
-            CampaignId = lobby.Settings.CampaignId ?? campaignPack?.Id,
+            CampaignId = loaded.Metadata?.CampaignId ?? worldCreation.CampaignId ?? campaignPack?.Id,
             CampaignVersion = campaignPack?.Version,
             CampaignHash = campaignPack?.ComputedHash,
-            ModPackIds = modPackIds.ToArray(),
-            WorldgenThemeId = lobby.Settings.WorldgenThemeId,
-            WorldSeed = lobby.Settings.WorldSeed,
-            WorldgenPresetId = lobby.Settings.WorldgenPresetId,
+            ModPackIds = (loaded.Metadata?.ModPackIds ?? modPackIds).ToArray(),
+            WorldgenThemeId = loaded.Metadata?.WorldgenThemeId ?? loaded.State.ProceduralWorld?.ThemeId ?? worldCreation.WorldgenThemeId,
+            WorldSeed = loaded.Metadata?.WorldSeed ?? loaded.State.ProceduralWorld?.WorldSeed ?? worldCreation.WorldSeed,
+            WorldgenPresetId = loaded.Metadata?.WorldgenPresetId ?? loaded.State.ProceduralWorld?.PresetId ?? worldCreation.WorldgenPresetId,
+            WorldName = loaded.Metadata?.WorldName ?? worldCreation.WorldName,
             HostPlayerId = hostPlayerId,
         };
         this.sessions[session.SessionId] = session;
         this.sessionPlayers[session.State.GameId] = lobby.Members.Select(m => m.PlayerId).ToHashSet();
         return session;
+    }
+
+    private static GameContent RebuildCurrentProceduralScene(
+        GameState state,
+        OverlandMap map,
+        GameContent content,
+        SessionWorldRuntime runtime)
+    {
+        var sceneId = state.CurrentSceneId;
+        if (string.IsNullOrWhiteSpace(sceneId))
+        {
+            return content;
+        }
+
+        if (sceneId.StartsWith("scene-", StringComparison.OrdinalIgnoreCase))
+        {
+            var siteId = sceneId["scene-".Length..];
+            if (map.Sites.TryGetValue(siteId, out var site))
+            {
+                var settlement = SettlementGenerator.GenerateForSite(map, site, content).Value;
+                _ = runtime.GetOrGenerateSettlementCivics(site, content, site.IsStartingSite);
+                _ = runtime.GetOrGenerateSettlementPopulace(site, map, content, site.IsStartingSite, settlement);
+                return WithGeneratedScenes(content, settlement.Scene);
+            }
+        }
+
+        if (map.Sites.TryGetValue(sceneId, out var adventureSite))
+        {
+            var generated = DungeonGenerator.GenerateForSite(map, adventureSite, content).Value;
+            return WithGeneratedScenes(content, generated.Scene);
+        }
+
+        if (sceneId.StartsWith("wilderness-", StringComparison.OrdinalIgnoreCase))
+        {
+            var parts = sceneId["wilderness-".Length..].Split('-');
+            if (parts.Length == 2 &&
+                int.TryParse(parts[0], out var x) &&
+                int.TryParse(parts[1], out var y) &&
+                map.InBounds(x, y) &&
+                map.GetTile(x, y).IsPassableOnFoot)
+            {
+                var dropIn = OverlandTravelRules.GenerateWildernessDropIn(map, content, x, y);
+                return WithGeneratedScenes(content, dropIn.Scene);
+            }
+        }
+
+        return content;
     }
 
     private SessionWorldRuntime GetWorldRuntime(Guid gameId, GameContent content)
@@ -4655,6 +5087,655 @@ public sealed class GameServerRuntime
         ArgumentNullException.ThrowIfNull(runtime);
         this.sessionWorlds[gameId] = runtime;
     }
+
+    private object HandleGetOverlandMap(GetOverlandMapRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(session.State.GameId, content);
+        if (world.OverlandMap is null || session.State.ProceduralWorld is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        return new OverlandMapResponse
+        {
+            Overland = this.BuildOverlandSnapshot(session.State, content, world),
+        };
+    }
+
+    private object HandleOverlandTravel(OverlandTravelRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        var map = world.OverlandMap;
+        if (state.ProceduralWorld is null || map is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "travel", false, "in_combat", "Cannot travel while in combat.", null, null);
+        }
+
+        if (state.CurrentSceneId is { Length: > 0 })
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "travel", false, "must_be_on_overland", "Leave the local scene before traveling on the overland map.", null, null);
+        }
+
+        var pace = ToCoreTravelPace(request.TravelPace);
+        string? targetSiteId = null;
+        int? targetX = request.TargetX;
+        int? targetY = request.TargetY;
+        string? destinationLabel = null;
+        OverlandTravelResult result;
+        if (!string.IsNullOrWhiteSpace(request.TargetSiteId))
+        {
+            targetSiteId = request.TargetSiteId;
+            if (!map.Sites.TryGetValue(targetSiteId, out var site))
+            {
+                return this.BuildOverlandActionResponse(session, content, world, "travel", false, "unknown_site", $"Unknown overland site '{targetSiteId}'.", null, null);
+            }
+
+            if (!state.ProceduralWorld.RealizedSites.TryGetValue(targetSiteId, out var record) || !record.Discovered)
+            {
+                return this.BuildOverlandActionResponse(session, content, world, "travel", false, "site_not_discovered", $"Site '{site.Name}' has not been discovered.", null, null);
+            }
+
+            targetX = site.X;
+            targetY = site.Y;
+            destinationLabel = site.Name;
+            result = OverlandTravelRules.TravelToDestination(state, map, content, targetSiteId, pace);
+        }
+        else if (request.TargetX.HasValue && request.TargetY.HasValue)
+        {
+            destinationLabel = $"({request.TargetX.Value},{request.TargetY.Value})";
+            result = OverlandTravelRules.TravelToDestination(state, map, content, request.TargetX.Value, request.TargetY.Value, pace);
+        }
+        else
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "travel", false, "invalid_destination", "Provide TargetSiteId or both TargetX and TargetY.", null, null);
+        }
+
+        return this.ApplyOverlandTravelResult(session, content, world, "travel", result, targetSiteId, targetX, targetY, pace, destinationLabel);
+    }
+
+    private object HandleOverlandExplore(OverlandExploreRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        var map = world.OverlandMap;
+        if (state.ProceduralWorld is null || map is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "explore", false, "in_combat", "Cannot explore while in combat.", null, null);
+        }
+
+        if (state.CurrentSceneId is { Length: > 0 })
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "explore", false, "must_be_on_overland", "Leave the local scene before exploring on the overland map.", null, null);
+        }
+
+        var pace = ToCoreTravelPace(request.TravelPace);
+        var result = OverlandTravelRules.ExploreStep(state, map, content, request.Dx, request.Dy, pace);
+        var pos = state.ProceduralWorld.PartyOverlandPosition;
+        int? targetX = pos is { } position ? position.X + request.Dx : null;
+        int? targetY = pos is { } position2 ? position2.Y + request.Dy : null;
+        var destinationLabel = targetX.HasValue && targetY.HasValue ? $"({targetX},{targetY})" : null;
+        return this.ApplyOverlandTravelResult(session, content, world, "explore", result, null, targetX, targetY, pace, destinationLabel);
+    }
+
+    private object HandleOverlandContinueTravel(OverlandContinueTravelRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        var map = world.OverlandMap;
+        if (state.ProceduralWorld is null || map is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "continue-travel", false, "in_combat", "Cannot continue travel while in combat.", null, null);
+        }
+
+        if (!this.pendingOverlandTravel.TryGetValue(state.GameId, out var pending))
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "continue-travel", false, "no_pending_travel", "There is no interrupted travel to continue.", null, null);
+        }
+
+        var workingState = state;
+        if (workingState.CurrentSceneId is { Length: > 0 } currentScene)
+        {
+            if (!string.Equals(pending.EncounterSceneId, currentScene, StringComparison.OrdinalIgnoreCase))
+            {
+                return this.BuildOverlandActionResponse(session, content, world, "continue-travel", false, "must_return_to_overland", "Return to the overland map before continuing travel.", null, null);
+            }
+
+            workingState = workingState with { CurrentSceneId = null, Exploration = null };
+            session.SetState(workingState);
+        }
+
+        OverlandTravelResult result;
+        if (!string.IsNullOrWhiteSpace(pending.TargetSiteId))
+        {
+            result = OverlandTravelRules.TravelToDestination(workingState, map, content, pending.TargetSiteId, pending.Pace);
+        }
+        else if (pending.TargetX.HasValue && pending.TargetY.HasValue)
+        {
+            result = OverlandTravelRules.TravelToDestination(workingState, map, content, pending.TargetX.Value, pending.TargetY.Value, pending.Pace);
+        }
+        else
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "continue-travel", false, "invalid_pending_travel", "Pending travel has no destination.", null, null);
+        }
+
+        return this.ApplyOverlandTravelResult(
+            session,
+            content,
+            world,
+            "continue-travel",
+            result,
+            pending.TargetSiteId,
+            pending.TargetX,
+            pending.TargetY,
+            pending.Pace,
+            pending.DestinationLabel);
+    }
+
+    private object HandleOverlandEnterSite(OverlandEnterSiteRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        var map = world.OverlandMap;
+        if (state.ProceduralWorld is null || map is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "enter-site", false, "in_combat", "Cannot enter a site while in combat.", null, null);
+        }
+
+        if (state.CurrentSceneId is { Length: > 0 })
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "enter-site", false, "must_be_on_overland", "Leave the local scene before entering another site.", null, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(request.SiteId) || !map.Sites.TryGetValue(request.SiteId, out var site))
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "enter-site", false, "unknown_site", $"Unknown overland site '{request.SiteId}'.", null, null);
+        }
+
+        if (!state.ProceduralWorld.RealizedSites.TryGetValue(site.SiteId, out var siteRecord) || !siteRecord.Discovered)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "enter-site", false, "site_not_discovered", $"Site '{site.Name}' has not been discovered.", null, null);
+        }
+
+        var overlandPosition = state.ProceduralWorld.PartyOverlandPosition;
+        if (overlandPosition is null || overlandPosition.Value.X != site.X || overlandPosition.Value.Y != site.Y)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "enter-site", false, "not_at_site", $"Travel to {site.Name} ({site.X},{site.Y}) before entering.", null, null);
+        }
+
+        SceneDefinition scene;
+        GridPosition spawn;
+        if (site.IsSettlement)
+        {
+            var settlement = SettlementGenerator.GenerateForSite(map, site, content).Value;
+            scene = settlement.Scene;
+            spawn = settlement.SpawnPosition;
+            _ = world.GetOrGenerateSettlementCivics(site, content, site.IsStartingSite);
+            _ = world.GetOrGenerateSettlementPopulace(site, map, content, site.IsStartingSite, settlement);
+        }
+        else
+        {
+            var generated = DungeonGenerator.GenerateForSite(map, site, content).Value;
+            scene = generated.Scene;
+            spawn = generated.EntrancePosition;
+        }
+
+        var contentWithScene = WithGeneratedScenes(session.EffectiveContent ?? content, scene);
+        session.EffectiveContent = contentWithScene;
+        var positions = BuildPartyPositionsAround(scene, state.Party.Active, spawn);
+        var entered = ExplorationRules.EnterScene(state, contentWithScene, scene.Id, positions);
+        var updated = entered.State;
+        if (updated.ProceduralWorld is { } proceduralState &&
+            proceduralState.RealizedSites.TryGetValue(site.SiteId, out var realized))
+        {
+            var records = new Dictionary<string, RealizedSiteRecord>(proceduralState.RealizedSites, StringComparer.OrdinalIgnoreCase)
+            {
+                [site.SiteId] = realized with
+                {
+                    RealizedAtSeconds = realized.RealizedAtSeconds == 0 ? updated.Clock.ElapsedSeconds : realized.RealizedAtSeconds,
+                },
+            };
+            updated = updated with { ProceduralWorld = proceduralState with { RealizedSites = records } };
+        }
+
+        session.SetState(updated);
+        var message = $"Entered {site.Name}.";
+        this.AppendSessionLog(updated.GameId, message);
+        return this.BuildOverlandActionResponse(session, contentWithScene, world, "enter-site", true, null, message, null, scene.Id);
+    }
+
+    private object HandleOverlandDropIn(OverlandDropInRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        var map = world.OverlandMap;
+        if (state.ProceduralWorld is null || map is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "drop-in", false, "in_combat", "Cannot drop in while in combat.", null, null);
+        }
+
+        if (state.CurrentSceneId is { Length: > 0 })
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "drop-in", false, "must_be_on_overland", "Leave the local scene before dropping into the wilds.", null, null);
+        }
+
+        var pos = state.ProceduralWorld.PartyOverlandPosition;
+        if (pos is null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "drop-in", false, "overland_not_initialized", "Overland state is not initialized.", null, null);
+        }
+
+        if ((request.X.HasValue && request.X.Value != pos.Value.X) || (request.Y.HasValue && request.Y.Value != pos.Value.Y))
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "drop-in", false, "invalid_dropin_position", "Wilderness drop-in must be on the party's current overland tile.", null, null);
+        }
+
+        if (!map.GetTile(pos.Value.X, pos.Value.Y).IsPassableOnFoot)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "drop-in", false, "impassable_tile", "Cannot drop into impassable water.", null, null);
+        }
+
+        var dropIn = OverlandTravelRules.GenerateWildernessDropIn(map, content, pos.Value.X, pos.Value.Y);
+        var contentWithScene = WithGeneratedScenes(session.EffectiveContent ?? content, dropIn.Scene);
+        session.EffectiveContent = contentWithScene;
+        var positions = BuildPartyPositionsAround(dropIn.Scene, state.Party.Active, dropIn.SpawnPosition);
+        var entered = ExplorationRules.EnterScene(state, contentWithScene, dropIn.Scene.Id, positions);
+        session.SetState(entered.State);
+        var message = $"Dropped into the wilderness clearing at ({pos.Value.X},{pos.Value.Y}).";
+        this.AppendSessionLog(entered.State.GameId, message);
+        return this.BuildOverlandActionResponse(session, contentWithScene, world, "drop-in", true, null, message, null, dropIn.Scene.Id);
+    }
+
+    private object HandleOverlandLeaveToOverland(OverlandLeaveToOverlandRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        if (state.ProceduralWorld is null || world.OverlandMap is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "leave-to-overland", false, "in_combat", "Cannot leave while in combat.", null, null);
+        }
+
+        if (string.IsNullOrWhiteSpace(state.CurrentSceneId))
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "leave-to-overland", false, "not_in_scene", "Party is already on the overland map.", null, null);
+        }
+
+        var updated = state with { CurrentSceneId = null, Exploration = null };
+        session.SetState(updated);
+        var message = "Returned to the overland map.";
+        this.AppendSessionLog(updated.GameId, message);
+        return this.BuildOverlandActionResponse(session, content, world, "leave-to-overland", true, null, message, null, null);
+    }
+
+    private object ApplyOverlandTravelResult(
+        GameSession session,
+        GameContent content,
+        SessionWorldRuntime world,
+        string action,
+        OverlandTravelResult result,
+        string? targetSiteId,
+        int? targetX,
+        int? targetY,
+        TravelPace pace,
+        string? destinationLabel)
+    {
+        if (!result.Success)
+        {
+            return this.BuildOverlandActionResponse(
+                session,
+                content,
+                world,
+                action,
+                false,
+                "travel_failed",
+                result.Error ?? "Travel failed.",
+                null,
+                null);
+        }
+
+        var map = world.OverlandMap;
+        if (result.EncounterTriggered && map is not null && result.State.ProceduralWorld?.PartyOverlandPosition is { } encounterPos)
+        {
+            var dropIn = OverlandTravelRules.GenerateWildernessDropIn(map, content, encounterPos.X, encounterPos.Y);
+            var contentWithScene = WithGeneratedScenes(session.EffectiveContent ?? content, dropIn.Scene);
+            session.EffectiveContent = contentWithScene;
+            var positions = BuildPartyPositionsAround(dropIn.Scene, result.State.Party.Active, dropIn.SpawnPosition);
+            var entered = ExplorationRules.EnterScene(result.State, contentWithScene, dropIn.Scene.Id, positions);
+            var encounterState = entered.State;
+            var spawns = BuildEncounterClearingSpawns(dropIn.Scene, result.EncounterGroups, positions);
+            if (spawns.Count > 0)
+            {
+                var combat = CombatRules.StartCombat(encounterState, contentWithScene, spawns);
+                if (combat.Success)
+                {
+                    encounterState = encounterState with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+                    var automaticMessages = new List<string>();
+                    encounterState = this.RunAutomaticMonsterTurns(encounterState, automaticMessages);
+                    if (automaticMessages.Count > 0)
+                    {
+                        this.AppendSessionLog(encounterState.GameId, string.Join(' ', automaticMessages));
+                    }
+                }
+            }
+
+            this.pendingOverlandTravel[encounterState.GameId] = new PendingTravelState(targetSiteId, targetX, targetY, pace, dropIn.Scene.Id, destinationLabel);
+            session.SetState(encounterState);
+            var encounterMessage = $"Travel interrupted by an encounter at ({encounterPos.X},{encounterPos.Y}). Roll for initiative!";
+            this.AppendSessionLog(encounterState.GameId, encounterMessage);
+            return this.BuildOverlandActionResponse(session, contentWithScene, world, action, true, null, encounterMessage, result, dropIn.Scene.Id);
+        }
+
+        this.pendingOverlandTravel.TryRemove(result.State.GameId, out _);
+        session.SetState(result.State);
+        var message = result.Arrived
+            ? $"Arrived at {destinationLabel ?? "destination"}."
+            : result.Error ?? "Traveled across the overland map.";
+        if (result.DiscoveredSiteIds.Count > 0)
+        {
+            message = $"{message} Discovered {result.DiscoveredSiteIds.Count} site(s).";
+        }
+
+        this.AppendSessionLog(result.State.GameId, message);
+        return this.BuildOverlandActionResponse(session, content, world, action, true, null, message, result, null);
+    }
+
+    private static List<MonsterSpawn> BuildEncounterClearingSpawns(
+        SceneDefinition scene,
+        IReadOnlyList<EncounterGroup> groups,
+        IReadOnlyDictionary<Guid, GridPosition> partyPositions)
+    {
+        var used = new HashSet<GridPosition>(partyPositions.Values);
+        var freeCells = new List<GridPosition>();
+        for (var y = 0; y < scene.Height; y++)
+        {
+            for (var x = 0; x < scene.Width; x++)
+            {
+                var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
+                var cell = new GridPosition(x, y);
+                if (!ExplorationRules.IsBlockingTerrain(terrain) && !used.Contains(cell))
+                {
+                    freeCells.Add(cell);
+                }
+            }
+        }
+
+        var spawns = new List<MonsterSpawn>();
+        var nextCell = 0;
+        foreach (var group in groups)
+        {
+            if (string.IsNullOrWhiteSpace(group.MonsterId) || group.Count <= 0)
+            {
+                continue;
+            }
+
+            for (var i = 0; i < group.Count && nextCell < freeCells.Count; i++)
+            {
+                spawns.Add(new MonsterSpawn(group.MonsterId, freeCells[nextCell], Team: "monsters"));
+                nextCell++;
+            }
+        }
+
+        return spawns;
+    }
+
+    private OverlandActionResponse BuildOverlandActionResponse(
+        GameSession session,
+        GameContent content,
+        SessionWorldRuntime world,
+        string action,
+        bool success,
+        string? code,
+        string message,
+        OverlandTravelResult? travel,
+        string? enteredSceneId)
+    {
+        var state = session.State;
+        return new OverlandActionResponse
+        {
+            Success = success,
+            Code = code,
+            Message = message,
+            Action = action,
+            Arrived = travel?.Arrived ?? false,
+            PathTaken = travel?.PathTaken.Select(c => new OverlandCoordinateMessage { X = c.X, Y = c.Y }).ToArray() ?? Array.Empty<OverlandCoordinateMessage>(),
+            ElapsedSeconds = travel?.ElapsedSeconds ?? 0,
+            DistanceMiles = travel?.DistanceMiles ?? 0.0,
+            EncounterTriggered = travel?.EncounterTriggered ?? false,
+            EncounterGroups = travel?.EncounterGroups.Select(g => new OverlandEncounterGroupMessage
+            {
+                MonsterId = g.MonsterId,
+                Name = content.Monsters.TryGetValue(g.MonsterId, out var monster) ? monster.Name : g.MonsterId,
+                Count = g.Count,
+                Weight = g.Weight,
+            }).ToArray() ?? Array.Empty<OverlandEncounterGroupMessage>(),
+            EncounterTableId = travel?.EncounterTableId,
+            DiscoveredSiteIds = travel?.DiscoveredSiteIds.ToArray() ?? Array.Empty<string>(),
+            Events = travel?.Events.Select(ev => new OverlandEventMessage
+            {
+                Kind = ev.Kind,
+                SubjectId = ev.SubjectId,
+                Message = ev.Message,
+            }).ToArray() ?? Array.Empty<OverlandEventMessage>(),
+            PendingTravel = this.BuildPendingTravelMessage(state.GameId),
+            Overland = world.OverlandMap is not null && state.ProceduralWorld is not null
+                ? this.BuildOverlandSnapshot(state, content, world)
+                : null,
+            Snapshot = this.BuildGameSnapshot(state),
+            EnteredSceneId = enteredSceneId,
+        };
+    }
+
+    private PendingTravelMessage? BuildPendingTravelMessage(Guid gameId)
+    {
+        if (!this.pendingOverlandTravel.TryGetValue(gameId, out var pending))
+        {
+            return null;
+        }
+
+        return new PendingTravelMessage
+        {
+            TargetSiteId = pending.TargetSiteId,
+            TargetX = pending.TargetX,
+            TargetY = pending.TargetY,
+            TravelPace = ToProtocolTravelPace(pending.Pace),
+            EncounterSceneId = pending.EncounterSceneId,
+            DestinationLabel = pending.DestinationLabel,
+        };
+    }
+
+    private OverlandMapSnapshotMessage BuildOverlandSnapshot(GameState state, GameContent content, SessionWorldRuntime world)
+    {
+        var map = world.OverlandMap;
+        if (map is null || state.ProceduralWorld is null)
+        {
+            return new OverlandMapSnapshotMessage();
+        }
+
+        var procedural = state.ProceduralWorld;
+        var position = procedural.PartyOverlandPosition ?? new OverlandCoordinate(map.GetStartingSite().X, map.GetStartingSite().Y);
+        var coordinates = procedural.RevealedTiles
+            .Concat(procedural.VisitedTiles)
+            .Distinct()
+            .Where(c => map.InBounds(c.X, c.Y))
+            .OrderBy(c => c.Y)
+            .ThenBy(c => c.X)
+            .ToList();
+        var tiles = new List<OverlandTileMessage>(coordinates.Count);
+        foreach (var coordinate in coordinates)
+        {
+            var tile = map.GetTile(coordinate.X, coordinate.Y);
+            var biomeName = tile.IsWater
+                ? "Ocean"
+                : content.WorldgenThemes.TryGetValue(tile.ThemeId, out var theme)
+                    ? theme.Biomes.FirstOrDefault(b => string.Equals(b.Id, tile.BiomeId, StringComparison.OrdinalIgnoreCase))?.Name ?? tile.BiomeId
+                    : tile.BiomeId;
+            tiles.Add(new OverlandTileMessage
+            {
+                X = coordinate.X,
+                Y = coordinate.Y,
+                Visibility = procedural.GetTileVisibility(coordinate.X, coordinate.Y).ToString(),
+                Elevation = tile.Elevation,
+                BiomeId = tile.BiomeId,
+                BiomeName = biomeName,
+                ThemeId = tile.ThemeId,
+                IsWater = tile.IsWater,
+                HasRiver = tile.HasRiver,
+                RoadKind = tile.Road.ToString(),
+                HasBridge = tile.HasBridge,
+                DangerTier = tile.DangerTier,
+                IsPassable = tile.IsPassableOnFoot,
+            });
+        }
+
+        var discoveredSites = procedural.RealizedSites.Values
+            .Where(record => record.Discovered && map.Sites.ContainsKey(record.SiteId))
+            .Select(record => map.Sites[record.SiteId])
+            .OrderBy(site => site.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(site => site.SiteId, StringComparer.Ordinal)
+            .ToList();
+        var discoveredIds = discoveredSites.Select(s => s.SiteId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var sites = discoveredSites.Select(site => new OverlandSiteMessage
+        {
+            SiteId = site.SiteId,
+            Name = site.Name,
+            SiteKind = site.SiteKind.ToString(),
+            TemplateId = site.TemplateId,
+            X = site.X,
+            Y = site.Y,
+            SettlementTier = site.SettlementTier,
+            DangerTier = site.DangerTier,
+            ThemeId = site.ThemeId,
+            BiomeId = site.BiomeId,
+            IsStartingSite = site.IsStartingSite,
+            IsSettlement = site.IsSettlement,
+        }).ToArray();
+        var routes = map.Routes
+            .Where(route => discoveredIds.Contains(route.FromSiteId) && discoveredIds.Contains(route.ToSiteId))
+            .Select(route => new OverlandRouteMessage
+            {
+                FromSiteId = route.FromSiteId,
+                ToSiteId = route.ToSiteId,
+                RoadKind = route.RoadKind.ToString(),
+                DistanceMiles = route.DistanceMiles,
+                Path = route.Path.Select(c => new OverlandCoordinateMessage { X = c.X, Y = c.Y }).ToArray(),
+            })
+            .ToArray();
+
+        return new OverlandMapSnapshotMessage
+        {
+            WorldName = map.WorldName,
+            ThemeId = map.PrimaryThemeId,
+            PresetId = map.PresetId,
+            Width = map.Width,
+            Height = map.Height,
+            TileMiles = map.TileMiles,
+            PartyPosition = new OverlandCoordinateMessage { X = position.X, Y = position.Y },
+            Tiles = tiles.ToArray(),
+            Sites = sites,
+            Routes = routes,
+            PendingTravel = this.BuildPendingTravelMessage(state.GameId),
+        };
+    }
+
+    private static bool IsOverlandExitTrigger(SceneTrigger trigger)
+    {
+        return string.Equals(trigger.Effect, SettlementGenerator.OverlandExitEffect, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trigger.Effect, "exit_to_overland", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(trigger.Event, SettlementGenerator.OverlandExitEvent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static TravelPace ToCoreTravelPace(OverlandTravelPace pace) => pace switch
+    {
+        OverlandTravelPace.Fast => TravelPace.Fast,
+        OverlandTravelPace.Slow => TravelPace.Slow,
+        _ => TravelPace.Normal,
+    };
+
+    private static OverlandTravelPace ToProtocolTravelPace(TravelPace pace) => pace switch
+    {
+        TravelPace.Fast => OverlandTravelPace.Fast,
+        TravelPace.Slow => OverlandTravelPace.Slow,
+        _ => OverlandTravelPace.Normal,
+    };
 
     private Character? ResolveControlledCharacter(GameState state, Guid playerId)
     {
@@ -5128,7 +6209,7 @@ public sealed class GameServerRuntime
                 QuestId = radiant.QuestId,
                 Name = radiant.Title,
                 Description = radiant.Summary,
-                Status = radiant.Status == RadiantQuestStatus.ReadyToTurnIn ? "Active" : radiant.Status.ToString(),
+                Status = radiant.Status.ToString(),
                 StageName = radiant.Status == RadiantQuestStatus.ReadyToTurnIn ? "Ready to Turn In" : radiant.Status.ToString(),
                 StageDescription = $"Given by {radiant.GiverName} in {radiant.GiverSettlementName}",
                 Objectives = radiant.Objectives.Select(o => new QuestObjectiveMessage

@@ -141,9 +141,12 @@ public sealed class RadiantQuestRuntimeTests : IDisposable
                 Name = "Radiant Test",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
-                WorldgenThemeId = "wilds-borderlands",
-                WorldSeed = seed,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldgenThemeId = "wilds-borderlands",
+                    WorldSeed = seed,
+                },
             },
         }));
         await runtime.HandleAsync(new AssignLobbyCharacterRequest { LobbyId = lobby.Lobby.LobbyId, PlayerId = profile.PlayerId, TargetPlayerId = profile.PlayerId, CharacterId = character.Id });

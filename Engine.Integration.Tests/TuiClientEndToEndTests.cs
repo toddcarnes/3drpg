@@ -227,7 +227,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal(2, settings.Visibility);
         Assert.Equal(1, settings.MaxPlayers);
         Assert.Equal(0, settings.MaxSpectators);
-        Assert.Equal("watchtower-frontier", settings.CampaignId);
+        Assert.Equal("watchtower-frontier", settings.WorldCreation.CampaignId);
         Assert.Null(settings.SceneId);
     }
 

@@ -231,9 +231,12 @@ public sealed class PopulaceRuntimeTests : IDisposable
                 Name = "Populace Test",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
-                WorldgenThemeId = "wilds-borderlands",
-                WorldSeed = 424242UL,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldgenThemeId = "wilds-borderlands",
+                    WorldSeed = 424242UL,
+                },
             },
         }));
         await runtime.HandleAsync(new AssignLobbyCharacterRequest { LobbyId = lobby.Lobby.LobbyId, PlayerId = profile.PlayerId, TargetPlayerId = profile.PlayerId, CharacterId = character.Id });

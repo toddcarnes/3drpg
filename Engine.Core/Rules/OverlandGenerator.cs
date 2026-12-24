@@ -46,13 +46,15 @@ public static class OverlandGenerator
     /// <param name="primaryThemeId">Primary worldgen theme id.</param>
     /// <param name="options">Optional world-generation slider options (defaults to <see cref="WorldGenerationOptions.Default"/>).</param>
     /// <param name="presetId">Optional preset id for metadata tracking.</param>
+    /// <param name="worldName">Optional player-chosen world display name overriding the generated name.</param>
     /// <returns>Generated deterministic overland map.</returns>
     public static OverlandMap Generate(
         ulong worldSeed,
         GameContent content,
         string primaryThemeId,
         WorldGenerationOptions? options = null,
-        string? presetId = null)
+        string? presetId = null,
+        string? worldName = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (string.IsNullOrWhiteSpace(primaryThemeId) || !content.WorldgenThemes.TryGetValue(primaryThemeId, out var primaryTheme))
@@ -182,7 +184,9 @@ public static class OverlandGenerator
         var siteIdAtTile = new string?[totalTiles];
         var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        var worldName = GenerateName(content, "frontier-world-names", primaryTheme.DefaultNameTableId, "Endless Frontier", ref nameRng, usedNames);
+        var resolvedWorldName = !string.IsNullOrWhiteSpace(worldName)
+            ? worldName.Trim()
+            : GenerateName(content, "frontier-world-names", primaryTheme.DefaultNameTableId, "Endless Frontier", ref nameRng, usedNames);
 
         var startingSite = PlaceStartingSettlement(
             width,
@@ -290,7 +294,7 @@ public static class OverlandGenerator
         }
 
         return new OverlandMap(
-            worldName: worldName,
+            worldName: resolvedWorldName,
             worldSeed: worldSeed,
             primaryThemeId: primaryTheme.Id,
             presetId: presetId,

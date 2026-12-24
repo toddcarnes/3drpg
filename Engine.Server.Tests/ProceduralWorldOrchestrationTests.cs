@@ -1,0 +1,660 @@
+// <copyright file="ProceduralWorldOrchestrationTests.cs" company="toddcarnes">
+// Copyright (c) toddcarnes. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace Engine.Server.Tests;
+
+using Engine.Core.Abstractions;
+using Engine.Core.Content;
+using Engine.Core.Domain;
+using Engine.Core.Rules;
+using Engine.Protocol;
+using Engine.Server;
+using Xunit;
+
+/// <summary>
+/// Verifies procedural world lobby creation, overland protocol/snapshot orchestration, travel/exploration,
+/// encounter interruption/continuation, generated local scene transitions, and deterministic save restore.
+/// </summary>
+public sealed class ProceduralWorldOrchestrationTests : IDisposable
+{
+    private readonly string tempDir = Path.Combine(Path.GetTempPath(), $"3drpg-overland-tests-{Guid.NewGuid():N}");
+
+    public ProceduralWorldOrchestrationTests()
+    {
+        Directory.CreateDirectory(this.tempDir);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(this.tempDir))
+        {
+            try
+            {
+                Directory.Delete(this.tempDir, recursive: true);
+            }
+            catch (IOException)
+            {
+            }
+        }
+    }
+
+    [Fact]
+    public async Task ProceduralLobby_UsesNestedWorldCreationExposesPresetsAndStartsInGeneratedSettlement()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "preset and options",
+            new LobbySettingsMessage
+            {
+                Name = "Procedural World Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Ashen Test",
+                    WorldgenPresetId = "raider-gauntlet",
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        MonsterAbundance = 1.0,
+                        WildlifeAbundance = 1.0,
+                    },
+                },
+            },
+            includeGameIdOnly: true);
+        Assert.NotEqual(Guid.Empty, gameId);
+
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        Assert.Equal("Ashen Test", session.WorldName);
+        Assert.Equal(424242UL, session.WorldSeed);
+        Assert.Equal("wilds-borderlands", session.WorldgenThemeId);
+        Assert.Equal("raider-gauntlet", session.WorldgenPresetId);
+        Assert.NotNull(session.State.ProceduralWorld);
+        Assert.Equal(424242UL, session.State.ProceduralWorld!.WorldSeed);
+        Assert.Equal("wilds-borderlands", session.State.ProceduralWorld.ThemeId);
+        Assert.Equal("raider-gauntlet", session.State.ProceduralWorld.PresetId);
+        Assert.Equal(WorldSize.Small, session.State.ProceduralWorld.GenerationOptions.Size);
+        Assert.Equal(0.85, session.State.ProceduralWorld.GenerationOptions.SettlementDensity, 3);
+        Assert.NotNull(session.State.ProceduralWorld.PartyOverlandPosition);
+        Assert.NotNull(session.State.CurrentSceneId);
+        Assert.StartsWith("scene-", session.State.CurrentSceneId, StringComparison.Ordinal);
+        Assert.True(session.EffectiveContent!.Scenes.ContainsKey(session.State.CurrentSceneId!));
+        var settlementScene = session.EffectiveContent.Scenes[session.State.CurrentSceneId!];
+        Assert.NotNull(settlementScene.Layers);
+        Assert.NotEmpty(settlementScene.Layers);
+
+        var snapshot = Assert.IsType<GameSnapshotResponse>(await runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            ProjectionMode = SceneProjectionMode.Full3D,
+        }));
+        Assert.Equal(GameViewMode.LocalScene, snapshot.ViewMode);
+        Assert.Equal(session.State.CurrentSceneId, snapshot.SceneId);
+        Assert.NotEmpty(snapshot.Layers);
+        Assert.NotEmpty(snapshot.Npcs);
+        Assert.All(snapshot.Npcs, n => Assert.StartsWith("civic-npc-", n.NpcId, StringComparison.Ordinal));
+        Assert.NotEmpty(snapshot.Merchants);
+        Assert.All(snapshot.Merchants, m => Assert.StartsWith("civic-merchant-", m.MerchantId, StringComparison.Ordinal));
+        Assert.Contains(snapshot.Exits, e => e.TargetSceneId == "overland");
+
+        var packs = Assert.IsType<ListContentPacksResponse>(await runtime.HandleAsync(new ListContentPacksRequest
+        {
+            PlayerId = profile.PlayerId,
+        }));
+        var generator = Assert.Single(packs.Packs, p => p.Id == CoreProtectedContent.DefaultProceduralCampaignId);
+        Assert.Equal("procedural", generator.WorldMode);
+        Assert.Contains("wilds-borderlands", generator.WorldgenThemeIds);
+        Assert.Contains("frostbound-reaches", generator.WorldgenThemeIds);
+        Assert.Contains(generator.WorldgenPresets, p => p.Id == "raider-gauntlet" && p.Seed == 424242UL);
+        Assert.Contains(generator.WorldgenPresets, p => p.Id == "frozen-frontier" && p.ThemeId == "frostbound-reaches");
+
+        // Additive validation errors
+        var badPreset = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "Tester",
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Bad Preset",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldgenPresetId = "does-not-exist",
+                },
+            },
+        }));
+        Assert.Equal("invalid_worldgen_preset", badPreset.Code);
+
+        var badTheme = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "Tester",
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Bad Theme",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldgenThemeId = "not-a-theme",
+                },
+            },
+        }));
+        Assert.Equal("invalid_worldgen_theme", badTheme.Code);
+
+        var badSize = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "Tester",
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Bad Size",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldSize = 99,
+                },
+            },
+        }));
+        Assert.Equal("invalid_world_size", badSize.Code);
+
+        var badOptions = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "Tester",
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Bad Options",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    Options = new WorldGenerationOptionsMessage { WaterCoverage = 5.0 },
+                },
+            },
+        }));
+        Assert.Equal("invalid_worldgen_options", badOptions.Code);
+    }
+
+    [Fact]
+    public async Task OverlandProtocol_ExposesSparseFogOfWarTravelExploreDropInAndEncounterContinuation()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "overland",
+            new LobbySettingsMessage
+            {
+                Name = "Overland Protocol Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Testing Frontier",
+                    WorldgenPresetId = "raider-gauntlet",
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.75,
+                        MonsterAbundance = 1.0,
+                        WildlifeAbundance = 1.0,
+                        HazardIntensity = 0.0,
+                    },
+                },
+            },
+            includeGameIdOnly: true);
+
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        var startingSceneId = session.State.CurrentSceneId!;
+        var startingSiteId = startingSceneId["scene-".Length..];
+
+        var mapResponse = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var overland = mapResponse.Overland;
+        Assert.Equal("Testing Frontier", overland.WorldName);
+        Assert.Equal("wilds-borderlands", overland.ThemeId);
+        Assert.Equal(24, overland.Width);
+        Assert.Equal(24, overland.Height);
+        Assert.True(overland.Tiles.Length > 0);
+        Assert.True(overland.Tiles.Length < overland.Width * overland.Height);
+        Assert.All(overland.Tiles, tile =>
+        {
+            Assert.NotEqual("Unexplored", tile.Visibility);
+            Assert.InRange(tile.Elevation, 0.0, 1.0);
+            Assert.False(string.IsNullOrWhiteSpace(tile.BiomeId));
+            Assert.False(string.IsNullOrWhiteSpace(tile.BiomeName));
+        });
+        Assert.Contains(overland.Sites, site => site.SiteId == startingSiteId && site.IsStartingSite);
+        var discoveredIds = overland.Sites.Select(s => s.SiteId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        Assert.All(overland.Routes, route =>
+        {
+            Assert.Contains(route.FromSiteId, discoveredIds);
+            Assert.Contains(route.ToSiteId, discoveredIds);
+            Assert.NotEmpty(route.Path);
+        });
+        var startPosition = overland.PartyPosition;
+
+        // Leave starting settlement to overland map.
+        var leave = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(leave.Success, leave.Message);
+        Assert.Equal(GameViewMode.Overland, leave.Snapshot!.ViewMode);
+        Assert.Null(leave.Snapshot.SceneId);
+        Assert.NotNull(leave.Overland);
+        Assert.Equal(startPosition.X, leave.Overland!.PartyPosition.X);
+        Assert.Equal(startPosition.Y, leave.Overland.PartyPosition.Y);
+
+        // Travel/Explore/drop-in require overland mode; enter site returns to local scene.
+        var enter = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandEnterSiteRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            SiteId = startingSiteId,
+        }));
+        Assert.True(enter.Success, enter.Message);
+        Assert.Equal(startingSceneId, enter.EnteredSceneId);
+        Assert.Equal(GameViewMode.LocalScene, enter.Snapshot!.ViewMode);
+        Assert.Equal(startingSceneId, enter.Snapshot.SceneId);
+
+        var travelWhileInScene = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            TargetSiteId = startingSiteId,
+        }));
+        Assert.False(travelWhileInScene.Success);
+        Assert.Equal("must_be_on_overland", travelWhileInScene.Code);
+
+        var leaveAgain = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(leaveAgain.Success);
+
+        // Drop-in at current tile creates deterministic wilderness clearing.
+        var dropIn = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandDropInRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            X = startPosition.X,
+            Y = startPosition.Y,
+        }));
+        Assert.True(dropIn.Success, dropIn.Message);
+        Assert.NotNull(dropIn.EnteredSceneId);
+        Assert.StartsWith("wilderness-", dropIn.EnteredSceneId, StringComparison.Ordinal);
+        Assert.Equal(GameViewMode.LocalScene, dropIn.Snapshot!.ViewMode);
+        Assert.Equal(dropIn.EnteredSceneId, dropIn.Snapshot.SceneId);
+
+        var badDropIn = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandDropInRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            X = startPosition.X + 1,
+        }));
+        Assert.False(badDropIn.Success);
+        Assert.Equal("must_be_on_overland", badDropIn.Code);
+
+        var leaveClearing = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(leaveClearing.Success);
+
+        // Explore requests are one 8-way step and lift fog of war.
+        var beforeExplore = leaveClearing.Overland!.Tiles.Length;
+        OverlandActionResponse? exploreSuccess = null;
+        foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1) })
+        {
+            var explore = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandExploreRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+                Dx = dx,
+                Dy = dy,
+            }));
+            if (explore.Success)
+            {
+                exploreSuccess = explore;
+                Assert.True(explore.ElapsedSeconds > 0);
+                break;
+            }
+        }
+
+        Assert.NotNull(exploreSuccess);
+        if (!exploreSuccess!.EncounterTriggered)
+        {
+            Assert.True(exploreSuccess.Overland!.Tiles.Length >= beforeExplore);
+        }
+        else
+        {
+            // Encounter triggered on first explore; clear combat to return to overland for travel test.
+            session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
+            var clearEncounter = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+            }));
+            if (!clearEncounter.Success && clearEncounter.Code == "in_combat")
+            {
+                session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
+            }
+        }
+
+        // Ensure we are on overland mode before travel tests.
+        if (session.State.CurrentSceneId is not null)
+        {
+            session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
+            _ = await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+            });
+        }
+
+        // Travel directly to the nearest other discovered site and find an encounter interruption deterministically.
+        OverlandActionResponse? encounterResponse = null;
+        var currentMap = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var targetSite = currentMap.Overland.Sites
+            .Where(s => !string.Equals(s.SiteId, startingSiteId, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(s => Math.Max(Math.Abs(s.X - currentMap.Overland.PartyPosition.X), Math.Abs(s.Y - currentMap.Overland.PartyPosition.Y)))
+            .FirstOrDefault();
+        if (targetSite is not null)
+        {
+            for (var attempt = 0; attempt < 12 && encounterResponse is null; attempt++)
+            {
+                var current = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+                {
+                    PlayerId = profile.PlayerId,
+                    GameId = gameId,
+                }));
+                var goToOther = !string.Equals(current.Overland.PartyPosition.X.ToString(), targetSite.X.ToString(), StringComparison.Ordinal) ||
+                                current.Overland.PartyPosition.Y != targetSite.Y;
+                var destination = goToOther
+                    ? targetSite
+                    : current.Overland.Sites.First(s => string.Equals(s.SiteId, startingSiteId, StringComparison.OrdinalIgnoreCase));
+                var travel = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandTravelRequest
+                {
+                    PlayerId = profile.PlayerId,
+                    GameId = gameId,
+                    TargetSiteId = destination.SiteId,
+                    TravelPace = OverlandTravelPace.Normal,
+                }));
+                if (!travel.Success)
+                {
+                    break;
+                }
+
+                if (travel.EncounterTriggered)
+                {
+                    encounterResponse = travel;
+                    break;
+                }
+
+                Assert.True(travel.Arrived);
+            }
+        }
+
+        Assert.NotNull(encounterResponse);
+        Assert.True(encounterResponse!.EncounterTriggered);
+        Assert.NotEmpty(encounterResponse.EncounterGroups);
+        Assert.True(encounterResponse.Snapshot!.InCombat);
+        Assert.NotNull(encounterResponse.EnteredSceneId);
+        Assert.StartsWith("wilderness-", encounterResponse.EnteredSceneId, StringComparison.Ordinal);
+        Assert.Equal(encounterResponse.EnteredSceneId, encounterResponse.Snapshot.SceneId);
+        Assert.NotNull(encounterResponse.PendingTravel);
+        Assert.Equal(encounterResponse.EnteredSceneId, encounterResponse.PendingTravel!.EncounterSceneId);
+        var encounterSnapshot3D = Assert.IsType<GameSnapshotResponse>(await runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            ProjectionMode = SceneProjectionMode.Full3D,
+        }));
+        Assert.NotEmpty(encounterSnapshot3D.Layers);
+        Assert.Contains(encounterSnapshot3D.Layers, layer => layer.Z >= 0);
+
+        var blockedContinue = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandContinueTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.False(blockedContinue.Success);
+        Assert.Equal("in_combat", blockedContinue.Code);
+
+        // Resolve encounter combat (test seam: clear active combat) and continue travel to destination.
+        session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
+        OverlandActionResponse? arrived = null;
+        for (var i = 0; i < 12; i++)
+        {
+            var continued = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandContinueTravelRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+            }));
+            Assert.True(continued.Success, continued.Message);
+            if (continued.EncounterTriggered)
+            {
+                session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
+                continue;
+            }
+
+            if (continued.Arrived)
+            {
+                arrived = continued;
+                break;
+            }
+        }
+
+        Assert.NotNull(arrived);
+        Assert.Null(arrived!.PendingTravel);
+        Assert.Equal(GameViewMode.Overland, arrived.Snapshot!.ViewMode);
+        Assert.Null(arrived.Snapshot.SceneId);
+    }
+
+    [Fact]
+    public async Task ProceduralWorld_SavesWorldNameAndRestoresDeterministically()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "save and restore",
+            new LobbySettingsMessage
+            {
+                Name = "Procedural Save Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Save Test World",
+                    WorldgenThemeId = "wilds-borderlands",
+                    WorldSeed = 424242UL,
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage { SettlementDensity = 0.85 },
+                },
+            },
+            includeGameIdOnly: true);
+
+        var before = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        var sceneId = before.State.CurrentSceneId;
+        var saveResponse = await runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            SaveId = "proc-save",
+            DisplayName = "Procedural Checkpoint",
+        });
+        Assert.True(
+            saveResponse is SaveCompletedEvent,
+            saveResponse is SaveFailedEvent failed ? $"{failed.Code}: {failed.Message}" : saveResponse.GetType().Name);
+        var saved = Assert.IsType<SaveCompletedEvent>(saveResponse);
+        Assert.Equal("proc-save", saved.SaveId);
+
+        var saves = Assert.IsType<SaveListResponse>(await runtime.HandleAsync(new ListSavesRequest { PlayerId = profile.PlayerId }));
+        var slot = Assert.Single(saves.Saves, s => s.SaveId == "proc-save");
+        Assert.Equal("Save Test World", slot.WorldName);
+        Assert.Equal(424242UL, slot.WorldSeed);
+
+        var restored = Assert.IsType<GameRestoredEvent>(await runtime.HandleAsync(new LoadGameRequest
+        {
+            PlayerId = profile.PlayerId,
+            SaveId = "proc-save",
+        }));
+        var restoredSession = runtime.Sessions.Values.Single(s => s.State.GameId == restored.GameId);
+        Assert.Equal("Save Test World", restoredSession.WorldName);
+        Assert.NotNull(restoredSession.State.ProceduralWorld);
+        Assert.Equal(424242UL, restoredSession.State.ProceduralWorld!.WorldSeed);
+        Assert.Equal(sceneId, restoredSession.State.CurrentSceneId);
+        Assert.NotNull(restoredSession.EffectiveContent);
+        Assert.True(restoredSession.EffectiveContent!.Scenes.ContainsKey(sceneId!));
+
+        var snapshot = Assert.IsType<GameSnapshotResponse>(await runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+        }));
+        Assert.Equal(GameViewMode.LocalScene, snapshot.ViewMode);
+        Assert.Equal(sceneId, snapshot.SceneId);
+        Assert.NotEmpty(snapshot.SceneName);
+        Assert.NotEmpty(snapshot.Npcs);
+        Assert.NotEmpty(snapshot.Merchants);
+
+        var map = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = restored.GameId,
+        }));
+        Assert.Equal("Save Test World", map.Overland.WorldName);
+        Assert.True(map.Overland.Tiles.Length > 0);
+    }
+
+    private async Task<(GameServerRuntime Runtime, CreateProfileResponse Profile, Guid GameId)> StartProceduralSessionAsync(
+        string seedLabel,
+        LobbySettingsMessage settings,
+        bool includeGameIdOnly = false)
+    {
+        _ = seedLabel;
+        _ = includeGameIdOnly;
+        var storage = new ServerStoragePaths(
+            this.tempDir,
+            Path.Combine(this.tempDir, "saves"),
+            Path.Combine(this.tempDir, "packs"),
+            Path.Combine(this.tempDir, "profiles.db"),
+            Path.Combine(this.tempDir, "settings.json"));
+        storage.EnsureDirectoriesExist();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(FindContentRoot()),
+            storage.SavesDirectory,
+            storage.ProfileDatabasePath,
+            storagePaths: storage);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = "worldtester",
+            Password = "password123",
+        }));
+        var character = await CreateSimpleVaultCharacterAsync(runtime, profile.PlayerId, "Kael");
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "Tester",
+            Settings = settings,
+        }));
+        await runtime.HandleAsync(new AssignLobbyCharacterRequest
+        {
+            LobbyId = lobby.Lobby.LobbyId,
+            PlayerId = profile.PlayerId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = character.Id,
+        });
+        await runtime.HandleAsync(new SetLobbyReadyRequest
+        {
+            LobbyId = lobby.Lobby.LobbyId,
+            PlayerId = profile.PlayerId,
+            Ready = true,
+        });
+        var started = Assert.IsType<LobbyStartedEvent>(await runtime.HandleAsync(new StartLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+        }));
+        return (runtime, profile, started.GameId);
+    }
+
+    private static string FindContentRoot()
+    {
+        var current = new DirectoryInfo(AppContext.BaseDirectory);
+        while (current is not null)
+        {
+            var candidate = Path.Combine(current.FullName, "Content");
+            if (Directory.Exists(candidate) && Directory.Exists(Path.Combine(candidate, "Schemas")))
+            {
+                return candidate;
+            }
+
+            current = current.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate Content directory.");
+    }
+
+    private static async Task<Character> CreateSimpleVaultCharacterAsync(GameServerRuntime runtime, Guid ownerId, string name)
+    {
+        var service = new CharacterCreationService(
+            runtime.ContentLoader,
+            new GameState(Guid.NewGuid(), new Party(Array.Empty<PartyMember>(), Array.Empty<PartyMember>()), new Dictionary<Guid, Character>(), GameClock.Zero, RngState.Create(42), null, WorldState: new WorldState(), Timestamp: DateTime.UtcNow));
+        await service.StartCreationAsync(ownerId);
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"));
+        await service.SubmitChoiceAsync(
+            ownerId,
+            new CreationChoice(
+                CreationChoiceKind.SetAbilityScores,
+                AbilityScoreMethod: AbilityScoreMethod.StandardArray,
+                AbilityScores: new Dictionary<Ability, int>
+                {
+                    [Ability.Strength] = 15,
+                    [Ability.Dexterity] = 14,
+                    [Ability.Constitution] = 13,
+                    [Ability.Intelligence] = 12,
+                    [Ability.Wisdom] = 10,
+                    [Ability.Charisma] = 8,
+                },
+                BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 }));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
+        await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
+        var final = await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        Assert.True(final.Success, final.Error?.Message);
+        var built = service.State.Characters.Values.Single();
+        var created = await runtime.Vault.CreateAsync(ownerId, built);
+        Assert.True(created.Success, created.Error);
+        return created.Character!;
+    }
+}

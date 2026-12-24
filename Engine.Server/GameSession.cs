@@ -90,6 +90,9 @@ public sealed class GameSession : IAsyncDisposable
     /// <summary>Gets or sets optional worldgen preset id.</summary>
     public string? WorldgenPresetId { get; set; }
 
+    /// <summary>Gets or sets optional player-facing world name for procedural worlds.</summary>
+    public string? WorldName { get; set; }
+
     /// <summary>Gets or sets host player id for this session.</summary>
     public Guid? HostPlayerId { get; set; }
 
@@ -242,7 +245,8 @@ public sealed class GameSession : IAsyncDisposable
             WorldgenThemeId: this.WorldgenThemeId,
             WorldSeed: this.WorldSeed,
             WorldgenPresetId: this.WorldgenPresetId,
-            HostPlayerId: this.HostPlayerId);
+            HostPlayerId: this.HostPlayerId,
+            WorldName: this.WorldName);
     }
 
     private void ThrowIfDisposed()

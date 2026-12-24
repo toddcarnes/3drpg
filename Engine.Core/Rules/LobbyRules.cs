@@ -47,9 +47,22 @@ public static class LobbyRules
             errors.Add("Lobby password is too long.");
         }
 
-        if (settings.ContentPackIds is not null && settings.ContentPackIds.Any(string.IsNullOrWhiteSpace))
+        if (settings.WorldCreation is { } world)
         {
-            errors.Add("Content pack ids must be non-empty.");
+            if (world.ModPackIds is not null && world.ModPackIds.Any(string.IsNullOrWhiteSpace))
+            {
+                errors.Add("Mod pack ids must be non-empty.");
+            }
+
+            if (world.WorldName is not null && world.WorldName.Trim().Length > 80)
+            {
+                errors.Add("World name must be at most 80 characters.");
+            }
+
+            if (!Enum.IsDefined(world.WorldSize))
+            {
+                errors.Add($"WorldSize '{world.WorldSize}' is invalid.");
+            }
         }
 
         return errors;
@@ -558,6 +571,8 @@ public static class LobbyRules
 
     private static bool SettingsEqual(LobbySettings a, LobbySettings b)
     {
+        var wa = a.EffectiveWorldCreation;
+        var wb = b.EffectiveWorldCreation;
         return a.Name == b.Name &&
                a.Visibility == b.Visibility &&
                a.MaxPlayers == b.MaxPlayers &&
@@ -568,6 +583,14 @@ public static class LobbyRules
                a.MilestoneLeveling == b.MilestoneLeveling &&
                a.EncumbranceVariant == b.EncumbranceVariant &&
                a.WeightlessCoins == b.WeightlessCoins &&
-               (a.ContentPackIds ?? Array.Empty<string>()).SequenceEqual(b.ContentPackIds ?? Array.Empty<string>(), StringComparer.Ordinal);
+               a.ResumeSaveId == b.ResumeSaveId &&
+               string.Equals(wa.CampaignId, wb.CampaignId, StringComparison.Ordinal) &&
+               string.Equals(wa.WorldName, wb.WorldName, StringComparison.Ordinal) &&
+               string.Equals(wa.WorldgenThemeId, wb.WorldgenThemeId, StringComparison.Ordinal) &&
+               wa.WorldSeed == wb.WorldSeed &&
+               string.Equals(wa.WorldgenPresetId, wb.WorldgenPresetId, StringComparison.Ordinal) &&
+               wa.WorldSize == wb.WorldSize &&
+               Equals(wa.GenerationOptions, wb.GenerationOptions) &&
+               (wa.ModPackIds ?? Array.Empty<string>()).SequenceEqual(wb.ModPackIds ?? Array.Empty<string>(), StringComparer.Ordinal);
     }
 }

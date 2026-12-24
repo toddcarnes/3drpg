@@ -35,6 +35,7 @@ using MessagePack;
 /// <param name="WorldSeed">Optional world seed.</param>
 /// <param name="WorldgenPresetId">Optional worldgen preset id.</param>
 /// <param name="HostPlayerId">Optional host player id.</param>
+/// <param name="WorldName">Optional player-facing procedural world name.</param>
 public sealed record SaveMetadata(
     string SaveId,
     string DisplayName,
@@ -56,7 +57,8 @@ public sealed record SaveMetadata(
     string? WorldgenThemeId = null,
     ulong? WorldSeed = null,
     string? WorldgenPresetId = null,
-    Guid? HostPlayerId = null);
+    Guid? HostPlayerId = null,
+    string? WorldName = null);
 
 /// <summary>Upcaster migrating a snapshot DTO from an older schema version to a newer one.</summary>
 public interface ISaveUpcaster
@@ -469,14 +471,14 @@ public static class SaveCodec
             }
         }
 
-        if (state.CurrentSceneId is not null && !content.Scenes.ContainsKey(state.CurrentSceneId))
+        if (state.ProceduralWorld is null && state.CurrentSceneId is not null && !content.Scenes.ContainsKey(state.CurrentSceneId))
         {
             errors.Add($"Current scene '{state.CurrentSceneId}' is missing from content.");
         }
 
         if (state.Exploration is not null)
         {
-            if (state.Exploration.SceneId is not null && !content.Scenes.ContainsKey(state.Exploration.SceneId))
+            if (state.ProceduralWorld is null && state.Exploration.SceneId is not null && !content.Scenes.ContainsKey(state.Exploration.SceneId))
             {
                 errors.Add($"Exploration scene '{state.Exploration.SceneId}' is missing from content.");
             }

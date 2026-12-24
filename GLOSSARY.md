@@ -456,7 +456,15 @@
 
 **Overland Map**: The coarse 2D world map (`OverlandMap`) of 6-mile square tiles (from Small 24×24 up to Giant 256×256) generated deterministically by `OverlandGenerator` with elevation, temperature, moisture, water/oceans, downhill rivers, multi-climate biomes, settlements, adventure sites, terrain-weighted A* roads and bridges, and settlement-radiating Danger Tiers.
 
-**World Generation Options**: The serializable `WorldGenerationOptions` slider configuration controlling world size, water coverage, temperature/moisture biases, ruggedness, river/settlement/site/road density, monster/wildlife abundance, hazard intensity, max danger tier, multi-climate theme blending, and an optional generated faction count override (defaulting by world size from 3 up to 10, clamped 2–12).
+**World Generation Options**: The serializable `WorldGenerationOptions` slider configuration controlling world size, water coverage, temperature/moisture biases, ruggedness, river/settlement/site/road density, monster/wildlife abundance, hazard intensity, max danger tier, multi-climate theme blending, and an optional generated faction count override (defaulting by world size from 3 up to 10, clamped 2-12).
+
+**World Creation Settings**: The nested lobby/session configuration block (`WorldCreationSettings` and protocol `WorldCreationSettingsMessage`) holding the selected campaign/generator pack id, ordered compatible mod ids, optional player-chosen world name, worldgen theme/preset, seed, world size, and optional world generation slider overrides; validated against the selected generator pack's themes/presets and resolved into deterministic `OverlandMap` generation options at lobby start.
+
+**Overland Map Snapshot**: The sparse fog-of-war-filtered protocol projection (`OverlandMapSnapshotMessage`) built from a procedural session's `ProceduralWorldState`: only revealed/visited tiles (with visibility, normalized elevation, biome/theme, water/river/road/bridge/danger metadata), discovered sites/POIs, routes connecting discovered endpoints, party overland position, and pending interrupted-travel summary; undiscovered sites, unexplored terrain, and the master seed are never exposed.
+
+**Pending Travel**: Server-side continuation state (`PendingTravelState`) recorded when an overland travel encounter interrupts a trip: original destination site/tile, travel pace, destination label, and the generated 3D wilderness encounter clearing scene id, allowing `OverlandContinueTravelRequest` to exit the clearing and resume deterministic travel after combat.
+
+**View Mode**: A derived protocol field (`GameViewMode`: `Overland` or `LocalScene`) on `GameSnapshotResponse`; overland mode corresponds to `CurrentSceneId == null` with the party positioned on the overland map, while local-scene mode corresponds to an active tactical `SceneDefinition` and `ExplorationState`.
 
 **Danger Tier**: A regional threat rating (`1..MaxDangerTier`) on each overland tile radiating outward from the nearest settlement, where larger settlement tiers project a wider low-danger safety radius and roads moderate threat.
 

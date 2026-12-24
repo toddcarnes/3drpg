@@ -94,6 +94,35 @@ public sealed class ContentPackSummaryMessage
     /// <summary>Gets or sets target campaign ids when Kind == "mod" (empty means universal unless restricted by dependencies).</summary>
     [Key(20)]
     public string[] TargetCampaignIds { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets worldgen presets declared by this generator/campaign pack.</summary>
+    [Key(21)]
+    public WorldgenPresetMessage[] WorldgenPresets { get; set; } = Array.Empty<WorldgenPresetMessage>();
+}
+
+/// <summary>Generator pack worldgen preset summary.</summary>
+[MessagePackObject]
+public sealed class WorldgenPresetMessage
+{
+    /// <summary>Gets or sets preset id.</summary>
+    [Key(0)]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets preset display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets preset description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets preset default worldgen theme id.</summary>
+    [Key(3)]
+    public string ThemeId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional preset fixed world seed.</summary>
+    [Key(4)]
+    public ulong? Seed { get; set; }
 }
 
 /// <summary>Request to list installed Content Packs from the server Pack Registry.</summary>

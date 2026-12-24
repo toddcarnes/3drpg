@@ -64,6 +64,9 @@ public sealed class SessionWorldRuntime
     /// <summary>Gets generated world civic roster when this runtime belongs to a procedural world.</summary>
     public WorldCivics? GeneratedCivics { get; private set; }
 
+    /// <summary>Gets the generated overland map associated with this runtime, when set.</summary>
+    public OverlandMap? OverlandMap => this.overlandMap;
+
     /// <summary>Gets all instantiated radiant quests (active, completed, failed, expired, reassigned) keyed by quest id.</summary>
     public IReadOnlyDictionary<string, RadiantQuestInstance> RadiantQuests => this.radiantQuests;
 

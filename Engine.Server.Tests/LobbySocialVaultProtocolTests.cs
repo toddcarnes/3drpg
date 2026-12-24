@@ -39,7 +39,10 @@ public sealed class LobbySocialVaultProtocolTests
             MilestoneLeveling = true,
             EncumbranceVariant = true,
             WeightlessCoins = true,
-            ContentPackIds = new[] { "pack-1" },
+            WorldCreation = new WorldCreationSettingsMessage
+            {
+                ModPackIds = new[] { "pack-1" },
+            },
         };
         Assert.Equal("Table", RoundTrip(new CreateLobbyRequest { PlayerId = created.PlayerId, DisplayName = "Aria", Settings = settings }).Settings.Name);
         var join = RoundTrip(new JoinLobbyRequest { PlayerId = Guid.NewGuid(), LobbyId = Guid.NewGuid(), JoinCode = "ABC123", DisplayName = "Borin", Role = 0, Password = "pw" });

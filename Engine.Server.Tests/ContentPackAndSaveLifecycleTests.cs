@@ -86,7 +86,10 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
                 Name = "Starter Village Run",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = "watchtower-frontier",
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = "watchtower-frontier",
+                },
             },
         }));
 
@@ -146,7 +149,7 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
             ResumeAsLobby = true,
         }));
         Assert.Equal("village-slot-1", coopResume.Lobby.Settings.ResumeSaveId);
-        Assert.Equal("watchtower-frontier", coopResume.Lobby.Settings.CampaignId);
+        Assert.Equal("watchtower-frontier", coopResume.Lobby.Settings.WorldCreation.CampaignId);
     }
 
     [Fact]
@@ -191,8 +194,11 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
                 Name = "Modded Run",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = "watchtower-frontier",
-                ModPackIds = new[] { "lantern-mod" },
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = "watchtower-frontier",
+                    ModPackIds = new[] { "lantern-mod" },
+                },
             },
         }));
         await runtime.HandleAsync(new AssignLobbyCharacterRequest { LobbyId = lobby.Lobby.LobbyId, PlayerId = profile.PlayerId, TargetPlayerId = profile.PlayerId, CharacterId = character.Id });
@@ -261,7 +267,10 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
                 Name = "Vanilla Lobby",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = "watchtower-frontier",
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = "watchtower-frontier",
+                },
             },
         }));
 
@@ -390,8 +399,11 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
                 Name = "Invalid Procedural World",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
-                ModPackIds = new[] { "watchtower-only" },
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    ModPackIds = new[] { "watchtower-only" },
+                },
             },
         }));
         Assert.Equal("incompatible_mod_campaign", rejectedCreate.Code);
@@ -406,12 +418,15 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
                 Name = "Ashen Reaches Run",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
-                ModPackIds = new[] { "universal-gear" },
-                WorldName = "Ashen Reaches",
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    ModPackIds = new[] { "universal-gear" },
+                    WorldName = "Ashen Reaches",
+                },
             },
         }));
-        Assert.Equal("Ashen Reaches", created.Lobby.Settings.WorldName);
+        Assert.Equal("Ashen Reaches", created.Lobby.Settings.WorldCreation.WorldName);
 
         // Updating lobby settings to add an incompatible mod is rejected
         var rejectedUpdate = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new UpdateLobbySettingsRequest
@@ -423,9 +438,12 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
                 Name = "Ashen Reaches Run",
                 Visibility = 2,
                 MaxPlayers = 1,
-                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
-                ModPackIds = new[] { "watchtower-only" },
-                WorldName = "Ashen Reaches",
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    ModPackIds = new[] { "watchtower-only" },
+                    WorldName = "Ashen Reaches",
+                },
             },
         }));
         Assert.Equal("incompatible_mod_campaign", rejectedUpdate.Code);

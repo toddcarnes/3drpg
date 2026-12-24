@@ -277,7 +277,7 @@ public sealed class QuestJournalEntryMessage
     [Key(2)]
     public string Description { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets status (Active, Completed, Failed).</summary>
+    /// <summary>Gets or sets status (Active, ReadyToTurnIn, Completed, Failed, Expired, Reassigned).</summary>
     [Key(3)]
     public string Status { get; set; } = "Active";
 

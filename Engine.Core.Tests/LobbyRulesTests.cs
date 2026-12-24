@@ -15,6 +15,15 @@ public sealed class LobbyRulesTests
         Assert.Contains(LobbyRules.ValidateSettings(new LobbySettings("")), e => e.Contains("name", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(LobbyRules.ValidateSettings(new LobbySettings("X", MaxPlayers: 7)), e => e.Contains("MaxPlayers", StringComparison.OrdinalIgnoreCase));
         Assert.Contains(LobbyRules.ValidateSettings(new LobbySettings("X", MaxSpectators: -1)), e => e.Contains("MaxSpectators", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            LobbyRules.ValidateSettings(new LobbySettings("X", WorldCreation: new WorldCreationSettings(WorldSize: (WorldSize)99))),
+            e => e.Contains("WorldSize", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            LobbyRules.ValidateSettings(new LobbySettings("X", WorldCreation: new WorldCreationSettings(WorldName: new string('a', 81)))),
+            e => e.Contains("World name", StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(
+            LobbyRules.ValidateSettings(new LobbySettings("X", WorldCreation: new WorldCreationSettings(ModPackIds: new[] { " " }))),
+            e => e.Contains("Mod pack ids", StringComparison.OrdinalIgnoreCase));
         Assert.Throws<ArgumentException>(() => LobbyRules.CreateLobby(Guid.NewGuid(), "code", Guid.NewGuid(), "Host", new LobbySettings("")));
 
         var hostId = Guid.NewGuid();
