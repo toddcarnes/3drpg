@@ -101,7 +101,19 @@
       "type": "object",
       "properties": {
         "requiresAttunement": { "type": "boolean" },
-        "attunementPrerequisite": { "type": "string" },
+        "attunementPrerequisites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "requiresSpellcasting": { "type": "boolean" },
+              "classIds": { "type": "array", "items": { "type": "string" } },
+              "speciesIds": { "type": "array", "items": { "type": "string" } },
+              "attunedItemIds": { "type": "array", "items": { "type": "string" } }
+            },
+            "additionalProperties": false
+          }
+        },
         "maxCharges": { "type": "integer", "minimum": 0 },
         "recharge": { "type": "string" },
         "spellId": { "type": "string" },

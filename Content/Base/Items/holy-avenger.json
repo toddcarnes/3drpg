@@ -13,7 +13,10 @@
       "category": "Weapon"
     },
     "magic": {
-      "requiresAttunement": true
+      "requiresAttunement": true,
+      "attunementPrerequisites": [
+        { "classIds": ["paladin"] }
+      ]
     },
     "effects": [
       "advantage:saving throws against spells and other magical effects"

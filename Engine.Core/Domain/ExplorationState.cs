@@ -78,6 +78,12 @@ public sealed record ExplorationState
     /// <summary>Gets active rest progress, if any.</summary>
     public RestProgress? ActiveRest { get; init; }
 
+    /// <summary>Gets character ids that may change prepared spells once after finishing a Long Rest.</summary>
+    public IReadOnlyList<Guid>? SpellPreparationCharacterIds { get; init; }
+
+    /// <summary>Gets character ids with an open one-shot post-rest prepared-spell window.</summary>
+    public IReadOnlyList<Guid> SpellPreparationCharacters => this.SpellPreparationCharacterIds ?? Array.Empty<Guid>();
+
     /// <summary>Gets empty exploration state.</summary>
     public static ExplorationState Empty { get; } = new();
 }

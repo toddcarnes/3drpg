@@ -10,7 +10,9 @@
   "mechanics": {
     "magic": {
       "requiresAttunement": true,
-      "attunementPrerequisite": "a Spellcaster) While holding this wand, you gain a bonus to spell attack rolls determined"
+      "attunementPrerequisites": [
+        { "requiresSpellcasting": true }
+      ]
     }
   }
 }

@@ -122,7 +122,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 4;
+    public const int CurrentSchemaVersion = 5;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 2;
@@ -154,6 +154,7 @@ public static class SaveCodec
             Exploration = state.Exploration is null ? null : ToExplorationDto(state.Exploration),
             ProceduralWorld = state.ProceduralWorld is null ? null : ToProceduralWorldDto(state.ProceduralWorld),
             WorldRuntime = state.WorldRuntime is null ? null : ToWorldRuntimeDto(state.WorldRuntime),
+            GroundLoot = state.GroundLootItems.Select(ToGroundLootDto).ToList(),
         };
     }
 
@@ -183,7 +184,8 @@ public static class SaveCodec
             new DateTime(dto.TimestampTicks, DateTimeKind.Utc),
             dto.Exploration is null ? null : FromExplorationDto(dto.Exploration),
             dto.ProceduralWorld is null ? null : FromProceduralWorldDto(dto.ProceduralWorld),
-            dto.WorldRuntime is null ? null : FromWorldRuntimeDto(dto.WorldRuntime));
+            dto.WorldRuntime is null ? null : FromWorldRuntimeDto(dto.WorldRuntime),
+            (dto.GroundLoot ?? new List<GroundLootDto>()).Select(FromGroundLootDto).ToArray());
     }
 
     /// <summary>
@@ -494,6 +496,29 @@ public static class SaveCodec
                 {
                     errors.Add($"Exploration references missing trap '{trapId}'.");
                 }
+            }
+
+            foreach (var characterId in state.Exploration.SpellPreparationCharacters)
+            {
+                if (!state.Characters.ContainsKey(characterId))
+                {
+                    errors.Add($"Exploration spell-preparation window references missing character '{characterId}'.");
+                }
+            }
+        }
+
+        foreach (var loot in state.GroundLootItems)
+        {
+            if (loot.Item is not null && !content.Items.ContainsKey(loot.Item.ItemId))
+            {
+                errors.Add($"Ground loot '{loot.LootId}' references missing item '{loot.Item.ItemId}'.");
+            }
+
+            if (state.ProceduralWorld is null &&
+                !string.IsNullOrWhiteSpace(loot.SceneId) &&
+                !content.Scenes.ContainsKey(loot.SceneId))
+            {
+                errors.Add($"Ground loot '{loot.LootId}' references missing scene '{loot.SceneId}'.");
             }
         }
 
@@ -847,7 +872,23 @@ public static class SaveCodec
             Interruptions = state.ActiveRest.Interruptions,
             ShortRestBenefitsApplied = state.ActiveRest.ShortRestBenefitsApplied,
         },
+        SpellPreparationCharacterIds = state.SpellPreparationCharacters.ToList(),
     };
+
+    private static GroundLootDto ToGroundLootDto(GroundLoot loot) => new()
+    {
+        LootId = loot.LootId,
+        SceneId = loot.SceneId,
+        Label = loot.Label,
+        Item = loot.Item is null ? null : ToItemDto(loot.Item),
+        CurrencyCopper = loot.CurrencyCopper,
+        X = loot.X,
+        Y = loot.Y,
+        Z = loot.Z,
+    };
+
+    private static GroundLoot FromGroundLootDto(GroundLootDto dto)
+        => new(dto.LootId, dto.SceneId, dto.Label, dto.Item is null ? null : FromItemDto(dto.Item), dto.CurrencyCopper, dto.X, dto.Y, dto.Z);
 
     private static ExplorationState FromExplorationDto(ExplorationDto dto) => new()
     {
@@ -858,6 +899,7 @@ public static class SaveCodec
         LastEncounterCheckSeconds = dto.LastEncounterCheckSeconds.ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase),
         LastLongRestCompletedSeconds = dto.LastLongRestCompletedSeconds,
         ActiveRest = dto.ActiveRest is null ? null : new RestProgress((RestKind)dto.ActiveRest.Kind, dto.ActiveRest.StartElapsedSeconds, dto.ActiveRest.Interruptions, dto.ActiveRest.ShortRestBenefitsApplied),
+        SpellPreparationCharacterIds = (dto.SpellPreparationCharacterIds ?? new List<Guid>()).ToArray(),
     };
 
     private static WorldStateDto ToWorldDto(WorldState state) => new()

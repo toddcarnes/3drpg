@@ -66,3 +66,9 @@ The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations,
 - **Failure policy**: Automatic save failures retain/re-queue the latest dirty snapshot (without overwriting a newer pending state), emit `SaveFailedEvent`, and retry on the next interval or trigger rather than in a tight loop; manual save failures keep an active-slot dirty snapshot pending for later autosave and surface the failure immediately.
 - **Status protocol & TUI**: Successful autosaves broadcast `AutoSaveStartedEvent` and `AutoSaveCompletedEvent`; failures broadcast `SaveFailedEvent`, to session players over `TcpGameServer` push events. The TUI renders non-blocking header status (`Saving…`, `Saved HH:mm:ss`, `Save failed — progress not saved`) and logs failures. Manual saves keep explicit confirmation.
 - **Exit safety**: In-game `Q`/`Esc` opens a confirmation with **Save & Leave** / **Cancel**. Save & Leave issues a `SaveGameRequest` targeting the active slot, waits for completion, and returns to the lobby/menu only on success; on failure the player remains in-game with a visible error and the failure status. Disconnecting clients trigger a runtime flush for their active session.
+
+
+## Addendum (#76 - Character Management Persistence)
+
+- **Save schema v5**: `GameStateDto` persists `GroundLoot` piles (loot id, scene id, label, optional `ItemEntryDto` preserving charges/contents, currency, grid coordinates), and `ExplorationDto` persists `SpellPreparationCharacterIds` one-shot post-rest windows. Character schema remains v2 because prepared spells, attunement, active effects, exhaustion, and concentration already live on canonical character state. No migration shims are provided for pre-release schema v4 saves.
+- **Reference validation**: `SaveCodec.ValidateContentReferences` checks ground-loot item and scene references and spell-preparation character ids, in addition to existing character inventory/scene checks.

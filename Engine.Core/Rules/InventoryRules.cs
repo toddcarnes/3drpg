@@ -6,6 +6,7 @@
 namespace Engine.Core.Rules;
 
 using System.Text.RegularExpressions;
+using Engine.Core.Abstractions;
 using Engine.Core.Content;
 using Engine.Core.Domain;
 
@@ -116,6 +117,131 @@ public static class InventoryRules
 {
     private static readonly Regex RechargeDicePattern = new(@"(\d+d\d+(?:\s*\+\s*\d+)?)", RegexOptions.Compiled);
     private static readonly Regex RechargeFixedPattern = new(@"(\d+)\s+(?:expended\s+)?charges?", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>Gets whether an item requires attunement.</summary>
+    /// <param name="item">Item definition.</param>
+    /// <returns>True when the item requires attunement.</returns>
+    public static bool RequiresAttunement(ItemDefinition item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.RequiresAttunement || item.Mechanics?.Magic?.RequiresAttunement == true;
+    }
+
+    /// <summary>Gets whether an item is tagged as cursed by its content.</summary>
+    /// <param name="item">Item definition.</param>
+    /// <returns>True when the item is cursed.</returns>
+    public static bool IsCursedItem(ItemDefinition item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Description.Contains("cursed", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// Evaluates structured attunement prerequisites for a character.
+    /// Each <see cref="AttunementRequirement"/> is an alternative; all specified conditions within one alternative must be met.
+    /// </summary>
+    /// <param name="character">Character attempting attunement.</param>
+    /// <param name="item">Item definition.</param>
+    /// <param name="content">Loaded game content.</param>
+    /// <returns>True when the item has no prerequisites or at least one alternative is satisfied.</returns>
+    public static bool MeetsAttunementPrerequisites(Character character, ItemDefinition item, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(content);
+        var requirements = item.Mechanics?.Magic?.AttunementPrerequisites;
+        if (requirements is null || requirements.Count == 0)
+        {
+            return true;
+        }
+
+        var isSpellcaster = SpellRules.IsSpellcaster(character, content);
+        var attunedItemIds = character.Inventory.AttunedIds
+            .Select(id => FindAnywhere(character.Inventory.Items, id))
+            .Where(entry => entry is not null)
+            .Select(entry => entry!.ItemId)
+            .ToArray();
+        foreach (var requirement in requirements)
+        {
+            if (requirement.RequiresSpellcasting && !isSpellcaster)
+            {
+                continue;
+            }
+
+            if (requirement.ClassIds is { Count: > 0 } requiredClasses &&
+                !character.Progression.ClassLevels.Any(level =>
+                    level.Value > 0 &&
+                    requiredClasses.Contains(level.Key, StringComparer.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            if (requirement.SpeciesIds is { Count: > 0 } requiredSpecies &&
+                !requiredSpecies.Contains(character.SpeciesId, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (requirement.AttunedItemIds is { Count: > 0 } requiredItems &&
+                !requiredItems.Any(required => attunedItemIds.Contains(required, StringComparer.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Formats structured attunement prerequisites for display.
+    /// </summary>
+    /// <param name="item">Item definition.</param>
+    /// <param name="content">Loaded game content.</param>
+    /// <returns>Human-readable prerequisite text, or null when the item has none.</returns>
+    public static string? DescribeAttunementPrerequisites(ItemDefinition item, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(content);
+        var requirements = item.Mechanics?.Magic?.AttunementPrerequisites;
+        if (requirements is null || requirements.Count == 0)
+        {
+            return null;
+        }
+
+        var alternatives = new List<string>();
+        foreach (var requirement in requirements)
+        {
+            var parts = new List<string>();
+            if (requirement.RequiresSpellcasting)
+            {
+                parts.Add("a Spellcaster");
+            }
+
+            if (requirement.ClassIds is { Count: > 0 } classIds)
+            {
+                var names = classIds.Select(id => content.Classes.TryGetValue(id, out var cls) ? cls.Name : id);
+                parts.Add("a " + string.Join(" or ", names));
+            }
+
+            if (requirement.SpeciesIds is { Count: > 0 } speciesIds)
+            {
+                var names = speciesIds.Select(id => content.Species.TryGetValue(id, out var species) ? species.Name : id);
+                parts.Add("a " + string.Join(" or ", names));
+            }
+
+            if (requirement.AttunedItemIds is { Count: > 0 } itemIds)
+            {
+                var names = itemIds.Select(id => content.Items.TryGetValue(id, out var requiredItem) ? requiredItem.Name : id);
+                parts.Add("attuned to " + string.Join(" or ", names));
+            }
+
+            alternatives.Add(parts.Count == 0 ? "any creature" : string.Join(" and ", parts));
+        }
+
+        return string.Join(" or ", alternatives);
+    }
 
     /// <summary>
     /// Determines whether an item is a stateless stackable item.
@@ -723,7 +849,7 @@ public static class InventoryRules
             }
 
             var definition = ResolveItem(items, entry.ItemId);
-            var requiresAttunement = definition.RequiresAttunement || definition.Mechanics?.Magic?.RequiresAttunement == true;
+            var requiresAttunement = RequiresAttunement(definition);
             if (requiresAttunement && !IsAttuned(inventory, entry.InstanceId ?? string.Empty))
             {
                 continue;
@@ -806,7 +932,7 @@ public static class InventoryRules
         var entry = FindTopLevelEntry(inventory, entryId)
             ?? throw new InvalidOperationException($"Inventory entry '{entryId}' was not found.");
         var definition = ResolveItem(items, entry.ItemId);
-        var requiresAttunement = definition.RequiresAttunement || definition.Mechanics?.Magic?.RequiresAttunement == true;
+        var requiresAttunement = RequiresAttunement(definition);
         if (!requiresAttunement)
         {
             throw new InvalidOperationException($"Item '{entry.ItemId}' does not require attunement.");
@@ -869,7 +995,7 @@ public static class InventoryRules
         var entry = FindAnywhere(inventory.Items, entryId)
             ?? throw new InvalidOperationException($"Inventory entry '{entryId}' was not found.");
         var definition = ResolveItem(items, entry.ItemId);
-        if (!forceCursedEnd && definition.Description.Contains("cursed", StringComparison.OrdinalIgnoreCase))
+        if (!forceCursedEnd && IsCursedItem(definition))
         {
             throw new InvalidOperationException("Attunement to a cursed item cannot be ended voluntarily.");
         }
@@ -1390,7 +1516,7 @@ public static class InventoryRules
             }
 
             var definition = ResolveItem(items, entry.ItemId);
-            if (!(definition.RequiresAttunement || definition.Mechanics?.Magic?.RequiresAttunement == true))
+            if (!RequiresAttunement(definition))
             {
                 errors.Add($"Attuned item '{entry.ItemId}' does not require attunement.");
             }

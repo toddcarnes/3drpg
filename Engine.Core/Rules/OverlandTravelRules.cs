@@ -574,12 +574,12 @@ public static class OverlandTravelRules
             RealizedSites = realizedSites,
         };
 
-        var updatedState = state with
+        var updatedState = ExplorationRules.ClearSpellPreparationWindows(state with
         {
             Clock = currentClock,
             Rng = currentRng,
             ProceduralWorld = updatedProcedural,
-        };
+        });
 
         return new OverlandTravelResult(
             State: updatedState,

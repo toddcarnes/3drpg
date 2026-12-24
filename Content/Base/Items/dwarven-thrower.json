@@ -13,7 +13,11 @@
       "category": "Weapon"
     },
     "magic": {
-      "requiresAttunement": true
+      "requiresAttunement": true,
+      "attunementPrerequisites": [
+        { "speciesIds": ["dwarf"] },
+        { "attunedItemIds": ["belt-of-dwarvenkind"] }
+      ]
     }
   }
 }

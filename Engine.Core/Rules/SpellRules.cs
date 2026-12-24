@@ -1070,6 +1070,19 @@ public static class SpellRules
     }
 
     /// <summary>
+    /// Checks whether a character has at least one spellcasting class level.
+    /// </summary>
+    /// <param name="character">Character to inspect.</param>
+    /// <param name="content">Loaded game content.</param>
+    /// <returns>True when any class level has a spellcasting profile.</returns>
+    public static bool IsSpellcaster(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        return GetCasterClasses(character, content).Count > 0;
+    }
+
+    /// <summary>
     /// Checks whether a class uses a spellbook based on structured content features.
     /// </summary>
     /// <param name="classDefinition">Class definition.</param>

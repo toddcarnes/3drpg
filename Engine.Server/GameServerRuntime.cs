@@ -83,8 +83,6 @@ public sealed class GameServerRuntime
     private readonly ConcurrentDictionary<Guid, Guid> lobbyGameIds = new();
     private readonly ConcurrentDictionary<Guid, List<string>> sessionLogs = new();
     private readonly object sessionLogLock = new();
-    private readonly ConcurrentDictionary<Guid, List<GameLootDropMessage>> sessionLoot = new();
-    private readonly object sessionLootLock = new();
     private readonly ConcurrentDictionary<Guid, SessionWorldRuntime> sessionWorlds = new();
     private readonly ConcurrentDictionary<Guid, PendingTravelState> pendingOverlandTravel = new();
     private readonly ConcurrentDictionary<Guid, byte> sessionEventsWired = new();
@@ -282,6 +280,10 @@ public sealed class GameServerRuntime
             UnequipInventoryItemRequest request => this.HandleUnequipInventoryItem(request),
             InsertIntoContainerRequest request => this.HandleInsertIntoContainer(request),
             ExtractFromContainerRequest request => this.HandleExtractFromContainer(request),
+            PrepareSpellsRequest request => this.HandlePrepareSpells(request),
+            AttuneInventoryItemRequest request => this.HandleAttuneInventoryItem(request),
+            EndAttunementInventoryItemRequest request => this.HandleEndAttunementInventoryItem(request),
+            DropInventoryItemRequest request => this.HandleDropInventoryItem(request),
             KickLobbyMemberRequest request => this.HandleKickLobbyMember(request),
             TransferLobbyHostRequest request => this.HandleTransferHost(request),
             InviteToLobbyRequest request => this.HandleInviteToLobby(request),
@@ -509,7 +511,7 @@ public sealed class GameServerRuntime
                     var combat = CombatRules.StartCombat(state, effectiveContent, spawns);
                     if (combat.Success)
                     {
-                        state = state with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+                        state = ExplorationRules.ClearSpellPreparationWindows(state with { ActiveCombat = combat.Combat, Rng = combat.Rng });
                         state = this.RunAutomaticMonsterTurns(state, new List<string>());
                     }
                 }
@@ -1523,7 +1525,7 @@ public sealed class GameServerRuntime
             }
 
             world.MarkSceneMarkerCleared(scene.Id, zone.ZoneId);
-            var updated = state with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+            var updated = ExplorationRules.ClearSpellPreparationWindows(state with { ActiveCombat = combat.Combat, Rng = combat.Rng });
             var automaticMessages = new List<string>();
             updated = this.RunAutomaticMonsterTurns(updated, automaticMessages);
             var summary = string.Join(", ", rolled.Groups
@@ -2229,6 +2231,358 @@ public sealed class GameServerRuntime
         }
     }
 
+    private object HandlePrepareSpells(PrepareSpellsRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.ManagementResponse(false, "Cannot prepare spells during combat.", state, character);
+        }
+
+        if (character.IsDead)
+        {
+            return this.ManagementResponse(false, "Dead characters cannot prepare spells.", state, character);
+        }
+
+        if (character.CurrentHp <= 0)
+        {
+            return this.ManagementResponse(false, "You must be conscious to prepare spells.", state, character);
+        }
+
+        if (!ExplorationRules.HasSpellPreparationWindow(state, character.Id))
+        {
+            return this.ManagementResponse(false, "Prepared spells can only be changed when you finish a Long Rest.", state, character);
+        }
+
+        var casterClass = this.ResolveCasterClass(character);
+        if (casterClass is null)
+        {
+            return this.ManagementResponse(false, "Character is not a spellcaster.", state, character);
+        }
+
+        Character updatedCharacter;
+        try
+        {
+            updatedCharacter = SpellRules.PrepareSpells(
+                character,
+                this.Content,
+                casterClass.Id,
+                request.PreparedSpellIds ?? Array.Empty<string>(),
+                inCombat: false,
+                completedLongRest: true);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return this.ManagementResponse(false, ex.Message, state, character);
+        }
+
+        if (SameSpellSet(character.Spellcasting.PreparedSpells, updatedCharacter.Spellcasting.PreparedSpells))
+        {
+            return this.ManagementResponse(true, "Prepared spells unchanged.", state, character);
+        }
+
+        var updatedState = state with
+        {
+            Characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter },
+        };
+        updatedState = ExplorationRules.ConsumeSpellPreparationWindow(updatedState, character.Id);
+        session.SetState(updatedState);
+        return this.ManagementResponse(true, $"{character.Name} updated prepared spells.", updatedState, updatedCharacter);
+    }
+
+    private object HandleAttuneInventoryItem(AttuneInventoryItemRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.ManagementResponse(false, "Cannot attune items during combat.", state, character);
+        }
+
+        if (!state.Party.Active.Any(member => member.CharacterId == character.Id))
+        {
+            return this.ManagementResponse(false, "Character must be in the active party to attune items.", state, character);
+        }
+
+        if (TryGetIncapacitatedError(state, character.Id, out var downedError))
+        {
+            return this.ManagementResponse(false, downedError, state, character);
+        }
+
+        var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, request.EntryId, StringComparison.Ordinal));
+        if (entry is null || entry.InstanceId is null)
+        {
+            return this.ManagementResponse(false, "Inventory entry was not found.", state, character);
+        }
+
+        if (!this.Content.Items.TryGetValue(entry.ItemId, out var definition))
+        {
+            return this.ManagementResponse(false, $"Unknown item '{entry.ItemId}'.", state, character);
+        }
+
+        if (!InventoryRules.MeetsAttunementPrerequisites(character, definition, this.Content))
+        {
+            var prerequisite = InventoryRules.DescribeAttunementPrerequisites(definition, this.Content) ?? "its prerequisites";
+            return this.ManagementResponse(false, $"Cannot attune to {definition.Name}: requires {prerequisite}.", state, character);
+        }
+
+        try
+        {
+            var updatedInventory = InventoryRules.Attune(
+                character.Inventory,
+                this.Content.Items,
+                entry.InstanceId,
+                item => InventoryRules.MeetsAttunementPrerequisites(character, item, this.Content));
+            var updatedCharacter = character with { Inventory = updatedInventory };
+            var preRestState = state with
+            {
+                Characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter },
+            };
+            if (!this.TryCompleteFocusedShortRest(preRestState, out var restedState, out var restError) || restedState is null)
+            {
+                return this.ManagementResponse(false, restError ?? "Could not complete focused Short Rest.", state, character);
+            }
+
+            var finalCharacter = restedState.Characters[character.Id];
+            session.SetState(restedState);
+            var message = InventoryRules.IsCursedItem(definition)
+                ? $"{character.Name} attuned to {definition.Name} during a focused Short Rest. A curse takes hold!"
+                : $"{character.Name} attuned to {definition.Name} during a focused Short Rest.";
+            return this.ManagementResponse(true, message, restedState, finalCharacter);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return this.ManagementResponse(false, ex.Message, state, character);
+        }
+    }
+
+    private object HandleEndAttunementInventoryItem(EndAttunementInventoryItemRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.ManagementResponse(false, "Cannot end attunement during combat.", state, character);
+        }
+
+        if (!state.Party.Active.Any(member => member.CharacterId == character.Id))
+        {
+            return this.ManagementResponse(false, "Character must be in the active party to end attunement.", state, character);
+        }
+
+        if (TryGetIncapacitatedError(state, character.Id, out var downedError))
+        {
+            return this.ManagementResponse(false, downedError, state, character);
+        }
+
+        try
+        {
+            var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, request.EntryId, StringComparison.Ordinal));
+            var updatedInventory = InventoryRules.EndAttunement(character.Inventory, this.Content.Items, request.EntryId);
+            var updatedCharacter = character with { Inventory = updatedInventory };
+            var preRestState = state with
+            {
+                Characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter },
+            };
+            if (!this.TryCompleteFocusedShortRest(preRestState, out var restedState, out var restError) || restedState is null)
+            {
+                return this.ManagementResponse(false, restError ?? "Could not complete focused Short Rest.", state, character);
+            }
+
+            var finalCharacter = restedState.Characters[character.Id];
+            session.SetState(restedState);
+            var itemName = entry is not null && this.Content.Items.TryGetValue(entry.ItemId, out var definition)
+                ? definition.Name
+                : request.EntryId;
+            return this.ManagementResponse(
+                true,
+                $"{character.Name} ended attunement to {itemName} during a focused Short Rest.",
+                restedState,
+                finalCharacter);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return this.ManagementResponse(false, ex.Message, state, character);
+        }
+    }
+
+    private object HandleDropInventoryItem(DropInventoryItemRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var character = ResolveOwnedCharacter(state, request.PlayerId, request.CharacterId);
+        if (character is null)
+        {
+            return Error("character_not_found", "Character was not found.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.ManagementResponse(false, "Cannot drop items during combat.", state, character);
+        }
+
+        if (!state.Party.Active.Any(member => member.CharacterId == character.Id))
+        {
+            return this.ManagementResponse(false, "Character must be in the active party to drop items.", state, character);
+        }
+
+        if (TryGetIncapacitatedError(state, character.Id, out var downedError))
+        {
+            return this.ManagementResponse(false, downedError, state, character);
+        }
+
+        if (string.IsNullOrWhiteSpace(state.CurrentSceneId) ||
+            state.Exploration is null ||
+            !string.Equals(state.Exploration.SceneId, state.CurrentSceneId, StringComparison.OrdinalIgnoreCase) ||
+            !state.Exploration.Positions.TryGetValue(character.Id, out var position))
+        {
+            return this.ManagementResponse(false, "Items can only be dropped while exploring a local scene.", state, character);
+        }
+
+        var entry = character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, request.EntryId, StringComparison.Ordinal));
+        if (entry is null || entry.InstanceId is null)
+        {
+            return this.ManagementResponse(false, "Inventory entry was not found.", state, character);
+        }
+
+        if (!this.Content.Items.TryGetValue(entry.ItemId, out var definition))
+        {
+            return this.ManagementResponse(false, $"Unknown item '{entry.ItemId}'.", state, character);
+        }
+
+        if (InventoryRules.IsAttuned(character.Inventory, entry.InstanceId) && InventoryRules.IsCursedItem(definition))
+        {
+            return this.ManagementResponse(false, "Attunement to a cursed item cannot be ended voluntarily, so it cannot be dropped.", state, character);
+        }
+
+        if (request.Quantity < 1 || request.Quantity > entry.Quantity)
+        {
+            return this.ManagementResponse(false, $"Quantity must be between 1 and {entry.Quantity}.", state, character);
+        }
+
+        try
+        {
+            var dropped = InventoryRules.DropItem(character.Inventory, this.Content.Items, entry.InstanceId, request.Quantity);
+            var updatedCharacter = character with { Inventory = dropped.Inventory };
+            var label = request.Quantity > 1 ? $"{definition.Name} x{request.Quantity}" : definition.Name;
+            var groundLoot = new GroundLoot(
+                Guid.NewGuid(),
+                state.CurrentSceneId,
+                label,
+                dropped.Dropped,
+                0,
+                position.X,
+                position.Y,
+                position.Z);
+            var updatedState = state with
+            {
+                Characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter },
+                GroundLoot = state.GroundLootItems.Append(groundLoot).ToArray(),
+            };
+            session.SetState(updatedState);
+            return this.ManagementResponse(
+                true,
+                $"{character.Name} dropped {label}.",
+                updatedState,
+                updatedCharacter);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return this.ManagementResponse(false, ex.Message, state, character);
+        }
+    }
+
+    private GameCharacterManagementResponse ManagementResponse(bool success, string message, GameState state, Character character)
+    {
+        var snapshot = this.BuildGameSnapshot(state);
+        if (success && !string.IsNullOrWhiteSpace(message))
+        {
+            this.AppendSessionLog(state.GameId, message);
+            snapshot.RecentLog = this.GetSessionLogSnapshot(state.GameId);
+        }
+
+        return new GameCharacterManagementResponse
+        {
+            Success = success,
+            Message = message,
+            Detail = this.BuildCharacterDetail(state, character),
+            Snapshot = snapshot,
+        };
+    }
+
+    private bool TryCompleteFocusedShortRest(GameState state, out GameState? restedState, out string? error)
+    {
+        restedState = null;
+        var started = ExplorationRules.StartRest(state, this.Content, RestKind.ShortRest);
+        if (!started.Success)
+        {
+            error = started.Error ?? "Could not start Short Rest.";
+            return false;
+        }
+
+        var working = ExplorationRules.AdvanceTime(started.State, 3600L);
+        var completed = ExplorationRules.CompleteRest(working, this.Content);
+        if (!completed.Success)
+        {
+            error = completed.Error ?? "Could not complete Short Rest.";
+            return false;
+        }
+
+        restedState = completed.State;
+        error = null;
+        return true;
+    }
+
+    private static bool SameSpellSet(IReadOnlyList<string> first, IReadOnlyList<string> second)
+    {
+        if (first.Count != second.Count)
+        {
+            return false;
+        }
+
+        var set = new HashSet<string>(first, StringComparer.OrdinalIgnoreCase);
+        return set.SetEquals(second);
+    }
+
     private static Character? ResolveOwnedCharacter(GameState state, Guid playerId, Guid? requestedCharacterId)
     {
         if (requestedCharacterId is { } requested && requested != Guid.Empty)
@@ -2295,6 +2649,16 @@ public sealed class GameServerRuntime
             ability => ability.ToString(),
             ability => character.AbilityScores[ability]);
         var currency = character.Inventory.Currency;
+        var casterClass = this.ResolveCasterClass(character);
+        var concentrationSpellId = character.Spellcasting.ActiveConcentrationSpellId;
+        var concentrationSpellName = concentrationSpellId is not null && this.Content.Spells.TryGetValue(concentrationSpellId, out var concentrationSpell)
+            ? concentrationSpell.Name
+            : concentrationSpellId;
+        var canPrepareSpells = casterClass is not null &&
+                               state.ActiveCombat is null &&
+                               !character.IsDead &&
+                               character.CurrentHp > 0 &&
+                               ExplorationRules.HasSpellPreparationWindow(state, character.Id);
         return new GameCharacterDetailResponse
         {
             CharacterId = character.Id,
@@ -2403,7 +2767,146 @@ public sealed class GameServerRuntime
             ExperiencePoints = character.Progression.ExperiencePoints,
             NextLevelXp = character.Level < 20 ? ProgressionRules.GetXpThreshold(character.Level + 1) : character.Progression.ExperiencePoints,
             PendingLevelUps = ProgressionRules.GetPendingLevelUps(character.Progression),
+            Exhaustion = character.Exhaustion,
+            IsDead = character.IsDead,
+            ConcentrationSpellId = concentrationSpellId,
+            ConcentrationSpellName = concentrationSpellName,
+            ActiveEffects = this.BuildActiveEffectMessages(character.ActiveEffects, state),
+            CanPrepareSpells = canPrepareSpells,
+            PreparedSpellLimit = casterClass is null ? 0 : SpellRules.GetMaxPreparedSpells(character, this.Content, casterClass.Id),
+            PrepareSpellCandidates = this.BuildPrepareSpellCandidates(character, casterClass),
+            AttunedCount = character.Inventory.AttunedIds.Count,
+            MaxAttuned = character.Inventory.EffectiveSettings.MaxAttunedItems,
+            ConcentrationDurationText = character.Spellcasting.ActiveConcentrationDuration is { } concentrationDuration
+                ? FormatEffectDuration(concentrationDuration)
+                : null,
         };
+    }
+
+    private ClassDefinition? ResolveCasterClass(Character character)
+    {
+        if (this.Content.Classes.TryGetValue(character.ClassId, out var direct) && direct.Spellcasting is not null)
+        {
+            return direct;
+        }
+
+        return character.Progression.ClassLevels
+            .Where(level => level.Value > 0)
+            .OrderBy(level => level.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(level => this.Content.Classes.GetValueOrDefault(level.Key))
+            .FirstOrDefault(cls => cls?.Spellcasting is not null);
+    }
+
+    private GameSpellOptionMessage[] BuildPrepareSpellCandidates(Character character, ClassDefinition? casterClass)
+    {
+        if (casterClass is null)
+        {
+            return Array.Empty<GameSpellOptionMessage>();
+        }
+
+        var maxCastable = SpellRules.GetMaxCastableSpellLevel(character, this.Content, casterClass.Id);
+        if (maxCastable <= 0)
+        {
+            return Array.Empty<GameSpellOptionMessage>();
+        }
+
+        IEnumerable<string> ids = SpellRules.UsesSpellbook(casterClass)
+            ? character.Spellcasting.Spellbook
+            : SpellRules.GetSpellList(character, this.Content, casterClass.Id).Select(spell => spell.Id);
+        return ids
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Where(id => this.Content.Spells.TryGetValue(id, out var spell) &&
+                         spell.Level >= 1 &&
+                         spell.Level <= maxCastable &&
+                         !character.Spellcasting.AlwaysPrepared.Contains(id, StringComparer.OrdinalIgnoreCase))
+            .Select(id => BuildSpellOptionMessage(
+                this.Content.Spells[id],
+                character.Spellcasting.PreparedSpells.Contains(id, StringComparer.OrdinalIgnoreCase)))
+            .OrderBy(spell => spell.Level)
+            .ThenBy(spell => spell.Name, StringComparer.Ordinal)
+            .ToArray();
+    }
+
+    private GameActiveEffectMessage[] BuildActiveEffectMessages(IReadOnlyList<ActiveEffect> effects, GameState state)
+        => effects.Select(effect => this.BuildActiveEffectMessage(effect, state)).ToArray();
+
+    private GameActiveEffectMessage BuildActiveEffectMessage(ActiveEffect effect, GameState state)
+    {
+        ConditionDefinition? condition = effect.ConditionId is not null && this.Content.Conditions.TryGetValue(effect.ConditionId, out var found)
+            ? found
+            : null;
+        var name = condition?.Name ?? HumanizeIdentifier(effect.Id);
+        return new GameActiveEffectMessage
+        {
+            Id = effect.Id,
+            Name = name,
+            ConditionId = effect.ConditionId,
+            Description = condition?.Description ?? string.Empty,
+            DurationType = (int)effect.Duration.Type,
+            DurationValue = effect.Duration.Value,
+            DurationBoundary = (int)effect.Duration.Boundary,
+            DurationText = FormatEffectDuration(effect.Duration),
+            RequiresConcentration = effect.Duration.RequiresConcentration,
+            SourceName = ResolveEffectSourceName(effect.SourceId, state),
+        };
+    }
+
+    private static string FormatEffectDuration(EffectDuration duration)
+    {
+        return duration.Type switch
+        {
+            Engine.Core.Domain.DurationType.Instantaneous => "Instantaneous",
+            Engine.Core.Domain.DurationType.UntilDispelled => "Until dispelled",
+            Engine.Core.Domain.DurationType.UntilTriggered => "Until triggered",
+            Engine.Core.Domain.DurationType.Special => duration.Value > 0 ? $"Special ({duration.Value})" : "Special",
+            _ => duration.Value <= 0
+                ? duration.Type.ToString()
+                : duration.Value == 1
+                    ? $"1 {duration.Type.ToString().TrimEnd('s').ToLowerInvariant()}"
+                    : $"{duration.Value} {duration.Type.ToString().ToLowerInvariant()}",
+        };
+    }
+
+    private static string? ResolveEffectSourceName(string sourceId, GameState state)
+    {
+        if (string.IsNullOrWhiteSpace(sourceId))
+        {
+            return null;
+        }
+
+        if (Guid.TryParse(sourceId, out var id))
+        {
+            if (state.Characters.TryGetValue(id, out var character))
+            {
+                return character.Name;
+            }
+
+            if (state.ActiveCombat?.Combatants.TryGetValue(id, out var combatant) == true)
+            {
+                return combatant.Name;
+            }
+
+            return null;
+        }
+
+        return sourceId.Equals("combat", StringComparison.OrdinalIgnoreCase) ||
+               sourceId.Equals("environment", StringComparison.OrdinalIgnoreCase) ||
+               sourceId.Equals("trap", StringComparison.OrdinalIgnoreCase) ||
+               sourceId.Equals("hazard", StringComparison.OrdinalIgnoreCase) ||
+               sourceId.Equals("world", StringComparison.OrdinalIgnoreCase)
+            ? "Environment"
+            : null;
+    }
+
+    private static string HumanizeIdentifier(string id)
+    {
+        if (string.IsNullOrWhiteSpace(id))
+        {
+            return "Effect";
+        }
+
+        return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(
+            id.Replace('-', ' ').Replace('_', ' '));
     }
 
     private static GameSpellOptionMessage BuildSpellOptionMessage(SpellDefinition spell, bool isPrepared)
@@ -2489,6 +2992,9 @@ public sealed class GameServerRuntime
             AllowedSlots = allowedSlots,
             IsUsable = isUsable,
             TargetsEnemy = targetsEnemy,
+            RequiresAttunement = definition is not null && InventoryRules.RequiresAttunement(definition),
+            AttunementPrerequisite = definition is null ? null : InventoryRules.DescribeAttunementPrerequisites(definition, this.Content),
+            IsCursed = definition is not null && InventoryRules.IsCursedItem(definition),
         };
     }
 
@@ -2748,13 +3254,13 @@ public sealed class GameServerRuntime
             exploration = exploration with { Positions = positions };
         }
 
-        return state with
+        return ExplorationRules.ClearSpellPreparationWindows(state with
         {
             ActiveCombat = combat.Phase == CombatPhase.Ended ? null : combat,
             Rng = rng,
             Characters = characters,
             Exploration = exploration,
-        };
+        });
     }
 
     private GameState RunAutomaticMonsterTurns(GameState state, List<string> messages)
@@ -3218,6 +3724,11 @@ public sealed class GameServerRuntime
                 ? activeCombatant
                 : null;
             var position = combatant?.Position ?? (positions.TryGetValue(member.CharacterId, out var located) ? located : default(GridPosition));
+            var effectiveCharacter = combatant?.Character ?? character;
+            var concentrationId = effectiveCharacter.Spellcasting.ActiveConcentrationSpellId;
+            var concentrationName = concentrationId is not null && this.Content.Spells.TryGetValue(concentrationId, out var concentrationSpell)
+                ? concentrationSpell.Name
+                : concentrationId;
             party.Add(new GamePartyMemberSnapshotMessage
             {
                 CharacterId = member.CharacterId,
@@ -3237,11 +3748,16 @@ public sealed class GameServerRuntime
                 ExperiencePoints = character.Progression.ExperiencePoints,
                 NextLevelXp = character.Level < 20 ? ProgressionRules.GetXpThreshold(character.Level + 1) : character.Progression.ExperiencePoints,
                 PendingLevelUps = ProgressionRules.GetPendingLevelUps(character.Progression),
+                ActiveEffects = this.BuildActiveEffectMessages(combatant?.ActiveEffects ?? character.ActiveEffects, state),
+                Exhaustion = combatant?.Exhaustion ?? character.Exhaustion,
+                ConcentrationSpellId = concentrationId,
+                ConcentrationSpellName = concentrationName,
+                TemporaryHp = combatant?.TempHp ?? sheet.TemporaryHp,
             });
         }
 
         snapshot.ActiveParty = party.ToArray();
-        snapshot.Loot = this.GetSessionLootSnapshot(state.GameId);
+        snapshot.Loot = this.BuildGroundLootSnapshot(state);
         snapshot.RecentLog = this.GetOrInitSessionLog(state, snapshot.SceneName, snapshot.SceneDescription, snapshot.Combat);
         return snapshot;
     }
@@ -3283,6 +3799,10 @@ public sealed class GameServerRuntime
             }
 
             var allowance = combat.Allowances.TryGetValue(id, out var foundAllowance) ? foundAllowance : CombatantAllowances.None;
+            var concentrationId = combatant.Character?.Spellcasting.ActiveConcentrationSpellId;
+            var concentrationName = concentrationId is not null && this.Content.Spells.TryGetValue(concentrationId, out var concentrationSpell)
+                ? concentrationSpell.Name
+                : concentrationId;
             combatants.Add(new GameCombatantSnapshotMessage
             {
                 Id = combatant.Id,
@@ -3304,6 +3824,16 @@ public sealed class GameServerRuntime
                 MovementFeet = allowance.MovementFeet,
                 IsDead = combatant.IsDead,
                 IsDodging = combatant.IsDodging,
+                ActiveEffects = this.BuildActiveEffectMessages(combatant.ActiveEffects, state),
+                Exhaustion = combatant.Exhaustion,
+                ConcentrationSpellId = concentrationId,
+                ConcentrationSpellName = concentrationName,
+                TemporaryHp = combatant.TempHp,
+                IsStable = combatant.IsStable,
+                IsDisengaged = combatant.IsDisengaged,
+                HasHelpAdvantage = combatant.HasHelpAdvantage,
+                DeathSaveSuccesses = combatant.DeathSaveSuccesses,
+                DeathSaveFailures = combatant.DeathSaveFailures,
             });
         }
 
@@ -3743,6 +4273,45 @@ public sealed class GameServerRuntime
         }
 
         var kind = (RestKind)request.RestKind;
+        string[]? requestedPreparedSpells = null;
+        if (request.PreparedSpellIds is not null)
+        {
+            if (kind != RestKind.LongRest)
+            {
+                return this.ActionResult(false, "Prepared spells can only be changed on a Long Rest.", this.BuildGameSnapshot(state));
+            }
+
+            if (!state.Characters.TryGetValue(characterId, out var preparingCharacter))
+            {
+                return this.ActionResult(false, "No active character available to prepare spells.", this.BuildGameSnapshot(state));
+            }
+
+            var casterClass = this.ResolveCasterClass(preparingCharacter);
+            if (casterClass is null)
+            {
+                return this.ActionResult(false, "Character is not a spellcaster.", this.BuildGameSnapshot(state));
+            }
+
+            try
+            {
+                var validated = SpellRules.PrepareSpells(
+                    preparingCharacter,
+                    this.Content,
+                    casterClass.Id,
+                    request.PreparedSpellIds,
+                    inCombat: false,
+                    completedLongRest: true);
+                if (!SameSpellSet(preparingCharacter.Spellcasting.PreparedSpells, validated.Spellcasting.PreparedSpells))
+                {
+                    requestedPreparedSpells = validated.Spellcasting.PreparedSpells.ToArray();
+                }
+            }
+            catch (InvalidOperationException ex)
+            {
+                return this.ActionResult(false, ex.Message, this.BuildGameSnapshot(state));
+            }
+        }
+
         var started = ExplorationRules.StartRest(state, this.Content, kind);
         if (!started.Success)
         {
@@ -3787,6 +4356,20 @@ public sealed class GameServerRuntime
         var finalState = completed.State;
         if (kind == RestKind.LongRest)
         {
+            if (requestedPreparedSpells is not null && finalState.Characters.TryGetValue(characterId, out var preparedCharacter))
+            {
+                var updatedPreparedCharacter = preparedCharacter with
+                {
+                    Spellcasting = preparedCharacter.Spellcasting with { PreparedSpells = requestedPreparedSpells },
+                };
+                finalState = finalState with
+                {
+                    Characters = new Dictionary<Guid, Character>(finalState.Characters) { [characterId] = updatedPreparedCharacter },
+                };
+                finalState = ExplorationRules.ConsumeSpellPreparationWindow(finalState, characterId);
+                notes.Add("Prepared spells updated");
+            }
+
             if (!string.IsNullOrWhiteSpace(request.SwapOutWeaponMasteryId) &&
                 !string.IsNullOrWhiteSpace(request.SwapInWeaponMasteryId) &&
                 finalState.Characters.TryGetValue(characterId, out var swapTarget))
@@ -4346,12 +4929,27 @@ public sealed class GameServerRuntime
         return this.ActionResult(true, msg, this.BuildGameSnapshot(updatedState));
     }
 
-    private GameLootDropMessage[] GetSessionLootSnapshot(Guid gameId)
+    private GameLootDropMessage[] BuildGroundLootSnapshot(GameState state)
     {
-        lock (this.sessionLootLock)
+        if (string.IsNullOrWhiteSpace(state.CurrentSceneId))
         {
-            return this.sessionLoot.TryGetValue(gameId, out var list) ? list.ToArray() : Array.Empty<GameLootDropMessage>();
+            return Array.Empty<GameLootDropMessage>();
         }
+
+        return state.GroundLootItems
+            .Where(loot => string.Equals(loot.SceneId, state.CurrentSceneId, StringComparison.OrdinalIgnoreCase))
+            .Select(loot => new GameLootDropMessage
+            {
+                LootId = loot.LootId,
+                Label = loot.Label,
+                ItemId = loot.Item?.ItemId,
+                Quantity = loot.Item?.Quantity ?? 0,
+                CurrencyCopper = loot.CurrencyCopper,
+                X = loot.X,
+                Y = loot.Y,
+                Z = loot.Z,
+            })
+            .ToArray();
     }
 
     private GameState AwardPostCombatXpAndLoot(GameState state, CombatState initialCombat, CombatState finalCombat, List<string> messages)
@@ -4367,7 +4965,8 @@ public sealed class GameServerRuntime
 
         var totalXp = 0;
         var rng = state.Rng;
-        var newDrops = new List<GameLootDropMessage>();
+        var newDrops = new List<GroundLoot>();
+        var sceneId = state.CurrentSceneId ?? state.Exploration?.SceneId ?? string.Empty;
         foreach (var enemy in defeatedEnemies)
         {
             var cr = enemy.MonsterId is not null && this.Content.Monsters.TryGetValue(enemy.MonsterId, out var def)
@@ -4401,32 +5000,22 @@ public sealed class GameServerRuntime
             var label = itemName is not null
                 ? $"{enemy.Name}'s Spoils: {itemName} + {coinLabel}"
                 : $"{enemy.Name}'s Spoils: {coinLabel}";
-            newDrops.Add(new GameLootDropMessage
-            {
-                LootId = Guid.NewGuid(),
-                Label = label,
-                ItemId = dropItemId,
-                Quantity = dropQty,
-                CurrencyCopper = copper,
-                X = enemy.Position.X,
-                Y = enemy.Position.Y,
-            });
+            newDrops.Add(new GroundLoot(
+                Guid.NewGuid(),
+                sceneId,
+                label,
+                dropItemId is not null && dropQty > 0 ? new ItemEntry(dropItemId, dropQty) : null,
+                copper,
+                enemy.Position.X,
+                enemy.Position.Y,
+                enemy.Position.Z));
         }
 
+        var groundLoot = state.GroundLootItems.ToList();
         if (newDrops.Count > 0)
         {
-            lock (this.sessionLootLock)
-            {
-                if (!this.sessionLoot.TryGetValue(state.GameId, out var list))
-                {
-                    list = new List<GameLootDropMessage>();
-                    this.sessionLoot[state.GameId] = list;
-                }
-
-                list.AddRange(newDrops);
-            }
-
-            messages.Add($"Loot dropped ({newDrops.Count} pile{(newDrops.Count == 1 ? string.Empty : "s")}) — press [G] to collect.");
+            groundLoot.AddRange(newDrops);
+            messages.Add($"Loot dropped ({newDrops.Count} pile{(newDrops.Count == 1 ? string.Empty : "s")}) - press [G] to collect.");
         }
 
         var livingRecipients = state.Party.Active
@@ -4453,7 +5042,12 @@ public sealed class GameServerRuntime
             }
         }
 
-        return state with { Characters = updatedCharacters, Rng = rng };
+        return state with
+        {
+            Characters = updatedCharacters,
+            Rng = rng,
+            GroundLoot = newDrops.Count > 0 ? groundLoot.ToArray() : state.GroundLoot,
+        };
     }
 
     private static string FormatCopperLabel(int copper)
@@ -4500,34 +5094,26 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
         }
 
-        GameLootDropMessage? drop = null;
-        lock (this.sessionLootLock)
+        var groundLoot = state.GroundLootItems.ToList();
+        var lootIndex = groundLoot.FindIndex(loot =>
+            loot.LootId == request.LootId &&
+            string.Equals(loot.SceneId, state.CurrentSceneId ?? string.Empty, StringComparison.OrdinalIgnoreCase));
+        if (lootIndex < 0)
         {
-            if (this.sessionLoot.TryGetValue(state.GameId, out var list))
-            {
-                var idx = list.FindIndex(d => d.LootId == request.LootId);
-                if (idx >= 0)
-                {
-                    drop = list[idx];
-                    list.RemoveAt(idx);
-                }
-            }
+            return this.ActionResult(false, "That loot is not in this area or has already been claimed.", this.BuildGameSnapshot(state));
         }
 
-        if (drop is null)
-        {
-            return this.ActionResult(false, "That loot has already been claimed.", this.BuildGameSnapshot(state));
-        }
-
+        var drop = groundLoot[lootIndex];
+        groundLoot.RemoveAt(lootIndex);
         var inventory = actor.Inventory;
         if (drop.CurrencyCopper > 0)
         {
             inventory = InventoryRules.AddCurrency(inventory, Currency.FromCopper(drop.CurrencyCopper));
         }
 
-        if (!string.IsNullOrWhiteSpace(drop.ItemId) && drop.Quantity > 0 && this.Content.Items.ContainsKey(drop.ItemId))
+        if (drop.Item is not null && drop.Item.Quantity > 0 && this.Content.Items.ContainsKey(drop.Item.ItemId))
         {
-            inventory = InventoryRules.AddItem(inventory, this.Content.Items, drop.ItemId, drop.Quantity).Inventory;
+            inventory = InventoryRules.PickUpItem(inventory, this.Content.Items, drop.Item).Inventory;
         }
 
         var updatedActor = actor with { Inventory = inventory };
@@ -4535,7 +5121,11 @@ public sealed class GameServerRuntime
         {
             [actorId] = updatedActor,
         };
-        var updatedState = state with { Characters = updatedCharacters };
+        var updatedState = state with
+        {
+            Characters = updatedCharacters,
+            GroundLoot = groundLoot.ToArray(),
+        };
         var sessionContent = session.EffectiveContent ?? this.Content;
         var world = this.GetWorldRuntime(updatedState.GameId, sessionContent);
         var radiantFeedback = new List<string>();
@@ -6741,7 +7331,7 @@ public sealed class GameServerRuntime
                 var combat = CombatRules.StartCombat(encounterState, contentWithScene, spawns);
                 if (combat.Success)
                 {
-                    encounterState = encounterState with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+                    encounterState = ExplorationRules.ClearSpellPreparationWindows(encounterState with { ActiveCombat = combat.Combat, Rng = combat.Rng });
                     var automaticMessages = new List<string>();
                     encounterState = this.RunAutomaticMonsterTurns(encounterState, automaticMessages);
                     if (automaticMessages.Count > 0)
@@ -7077,7 +7667,7 @@ public sealed class GameServerRuntime
                 var combat = CombatRules.StartCombat(updated, sessionContent, spawns);
                 if (combat.Success)
                 {
-                    updated = updated with { ActiveCombat = combat.Combat, Rng = combat.Rng };
+                    updated = ExplorationRules.ClearSpellPreparationWindows(updated with { ActiveCombat = combat.Combat, Rng = combat.Rng });
                     var monsterMessages = new List<string>();
                     updated = this.RunAutomaticMonsterTurns(updated, monsterMessages);
                     msg = $"Traveled to {targetScene.Name}. Hostiles spotted — combat started!";

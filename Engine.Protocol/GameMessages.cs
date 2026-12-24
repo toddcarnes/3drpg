@@ -278,6 +278,26 @@ public sealed class GamePartyMemberSnapshotMessage
     /// <summary>Gets or sets number of pending level-ups available.</summary>
     [Key(16)]
     public int PendingLevelUps { get; set; }
+
+    /// <summary>Gets or sets active condition/effect entries.</summary>
+    [Key(17)]
+    public GameActiveEffectMessage[] ActiveEffects { get; set; } = Array.Empty<GameActiveEffectMessage>();
+
+    /// <summary>Gets or sets exhaustion level (0-6).</summary>
+    [Key(18)]
+    public int Exhaustion { get; set; }
+
+    /// <summary>Gets or sets concentration spell content id when concentrating.</summary>
+    [Key(19)]
+    public string? ConcentrationSpellId { get; set; }
+
+    /// <summary>Gets or sets concentration spell display name when concentrating.</summary>
+    [Key(20)]
+    public string? ConcentrationSpellName { get; set; }
+
+    /// <summary>Gets or sets temporary hit points.</summary>
+    [Key(21)]
+    public int TemporaryHp { get; set; }
 }
 
 /// <summary>Authoritative game snapshot for the TUI game screen.</summary>
@@ -714,6 +734,46 @@ public sealed class GameCombatantSnapshotMessage
     /// <summary>Gets or sets whether the combatant is dodging.</summary>
     [Key(18)]
     public bool IsDodging { get; set; }
+
+    /// <summary>Gets or sets active condition/effect entries.</summary>
+    [Key(19)]
+    public GameActiveEffectMessage[] ActiveEffects { get; set; } = Array.Empty<GameActiveEffectMessage>();
+
+    /// <summary>Gets or sets exhaustion level (0-6).</summary>
+    [Key(20)]
+    public int Exhaustion { get; set; }
+
+    /// <summary>Gets or sets concentration spell content id when concentrating.</summary>
+    [Key(21)]
+    public string? ConcentrationSpellId { get; set; }
+
+    /// <summary>Gets or sets concentration spell display name when concentrating.</summary>
+    [Key(22)]
+    public string? ConcentrationSpellName { get; set; }
+
+    /// <summary>Gets or sets temporary hit points.</summary>
+    [Key(23)]
+    public int TemporaryHp { get; set; }
+
+    /// <summary>Gets or sets whether the combatant is Stable at 0 HP.</summary>
+    [Key(24)]
+    public bool IsStable { get; set; }
+
+    /// <summary>Gets or sets whether the combatant is Disengaged.</summary>
+    [Key(25)]
+    public bool IsDisengaged { get; set; }
+
+    /// <summary>Gets or sets whether the combatant has Help advantage on their next attack.</summary>
+    [Key(26)]
+    public bool HasHelpAdvantage { get; set; }
+
+    /// <summary>Gets or sets death save successes.</summary>
+    [Key(27)]
+    public int DeathSaveSuccesses { get; set; }
+
+    /// <summary>Gets or sets death save failures.</summary>
+    [Key(28)]
+    public int DeathSaveFailures { get; set; }
 }
 
 /// <summary>Combat state snapshot for the TUI combat view.</summary>
@@ -846,6 +906,18 @@ public sealed class GameInventoryEntryMessage
     /// <summary>Gets or sets whether using this item targets an enemy combatant.</summary>
     [Key(13)]
     public bool TargetsEnemy { get; set; }
+
+    /// <summary>Gets or sets whether this item requires attunement.</summary>
+    [Key(14)]
+    public bool RequiresAttunement { get; set; }
+
+    /// <summary>Gets or sets the formatted attunement prerequisite when required.</summary>
+    [Key(15)]
+    public string? AttunementPrerequisite { get; set; }
+
+    /// <summary>Gets or sets whether this item is cursed.</summary>
+    [Key(16)]
+    public bool IsCursed { get; set; }
 }
 
 /// <summary>Equipped item summary.</summary>
@@ -1076,6 +1148,50 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets number of pending level-ups available.</summary>
     [Key(50)]
     public int PendingLevelUps { get; set; }
+
+    /// <summary>Gets or sets exhaustion level (0-6).</summary>
+    [Key(51)]
+    public int Exhaustion { get; set; }
+
+    /// <summary>Gets or sets whether the character is dead.</summary>
+    [Key(52)]
+    public bool IsDead { get; set; }
+
+    /// <summary>Gets or sets concentration spell content id when concentrating.</summary>
+    [Key(53)]
+    public string? ConcentrationSpellId { get; set; }
+
+    /// <summary>Gets or sets concentration spell display name when concentrating.</summary>
+    [Key(54)]
+    public string? ConcentrationSpellName { get; set; }
+
+    /// <summary>Gets or sets active condition/effect entries.</summary>
+    [Key(55)]
+    public GameActiveEffectMessage[] ActiveEffects { get; set; } = Array.Empty<GameActiveEffectMessage>();
+
+    /// <summary>Gets or sets whether the character currently has an open post-Long-Rest prepared-spell window.</summary>
+    [Key(56)]
+    public bool CanPrepareSpells { get; set; }
+
+    /// <summary>Gets or sets maximum prepared spells for the character's spellcasting class.</summary>
+    [Key(57)]
+    public int PreparedSpellLimit { get; set; }
+
+    /// <summary>Gets or sets legal prepared-spell candidates with current prepared status.</summary>
+    [Key(58)]
+    public GameSpellOptionMessage[] PrepareSpellCandidates { get; set; } = Array.Empty<GameSpellOptionMessage>();
+
+    /// <summary>Gets or sets number of currently attuned items.</summary>
+    [Key(59)]
+    public int AttunedCount { get; set; }
+
+    /// <summary>Gets or sets maximum attuned items.</summary>
+    [Key(60)]
+    public int MaxAttuned { get; set; }
+
+    /// <summary>Gets or sets formatted concentration duration text when concentrating.</summary>
+    [Key(61)]
+    public string? ConcentrationDurationText { get; set; }
 }
 
 /// <summary>Summary of one spell for UI spell pickers and spellbooks.</summary>
@@ -1221,6 +1337,10 @@ public sealed class ExplorationRestRequest
     /// <summary>Gets or sets optional new weapon item id to master on a Long Rest.</summary>
     [Key(5)]
     public string? SwapInWeaponMasteryId { get; set; }
+
+    /// <summary>Gets or sets optional prepared spell ids to apply atomically with a Long Rest for the controlled character.</summary>
+    [Key(6)]
+    public string[]? PreparedSpellIds { get; set; }
 }
 
 /// <summary>Request equipping an inventory item.</summary>
@@ -1362,5 +1482,159 @@ public sealed class GameActionResponse
 
     /// <summary>Gets or sets refreshed snapshot.</summary>
     [Key(2)]
+    public GameSnapshotResponse Snapshot { get; set; } = new();
+}
+
+/// <summary>Presentation-ready active condition or effect entry for snapshots and character detail.</summary>
+[MessagePackObject]
+public sealed class GameActiveEffectMessage
+{
+    /// <summary>Gets or sets effect identifier.</summary>
+    [Key(0)]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional condition content id.</summary>
+    [Key(2)]
+    public string? ConditionId { get; set; }
+
+    /// <summary>Gets or sets condition/effect description.</summary>
+    [Key(3)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets duration type int value (Domain.DurationType).</summary>
+    [Key(4)]
+    public int DurationType { get; set; }
+
+    /// <summary>Gets or sets duration value.</summary>
+    [Key(5)]
+    public int DurationValue { get; set; }
+
+    /// <summary>Gets or sets duration boundary int value (Domain.DurationBoundary).</summary>
+    [Key(6)]
+    public int DurationBoundary { get; set; }
+
+    /// <summary>Gets or sets formatted duration text.</summary>
+    [Key(7)]
+    public string DurationText { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether the effect requires concentration.</summary>
+    [Key(8)]
+    public bool RequiresConcentration { get; set; }
+
+    /// <summary>Gets or sets public source display name when available.</summary>
+    [Key(9)]
+    public string? SourceName { get; set; }
+}
+
+/// <summary>Request replacing prepared spells using a post-Long-Rest preparation window.</summary>
+[MessagePackObject]
+public sealed class PrepareSpellsRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets new prepared spell ids.</summary>
+    [Key(3)]
+    public string[] PreparedSpellIds { get; set; } = Array.Empty<string>();
+}
+
+/// <summary>Request attuning to an inventory item through a focused Short Rest.</summary>
+[MessagePackObject]
+public sealed class AttuneInventoryItemRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets inventory entry id.</summary>
+    [Key(3)]
+    public string EntryId { get; set; } = string.Empty;
+}
+
+/// <summary>Request ending attunement to an inventory item through a focused Short Rest.</summary>
+[MessagePackObject]
+public sealed class EndAttunementInventoryItemRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets inventory entry id.</summary>
+    [Key(3)]
+    public string EntryId { get; set; } = string.Empty;
+}
+
+/// <summary>Request dropping an inventory item onto the current local scene.</summary>
+[MessagePackObject]
+public sealed class DropInventoryItemRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional character id.</summary>
+    [Key(2)]
+    public Guid? CharacterId { get; set; }
+
+    /// <summary>Gets or sets inventory entry id.</summary>
+    [Key(3)]
+    public string EntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quantity to drop.</summary>
+    [Key(4)]
+    public int Quantity { get; set; } = 1;
+}
+
+/// <summary>Result of a post-creation management action plus refreshed detail and snapshot.</summary>
+[MessagePackObject]
+public sealed class GameCharacterManagementResponse
+{
+    /// <summary>Gets or sets whether the action succeeded.</summary>
+    [Key(0)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets result message.</summary>
+    [Key(1)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets refreshed character detail.</summary>
+    [Key(2)]
+    public GameCharacterDetailResponse Detail { get; set; } = new();
+
+    /// <summary>Gets or sets refreshed snapshot.</summary>
+    [Key(3)]
     public GameSnapshotResponse Snapshot { get; set; } = new();
 }

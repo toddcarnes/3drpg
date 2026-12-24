@@ -2574,7 +2574,7 @@ internal sealed class TuiApplication
                         TrimGameLog(log);
                         continue;
                     case OverlandKeyActionKind.Inventory:
-                        await this.ShowInventoryAsync(gameId);
+                        snapshot = await this.ShowInventoryAsync(gameId) ?? snapshot;
                         continue;
                     case OverlandKeyActionKind.Quit:
                         return;
@@ -2894,7 +2894,7 @@ internal sealed class TuiApplication
                     TrimGameLog(log);
                     continue;
                 case ConsoleKey.I:
-                    await this.ShowInventoryAsync(gameId);
+                    snapshot = await this.ShowInventoryAsync(gameId) ?? snapshot;
                     continue;
                 case ConsoleKey.M:
                     await this.ShowSpellbookAsync(gameId, log);
@@ -2959,6 +2959,7 @@ internal sealed class TuiApplication
                     var hitDiceToSpend = 0;
                     string? swapOutId = null;
                     string? swapInId = null;
+                    string[]? preparedSpellIds = null;
                     if (isShortRest)
                     {
                         var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
@@ -2971,10 +2972,35 @@ internal sealed class TuiApplication
                             hitDiceToSpend = ChooseIndex($"Spend Hit Dice ({available} remaining)", diceOptions);
                         }
                     }
-                    else if (restIdx == 2)
+                    else
                     {
-                        swapOutId = AskText("Weapon id to replace (e.g. flail):");
-                        swapInId = AskText("New mastered weapon id (e.g. longsword):");
+                        var restDetailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+                        {
+                            PlayerId = this.playerId.Value,
+                            GameId = gameId,
+                        });
+                        if (restDetailResponse is GameCharacterDetailResponse restDetail &&
+                            restDetail.PreparedSpellLimit > 0 &&
+                            restDetail.PrepareSpellCandidates.Length > 0)
+                        {
+                            ClearScreen();
+                            AnsiConsole.Write(new Rule($"[yellow]Long Rest - Prepare Spells ({Markup.Escape(restDetail.Name)})[/]").LeftJustified());
+                            AnsiConsole.MarkupLine("[grey]Current prepared spells are preselected. Uncheck/check to change them before resting; Esc cancels the rest.[/]");
+                            var chosen = PromptPreparedSpells(restDetail, "Prepared Spells for Long Rest");
+                            if (chosen is null)
+                            {
+                                log.Add("Long Rest cancelled.");
+                                continue;
+                            }
+
+                            preparedSpellIds = chosen;
+                        }
+
+                        if (restIdx == 2)
+                        {
+                            swapOutId = AskText("Weapon id to replace (e.g. flail):");
+                            swapInId = AskText("New mastered weapon id (e.g. longsword):");
+                        }
                     }
 
                     var restResponse = await this.client.SendAsync(new ExplorationRestRequest
@@ -2985,6 +3011,7 @@ internal sealed class TuiApplication
                         HitDiceToSpend = hitDiceToSpend,
                         SwapOutWeaponMasteryId = swapOutId,
                         SwapInWeaponMasteryId = swapInId,
+                        PreparedSpellIds = preparedSpellIds,
                     });
                     if (restResponse is GameActionResponse restAction)
                     {
@@ -3041,6 +3068,78 @@ internal sealed class TuiApplication
 
             TrimGameLog(log);
         }
+    }
+
+    internal static string FormatPartyStatusSummary(GamePartyMemberSnapshotMessage member)
+    {
+        var parts = new List<string>();
+        if (member.ActiveEffects is { Length: > 0 })
+        {
+            parts.AddRange(member.ActiveEffects.Select(effect => effect.Name));
+        }
+
+        if (member.Exhaustion > 0)
+        {
+            parts.Add($"Exh {member.Exhaustion}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(member.ConcentrationSpellName))
+        {
+            parts.Add($"Conc: {member.ConcentrationSpellName}");
+        }
+
+        return string.Join(", ", parts);
+    }
+
+    internal static string FormatCombatantStatusSummary(GameCombatantSnapshotMessage combatant)
+    {
+        var parts = new List<string>();
+        if (combatant.ActiveEffects is { Length: > 0 })
+        {
+            parts.AddRange(combatant.ActiveEffects.Select(effect => effect.Name));
+        }
+
+        if (!string.IsNullOrWhiteSpace(combatant.ConcentrationSpellName))
+        {
+            parts.Add($"Conc: {combatant.ConcentrationSpellName}");
+        }
+
+        if (combatant.Exhaustion > 0)
+        {
+            parts.Add($"Exh {combatant.Exhaustion}");
+        }
+
+        if (combatant.TemporaryHp > 0)
+        {
+            parts.Add($"Temp HP {combatant.TemporaryHp}");
+        }
+
+        if (combatant.IsStable)
+        {
+            parts.Add("Stable");
+        }
+
+        if (combatant.IsDodging)
+        {
+            parts.Add("Dodging");
+        }
+
+        if (combatant.IsDisengaged)
+        {
+            parts.Add("Disengaged");
+        }
+
+        if (combatant.HasHelpAdvantage)
+        {
+            parts.Add("Help");
+        }
+
+        if (combatant.DeathSaveSuccesses > 0 || combatant.DeathSaveFailures > 0)
+        {
+            parts.Add($"Death saves {combatant.DeathSaveSuccesses}/{combatant.DeathSaveFailures}");
+        }
+
+        return string.Join(", ", parts);
     }
 
     private void ShowCharacterSheet(GameCharacterDetailResponse detail)
@@ -3102,6 +3201,35 @@ internal sealed class TuiApplication
         abilities.AddRow(order.Select(ability => detail.AbilityScores.TryGetValue(ability, out var score) ? score.ToString(CultureInfo.InvariantCulture) : "-").ToArray());
         AnsiConsole.Write(new Panel(abilities) { Header = new PanelHeader("ABILITIES") });
 
+        var statusLines = new List<string>
+        {
+            $"Exhaustion: {detail.Exhaustion}" + (detail.IsDead ? "   |   [bold red]Dead[/]" : string.Empty) + (detail.TemporaryHp > 0 ? $"   |   Temp HP: {detail.TemporaryHp}" : string.Empty),
+            string.IsNullOrWhiteSpace(detail.ConcentrationSpellName)
+                ? "Concentration: -"
+                : $"Concentration: {Markup.Escape(detail.ConcentrationSpellName)}" + (string.IsNullOrWhiteSpace(detail.ConcentrationDurationText) ? string.Empty : $" ({Markup.Escape(detail.ConcentrationDurationText)})"),
+        };
+        if (detail.ActiveEffects.Length == 0)
+        {
+            statusLines.Add("[grey]Active conditions/effects: none[/]");
+            AnsiConsole.Write(new Panel(string.Join('\n', statusLines)) { Header = new PanelHeader("STATUS"), Expand = true });
+        }
+        else
+        {
+            var statusTable = new Table().AddColumn("Status").AddColumn("Duration").AddColumn("Source").AddColumn("Description");
+            foreach (var effect in detail.ActiveEffects)
+            {
+                var duration = effect.DurationText + (effect.RequiresConcentration ? " (Concentration)" : string.Empty);
+                statusTable.AddRow(
+                    Markup.Escape(effect.Name),
+                    Markup.Escape(duration),
+                    Markup.Escape(string.IsNullOrWhiteSpace(effect.SourceName) ? "-" : effect.SourceName),
+                    Markup.Escape(string.IsNullOrWhiteSpace(effect.Description) ? "-" : effect.Description));
+            }
+
+            AnsiConsole.Write(new Panel(statusTable) { Header = new PanelHeader("STATUS"), Expand = true });
+            AnsiConsole.Write(new Panel(string.Join('\n', statusLines)) { Expand = true });
+        }
+
         if (detail.Features.Length > 0)
         {
             var featureTable = new Table().AddColumn("Feature").AddColumn("Uses").AddColumn("Description");
@@ -3141,24 +3269,25 @@ internal sealed class TuiApplication
         }
     }
 
-    private async Task ShowInventoryAsync(Guid gameId)
+    private async Task<GameSnapshotResponse?> ShowInventoryAsync(Guid gameId)
     {
         if (this.playerId is null)
         {
-            return;
+            return null;
         }
 
         var response = await this.client.SendAsync(new GetCharacterDetailRequest { PlayerId = this.playerId.Value, GameId = gameId });
         if (response is not GameCharacterDetailResponse detail)
         {
             this.ShowError(response);
-            return;
+            return null;
         }
 
+        GameSnapshotResponse? latestSnapshot = null;
         while (true)
         {
             ClearScreen();
-            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — Inventory[/]").LeftJustified());
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} - Inventory[/]").LeftJustified());
             var table = new Table().AddColumn("Item").AddColumn("Qty").AddColumn("Equipped").AddColumn("Attuned").AddColumn("Weight").AddColumn("Charges").AddColumn("Description");
             foreach (var entry in detail.Inventory)
             {
@@ -3174,7 +3303,7 @@ internal sealed class TuiApplication
                 foreach (var content in entry.Contents)
                 {
                     table.AddRow(
-                        Markup.Escape($"  └ {content.Name}"),
+                        Markup.Escape($"  - {content.Name}"),
                         content.Quantity.ToString(CultureInfo.InvariantCulture),
                         "-",
                         content.Attuned ? "Yes" : "No",
@@ -3186,7 +3315,7 @@ internal sealed class TuiApplication
 
             AnsiConsole.Write(table);
             var money = detail.Currency;
-            AnsiConsole.MarkupLine($"[bold]Carried[/] {detail.TotalWeight:0.##}/{detail.CarryCapacity:0.##} lb   [bold]Coins[/] {money.GetValueOrDefault("pp")} pp, {money.GetValueOrDefault("gp")} gp, {money.GetValueOrDefault("ep")} ep, {money.GetValueOrDefault("sp")} sp, {money.GetValueOrDefault("cp")} cp");
+            AnsiConsole.MarkupLine($"[bold]Carried[/] {detail.TotalWeight:0.##}/{detail.CarryCapacity:0.##} lb   [bold]Attuned[/] {detail.AttunedCount}/{detail.MaxAttuned}   [bold]Coins[/] {money.GetValueOrDefault("pp")} pp, {money.GetValueOrDefault("gp")} gp, {money.GetValueOrDefault("ep")} ep, {money.GetValueOrDefault("sp")} sp, {money.GetValueOrDefault("cp")} cp");
             if (detail.Equipped.Length > 0)
             {
                 AnsiConsole.MarkupLine("[bold]Equipped:[/] " + Markup.Escape(string.Join(", ", detail.Equipped.Select(item => $"{FormatEquipmentSlot(item.Slot)}: {item.Name}"))));
@@ -3212,13 +3341,30 @@ internal sealed class TuiApplication
                     labels.Add($"Equip: {entry.Name}");
                     actions.Add(("equip", entry));
                 }
+
+                if (entry.RequiresAttunement && !entry.Attuned)
+                {
+                    var prerequisite = string.IsNullOrWhiteSpace(entry.AttunementPrerequisite)
+                        ? string.Empty
+                        : $" - requires {entry.AttunementPrerequisite}";
+                    labels.Add($"Attune (Short Rest): {entry.Name}{prerequisite}");
+                    actions.Add(("attune", entry));
+                }
+                else if (entry.Attuned)
+                {
+                    labels.Add($"End Attunement (Short Rest): {entry.Name}" + (entry.IsCursed ? " [Cursed]" : string.Empty));
+                    actions.Add(("end-attune", entry));
+                }
+
+                labels.Add($"Drop: {entry.Name}" + (entry.Quantity > 1 ? $" x{entry.Quantity}" : string.Empty));
+                actions.Add(("drop", entry));
             }
 
             labels.Add("Back");
             var choiceIndex = ChooseIndex("Inventory (Esc backs out)", labels, null, true);
             if (choiceIndex < 0 || choiceIndex == labels.Count - 1)
             {
-                return;
+                return latestSnapshot;
             }
 
             var action = actions[choiceIndex];
@@ -3229,22 +3375,96 @@ internal sealed class TuiApplication
                 continue;
             }
 
-            object result = action.Kind == "equip"
-                ? await this.client.SendAsync(new EquipInventoryItemRequest
+            if (action.Kind == "attune")
+            {
+                var details = $"Attune to {selected.Name}? This completes a 1-hour Short Rest for the active party (shared time advances and living active party members gain Short Rest recovery). Only {detail.Name} becomes attuned.";
+                if (!string.IsNullOrWhiteSpace(selected.AttunementPrerequisite))
+                {
+                    details += $" Requires {selected.AttunementPrerequisite}.";
+                }
+
+                if (!Confirm(details))
+                {
+                    continue;
+                }
+            }
+            else if (action.Kind == "end-attune")
+            {
+                var details = $"End attunement to {selected.Name}? This completes a 1-hour Short Rest for the active party (shared time advances and living active party members gain Short Rest recovery).";
+                if (selected.IsCursed)
+                {
+                    details += " This item is cursed; voluntary attunement ending may be refused.";
+                }
+
+                if (!Confirm(details))
+                {
+                    continue;
+                }
+            }
+
+            var quantity = 1;
+            if (action.Kind == "drop" && selected.Quantity > 1)
+            {
+                while (true)
+                {
+                    quantity = AskInt($"Quantity to drop (1-{selected.Quantity})", 1);
+                    if (quantity >= 1 && quantity <= selected.Quantity)
+                    {
+                        break;
+                    }
+
+                    AnsiConsole.MarkupLine($"[red]Enter a quantity between 1 and {selected.Quantity}.[/]");
+                }
+            }
+
+            object result = action.Kind switch
+            {
+                "attune" => await this.client.SendAsync(new AttuneInventoryItemRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    EntryId = selected.EntryId,
+                }),
+                "end-attune" => await this.client.SendAsync(new EndAttunementInventoryItemRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    EntryId = selected.EntryId,
+                }),
+                "drop" => await this.client.SendAsync(new DropInventoryItemRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    EntryId = selected.EntryId,
+                    Quantity = quantity,
+                }),
+                "equip" => await this.client.SendAsync(new EquipInventoryItemRequest
                 {
                     PlayerId = this.playerId.Value,
                     GameId = gameId,
                     EntryId = selected.EntryId,
                     Slot = null,
-                })
-                : await this.client.SendAsync(new UnequipInventoryItemRequest
+                }),
+                _ => await this.client.SendAsync(new UnequipInventoryItemRequest
                 {
                     PlayerId = this.playerId.Value,
                     GameId = gameId,
                     EntryId = selected.EntryId,
                     Slot = selected.EquippedSlot,
-                });
-            if (result is GameInventoryActionResponse actionResponse)
+                }),
+            };
+            if (result is GameCharacterManagementResponse managedResponse)
+            {
+                detail = managedResponse.Detail;
+                if (managedResponse.Snapshot.GameId != Guid.Empty)
+                {
+                    latestSnapshot = managedResponse.Snapshot;
+                }
+
+                AnsiConsole.MarkupLine(managedResponse.Success ? $"[green]{Markup.Escape(managedResponse.Message)}[/]" : $"[red]{Markup.Escape(managedResponse.Message)}[/]");
+                Pause();
+            }
+            else if (result is GameInventoryActionResponse actionResponse)
             {
                 detail = actionResponse.Detail;
                 AnsiConsole.MarkupLine(actionResponse.Success ? $"[green]{Markup.Escape(actionResponse.Message)}[/]" : $"[red]{Markup.Escape(actionResponse.Message)}[/]");
@@ -3713,69 +3933,238 @@ internal sealed class TuiApplication
             return;
         }
 
-        var spells = detail.KnownSpells.Length > 0 ? detail.KnownSpells : detail.CastableSpells;
-        if (spells.Length == 0)
+        while (true)
         {
-            log.Add("You do not know any spells.");
-            return;
-        }
-
-        ClearScreen();
-        AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — Spellbook[/]").LeftJustified());
-        var statsParts = new List<string>();
-        if (detail.SpellSaveDC is { } dc)
-        {
-            statsParts.Add($"Spell Save DC: [cyan]{dc}[/]");
-        }
-
-        if (detail.SpellAttackBonus is { } atk)
-        {
-            statsParts.Add($"Spell Attack: [cyan]{atk:+0;-0;0}[/]");
-        }
-
-        var slotLevels = detail.MaxSpellSlots.Keys.Union(detail.SpellSlots.Keys).OrderBy(l => l).ToArray();
-        if (slotLevels.Length > 0)
-        {
-            var slotSummary = string.Join(
-                ", ",
-                slotLevels.Select(lvl => $"L{lvl}: {detail.SpellSlots.GetValueOrDefault(lvl)}/{detail.MaxSpellSlots.GetValueOrDefault(lvl, detail.SpellSlots.GetValueOrDefault(lvl))}"));
-            statsParts.Add($"Slots: [green]{slotSummary}[/]");
-        }
-
-        if (statsParts.Count > 0)
-        {
-            AnsiConsole.MarkupLine(string.Join("   ", statsParts));
-        }
-
-        var labels = spells
-            .Select(s =>
+            var spells = detail.KnownSpells.Length > 0 ? detail.KnownSpells : detail.CastableSpells;
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} - Spellbook[/]").LeftJustified());
+            var statsParts = new List<string>();
+            if (detail.SpellSaveDC is { } dc)
             {
-                var status = s.Level == 0
-                    ? "[Cantrip]"
-                    : s.IsPrepared ? "[Readied]" : "[Not Readied]";
-                return $"{status} {s.Name}";
+                statsParts.Add($"Spell Save DC: [cyan]{dc}[/]");
+            }
+
+            if (detail.SpellAttackBonus is { } atk)
+            {
+                statsParts.Add($"Spell Attack: [cyan]{atk:+0;-0;0}[/]");
+            }
+
+            var slotLevels = detail.MaxSpellSlots.Keys.Union(detail.SpellSlots.Keys).OrderBy(l => l).ToArray();
+            if (slotLevels.Length > 0)
+            {
+                var slotSummary = string.Join(
+                    ", ",
+                    slotLevels.Select(lvl => $"L{lvl}: {detail.SpellSlots.GetValueOrDefault(lvl)}/{detail.MaxSpellSlots.GetValueOrDefault(lvl, detail.SpellSlots.GetValueOrDefault(lvl))}"));
+                statsParts.Add($"Slots: [green]{slotSummary}[/]");
+            }
+
+            if (statsParts.Count > 0)
+            {
+                AnsiConsole.MarkupLine(string.Join("   ", statsParts));
+            }
+
+            if (detail.CanPrepareSpells)
+            {
+                AnsiConsole.MarkupLine($"[green]You can change prepared spells once now (after your Long Rest). Limit: {detail.PreparedSpellLimit}.[/]");
+            }
+            else if (detail.PreparedSpellLimit > 0)
+            {
+                AnsiConsole.MarkupLine("[grey]Prepared spells can only be changed when you finish a Long Rest.[/]");
+            }
+
+            if (spells.Length == 0 && !detail.CanPrepareSpells)
+            {
+                AnsiConsole.MarkupLine("[yellow]You do not know any spells.[/]");
+                Pause();
+                log.Add("You do not know any spells.");
+                return;
+            }
+
+            var labels = spells
+                .Select(s =>
+                {
+                    var status = s.Level == 0
+                        ? "[Cantrip]"
+                        : s.IsPrepared ? "[Readied]" : "[Not Readied]";
+                    return $"{status} {s.Name}";
+                })
+                .ToList();
+            var descriptions = spells
+                .Select(s =>
+                {
+                    var lvl = s.Level == 0 ? "Cantrip" : $"Lvl {s.Level}";
+                    return $"{lvl} {s.School} | {s.CastingTime} | {s.Range} | {s.Components}";
+                })
+                .ToList();
+            var fullDetails = spells
+                .Select(s =>
+                {
+                    var lvl = s.Level == 0 ? "Cantrip" : $"Level {s.Level}";
+                    var readyLabel = s.Level == 0
+                        ? "Always Ready (Cantrip)"
+                        : s.IsPrepared ? "Readied (Prepared)" : "In Spellbook (Not Readied)";
+                    var ritualTag = s.Ritual ? " | Ritual" : string.Empty;
+                    return $"{s.Name} - {lvl} {s.School} [{readyLabel}]\nCasting Time: {s.CastingTime} | Range: {s.Range} | Components: {s.Components} | Duration: {s.Duration}{ritualTag}\n{s.Description}";
+                })
+                .ToList();
+            var prepareIndex = -1;
+            if (detail.CanPrepareSpells)
+            {
+                prepareIndex = labels.Count;
+                labels.Add("Prepare Spells (after Long Rest)");
+                descriptions.Add($"Choose a new prepared spell list (up to {detail.PreparedSpellLimit}).");
+                fullDetails.Add($"You may change your prepared spell list once after finishing a Long Rest. Select up to {detail.PreparedSpellLimit} spell(s). Leaving the list unchanged does not consume this opportunity.");
+            }
+
+            var picked = ChooseTableOptionIndex(
+                "Press Up/Down to inspect spells, PgUp/PgDn to scroll description, Esc or Enter to close",
+                labels,
+                descriptions,
+                fullDetails,
+                allowEscape: true);
+            if (prepareIndex >= 0 && picked == prepareIndex)
+            {
+                var chosen = PromptPreparedSpells(detail, "Prepare Spells");
+                if (chosen is null)
+                {
+                    continue;
+                }
+
+                var response = await this.client.SendAsync(new PrepareSpellsRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    PreparedSpellIds = chosen,
+                });
+                if (response is GameCharacterManagementResponse prepared)
+                {
+                    detail = prepared.Detail;
+                    log.Add(prepared.Message);
+                    AnsiConsole.MarkupLine(prepared.Success
+                        ? $"[green]{Markup.Escape(prepared.Message)}[/]"
+                        : $"[red]{Markup.Escape(prepared.Message)}[/]");
+                    Pause();
+                    continue;
+                }
+
+                log.Add(FormatGameError(response));
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(FormatGameError(response))}[/]");
+                Pause();
+                continue;
+            }
+
+            if (picked < 0 || picked >= spells.Length)
+            {
+                return;
+            }
+        }
+    }
+
+    private static string[]? PromptPreparedSpells(GameCharacterDetailResponse detail, string title)
+    {
+        var candidates = detail.PrepareSpellCandidates ?? Array.Empty<GameSpellOptionMessage>();
+        var limit = Math.Max(0, detail.PreparedSpellLimit);
+        if (limit <= 0 || candidates.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[yellow]No legal prepared-spell candidates are available.[/]");
+            Pause();
+            return null;
+        }
+
+        var labels = candidates
+            .Select(spell => spell.Name)
+            .ToArray();
+        var descriptions = candidates
+            .Select(spell =>
+            {
+                var lvl = spell.Level == 0 ? "Cantrip" : $"Lvl {spell.Level}";
+                return $"{lvl} {spell.School} | {spell.CastingTime} | {spell.Range}";
             })
             .ToArray();
-        var descriptions = spells
-            .Select(s =>
+        var fullDetails = candidates
+            .Select(spell =>
             {
-                var lvl = s.Level == 0 ? "Cantrip" : $"Lvl {s.Level}";
-                return $"{lvl} {s.School} | {s.CastingTime} | {s.Range} | {s.Components}";
+                var lvl = spell.Level == 0 ? "Cantrip" : $"Level {spell.Level}";
+                var preparedTag = spell.IsPrepared ? " | Currently Prepared" : string.Empty;
+                return $"{spell.Name} - {lvl} {spell.School}{preparedTag}\n{spell.Description}";
             })
             .ToArray();
-        var fullDetails = spells
-            .Select(s =>
-            {
-                var lvl = s.Level == 0 ? "Cantrip" : $"Level {s.Level}";
-                var readyLabel = s.Level == 0
-                    ? "Always Ready (Cantrip)"
-                    : s.IsPrepared ? "Readied (Prepared)" : "In Spellbook (Not Readied)";
-                var ritualTag = s.Ritual ? " | Ritual" : string.Empty;
-                return $"{s.Name} — {lvl} {s.School} [{readyLabel}]\nCasting Time: {s.CastingTime} | Range: {s.Range} | Components: {s.Components} | Duration: {s.Duration}{ritualTag}\n{s.Description}";
-            })
+        var initialIndices = candidates
+            .Select((spell, index) => (spell, index))
+            .Where(item => item.spell.IsPrepared)
+            .Select(item => item.index)
             .ToArray();
+        if (!Console.IsInputRedirected && !Console.IsOutputRedirected)
+        {
+            var picked = ChooseMultiTableIndices(
+                title,
+                labels,
+                descriptions,
+                fullDetails,
+                minCount: 0,
+                maxCount: limit,
+                allowEscape: true,
+                initialSelection: initialIndices);
+            return picked is null ? null : picked.Select(i => candidates[i].SpellId).ToArray();
+        }
 
-        _ = ChooseTableOptionIndex("Press Up/Down to inspect spells, PgUp/PgDn to scroll description, Esc or Enter to close", labels, descriptions, fullDetails, allowEscape: true);
+        var table = new Table().AddColumn("#").AddColumn("Spell").AddColumn("Description");
+        for (var i = 0; i < candidates.Length; i++)
+        {
+            table.AddRow(
+                (i + 1).ToString(CultureInfo.InvariantCulture),
+                Markup.Escape(labels[i]),
+                Markup.Escape(descriptions[i]));
+        }
+
+        AnsiConsole.Write(table);
+        var defaultNumbers = string.Join(",", initialIndices.Select(i => i + 1));
+        while (true)
+        {
+            var raw = AskText($"Select up to {limit} spell numbers (comma separated, blank for none)", defaultNumbers);
+            var tokens = raw.Split(new[] { ',', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            var picked = new List<string>();
+            var invalid = false;
+            foreach (var token in tokens)
+            {
+                if (int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number) &&
+                    number >= 1 &&
+                    number <= candidates.Length)
+                {
+                    picked.Add(candidates[number - 1].SpellId);
+                    continue;
+                }
+
+                var match = candidates.FirstOrDefault(spell => string.Equals(spell.SpellId, token, StringComparison.OrdinalIgnoreCase));
+                if (match is null)
+                {
+                    invalid = true;
+                    break;
+                }
+
+                picked.Add(match.SpellId);
+            }
+
+            if (invalid)
+            {
+                AnsiConsole.MarkupLine("[red]Invalid spell number. Use the listed numbers.[/]");
+                continue;
+            }
+
+            if (picked.Distinct(StringComparer.OrdinalIgnoreCase).Count() != picked.Count)
+            {
+                AnsiConsole.MarkupLine("[red]Do not choose the same spell twice.[/]");
+                continue;
+            }
+
+            if (picked.Count > limit)
+            {
+                AnsiConsole.MarkupLine($"[red]Choose at most {limit} spell{(limit == 1 ? string.Empty : "s")}.[/]");
+                continue;
+            }
+
+            return picked.ToArray();
+        }
     }
 
     private async Task PromptAndPickupLootAsync(
@@ -6242,8 +6631,15 @@ internal sealed class TuiApplication
             var hpColor = member.CurrentHp <= 0 ? "red" : "green";
             var statusTag = member.IsDead ? " [bold red](DEAD)[/]" : member.CurrentHp <= 0 ? " [yellow](0 HP)[/]" : string.Empty;
             var levelUpTag = member.PendingLevelUps > 0 ? " [bold green]LEVEL UP! [[L]][/]" : string.Empty;
-            partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] — {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
-            partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}   AC {member.ArmorClass}");
+            partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] - {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
+            var tempHpTag = member.TemporaryHp > 0 ? $" (+{member.TemporaryHp} temp)" : string.Empty;
+            partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}{tempHpTag}   AC {member.ArmorClass}");
+            var partyStatus = FormatPartyStatusSummary(member);
+            if (!string.IsNullOrWhiteSpace(partyStatus))
+            {
+                partyLines.Add($"[yellow]Status: {Markup.Escape(partyStatus)}[/]");
+            }
+
             partyLines.Add($"[grey]XP {member.ExperiencePoints}/{member.NextLevelXp}[/]{levelUpTag}");
             partyLines.Add(isOverland
                 ? $"[grey]Overland ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0}, {snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})[/]"
@@ -6463,19 +6859,31 @@ internal sealed class TuiApplication
             {
                 var marker = combatant.IsCurrentTurn ? "[bold yellow]>[/]" : " ";
                 var vitals = combatant.IsDead ? "[grey]dead[/]" : $"{combatant.Hp}/{combatant.MaxHp} HP";
-                actionLines.Add($"{marker} {combatant.Initiative,2} {Markup.Escape(combatant.Name)} ({Markup.Escape(combatant.Team)}) {vitals}");
+                var tags = FormatCombatantStatusSummary(combatant);
+                var tagText = string.IsNullOrWhiteSpace(tags) ? string.Empty : $" [yellow][{Markup.Escape(tags)}][/]";
+                actionLines.Add($"{marker} {combatant.Initiative,2} {Markup.Escape(combatant.Name)} ({Markup.Escape(combatant.Team)}) {vitals}{tagText}");
             }
 
             actionLines.Add(string.Empty);
             if (currentCombatant is not null)
             {
                 actionLines.Add($"[bold]ACTIVE[/] {Markup.Escape(currentCombatant.Name)}  Action {currentCombatant.Actions}  Bonus {currentCombatant.BonusActions}  Move {currentCombatant.MovementFeet} ft");
+                var activeTags = FormatCombatantStatusSummary(currentCombatant);
+                if (!string.IsNullOrWhiteSpace(activeTags))
+                {
+                    actionLines.Add($"[yellow]Status: {Markup.Escape(activeTags)}[/]");
+                }
             }
 
             var target = combat.Combatants.FirstOrDefault(combatant => combatant.Id == selectedTargetId);
             if (target is not null)
             {
                 actionLines.Add($"[bold]TARGET (Tab)[/] {Markup.Escape(target.Name)}  HP {target.Hp}/{target.MaxHp}  AC {target.ArmorClass}");
+                var targetTags = FormatCombatantStatusSummary(target);
+                if (!string.IsNullOrWhiteSpace(targetTags))
+                {
+                    actionLines.Add($"[yellow]Status: {Markup.Escape(targetTags)}[/]");
+                }
             }
 
             actionLines.Add(string.Empty);
@@ -7699,7 +8107,8 @@ internal sealed class TuiApplication
         int minCount,
         int maxCount,
         bool allowEscape = false,
-        ICollection<string>? issuedCommands = null)
+        ICollection<string>? issuedCommands = null,
+        IReadOnlyCollection<int>? initialSelection = null)
     {
         if (labels.Count == 0)
         {
@@ -7732,7 +8141,7 @@ internal sealed class TuiApplication
         var visibleCount = Math.Min(labels.Count, Math.Max(1, availableLines - minDetailLines));
         var detailLines = hasDetails ? Math.Max(2, availableLines - visibleCount) : 0;
         var state = new ChoiceSelection(labels.Count);
-        var selectedSet = new HashSet<int>();
+        var selectedSet = initialSelection is null ? new HashSet<int>() : new HashSet<int>(initialSelection);
         string? statusError = null;
         var detailScroll = 0;
 
@@ -7837,7 +8246,9 @@ internal sealed class TuiApplication
                 var hintTop = detailTop + detailLines;
                 var rangeText = minCount == maxCount
                     ? $"{selectedSet.Count}/{minCount}"
-                    : $"{selectedSet.Count} (need {minCount}-{maxCount})";
+                    : minCount == 0
+                        ? $"{selectedSet.Count}/{maxCount}"
+                        : $"{selectedSet.Count} (need {minCount}-{maxCount})";
                 var descScrollHint = detailOverflows ? ", PgUp/PgDn scroll desc" : string.Empty;
                 var escHint = allowEscape ? ", Esc back" : string.Empty;
                 var commandHint = issuedCommands is not null ? ", /back, /cancel" : string.Empty;

@@ -595,9 +595,20 @@ public sealed record ItemArmorMechanics(
     int? StrengthRequirement = null,
     bool StealthDisadvantage = false);
 
+/// <summary>One alternative prerequisite for attuning to an item.</summary>
+/// <param name="RequiresSpellcasting">Whether the creature must have a spellcasting class.</param>
+/// <param name="ClassIds">Class ids, at least one of which the creature must have.</param>
+/// <param name="SpeciesIds">Species ids, at least one of which the creature must have.</param>
+/// <param name="AttunedItemIds">Item ids, at least one of which the creature must be attuned to.</param>
+public sealed record AttunementRequirement(
+    bool RequiresSpellcasting = false,
+    IReadOnlyList<string>? ClassIds = null,
+    IReadOnlyList<string>? SpeciesIds = null,
+    IReadOnlyList<string>? AttunedItemIds = null);
+
 public sealed record ItemMagicMechanics(
     bool RequiresAttunement = false,
-    string? AttunementPrerequisite = null,
+    IReadOnlyList<AttunementRequirement>? AttunementPrerequisites = null,
     int? MaxCharges = null,
     string? Recharge = null,
     string? SpellId = null,

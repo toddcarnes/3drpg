@@ -152,7 +152,15 @@
 
 **Attunement**: A bond formed during a focused Short Rest in physical contact with a magic item that unlocks its magical properties; a creature can normally be attuned to at most three items and never more than one copy of an item.
 
+**Attunement Prerequisite**: A structured requirement a creature must satisfy before Attunement, expressed as one or more alternatives combining spellcasting, class, species, or attunement to another item.
+
 **Magic Item**: An item with magical properties that may require Attunement, identification, charges, and recharge or destruction rules.
+
+**Ground Loot**: A persisted pile of item(s) and/or currency lying in a local scene, placed by a character Drop or a combat reward and recoverable by Pickup while in that scene.
+
+**Spell Preparation Window**: A one-shot opportunity granted to a spellcaster when finishing a Long Rest to replace its prepared spell list; an actual change consumes it, and it is closed by shared time advancing, combat, a new rest, or a scene change.
+
+**Status Surface**: The player-facing presentation of active conditions and effects, Exhaustion, Concentration, Temporary Hit Points, and relevant combat conditions on party/combat summaries and the character sheet, without exposing internal modifiers or private sources.
 
 **Charges**: Limited uses stored by a Magic Item or item instance, spent on activation and restored by structured recharge rules.
 

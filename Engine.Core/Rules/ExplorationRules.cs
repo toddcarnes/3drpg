@@ -139,7 +139,90 @@ public static class ExplorationRules
     public static GameState AdvanceTime(GameState state, long seconds)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return state with { Clock = state.Clock.AdvanceSeconds(seconds) };
+        var updated = state with { Clock = state.Clock.AdvanceSeconds(seconds) };
+        return seconds > 0 ? ClearSpellPreparationWindows(updated) : updated;
+    }
+
+    /// <summary>
+    /// Checks whether a character has an open one-shot post-Long-Rest prepared-spell window.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="characterId">Character id.</param>
+    /// <returns>True when the character may change prepared spells once.</returns>
+    public static bool HasSpellPreparationWindow(GameState state, Guid characterId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Exploration?.SpellPreparationCharacters.Contains(characterId) == true;
+    }
+
+    /// <summary>
+    /// Clears all open post-rest prepared-spell windows.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <returns>Updated game state.</returns>
+    public static GameState ClearSpellPreparationWindows(GameState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.Exploration is null || state.Exploration.SpellPreparationCharacters.Count == 0)
+        {
+            return state;
+        }
+
+        return state with
+        {
+            Exploration = state.Exploration with { SpellPreparationCharacterIds = Array.Empty<Guid>() },
+        };
+    }
+
+    /// <summary>
+    /// Consumes one character's post-rest prepared-spell window.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="characterId">Character id whose window was used.</param>
+    /// <returns>Updated game state.</returns>
+    public static GameState ConsumeSpellPreparationWindow(GameState state, Guid characterId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (state.Exploration is null)
+        {
+            return state;
+        }
+
+        var remaining = state.Exploration.SpellPreparationCharacters
+            .Where(id => id != characterId)
+            .ToArray();
+        if (remaining.Length == state.Exploration.SpellPreparationCharacters.Count)
+        {
+            return state;
+        }
+
+        return state with
+        {
+            Exploration = state.Exploration with { SpellPreparationCharacterIds = remaining },
+        };
+    }
+
+    /// <summary>
+    /// Opens one-shot post-Long-Rest prepared-spell windows for living active-party spellcasters.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Updated game state.</returns>
+    public static GameState OpenSpellPreparationWindows(GameState state, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        var exploration = state.Exploration ?? ExplorationState.Empty;
+        var eligible = state.Party.Active
+            .Where(member => state.Characters.TryGetValue(member.CharacterId, out var character) &&
+                             !character.IsDead &&
+                             SpellRules.IsSpellcaster(character, content))
+            .Select(member => member.CharacterId)
+            .ToArray();
+        return state with
+        {
+            Exploration = exploration with { SpellPreparationCharacterIds = eligible },
+        };
     }
 
     /// <summary>
@@ -480,7 +563,11 @@ public static class ExplorationRules
         {
             [characterId] = path[^1],
         };
-        var updatedExploration = exploration with { Positions = positions };
+        var updatedExploration = exploration with
+        {
+            Positions = positions,
+            SpellPreparationCharacterIds = Array.Empty<Guid>(),
+        };
         var updated = state with
         {
             Exploration = updatedExploration,
@@ -1022,8 +1109,13 @@ public static class ExplorationRules
         }
 
         var rest = new RestProgress(kind, state.Clock.ElapsedSeconds);
+        exploration = exploration with
+        {
+            ActiveRest = rest,
+            SpellPreparationCharacterIds = Array.Empty<Guid>(),
+        };
         return new ExplorationResult(
-            state with { Exploration = exploration with { ActiveRest = rest } },
+            state with { Exploration = exploration },
             true,
             null,
             new[] { new ExplorationEvent("rest_started", kind.ToString()) });
@@ -1102,6 +1194,9 @@ public static class ExplorationRules
             LastLongRestCompletedSeconds = rest.Kind == RestKind.LongRest ? state.Clock.ElapsedSeconds : updated.Exploration?.LastLongRestCompletedSeconds,
         };
         updated = updated with { Exploration = exploration };
+        updated = rest.Kind == RestKind.LongRest
+            ? OpenSpellPreparationWindows(updated, content)
+            : ClearSpellPreparationWindows(updated);
         events.Add(new ExplorationEvent("rest_completed", rest.Kind.ToString()));
         return new ExplorationResult(updated, true, null, events);
     }

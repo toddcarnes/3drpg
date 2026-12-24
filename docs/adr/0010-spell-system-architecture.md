@@ -61,3 +61,10 @@ Content audit: 339 spells exist, but 174 have empty `effect.data` and only `Dama
 ### Neutral
 - Full details and rationale are on the `#9` resolution comment.
 - Explicitly unsupported spells can later gain deterministic primitives or a tabletop-adjudication mode via content/extensions.
+
+
+## Addendum (#76 - Prepared-Spell Management & Post-Rest Window)
+
+- **Long Rest preparation**: The Long Rest flow (including Long Rest + Weapon Mastery swap) accepts an optional prepared-spell id list for the initiating player's controlled character on `ExplorationRestRequest`. The server validates and applies the list atomically with the rest through `SpellRules.PrepareSpells`; an invalid list rejects the entire rest with no time or resource changes. The TUI preselects the current list in a multi-select (candidate spells from the class list, or the Wizard spellbook, excluding cantrips and always-prepared spells) and allows `0..limit` selections.
+- **One-shot post-rest window**: `ExplorationState.SpellPreparationCharacterIds` tracks a persisted one-shot prepared-spell change window opened for every living active-party spellcaster on Long Rest completion. A changed list submitted with the rest consumes the initiator's window; otherwise any rested caster may submit one `PrepareSpellsRequest` (Spellbook → Prepare Spells). A real change consumes that character's window; an unchanged list returns success as "Prepared spells unchanged" and leaves the window open. The window set clears when shared time advances (movement, travel, rest), a rest starts, combat starts or resolves an action, or the scene changes. Open windows persist in saves.
+- **Surfaces and validation**: Character detail exposes `CanPrepareSpells`, `PreparedSpellLimit`, and `PrepareSpellCandidates` with current prepared status. Outside an open window or in combat/while dead or at 0 HP, Spellbook remains read-only and explains that prepared spells change when finishing a Long Rest. Scope remains the existing single-caster-class model.

@@ -375,6 +375,14 @@ public sealed class TcpGameServer : IAsyncDisposable
                 break;
             }
 
+            case GameCharacterManagementResponse management when management.Success && management.Snapshot.GameId != Guid.Empty:
+            {
+                var playerIds = this.runtime.GetSessionPlayerIds(management.Snapshot.GameId);
+                var payload = ProtocolPacketCodec.Pack(management.Snapshot, Guid.Empty);
+                await this.PushToPlayersAsync(playerIds, sender.ClientId, payload, cancellationToken);
+                break;
+            }
+
             case LobbyStartedEvent started:
             {
                 var memberIds = started.Lobby.Members.Select(m => m.PlayerId).ToArray();

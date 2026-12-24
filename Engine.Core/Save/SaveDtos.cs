@@ -139,6 +139,47 @@ public sealed class GameStateDto
     /// <summary>Gets or sets persisted mutable world/session runtime snapshot.</summary>
     [Key(24)]
     public WorldRuntimeDto? WorldRuntime { get; set; }
+
+    /// <summary>Gets or sets persisted scene ground-loot piles.</summary>
+    [Key(25)]
+    public List<GroundLootDto> GroundLoot { get; set; } = new();
+}
+
+/// <summary>Persisted ground-loot pile DTO.</summary>
+[MessagePackObject]
+public sealed class GroundLootDto
+{
+    /// <summary>Gets or sets loot id.</summary>
+    [Key(0)]
+    public Guid LootId { get; set; }
+
+    /// <summary>Gets or sets scene id.</summary>
+    [Key(1)]
+    public string SceneId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display label.</summary>
+    [Key(2)]
+    public string Label { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional item entry.</summary>
+    [Key(3)]
+    public ItemEntryDto? Item { get; set; }
+
+    /// <summary>Gets or sets currency in copper pieces.</summary>
+    [Key(4)]
+    public int CurrencyCopper { get; set; }
+
+    /// <summary>Gets or sets grid X coordinate.</summary>
+    [Key(5)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid Y coordinate.</summary>
+    [Key(6)]
+    public int Y { get; set; }
+
+    /// <summary>Gets or sets vertical elevation layer Z.</summary>
+    [Key(7)]
+    public int Z { get; set; }
 }
 
 /// <summary>Pack reference persisted inside a Game Save snapshot.</summary>
@@ -956,6 +997,10 @@ public sealed class ExplorationDto
     /// <summary>Gets or sets active rest.</summary>
     [Key(6)]
     public RestProgressDto? ActiveRest { get; set; }
+
+    /// <summary>Gets or sets character ids with an open post-rest prepared-spell window.</summary>
+    [Key(7)]
+    public List<Guid> SpellPreparationCharacterIds { get; set; } = new();
 }
 
 /// <summary>Position DTO.</summary>
