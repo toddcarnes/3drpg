@@ -4159,6 +4159,22 @@ internal sealed class TuiApplication
                     return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(Invocations: multi.Ids));
                 }
 
+            case LevelUpChoiceKind.OptionSubChoice:
+                {
+                    var multi = PromptLevelUpMultiSelect(group, controller.CanGoBack);
+                    if (multi.Back)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Back);
+                    }
+
+                    if (multi.Cancel || multi.Ids is null)
+                    {
+                        return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);
+                    }
+
+                    return new LevelUpGroupPromptResult(LevelUpWizardAction.Applied, new LevelUpStepChoice(SubChoices: multi.Ids));
+                }
+
             default:
                 RenderLevelUpPreview(controller.Preview?.Preview ?? new LevelUpPreviewMessage(), controller.Errors);
                 return new LevelUpGroupPromptResult(LevelUpWizardAction.Cancel);

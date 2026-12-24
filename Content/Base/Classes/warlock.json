@@ -78,9 +78,12 @@
             "effects": [
               "invocation"
             ],
-            "requiresChoice": true,
-            "choiceKind": "invocation",
-            "choiceCount": 1
+            "choiceSpec": {
+              "kind": "invocations",
+              "count": 1,
+              "optionSetId": "eldritch-invocations",
+              "prompt": "Eldritch Invocations: Choose your invocation."
+            }
           }
         },
         {
@@ -131,8 +134,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Warlock subclass of your choice. The Fiend Patron subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Warlock levels. For the rest of your career, you gain each of your subclass’s features that are of your Warlock level or lower."
           }
         }
@@ -151,9 +152,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Warlock levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ],
@@ -247,8 +246,20 @@
             "kind": "passive",
             "trigger": "when you reach Warlock levels 13 (level 7 spell), 15 (level 8 spell), and 17 (level 9 spell)",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "spell",
+              "count": 1,
+              "spellSource": "classList",
+              "spellLists": [
+                "warlock"
+              ],
+              "spellLevel": 6,
+              "prompt": "Mystic Arcanum: Choose one level 6 Warlock spell."
+            },
+            "effects": [
+              "always-prepared:choice",
+              "deferred:mystic-arcanum-free-cast"
+            ]
           }
         }
       ],
@@ -284,7 +295,21 @@
           "description": "Mystic Arcanum (level 7 spell)",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "choiceSpec": {
+              "kind": "spell",
+              "count": 1,
+              "spellSource": "classList",
+              "spellLists": [
+                "warlock"
+              ],
+              "spellLevel": 7,
+              "prompt": "Mystic Arcanum: Choose one level 7 Warlock spell."
+            },
+            "effects": [
+              "always-prepared:choice",
+              "deferred:mystic-arcanum-free-cast"
+            ]
           }
         }
       ],
@@ -320,7 +345,21 @@
           "description": "Mystic Arcanum (level 8 spell)",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "choiceSpec": {
+              "kind": "spell",
+              "count": 1,
+              "spellSource": "classList",
+              "spellLists": [
+                "warlock"
+              ],
+              "spellLevel": 8,
+              "prompt": "Mystic Arcanum: Choose one level 8 Warlock spell."
+            },
+            "effects": [
+              "always-prepared:choice",
+              "deferred:mystic-arcanum-free-cast"
+            ]
           }
         }
       ],
@@ -356,7 +395,21 @@
           "description": "Mystic Arcanum (level 9 spell)",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "choiceSpec": {
+              "kind": "spell",
+              "count": 1,
+              "spellSource": "classList",
+              "spellLists": [
+                "warlock"
+              ],
+              "spellLevel": 9,
+              "prompt": "Mystic Arcanum: Choose one level 9 Warlock spell."
+            },
+            "effects": [
+              "always-prepared:choice",
+              "deferred:mystic-arcanum-free-cast"
+            ]
           }
         }
       ],
@@ -375,8 +428,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ],
@@ -616,11 +673,30 @@
                 "kind": "passive",
                 "trigger": "whenever you finish a Short or Long Rest",
                 "recharge": "long-rest",
-                "requiresChoice": true,
-                "choiceKind": "feat",
                 "effects": [
-                  "resistance"
-                ]
+                  "resistance",
+                  "resistance:choice",
+                  "deferred:fiendish-resilience-rest-swap"
+                ],
+                "choiceSpec": {
+                  "kind": "damageType",
+                  "count": 1,
+                  "damageTypes": [
+                    "acid",
+                    "bludgeoning",
+                    "cold",
+                    "fire",
+                    "lightning",
+                    "necrotic",
+                    "piercing",
+                    "poison",
+                    "psychic",
+                    "radiant",
+                    "slashing",
+                    "thunder"
+                  ],
+                  "prompt": "Fiendish Resilience: Choose a damage type other than Force."
+                }
               }
             }
           ]
@@ -650,5 +726,423 @@
   ],
   "id": "warlock",
   "name": "Warlock",
-  "description": "The Warlock class. Primary Ability: Charisma. Hit Point Die: d8 per Warlock level. Saving Throw Proficiencies: Wisdom and Charisma. Skill Proficiencies: choose 2."
+  "description": "The Warlock class. Primary Ability: Charisma. Hit Point Die: d8 per Warlock level. Saving Throw Proficiencies: Wisdom and Charisma. Skill Proficiencies: choose 2.",
+  "choiceOptionSets": {
+    "eldritch-invocations": [
+      {
+        "id": "agonizing-blast",
+        "name": "Agonizing Blast",
+        "description": "Choose one of your known Warlock cantrips that deals damage. You can add your Charisma modifier to that spell's damage rolls.",
+        "repeatable": true,
+        "prerequisites": {
+          "classLevel": 2,
+          "prerequisiteText": "a Warlock Cantrip That Deals Damage"
+        },
+        "subChoices": [
+          {
+            "kind": "cantrip",
+            "count": 1,
+            "key": "cantrip",
+            "spellSource": "known",
+            "spellLists": [
+              "warlock"
+            ],
+            "damageDealingOnly": true,
+            "distinctAcrossInstances": true,
+            "prompt": "Choose one known Warlock damaging cantrip."
+          }
+        ],
+        "effects": [
+          "deferred:agonizing-blast-damage-bonus"
+        ],
+        "deferredMechanics": "Charisma modifier bonus to the chosen cantrip damage rolls is deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "armor-of-shadows",
+        "name": "Armor of Shadows",
+        "description": "You can cast Mage Armor on yourself without expending a spell slot.",
+        "effects": [
+          "innate:mage-armor"
+        ]
+      },
+      {
+        "id": "ascendant-step",
+        "name": "Ascendant Step",
+        "description": "You can cast Levitate on yourself without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 5
+        },
+        "effects": [
+          "innate:levitate"
+        ]
+      },
+      {
+        "id": "devils-sight",
+        "name": "Devil's Sight",
+        "description": "You can see normally in Dim Light and Darkness, both magical and nonmagical, within 120 feet of yourself.",
+        "prerequisites": {
+          "classLevel": 2
+        },
+        "effects": [
+          "see-in-darkness:120"
+        ]
+      },
+      {
+        "id": "devouring-blade",
+        "name": "Devouring Blade",
+        "description": "The Extra Attack of your Thirsting Blade invocation confers two extra attacks rather than one.",
+        "prerequisites": {
+          "classLevel": 12,
+          "requiredOptionIds": [
+            "thirsting-blade"
+          ]
+        },
+        "effects": [
+          "deferred:devouring-blade-extra-attacks"
+        ],
+        "deferredMechanics": "Extra attacks with the pact weapon are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "eldritch-mind",
+        "name": "Eldritch Mind",
+        "description": "You have Advantage on Constitution saving throws that you make to maintain Concentration.",
+        "effects": [
+          "advantage:concentration-save"
+        ]
+      },
+      {
+        "id": "eldritch-smite",
+        "name": "Eldritch Smite",
+        "description": "Once per turn when you hit a creature with your pact weapon, you can expend a Pact Magic spell slot to deal an extra 1d8 Force damage plus another 1d8 per level of the slot, and knock the target Prone if it is Huge or smaller.",
+        "prerequisites": {
+          "classLevel": 5,
+          "requiredOptionIds": [
+            "pact-of-the-blade"
+          ]
+        },
+        "effects": [
+          "deferred:eldritch-smite"
+        ],
+        "deferredMechanics": "Eldritch Smite damage and Prone effect are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "eldritch-spear",
+        "name": "Eldritch Spear",
+        "description": "Choose one of your known Warlock cantrips that deals damage and has a range of 10+ feet. When you cast it, its range increases by 30 feet times your Warlock level.",
+        "repeatable": true,
+        "prerequisites": {
+          "classLevel": 2,
+          "prerequisiteText": "a Warlock Cantrip That Deals Damage"
+        },
+        "subChoices": [
+          {
+            "kind": "cantrip",
+            "count": 1,
+            "key": "cantrip",
+            "spellSource": "known",
+            "spellLists": [
+              "warlock"
+            ],
+            "damageDealingOnly": true,
+            "minRangeFeet": 10,
+            "distinctAcrossInstances": true,
+            "prompt": "Choose one known Warlock damaging cantrip with a range of 10+ feet."
+          }
+        ],
+        "effects": [
+          "deferred:eldritch-spear-range"
+        ],
+        "deferredMechanics": "Cantrip range increase is deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "fiendish-vigor",
+        "name": "Fiendish Vigor",
+        "description": "You can cast False Life on yourself without expending a spell slot. When you cast it with this feature, you automatically get the highest number on the die for Temporary Hit Points.",
+        "prerequisites": {
+          "classLevel": 2
+        },
+        "effects": [
+          "innate:false-life"
+        ],
+        "deferredMechanics": "Maximizing False Life temporary hit points is deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "gaze-of-two-minds",
+        "name": "Gaze of Two Minds",
+        "description": "You can use a Bonus Action to touch a willing creature and perceive through its senses until the end of your next turn; you can maintain the connection with Bonus Actions and cast spells as if in either space while within 60 feet.",
+        "prerequisites": {
+          "classLevel": 5
+        },
+        "effects": [
+          "deferred:gaze-of-two-minds"
+        ],
+        "deferredMechanics": "Sensory link and shared casting space are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "gift-of-the-depths",
+        "name": "Gift of the Depths",
+        "description": "You can breathe underwater, gain a Swim Speed equal to your Speed, and cast Water Breathing once without expending a spell slot (regained on a Long Rest).",
+        "prerequisites": {
+          "classLevel": 5
+        },
+        "effects": [
+          "water-breathing",
+          "swim-speed:equal",
+          "deferred:gift-of-the-depths-water-breathing"
+        ],
+        "deferredMechanics": "Once-per-Long-Rest Water Breathing casting is deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "gift-of-the-protectors",
+        "name": "Gift of the Protectors",
+        "description": "A page appears in your Book of Shadows. With your permission, creatures can add their names (up to your Charisma modifier, minimum 1). When a named creature drops to 0 HP without being killed outright, it drops to 1 HP instead (once per Long Rest).",
+        "prerequisites": {
+          "classLevel": 9,
+          "requiredOptionIds": [
+            "pact-of-the-tome"
+          ]
+        },
+        "effects": [
+          "deferred:gift-of-the-protectors"
+        ],
+        "deferredMechanics": "Book of Shadows page and death prevention are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "investment-of-the-chain-master",
+        "name": "Investment of the Chain Master",
+        "description": "When you cast Find Familiar, your familiar gains a Fly or Swim Speed of 40 feet, can attack with your Bonus Action command, can deal Necrotic or Radiant damage, uses your spell save DC, and can gain Resistance as a Reaction.",
+        "prerequisites": {
+          "classLevel": 5,
+          "requiredOptionIds": [
+            "pact-of-the-chain"
+          ]
+        },
+        "effects": [
+          "deferred:investment-of-the-chain-master"
+        ],
+        "deferredMechanics": "Familiar enhancements are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "lessons-of-the-first-ones",
+        "name": "Lessons of the First Ones",
+        "description": "You gain one Origin feat of your choice.",
+        "repeatable": true,
+        "prerequisites": {
+          "classLevel": 2
+        },
+        "subChoices": [
+          {
+            "kind": "originFeat",
+            "count": 1,
+            "key": "feat",
+            "distinctAcrossInstances": true,
+            "prompt": "Choose one Origin feat."
+          }
+        ],
+        "effects": [
+          "grant-feat:subchoice"
+        ]
+      },
+      {
+        "id": "lifedrinker",
+        "name": "Lifedrinker",
+        "description": "Once per turn when you hit a creature with your pact weapon, you can deal an extra 1d6 Necrotic, Psychic, or Radiant damage and expend a Hit Point Die to regain HP equal to the roll plus your Constitution modifier (minimum 1).",
+        "prerequisites": {
+          "classLevel": 9,
+          "requiredOptionIds": [
+            "pact-of-the-blade"
+          ]
+        },
+        "effects": [
+          "deferred:lifedrinker"
+        ],
+        "deferredMechanics": "Lifedrinker damage and healing are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "mask-of-many-faces",
+        "name": "Mask of Many Faces",
+        "description": "You can cast Disguise Self without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 2
+        },
+        "effects": [
+          "innate:disguise-self"
+        ]
+      },
+      {
+        "id": "master-of-myriad-forms",
+        "name": "Master of Myriad Forms",
+        "description": "You can cast Alter Self without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 5
+        },
+        "effects": [
+          "innate:alter-self"
+        ]
+      },
+      {
+        "id": "misty-visions",
+        "name": "Misty Visions",
+        "description": "You can cast Silent Image without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 2
+        },
+        "effects": [
+          "innate:silent-image"
+        ]
+      },
+      {
+        "id": "one-with-shadows",
+        "name": "One with Shadows",
+        "description": "While in an area of Dim Light or Darkness, you can cast Invisibility on yourself without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 5
+        },
+        "effects": [
+          "innate:invisibility"
+        ]
+      },
+      {
+        "id": "otherworldly-leap",
+        "name": "Otherworldly Leap",
+        "description": "You can cast Jump on yourself without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 2
+        },
+        "effects": [
+          "innate:jump"
+        ]
+      },
+      {
+        "id": "pact-of-the-blade",
+        "name": "Pact of the Blade",
+        "description": "As a Bonus Action, you can conjure or bond with a Simple or Martial Melee pact weapon. You have proficiency with it, can use it as a Spellcasting Focus, can use Charisma for its attack and damage rolls, and can change its damage type to Necrotic, Psychic, or Radiant.",
+        "effects": [
+          "deferred:pact-of-the-blade"
+        ],
+        "deferredMechanics": "Pact weapon bonding and Charisma attack/damage substitution are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "pact-of-the-chain",
+        "name": "Pact of the Chain",
+        "description": "You learn Find Familiar and can cast it as a Magic action without expending a spell slot. You can choose special familiar forms and can forgo one of your attacks to let your familiar attack with its Reaction.",
+        "effects": [
+          "innate:find-familiar",
+          "deferred:pact-of-the-chain-familiar-attack"
+        ],
+        "deferredMechanics": "Special familiar forms and familiar Reaction attack are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "pact-of-the-tome",
+        "name": "Pact of the Tome",
+        "description": "You conjure a Book of Shadows containing 3 cantrips and 2 level 1 Ritual spells from any class spell list, which you have prepared and count as Warlock spells while the book is on your person.",
+        "subChoices": [
+          {
+            "kind": "cantrip",
+            "count": 3,
+            "key": "cantrips",
+            "spellSource": "any",
+            "spellLists": [
+              "any"
+            ],
+            "prompt": "Choose 3 cantrips from any class's spell list."
+          },
+          {
+            "kind": "spell",
+            "count": 2,
+            "key": "rituals",
+            "spellSource": "any",
+            "spellLists": [
+              "any"
+            ],
+            "spellLevel": 1,
+            "ritualOnly": true,
+            "prompt": "Choose 2 level 1 Ritual spells from any class's spell list."
+          }
+        ],
+        "effects": [
+          "always-prepared:subchoice",
+          "deferred:pact-of-the-tome-rest-swap"
+        ],
+        "deferredMechanics": "Long Rest spell swap for the Book of Shadows is deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "repelling-blast",
+        "name": "Repelling Blast",
+        "description": "Choose one of your known Warlock cantrips that requires an attack roll. When you hit a Large or smaller creature with it, you can push the creature up to 10 feet straight away from you.",
+        "repeatable": true,
+        "prerequisites": {
+          "classLevel": 2,
+          "prerequisiteText": "a Warlock Cantrip That Deals Damage via an Attack Roll"
+        },
+        "subChoices": [
+          {
+            "kind": "cantrip",
+            "count": 1,
+            "key": "cantrip",
+            "spellSource": "known",
+            "spellLists": [
+              "warlock"
+            ],
+            "damageDealingOnly": true,
+            "attackRollOnly": true,
+            "distinctAcrossInstances": true,
+            "prompt": "Choose one known Warlock attack-roll cantrip."
+          }
+        ],
+        "effects": [
+          "deferred:repelling-blast-push"
+        ],
+        "deferredMechanics": "Cantrip push effect is deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "thirsting-blade",
+        "name": "Thirsting Blade",
+        "description": "You gain the Extra Attack feature for your pact weapon only, attacking twice with it when you take the Attack action.",
+        "prerequisites": {
+          "classLevel": 5,
+          "requiredOptionIds": [
+            "pact-of-the-blade"
+          ]
+        },
+        "effects": [
+          "deferred:thirsting-blade-extra-attack"
+        ],
+        "deferredMechanics": "Pact weapon Extra Attack is deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "visions-of-distant-realms",
+        "name": "Visions of Distant Realms",
+        "description": "You can cast Arcane Eye without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 9
+        },
+        "effects": [
+          "innate:arcane-eye"
+        ]
+      },
+      {
+        "id": "whispers-of-the-grave",
+        "name": "Whispers of the Grave",
+        "description": "You can cast Speak with Dead without expending a spell slot.",
+        "prerequisites": {
+          "classLevel": 7
+        },
+        "effects": [
+          "innate:speak-with-dead"
+        ]
+      },
+      {
+        "id": "witch-sight",
+        "name": "Witch Sight",
+        "description": "You have Truesight with a range of 30 feet.",
+        "prerequisites": {
+          "classLevel": 15
+        },
+        "effects": [
+          "truesight:30"
+        ]
+      }
+    ]
+  }
 }

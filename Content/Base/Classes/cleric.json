@@ -82,17 +82,34 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "skillReferences": [
-              "arcana",
-              "religion"
-            ],
-            "requiresChoice": true,
-            "choiceKind": "feature-choice",
-            "choiceCount": 1,
-            "choiceOptions": [
-              "protector",
-              "thaumaturge"
-            ]
+            "choiceSpec": {
+              "kind": "fixedOptions",
+              "count": 1,
+              "options": [
+                {
+                  "id": "protector",
+                  "name": "Protector",
+                  "description": "Trained for battle, you gain proficiency with Martial weapons and training with Heavy armor.",
+                  "effects": [
+                    "grant-weapon:Martial weapons",
+                    "grant-armor:Heavy"
+                  ]
+                },
+                {
+                  "id": "thaumaturge",
+                  "name": "Thaumaturge",
+                  "description": "You know one extra Cleric cantrip and gain a bonus to Intelligence (Arcana or Religion) checks equal to your Wisdom modifier (minimum 1).",
+                  "effects": [
+                    "deferred:divine-order-thaumaturge"
+                  ]
+                }
+              ],
+              "prompt": "Divine Order: Choose Protector or Thaumaturge.",
+              "skillReferences": [
+                "arcana",
+                "religion"
+              ]
+            }
           }
         }
       ],
@@ -154,8 +171,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Cleric subclass of your choice. The Life Domain subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Cleric levels. For the rest of your career, you gain each of your subclass’s features that are of your Cleric level or lower."
           }
         }
@@ -182,9 +197,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Cleric levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ],
@@ -265,17 +278,33 @@
           "mechanics": {
             "kind": "spellcasting",
             "trigger": "if you get either option from a Cleric subclass in an older book, use only the option you choose for this feature)",
-            "requiresChoice": true,
-            "choiceKind": "feature-choice",
-            "choiceCount": 1,
-            "choiceOptions": [
-              "divine-strike",
-              "potent-spellcasting"
-            ],
             "effects": [
               "damage-bonus",
               "spells"
-            ]
+            ],
+            "choiceSpec": {
+              "kind": "fixedOptions",
+              "count": 1,
+              "options": [
+                {
+                  "id": "divine-strike",
+                  "name": "Divine Strike",
+                  "description": "Once on each of your turns when you hit with a weapon attack, you can deal an extra 1d8 Necrotic or Radiant damage.",
+                  "effects": [
+                    "deferred:blessed-strikes-divine-strike"
+                  ]
+                },
+                {
+                  "id": "potent-spellcasting",
+                  "name": "Potent Spellcasting",
+                  "description": "Add your Wisdom modifier to the damage you deal with any Cleric cantrip.",
+                  "effects": [
+                    "deferred:blessed-strikes-potent-spellcasting"
+                  ]
+                }
+              ],
+              "prompt": "Blessed Strikes: Choose Divine Strike or Potent Spellcasting."
+            }
           }
         }
       ],
@@ -465,8 +494,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ],
@@ -584,8 +617,7 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {
-    },
+    "invocationsKnownByLevel": {},
     "spellSlotsByLevel": {
       "1": {
         "1": 2,
@@ -849,9 +881,7 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "active",
-                "activation": "action",
-                "requiresChoice": true,
-                "choiceKind": "feat"
+                "activation": "action"
               }
             }
           ]

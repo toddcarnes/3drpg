@@ -177,11 +177,14 @@ public static class CombatRules
     private static CombatantState BuildPlayerCombatant(Character character, GameContent content, ExplorationState? exploration)
     {
         var sheet = CharacterSheet.FromCharacter(character, content);
+        var effects = sheet.Effects ?? CharacterEffectRules.Derive(character, content);
         var derived = sheet.Proficiencies;
         var pb = ProficiencyBonus.ForLevel(character.Level);
         var savingBonuses = Enum.GetValues<Ability>().ToDictionary(
             ability => ability,
-            ability => character.AbilityScores.Modifier(ability) + (derived.SavingThrows.Contains(ability) ? pb : 0));
+            ability => character.AbilityScores.Modifier(ability)
+                + (derived.SavingThrows.Contains(ability) ? pb : 0)
+                + GetEffectBonus(effects.SaveBonuses, ability.ToString()));
         var species = content.Species.GetValueOrDefault(character.SpeciesId);
         var position = exploration is not null && exploration.Positions.TryGetValue(character.Id, out var pos) ? pos : new GridPosition(0, 0);
         var armorClass = sheet.ArmorClass ?? InventoryRules.GetArmorClass(character.Inventory, content.Items, character.AbilityScores);
@@ -196,14 +199,47 @@ public static class CombatRules
             MaxHp = character.MaxHp,
             TempHp = character.TemporaryHp,
             ArmorClass = armorClass,
-            Speed = species?.Speed ?? 30,
+            Speed = (species?.Speed ?? 30) + effects.SpeedBonus,
             Size = species?.Size ?? Size.Medium,
             AbilityScores = character.AbilityScores,
             SavingThrowBonuses = savingBonuses,
+            Resistances = ParseDamageTypes(effects.Resistances),
+            Immunities = ParseDamageTypes(effects.Immunities),
+            ConditionImmunities = effects.ConditionImmunities.ToArray(),
             ActiveEffects = character.ActiveEffects,
             Exhaustion = character.Exhaustion,
             Position = position,
         };
+    }
+
+    private static int GetEffectBonus(IReadOnlyDictionary<string, int> bonuses, string key)
+    {
+        var total = 0;
+        if (bonuses.TryGetValue(key, out var specific))
+        {
+            total += specific;
+        }
+
+        if (bonuses.TryGetValue("*", out var all))
+        {
+            total += all;
+        }
+
+        return total;
+    }
+
+    private static DamageType[] ParseDamageTypes(IReadOnlySet<string> values)
+    {
+        var types = new List<DamageType>();
+        foreach (var value in values)
+        {
+            if (Enum.TryParse<DamageType>(value, ignoreCase: true, out var parsed) && !types.Contains(parsed))
+            {
+                types.Add(parsed);
+            }
+        }
+
+        return types.ToArray();
     }
 
     private static CombatantState BuildMonsterCombatant(MonsterDefinition monster, MonsterSpawn spawn)
@@ -382,6 +418,24 @@ public static class CombatRules
 
         var advantage = GetAttackAdvantage(actor, target, content);
         var effectiveBonus = (attackBonus ?? 0) - (actor.Exhaustion * 2);
+        var actorEffects = actor.Character is not null
+            ? CharacterEffectRules.Derive(actor.Character, content)
+            : null;
+        var weaponCategory = activeWeaponDef?.Mechanics?.Weapon?.Category;
+        var isRangedWeapon = weaponCategory?.Contains("Ranged", StringComparison.OrdinalIgnoreCase) == true;
+        if (actorEffects is not null)
+        {
+            effectiveBonus += GetEffectBonus(actorEffects.AttackBonuses, "all");
+            if (activeWeaponDef is not null)
+            {
+                effectiveBonus += GetEffectBonus(actorEffects.AttackBonuses, "weapon")
+                    + GetEffectBonus(actorEffects.AttackBonuses, isRangedWeapon ? "ranged" : "melee");
+            }
+            else
+            {
+                effectiveBonus += GetEffectBonus(actorEffects.AttackBonuses, "spell");
+            }
+        }
         var consumedVex = actor.VexTargetId == target.Id;
         var updatedActor = actor with
         {
@@ -420,6 +474,22 @@ public static class CombatRules
         }
 
         var totalDamage = 0;
+        var flatDamageBonus = 0;
+        if (actorEffects is not null)
+        {
+            flatDamageBonus += GetEffectBonus(actorEffects.DamageBonuses, "all");
+            if (activeWeaponDef is not null)
+            {
+                flatDamageBonus += GetEffectBonus(actorEffects.DamageBonuses, "weapon")
+                    + GetEffectBonus(actorEffects.DamageBonuses, isRangedWeapon ? "ranged" : "melee");
+            }
+            else
+            {
+                flatDamageBonus += GetEffectBonus(actorEffects.DamageBonuses, "spell");
+            }
+        }
+
+        var appliedFlatBonus = false;
         foreach (var part in damageParts)
         {
             if (part.RequiresAdvantage && advantage != AdvantageState.Advantage)
@@ -435,7 +505,14 @@ public static class CombatRules
 
             var (damageRoll, afterDamage) = currentRng.Roll(expression);
             currentRng = afterDamage;
-            state = ApplyDamageToState(state, target.Id, damageRoll.Total, part.DamageType, content, out var damageTaken);
+            var partDamage = damageRoll.Total;
+            if (!appliedFlatBonus && flatDamageBonus != 0)
+            {
+                partDamage = Math.Max(0, partDamage + flatDamageBonus);
+                appliedFlatBonus = true;
+            }
+
+            state = ApplyDamageToState(state, target.Id, partDamage, part.DamageType, content, out var damageTaken);
             totalDamage += damageTaken;
             events.Add(new CombatEvent("damage", actor.Id, target.Id, damageTaken, part.DamageType.ToString()));
         }
@@ -1160,11 +1237,27 @@ public static class CombatRules
         }
 
         var disadvantage = mechanics.Any(m => m.SaveDisadvantage?.Contains(ability) == true);
+        var advantageStates = new List<AdvantageState> { disadvantage ? AdvantageState.Disadvantage : AdvantageState.Normal };
+        if (target.Character is not null)
+        {
+            var effects = CharacterEffectRules.Derive(target.Character, content);
+            var abilityKey = $"save:{ability.ToString().ToLowerInvariant()}";
+            if (effects.HasAdvantage(abilityKey) || effects.HasAdvantage("save:all") || effects.HasAdvantage("all"))
+            {
+                advantageStates.Add(AdvantageState.Advantage);
+            }
+
+            if (effects.HasDisadvantage(abilityKey) || effects.HasDisadvantage("save:all") || effects.HasDisadvantage("all"))
+            {
+                advantageStates.Add(AdvantageState.Disadvantage);
+            }
+        }
+
         var bonus = target.SavingThrowBonuses.TryGetValue(ability, out var saveBonus)
             ? saveBonus
             : target.AbilityScores.Modifier(ability);
         bonus -= target.Exhaustion * 2;
-        var (roll, next) = rng.RollD20(disadvantage ? AdvantageState.Disadvantage : AdvantageState.Normal, bonus);
+        var (roll, next) = rng.RollD20(ModifierRules.AggregateAdvantage(advantageStates), bonus);
         return (roll.Total >= dc, roll.Total, next);
     }
 
@@ -1199,6 +1292,20 @@ public static class CombatRules
         if (actor.HasSapDisadvantage)
         {
             states.Add(AdvantageState.Disadvantage);
+        }
+
+        if (actor.Character is not null)
+        {
+            var effects = CharacterEffectRules.Derive(actor.Character, content);
+            if (effects.HasAdvantage("attack") || effects.HasAdvantage("all"))
+            {
+                states.Add(AdvantageState.Advantage);
+            }
+
+            if (effects.HasDisadvantage("attack") || effects.HasDisadvantage("all"))
+            {
+                states.Add(AdvantageState.Disadvantage);
+            }
         }
 
         return ModifierRules.AggregateAdvantage(states);

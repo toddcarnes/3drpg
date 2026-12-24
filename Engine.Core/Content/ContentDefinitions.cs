@@ -71,7 +71,8 @@ public sealed record ClassDefinition(
     IReadOnlyList<EquipmentOption> StartingEquipment,
     IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures,
     SpellcastingInfo? Spellcasting = null,
-    IReadOnlyList<SubclassDefinition>? Subclasses = null)
+    IReadOnlyList<SubclassDefinition>? Subclasses = null,
+    IReadOnlyDictionary<string, IReadOnlyList<ChoiceOptionDefinition>>? ChoiceOptionSets = null)
     : ContentDefinition(Id, Name, Description);
 
 /// <summary>
@@ -107,6 +108,106 @@ public sealed record FeatureDefinition(
     object? Data = null, // Type-specific data
     ClassFeatureMechanics? Mechanics = null);
 
+/// <summary>Structured prerequisites for a selectable class option.</summary>
+public sealed record ChoiceOptionPrerequisites(
+    int? ClassLevel = null,
+    int? CharacterLevel = null,
+    IReadOnlyList<string>? RequiredOptionIds = null,
+    IReadOnlyList<string>? RequiredFeatureIds = null,
+    IReadOnlyDictionary<Ability, int>? Abilities = null,
+    IReadOnlyList<Ability>? AbilityChoices = null,
+    int? AbilityChoiceMinimum = null,
+    bool RequiresSpellcasting = false,
+    string? PrerequisiteText = null);
+
+/// <summary>One selectable option within a structured feature choice or option set.</summary>
+public sealed record ChoiceOptionDefinition(
+    string Id,
+    string Name,
+    string Description,
+    bool Repeatable = false,
+    ChoiceOptionPrerequisites? Prerequisites = null,
+    IReadOnlyList<string>? Effects = null,
+    IReadOnlyList<ChoiceSpec>? SubChoices = null,
+    string? DeferredMechanics = null);
+
+/// <summary>Unified structured choice specification (feature-level or option-scoped).</summary>
+public sealed record ChoiceSpec(
+    string Kind,
+    int Count = 1,
+    string? Key = null,
+    string? Prompt = null,
+    bool DistinctAcrossInstances = false,
+    string? OptionSetId = null,
+    IReadOnlyList<ChoiceOptionDefinition>? Options = null,
+    IReadOnlyList<string>? SkillReferences = null,
+    bool SkillReferencesRestricted = false,
+    string? Grant = null,
+    string? FeatCategory = null,
+    string? WeaponMasteryFilter = null,
+    IReadOnlyList<string>? SpellLists = null,
+    string? SpellSource = null,
+    int? SpellLevel = null,
+    int? MinSpellLevel = null,
+    int? MaxSpellLevel = null,
+    bool AllowCantrips = false,
+    bool RitualOnly = false,
+    bool ActionCastOnly = false,
+    bool CastableOnly = false,
+    string? School = null,
+    IReadOnlyList<string>? DamageTypes = null,
+    IReadOnlyList<string>? Abilities = null,
+    IReadOnlyList<string>? ToolCategories = null,
+    string? LanguageCategory = null,
+    IReadOnlyList<string>? Languages = null,
+    bool AllowOwned = false,
+    bool DamageDealingOnly = false,
+    bool AttackRollOnly = false,
+    int? MinRangeFeet = null);
+
+/// <summary>Known choice spec kinds.</summary>
+public static class ChoiceSpecKinds
+{
+    /// <summary>Fixed option list from an embedded option set.</summary>
+    public const string OptionSet = "optionSet";
+
+    /// <summary>Warlock invocation option set governed by the class table quota.</summary>
+    public const string Invocations = "invocations";
+
+    /// <summary>Inline fixed options.</summary>
+    public const string FixedOptions = "fixedOptions";
+
+    /// <summary>Skill proficiency/expertise choice.</summary>
+    public const string Skill = "skill";
+
+    /// <summary>Feat choice filtered by category.</summary>
+    public const string Feat = "feat";
+
+    /// <summary>Origin feat choice.</summary>
+    public const string OriginFeat = "originFeat";
+
+    /// <summary>Weapon mastery choice.</summary>
+    public const string WeaponMastery = "weaponMastery";
+
+    /// <summary>Spell choice.</summary>
+    public const string Spell = "spell";
+
+    /// <summary>Cantrip choice.</summary>
+    public const string Cantrip = "cantrip";
+
+    /// <summary>Damage type choice.</summary>
+    public const string DamageType = "damageType";
+
+    /// <summary>Ability score choice.</summary>
+    public const string Ability = "ability";
+
+    /// <summary>Language choice.</summary>
+    public const string Language = "language";
+
+    /// <summary>Tool proficiency choice.</summary>
+    public const string Tool = "tool";
+}
+
 public sealed record ClassFeatureMechanics(
     string Kind,
     string? Activation = null,
@@ -127,7 +228,9 @@ public sealed record ClassFeatureMechanics(
     string? UnsupportedReason = null,
     string? Notes = null,
     string? ChoiceGrant = null,
-    bool SkillReferencesRestricted = false);
+    bool SkillReferencesRestricted = false,
+    ChoiceSpec? ChoiceSpec = null,
+    IReadOnlyList<ChoiceSpec>? ChoiceSpecs = null);
 
 public enum FeatureType
 {
@@ -146,7 +249,8 @@ public sealed record SubclassDefinition(
     string Name,
     string Description,
     int AvailableAtLevel,
-    IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures);
+    IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures,
+    IReadOnlyDictionary<string, IReadOnlyList<ChoiceOptionDefinition>>? ChoiceOptionSets = null);
 
 /// <summary>
 /// Spellcasting information for a class
@@ -204,7 +308,10 @@ public sealed record MonsterTraitMechanics(
     int? ChoiceCount = null,
     string? ChoiceKind = null,
     string? ChoiceFilter = null,
-    IReadOnlyList<string>? GrantedLanguages = null);
+    IReadOnlyList<string>? GrantedLanguages = null,
+    ChoiceSpec? ChoiceSpec = null,
+    IReadOnlyList<ChoiceSpec>? ChoiceSpecs = null,
+    IReadOnlyList<string>? Effects = null);
 
 public enum TraitType
 {

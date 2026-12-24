@@ -39,6 +39,7 @@ public enum HitPointGainMode
 /// <param name="FeatId">Feat chosen for an ASI or feat-granting feature.</param>
 /// <param name="FeatAbilityIncrease">Ability increased by a feat that grants an ability increase.</param>
 /// <param name="FeatureChoiceGroups">Generic feature choice selections keyed by choice group/feature key.</param>
+/// <param name="SubChoices">Option-scoped sub-choice selections keyed by canonical sub-choice key.</param>
 /// <param name="CantripChoices">New cantrip ids chosen at this level.</param>
 /// <param name="PreparedSpellChoices">New prepared/known spell ids chosen at this level.</param>
 /// <param name="SpellbookChoices">New spellbook spell ids chosen at this level.</param>
@@ -51,6 +52,7 @@ public sealed record LevelUpChoices(
     string? FeatId = null,
     Ability? FeatAbilityIncrease = null,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? FeatureChoiceGroups = null,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? SubChoices = null,
     IReadOnlyList<string>? CantripChoices = null,
     IReadOnlyList<string>? PreparedSpellChoices = null,
     IReadOnlyList<string>? SpellbookChoices = null,
@@ -768,13 +770,26 @@ public static partial class ProgressionRules
         var hpMode = choices.HitPointGainMode ?? HitPointGainMode.FixedAverage;
         var baseGain = ResolveHitPointBaseGain(classDefinition.HitDie, hpMode, ref rng);
         var newGains = character.Progression.HitPointGains.Append(baseGain).ToArray();
+        var featureChoices = new Dictionary<string, IReadOnlyList<string>>(character.Progression.FeatureChoices, StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in plan.NewFeatureChoices)
+        {
+            featureChoices[kvp.Key] = kvp.Value;
+        }
+
+        var subSelections = new Dictionary<string, IReadOnlyList<string>>(character.Progression.ChoiceSubSelections, StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in plan.NewSubSelections)
+        {
+            subSelections[kvp.Key] = kvp.Value;
+        }
+
         var newProgression = character.Progression with
         {
             ClassLevels = plan.ClassLevelsAfter,
             SubclassByClass = plan.SubclassAfter,
             FeatIds = character.Progression.FeatIds.Concat(plan.AddedFeatIds).ToArray(),
             HitPointGains = newGains,
-            FeatureChoices = character.Progression.FeatureChoices.Concat(plan.NewFeatureChoices).ToArray(),
+            FeatureChoices = featureChoices,
+            ChoiceSubSelections = subSelections,
             AbilityScoreIncreases = character.Progression.AbilityScoreIncreases.Concat(plan.NewAbilityIncreases).ToArray(),
         };
         var newMaxHp = CalculateMaxHp(newProgression, plan.AbilitiesAfter);
@@ -798,6 +813,8 @@ public static partial class ProgressionRules
             AbilityScores = plan.AbilitiesAfter,
             Progression = newProgression,
             ProficiencyGrants = character.ProficiencyGrants.Concat(plan.NewProficiencyGrants).ToArray(),
+            WeaponMasteries = character.WeaponMasteries.Concat(plan.NewWeaponMasteries).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            Languages = character.Languages.Concat(plan.NewLanguages).Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             Spellcasting = spellcasting,
             MaxHp = newMaxHp,
             CurrentHp = Math.Max(0, newCurrentHp),

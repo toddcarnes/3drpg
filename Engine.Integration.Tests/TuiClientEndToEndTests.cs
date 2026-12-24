@@ -98,7 +98,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Aria", Id = "Aria", SecondaryId = "LawfulGood" }));
         Assert.Equal("Aria", created.Name);
         Assert.Equal(12, created.MaxHp);
-        Assert.Equal(16, created.ArmorClass);
+        Assert.Equal(17, created.ArmorClass);
 
         var vault = Assert.IsType<VaultListResponse>(await client.SendAsync(new ListVaultCharactersRequest { PlayerId = profile.PlayerId }));
         Assert.Equal(created.CharacterId, Assert.Single(vault.Characters).VaultCharacterId);

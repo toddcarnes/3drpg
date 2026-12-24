@@ -245,7 +245,7 @@ public sealed class ProgressionRulesTests
                 PreparedSpellChoices: prepared),
             RngState.Create(1));
         Assert.Equal(2, result.Character.Level);
-        Assert.All(picks, pick => Assert.Contains($"{expertiseGroup.Key}:{pick}", result.Character.Progression.FeatureChoices));
+        Assert.Equal(picks, result.Character.Progression.FeatureChoices[expertiseGroup.Key]);
         Assert.All(picks, pick => Assert.Contains(result.Character.ProficiencyGrants, g => g.Id == pick && g.GrantsExpertise));
         Assert.All(prepared, spellId => Assert.Contains(spellId, result.Character.Spellcasting.PreparedSpells));
     }

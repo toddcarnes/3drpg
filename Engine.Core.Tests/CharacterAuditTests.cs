@@ -173,14 +173,24 @@ public sealed class CharacterAuditTests
         Assert.Throws<InvalidDataException>(() => Engine.Core.Save.SaveCodec.DecodeCharacter(oldSchemaBytes));
 
         var upcaster = new TestCharacterUpcaster();
-        var decoded = Engine.Core.Save.SaveCodec.DecodeCharacter(oldSchemaBytes, new[] { upcaster });
-        Assert.Single(decoded.Warnings);
+        var decoded = Engine.Core.Save.SaveCodec.DecodeCharacter(oldSchemaBytes, new Engine.Core.Save.ICharacterUpcaster[] { upcaster, new IdentityCharacterUpcaster() });
+        Assert.Equal(2, decoded.Warnings.Count);
         Assert.Contains("0 -> 1", decoded.Warnings[0]);
+        Assert.Contains("1 -> 2", decoded.Warnings[1]);
         Assert.Equal("ModHero (Migrated)", decoded.Character.Name);
         Assert.Equal(new[] { "Archfey" }, decoded.Character.CustomChoices["patron-boon"]);
 
         var sheet = CharacterSheet.FromCharacter(decoded.Character);
         Assert.Equal(new[] { "Archfey" }, sheet.CustomChoices["patron-boon"]);
+    }
+
+    private sealed class IdentityCharacterUpcaster : Engine.Core.Save.ICharacterUpcaster
+    {
+        public int FromSchemaVersion => 1;
+
+        public int ToSchemaVersion => 2;
+
+        public Engine.Core.Save.CharacterDto Upcast(Engine.Core.Save.CharacterDto dto) => dto;
     }
 
     private sealed class TestCharacterUpcaster : Engine.Core.Save.ICharacterUpcaster

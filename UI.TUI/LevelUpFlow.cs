@@ -89,6 +89,7 @@ internal enum LevelUpFlowPhase
 /// <param name="Spellbook">Selected spellbook spell ids.</param>
 /// <param name="PreparedSpells">Selected prepared spell ids.</param>
 /// <param name="Invocations">Selected invocation ids.</param>
+/// <param name="SubChoices">Selected sub-choice ids.</param>
 internal sealed record LevelUpStepChoice(
     int? HitPointGainMode = null,
     string? SubclassId = null,
@@ -99,7 +100,8 @@ internal sealed record LevelUpStepChoice(
     string[]? Cantrips = null,
     string[]? Spellbook = null,
     string[]? PreparedSpells = null,
-    string[]? Invocations = null);
+    string[]? Invocations = null,
+    string[]? SubChoices = null);
 
 /// <summary>Testable controller for the TUI step-by-step level-up wizard.</summary>
 internal sealed class LevelUpFlowController
@@ -259,6 +261,12 @@ internal sealed class LevelUpFlowController
                 break;
             case LevelUpChoiceKind.Invocations:
                 updated.InvocationChoices = choice.Invocations;
+                break;
+            case LevelUpChoiceKind.OptionSubChoice:
+                updated.SubChoices = updated.SubChoices is null
+                    ? new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+                    : new Dictionary<string, string[]>(updated.SubChoices, StringComparer.OrdinalIgnoreCase);
+                updated.SubChoices[group.Key] = choice.SubChoices ?? Array.Empty<string>();
                 break;
         }
 
@@ -444,5 +452,8 @@ internal sealed class LevelUpFlowController
             PreparedSpellChoices = source.PreparedSpellChoices?.ToArray(),
             SpellbookChoices = source.SpellbookChoices?.ToArray(),
             InvocationChoices = source.InvocationChoices?.ToArray(),
+            SubChoices = source.SubChoices is null
+                ? null
+                : source.SubChoices.ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToArray(), StringComparer.OrdinalIgnoreCase),
         };
 }

@@ -94,18 +94,20 @@ public sealed class SkillContentTests
 
         var elfKeenSenses = content.Species["elf"].Traits.Single(t => t.Id == "keen-senses");
         Assert.NotNull(elfKeenSenses.Mechanics);
-        Assert.Equal("skill-proficiency", elfKeenSenses.Mechanics!.Kind);
-        Assert.Equal(new[] { SkillIds.Insight, SkillIds.Perception, SkillIds.Survival }, elfKeenSenses.Mechanics.SkillReferences!);
-        Assert.Equal(1, elfKeenSenses.Mechanics.ChoiceCount);
+        var keenSpec = elfKeenSenses.Mechanics!.ChoiceSpec!;
+        Assert.Equal("skill", keenSpec.Kind);
+        Assert.Equal(1, keenSpec.Count);
+        Assert.Equal(new[] { SkillIds.Insight, SkillIds.Perception, SkillIds.Survival }, keenSpec.SkillReferences!);
+        Assert.True(keenSpec.SkillReferencesRestricted);
 
         var humanSkillful = content.Species["human"].Traits.Single(t => t.Id == "skillful");
-        Assert.Equal(1, humanSkillful.Mechanics!.ChoiceCount);
+        Assert.Equal(1, humanSkillful.Mechanics!.ChoiceSpec!.Count);
 
-        var scholar = content.Classes["wizard"].LevelFeatures[2].Features.Single(f => f.Id == "scholar-2").Mechanics!;
+        var scholar = content.Classes["wizard"].LevelFeatures[2].Features.Single(f => f.Id == "scholar-2").Mechanics!.ChoiceSpec!;
         Assert.Contains(SkillIds.Arcana, scholar.SkillReferences!);
         Assert.Contains(SkillIds.Religion, scholar.SkillReferences!);
 
-        var expertise = content.Classes["rogue"].LevelFeatures[1].Features.Single(f => f.Id == "expertise-1").Mechanics!;
+        var expertise = content.Classes["rogue"].LevelFeatures[1].Features.Single(f => f.Id == "expertise-1").Mechanics!.ChoiceSpec!;
         Assert.Contains(SkillIds.Stealth, expertise.SkillReferences!);
     }
 

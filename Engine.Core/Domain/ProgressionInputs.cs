@@ -34,8 +34,13 @@ public sealed record ProgressionInputs
     /// <summary>Gets recorded per-level hit point gains.</summary>
     public IReadOnlyList<int> HitPointGains { get; init; } = Array.Empty<int>();
 
-    /// <summary>Gets selected feature/choice ids.</summary>
-    public IReadOnlyList<string> FeatureChoices { get; init; } = Array.Empty<string>();
+    /// <summary>Gets structured choice option selections keyed by choice group key.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> FeatureChoices { get; init; }
+        = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets option-scoped sub-choice selections keyed by choice group key, option id, instance index, and sub-choice key.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> ChoiceSubSelections { get; init; }
+        = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets recorded ability-score increase allocations from ASI/feat choices.</summary>
     public IReadOnlyList<AbilityScoreIncrease> AbilityScoreIncreases { get; init; } = Array.Empty<AbilityScoreIncrease>();

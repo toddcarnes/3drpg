@@ -90,13 +90,16 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "if you have proficiency in them",
-            "skillReferences": [
-              "sleight-of-hand",
-              "stealth"
-            ],
-            "requiresChoice": true,
-            "choiceKind": "expertise",
-            "choiceCount": 2
+            "choiceSpec": {
+              "kind": "skill",
+              "count": 2,
+              "grant": "expertise",
+              "prompt": "Expertise: Choose 2 proficient skills to gain Expertise.",
+              "skillReferences": [
+                "sleight-of-hand",
+                "stealth"
+              ]
+            }
           }
         },
         {
@@ -122,10 +125,11 @@
             "grantedLanguages": [
               "thieves-cant"
             ],
-            "requiresChoice": true,
-            "choiceKind": "language",
-            "choiceCount": 1,
-            "choiceFilter": "Any"
+            "choiceSpec": {
+              "kind": "language",
+              "count": 1,
+              "prompt": "Thieves' Cant: Choose 1 additional language."
+            }
           }
         },
         {
@@ -138,9 +142,11 @@
             "effects": [
               "weapon-mastery"
             ],
-            "requiresChoice": true,
-            "choiceKind": "weapon-mastery",
-            "choiceCount": 2
+            "choiceSpec": {
+              "kind": "weaponMastery",
+              "count": 2,
+              "prompt": "Weapon Mastery: Choose 2 proficient weapons to master."
+            }
           }
         }
       ]
@@ -172,8 +178,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Rogue subclass of your choice. The Thief subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Rogue levels. For the rest of your career, you gain each of your subclass’s features that are of your Rogue level or lower."
           }
         },
@@ -200,9 +204,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Rogue levels 8, 10, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ]
@@ -466,8 +468,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ]
@@ -509,9 +515,6 @@
               "mechanics": {
                 "kind": "active",
                 "activation": "bonus-action",
-                "skillReferences": [
-                  "sleight-of-hand"
-                ],
                 "toolReferences": [
                   "thieves-tools"
                 ]
@@ -542,9 +545,6 @@
                 "trigger": "If you have the Hide action’s Invisible condition, this attack doesn’t end that condition on you if you end the turn behind Th",
                 "effects": [
                   "condition:invisible"
-                ],
-                "skillReferences": [
-                  "stealth"
                 ]
               }
             }
@@ -564,9 +564,6 @@
                 "trigger": "Whenever you use a magic item property that expends charges, roll 1d6",
                 "effects": [
                   "spells"
-                ],
-                "skillReferences": [
-                  "arcana"
                 ]
               }
             }

@@ -121,18 +121,21 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "skill-proficiency",
-            "choiceGrant": "expertise",
-            "skillReferencesRestricted": true,
-            "skillReferences": [
-              "arcana",
-              "history",
-              "investigation",
-              "medicine",
-              "nature",
-              "religion"
-            ]
+            "choiceSpec": {
+              "kind": "skill",
+              "count": 1,
+              "grant": "expertise",
+              "skillReferences": [
+                "arcana",
+                "history",
+                "investigation",
+                "medicine",
+                "nature",
+                "religion"
+              ],
+              "skillReferencesRestricted": true,
+              "prompt": "Scholar: Choose 1 proficient skill from the list to gain Expertise."
+            }
           }
         }
       ],
@@ -159,8 +162,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Wizard subclass of your choice. The Evoker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Wizard levels. For the rest"
           }
         }
@@ -187,9 +188,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Wizard levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ],
@@ -405,8 +404,33 @@
             "kind": "passive",
             "trigger": "Whenever you finish a Long Rest, you can study your spellbook and replace one of those spells with an eligible spell of the same",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "spell"
+            "choiceSpecs": [
+              {
+                "kind": "spell",
+                "count": 1,
+                "key": "level-1",
+                "spellSource": "spellbook",
+                "spellLevel": 1,
+                "actionCastOnly": true,
+                "allowOwned": true,
+                "prompt": "Spell Mastery: Choose a level 1 spell in your spellbook with a casting time of an Action."
+              },
+              {
+                "kind": "spell",
+                "count": 1,
+                "key": "level-2",
+                "spellSource": "spellbook",
+                "spellLevel": 2,
+                "actionCastOnly": true,
+                "allowOwned": true,
+                "prompt": "Spell Mastery: Choose a level 2 spell in your spellbook with a casting time of an Action."
+              }
+            ],
+            "effects": [
+              "always-prepared:level-1",
+              "always-prepared:level-2",
+              "deferred:spell-mastery-free-cast"
+            ]
           }
         }
       ],
@@ -433,8 +457,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ],
@@ -463,8 +491,18 @@
             "kind": "passive",
             "trigger": "When you do so, you can’t cast them in this way again until you finish a Short or Long Rest",
             "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "spell"
+            "choiceSpec": {
+              "kind": "spell",
+              "count": 2,
+              "spellSource": "spellbook",
+              "spellLevel": 3,
+              "allowOwned": true,
+              "prompt": "Signature Spells: Choose two level 3 spells in your spellbook."
+            },
+            "effects": [
+              "always-prepared:choice",
+              "deferred:signature-spells-free-cast"
+            ]
           }
         }
       ],
@@ -559,8 +597,7 @@
       "19": 24,
       "20": 25
     },
-    "invocationsKnownByLevel": {
-    },
+    "invocationsKnownByLevel": {},
     "spellSlotsByLevel": {
       "1": {
         "1": 2,
@@ -803,8 +840,22 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "whenever you gain access to a new level of spell slots in this class, you can add one Wizard spell from the Evocation school to",
-                "requiresChoice": true,
-                "choiceKind": "spell"
+                "choiceSpec": {
+                  "kind": "spell",
+                  "count": 2,
+                  "spellSource": "classList",
+                  "spellLists": [
+                    "wizard"
+                  ],
+                  "minSpellLevel": 1,
+                  "maxSpellLevel": 2,
+                  "school": "Evocation",
+                  "prompt": "Evocation Savant: Choose two level 1-2 Evocation Wizard spells to add to your spellbook."
+                },
+                "effects": [
+                  "spellbook-add:choice",
+                  "deferred:evocation-savant-future-additions"
+                ]
               }
             },
             {
@@ -830,9 +881,7 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "trigger": "When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus",
-                "requiresChoice": true,
-                "choiceKind": "spell"
+                "trigger": "When you cast an Evocation spell that affects other creatures that you can see, you can choose a number of them equal to 1 plus"
               }
             }
           ]

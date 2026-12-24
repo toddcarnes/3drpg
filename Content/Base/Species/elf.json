@@ -29,19 +29,24 @@
       "type": "Passive",
       "mechanics": {
         "kind": "skill-proficiency",
-        "choiceKind": "skill-proficiency",
-        "skillReferences": [
-          "insight",
-          "perception",
-          "survival"
-        ],
-        "choiceCount": 1
+        "choiceSpec": {
+          "kind": "skill",
+          "count": 1,
+          "grant": "proficiency",
+          "skillReferences": [
+            "insight",
+            "perception",
+            "survival"
+          ],
+          "skillReferencesRestricted": true,
+          "prompt": "Keen Senses: Choose 1 skill proficiency."
+        }
       }
     },
     {
       "id": "trance",
       "name": "Trance",
-      "description": "You don\u2019t need to sleep, and magic can\u2019t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.",
+      "description": "You don’t need to sleep, and magic can’t put you to sleep. You can finish a Long Rest in 4 hours if you spend those hours in a trancelike meditation, during which you retain consciousness.",
       "type": "Passive"
     }
   ],

@@ -117,6 +117,9 @@ public sealed record CharacterSheet(
     public IReadOnlyDictionary<string, IReadOnlyList<string>> CustomChoices { get; init; }
         = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
+    /// <summary>Gets passive effect modifiers derived from feats, features, traits, and choices.</summary>
+    public CharacterEffectModifiers? Effects { get; init; }
+
     /// <summary>
     /// Derives a character sheet from canonical character state without content-derived extras.
     /// </summary>
@@ -169,6 +172,7 @@ public sealed record CharacterSheet(
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
         var basic = FromCharacter(character);
+        var effects = CharacterEffectRules.Derive(character, content);
         content.Classes.TryGetValue(character.ClassId, out var classDefinition);
         content.Species.TryGetValue(character.SpeciesId, out var species);
         var lineage = species?.Lineages?.FirstOrDefault(l => string.Equals(l.Id, character.LineageId, StringComparison.OrdinalIgnoreCase));
@@ -185,29 +189,75 @@ public sealed record CharacterSheet(
             spellAttackBonus = SpellRules.GetSpellAttackBonus(character, content);
         }
 
+        var perceptionBonus = GetMapBonus(effects.SkillBonuses, SkillIds.Perception)
+            + GetMapBonus(effects.AbilityCheckBonuses, Ability.Wisdom.ToString().ToLowerInvariant());
+        var prepared = MergeAlwaysPrepared(character.Spellcasting.PreparedSpells, effects.AlwaysPreparedSpells, content);
+
         return basic with
         {
-            ArmorClass = InventoryRules.GetArmorClass(character.Inventory, content.Items, character.AbilityScores),
-            Initiative = character.AbilityScores.Modifier(Ability.Dexterity),
+            ArmorClass = InventoryRules.GetArmorClass(character.Inventory, content.Items, character.AbilityScores) + effects.ArmorClassBonus,
+            Initiative = character.AbilityScores.Modifier(Ability.Dexterity) + effects.InitiativeBonus,
             SpellSaveDC = spellSaveDc,
             SpellAttackBonus = spellAttackBonus,
             SpellSlots = character.Spellcasting.SlotsRemaining,
             Cantrips = character.Spellcasting.Cantrips,
-            PreparedSpells = character.Spellcasting.PreparedSpells,
+            PreparedSpells = prepared,
             Spellbook = character.Spellcasting.Spellbook,
             EquipmentItemIds = character.Inventory.Items.Select(i => i.ItemId).ToArray(),
             CurrencyCopper = character.Inventory.Currency.TotalCopper,
             HitDie = classDefinition?.HitDie,
             FeatureIds = ProgressionRules.GetUnlockedFeatures(character, content).Select(f => f.Feature.Id).ToArray(),
             TraitIds = traitIds,
-            WeaponAttacks = BuildWeaponAttacks(character, basic, content),
+            PassivePerception = basic.PassivePerception + perceptionBonus,
+            Effects = effects,
+            WeaponAttacks = BuildWeaponAttacks(character, basic, content, effects),
         };
+    }
+
+    private static IReadOnlyList<string> MergeAlwaysPrepared(
+        IReadOnlyList<string> prepared,
+        IReadOnlyList<string> granted,
+        GameContent content)
+    {
+        if (granted.Count == 0)
+        {
+            return prepared;
+        }
+
+        var merged = new List<string>(prepared);
+        foreach (var spellId in granted)
+        {
+            if (content.Spells.ContainsKey(spellId) &&
+                !merged.Contains(spellId, StringComparer.OrdinalIgnoreCase))
+            {
+                merged.Add(spellId);
+            }
+        }
+
+        return merged;
+    }
+
+    private static int GetMapBonus(IReadOnlyDictionary<string, int> bonuses, string key)
+    {
+        var total = 0;
+        if (bonuses.TryGetValue(key, out var specific))
+        {
+            total += specific;
+        }
+
+        if (bonuses.TryGetValue("*", out var all))
+        {
+            total += all;
+        }
+
+        return total;
     }
 
     private static IReadOnlyList<WeaponAttackSummary> BuildWeaponAttacks(
         Character character,
         CharacterSheet basic,
-        GameContent content)
+        GameContent content,
+        CharacterEffectModifiers effects)
     {
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var mastered = new HashSet<string>(character.WeaponMasteries, StringComparer.OrdinalIgnoreCase);
@@ -231,8 +281,15 @@ public sealed record CharacterSheet(
                 ? dexMod
                 : (isFinesse ? Math.Max(strMod, dexMod) : strMod);
             var proficient = SkillRules.IsProficientWithWeapon(basic.Proficiencies, item);
-            var attackBonus = abilityMod + (proficient ? basic.ProficiencyBonus : 0);
-            var totalDamageMod = (weapon.Damage?.Modifier ?? 0) + abilityMod;
+            var category = isRanged ? "ranged" : "melee";
+            var attackBonus = abilityMod + (proficient ? basic.ProficiencyBonus : 0)
+                + GetMapBonus(effects.AttackBonuses, category)
+                + GetMapBonus(effects.AttackBonuses, "weapon")
+                + GetMapBonus(effects.AttackBonuses, "all");
+            var totalDamageMod = (weapon.Damage?.Modifier ?? 0) + abilityMod
+                + GetMapBonus(effects.DamageBonuses, category)
+                + GetMapBonus(effects.DamageBonuses, "weapon")
+                + GetMapBonus(effects.DamageBonuses, "all");
             var dicePart = weapon.Damage is { Count: > 0 } dice
                 ? $"{dice.Count}d{dice.Sides}"
                 : string.Empty;

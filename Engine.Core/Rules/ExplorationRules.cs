@@ -505,7 +505,9 @@ public static class ExplorationRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
-        return content.Species.TryGetValue(character.SpeciesId, out var species) ? species.Speed : 30;
+        var baseSpeed = content.Species.TryGetValue(character.SpeciesId, out var species) ? species.Speed : 30;
+        var effects = CharacterEffectRules.Derive(character, content);
+        return Math.Max(0, baseSpeed + effects.SpeedBonus);
     }
 
     /// <summary>
@@ -672,9 +674,21 @@ public static class ExplorationRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
         var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
         var context = new CheckContext(character.AbilityScores, character.Level, derived);
-        return SkillRules.GetPassiveScore(context, CheckKind.Skill, Ability.Wisdom, SkillIds.Perception);
+        var perceptionBonus = 0;
+        if (effects.SkillBonuses.TryGetValue(SkillIds.Perception, out var specific))
+        {
+            perceptionBonus += specific;
+        }
+
+        if (effects.SkillBonuses.TryGetValue("*", out var all))
+        {
+            perceptionBonus += all;
+        }
+
+        return SkillRules.GetPassiveScore(context, CheckKind.Skill, Ability.Wisdom, SkillIds.Perception) + perceptionBonus;
     }
 
     /// <summary>

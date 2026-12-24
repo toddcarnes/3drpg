@@ -171,7 +171,8 @@ public static class SpellRules
         ArgumentNullException.ThrowIfNull(content);
         var classDefinition = ResolveCasterClass(character, content, classId, required: true)!;
         var ability = classDefinition.Spellcasting!.SpellcastingAbility;
-        return 8 + ProficiencyBonus.ForLevel(character.Level) + character.AbilityScores.Modifier(ability);
+        var effects = CharacterEffectRules.Derive(character, content);
+        return 8 + ProficiencyBonus.ForLevel(character.Level) + character.AbilityScores.Modifier(ability) + effects.SpellSaveDcBonus;
     }
 
     /// <summary>
@@ -187,7 +188,8 @@ public static class SpellRules
         ArgumentNullException.ThrowIfNull(content);
         var classDefinition = ResolveCasterClass(character, content, classId, required: true)!;
         var ability = classDefinition.Spellcasting!.SpellcastingAbility;
-        return ProficiencyBonus.ForLevel(character.Level) + character.AbilityScores.Modifier(ability);
+        var effects = CharacterEffectRules.Derive(character, content);
+        return ProficiencyBonus.ForLevel(character.Level) + character.AbilityScores.Modifier(ability) + effects.SpellAttackBonus;
     }
 
     /// <summary>
@@ -970,7 +972,19 @@ public static class SpellRules
 
         var derived = SkillRules.DeriveProficiencies(character.ProficiencyGrants);
         var context = new CheckContext(character.AbilityScores, character.Level, derived);
-        var check = SkillRules.RollSavingThrow(context, Ability.Constitution, dc, null, rng);
+        var effects = CharacterEffectRules.Derive(character, content);
+        var modifiers = new List<ModifierContribution>();
+        if (effects.HasAdvantage("concentration-save") || effects.HasAdvantage("save:constitution") || effects.HasAdvantage("all"))
+        {
+            modifiers.Add(new ModifierContribution("effects", Advantage: AdvantageState.Advantage));
+        }
+
+        if (effects.HasDisadvantage("concentration-save") || effects.HasDisadvantage("save:constitution") || effects.HasDisadvantage("all"))
+        {
+            modifiers.Add(new ModifierContribution("effects", Advantage: AdvantageState.Disadvantage));
+        }
+
+        var check = SkillRules.RollSavingThrow(context, Ability.Constitution, dc, modifiers, rng);
         if (check.Success)
         {
             return new ConcentrationCheckResult(true, check.Total, dc, check.NextRngState, character, null);

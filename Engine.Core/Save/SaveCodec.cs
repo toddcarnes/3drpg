@@ -122,10 +122,10 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 3;
+    public const int CurrentSchemaVersion = 4;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
-    public const int CurrentCharacterSchemaVersion = 1;
+    public const int CurrentCharacterSchemaVersion = 2;
 
     /// <summary>
     /// Converts canonical GameState into deterministic snapshot DTO.
@@ -556,7 +556,8 @@ public static class SaveCodec
             SubclassByClass = dto.Progression.SubclassByClass.ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase),
             FeatIds = dto.Progression.FeatIds.ToArray(),
             HitPointGains = dto.Progression.HitPointGains.ToArray(),
-            FeatureChoices = dto.Progression.FeatureChoices.ToArray(),
+            FeatureChoices = dto.Progression.FeatureChoices.ToDictionary(e => e.Key, e => (IReadOnlyList<string>)e.Values.ToArray(), StringComparer.OrdinalIgnoreCase),
+            ChoiceSubSelections = dto.Progression.ChoiceSubSelections.ToDictionary(e => e.Key, e => (IReadOnlyList<string>)e.Values.ToArray(), StringComparer.OrdinalIgnoreCase),
             AbilityScoreIncreases = dto.Progression.AbilityScoreIncreases.Select(i => new AbilityScoreIncrease((Ability)i.Ability, i.Amount, i.Source)).ToArray(),
             FeatureResourceUses = dto.Progression.FeatureResourceUses.ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase),
             HitDiceSpent = dto.Progression.HitDiceSpent.ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase),
@@ -624,7 +625,8 @@ public static class SaveCodec
         SubclassByClass = progression.SubclassByClass.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new StringStringDto { Key = e.Key, Value = e.Value }).ToList(),
         FeatIds = progression.FeatIds.ToList(),
         HitPointGains = progression.HitPointGains.ToList(),
-        FeatureChoices = progression.FeatureChoices.ToList(),
+        FeatureChoices = progression.FeatureChoices.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new StringListDto { Key = e.Key, Values = e.Value.ToList() }).ToList(),
+        ChoiceSubSelections = progression.ChoiceSubSelections.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new StringListDto { Key = e.Key, Values = e.Value.ToList() }).ToList(),
         AbilityScoreIncreases = progression.AbilityScoreIncreases.Select(i => new AbilityScoreIncreaseDto { Ability = (int)i.Ability, Amount = i.Amount, Source = i.Source }).ToList(),
         FeatureResourceUses = progression.FeatureResourceUses.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new StringIntDto { Key = e.Key, Value = e.Value }).ToList(),
         HitDiceSpent = progression.HitDiceSpent.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new StringIntDto { Key = e.Key, Value = e.Value }).ToList(),

@@ -109,6 +109,7 @@ public enum CreationChoiceKind
 /// <param name="FeatureChoices">Chosen level-1 feature and language selections keyed by choice key.</param>
 /// <param name="CompletedSteps">Steps whose choices are complete.</param>
 /// <param name="CurrentStep">Current active step.</param>
+/// <param name="ChoiceSubSelections">Chosen option-scoped sub-selections keyed by canonical sub-choice key.</param>
 public sealed record CreationState(
     Guid PlayerId,
     string? CharacterName = null,
@@ -129,7 +130,8 @@ public sealed record CreationState(
     IReadOnlyList<string>? Invocations = null,
     IReadOnlyDictionary<string, IReadOnlyList<string>>? FeatureChoices = null,
     IReadOnlyList<CreationStep>? CompletedSteps = null,
-    CreationStep CurrentStep = CreationStep.Class)
+    CreationStep CurrentStep = CreationStep.Class,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? ChoiceSubSelections = null)
 {
     /// <summary>Gets completed steps as a non-null list.</summary>
     public IReadOnlyList<CreationStep> Completed => this.CompletedSteps ?? Array.Empty<CreationStep>();
@@ -137,6 +139,10 @@ public sealed record CreationState(
     /// <summary>Gets recorded feature/language choices keyed by choice key.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> ResolvedFeatureChoices
         => this.FeatureChoices ?? EmptyFeatureChoices;
+
+    /// <summary>Gets recorded option-scoped sub-choices keyed by canonical sub-choice key.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> ResolvedChoiceSubSelections
+        => this.ChoiceSubSelections ?? EmptyFeatureChoices;
 
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> EmptyFeatureChoices
         = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);

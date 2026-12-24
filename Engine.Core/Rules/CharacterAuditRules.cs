@@ -16,13 +16,17 @@ using Engine.Core.Domain;
 /// <param name="ChoiceKind">Choice kind (alignment, language, expertise, weapon-mastery, feat, skill-proficiency, tool-proficiency, feature-choice).</param>
 /// <param name="Count">Exact number of options to choose.</param>
 /// <param name="Options">Allowed selectable options.</param>
+/// <param name="Spec">Structured choice spec for unified ChoiceSpec repair choices.</param>
+/// <param name="IsSubChoice">Whether the repair targets an option-scoped sub-choice.</param>
 public sealed record CharacterRepairChoice(
     string Key,
     string Title,
     string Prompt,
     string ChoiceKind,
     int Count,
-    IReadOnlyList<CreationOption> Options);
+    IReadOnlyList<CreationOption> Options,
+    ChoiceSpec? Spec = null,
+    bool IsSubChoice = false);
 
 /// <summary>Completeness audit report for an existing character.</summary>
 /// <param name="HasDeterministicRepairs">Whether deterministic non-interactive grants are missing.</param>
@@ -253,70 +257,157 @@ public static class CharacterAuditRules
             canonical.Add(canonicalId);
         }
 
-        var updated = target.ChoiceKind switch
+        Character updated;
+        if (target.Spec is not null)
         {
-            "alignment" => repaired with
+            var ctx = BuildAuditChoiceContext(repaired, content);
+            var validation = ChoiceRules.ValidateSelection(
+                target.Key,
+                target.Spec,
+                canonical,
+                ctx with { SelectedOptionIdsInGroup = canonical });
+            if (validation.Errors.Count > 0)
             {
-                Alignment = Enum.Parse<CharacterAlignment>(canonical[0], ignoreCase: true),
-            },
-            "language" => repaired with
-            {
-                Languages = repaired.Languages
-                    .Concat(canonical)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(l => l, StringComparer.Ordinal)
-                    .ToArray(),
-            },
-            "skill-proficiency" => repaired with
-            {
-                ProficiencyGrants = repaired.ProficiencyGrants
-                    .Concat(canonical.Select(id => new ProficiencyGrant(ProficiencyKind.Skill, id, target.Key)))
-                    .ToArray(),
-            },
-            "expertise" => repaired with
-            {
-                ProficiencyGrants = repaired.ProficiencyGrants
-                    .Concat(canonical.Select(id => new ProficiencyGrant(ProficiencyKind.Skill, id, target.Key, GrantsExpertise: true)))
-                    .ToArray(),
-            },
-            "tool-proficiency" => repaired with
-            {
-                ProficiencyGrants = repaired.ProficiencyGrants
-                    .Concat(canonical.Select(id => new ProficiencyGrant(ProficiencyKind.Tool, id, target.Key)))
-                    .ToArray(),
-            },
-            "weapon-mastery" => repaired with
-            {
-                WeaponMasteries = repaired.WeaponMasteries
-                    .Concat(canonical)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
-                    .OrderBy(w => w, StringComparer.Ordinal)
-                    .ToArray(),
-            },
-            "feat" => repaired with
-            {
-                Progression = repaired.Progression with
+                return new CharacterRepairResult(false, repaired, audit, "invalid_selection", validation.Errors[0].Message);
+            }
+
+            canonical = validation.CanonicalSelection.ToList();
+            updated = target.IsSubChoice
+                ? repaired with
                 {
-                    FeatIds = repaired.Progression.FeatIds
+                    Progression = repaired.Progression with
+                    {
+                        ChoiceSubSelections = new Dictionary<string, IReadOnlyList<string>>(repaired.Progression.ChoiceSubSelections, StringComparer.OrdinalIgnoreCase)
+                        {
+                            [target.Key] = canonical,
+                        },
+                    },
+                }
+                : ApplyRepairSpecSelection(repaired, target.Key, target.Spec, canonical);
+        }
+        else
+        {
+            updated = target.ChoiceKind switch
+            {
+                "alignment" => repaired with
+                {
+                    Alignment = Enum.Parse<CharacterAlignment>(canonical[0], ignoreCase: true),
+                },
+                "language" => repaired with
+                {
+                    Languages = repaired.Languages
+                        .Concat(canonical)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(l => l, StringComparer.Ordinal)
+                        .ToArray(),
+                },
+                "tool-proficiency" => repaired with
+                {
+                    ProficiencyGrants = repaired.ProficiencyGrants
+                        .Concat(canonical.Select(id => new ProficiencyGrant(ProficiencyKind.Tool, id, target.Key)))
+                        .ToArray(),
+                },
+                _ => repaired,
+            };
+        }
+
+        var nextAudit = Audit(updated, content);
+        return new CharacterRepairResult(true, updated, nextAudit);
+    }
+
+    private static ChoiceRuleContext BuildAuditChoiceContext(Character character, GameContent content)
+    {
+        var classId = character.ClassId;
+        var classLevel = character.Progression.ClassLevels.TryGetValue(classId, out var level) ? level : 1;
+        return new ChoiceRuleContext
+        {
+            Character = character,
+            Content = content,
+            ClassId = classId,
+            ClassLevel = classLevel,
+            KnownOptionIds = ChoiceRules.CollectOptionIds(character.Progression.FeatureChoices),
+            KnownInvocations = character.Spellcasting.Invocations,
+            ProficiencyGrants = character.ProficiencyGrants,
+            WeaponMasteries = character.WeaponMasteries,
+            Languages = character.Languages,
+            ToolProficiencies = SkillRules.DeriveProficiencies(character.ProficiencyGrants).Tools.ToArray(),
+        };
+    }
+
+    private static Character ApplyRepairSpecSelection(
+        Character character,
+        string key,
+        ChoiceSpec spec,
+        IReadOnlyList<string> canonical)
+    {
+        if (string.Equals(spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))
+        {
+            return character with
+            {
+                Spellcasting = character.Spellcasting with
+                {
+                    KnownInvocations = character.Spellcasting.Invocations
                         .Concat(canonical)
                         .Distinct(StringComparer.OrdinalIgnoreCase)
                         .ToArray(),
                 },
-            },
-            "feature-choice" => repaired with
-            {
-                Progression = repaired.Progression with
-                {
-                    FeatureChoices = repaired.Progression.FeatureChoices
-                        .Concat(canonical.Select(id => $"{target.Key}:{id}"))
-                        .ToArray(),
-                },
-            },
-            _ => repaired,
-        };
+            };
+        }
 
-        var nextAudit = Audit(updated, content);
-        return new CharacterRepairResult(true, updated, nextAudit);
+        var featureChoices = new Dictionary<string, IReadOnlyList<string>>(character.Progression.FeatureChoices, StringComparer.OrdinalIgnoreCase)
+        {
+            [key] = canonical,
+        };
+        var updated = character with
+        {
+            Progression = character.Progression with { FeatureChoices = featureChoices },
+        };
+        switch (spec.Kind)
+        {
+            case ChoiceSpecKinds.Skill:
+                return updated with
+                {
+                    ProficiencyGrants = updated.ProficiencyGrants
+                        .Concat(canonical.Select(id => new ProficiencyGrant(
+                            ProficiencyKind.Skill,
+                            id,
+                            key,
+                            GrantsExpertise: string.Equals(spec.Grant, "expertise", StringComparison.OrdinalIgnoreCase))))
+                        .ToArray(),
+                };
+            case ChoiceSpecKinds.WeaponMastery:
+                return updated with
+                {
+                    WeaponMasteries = updated.WeaponMasteries
+                        .Concat(canonical)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(w => w, StringComparer.Ordinal)
+                        .ToArray(),
+                };
+            case ChoiceSpecKinds.Language:
+                return updated with
+                {
+                    Languages = updated.Languages
+                        .Concat(canonical)
+                        .Distinct(StringComparer.OrdinalIgnoreCase)
+                        .OrderBy(l => l, StringComparer.Ordinal)
+                        .ToArray(),
+                };
+            case ChoiceSpecKinds.Feat:
+            case ChoiceSpecKinds.OriginFeat:
+                return updated with
+                {
+                    Progression = updated.Progression with
+                    {
+                        FeatIds = updated.Progression.FeatIds
+                            .Concat(canonical)
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToArray(),
+                    },
+                };
+            default:
+                return updated;
+        }
     }
 
     private static List<string> CollectDeterministicMissing(Character character, GameContent content)
@@ -427,18 +518,7 @@ public static class CharacterAuditRules
                 options));
         }
 
-        // 2. Species & Lineage trait choices
-        if (content.Species.TryGetValue(character.SpeciesId, out var species))
-        {
-            AddMissingTraitChoices(choices, character, derived, species.Traits, $"species:{species.Id}", content);
-            if (!string.IsNullOrWhiteSpace(character.LineageId) &&
-                species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, character.LineageId, StringComparison.OrdinalIgnoreCase)) is { } lineage)
-            {
-                AddMissingTraitChoices(choices, character, derived, lineage.Traits, $"lineage:{lineage.Id}", content);
-            }
-        }
-
-        // 3. Universal SRD Standard Languages (2 Standard languages besides Common and fixed grants)
+        // 2. Universal SRD Standard Languages (2 Standard languages besides Common and fixed grants)
         var fixedLangs = GetFixedGrantedLanguages(character, content);
         var chosenStandardCount = character.Languages
             .Where(id => !fixedLangs.Contains(id) &&
@@ -478,175 +558,145 @@ public static class CharacterAuditRules
             AddMissingToolChoices(choices, derived, clsForTools.ToolProficiencies, $"class:{clsForTools.Id}", clsForTools.Name, content);
         }
 
-        // 5. Level-1 Class feature choices
-        if (content.Classes.TryGetValue(character.ClassId, out var cls) &&
-            cls.LevelFeatures.TryGetValue(1, out var levelOne))
+        // 5. Structured feature/trait/option choices
+        AddMissingChoiceSpecChoices(choices, character, content);
+
+        return choices;
+    }
+
+    private static void AddMissingChoiceSpecChoices(List<CharacterRepairChoice> choices, Character character, GameContent content)
+    {
+        if (!content.Classes.TryGetValue(character.ClassId, out var classDefinition))
         {
-            var totalExtraLangChoicesNeeded = 0;
+            return;
+        }
+
+        var slots = new List<(string BaseKey, string Title, ChoiceSpec Spec, int Index, int Total)>();
+        if (content.Species.TryGetValue(character.SpeciesId, out var species))
+        {
+            AddAuditTraitSlots(slots, species.Traits, $"species:{species.Id}");
+            if (!string.IsNullOrWhiteSpace(character.LineageId) &&
+                species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, character.LineageId, StringComparison.OrdinalIgnoreCase)) is { } lineage)
+            {
+                AddAuditTraitSlots(slots, lineage.Traits, $"lineage:{lineage.Id}");
+            }
+        }
+
+        if (classDefinition.LevelFeatures.TryGetValue(1, out var levelOne))
+        {
             foreach (var feature in levelOne.Features)
             {
-                var mechanics = feature.Mechanics;
-                if (mechanics is null || !mechanics.RequiresChoice || string.IsNullOrWhiteSpace(mechanics.ChoiceKind))
+                var specs = ChoiceRules.GetSpecs(feature.Mechanics);
+                for (var i = 0; i < specs.Count; i++)
                 {
-                    continue;
-                }
-
-                if (string.Equals(mechanics.ChoiceKind, "invocation", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var key = $"class:{cls.Id}:{feature.Id}";
-                var count = mechanics.ChoiceCount ?? 1;
-                switch (mechanics.ChoiceKind)
-                {
-                    case "expertise":
-                        var missingExpertise = Math.Max(0, count - derived.ExpertiseSkills.Count);
-                        if (missingExpertise > 0)
-                        {
-                            var options = derived.Skills
-                                .Where(s => !derived.ExpertiseSkills.Contains(s))
-                                .OrderBy(s => s, StringComparer.Ordinal)
-                                .Select(s => content.Skills.TryGetValue(s, out var def)
-                                    ? new CreationOption(def.Id, def.Name, def.Description)
-                                    : new CreationOption(s, s))
-                                .ToArray();
-                            if (options.Length >= missingExpertise)
-                            {
-                                choices.Add(new CharacterRepairChoice(
-                                    key,
-                                    feature.Name,
-                                    $"{feature.Name}: Choose {missingExpertise} proficient skill(s) for Expertise.",
-                                    "expertise",
-                                    missingExpertise,
-                                    options));
-                            }
-                        }
-
-                        break;
-
-                    case "language":
-                        totalExtraLangChoicesNeeded += count;
-                        var nonFixedCount = character.Languages
-                            .Where(id => !fixedLangs.Contains(id))
-                            .Distinct(StringComparer.OrdinalIgnoreCase)
-                            .Count();
-                        var expectedTotalChosen = 2 + totalExtraLangChoicesNeeded;
-                        var missingExtraLangs = Math.Max(0, expectedTotalChosen - Math.Max(2, nonFixedCount));
-                        if (missingExtraLangs > 0 && missingStandardLangs == 0)
-                        {
-                            var known = new HashSet<string>(character.Languages, StringComparer.OrdinalIgnoreCase);
-                            var standardOnly = string.Equals(mechanics.ChoiceFilter, "Standard", StringComparison.OrdinalIgnoreCase);
-                            var options = content.Languages.Values
-                                .Where(l => !known.Contains(l.Id) && (!standardOnly || l.Category == LanguageCategory.Standard))
-                                .OrderBy(l => l.Id, StringComparer.Ordinal)
-                                .Select(l => new CreationOption(l.Id, l.Name, l.Description))
-                                .ToArray();
-                            if (options.Length >= missingExtraLangs)
-                            {
-                                choices.Add(new CharacterRepairChoice(
-                                    key,
-                                    feature.Name,
-                                    $"{feature.Name}: Choose {missingExtraLangs} additional language(s).",
-                                    "language",
-                                    missingExtraLangs,
-                                    options));
-                            }
-                        }
-
-                        break;
-
-                    case "weapon-mastery":
-                        var missingMasteries = Math.Max(0, count - character.WeaponMasteries.Count);
-                        if (missingMasteries > 0)
-                        {
-                            var existing = new HashSet<string>(character.WeaponMasteries, StringComparer.OrdinalIgnoreCase);
-                            var meleeOnly = string.Equals(mechanics.ChoiceFilter, "Melee", StringComparison.OrdinalIgnoreCase);
-                            var options = content.Items.Values
-                                .Where(i => i.Type == ItemType.Weapon &&
-                                            i.Mechanics?.Weapon?.MasteryProperty is not null &&
-                                            !existing.Contains(i.Id) &&
-                                            SkillRules.IsProficientWithWeapon(derived, i) &&
-                                            (!meleeOnly || i.Mechanics!.Weapon!.Category.Contains("Melee", StringComparison.OrdinalIgnoreCase)))
-                                .OrderBy(i => i.Id, StringComparer.Ordinal)
-                                .Select(i =>
-                                {
-                                    var m = i.Mechanics!.Weapon!.MasteryProperty!.Value.ToString();
-                                    return new CreationOption(i.Id, $"{i.Name} ({m})", $"{i.Mechanics.Weapon.Category} — Mastery: {m}. {i.Description}");
-                                })
-                                .ToArray();
-                            if (options.Length >= missingMasteries)
-                            {
-                                choices.Add(new CharacterRepairChoice(
-                                    key,
-                                    feature.Name,
-                                    $"{feature.Name}: Choose {missingMasteries} proficient weapon(s) to master.",
-                                    "weapon-mastery",
-                                    missingMasteries,
-                                    options));
-                            }
-                        }
-
-                        break;
-
-                    case "feat":
-                        FeatCategory? reqCategory = Enum.TryParse<FeatCategory>(mechanics.ChoiceFilter, ignoreCase: true, out var cat)
-                            ? cat
-                            : null;
-                        var matchingFeatCount = character.Progression.FeatIds
-                            .Count(id => content.Feats.TryGetValue(id, out var f) && (reqCategory is null || f.Category == reqCategory.Value));
-                        var missingFeats = Math.Max(0, count - matchingFeatCount);
-                        if (missingFeats > 0)
-                        {
-                            var existing = new HashSet<string>(character.Progression.FeatIds, StringComparer.OrdinalIgnoreCase);
-                            var options = content.Feats.Values
-                                .Where(f => (reqCategory is null || f.Category == reqCategory.Value) && (f.Repeatable || !existing.Contains(f.Id)))
-                                .OrderBy(f => f.Id, StringComparer.Ordinal)
-                                .Select(f => new CreationOption(f.Id, f.Name, f.Description))
-                                .ToArray();
-                            if (options.Length >= missingFeats)
-                            {
-                                choices.Add(new CharacterRepairChoice(
-                                    key,
-                                    feature.Name,
-                                    $"{feature.Name}: Choose {missingFeats} {mechanics.ChoiceFilter ?? string.Empty} feat(s).".Replace("  ", " "),
-                                    "feat",
-                                    missingFeats,
-                                    options));
-                            }
-                        }
-
-                        break;
-
-                    case "feature-choice":
-                        var prefix = $"{key}:";
-                        if (!character.Progression.FeatureChoices.Any(fc => fc.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) &&
-                            mechanics.ChoiceOptions is { Count: > 0 })
-                        {
-                            var options = mechanics.ChoiceOptions
-                                .OrderBy(o => o, StringComparer.Ordinal)
-                                .Select(o =>
-                                {
-                                    var label = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(o.Replace('-', ' '));
-                                    return new CreationOption(o, label, $"{feature.Name}: {label}");
-                                })
-                                .ToArray();
-                            choices.Add(new CharacterRepairChoice(
-                                key,
-                                feature.Name,
-                                $"{feature.Name}: Choose {count} option(s).",
-                                "feature-choice",
-                                count,
-                                options));
-                        }
-
-                        break;
+                    slots.Add(($"class:{classDefinition.Id}:{feature.Id}", feature.Name, specs[i], i, specs.Count));
                 }
             }
         }
 
-        return choices;
+        var classLevel = character.Progression.ClassLevels.TryGetValue(classDefinition.Id, out var level) ? level : 1;
+        var knownOptions = ChoiceRules.CollectOptionIds(character.Progression.FeatureChoices);
+        foreach (var slot in slots)
+        {
+            var key = ChoiceRules.GetGroupKey(slot.BaseKey, classDefinition.Id, slot.Spec, slot.Index, slot.Total);
+            var spec = slot.Spec;
+            IReadOnlyList<string>? resolvedPicks = null;
+            if (string.Equals(spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))
+            {
+                var delta = ChoiceRules.GetInvocationDelta(classDefinition, classLevel, character.Spellcasting.Invocations);
+                if (delta > 0)
+                {
+                    spec = spec with { Count = delta };
+                    var missingContext = BuildAuditChoiceContext(character, content);
+                    var missingGroup = ChoiceRules.BuildGroup(key, spec, missingContext, slot.Title);
+                    if (missingGroup.Options.Count > 0)
+                    {
+                        choices.Add(new CharacterRepairChoice(
+                            key,
+                            slot.Title,
+                            missingGroup.Prompt,
+                            spec.Kind,
+                            missingGroup.MinPicks,
+                            ToCreationOptions(missingGroup.Options),
+                            spec,
+                            IsSubChoice: false));
+                    }
+
+                    continue;
+                }
+
+                resolvedPicks = character.Spellcasting.Invocations;
+            }
+            else if (!character.Progression.FeatureChoices.TryGetValue(key, out resolvedPicks) || resolvedPicks.Count != spec.Count)
+            {
+                var ctx = BuildAuditChoiceContext(character, content);
+                var group = ChoiceRules.BuildGroup(key, spec, ctx, slot.Title);
+                if (group.Options.Count > 0)
+                {
+                    choices.Add(new CharacterRepairChoice(
+                        key,
+                        slot.Title,
+                        group.Prompt,
+                        spec.Kind,
+                        group.MinPicks,
+                        ToCreationOptions(group.Options),
+                        spec,
+                        IsSubChoice: false));
+                }
+
+                continue;
+            }
+
+            if (resolvedPicks is null)
+            {
+                continue;
+            }
+
+            var subContext = BuildAuditChoiceContext(character, content);
+            var subGroups = ChoiceRules.BuildSubChoiceGroups(key, spec, resolvedPicks, subContext with { SelectedOptionIdsInGroup = resolvedPicks });
+            foreach (var subGroup in subGroups)
+            {
+                if (character.Progression.ChoiceSubSelections.ContainsKey(subGroup.Key))
+                {
+                    continue;
+                }
+
+                choices.Add(new CharacterRepairChoice(
+                    subGroup.Key,
+                    $"{slot.Title}: {subGroup.Title}",
+                    subGroup.Prompt,
+                    subGroup.Spec.Kind,
+                    subGroup.MinPicks,
+                    ToCreationOptions(subGroup.Options),
+                    subGroup.Spec,
+                    IsSubChoice: true));
+            }
+        }
     }
+
+    private static void AddAuditTraitSlots(
+        List<(string BaseKey, string Title, ChoiceSpec Spec, int Index, int Total)> slots,
+        IReadOnlyList<TraitDefinition> traits,
+        string prefix)
+    {
+        foreach (var trait in traits)
+        {
+            var specs = ChoiceRules.GetSpecs(trait.Mechanics);
+            for (var i = 0; i < specs.Count; i++)
+            {
+                slots.Add(($"{prefix}:{trait.Id}", trait.Name, specs[i], i, specs.Count));
+            }
+        }
+    }
+
+    private static CreationOption[] ToCreationOptions(IReadOnlyList<ChoiceOptionCandidate> options)
+        => options
+            .Select(o => new CreationOption(
+                o.Id,
+                o.Label,
+                o.Description,
+                o.Metadata is null ? null : new Dictionary<string, string>(o.Metadata)))
+            .ToArray();
 
     private static void AddMissingTraitChoices(
         List<CharacterRepairChoice> choices,

@@ -127,14 +127,16 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "if you have proficiency in them",
-            "requiresChoice": true,
-            "choiceKind": "skill-proficiency",
-            "choiceCount": 2,
-            "choiceGrant": "expertise",
-            "skillReferences": [
-              "performance",
-              "persuasion"
-            ]
+            "choiceSpec": {
+              "kind": "skill",
+              "count": 2,
+              "grant": "expertise",
+              "prompt": "Expertise: Choose 2 proficient skills to gain Expertise.",
+              "skillReferences": [
+                "performance",
+                "persuasion"
+              ]
+            }
           }
         }
       ],
@@ -161,8 +163,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Bard subclass of your choice. The College of Lore subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Bard levels. For the rest of your career, you gain each of your subclass’s features that are of your Bard level or lower."
           }
         }
@@ -189,9 +189,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Bard levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ],
@@ -355,8 +353,9 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "Whenever you reach a Bard level (including this level) and the Prepared Spells number in the Bard Features table increases, you",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "effects": [
+              "prepared-spell-lists:bard,cleric,druid,wizard"
+            ]
           }
         }
       ],
@@ -488,8 +487,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ],
@@ -601,8 +604,7 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {
-    },
+    "invocationsKnownByLevel": {},
     "spellSlotsByLevel": {
       "1": {
         "1": 2,
@@ -844,10 +846,12 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "requiresChoice": true,
-                "choiceKind": "skill-proficiency",
-                "choiceCount": 3,
-                "choiceGrant": "proficiency"
+                "choiceSpec": {
+                  "kind": "skill",
+                  "count": 3,
+                  "grant": "proficiency",
+                  "prompt": "Bonus Proficiencies: Choose 3 new skill proficiencies."
+                }
               }
             },
             {
@@ -873,8 +877,21 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "whenever you gain a Bard level, you can replace one of the spells with another spell that meets these requirements",
-                "requiresChoice": true,
-                "choiceKind": "feat"
+                "effects": [
+                  "always-prepared:choice"
+                ],
+                "choiceSpec": {
+                  "kind": "spell",
+                  "count": 2,
+                  "spellLists": [
+                    "cleric",
+                    "druid",
+                    "wizard"
+                  ],
+                  "allowCantrips": true,
+                  "castableOnly": true,
+                  "prompt": "Magical Discoveries: Choose 2 spells from the Cleric, Druid, or Wizard spell list (cantrip or spell for which you have spell slots)."
+                }
               }
             }
           ]

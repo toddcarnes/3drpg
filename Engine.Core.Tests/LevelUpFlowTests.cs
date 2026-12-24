@@ -255,7 +255,7 @@ public sealed class LevelUpFlowTests
         Assert.Equal(8, result.Character.Spellcasting.Spellbook.Count);
         Assert.Equal(2, result.Character.Spellcasting.SlotsRemaining[1]);
         Assert.Contains(result.Character.ProficiencyGrants, g => g.Id == scholarPick && g.GrantsExpertise);
-        Assert.Contains($"{scholar.Key}:{scholarPick}", result.Character.Progression.FeatureChoices);
+        Assert.Contains(scholarPick, result.Character.Progression.FeatureChoices[scholar.Key]);
         var sheet = CharacterSheet.FromCharacter(result.Character, content);
         Assert.Contains(scholarPick, sheet.Proficiencies.ExpertiseSkills);
     }
@@ -288,7 +288,7 @@ public sealed class LevelUpFlowTests
                 FeatureChoiceGroups: new Dictionary<string, IReadOnlyList<string>> { [scholar.Key] = new[] { "athletics" } },
                 SpellbookChoices: bookPicks));
         Assert.False(badSkill.CanCommit);
-        Assert.Contains(badSkill.Errors, e => e.Code == "invalid_feature_choice" && e.GroupKey == scholar.Key);
+        Assert.Contains(badSkill.Errors, e => e.Code == "invalid_choice_option" && e.GroupKey == scholar.Key);
 
         var duplicateBook = ProgressionRules.EvaluateLevelUp(
             wizard,
@@ -415,8 +415,10 @@ public sealed class LevelUpFlowTests
             new[] { "burning-hands", "charm-person" });
         sorcerer = sorcerer with { Progression = sorcerer.Progression with { ExperiencePoints = 300 } };
         var options = ProgressionRules.GetLevelUpOptions(sorcerer, content);
-        Assert.Contains(options.SkippedChoiceNotes, note => note.Contains("Metamagic", StringComparison.Ordinal));
-        Assert.DoesNotContain(options.PendingGroups, g => g.Title == "Metamagic");
+        Assert.Empty(options.SkippedChoiceNotes);
+        var metamagicGroup = Assert.Single(options.PendingGroups, g => g.Key == "class:sorcerer:metamagic-2");
+        Assert.Equal(2, metamagicGroup.MinPicks);
+        Assert.Contains(metamagicGroup.Options, o => o.Id == "quickened-spell");
 
         var wizard = this.characterFixture.CreateLevelOne("wizard");
         wizard = SpellRules.InitializeSpellcasting(
@@ -546,12 +548,15 @@ public sealed class LevelUpFlowTests
                 PreparedSpellChoices: clericPreparedPick),
             RngState.Create(1));
         Assert.Equal(7, clericResult.Character.Level);
-        Assert.Contains($"{blessedStrikes.Key}:potent-spellcasting", clericResult.Character.Progression.FeatureChoices);
+        Assert.Contains("potent-spellcasting", clericResult.Character.Progression.FeatureChoices[blessedStrikes.Key]);
 
         var warlock = this.characterFixture.CreateCharacter("warlock", 1);
         warlock = warlock with { Progression = warlock.Progression with { ExperiencePoints = 300 } };
         var warlockOptions = ProgressionRules.GetLevelUpOptions(warlock, content);
-        Assert.Contains(warlockOptions.SkippedChoiceNotes, note => note.Contains("Invocation choices", StringComparison.Ordinal));
+        Assert.DoesNotContain(warlockOptions.SkippedChoiceNotes, note => note.Contains("Invocation", StringComparison.Ordinal));
+        var invocationGroup = Assert.Single(warlockOptions.PendingGroups, g => g.Key == "class:warlock:invocations");
+        Assert.True(invocationGroup.MinPicks >= 1);
+        Assert.Contains(invocationGroup.Options, o => o.Id == "agonizing-blast");
     }
 
     [Fact]

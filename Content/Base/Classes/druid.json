@@ -81,9 +81,6 @@
             "kind": "spellcasting",
             "effects": [
               "spells"
-            ],
-            "skillReferences": [
-              "nature"
             ]
           }
         },
@@ -94,9 +91,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "skillReferences": [
-              "investigation"
-            ],
             "grantedLanguages": [
               "druidic"
             ]
@@ -109,17 +103,34 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "skillReferences": [
-              "arcana",
-              "nature"
-            ],
-            "requiresChoice": true,
-            "choiceKind": "feature-choice",
-            "choiceCount": 1,
-            "choiceOptions": [
-              "magician",
-              "warden"
-            ]
+            "choiceSpec": {
+              "kind": "fixedOptions",
+              "count": 1,
+              "options": [
+                {
+                  "id": "magician",
+                  "name": "Magician",
+                  "description": "You know one extra Druid cantrip and gain a bonus to Intelligence (Arcana or Nature) checks equal to your Wisdom modifier (minimum 1).",
+                  "effects": [
+                    "deferred:primal-order-magician"
+                  ]
+                },
+                {
+                  "id": "warden",
+                  "name": "Warden",
+                  "description": "Trained for battle, you gain proficiency with Martial weapons and training with Medium armor.",
+                  "effects": [
+                    "grant-weapon:Martial weapons",
+                    "grant-armor:Medium"
+                  ]
+                }
+              ],
+              "prompt": "Primal Order: Choose Magician or Warden.",
+              "skillReferences": [
+                "arcana",
+                "nature"
+              ]
+            }
           }
         }
       ],
@@ -152,9 +163,6 @@
             "effects": [
               "condition:incapacitated",
               "wild-shape"
-            ],
-            "skillReferences": [
-              "nature"
             ]
           }
         },
@@ -167,10 +175,7 @@
             "kind": "active",
             "activation": "action",
             "trigger": "When you cast the spell in this way, the familiar is Fey and disappears when you finish a Long Rest",
-            "recharge": "long-rest",
-            "skillReferences": [
-              "nature"
-            ]
+            "recharge": "long-rest"
           }
         }
       ],
@@ -197,8 +202,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Druid subclass of your choice. The Circle of the Land subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Druid levels. For the rest of your career, you gain each of your subclass’s features that are of your Druid level or lower."
           }
         }
@@ -225,9 +228,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Druid levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ],
@@ -309,12 +310,33 @@
           "mechanics": {
             "kind": "spellcasting",
             "trigger": "when you hit a creature with an attack roll using a weapon or a Beast form’s attack in Wild Shape, you can cause the target to t",
-            "requiresChoice": true,
-            "choiceKind": "spell",
             "effects": [
               "damage-bonus",
               "spells"
-            ]
+            ],
+            "choiceSpec": {
+              "kind": "fixedOptions",
+              "count": 1,
+              "options": [
+                {
+                  "id": "potent-spellcasting",
+                  "name": "Potent Spellcasting",
+                  "description": "Add your Wisdom modifier to the damage you deal with any Druid cantrip.",
+                  "effects": [
+                    "deferred:elemental-fury-potent-spellcasting"
+                  ]
+                },
+                {
+                  "id": "primal-strike",
+                  "name": "Primal Strike",
+                  "description": "Once per turn when you hit with a weapon or Beast form attack, deal an extra 1d8 Cold, Fire, Lightning, or Thunder damage.",
+                  "effects": [
+                    "deferred:elemental-fury-primal-strike"
+                  ]
+                }
+              ],
+              "prompt": "Elemental Fury: Choose Potent Spellcasting or Primal Strike."
+            }
           }
         }
       ],
@@ -527,8 +549,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ],
@@ -556,12 +582,7 @@
           "mechanics": {
             "kind": "resource",
             "trigger": "Whenever you roll Initiative and have no uses of Wild Shape left, you regain one expended use of it",
-            "recharge": "long-rest",
-            "requiresChoice": true,
-            "choiceKind": "spell",
-            "skillReferences": [
-              "nature"
-            ]
+            "recharge": "long-rest"
           }
         }
       ],
@@ -646,8 +667,7 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {
-    },
+    "invocationsKnownByLevel": {},
     "spellSlotsByLevel": {
       "1": {
         "1": 2,
@@ -891,8 +911,48 @@
                 "kind": "passive",
                 "trigger": "Whenever you finish a Long Rest, choose one type of land: arid, polar, temperate, or tropical",
                 "recharge": "long-rest",
-                "requiresChoice": true,
-                "choiceKind": "spell"
+                "choiceSpec": {
+                  "kind": "fixedOptions",
+                  "count": 1,
+                  "options": [
+                    {
+                      "id": "arid",
+                      "name": "Arid Land",
+                      "description": "You always have the Arid Land circle spells prepared for your Druid level and lower.",
+                      "effects": [
+                        "deferred:circle-of-land-arid"
+                      ]
+                    },
+                    {
+                      "id": "polar",
+                      "name": "Polar Land",
+                      "description": "You always have the Polar Land circle spells prepared for your Druid level and lower.",
+                      "effects": [
+                        "deferred:circle-of-land-polar"
+                      ]
+                    },
+                    {
+                      "id": "temperate",
+                      "name": "Temperate Land",
+                      "description": "You always have the Temperate Land circle spells prepared for your Druid level and lower.",
+                      "effects": [
+                        "deferred:circle-of-land-temperate"
+                      ]
+                    },
+                    {
+                      "id": "tropical",
+                      "name": "Tropical Land",
+                      "description": "You always have the Tropical Land circle spells prepared for your Druid level and lower.",
+                      "effects": [
+                        "deferred:circle-of-land-tropical"
+                      ]
+                    }
+                  ],
+                  "prompt": "Circle of the Land Spells: Choose a land type."
+                },
+                "effects": [
+                  "deferred:circle-of-land-rest-swap"
+                ]
               }
             },
             {
@@ -904,8 +964,6 @@
                 "kind": "active",
                 "activation": "action",
                 "trigger": "when you reach Druid levels 10 (3d6) and 14 (4d6)",
-                "requiresChoice": true,
-                "choiceKind": "spell",
                 "effects": [
                   "healing"
                 ]
@@ -926,8 +984,6 @@
                 "kind": "passive",
                 "trigger": "when you finish a Short Rest, you can choose expended spell slots to recover",
                 "recharge": "short-or-long-rest",
-                "requiresChoice": true,
-                "choiceKind": "feat",
                 "effects": [
                   "resource-recovery"
                 ]
@@ -950,9 +1006,6 @@
                   "condition:poisoned",
                   "immunity",
                   "resistance"
-                ],
-                "skillReferences": [
-                  "nature"
                 ]
               }
             }
@@ -972,9 +1025,6 @@
                 "activation": "bonus-action",
                 "effects": [
                   "condition:incapacitated"
-                ],
-                "skillReferences": [
-                  "nature"
                 ]
               }
             }

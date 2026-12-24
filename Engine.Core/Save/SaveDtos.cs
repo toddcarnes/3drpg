@@ -338,9 +338,9 @@ public sealed class ProgressionDto
     [Key(4)]
     public List<int> HitPointGains { get; set; } = new();
 
-    /// <summary>Gets or sets feature choices.</summary>
+    /// <summary>Gets or sets structured feature choice selections keyed by choice group.</summary>
     [Key(5)]
-    public List<string> FeatureChoices { get; set; } = new();
+    public List<StringListDto> FeatureChoices { get; set; } = new();
 
     /// <summary>Gets or sets ability score increases.</summary>
     [Key(6)]
@@ -353,6 +353,10 @@ public sealed class ProgressionDto
     /// <summary>Gets or sets hit dice spent.</summary>
     [Key(8)]
     public List<StringIntDto> HitDiceSpent { get; set; } = new();
+
+    /// <summary>Gets or sets option-scoped sub-choice selections.</summary>
+    [Key(9)]
+    public List<StringListDto> ChoiceSubSelections { get; set; } = new();
 }
 
 /// <summary>Ability score increase DTO.</summary>
@@ -409,6 +413,19 @@ public sealed class StringStringDto
     /// <summary>Gets or sets value.</summary>
     [Key(1)]
     public string Value { get; set; } = string.Empty;
+}
+
+/// <summary>String-list key value DTO.</summary>
+[MessagePackObject]
+public sealed class StringListDto
+{
+    /// <summary>Gets or sets key.</summary>
+    [Key(0)]
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets values.</summary>
+    [Key(1)]
+    public List<string> Values { get; set; } = new();
 }
 
 /// <summary>String-bool key value DTO.</summary>

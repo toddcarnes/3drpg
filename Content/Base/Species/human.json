@@ -17,20 +17,27 @@
       "type": "Passive",
       "mechanics": {
         "kind": "skill-proficiency",
-        "choiceKind": "skill-proficiency",
-        "choiceCount": 1
+        "choiceSpec": {
+          "kind": "skill",
+          "count": 1,
+          "grant": "proficiency",
+          "prompt": "Skillful: Choose 1 skill proficiency."
+        }
       }
     },
     {
       "id": "versatile",
       "name": "Versatile",
-      "description": "You gain an Origin feat of your choice (see \u201cFeats\u201d). Skilled is recommended.",
+      "description": "You gain an Origin feat of your choice (see “Feats”). Skilled is recommended.",
       "type": "Passive",
       "mechanics": {
         "kind": "feat",
-        "choiceKind": "feat",
-        "choiceFilter": "Origin",
-        "choiceCount": 1
+        "choiceSpec": {
+          "kind": "feat",
+          "count": 1,
+          "featCategory": "Origin",
+          "prompt": "Versatile: Choose 1 Origin feat."
+        }
       }
     }
   ],

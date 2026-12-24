@@ -33,6 +33,9 @@ public enum LevelUpChoiceKind
 
     /// <summary>New invocations.</summary>
     Invocations = 7,
+
+    /// <summary>Option-scoped sub-choice step.</summary>
+    OptionSubChoice = 8,
 }
 
 /// <summary>Client level-up draft/commit selection shared by preview and commit requests.</summary>
@@ -78,6 +81,10 @@ public sealed class LevelUpSelectionMessage
     /// <summary>Gets or sets new invocation ids.</summary>
     [Key(9)]
     public string[]? InvocationChoices { get; set; }
+
+    /// <summary>Gets or sets option-scoped sub-choice selections keyed by canonical sub-choice key.</summary>
+    [Key(10)]
+    public Dictionary<string, string[]>? SubChoices { get; set; }
 }
 
 /// <summary>Request server-computed options for the character's pending level-up.</summary>

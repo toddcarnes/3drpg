@@ -2,6 +2,7 @@ namespace Engine.Core.Tests;
 
 using Engine.Core.Abstractions;
 using Engine.Core.Content;
+using Engine.Core.Rules;
 using Xunit;
 
 public sealed class CreationContentMetadataTests
@@ -76,16 +77,8 @@ public sealed class CreationContentMetadataTests
             foreach (var feature in level1)
             {
                 var mechanics = feature.Mechanics!;
-                if (mechanics.RequiresChoice)
-                {
-                    Assert.False(string.IsNullOrWhiteSpace(mechanics.ChoiceKind));
-                    Assert.True(mechanics.ChoiceCount >= 1, $"{cls.Id}/{feature.Id} missing choiceCount");
-                    if (string.Equals(mechanics.ChoiceKind, "feature-choice", StringComparison.Ordinal))
-                    {
-                        Assert.NotEmpty(mechanics.ChoiceOptions!);
-                    }
-                }
-
+                var specs = ChoiceRules.GetSpecs(mechanics);
+                Assert.All(specs, spec => Assert.True(spec.Count >= 1, $"{cls.Id}/{feature.Id} missing choice count"));
                 if (mechanics.GrantedLanguages is not null)
                 {
                     Assert.All(mechanics.GrantedLanguages, id => Assert.Contains(id, content.Languages.Keys));
@@ -95,58 +88,58 @@ public sealed class CreationContentMetadataTests
 
         // Rogue level 1: Expertise (2), Thieves' Cant (fixed + 1 language), Weapon Mastery (2)
         var rogueFeatures = content.Classes["rogue"].LevelFeatures[1].Features.ToDictionary(f => f.Id);
-        Assert.Equal("expertise", rogueFeatures["expertise-1"].Mechanics!.ChoiceKind);
-        Assert.Equal(2, rogueFeatures["expertise-1"].Mechanics!.ChoiceCount);
+        Assert.Equal("skill", rogueFeatures["expertise-1"].Mechanics!.ChoiceSpec!.Kind);
+        Assert.Equal("expertise", rogueFeatures["expertise-1"].Mechanics!.ChoiceSpec!.Grant);
+        Assert.Equal(2, rogueFeatures["expertise-1"].Mechanics!.ChoiceSpec!.Count);
         Assert.Equal(new[] { "thieves-cant" }, rogueFeatures["thieves-cant-1"].Mechanics!.GrantedLanguages!);
-        Assert.Equal("language", rogueFeatures["thieves-cant-1"].Mechanics!.ChoiceKind);
-        Assert.Equal(1, rogueFeatures["thieves-cant-1"].Mechanics!.ChoiceCount);
-        Assert.Equal("Any", rogueFeatures["thieves-cant-1"].Mechanics!.ChoiceFilter);
-        Assert.Equal("weapon-mastery", rogueFeatures["weapon-mastery-1"].Mechanics!.ChoiceKind);
-        Assert.Equal(2, rogueFeatures["weapon-mastery-1"].Mechanics!.ChoiceCount);
+        Assert.Equal("language", rogueFeatures["thieves-cant-1"].Mechanics!.ChoiceSpec!.Kind);
+        Assert.Equal(1, rogueFeatures["thieves-cant-1"].Mechanics!.ChoiceSpec!.Count);
+        Assert.Equal("weaponMastery", rogueFeatures["weapon-mastery-1"].Mechanics!.ChoiceSpec!.Kind);
+        Assert.Equal(2, rogueFeatures["weapon-mastery-1"].Mechanics!.ChoiceSpec!.Count);
 
         // Fighter level 1: Fighting Style (1 FightingStyle feat), Weapon Mastery (3)
         var fighterFeatures = content.Classes["fighter"].LevelFeatures[1].Features.ToDictionary(f => f.Id);
-        Assert.Equal("feat", fighterFeatures["fighting-style-1"].Mechanics!.ChoiceKind);
-        Assert.Equal(1, fighterFeatures["fighting-style-1"].Mechanics!.ChoiceCount);
-        Assert.Equal("FightingStyle", fighterFeatures["fighting-style-1"].Mechanics!.ChoiceFilter);
-        Assert.Equal("weapon-mastery", fighterFeatures["weapon-mastery-1"].Mechanics!.ChoiceKind);
-        Assert.Equal(3, fighterFeatures["weapon-mastery-1"].Mechanics!.ChoiceCount);
+        Assert.Equal("feat", fighterFeatures["fighting-style-1"].Mechanics!.ChoiceSpec!.Kind);
+        Assert.Equal(1, fighterFeatures["fighting-style-1"].Mechanics!.ChoiceSpec!.Count);
+        Assert.Equal("FightingStyle", fighterFeatures["fighting-style-1"].Mechanics!.ChoiceSpec!.FeatCategory);
+        Assert.Equal("weaponMastery", fighterFeatures["weapon-mastery-1"].Mechanics!.ChoiceSpec!.Kind);
+        Assert.Equal(3, fighterFeatures["weapon-mastery-1"].Mechanics!.ChoiceSpec!.Count);
 
         // Barbarian, Paladin, Ranger Weapon Mastery (2 each; Barbarian Melee-filtered)
-        var barbMastery = content.Classes["barbarian"].LevelFeatures[1].Features.Single(f => f.Id == "weapon-mastery-1").Mechanics!;
-        Assert.Equal("weapon-mastery", barbMastery.ChoiceKind);
-        Assert.Equal(2, barbMastery.ChoiceCount);
-        Assert.Equal("Melee", barbMastery.ChoiceFilter);
+        var barbMastery = content.Classes["barbarian"].LevelFeatures[1].Features.Single(f => f.Id == "weapon-mastery-1").Mechanics!.ChoiceSpec!;
+        Assert.Equal("weaponMastery", barbMastery.Kind);
+        Assert.Equal(2, barbMastery.Count);
+        Assert.Equal("Melee", barbMastery.WeaponMasteryFilter);
 
-        var paladinMastery = content.Classes["paladin"].LevelFeatures[1].Features.Single(f => f.Id == "weapon-mastery-1").Mechanics!;
-        Assert.Equal("weapon-mastery", paladinMastery.ChoiceKind);
-        Assert.Equal(2, paladinMastery.ChoiceCount);
+        var paladinMastery = content.Classes["paladin"].LevelFeatures[1].Features.Single(f => f.Id == "weapon-mastery-1").Mechanics!.ChoiceSpec!;
+        Assert.Equal("weaponMastery", paladinMastery.Kind);
+        Assert.Equal(2, paladinMastery.Count);
 
-        var rangerMastery = content.Classes["ranger"].LevelFeatures[1].Features.Single(f => f.Id == "weapon-mastery-1").Mechanics!;
-        Assert.Equal("weapon-mastery", rangerMastery.ChoiceKind);
-        Assert.Equal(2, rangerMastery.ChoiceCount);
+        var rangerMastery = content.Classes["ranger"].LevelFeatures[1].Features.Single(f => f.Id == "weapon-mastery-1").Mechanics!.ChoiceSpec!;
+        Assert.Equal("weaponMastery", rangerMastery.Kind);
+        Assert.Equal(2, rangerMastery.Count);
 
         // Cleric Divine Order & Druid Primal Order + Druidic language grant
-        var divineOrder = content.Classes["cleric"].LevelFeatures[1].Features.Single(f => f.Id == "divine-order-1").Mechanics!;
-        Assert.Equal("feature-choice", divineOrder.ChoiceKind);
-        Assert.Equal(1, divineOrder.ChoiceCount);
-        Assert.Equal(new[] { "protector", "thaumaturge" }, divineOrder.ChoiceOptions!);
+        var divineOrder = content.Classes["cleric"].LevelFeatures[1].Features.Single(f => f.Id == "divine-order-1").Mechanics!.ChoiceSpec!;
+        Assert.Equal("fixedOptions", divineOrder.Kind);
+        Assert.Equal(1, divineOrder.Count);
+        Assert.Equal(new[] { "protector", "thaumaturge" }, divineOrder.Options!.Select(o => o.Id).ToArray());
 
-        var primalOrder = content.Classes["druid"].LevelFeatures[1].Features.Single(f => f.Id == "primal-order-1").Mechanics!;
-        Assert.Equal("feature-choice", primalOrder.ChoiceKind);
-        Assert.Equal(1, primalOrder.ChoiceCount);
-        Assert.Equal(new[] { "magician", "warden" }, primalOrder.ChoiceOptions!);
+        var primalOrder = content.Classes["druid"].LevelFeatures[1].Features.Single(f => f.Id == "primal-order-1").Mechanics!.ChoiceSpec!;
+        Assert.Equal("fixedOptions", primalOrder.Kind);
+        Assert.Equal(1, primalOrder.Count);
+        Assert.Equal(new[] { "magician", "warden" }, primalOrder.Options!.Select(o => o.Id).ToArray());
 
         var druidic = content.Classes["druid"].LevelFeatures[1].Features.Single(f => f.Id == "druidic-1").Mechanics!;
         Assert.Equal(new[] { "druidic" }, druidic.GrantedLanguages!);
 
-        // Spellcasting / Pact Magic / Arcane Recovery should not be flagged as generic feature choices
-        Assert.False(content.Classes["bard"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics!.RequiresChoice);
-        Assert.False(content.Classes["cleric"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics!.RequiresChoice);
-        Assert.False(content.Classes["sorcerer"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics!.RequiresChoice);
-        Assert.False(content.Classes["warlock"].LevelFeatures[1].Features.Single(f => f.Id == "pact-magic-1").Mechanics!.RequiresChoice);
-        Assert.False(content.Classes["wizard"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics!.RequiresChoice);
-        Assert.False(content.Classes["wizard"].LevelFeatures[1].Features.Single(f => f.Id == "arcane-recovery-1").Mechanics!.RequiresChoice);
+        // Spellcasting / Pact Magic / Arcane Recovery should not have choice specs
+        Assert.Empty(ChoiceRules.GetSpecs(content.Classes["bard"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics));
+        Assert.Empty(ChoiceRules.GetSpecs(content.Classes["cleric"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics));
+        Assert.Empty(ChoiceRules.GetSpecs(content.Classes["sorcerer"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics));
+        Assert.Empty(ChoiceRules.GetSpecs(content.Classes["warlock"].LevelFeatures[1].Features.Single(f => f.Id == "pact-magic-1").Mechanics));
+        Assert.Empty(ChoiceRules.GetSpecs(content.Classes["wizard"].LevelFeatures[1].Features.Single(f => f.Id == "spellcasting-1").Mechanics));
+        Assert.Empty(ChoiceRules.GetSpecs(content.Classes["wizard"].LevelFeatures[1].Features.Single(f => f.Id == "arcane-recovery-1").Mechanics));
     }
 
     [Fact]
@@ -154,16 +147,17 @@ public sealed class CreationContentMetadataTests
     {
         var content = await this.LoadAsync();
 
-        var keenSenses = content.Species["elf"].Traits.Single(t => t.Id == "keen-senses").Mechanics!;
-        Assert.Equal("skill-proficiency", keenSenses.ChoiceKind);
-        Assert.Equal(1, keenSenses.ChoiceCount);
+        var keenSenses = content.Species["elf"].Traits.Single(t => t.Id == "keen-senses").Mechanics!.ChoiceSpec!;
+        Assert.Equal("skill", keenSenses.Kind);
+        Assert.Equal(1, keenSenses.Count);
         Assert.Equal(new[] { "insight", "perception", "survival" }, keenSenses.SkillReferences!);
+        Assert.True(keenSenses.SkillReferencesRestricted);
 
         var humanTraits = content.Species["human"].Traits.ToDictionary(t => t.Id);
-        Assert.Equal("skill-proficiency", humanTraits["skillful"].Mechanics!.ChoiceKind);
-        Assert.Equal(1, humanTraits["skillful"].Mechanics!.ChoiceCount);
-        Assert.Equal("feat", humanTraits["versatile"].Mechanics!.ChoiceKind);
-        Assert.Equal("Origin", humanTraits["versatile"].Mechanics!.ChoiceFilter);
-        Assert.Equal(1, humanTraits["versatile"].Mechanics!.ChoiceCount);
+        Assert.Equal("skill", humanTraits["skillful"].Mechanics!.ChoiceSpec!.Kind);
+        Assert.Equal(1, humanTraits["skillful"].Mechanics!.ChoiceSpec!.Count);
+        Assert.Equal("feat", humanTraits["versatile"].Mechanics!.ChoiceSpec!.Kind);
+        Assert.Equal("Origin", humanTraits["versatile"].Mechanics!.ChoiceSpec!.FeatCategory);
+        Assert.Equal(1, humanTraits["versatile"].Mechanics!.ChoiceSpec!.Count);
     }
 }

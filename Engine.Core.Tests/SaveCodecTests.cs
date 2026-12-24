@@ -34,7 +34,7 @@ public sealed class SaveCodecTests
             {
                 SubclassByClass = new Dictionary<string, string> { ["fighter"] = "champion" },
                 FeatIds = new[] { "alert" },
-                FeatureChoices = new[] { "archery" },
+                FeatureChoices = new Dictionary<string, IReadOnlyList<string>> { ["class:fighter:fighting-style-1"] = new[] { "defense" } },
                 AbilityScoreIncreases = new[] { new AbilityScoreIncrease(Ability.Strength, 2, "ability-score-improvement-4") },
                 FeatureResourceUses = new Dictionary<string, int> { ["second-wind-1"] = 1 },
                 HitDiceSpent = new Dictionary<string, int> { ["fighter"] = 1 },

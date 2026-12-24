@@ -114,10 +114,12 @@
             "effects": [
               "fighting-style"
             ],
-            "requiresChoice": true,
-            "choiceKind": "feat",
-            "choiceCount": 1,
-            "choiceFilter": "FightingStyle"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "FightingStyle",
+              "prompt": "Fighting Style: Choose 1 Fighting Style feat."
+            }
           }
         },
         {
@@ -149,9 +151,11 @@
             "effects": [
               "weapon-mastery"
             ],
-            "requiresChoice": true,
-            "choiceKind": "weapon-mastery",
-            "choiceCount": 3
+            "choiceSpec": {
+              "kind": "weaponMastery",
+              "count": 3,
+              "prompt": "Weapon Mastery: Choose 3 proficient weapons to master."
+            }
           }
         }
       ]
@@ -197,8 +201,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Fighter subclass of your choice. The Champion subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Fighter levels. For the rest of your career, you gain each of your subclass’s features that are of your Fighter level or lower."
           }
         }
@@ -214,9 +216,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Fighter levels 6, 8, 12, 14, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ]
@@ -496,8 +496,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ]
@@ -551,9 +555,6 @@
                 "kind": "passive",
                 "effects": [
                   "advantage:initiative"
-                ],
-                "skillReferences": [
-                  "athletics"
                 ]
               }
             }
@@ -570,11 +571,15 @@
               "type": "Passive",
               "mechanics": {
                 "kind": "passive",
-                "requiresChoice": true,
-                "choiceKind": "feat",
                 "effects": [
                   "fighting-style"
-                ]
+                ],
+                "choiceSpec": {
+                  "kind": "feat",
+                  "count": 1,
+                  "featCategory": "FightingStyle",
+                  "prompt": "Additional Fighting Style: Choose 1 Fighting Style feat."
+                }
               }
             }
           ]

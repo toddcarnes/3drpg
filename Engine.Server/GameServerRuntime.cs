@@ -4788,6 +4788,16 @@ public sealed class GameServerRuntime
             }
         }
 
+        Dictionary<string, IReadOnlyList<string>>? subChoices = null;
+        if (selection.SubChoices is not null)
+        {
+            subChoices = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var kvp in selection.SubChoices)
+            {
+                subChoices[kvp.Key] = kvp.Value.ToArray();
+            }
+        }
+
         choices = new LevelUpChoices(
             ClassId: classId,
             HitPointGainMode: hpMode,
@@ -4796,6 +4806,7 @@ public sealed class GameServerRuntime
             FeatId: selection.FeatId,
             FeatAbilityIncrease: featAbilityIncrease,
             FeatureChoiceGroups: featureChoices,
+            SubChoices: subChoices,
             CantripChoices: selection.CantripChoices,
             PreparedSpellChoices: selection.PreparedSpellChoices,
             SpellbookChoices: selection.SpellbookChoices,
@@ -4859,21 +4870,47 @@ public sealed class GameServerRuntime
                 .Select(chosen => new LevelUpChosenFeatureMessage
                 {
                     GroupKey = chosen.GroupKey,
-                    FeatureName = chosen.FeatureName,
+                    FeatureName = chosen.SubChoiceSummary ?? chosen.FeatureName,
                     OptionId = chosen.OptionId,
-                    OptionLabel = ResolveChoiceOptionLabel(content, chosen.OptionId),
+                    OptionLabel = chosen.OptionLabel ?? ResolveChoiceOptionLabel(content, chosen.OptionId),
                     GrantsExpertise = chosen.GrantsExpertise,
                 })
                 .ToArray(),
             NewCantripNames = preview.NewCantrips.Select(spell => spell.Name).ToArray(),
             NewPreparedSpellNames = preview.NewPreparedSpells.Select(spell => spell.Name).ToArray(),
             NewSpellbookSpellNames = preview.NewSpellbookSpells.Select(spell => spell.Name).ToArray(),
-            NewInvocationNames = preview.NewInvocations.ToArray(),
+            NewInvocationNames = preview.NewInvocations
+                .Select(id => ResolveOptionSetLabel(classDefinition, id))
+                .ToArray(),
             SpellSlotsBefore = new Dictionary<int, int>(preview.SlotsBefore),
             SpellSlotsAfter = new Dictionary<int, int>(preview.SlotsAfter),
             MaxSpellSlotsBefore = new Dictionary<int, int>(preview.MaxSlotsBefore),
             MaxSpellSlotsAfter = new Dictionary<int, int>(preview.MaxSlotsAfter),
         };
+    }
+
+    private static string ResolveOptionSetLabel(ClassDefinition classDefinition, string optionId)
+    {
+        IEnumerable<IReadOnlyDictionary<string, IReadOnlyList<ChoiceOptionDefinition>>> sets =
+            (classDefinition.ChoiceOptionSets is null
+                ? Array.Empty<IReadOnlyDictionary<string, IReadOnlyList<ChoiceOptionDefinition>>>()
+                : new[] { classDefinition.ChoiceOptionSets })
+            .Concat((classDefinition.Subclasses ?? Array.Empty<SubclassDefinition>())
+                .Where(sc => sc.ChoiceOptionSets is not null)
+                .Select(sc => sc.ChoiceOptionSets!));
+        foreach (var set in sets)
+        {
+            foreach (var options in set.Values)
+            {
+                var match = options.FirstOrDefault(o => string.Equals(o.Id, optionId, StringComparison.OrdinalIgnoreCase));
+                if (match is not null)
+                {
+                    return match.Name;
+                }
+            }
+        }
+
+        return System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(optionId.Replace('-', ' '));
     }
 
     private static string ResolveChoiceOptionLabel(GameContent content, string optionId)
@@ -4977,83 +5014,159 @@ public sealed class GameServerRuntime
             return baseDescription;
         }
 
-        string? suffix = null;
-        var choicePrefix = $"class:{character.ClassId}:{feature.Id}:";
-        if (string.Equals(mechanics.ChoiceKind, "expertise", StringComparison.OrdinalIgnoreCase) &&
-            sheet.Proficiencies.ExpertiseSkills.Count > 0)
+        var specs = ChoiceRules.GetSpecs(mechanics);
+        var pieces = new List<string>();
+        if (specs.Count > 0)
         {
-            var names = sheet.Proficiencies.ExpertiseSkills
-                .Select(id => this.Content.Skills.TryGetValue(id, out var sk) ? sk.Name : id)
-                .OrderBy(n => n, StringComparer.Ordinal);
-            suffix = $"Chosen: {string.Join(", ", names)}";
-        }
-        else if (string.Equals(mechanics.ChoiceKind, "weapon-mastery", StringComparison.OrdinalIgnoreCase) &&
-                 character.WeaponMasteries.Count > 0)
-        {
-            var names = character.WeaponMasteries
-                .Select(id =>
+            var classLevel = character.Progression.ClassLevels.TryGetValue(character.ClassId, out var level) ? level : 1;
+            var context = new ChoiceRuleContext
+            {
+                Character = character,
+                Content = this.Content,
+                ClassId = character.ClassId,
+                ClassLevel = classLevel,
+                KnownOptionIds = ChoiceRules.CollectOptionIds(character.Progression.FeatureChoices),
+                KnownInvocations = character.Spellcasting.Invocations,
+                ProficiencyGrants = character.ProficiencyGrants,
+                WeaponMasteries = character.WeaponMasteries,
+                Languages = character.Languages,
+                ToolProficiencies = SkillRules.DeriveProficiencies(character.ProficiencyGrants).Tools.ToArray(),
+            };
+            var baseKey = $"class:{character.ClassId}:{feature.Id}";
+            var showedWeaponMasteries = false;
+            for (var index = 0; index < specs.Count; index++)
+            {
+                var spec = specs[index];
+                var groupKey = ChoiceRules.GetGroupKey(baseKey, character.ClassId, spec, index, specs.Count);
+                IReadOnlyList<string>? selected;
+                if (string.Equals(spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))
                 {
-                    if (!this.Content.Items.TryGetValue(id, out var item))
+                    selected = character.Spellcasting.Invocations;
+                }
+                else if (!character.Progression.FeatureChoices.TryGetValue(groupKey, out selected))
+                {
+                    selected = null;
+                }
+
+                if (selected is null || selected.Count == 0)
+                {
+                    continue;
+                }
+
+                if (string.Equals(spec.Kind, ChoiceSpecKinds.WeaponMastery, StringComparison.OrdinalIgnoreCase))
+                {
+                    if (!showedWeaponMasteries && character.WeaponMasteries.Count > 0)
                     {
-                        return id;
+                        var names = character.WeaponMasteries.Select(id => FormatWeaponMasteryLabel(this.Content, id));
+                        pieces.Add($"Chosen: {string.Join(", ", names)}");
+                        showedWeaponMasteries = true;
                     }
 
-                    var mastery = item.Mechanics?.Weapon?.MasteryProperty;
-                    return mastery is not null ? $"{item.Name} ({mastery})" : item.Name;
-                });
-            suffix = $"Chosen: {string.Join(", ", names)}";
-        }
-        else if (string.Equals(mechanics.ChoiceKind, "feat", StringComparison.OrdinalIgnoreCase) &&
-                 Enum.TryParse<FeatCategory>(mechanics.ChoiceFilter, ignoreCase: true, out var reqCategory))
-        {
-            var chosenFeats = character.Progression.FeatIds
-                .Where(id => this.Content.Feats.TryGetValue(id, out var f) && f.Category == reqCategory)
-                .Select(id => this.Content.Feats[id].Name)
-                .ToArray();
-            if (chosenFeats.Length > 0)
-            {
-                suffix = $"Chosen: {string.Join(", ", chosenFeats)}";
+                    continue;
+                }
+
+                var definitions = spec.Kind is ChoiceSpecKinds.OptionSet or ChoiceSpecKinds.Invocations or ChoiceSpecKinds.FixedOptions
+                    ? ChoiceRules.ResolveOptionDefinitions(spec, context).ToDictionary(d => d.Id, StringComparer.OrdinalIgnoreCase)
+                    : null;
+                var labels = new List<string>();
+                for (var instance = 0; instance < selected.Count; instance++)
+                {
+                    var id = selected[instance];
+                    string label;
+                    ChoiceOptionDefinition? definition = null;
+                    if (definitions is not null && definitions.TryGetValue(id, out definition))
+                    {
+                        label = definition.Name;
+                    }
+                    else if (string.Equals(spec.Kind, ChoiceSpecKinds.Skill, StringComparison.OrdinalIgnoreCase))
+                    {
+                        label = ResolveChoiceOptionLabel(this.Content, id) + (string.Equals(spec.Grant, "expertise", StringComparison.OrdinalIgnoreCase) ? " (Expertise)" : string.Empty);
+                    }
+                    else if (string.Equals(spec.Kind, ChoiceSpecKinds.Feat, StringComparison.OrdinalIgnoreCase) ||
+                             string.Equals(spec.Kind, ChoiceSpecKinds.OriginFeat, StringComparison.OrdinalIgnoreCase))
+                    {
+                        label = this.Content.Feats.TryGetValue(id, out var feat) ? feat.Name : id;
+                    }
+                    else if (string.Equals(spec.Kind, ChoiceSpecKinds.Language, StringComparison.OrdinalIgnoreCase))
+                    {
+                        label = this.Content.Languages.TryGetValue(id, out var language) ? language.Name : id;
+                    }
+                    else
+                    {
+                        label = ResolveChoiceOptionLabel(this.Content, id);
+                    }
+
+                    if (definition?.SubChoices is { Count: > 0 } subSpecs)
+                    {
+                        var subParts = new List<string>();
+                        for (var subIndex = 0; subIndex < subSpecs.Count; subIndex++)
+                        {
+                            var subSpec = subSpecs[subIndex];
+                            var subKey = ChoiceRules.GetSubChoiceKey(groupKey, definition.Id, instance, string.IsNullOrWhiteSpace(subSpec.Key) ? $"value{subIndex}" : subSpec.Key!);
+                            if (character.Progression.ChoiceSubSelections.TryGetValue(subKey, out var subValues) && subValues.Count > 0)
+                            {
+                                var subLabels = subValues.Select(v => ResolveChoiceOptionLabel(this.Content, v));
+                                subParts.Add(string.Join(", ", subLabels));
+                            }
+                        }
+
+                        if (subParts.Count > 0)
+                        {
+                            label += $" ({string.Join("; ", subParts)})";
+                        }
+                    }
+
+                    labels.Add(label);
+                }
+
+                if (labels.Count > 0)
+                {
+                    var labelText = string.Join(", ", labels);
+                    if (string.Equals(spec.Kind, ChoiceSpecKinds.Language, StringComparison.OrdinalIgnoreCase))
+                    {
+                        pieces.Add($"Languages: {labelText}");
+                    }
+                    else if (string.Equals(spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))
+                    {
+                        pieces.Add($"Invocations: {labelText}");
+                    }
+                    else
+                    {
+                        pieces.Add($"Chosen: {labelText}");
+                    }
+                }
             }
         }
-        else if ((string.Equals(mechanics.ChoiceKind, "language", StringComparison.OrdinalIgnoreCase) ||
-                  mechanics.GrantedLanguages is { Count: > 0 }) &&
-                 character.Languages.Count > 0)
+
+        if (specs.All(s => !string.Equals(s.Kind, ChoiceSpecKinds.Language, StringComparison.OrdinalIgnoreCase)) &&
+            mechanics.GrantedLanguages is { Count: > 0 } &&
+            character.Languages.Count > 0)
         {
             var langNames = character.Languages
                 .Select(id => this.Content.Languages.TryGetValue(id, out var l) ? l.Name : id);
-            suffix = $"Languages: {string.Join(", ", langNames)}";
+            pieces.Add($"Languages: {string.Join(", ", langNames)}");
         }
-        else if ((string.Equals(mechanics.ChoiceKind, "skill-proficiency", StringComparison.OrdinalIgnoreCase) ||
-                  string.Equals(mechanics.ChoiceKind, "expertise", StringComparison.OrdinalIgnoreCase)) &&
-                 character.Progression.FeatureChoices.Any(fc => fc.StartsWith(choicePrefix, StringComparison.OrdinalIgnoreCase)))
+        else if (specs.Count == 0 && mechanics.GrantedLanguages is { Count: > 0 } && character.Languages.Count > 0)
         {
-            var grantsExpertise = string.Equals(mechanics.ChoiceGrant, "expertise", StringComparison.OrdinalIgnoreCase) ||
-                                  string.Equals(mechanics.ChoiceKind, "expertise", StringComparison.OrdinalIgnoreCase);
-            var picked = character.Progression.FeatureChoices
-                .Where(fc => fc.StartsWith(choicePrefix, StringComparison.OrdinalIgnoreCase))
-                .Select(fc => ResolveChoiceOptionLabel(this.Content, fc[choicePrefix.Length..]) + (grantsExpertise ? " (Expertise)" : string.Empty))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-            if (picked.Length > 0)
-            {
-                suffix = $"Chosen: {string.Join(", ", picked)}";
-            }
-        }
-        else if (string.Equals(mechanics.ChoiceKind, "feature-choice", StringComparison.OrdinalIgnoreCase))
-        {
-            var picked = character.Progression.FeatureChoices
-                .Where(fc => fc.StartsWith(choicePrefix, StringComparison.OrdinalIgnoreCase))
-                .Select(fc => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(fc[choicePrefix.Length..].Replace('-', ' ')))
-                .ToArray();
-            if (picked.Length > 0)
-            {
-                suffix = $"Chosen: {string.Join(", ", picked)}";
-            }
+            var langNames = character.Languages
+                .Select(id => this.Content.Languages.TryGetValue(id, out var l) ? l.Name : id);
+            pieces.Add($"Languages: {string.Join(", ", langNames)}");
         }
 
-        return string.IsNullOrWhiteSpace(suffix)
+        return pieces.Count == 0
             ? baseDescription
-            : $"{baseDescription} [{suffix}]";
+            : $"{baseDescription} [{string.Join("; ", pieces)}]";
+    }
+
+    private static string FormatWeaponMasteryLabel(GameContent content, string weaponId)
+    {
+        if (!content.Items.TryGetValue(weaponId, out var item))
+        {
+            return weaponId;
+        }
+
+        var mastery = item.Mechanics?.Weapon?.MasteryProperty;
+        return mastery is not null ? $"{item.Name} ({mastery})" : item.Name;
     }
 
     private static WorldState SeedWorldState(GameContent content, string? initialWorldStateId)

@@ -170,7 +170,7 @@ public static class CharacterCreationRules
                 var nextIndex = -1;
                 for (var i = 0; i < pendingChoices.Count; i++)
                 {
-                    if (!state.ResolvedFeatureChoices.ContainsKey(pendingChoices[i].Key))
+                    if (!IsPendingFeatureChoiceResolved(state, pendingChoices[i]))
                     {
                         nextIndex = i;
                         break;
@@ -564,28 +564,50 @@ public static class CharacterCreationRules
             }
         }
 
-        var originFeatId = ResolveOriginFeatId(background, content);
         var pendingChoices = GetPendingFeatureChoices(state, content);
         foreach (var pending in pendingChoices)
         {
-            if (!state.ResolvedFeatureChoices.TryGetValue(pending.Key, out var picked) || picked.Count != pending.Count)
+            if (IsPendingFeatureChoiceResolved(state, pending))
             {
-                return Fail(state, rng, "missing_prerequisite", $"Missing required choice for '{pending.Title}'.");
+                continue;
+            }
+
+            return Fail(state, rng, "missing_prerequisite", $"Missing required choice for '{pending.Title}'.");
+        }
+
+        var snapshot = BuildCreationDraftSnapshot(state, content)
+            ?? throw new InvalidOperationException("Creation draft context is unavailable.");
+        var slots = GetCreationChoiceSlots(state, content);
+        var invocationGroupKeys = slots
+            .Where(s => string.Equals(s.Spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))
+            .Select(s => ChoiceRules.GetGroupKey(s.BaseKey, classDefinition.Id, s.Spec, s.Index, s.Total))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var progressionFeatureChoices = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in state.ResolvedFeatureChoices)
+        {
+            if (!invocationGroupKeys.Contains(kvp.Key))
+            {
+                progressionFeatureChoices[kvp.Key] = kvp.Value;
             }
         }
 
-        var featIds = BuildFeatIds(originFeatId, pendingChoices, state);
-        var featureChoiceIds = BuildDiscreteFeatureChoiceIds(pendingChoices, state);
+        var progressionSubSelections = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in state.ResolvedChoiceSubSelections)
+        {
+            progressionSubSelections[kvp.Key] = kvp.Value;
+        }
+
         var progression = ProgressionInputs.LevelOne(classDefinition.Id) with
         {
             HitPointGains = new[] { classDefinition.HitDie },
-            FeatIds = featIds,
-            FeatureChoices = featureChoiceIds,
+            FeatIds = snapshot.FeatIds.ToArray(),
+            FeatureChoices = progressionFeatureChoices,
+            ChoiceSubSelections = progressionSubSelections,
         };
         var maxHp = ProgressionRules.CalculateMaxHp(progression, abilities);
-        var grants = BuildProficiencyGrants(state, classDefinition, species, background, pendingChoices, content);
-        var languages = BuildLanguages(state, classDefinition, species, background, pendingChoices);
-        var weaponMasteries = BuildWeaponMasteries(state, pendingChoices);
+        var grants = snapshot.Grants.ToArray();
+        var languages = snapshot.Languages.ToArray();
+        var weaponMasteries = snapshot.WeaponMasteries.ToArray();
 
         var tempCharacter = new Character
         {
@@ -612,6 +634,10 @@ public static class CharacterCreationRules
         {
             try
             {
+                var finalInvocations = snapshot.Invocations
+                    .Concat(state.Invocations ?? Array.Empty<string>())
+                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                    .ToArray();
                 tempCharacter = SpellRules.InitializeSpellcasting(
                     tempCharacter,
                     content,
@@ -619,7 +645,7 @@ public static class CharacterCreationRules
                     state.Cantrips ?? Array.Empty<string>(),
                     state.PreparedSpells ?? Array.Empty<string>(),
                     state.Spellbook,
-                    state.Invocations);
+                    finalInvocations);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
@@ -740,6 +766,7 @@ public static class CharacterCreationRules
             Spellbook = null,
             Invocations = null,
             FeatureChoices = null,
+            ChoiceSubSelections = null,
             CompletedSteps = state.Completed.Where(s => GetStepNumber(s) < GetStepNumber(CreationStep.Class)).ToArray(),
             CurrentStep = CreationStep.Class,
         };
@@ -823,6 +850,7 @@ public static class CharacterCreationRules
             SpeciesId = species.Id,
             LineageId = lineageId,
             FeatureChoices = null,
+            ChoiceSubSelections = null,
             CompletedSteps = state.Completed.Where(s => GetStepNumber(s) < GetStepNumber(CreationStep.Species)).ToArray(),
         };
         return Advance(updated, CreationStep.Species, rng);
@@ -846,10 +874,16 @@ public static class CharacterCreationRules
             BackgroundAbilityIncreases = null,
             BackgroundEquipmentOptionId = null,
             FeatureChoices = null,
+            ChoiceSubSelections = null,
             CompletedSteps = state.Completed.Where(s => GetStepNumber(s) < GetStepNumber(CreationStep.Background)).ToArray(),
         };
         return Advance(updated, CreationStep.Background, rng);
     }
+
+    private static bool IsPendingFeatureChoiceResolved(CreationState state, PendingFeatureChoice pending)
+        => pending.IsSubChoice
+            ? state.ResolvedChoiceSubSelections.ContainsKey(pending.Key)
+            : state.ResolvedFeatureChoices.ContainsKey(pending.Key);
 
     private static CreationResult ApplyFeatureChoice(CreationState state, CreationChoice choice, GameContent content, RngState rng)
     {
@@ -866,10 +900,10 @@ public static class CharacterCreationRules
         }
 
         var pendingChoices = GetPendingFeatureChoices(state, content);
-        var nextPending = pendingChoices.FirstOrDefault(p => !state.ResolvedFeatureChoices.ContainsKey(p.Key));
+        var nextPending = pendingChoices.FirstOrDefault(p => !IsPendingFeatureChoiceResolved(state, p));
         if (nextPending is null)
         {
-            return Advance(state, CreationStep.FeaturesAndLanguages, rng);
+            return AdvanceAfterFeatureChoices(state, content, rng);
         }
 
         if (!string.IsNullOrWhiteSpace(choice.Id) &&
@@ -879,48 +913,88 @@ public static class CharacterCreationRules
         }
 
         var ids = choice.Ids ?? (string.IsNullOrWhiteSpace(choice.SecondaryId) ? Array.Empty<string>() : new[] { choice.SecondaryId });
-        if (ids.Count != nextPending.Count)
+        IReadOnlyList<string> canonical;
+        if (nextPending.Group is not null)
         {
-            return Fail(state, rng, "invalid_selection", $"Choose exactly {nextPending.Count} option(s) for {nextPending.Title}.");
-        }
-
-        if (ids.Distinct(StringComparer.OrdinalIgnoreCase).Count() != ids.Count)
-        {
-            return Fail(state, rng, "invalid_selection", $"{nextPending.Title} selections cannot contain duplicates.");
-        }
-
-        var allowed = GetAllowedOptionsForPendingChoice(state, nextPending, content);
-        var allowedMap = allowed.ToDictionary(o => o.Id, o => o.Id, StringComparer.OrdinalIgnoreCase);
-        var canonical = new List<string>(ids.Count);
-        foreach (var id in ids)
-        {
-            if (!allowedMap.TryGetValue(id, out var canonicalId))
+            var snapshot = BuildCreationDraftSnapshot(state, content)
+                ?? throw new InvalidOperationException("Creation draft context is unavailable.");
+            var ctx = snapshot.Context with { SelectedOptionIdsInGroup = ids };
+            var validation = ChoiceRules.ValidateSelection(nextPending.Key, nextPending.Spec!, ids, ctx);
+            if (validation.Errors.Count > 0)
             {
-                return Fail(state, rng, "invalid_selection", $"Option '{id}' is not valid for {nextPending.Title}.");
+                return Fail(state, rng, "invalid_selection", validation.Errors[0].Message);
             }
 
-            canonical.Add(canonicalId);
+            canonical = validation.CanonicalSelection;
+        }
+        else
+        {
+            if (ids.Count != nextPending.Count)
+            {
+                return Fail(state, rng, "invalid_selection", $"Choose exactly {nextPending.Count} option(s) for {nextPending.Title}.");
+            }
+
+            if (ids.Distinct(StringComparer.OrdinalIgnoreCase).Count() != ids.Count)
+            {
+                return Fail(state, rng, "invalid_selection", $"{nextPending.Title} selections cannot contain duplicates.");
+            }
+
+            var allowed = GetAllowedOptionsForPendingChoice(state, nextPending, content);
+            var allowedMap = allowed.ToDictionary(o => o.Id, o => o.Id, StringComparer.OrdinalIgnoreCase);
+            var list = new List<string>(ids.Count);
+            foreach (var id in ids)
+            {
+                if (!allowedMap.TryGetValue(id, out var canonicalId))
+                {
+                    return Fail(state, rng, "invalid_selection", $"Option '{id}' is not valid for {nextPending.Title}.");
+                }
+
+                list.Add(canonicalId);
+            }
+
+            canonical = list;
         }
 
-        var updatedMap = new Dictionary<string, IReadOnlyList<string>>(state.ResolvedFeatureChoices, StringComparer.Ordinal)
+        CreationState updated;
+        if (nextPending.IsSubChoice)
         {
-            [nextPending.Key] = canonical,
-        };
-        var updated = state with { FeatureChoices = updatedMap };
+            var updatedSubs = new Dictionary<string, IReadOnlyList<string>>(state.ResolvedChoiceSubSelections, StringComparer.OrdinalIgnoreCase)
+            {
+                [nextPending.Key] = canonical,
+            };
+            updated = state with { ChoiceSubSelections = updatedSubs };
+        }
+        else
+        {
+            var updatedMap = new Dictionary<string, IReadOnlyList<string>>(state.ResolvedFeatureChoices, StringComparer.OrdinalIgnoreCase)
+            {
+                [nextPending.Key] = canonical,
+            };
+            updated = state with { FeatureChoices = updatedMap };
+        }
 
-        var hasMore = pendingChoices.Any(p => !updatedMap.ContainsKey(p.Key));
+        var hasMore = GetPendingFeatureChoices(updated, content)
+            .Any(p => !IsPendingFeatureChoiceResolved(updated, p));
         if (hasMore)
         {
             return new CreationResult(true, updated, null, rng);
         }
 
-        var advanced = Advance(updated, CreationStep.FeaturesAndLanguages, rng);
+        return AdvanceAfterFeatureChoices(updated, content, rng);
+    }
+
+    private static CreationResult AdvanceAfterFeatureChoices(CreationState state, GameContent content, RngState rng)
+    {
+        var advanced = Advance(state, CreationStep.FeaturesAndLanguages, rng);
         if (advanced.Success &&
-            !string.IsNullOrWhiteSpace(updated.ClassId) &&
-            content.Classes.TryGetValue(updated.ClassId, out var classDefinition) &&
-            classDefinition.Spellcasting is null)
+            !string.IsNullOrWhiteSpace(state.ClassId) &&
+            content.Classes.TryGetValue(state.ClassId, out var classDefinition))
         {
-            advanced = Advance(advanced.State, CreationStep.Spells, rng);
+            var spellsAlreadyChosen = state.Cantrips is not null || state.PreparedSpells is not null || state.Spellbook is not null;
+            if (classDefinition.Spellcasting is null || spellsAlreadyChosen)
+            {
+                advanced = Advance(advanced.State, CreationStep.Spells, rng);
+            }
         }
 
         return advanced;
@@ -1060,6 +1134,11 @@ public static class CharacterCreationRules
             Spellbook = spellbook?.ToArray() ?? Array.Empty<string>(),
             Invocations = invocations?.ToArray() ?? Array.Empty<string>(),
         };
+        if (GetPendingFeatureChoices(updated, content).Any(p => !IsPendingFeatureChoiceResolved(updated, p)))
+        {
+            return new CreationResult(true, updated with { CurrentStep = CreationStep.FeaturesAndLanguages }, null, rng);
+        }
+
         return Advance(updated, CreationStep.Spells, rng);
     }
 
@@ -1259,24 +1338,325 @@ public static class CharacterCreationRules
         string? ChoiceFilter = null,
         IReadOnlyList<string>? SkillReferences = null,
         IReadOnlyList<string>? ChoiceOptions = null,
-        string? ChoiceGrant = null);
+        string? ChoiceGrant = null,
+        ChoiceSpec? Spec = null,
+        ChoiceGroupDefinition? Group = null,
+        bool IsSubChoice = false,
+        string? FeatureId = null,
+        string? FeatureName = null);
+
+    private sealed record CreationChoiceSlot(
+        string BaseKey,
+        string Title,
+        ChoiceSpec Spec,
+        int Index,
+        int Total,
+        string FeatureId,
+        string FeatureName);
+
+    private sealed record CreationDraftSnapshot(
+        ClassDefinition ClassDefinition,
+        Character Character,
+        ChoiceRuleContext Context,
+        List<ProficiencyGrant> Grants,
+        List<string> WeaponMasteries,
+        List<string> Languages,
+        List<string> FeatIds,
+        List<string> Invocations,
+        Dictionary<string, IReadOnlyList<string>> SubChoices);
+
+    private static IReadOnlyList<CreationChoiceSlot> GetCreationChoiceSlots(CreationState state, GameContent content)
+    {
+        var slots = new List<CreationChoiceSlot>();
+        if (!string.IsNullOrWhiteSpace(state.SpeciesId) && content.Species.TryGetValue(state.SpeciesId, out var species))
+        {
+            AddTraitSlots(slots, species.Traits, $"species:{species.Id}");
+            if (!string.IsNullOrWhiteSpace(state.LineageId) &&
+                species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, state.LineageId, StringComparison.OrdinalIgnoreCase)) is { } lineage)
+            {
+                AddTraitSlots(slots, lineage.Traits, $"lineage:{lineage.Id}");
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.ClassId) &&
+            content.Classes.TryGetValue(state.ClassId, out var classDefinition))
+        {
+            foreach (var feature in GetClassLevelOneFeatures(classDefinition))
+            {
+                var specs = ChoiceRules.GetSpecs(feature.Mechanics);
+                for (var i = 0; i < specs.Count; i++)
+                {
+                    slots.Add(new CreationChoiceSlot(
+                        $"class:{classDefinition.Id}:{feature.Id}",
+                        feature.Name,
+                        specs[i],
+                        i,
+                        specs.Count,
+                        feature.Id,
+                        feature.Name));
+                }
+            }
+        }
+
+        return slots;
+    }
+
+    private static void AddTraitSlots(List<CreationChoiceSlot> slots, IReadOnlyList<TraitDefinition> traits, string sourcePrefix)
+    {
+        foreach (var trait in traits)
+        {
+            var specs = ChoiceRules.GetSpecs(trait.Mechanics);
+            for (var i = 0; i < specs.Count; i++)
+            {
+                slots.Add(new CreationChoiceSlot(
+                    $"{sourcePrefix}:{trait.Id}",
+                    trait.Name,
+                    specs[i],
+                    i,
+                    specs.Count,
+                    trait.Id,
+                    trait.Name));
+            }
+        }
+    }
+
+    private static IReadOnlyList<FeatureDefinition> GetClassLevelOneFeatures(ClassDefinition classDefinition)
+    {
+        if (!classDefinition.LevelFeatures.TryGetValue(1, out var levelOne))
+        {
+            return Array.Empty<FeatureDefinition>();
+        }
+
+        return levelOne.Features;
+    }
+
+    private static CreationDraftSnapshot? BuildCreationDraftSnapshot(CreationState state, GameContent content)
+    {
+        if (string.IsNullOrWhiteSpace(state.ClassId) ||
+            !content.Classes.TryGetValue(state.ClassId, out var classDefinition) ||
+            string.IsNullOrWhiteSpace(state.SpeciesId) ||
+            !content.Species.TryGetValue(state.SpeciesId, out var species) ||
+            string.IsNullOrWhiteSpace(state.BackgroundId) ||
+            !content.Backgrounds.TryGetValue(state.BackgroundId, out var background))
+        {
+            return null;
+        }
+
+        var abilities = state.BaseAbilityScores is not null && state.BackgroundAbilityIncreases is not null
+            ? GetFinalAbilityScores(state, content)
+            : AbilityScores.AllTen;
+        var grants = new List<ProficiencyGrant>();
+        foreach (var skill in state.ChosenSkills ?? Array.Empty<string>())
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Skill, skill, $"class:{classDefinition.Id}"));
+        }
+
+        foreach (var skill in background.SkillProficiencies)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Skill, skill, $"background:{background.Id}"));
+        }
+
+        foreach (var ability in classDefinition.SavingThrowProficiencies)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.SavingThrow, ability.ToString(), $"class:{classDefinition.Id}"));
+        }
+
+        foreach (var tool in background.ToolProficiencies.Where(t => !string.IsNullOrWhiteSpace(t.ToolId)))
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Tool, tool.ToolId!, $"background:{background.Id}"));
+        }
+
+        foreach (var tool in classDefinition.ToolProficiencies.Where(t => !string.IsNullOrWhiteSpace(t.ToolId)))
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Tool, tool.ToolId!, $"class:{classDefinition.Id}"));
+        }
+
+        foreach (var weapon in classDefinition.WeaponProficiencies)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Weapon, weapon, $"class:{classDefinition.Id}"));
+        }
+
+        foreach (var armor in classDefinition.ArmorTraining)
+        {
+            grants.Add(new ProficiencyGrant(ProficiencyKind.Armor, armor, $"class:{classDefinition.Id}"));
+        }
+
+        var languages = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "common" };
+        foreach (var lang in species.Languages.Concat(background.Languages))
+        {
+            languages.Add(lang);
+        }
+
+        foreach (var trait in species.Traits)
+        {
+            languages.UnionWith(trait.Mechanics?.GrantedLanguages ?? Array.Empty<string>());
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.LineageId) &&
+            species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, state.LineageId, StringComparison.OrdinalIgnoreCase)) is { } selectedLineage)
+        {
+            foreach (var trait in selectedLineage.Traits)
+            {
+                languages.UnionWith(trait.Mechanics?.GrantedLanguages ?? Array.Empty<string>());
+            }
+        }
+
+        foreach (var feature in GetClassLevelOneFeatures(classDefinition))
+        {
+            languages.UnionWith(feature.Mechanics?.GrantedLanguages ?? Array.Empty<string>());
+        }
+
+        var weaponMasteries = new List<string>();
+        var feats = new List<string>();
+        var originFeatId = ResolveOriginFeatId(background, content);
+        if (!string.IsNullOrWhiteSpace(originFeatId))
+        {
+            feats.Add(originFeatId);
+        }
+
+        var invocations = new List<string>();
+        var featureChoices = new Dictionary<string, IReadOnlyList<string>>(state.ResolvedFeatureChoices, StringComparer.OrdinalIgnoreCase);
+        var slots = GetCreationChoiceSlots(state, content);
+        foreach (var slot in slots)
+        {
+            var key = ChoiceRules.GetGroupKey(slot.BaseKey, classDefinition.Id, slot.Spec, slot.Index, slot.Total);
+            if (!featureChoices.TryGetValue(key, out var picked))
+            {
+                continue;
+            }
+
+            switch (slot.Spec.Kind)
+            {
+                case ChoiceSpecKinds.Skill:
+                    foreach (var skill in picked)
+                    {
+                        grants.Add(new ProficiencyGrant(
+                            ProficiencyKind.Skill,
+                            skill,
+                            key,
+                            GrantsExpertise: string.Equals(slot.Spec.Grant, "expertise", StringComparison.OrdinalIgnoreCase)));
+                    }
+
+                    break;
+                case ChoiceSpecKinds.WeaponMastery:
+                    weaponMasteries.AddRange(picked);
+                    break;
+                case ChoiceSpecKinds.Language:
+                    languages.UnionWith(picked);
+                    break;
+                case ChoiceSpecKinds.Feat:
+                case ChoiceSpecKinds.OriginFeat:
+                    feats.AddRange(picked);
+                    break;
+                case ChoiceSpecKinds.Invocations:
+                    invocations.AddRange(picked);
+                    break;
+            }
+        }
+
+        foreach (var kvp in featureChoices)
+        {
+            if (kvp.Key == "standard-languages")
+            {
+                languages.UnionWith(kvp.Value);
+            }
+            else if (kvp.Key.Contains(":tool:", StringComparison.Ordinal))
+            {
+                foreach (var toolId in kvp.Value)
+                {
+                    grants.Add(new ProficiencyGrant(ProficiencyKind.Tool, toolId, kvp.Key));
+                }
+            }
+        }
+
+        if (state.Invocations is not null)
+        {
+            invocations.AddRange(state.Invocations);
+        }
+
+        invocations = invocations.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        feats = feats.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        weaponMasteries = weaponMasteries.Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(w => w, StringComparer.Ordinal).ToList();
+        var languageArray = languages.OrderBy(l => l, StringComparer.Ordinal).ToArray();
+        var spellcasting = classDefinition.Spellcasting is not null &&
+                           (state.Cantrips is not null || state.PreparedSpells is not null || state.Spellbook is not null || invocations.Count > 0)
+            ? new SpellcastingState(
+                state.Cantrips ?? Array.Empty<string>(),
+                state.PreparedSpells ?? Array.Empty<string>(),
+                state.Spellbook ?? Array.Empty<string>(),
+                new Dictionary<int, int>(),
+                KnownInvocations: invocations.ToArray())
+            : SpellcastingState.Empty;
+        var progression = ProgressionInputs.LevelOne(classDefinition.Id) with
+        {
+            HitPointGains = new[] { classDefinition.HitDie },
+            FeatIds = feats.ToArray(),
+            FeatureChoices = featureChoices,
+            ChoiceSubSelections = state.ResolvedChoiceSubSelections,
+        };
+        var character = new Character
+        {
+            Id = Guid.Empty,
+            OwnerId = state.PlayerId,
+            Name = string.IsNullOrWhiteSpace(state.CharacterName) ? "Draft" : state.CharacterName!,
+            Alignment = state.Alignment ?? CharacterAlignment.Neutral,
+            ClassId = classDefinition.Id,
+            SpeciesId = species.Id,
+            LineageId = state.LineageId,
+            BackgroundId = background.Id,
+            AbilityScores = abilities,
+            Progression = progression,
+            Inventory = InventoryState.Empty,
+            Spellcasting = spellcasting,
+            ProficiencyGrants = grants,
+            Languages = languageArray,
+            WeaponMasteries = weaponMasteries.ToArray(),
+        };
+        var context = new ChoiceRuleContext
+        {
+            Character = character,
+            Content = content,
+            ClassId = classDefinition.Id,
+            ClassLevel = 1,
+            KnownOptionIds = ChoiceRules.CollectOptionIds(featureChoices),
+            KnownInvocations = invocations,
+            ProficiencyGrants = grants,
+            WeaponMasteries = weaponMasteries,
+            Languages = languageArray,
+            ToolProficiencies = SkillRules.DeriveProficiencies(grants).Tools.ToArray(),
+        };
+        return new CreationDraftSnapshot(
+            classDefinition,
+            character,
+            context,
+            grants,
+            weaponMasteries,
+            languageArray.ToList(),
+            feats,
+            invocations,
+            new Dictionary<string, IReadOnlyList<string>>(state.ResolvedChoiceSubSelections, StringComparer.OrdinalIgnoreCase));
+    }
 
     private static IReadOnlyList<PendingFeatureChoice> GetPendingFeatureChoices(CreationState state, GameContent content)
     {
         var list = new List<PendingFeatureChoice>();
-
-        // 1. Species & Lineage trait choices (before class Expertise so species skills count toward Expertise)
-        if (!string.IsNullOrWhiteSpace(state.SpeciesId) && content.Species.TryGetValue(state.SpeciesId, out var species))
+        var snapshot = BuildCreationDraftSnapshot(state, content);
+        if (snapshot is null)
         {
-            AddTraitChoices(list, species.Traits, $"species:{species.Id}");
-            if (!string.IsNullOrWhiteSpace(state.LineageId) &&
-                species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, state.LineageId, StringComparison.OrdinalIgnoreCase)) is { } lineage)
-            {
-                AddTraitChoices(list, lineage.Traits, $"lineage:{lineage.Id}");
-            }
+            return list;
         }
 
-        // 2. Universal SRD 5.2.1 starting languages: Common (automatic) + 2 Standard languages
+        var slots = GetCreationChoiceSlots(state, content);
+        foreach (var slot in slots)
+        {
+            if (slot.BaseKey.StartsWith("class:", StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            AddChoiceSpecPending(list, slot, state, snapshot, content);
+        }
+
         if (content.Languages.Count > 0)
         {
             list.Add(new PendingFeatureChoice(
@@ -1289,7 +1669,6 @@ public static class CharacterCreationRules
                 ChoiceFilter: "Standard"));
         }
 
-        // 3. Tool proficiency category/choose picks from Background & Class
         if (!string.IsNullOrWhiteSpace(state.BackgroundId) && content.Backgrounds.TryGetValue(state.BackgroundId, out var bgForTools))
         {
             AddToolChoices(list, bgForTools.ToolProficiencies, $"background:{bgForTools.Id}", bgForTools.Name);
@@ -1300,50 +1679,104 @@ public static class CharacterCreationRules
             AddToolChoices(list, clsForTools.ToolProficiencies, $"class:{clsForTools.Id}", clsForTools.Name);
         }
 
-        // 4. Level-1 Class feature choices (excluding invocations handled in Spells step)
-        if (!string.IsNullOrWhiteSpace(state.ClassId) &&
-            content.Classes.TryGetValue(state.ClassId, out var cls) &&
-            cls.LevelFeatures.TryGetValue(1, out var levelOne))
+        foreach (var slot in slots)
         {
-            foreach (var feature in levelOne.Features)
+            if (!slot.BaseKey.StartsWith("class:", StringComparison.Ordinal))
             {
-                var mechanics = feature.Mechanics;
-                if (mechanics is null || !mechanics.RequiresChoice || string.IsNullOrWhiteSpace(mechanics.ChoiceKind))
-                {
-                    continue;
-                }
-
-                if (string.Equals(mechanics.ChoiceKind, "invocation", StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                var count = mechanics.ChoiceCount ?? 1;
-                var prompt = mechanics.ChoiceKind switch
-                {
-                    "expertise" => $"{feature.Name}: Choose {count} proficient skill(s) for Expertise.",
-                    "language" => $"{feature.Name}: Choose {count} additional language(s).",
-                    "weapon-mastery" => $"{feature.Name}: Choose {count} proficient weapon(s) to master.",
-                    "feat" => $"{feature.Name}: Choose {count} {mechanics.ChoiceFilter ?? string.Empty} feat(s).".Replace("  ", " "),
-                    "feature-choice" => $"{feature.Name}: Choose {count} option(s).",
-                    _ => $"{feature.Name}: Choose {count} option(s).",
-                };
-
-                list.Add(new PendingFeatureChoice(
-                    $"class:{cls.Id}:{feature.Id}",
-                    feature.Name,
-                    prompt,
-                    mechanics.ChoiceKind,
-                    count,
-                    $"class:{cls.Id}:{feature.Id}",
-                    mechanics.ChoiceFilter,
-                    mechanics.SkillReferences,
-                    mechanics.ChoiceOptions,
-                    mechanics.ChoiceGrant));
+                continue;
             }
+
+            AddChoiceSpecPending(list, slot, state, snapshot, content);
         }
 
         return list;
+    }
+
+    private static void AddChoiceSpecPending(
+        List<PendingFeatureChoice> list,
+        CreationChoiceSlot slot,
+        CreationState state,
+        CreationDraftSnapshot snapshot,
+        GameContent content)
+    {
+        var groupKey = ChoiceRules.GetGroupKey(slot.BaseKey, snapshot.ClassDefinition.Id, slot.Spec, slot.Index, slot.Total);
+        var effectiveSpec = slot.Spec;
+        var context = snapshot.Context with
+        {
+            SelectedOptionIdsInGroup = Array.Empty<string>(),
+        };
+        var isInvocationSpec = string.Equals(slot.Spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase);
+        if (!state.ResolvedFeatureChoices.TryGetValue(groupKey, out var picked))
+        {
+            if (isInvocationSpec)
+            {
+                var delta = ChoiceRules.GetInvocationDelta(snapshot.ClassDefinition, 1, snapshot.Invocations);
+                if (delta <= 0)
+                {
+                    return;
+                }
+
+                effectiveSpec = slot.Spec with { Count = delta };
+            }
+
+            var group = ChoiceRules.BuildGroup(groupKey, effectiveSpec, context, slot.Title);
+            if (group.Options.Count == 0)
+            {
+                return;
+            }
+
+            list.Add(new PendingFeatureChoice(
+                groupKey,
+                slot.Title,
+                group.Prompt,
+                effectiveSpec.Kind,
+                group.MinPicks,
+                groupKey,
+                Spec: effectiveSpec,
+                Group: group,
+                FeatureId: slot.FeatureId,
+                FeatureName: slot.FeatureName));
+            return;
+        }
+
+        if (isInvocationSpec)
+        {
+            effectiveSpec = slot.Spec with { Count = Math.Max(1, picked.Count) };
+        }
+
+        var subGroups = ChoiceRules.BuildSubChoiceGroups(
+            groupKey,
+            effectiveSpec,
+            picked,
+            context with { SelectedOptionIdsInGroup = picked });
+        var spellsNotChosenYet = state.Cantrips is null && state.PreparedSpells is null && state.Spellbook is null;
+        foreach (var subGroup in subGroups)
+        {
+            if (state.ResolvedChoiceSubSelections.ContainsKey(subGroup.Key))
+            {
+                continue;
+            }
+
+            if (subGroup.Options.Count == 0 && spellsNotChosenYet && snapshot.ClassDefinition.Spellcasting is not null)
+            {
+                continue;
+            }
+
+            list.Add(new PendingFeatureChoice(
+                subGroup.Key,
+                $"{slot.Title}: {subGroup.Title}",
+                subGroup.Prompt,
+                subGroup.Spec.Kind,
+                subGroup.MinPicks,
+                subGroup.Key,
+                Spec: subGroup.Spec,
+                Group: subGroup,
+                IsSubChoice: true,
+                FeatureId: slot.FeatureId,
+                FeatureName: slot.FeatureName));
+        }
+
+        _ = content;
     }
 
     private static void AddToolChoices(
@@ -1381,93 +1814,25 @@ public static class CharacterCreationRules
         }
     }
 
-    private static void AddTraitChoices(List<PendingFeatureChoice> list, IReadOnlyList<TraitDefinition> traits, string sourcePrefix)
-    {
-        foreach (var trait in traits)
-        {
-            var mechanics = trait.Mechanics;
-            if (mechanics is null || mechanics.ChoiceCount is not > 0)
-            {
-                continue;
-            }
-
-            var choiceKind = !string.IsNullOrWhiteSpace(mechanics.ChoiceKind)
-                ? mechanics.ChoiceKind
-                : mechanics.Kind;
-            var count = mechanics.ChoiceCount.Value;
-            var prompt = choiceKind switch
-            {
-                "skill-proficiency" => $"{trait.Name}: Choose {count} skill proficiency.",
-                "feat" => $"{trait.Name}: Choose {count} {mechanics.ChoiceFilter ?? string.Empty} feat.".Replace("  ", " "),
-                "language" => $"{trait.Name}: Choose {count} language(s).",
-                _ => $"{trait.Name}: Choose {count} option(s).",
-            };
-
-            list.Add(new PendingFeatureChoice(
-                $"{sourcePrefix}:{trait.Id}",
-                trait.Name,
-                prompt,
-                choiceKind,
-                count,
-                $"{sourcePrefix}:{trait.Id}",
-                mechanics.ChoiceFilter,
-                mechanics.SkillReferences));
-        }
-    }
-
     private static IReadOnlyList<CreationOption> GetAllowedOptionsForPendingChoice(
         CreationState state,
         PendingFeatureChoice pending,
         GameContent content)
     {
+        if (pending.Group is not null)
+        {
+            return pending.Group.Options
+                .Select(o => new CreationOption(
+                    o.Id,
+                    o.Label,
+                    o.Description,
+                    o.Metadata is null ? null : new Dictionary<string, string>(o.Metadata)))
+                .ToArray();
+        }
+
         var options = new List<CreationOption>();
         switch (pending.ChoiceKind)
         {
-            case "skill-proficiency":
-                var knownSkills = GetCurrentProficientSkills(state, content);
-                var candidateSkills = pending.SkillReferences is { Count: > 0 }
-                    ? pending.SkillReferences.Where(id => content.Skills.ContainsKey(id))
-                    : content.Skills.Keys;
-                foreach (var skillId in candidateSkills.Where(id => !knownSkills.Contains(id)).OrderBy(id => id, StringComparer.Ordinal))
-                {
-                    var skill = content.Skills[skillId];
-                    options.Add(new CreationOption(
-                        skill.Id,
-                        skill.Name,
-                        skill.Description,
-                        new Dictionary<string, string> { ["ability"] = skill.DefaultAbility.ToString() }));
-                }
-
-                break;
-
-            case "expertise":
-                var proficientSkills = GetCurrentProficientSkills(state, content);
-                var recommended = new HashSet<string>(pending.SkillReferences ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
-                foreach (var skillId in proficientSkills.OrderBy(id => id, StringComparer.Ordinal))
-                {
-                    if (content.Skills.TryGetValue(skillId, out var skill))
-                    {
-                        var desc = recommended.Contains(skillId)
-                            ? $"[Recommended] {skill.Description}"
-                            : skill.Description;
-                        options.Add(new CreationOption(
-                            skill.Id,
-                            skill.Name,
-                            desc,
-                            new Dictionary<string, string>
-                            {
-                                ["ability"] = skill.DefaultAbility.ToString(),
-                                ["recommended"] = recommended.Contains(skillId) ? "true" : "false",
-                            }));
-                    }
-                    else
-                    {
-                        options.Add(new CreationOption(skillId, skillId));
-                    }
-                }
-
-                break;
-
             case "language":
                 var knownLanguages = GetCurrentKnownLanguages(state, content);
                 var standardOnly = string.Equals(pending.ChoiceFilter, "Standard", StringComparison.OrdinalIgnoreCase);
@@ -1484,64 +1849,6 @@ public static class CharacterCreationRules
                         {
                             ["category"] = lang.Category.ToString(),
                         }));
-                }
-
-                break;
-
-            case "weapon-mastery":
-                if (!string.IsNullOrWhiteSpace(state.ClassId) && content.Classes.TryGetValue(state.ClassId, out var cls))
-                {
-                    var startingItemIds = GetChosenStartingEquipmentItemIds(state, content);
-                    var meleeOnly = string.Equals(pending.ChoiceFilter, "Melee", StringComparison.OrdinalIgnoreCase);
-                    foreach (var item in content.Items.Values
-                        .Where(i => i.Type == ItemType.Weapon && i.Mechanics?.Weapon?.MasteryProperty is not null)
-                        .Where(i => IsClassProficientWithWeapon(cls, i))
-                        .Where(i => !meleeOnly || i.Mechanics!.Weapon!.Category.Contains("Melee", StringComparison.OrdinalIgnoreCase))
-                        .OrderBy(i => i.Id, StringComparer.Ordinal))
-                    {
-                        var mastery = item.Mechanics!.Weapon!.MasteryProperty!.Value.ToString();
-                        var ownedPrefix = startingItemIds.Contains(item.Id) ? "[In your starting equipment] " : string.Empty;
-                        options.Add(new CreationOption(
-                            item.Id,
-                            $"{item.Name} ({mastery})",
-                            $"{ownedPrefix}{item.Mechanics.Weapon.Category} — Mastery: {mastery}. {item.Description}",
-                            new Dictionary<string, string>
-                            {
-                                ["masteryProperty"] = mastery,
-                                ["category"] = item.Mechanics.Weapon.Category,
-                            }));
-                    }
-                }
-
-                break;
-
-            case "feat":
-                var existingFeats = GetCurrentChosenFeats(state, content);
-                FeatCategory? requiredCategory = Enum.TryParse<FeatCategory>(pending.ChoiceFilter, ignoreCase: true, out var parsedCat)
-                    ? parsedCat
-                    : null;
-                foreach (var feat in content.Feats.Values
-                    .Where(f => requiredCategory is null || f.Category == requiredCategory.Value)
-                    .Where(f => f.Repeatable || !existingFeats.Contains(f.Id))
-                    .OrderBy(f => f.Id, StringComparer.Ordinal))
-                {
-                    options.Add(new CreationOption(
-                        feat.Id,
-                        feat.Name,
-                        feat.Description,
-                        new Dictionary<string, string>
-                        {
-                            ["category"] = feat.Category.ToString(),
-                        }));
-                }
-
-                break;
-
-            case "feature-choice":
-                foreach (var optionId in (pending.ChoiceOptions ?? Array.Empty<string>()).OrderBy(o => o, StringComparer.Ordinal))
-                {
-                    var label = System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(optionId.Replace('-', ' '));
-                    options.Add(new CreationOption(optionId, label, $"{pending.Title}: {label}"));
                 }
 
                 break;

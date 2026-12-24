@@ -89,9 +89,6 @@
             "recharge": "long-rest",
             "effects": [
               "spells"
-            ],
-            "skillReferences": [
-              "nature"
             ]
           }
         },
@@ -118,9 +115,11 @@
             "effects": [
               "weapon-mastery"
             ],
-            "requiresChoice": true,
-            "choiceKind": "weapon-mastery",
-            "choiceCount": 2
+            "choiceSpec": {
+              "kind": "weaponMastery",
+              "count": 2,
+              "prompt": "Weapon Mastery: Choose 2 proficient weapons to master."
+            }
           }
         }
       ],
@@ -139,13 +138,25 @@
         {
           "id": "deft-explorer-2",
           "name": "Deft Explorer",
-          "description": "Thanks to your travels, you gain the following benefits. Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of your choice from the language tables in \u201cCharacter Creation.\u201d",
+          "description": "Thanks to your travels, you gain the following benefits. Expertise. Choose one of your skill proficiencies with which you lack Expertise. You gain Expertise in that skill. Languages. You know two languages of your choice from the language tables in “Character Creation.”",
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "skill-proficiency",
-            "choiceGrant": "expertise"
+            "choiceSpecs": [
+              {
+                "kind": "skill",
+                "count": 1,
+                "grant": "expertise",
+                "prompt": "Deft Explorer: Choose 1 proficient skill to gain Expertise."
+              },
+              {
+                "kind": "language",
+                "count": 2,
+                "key": "languages",
+                "prompt": "Deft Explorer: Choose 2 languages."
+              }
+            ],
+            "effects": []
           }
         },
         {
@@ -156,12 +167,16 @@
           "mechanics": {
             "kind": "spellcasting",
             "trigger": "Whenever you gain a Ranger level, you can replace one of these cantrips with another Druid cantrip",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "effects": [
               "fighting-style",
               "spells"
-            ]
+            ],
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "FightingStyle",
+              "prompt": "Fighting Style: Choose 1 Fighting Style feat."
+            }
           }
         }
       ],
@@ -184,8 +199,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Ranger subclass of your choice. The Hunter subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Ranger levels. For the rest of your career, you gain each of your subclass’s features that are of your Ranger level or lower."
           }
         }
@@ -208,9 +221,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Ranger levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ],
@@ -328,10 +339,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "skill-proficiency",
-            "choiceCount": 2,
-            "choiceGrant": "expertise"
+            "choiceSpec": {
+              "kind": "skill",
+              "count": 2,
+              "grant": "expertise",
+              "prompt": "Expertise: Choose 2 proficient skills to gain Expertise."
+            }
           }
         }
       ],
@@ -454,9 +467,6 @@
             "recharge": "long-rest",
             "effects": [
               "condition:invisible"
-            ],
-            "skillReferences": [
-              "nature"
             ]
           }
         }
@@ -548,10 +558,7 @@
           "description": "Your connection to the forces of nature grants you Blindsight with a range of 30 feet.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "skillReferences": [
-              "nature"
-            ]
+            "kind": "passive"
           }
         }
       ],
@@ -574,8 +581,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ],
@@ -614,8 +625,7 @@
     "spellcastingAbility": "Wisdom",
     "preparesSpells": true,
     "cantripsKnownAtLevel1": 0,
-    "cantripsKnownByLevel": {
-    },
+    "cantripsKnownByLevel": {},
     "spellsKnownByLevel": {
       "1": 2,
       "2": 3,
@@ -638,8 +648,7 @@
       "19": 15,
       "20": 15
     },
-    "invocationsKnownByLevel": {
-    },
+    "invocationsKnownByLevel": {},
     "spellSlotsByLevel": {
       "1": {
         "1": 2,
@@ -800,10 +809,7 @@
               "description": "You can call on the forces of nature to reveal certain strengths and weaknesses of your prey. While a creature is marked by your Hunter’s Mark, you know whether that creature has any Immunities, Resistances, or Vulnerabilities, and if the creature has any, you know what they are.",
               "type": "Passive",
               "mechanics": {
-                "kind": "passive",
-                "skillReferences": [
-                  "nature"
-                ]
+                "kind": "passive"
               }
             },
             {
@@ -815,11 +821,32 @@
                 "kind": "passive",
                 "trigger": "Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one",
                 "recharge": "long-rest",
-                "requiresChoice": true,
-                "choiceKind": "feat",
                 "effects": [
                   "damage-bonus"
-                ]
+                ],
+                "choiceSpec": {
+                  "kind": "fixedOptions",
+                  "count": 1,
+                  "options": [
+                    {
+                      "id": "colossus-slayer",
+                      "name": "Colossus Slayer",
+                      "description": "When you hit a creature with a weapon while it is missing any hit points, it takes an extra 1d8 damage (once per turn).",
+                      "effects": [
+                        "deferred:hunters-prey-colossus-slayer"
+                      ]
+                    },
+                    {
+                      "id": "horde-breaker",
+                      "name": "Horde Breaker",
+                      "description": "Once per turn when you make a weapon attack, you can attack a different creature within 5 feet of the original target and within weapon range.",
+                      "effects": [
+                        "deferred:hunters-prey-horde-breaker"
+                      ]
+                    }
+                  ],
+                  "prompt": "Hunter's Prey: Choose Colossus Slayer or Horde Breaker."
+                }
               }
             }
           ]
@@ -837,8 +864,29 @@
                 "kind": "passive",
                 "trigger": "Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one",
                 "recharge": "long-rest",
-                "requiresChoice": true,
-                "choiceKind": "feat"
+                "choiceSpec": {
+                  "kind": "fixedOptions",
+                  "count": 1,
+                  "options": [
+                    {
+                      "id": "escape-the-horde",
+                      "name": "Escape the Horde",
+                      "description": "Opportunity Attacks against you have Disadvantage.",
+                      "effects": [
+                        "deferred:defensive-tactics-escape-the-horde"
+                      ]
+                    },
+                    {
+                      "id": "multiattack-defense",
+                      "name": "Multiattack Defense",
+                      "description": "When a creature hits you with an attack roll, it has Disadvantage on other attack rolls against you this turn.",
+                      "effects": [
+                        "deferred:defensive-tactics-multiattack-defense"
+                      ]
+                    }
+                  ],
+                  "prompt": "Defensive Tactics: Choose Escape the Horde or Multiattack Defense."
+                }
               }
             }
           ]

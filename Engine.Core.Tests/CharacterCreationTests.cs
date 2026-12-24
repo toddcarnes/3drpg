@@ -189,7 +189,7 @@ public sealed class CharacterCreationTests
         Assert.Contains(character.Inventory.Items, i => i.ItemId == "chain-mail");
         Assert.Contains(character.Inventory.Items, i => i.ItemId == "greatsword");
         Assert.True(character.Inventory.Currency.TotalCopper > 0);
-        Assert.Equal(16, sheet.ArmorClass);
+        Assert.Equal(17, sheet.ArmorClass);
         Assert.Equal(2, sheet.Initiative);
         Assert.Equal(10, sheet.HitDie);
         Assert.Equal(1, sheet.Level);
@@ -600,7 +600,7 @@ public sealed class CharacterCreationTests
         var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
         var character = completed.Character!;
         Assert.Equal(new[] { "common", "druidic", "dwarvish", "elvish" }, character.Languages);
-        Assert.Contains("class:druid:primal-order-1:warden", character.Progression.FeatureChoices);
+        Assert.Contains("warden", character.Progression.FeatureChoices["class:druid:primal-order-1"]);
     }
 
     [Fact]

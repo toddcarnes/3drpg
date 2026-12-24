@@ -184,6 +184,14 @@
 
 **Choice Grant**: Structured class-feature metadata (`proficiency` or `expertise`) declaring what a skill choosing feature grants, with `skillReferencesRestricted` controlling whether `skillReferences` limit or merely recommend options.
 
+**Choice Spec (ChoiceSpec)**: The unified server-driven definition of a permanent choice on a class/subclass feature, species/lineage trait, or option sub-choice; kinds include fixed options, option set, invocations, skill, feat/origin feat, weapon mastery, spell/cantrip, damage type, ability, tool, and language, with exact counts, filters, and optional distinctness constraints.
+
+**Choice Option Set**: A named list of rich `ChoiceOptionDefinition` entries embedded on a class or subclass (for example Warlock eldritch invocations or Sorcerer Metamagic) supplying id/name/description, repeatable flag, structured prerequisites, effect tokens, optional deferred mechanics, and option-scoped sub-choices.
+
+**Choice Sub-Selection**: A canonical selection for an option-scoped sub-choice (for example the cantrip targeted by Agonizing Blast or the spells chosen by Pact of the Tome), keyed `{groupKey}:{optionId}:{instanceIndex}:{subKey}` and stored separately from the parent option choice so repeatable options can carry distinct sub-targets.
+
+**Passive Effect Derivation**: Pure on-demand computation (`CharacterEffectRules.Derive`) of passive modifiers, resistances/immunities, bonuses, senses, and always-prepared/innate/free-cast spell grants from canonical character state and content; consumed by the character sheet, combat, spell, and exploration rules without persisted derived caches, while unknown or deferred tokens are reported as diagnostics.
+
 **Feature Resource**: Limited uses of a class, subclass, feat, or item feature tracked on the character and restored by rest or feature rules.
 
 **Milestone Leveling**: Optional progression mode where the host awards level-ups instead of XP from monsters.

@@ -138,7 +138,7 @@ public sealed class LevelUpServiceTests : IDisposable
             },
         }));
         Assert.False(invalidScholar.CanCommit);
-        Assert.Contains(invalidScholar.Errors, e => e.Code == "invalid_feature_choice" && e.GroupKey == scholar.Key);
+        Assert.Contains(invalidScholar.Errors, e => e.Code == "invalid_choice_option" && e.GroupKey == scholar.Key);
 
         var existingBook = actor.Spellcasting.Spellbook.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var bookPicks = spellbook.Options

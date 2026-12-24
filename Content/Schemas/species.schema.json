@@ -3,45 +3,164 @@
   "$id": "https://3drpg.dev/schemas/species.schema.json",
   "title": "Species Definition",
   "type": "object",
-  "required": ["id", "name", "description", "abilityScoreIncreases", "speed", "size", "languages", "traits"],
+  "required": [
+    "id",
+    "name",
+    "description",
+    "abilityScoreIncreases",
+    "speed",
+    "size",
+    "languages",
+    "traits"
+  ],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-    "name": { "type": "string", "minLength": 1 },
-    "description": { "type": "string" },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
     "abilityScoreIncreases": {
       "type": "object",
       "patternProperties": {
-        "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": { "type": "integer", "minimum": -2, "maximum": 2 }
+        "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": {
+          "type": "integer",
+          "minimum": -2,
+          "maximum": 2
+        }
       }
     },
-    "speed": { "type": "integer", "minimum": 0, "maximum": 60 },
-    "size": { "type": "string", "enum": ["Tiny", "Small", "Medium", "Large", "Huge", "Gargantuan"] },
-    "languages": { "type": "array", "items": { "type": "string" } },
+    "speed": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60
+    },
+    "size": {
+      "type": "string",
+      "enum": [
+        "Tiny",
+        "Small",
+        "Medium",
+        "Large",
+        "Huge",
+        "Gargantuan"
+      ]
+    },
+    "languages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
     "traits": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "description", "type"],
+        "required": [
+          "id",
+          "name",
+          "description",
+          "type"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "description": { "type": "string" },
-          "type": { "type": "string", "enum": ["Passive", "Active", "SpellLike", "Language", "SkillProficiency", "ToolProficiency", "WeaponProficiency", "ArmorProficiency"] },
-          "data": { "type": "object" },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Passive",
+              "Active",
+              "SpellLike",
+              "Language",
+              "SkillProficiency",
+              "ToolProficiency",
+              "WeaponProficiency",
+              "ArmorProficiency"
+            ]
+          },
+          "data": {
+            "type": "object"
+          },
           "mechanics": {
             "type": "object",
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "properties": {
-              "kind": { "type": "string", "minLength": 1 },
-              "tags": { "type": "array", "items": { "type": "string" } },
-              "trigger": { "type": "string" },
-              "notes": { "type": "string" },
-              "skillReferences": { "type": "array", "items": { "type": "string" } },
-              "toolReferences": { "type": "array", "items": { "type": "string" } },
-              "choiceCount": { "type": "integer", "minimum": 1 },
-              "choiceKind": { "type": "string", "minLength": 1 },
-              "choiceFilter": { "type": "string", "minLength": 1 },
-              "grantedLanguages": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } }
+              "kind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "tags": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "trigger": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              },
+              "skillReferences": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "toolReferences": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "choiceCount": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "choiceKind": {
+                "type": "string",
+                "minLength": 1
+              },
+              "choiceFilter": {
+                "type": "string",
+                "minLength": 1
+              },
+              "grantedLanguages": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9-]*$"
+                }
+              },
+              "choiceSpec": {
+                "$ref": "#/$defs/choiceSpec"
+              },
+              "choiceSpecs": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/choiceSpec"
+                }
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
             },
             "additionalProperties": false
           }
@@ -52,42 +171,137 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name", "description", "abilityScoreIncreases", "traits"],
+        "required": [
+          "id",
+          "name",
+          "description",
+          "abilityScoreIncreases",
+          "traits"
+        ],
         "properties": {
-          "id": { "type": "string" },
-          "name": { "type": "string" },
-          "description": { "type": "string" },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
           "abilityScoreIncreases": {
             "type": "object",
             "patternProperties": {
-              "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": { "type": "integer", "minimum": -2, "maximum": 2 }
+              "^(Strength|Dexterity|Constitution|Intelligence|Wisdom|Charisma)$": {
+                "type": "integer",
+                "minimum": -2,
+                "maximum": 2
+              }
             }
           },
           "traits": {
             "type": "array",
             "items": {
               "type": "object",
-              "required": ["id", "name", "description", "type"],
+              "required": [
+                "id",
+                "name",
+                "description",
+                "type"
+              ],
               "properties": {
-                "id": { "type": "string" },
-                "name": { "type": "string" },
-                "description": { "type": "string" },
-                "type": { "type": "string", "enum": ["Passive", "Active", "SpellLike", "Language", "SkillProficiency", "ToolProficiency", "WeaponProficiency", "ArmorProficiency"] },
-                "data": { "type": "object" },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "Passive",
+                    "Active",
+                    "SpellLike",
+                    "Language",
+                    "SkillProficiency",
+                    "ToolProficiency",
+                    "WeaponProficiency",
+                    "ArmorProficiency"
+                  ]
+                },
+                "data": {
+                  "type": "object"
+                },
                 "mechanics": {
                   "type": "object",
-                  "required": ["kind"],
+                  "required": [
+                    "kind"
+                  ],
                   "properties": {
-                    "kind": { "type": "string", "minLength": 1 },
-                    "tags": { "type": "array", "items": { "type": "string" } },
-                    "trigger": { "type": "string" },
-                    "notes": { "type": "string" },
-                    "skillReferences": { "type": "array", "items": { "type": "string" } },
-                    "toolReferences": { "type": "array", "items": { "type": "string" } },
-                    "choiceCount": { "type": "integer", "minimum": 1 },
-                    "choiceKind": { "type": "string", "minLength": 1 },
-                    "choiceFilter": { "type": "string", "minLength": 1 },
-                    "grantedLanguages": { "type": "array", "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" } }
+                    "kind": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "trigger": {
+                      "type": "string"
+                    },
+                    "notes": {
+                      "type": "string"
+                    },
+                    "skillReferences": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "toolReferences": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "choiceCount": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "choiceKind": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "choiceFilter": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "grantedLanguages": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                      }
+                    },
+                    "choiceSpec": {
+                      "$ref": "#/$defs/choiceSpec"
+                    },
+                    "choiceSpecs": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/choiceSpec"
+                      }
+                    },
+                    "effects": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
                   },
                   "additionalProperties": false
                 }
@@ -98,5 +312,247 @@
       }
     }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "choiceSpec": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "optionSet",
+            "invocations",
+            "fixedOptions",
+            "skill",
+            "feat",
+            "originFeat",
+            "weaponMastery",
+            "spell",
+            "cantrip",
+            "damageType",
+            "ability",
+            "language",
+            "tool"
+          ]
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "key": {
+          "type": "string"
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "distinctAcrossInstances": {
+          "type": "boolean"
+        },
+        "optionSetId": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choiceOptionDefinition"
+          }
+        },
+        "skillReferences": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skillReferencesRestricted": {
+          "type": "boolean"
+        },
+        "grant": {
+          "type": "string",
+          "enum": [
+            "proficiency",
+            "expertise"
+          ]
+        },
+        "featCategory": {
+          "type": "string"
+        },
+        "weaponMasteryFilter": {
+          "type": "string"
+        },
+        "spellLists": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "spellSource": {
+          "type": "string"
+        },
+        "spellLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "minSpellLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "maxSpellLevel": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9
+        },
+        "allowCantrips": {
+          "type": "boolean"
+        },
+        "ritualOnly": {
+          "type": "boolean"
+        },
+        "actionCastOnly": {
+          "type": "boolean"
+        },
+        "castableOnly": {
+          "type": "boolean"
+        },
+        "school": {
+          "type": "string"
+        },
+        "damageTypes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "abilities": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "toolCategories": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "languageCategory": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allowOwned": {
+          "type": "boolean"
+        },
+        "damageDealingOnly": {
+          "type": "boolean"
+        },
+        "attackRollOnly": {
+          "type": "boolean"
+        },
+        "minRangeFeet": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "choiceOptionPrerequisites": {
+      "type": "object",
+      "properties": {
+        "classLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "characterLevel": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20
+        },
+        "requiredOptionIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requiredFeatureIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "abilities": {
+          "type": "object"
+        },
+        "abilityChoices": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "abilityChoiceMinimum": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "requiresSpellcasting": {
+          "type": "boolean"
+        },
+        "prerequisiteText": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "choiceOptionDefinition": {
+      "type": "object",
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "repeatable": {
+          "type": "boolean"
+        },
+        "prerequisites": {
+          "$ref": "#/$defs/choiceOptionPrerequisites"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subChoices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/choiceSpec"
+          }
+        },
+        "deferredMechanics": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
 }

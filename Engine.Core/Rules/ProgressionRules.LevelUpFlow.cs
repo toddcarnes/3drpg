@@ -36,6 +36,9 @@ public enum LevelUpChoiceKind
 
     /// <summary>New invocations on level-up.</summary>
     Invocations,
+
+    /// <summary>Option-scoped sub-choice step.</summary>
+    OptionSubChoice,
 }
 
 /// <summary>One selectable option in a level-up choice group.</summary>
@@ -117,12 +120,16 @@ public sealed record LevelUpOptions(
 /// <param name="FeatureName">Feature display name.</param>
 /// <param name="OptionId">Selected option id.</param>
 /// <param name="GrantsExpertise">Whether the selection grants Expertise.</param>
+/// <param name="OptionLabel">Resolved option label when available.</param>
+/// <param name="SubChoiceSummary">Optional sub-choice summary text.</param>
 public sealed record LevelUpChosenFeature(
     string GroupKey,
     string FeatureId,
     string FeatureName,
     string OptionId,
-    bool GrantsExpertise);
+    bool GrantsExpertise,
+    string? OptionLabel = null,
+    string? SubChoiceSummary = null);
 
 /// <summary>Preview of the result of applying the current level-up draft.</summary>
 public sealed record LevelUpPreview(
@@ -338,26 +345,39 @@ public static partial class ProgressionRules
             newAbilityIncreases,
             addedFeatIds);
 
-        // Generic feature choices (skill proficiency/expertise/feature options).
+        // Generic feature choices (unified ChoiceSpec/option sets/sub-choices).
         var workingGrants = character.ProficiencyGrants.ToList();
-        var newProficiencyGrants = new List<ProficiencyGrant>();
-        var newFeatureChoices = new List<string>();
-        var chosenFeatures = new List<LevelUpChosenFeature>();
-        var featureChoiceGroups = BuildAndValidateFeatureChoices(
+        var choiceCharacter = character with
+        {
+            Progression = character.Progression with
+            {
+                ClassLevels = classLevelsAfter,
+                SubclassByClass = subclassAfter,
+                FeatIds = character.Progression.FeatIds.Concat(addedFeatIds).ToArray(),
+                AbilityScoreIncreases = character.Progression.AbilityScoreIncreases.Concat(newAbilityIncreases).ToArray(),
+            },
+            AbilityScores = abilitiesAfter,
+            ProficiencyGrants = workingGrants,
+        };
+        var featureOutcome = BuildAndValidateFeatureChoices(
             character,
+            choiceCharacter,
             content,
             classDefinition,
             targetFeatures,
             asiFeature,
             featChoiceFeature,
             choices,
+            targetClassLevel,
             workingGrants,
-            newProficiencyGrants,
-            newFeatureChoices,
-            chosenFeatures,
-            pending,
-            errors,
-            skipped);
+            addedFeatIds);
+        var newProficiencyGrants = featureOutcome.NewProficiencyGrants;
+        var newFeatureChoices = featureOutcome.FeatureChoices;
+        var newSubSelections = featureOutcome.SubSelections;
+        var chosenFeatures = featureOutcome.ChosenFeatures;
+        pending.AddRange(featureOutcome.PendingGroups);
+        errors.AddRange(featureOutcome.Errors);
+        skipped.AddRange(featureOutcome.SkippedNotes);
 
         // Spellcasting progression.
         var previewCharacter = character with
@@ -382,18 +402,29 @@ public static partial class ProgressionRules
             pending,
             errors,
             skipped);
-
-        // Feature choice group extras check.
-        ValidateUnknownFeatureChoiceGroups(choices, featureChoiceGroups, errors);
+        var allInvocationIds = spellResult.NewInvocations.Concat(featureOutcome.NewInvocationIds).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
 
         // Compute preview and commit data.
         var newFeatures = BuildUnlockedFeatures(classDefinition, targetClassLevel, chosenSubclass);
+        var mergedFeatureChoices = new Dictionary<string, IReadOnlyList<string>>(character.Progression.FeatureChoices, StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in newFeatureChoices)
+        {
+            mergedFeatureChoices[kvp.Key] = kvp.Value;
+        }
+
+        var mergedSubSelections = new Dictionary<string, IReadOnlyList<string>>(character.Progression.ChoiceSubSelections, StringComparer.OrdinalIgnoreCase);
+        foreach (var kvp in newSubSelections)
+        {
+            mergedSubSelections[kvp.Key] = kvp.Value;
+        }
+
         var newProgression = character.Progression with
         {
             ClassLevels = classLevelsAfter,
             SubclassByClass = subclassAfter,
             FeatIds = character.Progression.FeatIds.Concat(addedFeatIds).ToArray(),
-            FeatureChoices = character.Progression.FeatureChoices.Concat(newFeatureChoices).ToArray(),
+            FeatureChoices = mergedFeatureChoices,
+            ChoiceSubSelections = mergedSubSelections,
             AbilityScoreIncreases = character.Progression.AbilityScoreIncreases.Concat(newAbilityIncreases).ToArray(),
         };
         var (maxHpAfterMin, maxHpAfterMax, hpGainMin, hpGainMax) = ComputeHpPreview(
@@ -427,7 +458,7 @@ public static partial class ProgressionRules
             spellResult.NewCantrips,
             spellResult.NewPreparedSpells,
             spellResult.NewSpellbookSpells,
-            spellResult.NewInvocations,
+            allInvocationIds,
             slotsBefore,
             slotsAfter,
             maxSlotsBefore,
@@ -446,13 +477,16 @@ public static partial class ProgressionRules
             NewAbilityIncreases = newAbilityIncreases,
             AddedFeatIds = addedFeatIds,
             NewFeatureChoices = newFeatureChoices,
+            NewSubSelections = newSubSelections,
             NewProficiencyGrants = newProficiencyGrants,
+            NewWeaponMasteries = featureOutcome.NewWeaponMasteries,
+            NewLanguages = featureOutcome.NewLanguages,
             NewFeatures = newFeatures,
             SelectedFeat = selectedFeat,
             NewCantripIds = spellResult.NewCantrips.Select(s => s.Id).ToList(),
             NewPreparedSpellIds = spellResult.NewPreparedSpells.Select(s => s.Id).ToList(),
             NewSpellbookIds = spellResult.NewSpellbookSpells.Select(s => s.Id).ToList(),
-            NewInvocationIds = spellResult.NewInvocations.ToList(),
+            NewInvocationIds = allInvocationIds.ToList(),
             SlotsAfter = slotsAfter,
             Errors = errors,
             PendingGroups = pending,
@@ -949,33 +983,75 @@ public static partial class ProgressionRules
         return new FeatAbilityIncreaseSpec(amount, cap, allowed);
     }
 
-    private static List<FeatureChoiceGroupSpec> BuildAndValidateFeatureChoices(
+    private sealed class FeatureChoiceAccumulator
+    {
+        public Dictionary<string, IReadOnlyList<string>> FeatureChoices { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Dictionary<string, IReadOnlyList<string>> SubSelections { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public List<ProficiencyGrant> NewProficiencyGrants { get; } = new();
+
+        public List<string> NewWeaponMasteries { get; } = new();
+
+        public List<string> NewLanguages { get; } = new();
+
+        public List<string> NewInvocationIds { get; } = new();
+
+        public List<LevelUpChosenFeature> ChosenFeatures { get; } = new();
+
+        public List<LevelUpChoiceGroup> PendingGroups { get; } = new();
+
+        public List<LevelUpValidationError> Errors { get; } = new();
+
+        public List<string> SkippedNotes { get; } = new();
+    }
+
+    private static FeatureChoiceAccumulator BuildAndValidateFeatureChoices(
         Character character,
+        Character choiceCharacter,
         GameContent content,
         ClassDefinition classDefinition,
         IReadOnlyList<UnlockedFeature> targetFeatures,
         FeatureDefinition? asiFeature,
         FeatureDefinition? featChoiceFeature,
         LevelUpChoices choices,
+        int targetClassLevel,
         List<ProficiencyGrant> workingGrants,
-        List<ProficiencyGrant> newProficiencyGrants,
-        List<string> newFeatureChoices,
-        List<LevelUpChosenFeature> chosenFeatures,
-        List<LevelUpChoiceGroup> pending,
-        List<LevelUpValidationError> errors,
-        List<string> skipped)
+        List<string> addedFeatIds)
     {
-        var availableGroups = new List<FeatureChoiceGroupSpec>();
-        foreach (var unlocked in targetFeatures)
+        var acc = new FeatureChoiceAccumulator();
+        var knownGroupKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var knownSubKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var featureList = targetFeatures.ToList();
+        if (!featureList.Any(u => ChoiceRules.GetSpecs(u.Feature.Mechanics).Any(s => string.Equals(s.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))))
+        {
+            var invocationFeature = classDefinition.LevelFeatures.Values
+                .SelectMany(lf => lf.Features)
+                .FirstOrDefault(f => ChoiceRules.GetSpecs(f.Mechanics).Any(s => string.Equals(s.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase)));
+            if (invocationFeature is not null)
+            {
+                var invocationDelta = ChoiceRules.GetInvocationDelta(
+                    classDefinition,
+                    targetClassLevel,
+                    character.Spellcasting.Invocations.Concat(acc.NewInvocationIds).ToArray());
+                if (invocationDelta > 0)
+                {
+                    featureList.Add(new UnlockedFeature(classDefinition.Id, targetClassLevel, null, invocationFeature));
+                }
+            }
+        }
+
+        foreach (var unlocked in featureList)
         {
             var feature = unlocked.Feature;
             var mechanics = feature.Mechanics;
-            if (mechanics is null || !mechanics.RequiresChoice)
+            var specs = ChoiceRules.GetSpecs(mechanics);
+            if (specs.Count == 0)
             {
                 continue;
             }
 
-            if (string.Equals(mechanics.Kind, "subclass", StringComparison.OrdinalIgnoreCase) ||
+            if (string.Equals(mechanics?.Kind, "subclass", StringComparison.OrdinalIgnoreCase) ||
                 ReferenceEquals(feature, asiFeature) ||
                 ReferenceEquals(feature, featChoiceFeature) ||
                 IsAsiFeature(feature) ||
@@ -984,237 +1060,247 @@ public static partial class ProgressionRules
                 continue;
             }
 
-            var choiceKind = mechanics.ChoiceKind ?? string.Empty;
-            var groupKey = $"class:{classDefinition.Id}:{feature.Id}";
-            if (string.Equals(choiceKind, "skill-proficiency", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(choiceKind, "expertise", StringComparison.OrdinalIgnoreCase))
+            var baseKey = $"class:{classDefinition.Id}:{feature.Id}";
+            for (var specIndex = 0; specIndex < specs.Count; specIndex++)
             {
-                var grantsExpertise = string.Equals(mechanics.ChoiceGrant, "expertise", StringComparison.OrdinalIgnoreCase) ||
-                                      string.Equals(choiceKind, "expertise", StringComparison.OrdinalIgnoreCase);
-                var options = BuildSkillChoiceOptions(content, workingGrants, mechanics, grantsExpertise);
-                var count = mechanics.ChoiceCount ?? 1;
-                if (options.Count == 0)
+                var spec = specs[specIndex];
+                if (string.Equals(spec.Kind, ChoiceSpecKinds.Feat, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(spec.Kind, ChoiceSpecKinds.OriginFeat, StringComparison.OrdinalIgnoreCase))
                 {
-                    skipped.Add($"{feature.Name}: no eligible skills are available; skipped.");
                     continue;
                 }
 
-                var prompt = grantsExpertise
-                    ? $"{feature.Name}: Choose {count} proficient skill{(count == 1 ? string.Empty : "s")} to gain Expertise."
-                    : $"{feature.Name}: Choose {count} new skill proficienc{(count == 1 ? "y" : "ies")}.";
-                var group = new LevelUpChoiceGroup(
-                    groupKey,
-                    LevelUpChoiceKind.FeatureChoice,
-                    feature.Name,
-                    prompt,
-                    count,
-                    count,
-                    options);
-                var spec = new FeatureChoiceGroupSpec(group, feature, grantsExpertise, !grantsExpertise);
-                availableGroups.Add(spec);
-                ProcessFeatureChoiceGroup(choices, spec, workingGrants, newProficiencyGrants, newFeatureChoices, chosenFeatures, pending, errors);
-            }
-            else if (string.Equals(choiceKind, "feature-choice", StringComparison.OrdinalIgnoreCase))
-            {
-                var rawOptions = mechanics.ChoiceOptions ?? Array.Empty<string>();
-                if (rawOptions.Count == 0)
+                var groupKey = ChoiceRules.GetGroupKey(baseKey, classDefinition.Id, spec, specIndex, specs.Count);
+                knownGroupKeys.Add(groupKey);
+                var knownOptions = new HashSet<string>(ChoiceRules.CollectOptionIds(character.Progression.FeatureChoices), StringComparer.OrdinalIgnoreCase);
+                knownOptions.UnionWith(ChoiceRules.CollectOptionIds(acc.FeatureChoices));
+                knownOptions.UnionWith(character.Spellcasting.Invocations);
+                knownOptions.UnionWith(acc.NewInvocationIds);
+                var knownInvocations = character.Spellcasting.Invocations.Concat(acc.NewInvocationIds).ToArray();
+                var effectiveSpec = spec;
+                if (string.Equals(spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))
                 {
-                    skipped.Add($"{feature.Name}: feature-choice options are not defined in content; skipped.");
-                    continue;
-                }
-
-                var count = mechanics.ChoiceCount ?? 1;
-                var options = rawOptions
-                    .OrderBy(id => id, StringComparer.Ordinal)
-                    .Select(id =>
+                    var delta = ChoiceRules.GetInvocationDelta(classDefinition, targetClassLevel, knownInvocations);
+                    if (delta <= 0)
                     {
-                        var label = CultureInfo.InvariantCulture.TextInfo.ToTitleCase(id.Replace('-', ' '));
-                        return new LevelUpChoiceOption(id, label, $"{feature.Name}: {label}");
-                    })
-                    .ToArray();
-                var group = new LevelUpChoiceGroup(
-                    groupKey,
-                    LevelUpChoiceKind.FeatureChoice,
-                    feature.Name,
-                    $"{feature.Name}: Choose {count} option{(count == 1 ? string.Empty : "s")}.",
-                    count,
-                    count,
-                    options);
-                var spec = new FeatureChoiceGroupSpec(group, feature, GrantsExpertise: false, GrantsProficiency: false);
-                availableGroups.Add(spec);
-                ProcessFeatureChoiceGroup(choices, spec, workingGrants, newProficiencyGrants, newFeatureChoices, chosenFeatures, pending, errors);
-            }
-            else if (string.Equals(choiceKind, "invocation", StringComparison.OrdinalIgnoreCase))
-            {
-                skipped.Add($"{feature.Name}: invocation options are not structured in content yet; skipped.");
-            }
-            else if (string.Equals(choiceKind, "spell", StringComparison.OrdinalIgnoreCase))
-            {
-                skipped.Add($"{feature.Name}: {choiceKind} choice options are not structured in content yet; skipped.");
-            }
-            else if (string.Equals(choiceKind, "feat", StringComparison.OrdinalIgnoreCase))
-            {
-                skipped.Add($"{feature.Name}: feat choice is not mapped to a feat category in content; skipped.");
-            }
-            else
-            {
-                skipped.Add($"{feature.Name}: unsupported choice kind '{choiceKind}'; skipped.");
+                        if (TryGetGroupSelection(choices.FeatureChoiceGroups, groupKey, out var existingInvocationPicks) &&
+                            existingInvocationPicks is { Count: > 0 })
+                        {
+                            acc.Errors.Add(new LevelUpValidationError(
+                                "choice_unavailable",
+                                "No new invocations are gained at this level.",
+                                groupKey));
+                        }
+
+                        continue;
+                    }
+
+                    effectiveSpec = spec with { Count = delta };
+                }
+
+                var workingWeaponMasteries = character.WeaponMasteries.Concat(acc.NewWeaponMasteries).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                var workingLanguages = character.Languages.Concat(acc.NewLanguages).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                var toolProficiencies = SkillRules.DeriveProficiencies(workingGrants).Tools.ToArray();
+                var ctx = new ChoiceRuleContext
+                {
+                    Character = choiceCharacter,
+                    Content = content,
+                    ClassId = classDefinition.Id,
+                    ClassLevel = targetClassLevel,
+                    KnownOptionIds = knownOptions.ToArray(),
+                    KnownInvocations = knownInvocations,
+                    ProficiencyGrants = workingGrants,
+                    WeaponMasteries = workingWeaponMasteries,
+                    Languages = workingLanguages,
+                    ToolProficiencies = toolProficiencies,
+                };
+                var built = ChoiceRules.BuildGroup(groupKey, effectiveSpec, ctx, feature.Name);
+                if (built.Options.Count == 0)
+                {
+                    acc.SkippedNotes.Add($"{feature.Name}: no eligible options are available; skipped.");
+                    continue;
+                }
+
+                IReadOnlyList<string>? selected = null;
+                var hasSelection = TryGetGroupSelection(choices.FeatureChoiceGroups, groupKey, out selected) &&
+                                   selected is { Count: > 0 };
+                if (!hasSelection &&
+                    string.Equals(spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase) &&
+                    choices.InvocationChoices is { Count: > 0 })
+                {
+                    selected = choices.InvocationChoices;
+                    hasSelection = true;
+                }
+
+                if (!hasSelection)
+                {
+                    acc.PendingGroups.Add(MapChoiceGroup(built, feature.Name));
+                    continue;
+                }
+
+                var validation = ChoiceRules.ValidateSelection(groupKey, effectiveSpec, selected, ctx with { SelectedOptionIdsInGroup = selected ?? Array.Empty<string>() });
+                if (validation.Errors.Count > 0)
+                {
+                    acc.Errors.AddRange(validation.Errors.Select(e => new LevelUpValidationError(e.Code, e.Message, e.Key ?? groupKey)));
+                    continue;
+                }
+
+                var canonical = validation.CanonicalSelection;
+                if (string.Equals(spec.Kind, ChoiceSpecKinds.Invocations, StringComparison.OrdinalIgnoreCase))
+                {
+                    acc.NewInvocationIds.AddRange(canonical);
+                }
+                else
+                {
+                    acc.FeatureChoices[groupKey] = canonical;
+                }
+
+                if (string.Equals(spec.Kind, ChoiceSpecKinds.Skill, StringComparison.OrdinalIgnoreCase))
+                {
+                    var grantsExpertise = string.Equals(effectiveSpec.Grant, "expertise", StringComparison.OrdinalIgnoreCase);
+                    foreach (var skillId in canonical)
+                    {
+                        var grant = new ProficiencyGrant(ProficiencyKind.Skill, skillId, groupKey, GrantsExpertise: grantsExpertise);
+                        workingGrants.Add(grant);
+                        acc.NewProficiencyGrants.Add(grant);
+                    }
+                }
+                else if (string.Equals(spec.Kind, ChoiceSpecKinds.WeaponMastery, StringComparison.OrdinalIgnoreCase))
+                {
+                    acc.NewWeaponMasteries.AddRange(canonical);
+                }
+                else if (string.Equals(spec.Kind, ChoiceSpecKinds.Language, StringComparison.OrdinalIgnoreCase))
+                {
+                    acc.NewLanguages.AddRange(canonical);
+                }
+                else if (string.Equals(spec.Kind, ChoiceSpecKinds.Feat, StringComparison.OrdinalIgnoreCase) ||
+                         string.Equals(spec.Kind, ChoiceSpecKinds.OriginFeat, StringComparison.OrdinalIgnoreCase))
+                {
+                    addedFeatIds.AddRange(canonical);
+                }
+
+                var grantExpertiseChoice = string.Equals(spec.Kind, ChoiceSpecKinds.Skill, StringComparison.OrdinalIgnoreCase) &&
+                                           string.Equals(effectiveSpec.Grant, "expertise", StringComparison.OrdinalIgnoreCase);
+                foreach (var optionId in canonical)
+                {
+                    var label = ResolveChoiceOptionLabel(built, optionId);
+                    acc.ChosenFeatures.Add(new LevelUpChosenFeature(
+                        groupKey,
+                        feature.Id,
+                        feature.Name,
+                        optionId,
+                        grantExpertiseChoice,
+                        label));
+                }
+
+                var subGroups = ChoiceRules.BuildSubChoiceGroups(groupKey, effectiveSpec, canonical, ctx with { SelectedOptionIdsInGroup = canonical });
+                var distinctTracker = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase);
+                foreach (var subGroup in subGroups)
+                {
+                    knownSubKeys.Add(subGroup.Key);
+                    IReadOnlyList<string>? subPicks = null;
+                    var hasSubSelection = TryGetGroupSelection(choices.SubChoices, subGroup.Key, out subPicks) &&
+                                          subPicks is { Count: > 0 };
+                    if (!hasSubSelection)
+                    {
+                        acc.PendingGroups.Add(MapChoiceGroup(subGroup, $"{feature.Name} — {subGroup.Title}", subChoice: true));
+                        continue;
+                    }
+
+                    var subValidation = ChoiceRules.ValidateSelection(subGroup.Key, subGroup.Spec, subPicks, ctx with { SelectedOptionIdsInGroup = canonical });
+                    if (subValidation.Errors.Count > 0)
+                    {
+                        acc.Errors.AddRange(subValidation.Errors.Select(e => new LevelUpValidationError(e.Code, e.Message, e.Key ?? subGroup.Key)));
+                        continue;
+                    }
+
+                    if (subGroup.Spec.DistinctAcrossInstances)
+                    {
+                        var trackerKey = $"{subGroup.ParentOptionId}:{subGroup.SubChoiceKey}";
+                        if (!distinctTracker.TryGetValue(trackerKey, out var seen))
+                        {
+                            seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                            distinctTracker[trackerKey] = seen;
+                        }
+
+                        var duplicate = subValidation.CanonicalSelection.Any(seen.Contains);
+                        if (duplicate)
+                        {
+                            acc.Errors.Add(new LevelUpValidationError(
+                                "invalid_choice_duplicate",
+                                "Repeatable options must choose a different sub-choice each time.",
+                                subGroup.Key));
+                            continue;
+                        }
+
+                        foreach (var pick in subValidation.CanonicalSelection)
+                        {
+                            seen.Add(pick);
+                        }
+                    }
+
+                    acc.SubSelections[subGroup.Key] = subValidation.CanonicalSelection;
+                    var parentLabel = subGroup.ParentOptionId is not null ? ResolveChoiceOptionLabel(built, subGroup.ParentOptionId) : feature.Name;
+                    foreach (var pick in subValidation.CanonicalSelection)
+                    {
+                        acc.ChosenFeatures.Add(new LevelUpChosenFeature(
+                            subGroup.Key,
+                            feature.Id,
+                            $"{feature.Name} ({parentLabel})",
+                            pick,
+                            false,
+                            ResolveChoiceOptionLabel(subGroup, pick),
+                            subGroup.Title));
+                    }
+                }
             }
         }
 
-        _ = character;
-        return availableGroups;
+        if (choices.FeatureChoiceGroups is not null)
+        {
+            foreach (var key in choices.FeatureChoiceGroups.Keys)
+            {
+                if (!knownGroupKeys.Contains(key))
+                {
+                    acc.Errors.Add(new LevelUpValidationError(
+                        "unknown_feature_choice_group",
+                        $"Feature choice group '{key}' is not available at this level.",
+                        key));
+                }
+            }
+        }
+
+        if (choices.SubChoices is not null)
+        {
+            foreach (var key in choices.SubChoices.Keys)
+            {
+                if (!knownSubKeys.Contains(key))
+                {
+                    acc.Errors.Add(new LevelUpValidationError(
+                        "unknown_sub_choice",
+                        $"Sub-choice group '{key}' is not available at this level.",
+                        key));
+                }
+            }
+        }
+
+        return acc;
     }
 
-    private sealed record FeatureChoiceGroupSpec(
-        LevelUpChoiceGroup Group,
-        FeatureDefinition Feature,
-        bool GrantsExpertise,
-        bool GrantsProficiency);
+    private static LevelUpChoiceGroup MapChoiceGroup(ChoiceGroupDefinition group, string title, bool subChoice = false)
+        => new(
+            group.Key,
+            subChoice ? LevelUpChoiceKind.OptionSubChoice : LevelUpChoiceKind.FeatureChoice,
+            title,
+            group.Prompt,
+            group.MinPicks,
+            group.MaxPicks,
+            group.Options
+                .Select(option => new LevelUpChoiceOption(option.Id, option.Label, option.Description, option.Metadata))
+                .ToArray());
 
-    private static IReadOnlyList<LevelUpChoiceOption> BuildSkillChoiceOptions(
-        GameContent content,
-        IReadOnlyList<ProficiencyGrant> grants,
-        ClassFeatureMechanics mechanics,
-        bool grantsExpertise)
-    {
-        var derived = SkillRules.DeriveProficiencies(grants);
-        var references = mechanics.SkillReferences ?? Array.Empty<string>();
-        var restricted = mechanics.SkillReferencesRestricted && references.Count > 0;
-        var referenceSet = new HashSet<string>(references, StringComparer.OrdinalIgnoreCase);
-        var allSkillIds = content.Skills.Keys
-            .Concat(SkillCatalog.BuiltIn.Keys)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(id => id, StringComparer.Ordinal);
-        var candidates = new List<LevelUpChoiceOption>();
-        foreach (var skillId in allSkillIds)
-        {
-            var hasProficiency = derived.Skills.Contains(skillId);
-            var hasExpertise = derived.ExpertiseSkills.Contains(skillId);
-            var eligible = grantsExpertise
-                ? hasProficiency && !hasExpertise
-                : !hasProficiency;
-            if (!eligible)
-            {
-                continue;
-            }
-
-            if (restricted && !referenceSet.Contains(skillId))
-            {
-                continue;
-            }
-
-            var definition = content.Skills.GetValueOrDefault(skillId);
-            var builtIn = SkillCatalog.BuiltIn.GetValueOrDefault(skillId);
-            var name = definition?.Name ?? builtIn?.Name ?? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(skillId.Replace('-', ' '));
-            var description = definition?.Description ?? builtIn?.Description ?? name;
-            var ability = definition?.DefaultAbility ?? builtIn?.DefaultAbility;
-            var metadata = ability is not null
-                ? new Dictionary<string, string> { ["ability"] = ability.Value.ToString() }
-                : null;
-            candidates.Add(new LevelUpChoiceOption(skillId, name, description, metadata));
-        }
-
-        return candidates;
-    }
-
-    private static void ProcessFeatureChoiceGroup(
-        LevelUpChoices choices,
-        FeatureChoiceGroupSpec spec,
-        List<ProficiencyGrant> workingGrants,
-        List<ProficiencyGrant> newProficiencyGrants,
-        List<string> newFeatureChoices,
-        List<LevelUpChosenFeature> chosenFeatures,
-        List<LevelUpChoiceGroup> pending,
-        List<LevelUpValidationError> errors)
-    {
-        if (!TryGetGroupSelection(choices.FeatureChoiceGroups, spec.Group.Key, out var picks) ||
-            picks is null ||
-            picks.Count == 0)
-        {
-            pending.Add(spec.Group);
-            return;
-        }
-
-        if (picks.Count != spec.Group.MinPicks)
-        {
-            errors.Add(new LevelUpValidationError(
-                "invalid_feature_choice",
-                $"{spec.Feature.Name}: Choose exactly {spec.Group.MinPicks} option{(spec.Group.MinPicks == 1 ? string.Empty : "s")}.",
-                spec.Group.Key));
-            return;
-        }
-
-        if (picks.Distinct(StringComparer.OrdinalIgnoreCase).Count() != picks.Count)
-        {
-            errors.Add(new LevelUpValidationError(
-                "invalid_feature_choice",
-                $"{spec.Feature.Name}: choices cannot contain duplicates.",
-                spec.Group.Key));
-            return;
-        }
-
-        var optionById = spec.Group.Options.ToDictionary(o => o.Id, StringComparer.OrdinalIgnoreCase);
-        var canonical = new List<LevelUpChoiceOption>();
-        foreach (var pick in picks)
-        {
-            if (!optionById.TryGetValue(pick, out var option))
-            {
-                errors.Add(new LevelUpValidationError(
-                    "invalid_feature_choice",
-                    $"{spec.Feature.Name}: '{pick}' is not an eligible option.",
-                    spec.Group.Key));
-                return;
-            }
-
-            canonical.Add(option);
-        }
-
-        foreach (var option in canonical)
-        {
-            if (spec.GrantsExpertise || spec.GrantsProficiency)
-            {
-                var grant = new ProficiencyGrant(
-                    ProficiencyKind.Skill,
-                    option.Id,
-                    spec.Group.Key,
-                    GrantsExpertise: spec.GrantsExpertise);
-                workingGrants.Add(grant);
-                newProficiencyGrants.Add(grant);
-            }
-
-            newFeatureChoices.Add($"{spec.Group.Key}:{option.Id}");
-            chosenFeatures.Add(new LevelUpChosenFeature(
-                spec.Group.Key,
-                spec.Feature.Id,
-                spec.Feature.Name,
-                option.Id,
-                spec.GrantsExpertise));
-        }
-    }
-
-    private static void ValidateUnknownFeatureChoiceGroups(
-        LevelUpChoices choices,
-        IReadOnlyList<FeatureChoiceGroupSpec> availableGroups,
-        List<LevelUpValidationError> errors)
-    {
-        if (choices.FeatureChoiceGroups is null)
-        {
-            return;
-        }
-
-        var knownKeys = new HashSet<string>(availableGroups.Select(g => g.Group.Key), StringComparer.OrdinalIgnoreCase);
-        foreach (var key in choices.FeatureChoiceGroups.Keys)
-        {
-            if (!knownKeys.Contains(key))
-            {
-                errors.Add(new LevelUpValidationError(
-                    "unknown_feature_choice_group",
-                    $"Feature choice group '{key}' is not available at this level.",
-                    key));
-            }
-        }
-    }
+    private static string ResolveChoiceOptionLabel(ChoiceGroupDefinition group, string optionId)
+        => group.Options.FirstOrDefault(o => string.Equals(o.Id, optionId, StringComparison.OrdinalIgnoreCase))?.Label ?? optionId;
 
     private sealed record SpellProgressionResult(
         IReadOnlyList<SpellDefinition> NewCantrips,
@@ -1326,22 +1412,6 @@ public static partial class ProgressionRules
             errors,
             skipped,
             allowEmptyOptions: usesSpellbook);
-
-        // Invocations (structured content options are not authored yet).
-        var maxInvocations = SpellRules.GetMaxInvocations(previewCharacter, content, classId);
-        var invocationDelta = Math.Max(0, maxInvocations - character.Spellcasting.Invocations.Count);
-        if (invocationDelta > 0)
-        {
-            skipped.Add($"Invocation choices ({invocationDelta} new): invocation options are not structured in content yet; skipped.");
-        }
-
-        if (choices.InvocationChoices is { Count: > 0 })
-        {
-            errors.Add(new LevelUpValidationError(
-                "spell_choice_unavailable",
-                "No invocation choices are available at this level.",
-                "invocations"));
-        }
 
         return new SpellProgressionResult(newCantrips, newPrepared, newSpellbook, Array.Empty<string>());
     }
@@ -1557,9 +1627,15 @@ public static partial class ProgressionRules
 
         public List<string> AddedFeatIds { get; init; } = new();
 
-        public List<string> NewFeatureChoices { get; init; } = new();
+        public Dictionary<string, IReadOnlyList<string>> NewFeatureChoices { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Dictionary<string, IReadOnlyList<string>> NewSubSelections { get; init; } = new(StringComparer.OrdinalIgnoreCase);
 
         public List<ProficiencyGrant> NewProficiencyGrants { get; init; } = new();
+
+        public List<string> NewWeaponMasteries { get; init; } = new();
+
+        public List<string> NewLanguages { get; init; } = new();
 
         public IReadOnlyList<UnlockedFeature> NewFeatures { get; init; } = Array.Empty<UnlockedFeature>();
 

@@ -118,8 +118,12 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "when you cast it unless otherwise noted in one of those options",
-            "requiresChoice": true,
-            "choiceKind": "spell"
+            "choiceSpec": {
+              "kind": "optionSet",
+              "count": 2,
+              "optionSetId": "metamagic",
+              "prompt": "Metamagic: Choose 2 Metamagic options."
+            }
           }
         }
       ],
@@ -146,8 +150,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Sorcerer subclass of your choice. The Draconic Sorcery subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Sorcerer levels. For the rest of your career, you gain each of your subclass’s features that are of your Sorcerer level or lower."
           }
         }
@@ -174,9 +176,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Sorcerer levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ],
@@ -307,10 +307,16 @@
         {
           "id": "metamagic-10",
           "name": "Metamagic",
-          "description": "Metamagic",
+          "description": "You gain two additional Metamagic options of your choice. Whenever you gain a Sorcerer level, you can replace one of your Metamagic options with another one you do not know.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "choiceSpec": {
+              "kind": "optionSet",
+              "count": 2,
+              "optionSetId": "metamagic",
+              "prompt": "Metamagic: Choose 2 additional Metamagic options."
+            }
           }
         }
       ],
@@ -411,10 +417,16 @@
         {
           "id": "metamagic-17",
           "name": "Metamagic",
-          "description": "Metamagic",
+          "description": "You gain two additional Metamagic options of your choice. Whenever you gain a Sorcerer level, you can replace one of your Metamagic options with another one you do not know.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive"
+            "kind": "passive",
+            "choiceSpec": {
+              "kind": "optionSet",
+              "count": 2,
+              "optionSetId": "metamagic",
+              "prompt": "Metamagic: Choose 2 additional Metamagic options."
+            }
           }
         }
       ],
@@ -467,8 +479,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ],
@@ -579,8 +595,7 @@
       "19": 21,
       "20": 22
     },
-    "invocationsKnownByLevel": {
-    },
+    "invocationsKnownByLevel": {},
     "spellSlotsByLevel": {
       "1": {
         "1": 2,
@@ -849,11 +864,23 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell",
-                "requiresChoice": true,
-                "choiceKind": "spell",
                 "effects": [
-                  "resistance"
-                ]
+                  "resistance",
+                  "resistance:choice",
+                  "deferred:elemental-affinity-spell-damage-bonus"
+                ],
+                "choiceSpec": {
+                  "kind": "damageType",
+                  "count": 1,
+                  "damageTypes": [
+                    "acid",
+                    "cold",
+                    "fire",
+                    "lightning",
+                    "poison"
+                  ],
+                  "prompt": "Elemental Affinity: Choose one dragon damage type."
+                }
               }
             }
           ]
@@ -897,5 +924,119 @@
   ],
   "id": "sorcerer",
   "name": "Sorcerer",
-  "description": "The Sorcerer class. Primary Ability: Charisma. Hit Point Die: d6 per Sorcerer level. Saving Throw Proficiencies: Constitution and Charisma. Skill Proficiencies: choose 2."
+  "description": "The Sorcerer class. Primary Ability: Charisma. Hit Point Die: d6 per Sorcerer level. Saving Throw Proficiencies: Constitution and Charisma. Skill Proficiencies: choose 2.",
+  "choiceOptionSets": {
+    "metamagic": [
+      {
+        "id": "careful-spell",
+        "name": "Careful Spell",
+        "description": "When you cast a spell that forces other creatures to make a saving throw, spend 1 Sorcery Point to protect creatures up to your Charisma modifier (minimum 1); they automatically succeed and take no damage if they would take half.",
+        "effects": [
+          "metamagic:careful-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-careful-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "distant-spell",
+        "name": "Distant Spell",
+        "description": "When you cast a spell with a range of at least 5 feet, spend 1 Sorcery Point to double its range; a Touch spell becomes 30 feet.",
+        "effects": [
+          "metamagic:distant-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-distant-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "empowered-spell",
+        "name": "Empowered Spell",
+        "description": "When you roll damage for a spell, spend 1 Sorcery Point to reroll a number of damage dice up to your Charisma modifier (minimum 1) and use the new rolls.",
+        "effects": [
+          "metamagic:empowered-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-empowered-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "extended-spell",
+        "name": "Extended Spell",
+        "description": "When you cast a spell with a duration of 1 minute or longer, spend 1 Sorcery Point to double its duration (maximum 24 hours); concentration saves have Advantage.",
+        "effects": [
+          "metamagic:extended-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-extended-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "heightened-spell",
+        "name": "Heightened Spell",
+        "description": "When you cast a spell that forces a creature to make a saving throw, spend 2 Sorcery Points to give one target Disadvantage on saves against the spell.",
+        "effects": [
+          "metamagic:heightened-spell",
+          "sorcery-cost:2",
+          "deferred:metamagic-heightened-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "quickened-spell",
+        "name": "Quickened Spell",
+        "description": "When you cast a spell with a casting time of an action, spend 2 Sorcery Points to change its casting time to a Bonus Action for that casting.",
+        "effects": [
+          "metamagic:quickened-spell",
+          "sorcery-cost:2",
+          "deferred:metamagic-quickened-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "seeking-spell",
+        "name": "Seeking Spell",
+        "description": "If you make an attack roll for a spell and miss, spend 1 Sorcery Point to reroll the d20 and use the new roll.",
+        "effects": [
+          "metamagic:seeking-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-seeking-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "subtle-spell",
+        "name": "Subtle Spell",
+        "description": "When you cast a spell, spend 1 Sorcery Point to cast it without Verbal, Somatic, or Material components (except consumed or costed Material components).",
+        "effects": [
+          "metamagic:subtle-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-subtle-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "transmuted-spell",
+        "name": "Transmuted Spell",
+        "description": "When you cast a spell dealing Acid, Cold, Fire, Lightning, Poison, or Thunder damage, spend 1 Sorcery Point to change that damage type to another of those types.",
+        "effects": [
+          "metamagic:transmuted-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-transmuted-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      },
+      {
+        "id": "twinned-spell",
+        "name": "Twinned Spell",
+        "description": "When you cast a spell that can be cast with a higher-level slot to target an additional creature, spend 1 Sorcery Point to increase its effective level by 1.",
+        "effects": [
+          "metamagic:twinned-spell",
+          "sorcery-cost:1",
+          "deferred:metamagic-twinned-spell"
+        ],
+        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+      }
+    ]
+  }
 }

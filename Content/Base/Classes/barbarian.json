@@ -95,10 +95,12 @@
             "effects": [
               "weapon-mastery"
             ],
-            "requiresChoice": true,
-            "choiceKind": "weapon-mastery",
-            "choiceCount": 2,
-            "choiceFilter": "Melee"
+            "choiceSpec": {
+              "kind": "weaponMastery",
+              "count": 2,
+              "weaponMasteryFilter": "Melee",
+              "prompt": "Weapon Mastery: Choose 2 proficient Melee weapons to master."
+            }
           }
         }
       ]
@@ -147,8 +149,6 @@
           "type": "Passive",
           "mechanics": {
             "kind": "subclass",
-            "requiresChoice": true,
-            "choiceKind": "feat",
             "notes": "You gain a Barbarian subclass of your choice. The Path of the Berserker subclass is detailed after this class’s description. A subclass is a specialization that grants you features at certain Barbarian levels. For the rest of your career, you gain each of your subclass’s features that are of your Barbarian level or lower."
           }
         },
@@ -160,18 +160,21 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "when you attempt certain tasks; whenever you make an ability check using one of the following skills, you can make it as a Stren",
-            "requiresChoice": true,
-            "choiceKind": "skill-proficiency",
-            "choiceGrant": "proficiency",
-            "skillReferencesRestricted": true,
-            "skillReferences": [
-              "animal-handling",
-              "athletics",
-              "intimidation",
-              "nature",
-              "perception",
-              "survival"
-            ]
+            "choiceSpec": {
+              "kind": "skill",
+              "count": 1,
+              "grant": "proficiency",
+              "skillReferences": [
+                "animal-handling",
+                "athletics",
+                "intimidation",
+                "nature",
+                "perception",
+                "survival"
+              ],
+              "skillReferencesRestricted": true,
+              "prompt": "Primal Knowledge: Choose 1 new skill proficiency from the Barbarian skill list."
+            }
           }
         }
       ]
@@ -186,9 +189,7 @@
           "description": "You gain the Ability Score Improvement feat (see “Feats”) or another feat of your choice for which you qualify. You gain this feature again at Barbarian levels 8, 12, and 16.",
           "type": "Passive",
           "mechanics": {
-            "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "ability-score-increase-or-feat"
+            "kind": "passive"
           }
         }
       ]
@@ -460,8 +461,12 @@
           "type": "Passive",
           "mechanics": {
             "kind": "passive",
-            "requiresChoice": true,
-            "choiceKind": "feat"
+            "choiceSpec": {
+              "kind": "feat",
+              "count": 1,
+              "featCategory": "EpicBoon",
+              "prompt": "Epic Boon: Choose 1 Epic Boon feat."
+            }
           }
         }
       ]
@@ -559,8 +564,6 @@
                 "activation": "bonus-action",
                 "trigger": "When you do so, each creature of your choice in a 30-foot Emanation originating from you must make a Wisdom saving throw (DC 8 p",
                 "recharge": "long-rest",
-                "requiresChoice": true,
-                "choiceKind": "skill-proficiency",
                 "effects": [
                   "condition:frightened"
                 ]

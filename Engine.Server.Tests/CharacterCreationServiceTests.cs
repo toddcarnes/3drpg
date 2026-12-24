@@ -88,7 +88,7 @@ public sealed class CharacterCreationServiceTests
         Assert.NotNull(update.Party);
         Assert.Equal("Aria", update.Created!.Name);
         Assert.Equal(12, update.Created.MaxHp);
-        Assert.Equal(16, update.Created.ArmorClass);
+        Assert.Equal(17, update.Created.ArmorClass);
         Assert.Equal(1, update.Created.Level);
         Assert.Contains("chain-mail", update.Created.EquipmentItemIds);
         Assert.Equal(1, save.SaveCount);
