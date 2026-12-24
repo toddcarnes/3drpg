@@ -74,6 +74,5 @@
   "titleTemplate": "Expedition Gear: {gear}",
   "summaryTemplate": "Recover {count} {gear} for the next {patron} expedition.",
   "offerDialogueTemplate": "An expedition cached {gear} across the borderlands. Bring back what you can find.",
-  "completionDialogueTemplate": "The next patrol will be glad to have this back.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The next patrol will be glad to have this back."
 }

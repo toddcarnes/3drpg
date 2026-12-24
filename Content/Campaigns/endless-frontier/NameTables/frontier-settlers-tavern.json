@@ -1,0 +1,117 @@
+{
+  "id": "frontier-settlers-tavern",
+  "name": "Frontier Settlers Tavern Names",
+  "description": "Inns, taverns, and roadhouses named in Frontier Settlers style.",
+  "schemaVersion": 2,
+  "category": "Tavern",
+  "weight": 10,
+  "cultureIds": [
+    "frontier-settlers"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Amber",
+          "weight": 10
+        },
+        {
+          "text": "Bright",
+          "weight": 10
+        },
+        {
+          "text": "Copper",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "Iron",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "noun",
+      "entries": [
+        {
+          "text": "Anvil",
+          "weight": 10
+        },
+        {
+          "text": "Badger",
+          "weight": 10
+        },
+        {
+          "text": "Boar",
+          "weight": 10
+        },
+        {
+          "text": "Flagon",
+          "weight": 10
+        },
+        {
+          "text": "Hound",
+          "weight": 10
+        },
+        {
+          "text": "Lantern",
+          "weight": 10
+        },
+        {
+          "text": "Stag",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "venue",
+      "entries": [
+        {
+          "text": "Inn",
+          "weight": 5
+        },
+        {
+          "text": "Tavern",
+          "weight": 5
+        },
+        {
+          "text": "Alehouse",
+          "weight": 5
+        },
+        {
+          "text": "Rest",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {noun}",
+      "weight": 65,
+      "minLength": 8,
+      "maxLength": 40
+    },
+    {
+      "pattern": "The {adj} {noun} {venue}",
+      "weight": 35,
+      "minLength": 12,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "venue",
+    "titleCase": true
+  }
+}

@@ -73,6 +73,5 @@
   "titleTemplate": "Lantern Survey: {survey-site}",
   "summaryTemplate": "Investigate {survey-site} on behalf of the {patron}.",
   "offerDialogueTemplate": "The {patron} need field observations from {survey-site}. It is dangerous work, but we pay for knowledge.",
-  "completionDialogueTemplate": "Your observations are invaluable. The order thanks you.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Your observations are invaluable. The order thanks you."
 }

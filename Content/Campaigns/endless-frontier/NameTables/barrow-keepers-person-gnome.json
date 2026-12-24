@@ -1,0 +1,160 @@
+{
+  "id": "barrow-keepers-person-gnome",
+  "name": "Barrow Keepers Gnomish Names",
+  "description": "Personal names for gnomish characters raised in Barrow Keepers culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "barrow-keepers"
+  ],
+  "speciesIds": [
+    "gnome"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Dagna",
+          "weight": 10
+        },
+        {
+          "text": "Eirlys",
+          "weight": 10
+        },
+        {
+          "text": "Fenn",
+          "weight": 10
+        },
+        {
+          "text": "Gwydion",
+          "weight": 10
+        },
+        {
+          "text": "Hesper",
+          "weight": 10
+        },
+        {
+          "text": "Ianto",
+          "weight": 10
+        },
+        {
+          "text": "Morwen",
+          "weight": 10
+        },
+        {
+          "text": "Niamh",
+          "weight": 10
+        },
+        {
+          "text": "Bixby",
+          "weight": 10
+        },
+        {
+          "text": "Dopwick",
+          "weight": 10
+        },
+        {
+          "text": "Fizwick",
+          "weight": 10
+        },
+        {
+          "text": "Glim",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Dustvale",
+          "weight": 10
+        },
+        {
+          "text": "Elderstone",
+          "weight": 10
+        },
+        {
+          "text": "Gravewarden",
+          "weight": 10
+        },
+        {
+          "text": "Hollowmere",
+          "weight": 10
+        },
+        {
+          "text": "Lanternburn",
+          "weight": 10
+        },
+        {
+          "text": "Ravenmoor",
+          "weight": 10
+        },
+        {
+          "text": "Tombward",
+          "weight": 10
+        },
+        {
+          "text": "Cobblewick",
+          "weight": 10
+        },
+        {
+          "text": "Sparklebelt",
+          "weight": 10
+        },
+        {
+          "text": "Tinkerton",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Barrows",
+          "weight": 5
+        },
+        {
+          "text": "the Keeper",
+          "weight": 5
+        },
+        {
+          "text": "the Grey",
+          "weight": 5
+        },
+        {
+          "text": "the Vigilant",
+          "weight": 5
+        },
+        {
+          "text": "the Rememberer",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

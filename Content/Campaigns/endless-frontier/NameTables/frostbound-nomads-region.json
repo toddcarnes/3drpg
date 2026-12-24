@@ -1,0 +1,129 @@
+{
+  "id": "frostbound-nomads-region",
+  "name": "Frostbound Nomads Region Names",
+  "description": "Overland territory and region names in Frostbound Nomads style.",
+  "schemaVersion": 2,
+  "category": "Region",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Cold",
+          "weight": 10
+        },
+        {
+          "text": "Frozen",
+          "weight": 10
+        },
+        {
+          "text": "Glacial",
+          "weight": 10
+        },
+        {
+          "text": "Howling",
+          "weight": 10
+        },
+        {
+          "text": "Pale",
+          "weight": 10
+        },
+        {
+          "text": "Rime",
+          "weight": 10
+        },
+        {
+          "text": "Silent",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Barrens",
+          "weight": 10
+        },
+        {
+          "text": "Drifts",
+          "weight": 10
+        },
+        {
+          "text": "Expanse",
+          "weight": 10
+        },
+        {
+          "text": "Fells",
+          "weight": 10
+        },
+        {
+          "text": "Fjords",
+          "weight": 10
+        },
+        {
+          "text": "Glacier",
+          "weight": 10
+        },
+        {
+          "text": "Peaks",
+          "weight": 10
+        },
+        {
+          "text": "Reaches",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "compass",
+      "entries": [
+        {
+          "text": "North",
+          "weight": 5
+        },
+        {
+          "text": "South",
+          "weight": 5
+        },
+        {
+          "text": "East",
+          "weight": 5
+        },
+        {
+          "text": "West",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 75,
+      "minLength": 7,
+      "maxLength": 44
+    },
+    {
+      "pattern": "{compass} {adj} {landform}",
+      "weight": 25,
+      "minLength": 10,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "compass",
+    "titleCase": true
+  }
+}

@@ -23,7 +23,6 @@
     "Neutral Good",
     "Lawful Neutral"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "PointBuy",
   "skillProficiencyIds": [
     "arcana",

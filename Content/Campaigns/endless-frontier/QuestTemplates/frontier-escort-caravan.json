@@ -67,6 +67,5 @@
   "titleTemplate": "Caravan Escort: {crossing}",
   "summaryTemplate": "See the trade caravan safely to {crossing}.",
   "offerDialogueTemplate": "The caravan will not move without guards. If you are willing, meet them at {crossing}.",
-  "completionDialogueTemplate": "The caravan is intact and the drivers are singing. That is a fine escort.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The caravan is intact and the drivers are singing. That is a fine escort."
 }

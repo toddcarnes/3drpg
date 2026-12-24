@@ -1,0 +1,117 @@
+{
+  "id": "highland-clans-tavern",
+  "name": "Highland Clans Tavern Names",
+  "description": "Inns, taverns, and roadhouses named in Highland Clans style.",
+  "schemaVersion": 2,
+  "category": "Tavern",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Craggy",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "High",
+          "weight": 10
+        },
+        {
+          "text": "Iron",
+          "weight": 10
+        },
+        {
+          "text": "Lone",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "noun",
+      "entries": [
+        {
+          "text": "Anvil",
+          "weight": 10
+        },
+        {
+          "text": "Bear",
+          "weight": 10
+        },
+        {
+          "text": "Boar",
+          "weight": 10
+        },
+        {
+          "text": "Horn",
+          "weight": 10
+        },
+        {
+          "text": "Kestrel",
+          "weight": 10
+        },
+        {
+          "text": "Ram",
+          "weight": 10
+        },
+        {
+          "text": "Shield",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "venue",
+      "entries": [
+        {
+          "text": "Hall",
+          "weight": 5
+        },
+        {
+          "text": "Hearth",
+          "weight": 5
+        },
+        {
+          "text": "Tavern",
+          "weight": 5
+        },
+        {
+          "text": "Rest",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {noun}",
+      "weight": 65,
+      "minLength": 8,
+      "maxLength": 40
+    },
+    {
+      "pattern": "The {adj} {noun} {venue}",
+      "weight": 35,
+      "minLength": 12,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "venue",
+    "titleCase": true
+  }
+}

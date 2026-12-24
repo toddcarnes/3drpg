@@ -48,6 +48,5 @@
   "titleTemplate": "Charting {target-site}",
   "summaryTemplate": "Locate and survey {target-site} to update frontier maps.",
   "offerDialogueTemplate": "We have rumors of {target-site} out past the ridge, but no clean map. Go scout it out.",
-  "completionDialogueTemplate": "These bearings are gold. Our scouts will mark the route immediately.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "These bearings are gold. Our scouts will mark the route immediately."
 }

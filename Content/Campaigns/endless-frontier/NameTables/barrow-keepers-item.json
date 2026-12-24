@@ -1,0 +1,125 @@
+{
+  "id": "barrow-keepers-item",
+  "name": "Barrow Keepers Named Relic Titles",
+  "description": "Named relics, artifacts, and treasures in Barrow Keepers style.",
+  "schemaVersion": 2,
+  "category": "Item",
+  "weight": 10,
+  "cultureIds": [
+    "barrow-keepers"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Ashen",
+          "weight": 10
+        },
+        {
+          "text": "Bleak",
+          "weight": 10
+        },
+        {
+          "text": "Dusty",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "Hollow",
+          "weight": 10
+        },
+        {
+          "text": "Misty",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "artifact",
+      "entries": [
+        {
+          "text": "Censer",
+          "weight": 10
+        },
+        {
+          "text": "Chalice",
+          "weight": 10
+        },
+        {
+          "text": "Key",
+          "weight": 10
+        },
+        {
+          "text": "Lantern",
+          "weight": 10
+        },
+        {
+          "text": "Mask",
+          "weight": 10
+        },
+        {
+          "text": "Reliquary",
+          "weight": 10
+        },
+        {
+          "text": "Signet",
+          "weight": 10
+        },
+        {
+          "text": "Urn",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "origin",
+      "entries": [
+        {
+          "text": "the First Keepers",
+          "weight": 5
+        },
+        {
+          "text": "the Barrow Kings",
+          "weight": 5
+        },
+        {
+          "text": "the grey moor",
+          "weight": 5
+        },
+        {
+          "text": "the Old Vigil",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{adj} {artifact}",
+      "weight": 55,
+      "minLength": 4,
+      "maxLength": 40
+    },
+    {
+      "pattern": "{adj} {artifact} of {origin}",
+      "weight": 45,
+      "minLength": 10,
+      "maxLength": 58
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "origin",
+    "titleCase": true
+  }
+}

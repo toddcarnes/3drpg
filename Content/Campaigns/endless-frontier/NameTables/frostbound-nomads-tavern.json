@@ -1,0 +1,117 @@
+{
+  "id": "frostbound-nomads-tavern",
+  "name": "Frostbound Nomads Tavern Names",
+  "description": "Inns, taverns, and roadhouses named in Frostbound Nomads style.",
+  "schemaVersion": 2,
+  "category": "Tavern",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Cold",
+          "weight": 10
+        },
+        {
+          "text": "Frozen",
+          "weight": 10
+        },
+        {
+          "text": "Glacial",
+          "weight": 10
+        },
+        {
+          "text": "Howling",
+          "weight": 10
+        },
+        {
+          "text": "Pale",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "noun",
+      "entries": [
+        {
+          "text": "Bear",
+          "weight": 10
+        },
+        {
+          "text": "Flask",
+          "weight": 10
+        },
+        {
+          "text": "Hearth",
+          "weight": 10
+        },
+        {
+          "text": "Ice",
+          "weight": 10
+        },
+        {
+          "text": "Lynx",
+          "weight": 10
+        },
+        {
+          "text": "Owl",
+          "weight": 10
+        },
+        {
+          "text": "Seal",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "venue",
+      "entries": [
+        {
+          "text": "Hearth",
+          "weight": 5
+        },
+        {
+          "text": "Inn",
+          "weight": 5
+        },
+        {
+          "text": "Tavern",
+          "weight": 5
+        },
+        {
+          "text": "Lodge",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {noun}",
+      "weight": 65,
+      "minLength": 8,
+      "maxLength": 40
+    },
+    {
+      "pattern": "The {adj} {noun} {venue}",
+      "weight": 35,
+      "minLength": 12,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "venue",
+    "titleCase": true
+  }
+}

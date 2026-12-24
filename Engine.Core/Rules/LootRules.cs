@@ -30,8 +30,6 @@ public sealed record LootRollContext(
 /// </summary>
 public static class LootRules
 {
-    private static readonly Regex NamePoolTokenRegex = new(@"\{([a-z0-9-]+)\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-
     /// <summary>Gets canonical scope key for a site loot placement.</summary>
     /// <param name="siteId">Site id.</param>
     /// <param name="lootId">Loot placement id.</param>
@@ -44,18 +42,21 @@ public static class LootRules
     /// <param name="context">Rolling context.</param>
     /// <param name="seed">Master seed.</param>
     /// <param name="scopeKey">Deterministic scope key.</param>
+    /// <param name="naming">Optional shared procedural naming context.</param>
     /// <returns>Structured rolled loot result.</returns>
     public static RolledLoot RollDeterministic(
         GameContent content,
         string tableId,
         LootRollContext context,
         ulong seed,
-        string scopeKey)
+        string scopeKey,
+        NameGenerationContext? naming = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(context);
+        naming ??= new NameGenerationContext(seed, content);
         var rng = SeedDerivation.DeriveRng(seed, scopeKey);
-        var (loot, _) = Roll(content, tableId, context, rng);
+        var (loot, _) = RollInternal(content, tableId, context, rng, naming, scopeKey);
         return loot;
     }
 
@@ -64,18 +65,32 @@ public static class LootRules
     /// <param name="tableId">Loot table id.</param>
     /// <param name="context">Rolling context.</param>
     /// <param name="rng">Deterministic RNG state.</param>
+    /// <param name="naming">Optional shared procedural naming context.</param>
     /// <returns>Structured rolled loot and next RNG state.</returns>
     public static (RolledLoot Loot, RngState NextRng) Roll(
         GameContent content,
         string tableId,
         LootRollContext context,
-        RngState rng)
+        RngState rng,
+        NameGenerationContext? naming = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(context);
+        naming ??= new NameGenerationContext(rng.Seed, content);
+        return RollInternal(content, tableId, context, rng, naming, $"loot/{tableId}/{rng.Seed}/{rng.Counter}");
+    }
+
+    private static (RolledLoot Loot, RngState NextRng) RollInternal(
+        GameContent content,
+        string tableId,
+        LootRollContext context,
+        RngState rng,
+        NameGenerationContext naming,
+        string entityPath)
+    {
         var state = rng;
         var accumulator = new RollAccumulator();
-        AccumulateTable(content, tableId, context, 0, ref state, accumulator);
+        AccumulateTable(content, tableId, context, 0, ref state, accumulator, naming, entityPath);
         return (accumulator.Build(tableId), state);
     }
 
@@ -85,13 +100,15 @@ public static class LootRules
     /// <param name="placement">Loot placement within the site.</param>
     /// <param name="partyLevel">Party level for level filters.</param>
     /// <param name="worldSeed">World seed.</param>
+    /// <param name="naming">Optional shared procedural naming context.</param>
     /// <returns>Deterministic rolled loot.</returns>
     public static RolledLoot RollSitePlacement(
         GameContent content,
         GeneratedSite site,
         SiteLootPlacement placement,
         int partyLevel,
-        ulong worldSeed)
+        ulong worldSeed,
+        NameGenerationContext? naming = null)
     {
         ArgumentNullException.ThrowIfNull(site);
         ArgumentNullException.ThrowIfNull(placement);
@@ -102,7 +119,8 @@ public static class LootRules
             placement.LootTableId,
             context,
             worldSeed,
-            SiteLootScope(site.SiteId, placement.LootId));
+            SiteLootScope(site.SiteId, placement.LootId),
+            naming);
     }
 
     /// <summary>Gets the copper-piece value of a coin denomination.</summary>
@@ -124,7 +142,9 @@ public static class LootRules
         LootRollContext context,
         int depth,
         ref RngState rng,
-        RollAccumulator accumulator)
+        RollAccumulator accumulator,
+        NameGenerationContext naming,
+        string entityPath)
     {
         if (depth >= Math.Max(1, context.MaxDepth))
         {
@@ -205,7 +225,9 @@ public static class LootRules
                     }
 
                     var itemQty = Math.Max(1, RollRange(entry.MinQuantity, entry.MaxQuantity, ref rng));
-                    var generatedName = ResolveEntryName(content, entry.NameTableId, ref rng);
+                    var generatedName = ShouldGenerateName(entry)
+                        ? GenerateEntryName(naming, entry, $"{entityPath}/item/{picked.Index}/{i}")
+                        : null;
                     accumulator.AddItem(new RolledLootItem(item.Id, item.Name, itemQty, table.Id, generatedName), item.Value);
                     break;
 
@@ -219,7 +241,7 @@ public static class LootRules
                     var nestedRolls = Math.Max(1, RollRange(entry.MinQuantity, entry.MaxQuantity, ref rng));
                     for (var n = 0; n < nestedRolls; n++)
                     {
-                        AccumulateTable(content, entry.NestedLootTableId, context, depth + 1, ref rng, accumulator);
+                        AccumulateTable(content, entry.NestedLootTableId, context, depth + 1, ref rng, accumulator, naming, $"{entityPath}/nested/{picked.Index}/{n}");
                     }
 
                     break;
@@ -234,7 +256,9 @@ public static class LootRules
                     }
 
                     var valuableQty = Math.Max(1, RollRange(entry.MinQuantity, entry.MaxQuantity, ref rng));
-                    var valuableName = ResolveEntryName(content, entry.NameTableId, ref rng);
+                    var valuableName = ShouldGenerateName(entry)
+                        ? GenerateEntryName(naming, entry, $"{entityPath}/valuable/{picked.Index}/{i}")
+                        : null;
                     accumulator.AddValuable(new RolledLootValuable(
                         valuable.Id,
                         valuable.Name,
@@ -310,92 +334,21 @@ public static class LootRules
         return (int)Math.Round(amount * multiplier, MidpointRounding.AwayFromZero);
     }
 
-    private static string? ResolveEntryName(GameContent content, string? nameTableId, ref RngState rng)
+    private static bool ShouldGenerateName(LootTableEntry entry) =>
+        entry.GenerateName || !string.IsNullOrWhiteSpace(entry.NameTableId);
+
+    private static string? GenerateEntryName(
+        NameGenerationContext naming,
+        LootTableEntry entry,
+        string entityKey)
     {
-        if (string.IsNullOrWhiteSpace(nameTableId) || !content.NameTables.TryGetValue(nameTableId, out var table))
-        {
-            return null;
-        }
-
-        if (table.Patterns.Count == 0)
-        {
-            return null;
-        }
-
-        var poolsById = table.Pools.ToDictionary(p => p.PoolId, p => p, StringComparer.OrdinalIgnoreCase);
-        var pattern = PickWeightedPattern(table.Patterns, ref rng);
-        var result = pattern.Pattern;
-        foreach (Match match in NamePoolTokenRegex.Matches(pattern.Pattern))
-        {
-            var poolId = match.Groups[1].Value;
-            if (!poolsById.TryGetValue(poolId, out var pool) || pool.Entries.Count == 0)
-            {
-                continue;
-            }
-
-            var replacement = PickWeightedNameEntry(pool.Entries, ref rng);
-            result = result.Replace(match.Value, replacement, StringComparison.OrdinalIgnoreCase);
-        }
-
-        var trimmed = result.Trim();
-        if (string.IsNullOrWhiteSpace(trimmed))
-        {
-            return null;
-        }
-
-        if (table.UniquenessPolicy?.TitleCase ?? true)
-        {
-            trimmed = TitleCaseName(trimmed);
-        }
-
-        return trimmed;
-    }
-
-    private static NamePattern PickWeightedPattern(IReadOnlyList<NamePattern> patterns, ref RngState rng)
-    {
-        var total = patterns.Sum(p => Math.Max(1, p.Weight));
-        var (roll, next) = rng.NextInt(0, Math.Max(0, total - 1));
-        rng = next;
-        var cumulative = 0;
-        foreach (var pattern in patterns)
-        {
-            cumulative += Math.Max(1, pattern.Weight);
-            if (roll < cumulative)
-            {
-                return pattern;
-            }
-        }
-
-        return patterns[0];
-    }
-
-    private static string PickWeightedNameEntry(IReadOnlyList<WeightedNameEntry> entries, ref RngState rng)
-    {
-        var total = entries.Sum(e => Math.Max(1, e.Weight));
-        var (roll, next) = rng.NextInt(0, Math.Max(0, total - 1));
-        rng = next;
-        var cumulative = 0;
-        foreach (var entry in entries)
-        {
-            cumulative += Math.Max(1, entry.Weight);
-            if (roll < cumulative)
-            {
-                return entry.Text;
-            }
-        }
-
-        return entries[0].Text;
-    }
-
-    private static string TitleCaseName(string value)
-    {
-        var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 0; i < words.Length; i++)
-        {
-            words[i] = char.ToUpperInvariant(words[i][0]) + words[i][1..];
-        }
-
-        return string.Join(' ', words);
+        var name = naming.Generate(new NameGenerationRequest(
+            EntityKey: entityKey,
+            Category: NameTableCategory.Item,
+            ExplicitNameTableId: entry.NameTableId,
+            FallbackName: null,
+            DominantCultureId: naming.CultureRoster.Count == 1 ? naming.CultureRoster[0] : naming.ResolveDominantCulture(0, 0)));
+        return string.IsNullOrWhiteSpace(name) ? null : name;
     }
 
     private static (LootTableEntry Entry, int Index) PickWeightedEntry(

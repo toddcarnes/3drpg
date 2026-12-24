@@ -19,7 +19,6 @@
     "Neutral",
     "Chaotic Neutral"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
   "skillProficiencyIds": [
     "deception",

@@ -81,6 +81,5 @@
   "titleTemplate": "Vermin Cull: {vermin}",
   "summaryTemplate": "Clear {count} {vermin} from around {region}.",
   "offerDialogueTemplate": "The roads are crawling with {vermin}. A steady blade and a torch will sort it out.",
-  "completionDialogueTemplate": "That should keep the carts rolling without squeaking.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "That should keep the carts rolling without squeaking."
 }

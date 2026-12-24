@@ -65,6 +65,5 @@
   "titleTemplate": "Moorland Mystery: {moor-site}",
   "summaryTemplate": "Investigate the curse said to cling to {moor-site}.",
   "offerDialogueTemplate": "Travelers whisper about a curse at {moor-site}. Bring back facts, not fears.",
-  "completionDialogueTemplate": "This explains the reports. The lantern archivists will be grateful.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "This explains the reports. The lantern archivists will be grateful."
 }

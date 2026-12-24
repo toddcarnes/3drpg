@@ -22,7 +22,6 @@
     "Lawful Good",
     "Neutral Good"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
   "skillProficiencyIds": [
     "medicine",

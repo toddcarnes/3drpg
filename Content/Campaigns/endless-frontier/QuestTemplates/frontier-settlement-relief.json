@@ -63,6 +63,5 @@
   "titleTemplate": "Relief Run: {relief-holder}",
   "summaryTemplate": "Deliver relief supplies to {relief-holder}.",
   "offerDialogueTemplate": "A settlement is short on essentials and {relief-holder} is coordinating relief. Take these crates over.",
-  "completionDialogueTemplate": "The crates arrived and the relief line is moving. Thank you.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The crates arrived and the relief line is moving. Thank you."
 }

@@ -72,6 +72,5 @@
   "titleTemplate": "Expedition Kit: {expedition-kit}",
   "summaryTemplate": "Gather {count} {expedition-kit} for {quartermaster}.",
   "offerDialogueTemplate": "The expedition leaves soon and {quartermaster} is short on {expedition-kit}. Bring some by.",
-  "completionDialogueTemplate": "Now the expedition can leave properly equipped. Thank you.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Now the expedition can leave properly equipped. Thank you."
 }

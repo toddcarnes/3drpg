@@ -1,0 +1,117 @@
+{
+  "id": "riverfolk-tavern",
+  "name": "Riverfolk Tavern Names",
+  "description": "Inns, taverns, and roadhouses named in Riverfolk style.",
+  "schemaVersion": 2,
+  "category": "Tavern",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Blue",
+          "weight": 10
+        },
+        {
+          "text": "Brine",
+          "weight": 10
+        },
+        {
+          "text": "Drowned",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Low",
+          "weight": 10
+        },
+        {
+          "text": "Misty",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "noun",
+      "entries": [
+        {
+          "text": "Crane",
+          "weight": 10
+        },
+        {
+          "text": "Eel",
+          "weight": 10
+        },
+        {
+          "text": "Ferryman",
+          "weight": 10
+        },
+        {
+          "text": "Heron",
+          "weight": 10
+        },
+        {
+          "text": "Lantern",
+          "weight": 10
+        },
+        {
+          "text": "Otter",
+          "weight": 10
+        },
+        {
+          "text": "Reed",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "venue",
+      "entries": [
+        {
+          "text": "Inn",
+          "weight": 5
+        },
+        {
+          "text": "Tavern",
+          "weight": 5
+        },
+        {
+          "text": "Boathouse",
+          "weight": 5
+        },
+        {
+          "text": "Rest",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {noun}",
+      "weight": 65,
+      "minLength": 8,
+      "maxLength": 40
+    },
+    {
+      "pattern": "The {adj} {noun} {venue}",
+      "weight": 35,
+      "minLength": 12,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "venue",
+    "titleCase": true
+  }
+}

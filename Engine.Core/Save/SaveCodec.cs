@@ -122,7 +122,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 2;
+    public const int CurrentSchemaVersion = 3;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 1;
@@ -1096,6 +1096,23 @@ public static class SaveCodec
                 EncounterSceneId = state.PendingTravel.EncounterSceneId,
                 DestinationLabel = state.PendingTravel.DestinationLabel,
             },
+        NameUniqueness = state.NameUniqueness is null
+            ? new NameUniquenessDto()
+            : new NameUniquenessDto
+            {
+                UsedNames = state.NameUniqueness.UsedNames
+                    .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+                    .Select(kvp => new NameUniquenessScopeDto
+                    {
+                        Key = kvp.Key,
+                        Names = kvp.Value.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToList(),
+                    })
+                    .ToList(),
+                Assignments = state.NameUniqueness.Assignments
+                    .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+                    .Select(kvp => new StringStringDto { Key = kvp.Key, Value = kvp.Value })
+                    .ToList(),
+            },
     };
 
     private static WorldRuntimeState FromWorldRuntimeDto(WorldRuntimeDto dto) => new()
@@ -1184,6 +1201,17 @@ public static class SaveCodec
                 (TravelPace)dto.PendingTravel.Pace,
                 dto.PendingTravel.EncounterSceneId,
                 dto.PendingTravel.DestinationLabel),
+        NameUniqueness = dto.NameUniqueness is null
+            ? NameUniquenessSnapshot.Empty
+            : new NameUniquenessSnapshot(
+                (dto.NameUniqueness.UsedNames ?? new List<NameUniquenessScopeDto>()).ToDictionary(
+                    entry => entry.Key,
+                    entry => (IReadOnlyList<string>)(entry.Names ?? new List<string>()).ToArray(),
+                    StringComparer.Ordinal),
+                (dto.NameUniqueness.Assignments ?? new List<StringStringDto>()).ToDictionary(
+                    entry => entry.Key,
+                    entry => entry.Value,
+                    StringComparer.Ordinal)),
     };
 
     private static RadiantQuestInstanceDto ToRadiantQuestDto(RadiantQuestInstance quest) => new()

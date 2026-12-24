@@ -24,7 +24,6 @@
     "Neutral Evil",
     "Chaotic Evil"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
   "skillProficiencyIds": [
     "stealth",

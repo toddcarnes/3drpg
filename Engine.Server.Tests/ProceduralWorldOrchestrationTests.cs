@@ -531,18 +531,20 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
         var content = session.EffectiveContent!;
         var procedural = session.State.ProceduralWorld!;
+        var nameRegistry = new NameUniquenessRegistry();
         var map = OverlandGenerator.Generate(
             procedural.WorldSeed,
             content,
             procedural.ThemeId,
             procedural.GenerationOptions,
             procedural.PresetId,
-            session.WorldName);
-        var worldCivics = CivicsGenerator.GenerateWorldCivics(procedural.WorldSeed, map, content);
-        var customRuntime = SessionWorldRuntime.CreateForProceduralWorld(content, worldCivics);
+            session.WorldName,
+            nameRegistry);
+        var worldCivics = CivicsGenerator.GenerateWorldCivics(procedural.WorldSeed, map, content, nameRegistry);
+        var customRuntime = SessionWorldRuntime.CreateForProceduralWorld(content, worldCivics, nameRegistry);
         customRuntime.SetOverlandMap(map);
         var startingSite = map.GetStartingSite();
-        var settlement = SettlementGenerator.GenerateForSite(map, startingSite, content).Value;
+        var settlement = SettlementGenerator.GenerateForSite(map, startingSite, content, customRuntime.CreateNamingContext(content)).Value;
         _ = customRuntime.GetOrGenerateSettlementCivics(startingSite, content, isStartingSite: true);
         var populace = customRuntime.GetOrGenerateSettlementPopulace(startingSite, map, content, isStartingSite: true, settlement);
         Assert.NotEmpty(populace.Npcs);
@@ -593,6 +595,12 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         var otherSceneId = $"scene-{otherSettlement!.SiteId}";
         Assert.False(session.EffectiveContent!.Scenes.ContainsKey(otherSceneId));
 
+        // Capture generated names and uniqueness assignments before saving.
+        var savedNameState = customRuntime.NameRegistry.ExportState();
+        Assert.True(savedNameState.Assignments.Count > 0);
+        var expectedNpcAssignmentKey = $"person|npc/civic-npc-{startingSite.SiteId}-0/name".ToLowerInvariant();
+        Assert.Equal(populace.Npcs[0].Name, savedNameState.Assignments[expectedNpcAssignmentKey]);
+
         var saveResponse = await runtime.HandleAsync(new SaveGameRequest
         {
             PlayerId = profile.PlayerId,
@@ -617,6 +625,20 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.Equal(99, restoredRuntime.Merchants[merchantId].Stock[stockItemId]);
         Assert.True(restoredRuntime.SceneMutations[sceneId].Doors[door.Id].Open);
         Assert.True(restoredSession.State.ProceduralWorld!.RealizedSites[startingSite.SiteId].Mutated);
+
+        // Name registry assignments and used scopes survive save/reload so restored entities keep exact names.
+        Assert.Equal(savedNameState.Assignments.Count, restoredRuntime.NameUniqueness.Assignments.Count);
+        foreach (var (key, value) in savedNameState.Assignments)
+        {
+            Assert.Equal(value, restoredRuntime.NameUniqueness.Assignments[key]);
+        }
+
+        Assert.Equal(savedNameState.UsedNames.Count, restoredRuntime.NameUniqueness.UsedNames.Count);
+        foreach (var (scopeKey, names) in savedNameState.UsedNames)
+        {
+            Assert.Equal(names, restoredRuntime.NameUniqueness.UsedNames[scopeKey]);
+        }
+
         var restoredFactions = Assert.IsType<FactionsAndBountyResponse>(await runtime.HandleAsync(new GetFactionsAndBountyRequest
         {
             PlayerId = profile.PlayerId,
@@ -709,6 +731,18 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
 
         var before = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
         var sceneId = before.State.CurrentSceneId;
+        var beforeSnapshot = Assert.IsType<GameSnapshotResponse>(await runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var beforeNpcNames = beforeSnapshot.Npcs.Select(n => n.Name).ToArray();
+        var beforeMap = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var beforeSiteNames = beforeMap.Overland.Sites.Select(s => s.Name).ToArray();
         var saveResponse = await runtime.HandleAsync(new SaveGameRequest
         {
             PlayerId = profile.PlayerId,
@@ -750,6 +784,10 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.NotEmpty(snapshot.SceneName);
         Assert.NotEmpty(snapshot.Npcs);
         Assert.NotEmpty(snapshot.Merchants);
+        Assert.Equal(beforeNpcNames, snapshot.Npcs.Select(n => n.Name).ToArray());
+        Assert.NotNull(restoredSession.State.WorldRuntime?.NameUniqueness);
+        Assert.NotEmpty(restoredSession.State.WorldRuntime!.NameUniqueness.Assignments);
+        Assert.Contains(restoredSession.State.WorldRuntime.NameUniqueness.Assignments.Values, beforeNpcNames.Contains);
 
         var map = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
         {
@@ -757,6 +795,7 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
             GameId = restored.GameId,
         }));
         Assert.Equal("Save Test World", map.Overland.WorldName);
+        Assert.Equal(beforeSiteNames, map.Overland.Sites.Select(s => s.Name).ToArray());
         Assert.True(map.Overland.Tiles.Length > 0);
     }
 

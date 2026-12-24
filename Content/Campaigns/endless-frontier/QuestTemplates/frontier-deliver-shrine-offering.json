@@ -61,6 +61,5 @@
   "titleTemplate": "Offering Run: {recipient}",
   "summaryTemplate": "Deliver the sealed shrine offering to {recipient}.",
   "offerDialogueTemplate": "The faithful have gathered an offering for {recipient}. Carry it with care and reverence.",
-  "completionDialogueTemplate": "The offering arrived unspoiled. Thank you for your care.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The offering arrived unspoiled. Thank you for your care."
 }

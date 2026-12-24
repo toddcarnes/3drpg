@@ -1,0 +1,141 @@
+{
+  "id": "deepwood-kin-settlement",
+  "name": "Deepwood Kin Settlement Names",
+  "description": "Camps, villages, and towns named in Deepwood Kin style.",
+  "schemaVersion": 2,
+  "category": "Settlement",
+  "weight": 10,
+  "cultureIds": [
+    "deepwood-kin"
+  ],
+  "pools": [
+    {
+      "poolId": "root",
+      "entries": [
+        {
+          "text": "Amber",
+          "weight": 10
+        },
+        {
+          "text": "Briar",
+          "weight": 10
+        },
+        {
+          "text": "Cedar",
+          "weight": 10
+        },
+        {
+          "text": "Dusk",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Fern",
+          "weight": 10
+        },
+        {
+          "text": "Gloam",
+          "weight": 10
+        },
+        {
+          "text": "Hazel",
+          "weight": 10
+        },
+        {
+          "text": "Moss",
+          "weight": 10
+        },
+        {
+          "text": "Oaken",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "ending",
+      "entries": [
+        {
+          "text": "den",
+          "weight": 10
+        },
+        {
+          "text": "fold",
+          "weight": 10
+        },
+        {
+          "text": "glade",
+          "weight": 10
+        },
+        {
+          "text": "hollow",
+          "weight": 10
+        },
+        {
+          "text": "leaf",
+          "weight": 10
+        },
+        {
+          "text": "root",
+          "weight": 10
+        },
+        {
+          "text": "shade",
+          "weight": 10
+        },
+        {
+          "text": "wood",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "qualifier",
+      "entries": [
+        {
+          "text": "Old",
+          "weight": 5
+        },
+        {
+          "text": "Deep",
+          "weight": 5
+        },
+        {
+          "text": "Far",
+          "weight": 5
+        },
+        {
+          "text": "Green",
+          "weight": 5
+        },
+        {
+          "text": "Upper",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{root}{ending}",
+      "weight": 80,
+      "minLength": 6,
+      "maxLength": 32
+    },
+    {
+      "pattern": "{qualifier} {root}{ending}",
+      "weight": 20,
+      "minLength": 9,
+      "maxLength": 42
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "qualifier",
+    "titleCase": true
+  }
+}

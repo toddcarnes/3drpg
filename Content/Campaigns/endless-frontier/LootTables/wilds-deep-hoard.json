@@ -24,7 +24,7 @@
   ],
   "entries": [
     { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 20, "minQuantity": 1, "maxQuantity": 2, "rarity": "Common" },
-    { "entryKind": "Item", "itemId": "bag-of-holding", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Item", "itemId": "bag-of-holding", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "generateName": true },
     { "entryKind": "Item", "itemId": "boots-of-elvenkind", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
     { "entryKind": "Item", "itemId": "brooch-of-shielding", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
     { "entryKind": "Item", "itemId": "cloak-of-protection", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },

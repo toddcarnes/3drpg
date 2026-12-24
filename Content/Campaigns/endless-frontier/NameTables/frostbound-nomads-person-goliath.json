@@ -1,0 +1,160 @@
+{
+  "id": "frostbound-nomads-person-goliath",
+  "name": "Frostbound Nomads Goliath Names",
+  "description": "Personal names for goliath characters raised in Frostbound Nomads culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "speciesIds": [
+    "goliath"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Eira",
+          "weight": 10
+        },
+        {
+          "text": "Gunnar",
+          "weight": 10
+        },
+        {
+          "text": "Halvar",
+          "weight": 10
+        },
+        {
+          "text": "Ingrid",
+          "weight": 10
+        },
+        {
+          "text": "Jorunn",
+          "weight": 10
+        },
+        {
+          "text": "Kari",
+          "weight": 10
+        },
+        {
+          "text": "Njal",
+          "weight": 10
+        },
+        {
+          "text": "Sigrun",
+          "weight": 10
+        },
+        {
+          "text": "Aukan",
+          "weight": 10
+        },
+        {
+          "text": "Gae-Al",
+          "weight": 10
+        },
+        {
+          "text": "Kaelen",
+          "weight": 10
+        },
+        {
+          "text": "Kavaki",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Frostmane",
+          "weight": 10
+        },
+        {
+          "text": "Icewind",
+          "weight": 10
+        },
+        {
+          "text": "Snowdrift",
+          "weight": 10
+        },
+        {
+          "text": "Glacialborne",
+          "weight": 10
+        },
+        {
+          "text": "Winterhearth",
+          "weight": 10
+        },
+        {
+          "text": "Skallagrim",
+          "weight": 10
+        },
+        {
+          "text": "Rimewalker",
+          "weight": 10
+        },
+        {
+          "text": "Thunderpeak",
+          "weight": 10
+        },
+        {
+          "text": "Frostmane",
+          "weight": 10
+        },
+        {
+          "text": "Skycarver",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Ice",
+          "weight": 5
+        },
+        {
+          "text": "the Winterborn",
+          "weight": 5
+        },
+        {
+          "text": "the Unfrozen",
+          "weight": 5
+        },
+        {
+          "text": "the Far-Sled",
+          "weight": 5
+        },
+        {
+          "text": "the Wolf-Friend",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "id": "frontier-settlers",
+  "name": "Frontier Settlers",
+  "description": "Homesteaders, scouts, and freeholders of the temperate borderlands.",
+  "weight": 10,
+  "tags": [
+    "frontier",
+    "settlers",
+    "temperate"
+  ],
+  "themeTags": [
+    "frontier",
+    "borderlands",
+    "temperate"
+  ],
+  "anyBiomeIds": [],
+  "isFallback": false,
+  "version": 1
+}

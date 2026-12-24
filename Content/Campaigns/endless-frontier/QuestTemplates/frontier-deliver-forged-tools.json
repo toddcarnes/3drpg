@@ -60,6 +60,5 @@
   "titleTemplate": "Tool Delivery: {recipient}",
   "summaryTemplate": "Deliver the finished tool bundle to {recipient}.",
   "offerDialogueTemplate": "These tools are finished and overdue at {recipient}. Take them over before the forge cools.",
-  "completionDialogueTemplate": "Right on time. Tell the workshop their order is safe.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Right on time. Tell the workshop their order is safe."
 }

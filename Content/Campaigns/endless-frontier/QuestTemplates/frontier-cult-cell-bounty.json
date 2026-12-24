@@ -74,6 +74,5 @@
   "titleTemplate": "Cult Cell: {cultists}",
   "summaryTemplate": "Break up a cell of {count} {cultists} in {region}.",
   "offerDialogueTemplate": "Strange ceremonies have been seen in {region}. {cultists} are behind them. End it.",
-  "completionDialogueTemplate": "The chanting has stopped. Good riddance.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The chanting has stopped. Good riddance."
 }

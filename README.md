@@ -98,7 +98,7 @@ Content categories under `Content/`:
 - **Exploration & Encounters**: `Scenes`, `LightSources`, `Traps`, `EncounterTables`, `Hazards`
 - **Narrative, World & Social**: `WorldStates`, `Dialogues`, `Quests`, `Localizations`, `Factions`, `Crimes`, `Jurisdictions`
 - **Economy & Crafting**: `Merchants`, `Services`, `CraftingRecipes`, `EconomyPolicies`
-- **Procedural Templates**: `WorldgenThemes`, `QuestTemplates`, `LootTables`, `NpcTemplates`, `NameTables`
+- **Procedural Templates**: `WorldgenThemes`, `QuestTemplates`, `LootTables`, `NpcTemplates`, `NameCultures`, `NameTables`
 - **Schemas**: `Content/Schemas/`
 
 ## Publishing & Releases

@@ -80,6 +80,5 @@
   "titleTemplate": "Restless Dead: {undead}",
   "summaryTemplate": "Lay to rest {count} {undead} troubling {region}.",
   "offerDialogueTemplate": "Pilgrims speak of {undead} walking the old paths. Send them back to their graves.",
-  "completionDialogueTemplate": "The lanterns will burn brighter now. Take your due.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The lanterns will burn brighter now. Take your due."
 }

@@ -1,0 +1,160 @@
+{
+  "id": "frostbound-nomads-person-elf",
+  "name": "Frostbound Nomads Elven Names",
+  "description": "Personal names for elven characters raised in Frostbound Nomads culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "speciesIds": [
+    "elf"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Colden",
+          "weight": 10
+        },
+        {
+          "text": "Dagny",
+          "weight": 10
+        },
+        {
+          "text": "Eira",
+          "weight": 10
+        },
+        {
+          "text": "Gunnar",
+          "weight": 10
+        },
+        {
+          "text": "Halvar",
+          "weight": 10
+        },
+        {
+          "text": "Ingrid",
+          "weight": 10
+        },
+        {
+          "text": "Jorunn",
+          "weight": 10
+        },
+        {
+          "text": "Kari",
+          "weight": 10
+        },
+        {
+          "text": "Aelar",
+          "weight": 10
+        },
+        {
+          "text": "Aelith",
+          "weight": 10
+        },
+        {
+          "text": "Caelen",
+          "weight": 10
+        },
+        {
+          "text": "Elaria",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Snowdrift",
+          "weight": 10
+        },
+        {
+          "text": "Glacialborne",
+          "weight": 10
+        },
+        {
+          "text": "Winterhearth",
+          "weight": 10
+        },
+        {
+          "text": "Skallagrim",
+          "weight": 10
+        },
+        {
+          "text": "Rimewalker",
+          "weight": 10
+        },
+        {
+          "text": "Coldwater",
+          "weight": 10
+        },
+        {
+          "text": "Aurora",
+          "weight": 10
+        },
+        {
+          "text": "Moonwhisper",
+          "weight": 10
+        },
+        {
+          "text": "Starleaf",
+          "weight": 10
+        },
+        {
+          "text": "Nightbreeze",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Ice",
+          "weight": 5
+        },
+        {
+          "text": "the Winterborn",
+          "weight": 5
+        },
+        {
+          "text": "the Unfrozen",
+          "weight": 5
+        },
+        {
+          "text": "the Far-Sled",
+          "weight": 5
+        },
+        {
+          "text": "the Wolf-Friend",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

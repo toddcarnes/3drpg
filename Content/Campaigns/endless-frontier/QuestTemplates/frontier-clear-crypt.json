@@ -64,6 +64,5 @@
   "titleTemplate": "Reclaim {target-crypt}",
   "summaryTemplate": "Clear the hostile dead from {target-crypt}.",
   "offerDialogueTemplate": "The old crypts under {target-crypt} have opened and something is stirring. Clear them out.",
-  "completionDialogueTemplate": "The crypts are silent. The scholars can finally survey them.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The crypts are silent. The scholars can finally survey them."
 }

@@ -66,6 +66,5 @@
   "titleTemplate": "Secure {watch-site}",
   "summaryTemplate": "Clear the hostile squatters from {watch-site}.",
   "offerDialogueTemplate": "Wardens want to reoccupy {watch-site}, but they need the place cleared first. Can you handle it?",
-  "completionDialogueTemplate": "That watch point will be manned by nightfall.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "That watch point will be manned by nightfall."
 }

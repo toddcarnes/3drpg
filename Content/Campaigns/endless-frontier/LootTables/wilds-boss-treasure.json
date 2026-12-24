@@ -23,10 +23,10 @@
   ],
   "entries": [
     { "entryKind": "NestedTable", "nestedLootTableId": "wilds-deep-hoard", "weight": 30, "minQuantity": 1, "maxQuantity": 1 },
-    { "entryKind": "Item", "itemId": "wand-of-magic-missiles", "weight": 14, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Item", "itemId": "wand-of-magic-missiles", "weight": 14, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "generateName": true },
     { "entryKind": "Item", "itemId": "bracers-of-archery", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
     { "entryKind": "Item", "itemId": "circlet-of-blasting", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon" },
-    { "entryKind": "Item", "itemId": "weapon-1-2-or-3", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Item", "itemId": "weapon-1-2-or-3", "weight": 12, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "generateName": true },
     { "entryKind": "Valuable", "valuableId": "amethyst-gem", "weight": 10, "minQuantity": 1, "maxQuantity": 2 },
     { "entryKind": "Valuable", "valuableId": "runed-signet", "weight": 10, "minQuantity": 1, "maxQuantity": 1 }
   ]

@@ -1249,6 +1249,36 @@ public sealed class WorldRuntimeDto
     /// <summary>Gets or sets pending interrupted overland travel.</summary>
     [Key(16)]
     public PendingTravelDto? PendingTravel { get; set; }
+
+    /// <summary>Gets or sets the procedural name uniqueness registry snapshot.</summary>
+    [Key(17)]
+    public NameUniquenessDto? NameUniqueness { get; set; }
+}
+
+/// <summary>Procedural name uniqueness registry snapshot DTO.</summary>
+[MessagePackObject]
+public sealed class NameUniquenessDto
+{
+    /// <summary>Gets or sets used normalized names keyed by scope key.</summary>
+    [Key(0)]
+    public List<NameUniquenessScopeDto> UsedNames { get; set; } = new();
+
+    /// <summary>Gets or sets per-entity name assignments.</summary>
+    [Key(1)]
+    public List<StringStringDto> Assignments { get; set; } = new();
+}
+
+/// <summary>Used names for a single uniqueness scope.</summary>
+[MessagePackObject]
+public sealed class NameUniquenessScopeDto
+{
+    /// <summary>Gets or sets scope key.</summary>
+    [Key(0)]
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets normalized names used in this scope.</summary>
+    [Key(1)]
+    public List<string> Names { get; set; } = new();
 }
 
 /// <summary>Authored quest runtime snapshot DTO.</summary>

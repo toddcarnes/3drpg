@@ -71,6 +71,5 @@
   "titleTemplate": "Wilderness Survey: {far-site}",
   "summaryTemplate": "Reach {far-site} and confirm the route through the wilds.",
   "offerDialogueTemplate": "We need someone to verify the route all the way out to {far-site}. In and out alive is all we ask.",
-  "completionDialogueTemplate": "You made it back with the route verified. That is worth every coin.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "You made it back with the route verified. That is worth every coin."
 }

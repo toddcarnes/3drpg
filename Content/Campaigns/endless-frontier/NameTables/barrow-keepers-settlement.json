@@ -1,0 +1,141 @@
+{
+  "id": "barrow-keepers-settlement",
+  "name": "Barrow Keepers Settlement Names",
+  "description": "Camps, villages, and towns named in Barrow Keepers style.",
+  "schemaVersion": 2,
+  "category": "Settlement",
+  "weight": 10,
+  "cultureIds": [
+    "barrow-keepers"
+  ],
+  "pools": [
+    {
+      "poolId": "root",
+      "entries": [
+        {
+          "text": "Ash",
+          "weight": 10
+        },
+        {
+          "text": "Barrow",
+          "weight": 10
+        },
+        {
+          "text": "Cairn",
+          "weight": 10
+        },
+        {
+          "text": "Dust",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Grave",
+          "weight": 10
+        },
+        {
+          "text": "Hollow",
+          "weight": 10
+        },
+        {
+          "text": "Mist",
+          "weight": 10
+        },
+        {
+          "text": "Raven",
+          "weight": 10
+        },
+        {
+          "text": "Tomb",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "ending",
+      "entries": [
+        {
+          "text": "barrow",
+          "weight": 10
+        },
+        {
+          "text": "cairn",
+          "weight": 10
+        },
+        {
+          "text": "grave",
+          "weight": 10
+        },
+        {
+          "text": "hold",
+          "weight": 10
+        },
+        {
+          "text": "mere",
+          "weight": 10
+        },
+        {
+          "text": "moor",
+          "weight": 10
+        },
+        {
+          "text": "rest",
+          "weight": 10
+        },
+        {
+          "text": "vale",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "qualifier",
+      "entries": [
+        {
+          "text": "Old",
+          "weight": 5
+        },
+        {
+          "text": "Grey",
+          "weight": 5
+        },
+        {
+          "text": "Silent",
+          "weight": 5
+        },
+        {
+          "text": "Far",
+          "weight": 5
+        },
+        {
+          "text": "Upper",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{root}{ending}",
+      "weight": 80,
+      "minLength": 6,
+      "maxLength": 32
+    },
+    {
+      "pattern": "{qualifier} {root}{ending}",
+      "weight": 20,
+      "minLength": 9,
+      "maxLength": 42
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "qualifier",
+    "titleCase": true
+  }
+}

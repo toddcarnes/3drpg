@@ -96,6 +96,7 @@
           "enum": ["Common", "Uncommon", "Rare", "VeryRare", "Legendary"]
         },
         "nameTableId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "generateName": { "type": "boolean", "default": false },
         "condition": { "$ref": "#/definitions/conditionExpression" }
       },
       "additionalProperties": false

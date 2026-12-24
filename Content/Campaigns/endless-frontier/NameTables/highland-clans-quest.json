@@ -1,0 +1,126 @@
+{
+  "id": "highland-clans-quest",
+  "name": "Highland Clans Quest Titles",
+  "description": "Dynamic contract and quest titles in Highland Clans style.",
+  "schemaVersion": 2,
+  "category": "Quest",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "pools": [
+    {
+      "poolId": "action",
+      "entries": [
+        {
+          "text": "Bounty",
+          "weight": 10
+        },
+        {
+          "text": "Escort",
+          "weight": 10
+        },
+        {
+          "text": "Hunt",
+          "weight": 10
+        },
+        {
+          "text": "Patrol",
+          "weight": 10
+        },
+        {
+          "text": "Reclamation",
+          "weight": 10
+        },
+        {
+          "text": "Scouting",
+          "weight": 10
+        },
+        {
+          "text": "Summons",
+          "weight": 10
+        },
+        {
+          "text": "Vigil",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "subject",
+      "entries": [
+        {
+          "text": "the High Pass",
+          "weight": 10
+        },
+        {
+          "text": "the Crag Road",
+          "weight": 10
+        },
+        {
+          "text": "the Old Cairns",
+          "weight": 10
+        },
+        {
+          "text": "the Storm Ridge",
+          "weight": 10
+        },
+        {
+          "text": "the Glen Crossing",
+          "weight": 10
+        },
+        {
+          "text": "the Shield Wall",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "tag",
+      "entries": [
+        {
+          "text": "Contract",
+          "weight": 5
+        },
+        {
+          "text": "Writ",
+          "weight": 5
+        },
+        {
+          "text": "Bond",
+          "weight": 5
+        },
+        {
+          "text": "Charge",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{action} along {subject}",
+      "weight": 40,
+      "minLength": 8,
+      "maxLength": 56
+    },
+    {
+      "pattern": "{subject} {tag}",
+      "weight": 30,
+      "minLength": 8,
+      "maxLength": 52
+    },
+    {
+      "pattern": "{action}: {subject}",
+      "weight": 30,
+      "minLength": 8,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": false,
+    "scope": "None",
+    "maxCollisionRetries": 4,
+    "titleCase": false
+  }
+}

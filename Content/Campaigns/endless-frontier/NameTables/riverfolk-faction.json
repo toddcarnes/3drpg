@@ -1,0 +1,136 @@
+{
+  "id": "riverfolk-faction",
+  "name": "Riverfolk Faction Names",
+  "description": "Guilds, orders, and factions named in Riverfolk style.",
+  "schemaVersion": 2,
+  "category": "Faction",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "pools": [
+    {
+      "poolId": "prefix",
+      "entries": [
+        {
+          "text": "Blue",
+          "weight": 10
+        },
+        {
+          "text": "Brine",
+          "weight": 10
+        },
+        {
+          "text": "Drowned",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Low",
+          "weight": 10
+        },
+        {
+          "text": "Misty",
+          "weight": 10
+        },
+        {
+          "text": "Reed",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "emblem",
+      "entries": [
+        {
+          "text": "Crane",
+          "weight": 10
+        },
+        {
+          "text": "Eel",
+          "weight": 10
+        },
+        {
+          "text": "Heron",
+          "weight": 10
+        },
+        {
+          "text": "Otter",
+          "weight": 10
+        },
+        {
+          "text": "Reed",
+          "weight": 10
+        },
+        {
+          "text": "Ripple",
+          "weight": 10
+        },
+        {
+          "text": "Willow",
+          "weight": 10
+        },
+        {
+          "text": "Wheel",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "org",
+      "entries": [
+        {
+          "text": "Compact",
+          "weight": 10
+        },
+        {
+          "text": "Company",
+          "weight": 10
+        },
+        {
+          "text": "Guild",
+          "weight": 10
+        },
+        {
+          "text": "League",
+          "weight": 10
+        },
+        {
+          "text": "Market",
+          "weight": 10
+        },
+        {
+          "text": "Order",
+          "weight": 10
+        },
+        {
+          "text": "Ferrymen",
+          "weight": 10
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {prefix} {emblem} {org}",
+      "weight": 60,
+      "minLength": 10,
+      "maxLength": 48
+    },
+    {
+      "pattern": "{org} of the {prefix} {emblem}",
+      "weight": 40,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "titleCase": true
+  }
+}

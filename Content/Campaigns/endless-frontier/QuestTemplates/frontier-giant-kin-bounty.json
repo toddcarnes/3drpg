@@ -75,6 +75,5 @@
   "titleTemplate": "Giant Trouble: {giants}",
   "summaryTemplate": "Defeat {count} {giants} extorting frontier settlements in {region}.",
   "offerDialogueTemplate": "A {giants} has been claiming tolls in {region} at the end of a club. Put an end to it.",
-  "completionDialogueTemplate": "With the giant down, the border will rest easy.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "With the giant down, the border will rest easy."
 }

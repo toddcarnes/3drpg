@@ -65,6 +65,5 @@
   "titleTemplate": "Scholar Escort: {ruins}",
   "summaryTemplate": "See a Lantern scholar safely to {ruins}.",
   "offerDialogueTemplate": "One of our scholars insists on inspecting {ruins} in person. They need a capable escort.",
-  "completionDialogueTemplate": "The scholar is already sketching the ruins. Thank you for bringing them through.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The scholar is already sketching the ruins. Thank you for bringing them through."
 }

@@ -47,6 +47,5 @@
   "titleTemplate": "Mystery of {target-shrine}",
   "summaryTemplate": "Investigate the eerie phenomena reported around {target-shrine}.",
   "offerDialogueTemplate": "Pilgrims report cold lights and restless dead around {target-shrine}. Find out what awakened there.",
-  "completionDialogueTemplate": "Your findings explain a great deal. The Order will record this in the archive.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Your findings explain a great deal. The Order will record this in the archive."
 }

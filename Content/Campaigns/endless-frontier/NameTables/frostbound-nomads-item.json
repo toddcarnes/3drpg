@@ -1,0 +1,125 @@
+{
+  "id": "frostbound-nomads-item",
+  "name": "Frostbound Nomads Named Relic Titles",
+  "description": "Named relics, artifacts, and treasures in Frostbound Nomads style.",
+  "schemaVersion": 2,
+  "category": "Item",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Cold",
+          "weight": 10
+        },
+        {
+          "text": "Frozen",
+          "weight": 10
+        },
+        {
+          "text": "Glacial",
+          "weight": 10
+        },
+        {
+          "text": "Howling",
+          "weight": 10
+        },
+        {
+          "text": "Pale",
+          "weight": 10
+        },
+        {
+          "text": "Rime",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "artifact",
+      "entries": [
+        {
+          "text": "Amulet",
+          "weight": 10
+        },
+        {
+          "text": "Charm",
+          "weight": 10
+        },
+        {
+          "text": "Horn",
+          "weight": 10
+        },
+        {
+          "text": "Idol",
+          "weight": 10
+        },
+        {
+          "text": "Mask",
+          "weight": 10
+        },
+        {
+          "text": "Pendant",
+          "weight": 10
+        },
+        {
+          "text": "Rimeglass",
+          "weight": 10
+        },
+        {
+          "text": "Totem",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "origin",
+      "entries": [
+        {
+          "text": "the First Hearth",
+          "weight": 5
+        },
+        {
+          "text": "the Glacier Kings",
+          "weight": 5
+        },
+        {
+          "text": "the Long Winter",
+          "weight": 5
+        },
+        {
+          "text": "the Wolf Clan",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{adj} {artifact}",
+      "weight": 55,
+      "minLength": 4,
+      "maxLength": 40
+    },
+    {
+      "pattern": "{adj} {artifact} of {origin}",
+      "weight": 45,
+      "minLength": 10,
+      "maxLength": 58
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "origin",
+    "titleCase": true
+  }
+}

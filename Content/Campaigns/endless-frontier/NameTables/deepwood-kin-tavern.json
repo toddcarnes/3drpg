@@ -1,0 +1,117 @@
+{
+  "id": "deepwood-kin-tavern",
+  "name": "Deepwood Kin Tavern Names",
+  "description": "Inns, taverns, and roadhouses named in Deepwood Kin style.",
+  "schemaVersion": 2,
+  "category": "Tavern",
+  "weight": 10,
+  "cultureIds": [
+    "deepwood-kin"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Amber",
+          "weight": 10
+        },
+        {
+          "text": "Deep",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Gloom",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Hidden",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "noun",
+      "entries": [
+        {
+          "text": "Antler",
+          "weight": 10
+        },
+        {
+          "text": "Badger",
+          "weight": 10
+        },
+        {
+          "text": "Briar",
+          "weight": 10
+        },
+        {
+          "text": "Doe",
+          "weight": 10
+        },
+        {
+          "text": "Fern",
+          "weight": 10
+        },
+        {
+          "text": "Hawk",
+          "weight": 10
+        },
+        {
+          "text": "Moss",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "venue",
+      "entries": [
+        {
+          "text": "Inn",
+          "weight": 5
+        },
+        {
+          "text": "Lodge",
+          "weight": 5
+        },
+        {
+          "text": "Tavern",
+          "weight": 5
+        },
+        {
+          "text": "Rest",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {noun}",
+      "weight": 65,
+      "minLength": 8,
+      "maxLength": 40
+    },
+    {
+      "pattern": "The {adj} {noun} {venue}",
+      "weight": 35,
+      "minLength": 12,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "venue",
+    "titleCase": true
+  }
+}

@@ -1,0 +1,126 @@
+{
+  "id": "frontier-settlers-quest",
+  "name": "Frontier Settlers Quest Titles",
+  "description": "Dynamic contract and quest titles in Frontier Settlers style.",
+  "schemaVersion": 2,
+  "category": "Quest",
+  "weight": 10,
+  "cultureIds": [
+    "frontier-settlers"
+  ],
+  "pools": [
+    {
+      "poolId": "action",
+      "entries": [
+        {
+          "text": "Bounty",
+          "weight": 10
+        },
+        {
+          "text": "Clearance",
+          "weight": 10
+        },
+        {
+          "text": "Commission",
+          "weight": 10
+        },
+        {
+          "text": "Errand",
+          "weight": 10
+        },
+        {
+          "text": "Escort",
+          "weight": 10
+        },
+        {
+          "text": "Hunt",
+          "weight": 10
+        },
+        {
+          "text": "Patrol",
+          "weight": 10
+        },
+        {
+          "text": "Survey",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "subject",
+      "entries": [
+        {
+          "text": "the Border Road",
+          "weight": 10
+        },
+        {
+          "text": "the Cragline",
+          "weight": 10
+        },
+        {
+          "text": "the Old Outpost",
+          "weight": 10
+        },
+        {
+          "text": "the Wilds Trail",
+          "weight": 10
+        },
+        {
+          "text": "the Lantern Stones",
+          "weight": 10
+        },
+        {
+          "text": "the Marsh Crossing",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "tag",
+      "entries": [
+        {
+          "text": "Contract",
+          "weight": 5
+        },
+        {
+          "text": "Writ",
+          "weight": 5
+        },
+        {
+          "text": "Brief",
+          "weight": 5
+        },
+        {
+          "text": "Charter",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{action} along {subject}",
+      "weight": 40,
+      "minLength": 8,
+      "maxLength": 56
+    },
+    {
+      "pattern": "{subject} {tag}",
+      "weight": 30,
+      "minLength": 8,
+      "maxLength": 52
+    },
+    {
+      "pattern": "{action}: {subject}",
+      "weight": 30,
+      "minLength": 8,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": false,
+    "scope": "None",
+    "maxCollisionRetries": 4,
+    "titleCase": false
+  }
+}

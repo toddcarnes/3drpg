@@ -1,0 +1,24 @@
+{
+  "id": "barrow-keepers",
+  "name": "Barrow Keepers",
+  "description": "Moorland wardens, ruin-scribes, and lantern-bearers of ancient burial grounds.",
+  "weight": 10,
+  "tags": [
+    "barrow",
+    "ruins",
+    "moorland"
+  ],
+  "themeTags": [
+    "frontier",
+    "borderlands",
+    "frost",
+    "wilds"
+  ],
+  "anyBiomeIds": [
+    "misty-moorlands",
+    "glacial-crags",
+    "wind-scoured-tundra"
+  ],
+  "isFallback": false,
+  "version": 1
+}

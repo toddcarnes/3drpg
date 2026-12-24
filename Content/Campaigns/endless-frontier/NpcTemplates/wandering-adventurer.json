@@ -35,7 +35,6 @@
     "Neutral",
     "Chaotic Neutral"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "PointBuy",
   "skillProficiencyIds": [
     "athletics",

@@ -65,6 +65,5 @@
   "titleTemplate": "Storm {target-redoubt}",
   "summaryTemplate": "Clear the raiders fortified at {target-redoubt}.",
   "offerDialogueTemplate": "Raiders have dug into {target-redoubt}. Take it apart root and branch.",
-  "completionDialogueTemplate": "The redoubt is ours again. Good work.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The redoubt is ours again. Good work."
 }

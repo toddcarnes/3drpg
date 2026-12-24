@@ -19,7 +19,6 @@
     "Neutral Good",
     "Lawful Neutral"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "Fixed",
   "fixedAbilities": {
     "strength": 10,

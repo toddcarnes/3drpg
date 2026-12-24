@@ -1,0 +1,25 @@
+{
+  "id": "frostbound-nomads",
+  "name": "Frostbound Nomads",
+  "description": "Sled-runners, ice-hunters, and hearth-keepers of the frozen reaches.",
+  "weight": 10,
+  "tags": [
+    "frost",
+    "arctic",
+    "nomads"
+  ],
+  "themeTags": [
+    "frontier",
+    "arctic",
+    "frost",
+    "cold",
+    "wilds"
+  ],
+  "anyBiomeIds": [
+    "frozen-timber",
+    "glacial-crags",
+    "wind-scoured-tundra"
+  ],
+  "isFallback": false,
+  "version": 1
+}

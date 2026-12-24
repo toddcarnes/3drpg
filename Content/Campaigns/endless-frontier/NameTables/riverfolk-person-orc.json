@@ -1,0 +1,160 @@
+{
+  "id": "riverfolk-person-orc",
+  "name": "Riverfolk Orcish Names",
+  "description": "Personal names for orcish characters raised in Riverfolk culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "speciesIds": [
+    "orc"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Ewan",
+          "weight": 10
+        },
+        {
+          "text": "Faye",
+          "weight": 10
+        },
+        {
+          "text": "Giles",
+          "weight": 10
+        },
+        {
+          "text": "Hattie",
+          "weight": 10
+        },
+        {
+          "text": "Ivor",
+          "weight": 10
+        },
+        {
+          "text": "Jessamy",
+          "weight": 10
+        },
+        {
+          "text": "Kell",
+          "weight": 10
+        },
+        {
+          "text": "Lorna",
+          "weight": 10
+        },
+        {
+          "text": "Brugh",
+          "weight": 10
+        },
+        {
+          "text": "Grok",
+          "weight": 10
+        },
+        {
+          "text": "Grumbar",
+          "weight": 10
+        },
+        {
+          "text": "Krusk",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Willowbank",
+          "weight": 10
+        },
+        {
+          "text": "Brinewood",
+          "weight": 10
+        },
+        {
+          "text": "Ferryman",
+          "weight": 10
+        },
+        {
+          "text": "Sedgewick",
+          "weight": 10
+        },
+        {
+          "text": "Millrace",
+          "weight": 10
+        },
+        {
+          "text": "Greenriver",
+          "weight": 10
+        },
+        {
+          "text": "Heronreach",
+          "weight": 10
+        },
+        {
+          "text": "Bonecrusher",
+          "weight": 10
+        },
+        {
+          "text": "Redtusk",
+          "weight": 10
+        },
+        {
+          "text": "Grimscar",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Ford",
+          "weight": 5
+        },
+        {
+          "text": "the Tidewise",
+          "weight": 5
+        },
+        {
+          "text": "the Patient",
+          "weight": 5
+        },
+        {
+          "text": "the Riverborn",
+          "weight": 5
+        },
+        {
+          "text": "the Ferryman's Kin",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

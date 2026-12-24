@@ -255,6 +255,17 @@ public sealed class ProceduralWorldPersistenceAndExportTests : IDisposable
                     new[] { "scene-site" }),
             },
             PendingTravel = new PendingTravelSnapshot("site-1", null, null, Engine.Core.Rules.TravelPace.Fast, "wilderness-2-3", "Site One"),
+            NameUniqueness = new NameUniquenessSnapshot(
+                new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal)
+                {
+                    ["campaign:person"] = new[] { "Alden Ashford", "Cora Stonebridge" },
+                    ["region:region-0-0:dungeon"] = new[] { "The Grey Barrow" },
+                },
+                new Dictionary<string, string>(StringComparer.Ordinal)
+                {
+                    ["person|npc/1/name"] = "Alden Ashford",
+                    ["dungeon|site/site-poi-1/name"] = "The Grey Barrow",
+                }),
         };
         var state = new GameState(
             Guid.NewGuid(),
@@ -299,11 +310,15 @@ public sealed class ProceduralWorldPersistenceAndExportTests : IDisposable
         Assert.Contains("scene-site", mutation.ClearedMarkerIds);
         Assert.Equal("wilderness-2-3", roundTripped.PendingTravel!.EncounterSceneId);
         Assert.Equal(Engine.Core.Rules.TravelPace.Fast, roundTripped.PendingTravel.Pace);
+        Assert.Equal(new[] { "Alden Ashford", "Cora Stonebridge" }, roundTripped.NameUniqueness.UsedNames["campaign:person"]);
+        Assert.Equal("The Grey Barrow", roundTripped.NameUniqueness.Assignments["dungeon|site/site-poi-1/name"]);
 
         // The current snapshot bytes are deterministic.
         Assert.Equal(bytes, SaveCodec.Serialize(decoded));
 
-        // Schema v1 snapshots are rejected by design.
+        // Previous schema versions are rejected by design (breaking pre-release cleanup, no upcasters).
+        var schemaV2 = SaveCodec.Serialize(state, schemaVersion: 2);
+        Assert.Throws<InvalidDataException>(() => SaveCodec.Decode(schemaV2));
         var schemaV1 = SaveCodec.Serialize(state, schemaVersion: 1);
         Assert.Throws<InvalidDataException>(() => SaveCodec.Decode(schemaV1));
     }

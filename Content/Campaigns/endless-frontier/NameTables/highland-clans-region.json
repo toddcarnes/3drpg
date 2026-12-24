@@ -1,0 +1,129 @@
+{
+  "id": "highland-clans-region",
+  "name": "Highland Clans Region Names",
+  "description": "Overland territory and region names in Highland Clans style.",
+  "schemaVersion": 2,
+  "category": "Region",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Craggy",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "High",
+          "weight": 10
+        },
+        {
+          "text": "Iron",
+          "weight": 10
+        },
+        {
+          "text": "Lone",
+          "weight": 10
+        },
+        {
+          "text": "Red",
+          "weight": 10
+        },
+        {
+          "text": "Storm",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Crags",
+          "weight": 10
+        },
+        {
+          "text": "Fells",
+          "weight": 10
+        },
+        {
+          "text": "Heights",
+          "weight": 10
+        },
+        {
+          "text": "Highlands",
+          "weight": 10
+        },
+        {
+          "text": "Moors",
+          "weight": 10
+        },
+        {
+          "text": "Peaks",
+          "weight": 10
+        },
+        {
+          "text": "Ridge",
+          "weight": 10
+        },
+        {
+          "text": "Uplands",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "compass",
+      "entries": [
+        {
+          "text": "North",
+          "weight": 5
+        },
+        {
+          "text": "South",
+          "weight": 5
+        },
+        {
+          "text": "East",
+          "weight": 5
+        },
+        {
+          "text": "West",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 75,
+      "minLength": 7,
+      "maxLength": 44
+    },
+    {
+      "pattern": "{compass} {adj} {landform}",
+      "weight": 25,
+      "minLength": 10,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "compass",
+    "titleCase": true
+  }
+}

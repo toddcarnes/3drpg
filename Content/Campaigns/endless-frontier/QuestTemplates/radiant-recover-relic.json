@@ -49,6 +49,5 @@
   "titleTemplate": "Recovery: {target-item}",
   "summaryTemplate": "Recover {target-item} and return them to {scholar-patron}.",
   "offerDialogueTemplate": "Our survey team lost vital {target-item} out in the wilds. Bring some back and we will pay handsomely.",
-  "completionDialogueTemplate": "Splendid—just what our archivists needed. Here is your stipend.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Splendid—just what our archivists needed. Here is your stipend."
 }

@@ -18,7 +18,6 @@ using Engine.Core.Domain;
 public static class QuestRules
 {
     private static readonly Regex TokenRegex = new(@"\{([A-Za-z0-9._-]+)\}", RegexOptions.Compiled);
-    private static readonly Regex NamePoolTokenRegex = new(@"\{([a-z0-9-]+)\}", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>Builds the deterministic quest instance id for a giver/template/offer sequence.</summary>
     /// <param name="templateId">Quest template id.</param>
@@ -222,6 +221,7 @@ public static class QuestRules
     /// <param name="offerSequence">Per-giver offer sequence.</param>
     /// <param name="nowSeconds">Current game clock seconds.</param>
     /// <param name="worldSeed">World seed.</param>
+    /// <param name="naming">Optional shared procedural naming context.</param>
     /// <returns>Build result with instance or diagnostics.</returns>
     public static RadiantQuestBuildResult BuildQuestInstance(
         QuestTemplateDefinition template,
@@ -230,18 +230,25 @@ public static class QuestRules
         string questId,
         int offerSequence,
         long nowSeconds,
-        ulong worldSeed)
+        ulong worldSeed,
+        NameGenerationContext? naming = null)
     {
         ArgumentNullException.ThrowIfNull(template);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(world);
+        naming ??= new NameGenerationContext(
+            worldSeed,
+            content,
+            NameGenerator.SelectWorldCultures(worldSeed, content, world.Map),
+            registry: null,
+            map: world.Map);
         var issues = new List<string>();
         var rng = SeedDerivation.DeriveRng(worldSeed, $"world/quest/instance/{questId}");
         var targetList = new List<BoundQuestTarget>();
         var targetsBySlot = new Dictionary<string, BoundQuestTarget>(StringComparer.OrdinalIgnoreCase);
         foreach (var selector in template.TargetSelectors ?? Array.Empty<QuestTargetSelector>())
         {
-            var resolved = ResolveTarget(selector, template, content, world, questId, ref rng, issues);
+            var resolved = ResolveTarget(selector, template, content, world, questId, ref rng, issues, naming);
             if (resolved is null)
             {
                 issues.Add($"Quest template '{template.Id}' selector '{selector.SlotId}' could not be resolved.");
@@ -280,13 +287,21 @@ public static class QuestRules
         }
 
         var primaryCount = objectives.FirstOrDefault()?.RequiredCount ?? 1;
-        var title = ResolveText(template.TitleTemplate, slotLabels, primaryCount, targetsBySlot);
-        var summary = ResolveText(template.SummaryTemplate ?? template.Description, slotLabels, primaryCount, targetsBySlot);
-        var offer = ResolveText(template.OfferDialogueTemplate ?? template.Description, slotLabels, primaryCount, targetsBySlot);
-        var completion = ResolveText(template.CompletionDialogueTemplate ?? "Thank you for your help.", slotLabels, primaryCount, targetsBySlot);
         var giverSite = !string.IsNullOrWhiteSpace(world.GiverSiteId) && world.Map.Sites.TryGetValue(world.GiverSiteId, out var foundSite)
             ? foundSite
             : world.Map.Sites.TryGetValue(world.Map.StartingSiteId, out var startingSite) ? startingSite : null;
+        var title = !string.IsNullOrWhiteSpace(template.TitleTemplate)
+            ? ResolveText(template.TitleTemplate, slotLabels, primaryCount, targetsBySlot)
+            : naming.Generate(new NameGenerationRequest(
+                EntityKey: $"quest/{questId}/title",
+                Category: NameTableCategory.Quest,
+                ExplicitNameTableId: template.NameTableId,
+                FallbackName: template.Name,
+                RegionKey: giverSite is null ? null : NameGenerationContext.ResolveRegionKey(giverSite.X, giverSite.Y),
+                DominantCultureId: naming.ResolveDominantCulture(giverSite?.X ?? 0, giverSite?.Y ?? 0)));
+        var summary = ResolveText(template.SummaryTemplate ?? template.Description, slotLabels, primaryCount, targetsBySlot);
+        var offer = ResolveText(template.OfferDialogueTemplate ?? template.Description, slotLabels, primaryCount, targetsBySlot);
+        var completion = ResolveText(template.CompletionDialogueTemplate ?? "Thank you for your help.", slotLabels, primaryCount, targetsBySlot);
         var dangerTier = Math.Clamp(giverSite?.DangerTier ?? 1, 1, 4);
         var rewards = BuildRewardBundle(template, content, world, questId, worldSeed, dangerTier, issues);
 
@@ -703,14 +718,15 @@ public static class QuestRules
         RadiantQuestWorldView world,
         string questId,
         ref RngState rng,
-        List<string> issues)
+        List<string> issues,
+        NameGenerationContext naming)
     {
         _ = template;
         switch (selector.TargetKind)
         {
             case QuestTargetKind.Site:
             case QuestTargetKind.Poi:
-                return ResolveSiteTarget(selector, content, world, questId, ref rng);
+                return ResolveSiteTarget(selector, content, world, questId, ref rng, naming);
 
             case QuestTargetKind.Monster:
             case QuestTargetKind.MonsterType:
@@ -744,7 +760,8 @@ public static class QuestRules
         GameContent content,
         RadiantQuestWorldView world,
         string questId,
-        ref RngState rng)
+        ref RngState rng,
+        NameGenerationContext naming)
     {
         _ = content;
         var giverSite = !string.IsNullOrWhiteSpace(world.GiverSiteId) && world.Map.Sites.TryGetValue(world.GiverSiteId, out var foundGiver)
@@ -793,7 +810,12 @@ public static class QuestRules
         {
             var kind = kinds is { Count: > 0 } ? kinds[0] : ProceduralSiteKind.Ruin;
             var targetId = $"quest-site-{questId}-{selector.SlotId}";
-            var displayName = GenerateSiteName(content, kind, ref rng);
+            var displayName = naming.Generate(new NameGenerationRequest(
+                EntityKey: $"quest/{questId}/site/{selector.SlotId}/name",
+                Category: kind == ProceduralSiteKind.Landmark ? NameTableCategory.Place : NameTableCategory.Dungeon,
+                FallbackName: $"Uncharted {kind}",
+                RegionKey: giverSite is null ? null : NameGenerationContext.ResolveRegionKey(giverSite.X, giverSite.Y),
+                DominantCultureId: naming.ResolveDominantCulture(giverSite?.X ?? 0, giverSite?.Y ?? 0)));
             return new BoundQuestTarget(
                 SlotId: selector.SlotId,
                 TargetKind: selector.TargetKind,
@@ -826,42 +848,6 @@ public static class QuestRules
         }
 
         return null;
-    }
-
-    private static string GenerateSiteName(GameContent content, ProceduralSiteKind kind, ref RngState rng)
-    {
-        var table = content.NameTables.Values
-            .Where(t => t.Category == NameTableCategory.Dungeon || t.Category == NameTableCategory.Place)
-            .Where(t => t.Id.Contains(kind.ToString().ToLowerInvariant(), StringComparison.OrdinalIgnoreCase) ||
-                        t.Id.Contains("dungeon", StringComparison.OrdinalIgnoreCase) ||
-                        t.Id.Contains("place", StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(t => t.Id.Contains("dungeon", StringComparison.OrdinalIgnoreCase))
-            .ThenBy(t => t.Id, StringComparer.Ordinal)
-            .FirstOrDefault()
-            ?? content.NameTables.Values
-                .Where(t => t.Category is NameTableCategory.Dungeon or NameTableCategory.Place)
-                .OrderBy(t => t.Id, StringComparer.Ordinal)
-                .FirstOrDefault();
-        if (table is null || table.Patterns.Count == 0)
-        {
-            return $"Uncharted {kind}";
-        }
-
-        var pools = table.Pools.ToDictionary(p => p.PoolId, p => p, StringComparer.OrdinalIgnoreCase);
-        var pattern = PickWeightedPattern(table.Patterns, ref rng);
-        var result = pattern.Pattern;
-        foreach (Match match in NamePoolTokenRegex.Matches(pattern.Pattern))
-        {
-            if (!pools.TryGetValue(match.Groups[1].Value, out var pool) || pool.Entries.Count == 0)
-            {
-                continue;
-            }
-
-            result = result.Replace(match.Value, PickWeightedNameEntry(pool.Entries, ref rng), StringComparison.OrdinalIgnoreCase);
-        }
-
-        var trimmed = result.Trim();
-        return string.IsNullOrWhiteSpace(trimmed) ? $"Uncharted {kind}" : TitleCaseName(trimmed);
     }
 
     private static BoundQuestTarget? ResolveMonsterTarget(
@@ -1299,53 +1285,6 @@ public static class QuestRules
 
     private static BoundQuestTarget? FirstTarget(IReadOnlyDictionary<string, BoundQuestTarget> targets)
         => targets.Values.FirstOrDefault();
-
-    private static NamePattern PickWeightedPattern(IReadOnlyList<NamePattern> patterns, ref RngState rng)
-    {
-        var total = patterns.Sum(p => Math.Max(1, p.Weight));
-        var (roll, next) = rng.NextInt(0, Math.Max(0, total - 1));
-        rng = next;
-        var cumulative = 0;
-        foreach (var pattern in patterns)
-        {
-            cumulative += Math.Max(1, pattern.Weight);
-            if (roll < cumulative)
-            {
-                return pattern;
-            }
-        }
-
-        return patterns[0];
-    }
-
-    private static string PickWeightedNameEntry(IReadOnlyList<WeightedNameEntry> entries, ref RngState rng)
-    {
-        var total = entries.Sum(e => Math.Max(1, e.Weight));
-        var (roll, next) = rng.NextInt(0, Math.Max(0, total - 1));
-        rng = next;
-        var cumulative = 0;
-        foreach (var entry in entries)
-        {
-            cumulative += Math.Max(1, entry.Weight);
-            if (roll < cumulative)
-            {
-                return entry.Text;
-            }
-        }
-
-        return entries[0].Text;
-    }
-
-    private static string TitleCaseName(string value)
-    {
-        var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 0; i < words.Length; i++)
-        {
-            words[i] = char.ToUpperInvariant(words[i][0]) + words[i][1..];
-        }
-
-        return string.Join(' ', words);
-    }
 
     private static int RollRange(int min, int max, ref RngState rng)
     {

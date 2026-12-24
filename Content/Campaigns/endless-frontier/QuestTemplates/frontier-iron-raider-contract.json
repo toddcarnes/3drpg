@@ -77,6 +77,5 @@
   "titleTemplate": "Outlaw Contract: {rivals}",
   "summaryTemplate": "Eliminate {count} {rivals} for the {patron}.",
   "offerDialogueTemplate": "The {patron} have a grudge and coin to spare. Eliminate {rivals} and the pay is yours.",
-  "completionDialogueTemplate": "The raiders are satisfied. Word will get around that you can be hired.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The raiders are satisfied. Word will get around that you can be hired."
 }

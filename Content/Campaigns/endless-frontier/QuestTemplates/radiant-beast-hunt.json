@@ -54,6 +54,5 @@
   "titleTemplate": "Hunt: {beasts} of {hunt-region}",
   "summaryTemplate": "Track down and defeat {beasts} prowling {hunt-region}.",
   "offerDialogueTemplate": "Travelers barely escaped {beasts} near {hunt-region}. Thin their numbers before someone gets killed.",
-  "completionDialogueTemplate": "That should keep the trails quiet for a while. Here is your share.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "That should keep the trails quiet for a while. Here is your share."
 }

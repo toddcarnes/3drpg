@@ -1,0 +1,136 @@
+{
+  "id": "frontier-settlers-faction",
+  "name": "Frontier Settlers Faction Names",
+  "description": "Guilds, orders, and factions named in Frontier Settlers style.",
+  "schemaVersion": 2,
+  "category": "Faction",
+  "weight": 10,
+  "cultureIds": [
+    "frontier-settlers"
+  ],
+  "pools": [
+    {
+      "poolId": "prefix",
+      "entries": [
+        {
+          "text": "Amber",
+          "weight": 10
+        },
+        {
+          "text": "Bright",
+          "weight": 10
+        },
+        {
+          "text": "Copper",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "Iron",
+          "weight": 10
+        },
+        {
+          "text": "Silver",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "emblem",
+      "entries": [
+        {
+          "text": "Compass",
+          "weight": 10
+        },
+        {
+          "text": "Crow",
+          "weight": 10
+        },
+        {
+          "text": "Hound",
+          "weight": 10
+        },
+        {
+          "text": "Lantern",
+          "weight": 10
+        },
+        {
+          "text": "Shield",
+          "weight": 10
+        },
+        {
+          "text": "Spear",
+          "weight": 10
+        },
+        {
+          "text": "Stag",
+          "weight": 10
+        },
+        {
+          "text": "Wolf",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "org",
+      "entries": [
+        {
+          "text": "Company",
+          "weight": 10
+        },
+        {
+          "text": "Compact",
+          "weight": 10
+        },
+        {
+          "text": "Council",
+          "weight": 10
+        },
+        {
+          "text": "Guild",
+          "weight": 10
+        },
+        {
+          "text": "League",
+          "weight": 10
+        },
+        {
+          "text": "Order",
+          "weight": 10
+        },
+        {
+          "text": "Syndicate",
+          "weight": 10
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {prefix} {emblem} {org}",
+      "weight": 60,
+      "minLength": 10,
+      "maxLength": 48
+    },
+    {
+      "pattern": "{org} of the {prefix} {emblem}",
+      "weight": 40,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "titleCase": true
+  }
+}

@@ -1,0 +1,135 @@
+{
+  "id": "highland-clans-place",
+  "name": "Highland Clans World & Place Names",
+  "description": "World, landmark, and realm names in Highland Clans style.",
+  "schemaVersion": 2,
+  "category": "Place",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Craggy",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "High",
+          "weight": 10
+        },
+        {
+          "text": "Iron",
+          "weight": 10
+        },
+        {
+          "text": "Lone",
+          "weight": 10
+        },
+        {
+          "text": "Red",
+          "weight": 10
+        },
+        {
+          "text": "Storm",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Crags",
+          "weight": 10
+        },
+        {
+          "text": "Fells",
+          "weight": 10
+        },
+        {
+          "text": "Heights",
+          "weight": 10
+        },
+        {
+          "text": "Highlands",
+          "weight": 10
+        },
+        {
+          "text": "Moors",
+          "weight": 10
+        },
+        {
+          "text": "Peaks",
+          "weight": 10
+        },
+        {
+          "text": "Ridge",
+          "weight": 10
+        },
+        {
+          "text": "Uplands",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        {
+          "text": "Crag",
+          "weight": 5
+        },
+        {
+          "text": "Watch",
+          "weight": 5
+        },
+        {
+          "text": "Hold",
+          "weight": 5
+        },
+        {
+          "text": "Spire",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 65,
+      "minLength": 7,
+      "maxLength": 42
+    },
+    {
+      "pattern": "{adj} {landform}",
+      "weight": 25,
+      "minLength": 6,
+      "maxLength": 38
+    },
+    {
+      "pattern": "{adj} {landform} of the {suffix}",
+      "weight": 10,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "suffix",
+    "titleCase": true
+  }
+}

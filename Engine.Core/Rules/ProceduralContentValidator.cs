@@ -48,6 +48,7 @@ public static class ProceduralContentValidator
             && content.LootTables.Count == 0
             && content.NpcTemplates.Count == 0
             && content.NameTables.Count == 0
+            && content.NameCultures.Count == 0
             && content.FactionArchetypes.Count == 0
             && content.JurisdictionArchetypes.Count == 0
             && content.EconomyArchetypes.Count == 0
@@ -64,6 +65,7 @@ public static class ProceduralContentValidator
             allFactionIds.Add(faction.Id);
         }
 
+        ValidateNameCultures(content, errors);
         ValidateNameTables(content, worldIndex, allFactionIds, errors);
         ValidateLootTables(content, worldIndex, errors);
         ValidateNpcTemplates(content, worldIndex, allFactionIds, errors);
@@ -912,6 +914,75 @@ public static class ProceduralContentValidator
         }
     }
 
+    private static void ValidateNameCultures(
+        GameContent content,
+        List<string> errors)
+    {
+        var knownBiomeIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var theme in content.WorldgenThemes.Values)
+        {
+            foreach (var biome in theme.Biomes ?? Array.Empty<BiomeDefinition>())
+            {
+                if (!string.IsNullOrWhiteSpace(biome.Id))
+                {
+                    knownBiomeIds.Add(biome.Id);
+                }
+            }
+        }
+
+        var hasFallback = false;
+        foreach (var culture in content.NameCultures.Values)
+        {
+            var ctx = $"NameCultures/{culture.Id}";
+            if (string.IsNullOrWhiteSpace(culture.Name))
+            {
+                errors.Add($"{ctx}: name must not be empty.");
+            }
+
+            if (culture.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (culture.Version < 1)
+            {
+                errors.Add($"{ctx}: version must be >= 1.");
+            }
+
+            if (culture.IsFallback)
+            {
+                hasFallback = true;
+            }
+
+            if (culture.SpeciesIds is not null)
+            {
+                foreach (var speciesId in culture.SpeciesIds)
+                {
+                    if (!content.Species.ContainsKey(speciesId))
+                    {
+                        errors.Add($"{ctx}: references unknown species '{speciesId}'.");
+                    }
+                }
+            }
+
+            if (culture.AnyBiomeIds is not null)
+            {
+                foreach (var biomeId in culture.AnyBiomeIds)
+                {
+                    if (!knownBiomeIds.Contains(biomeId))
+                    {
+                        errors.Add($"{ctx}: references unknown biome '{biomeId}'.");
+                    }
+                }
+            }
+        }
+
+        if (content.NameCultures.Count > 0 && !hasFallback)
+        {
+            errors.Add("NameCultures: at least one culture must set isFallback=true.");
+        }
+    }
+
     private static void ValidateNameTables(
         GameContent content,
         DialogueQuestContentValidator.WorldIndex worldIndex,
@@ -924,6 +995,22 @@ public static class ProceduralContentValidator
             if (table.SchemaVersion < 1)
             {
                 errors.Add($"{ctx}: schemaVersion must be >= 1.");
+            }
+
+            if (table.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (table.CultureIds is not null)
+            {
+                foreach (var cultureId in table.CultureIds)
+                {
+                    if (!content.NameCultures.ContainsKey(cultureId))
+                    {
+                        errors.Add($"{ctx}: references unknown name culture '{cultureId}'.");
+                    }
+                }
             }
 
             if (table.SpeciesIds is not null)

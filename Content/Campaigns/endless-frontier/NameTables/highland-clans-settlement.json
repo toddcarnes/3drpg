@@ -1,0 +1,141 @@
+{
+  "id": "highland-clans-settlement",
+  "name": "Highland Clans Settlement Names",
+  "description": "Camps, villages, and towns named in Highland Clans style.",
+  "schemaVersion": 2,
+  "category": "Settlement",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "pools": [
+    {
+      "poolId": "root",
+      "entries": [
+        {
+          "text": "Brack",
+          "weight": 10
+        },
+        {
+          "text": "Cairn",
+          "weight": 10
+        },
+        {
+          "text": "Craig",
+          "weight": 10
+        },
+        {
+          "text": "Dun",
+          "weight": 10
+        },
+        {
+          "text": "Fell",
+          "weight": 10
+        },
+        {
+          "text": "Glen",
+          "weight": 10
+        },
+        {
+          "text": "Kiest",
+          "weight": 10
+        },
+        {
+          "text": "Moor",
+          "weight": 10
+        },
+        {
+          "text": "Rannoch",
+          "weight": 10
+        },
+        {
+          "text": "Strath",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "ending",
+      "entries": [
+        {
+          "text": "brae",
+          "weight": 10
+        },
+        {
+          "text": "cairn",
+          "weight": 10
+        },
+        {
+          "text": "dale",
+          "weight": 10
+        },
+        {
+          "text": "fell",
+          "weight": 10
+        },
+        {
+          "text": "glen",
+          "weight": 10
+        },
+        {
+          "text": "march",
+          "weight": 10
+        },
+        {
+          "text": "moor",
+          "weight": 10
+        },
+        {
+          "text": "strath",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "qualifier",
+      "entries": [
+        {
+          "text": "High",
+          "weight": 5
+        },
+        {
+          "text": "Old",
+          "weight": 5
+        },
+        {
+          "text": "Upper",
+          "weight": 5
+        },
+        {
+          "text": "Far",
+          "weight": 5
+        },
+        {
+          "text": "Storm",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{root}{ending}",
+      "weight": 80,
+      "minLength": 6,
+      "maxLength": 32
+    },
+    {
+      "pattern": "{qualifier} {root}{ending}",
+      "weight": 20,
+      "minLength": 9,
+      "maxLength": 42
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "qualifier",
+    "titleCase": true
+  }
+}

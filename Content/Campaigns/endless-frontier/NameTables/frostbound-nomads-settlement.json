@@ -1,0 +1,141 @@
+{
+  "id": "frostbound-nomads-settlement",
+  "name": "Frostbound Nomads Settlement Names",
+  "description": "Camps, villages, and towns named in Frostbound Nomads style.",
+  "schemaVersion": 2,
+  "category": "Settlement",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "pools": [
+    {
+      "poolId": "root",
+      "entries": [
+        {
+          "text": "Aurora",
+          "weight": 10
+        },
+        {
+          "text": "Cold",
+          "weight": 10
+        },
+        {
+          "text": "Drift",
+          "weight": 10
+        },
+        {
+          "text": "Frost",
+          "weight": 10
+        },
+        {
+          "text": "Glacier",
+          "weight": 10
+        },
+        {
+          "text": "Hearth",
+          "weight": 10
+        },
+        {
+          "text": "Ice",
+          "weight": 10
+        },
+        {
+          "text": "Rime",
+          "weight": 10
+        },
+        {
+          "text": "Sleet",
+          "weight": 10
+        },
+        {
+          "text": "Snow",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "ending",
+      "entries": [
+        {
+          "text": "berg",
+          "weight": 10
+        },
+        {
+          "text": "drift",
+          "weight": 10
+        },
+        {
+          "text": "fall",
+          "weight": 10
+        },
+        {
+          "text": "fjord",
+          "weight": 10
+        },
+        {
+          "text": "fell",
+          "weight": 10
+        },
+        {
+          "text": "heim",
+          "weight": 10
+        },
+        {
+          "text": "hold",
+          "weight": 10
+        },
+        {
+          "text": "stead",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "qualifier",
+      "entries": [
+        {
+          "text": "Cold",
+          "weight": 5
+        },
+        {
+          "text": "Far",
+          "weight": 5
+        },
+        {
+          "text": "Old",
+          "weight": 5
+        },
+        {
+          "text": "White",
+          "weight": 5
+        },
+        {
+          "text": "Long",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{root}{ending}",
+      "weight": 80,
+      "minLength": 6,
+      "maxLength": 32
+    },
+    {
+      "pattern": "{qualifier} {root}{ending}",
+      "weight": 20,
+      "minLength": 9,
+      "maxLength": 42
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "qualifier",
+    "titleCase": true
+  }
+}

@@ -77,6 +77,21 @@ public sealed record PendingTravelSnapshot(
     string? DestinationLabel);
 
 /// <summary>
+/// Serializable snapshot of procedural name uniqueness scopes and per-entity name assignments.
+/// </summary>
+/// <param name="UsedNames">Used normalized names keyed by scope key.</param>
+/// <param name="Assignments">Stable assigned display names keyed by category/entity key.</param>
+public sealed record NameUniquenessSnapshot(
+    IReadOnlyDictionary<string, IReadOnlyList<string>> UsedNames,
+    IReadOnlyDictionary<string, string> Assignments)
+{
+    /// <summary>Gets an empty name uniqueness snapshot.</summary>
+    public static NameUniquenessSnapshot Empty { get; } = new(
+        new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal),
+        new Dictionary<string, string>(StringComparer.Ordinal));
+}
+
+/// <summary>
 /// Serializable snapshot of mutable world/session runtime state.
 /// Stored on <see cref="GameState.WorldRuntime"/> so SQLite saves preserve runtime progress
 /// independently of deterministic procedural regeneration.
@@ -146,4 +161,7 @@ public sealed record WorldRuntimeState
 
     /// <summary>Gets pending interrupted overland travel, when present.</summary>
     public PendingTravelSnapshot? PendingTravel { get; init; }
+
+    /// <summary>Gets the procedural name uniqueness registry snapshot.</summary>
+    public NameUniquenessSnapshot NameUniqueness { get; init; } = NameUniquenessSnapshot.Empty;
 }

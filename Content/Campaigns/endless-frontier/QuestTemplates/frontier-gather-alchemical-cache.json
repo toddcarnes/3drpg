@@ -70,6 +70,5 @@
   "titleTemplate": "Alchemical Stock: {alchemy-items}",
   "summaryTemplate": "Gather {count} {alchemy-items} for {apothecary}.",
   "offerDialogueTemplate": "The shelves at {apothecary} are looking bare. Bring in {alchemy-items} and I will make it worth your while.",
-  "completionDialogueTemplate": "Excellent stock. The shelves look healthy again.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Excellent stock. The shelves look healthy again."
 }

@@ -65,6 +65,5 @@
   "titleTemplate": "Forge Fuel: {forge-supplies}",
   "summaryTemplate": "Gather {count} {forge-supplies} for the forge at {artisan}.",
   "offerDialogueTemplate": "The forge at {artisan} is nearly out of {forge-supplies}. Bring some over and they will pay.",
-  "completionDialogueTemplate": "Now the forge can run through the night. Good timing.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Now the forge can run through the night. Good timing."
 }

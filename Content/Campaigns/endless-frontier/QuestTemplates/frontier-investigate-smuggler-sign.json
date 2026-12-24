@@ -66,6 +66,5 @@
   "titleTemplate": "Smuggler Trail: {smuggler-site}",
   "summaryTemplate": "Investigate the signs of smuggling around {smuggler-site}.",
   "offerDialogueTemplate": "The League wants to know how contraband is moving through {smuggler-site}. Take a look.",
-  "completionDialogueTemplate": "This evidence is enough to shut down their route.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "This evidence is enough to shut down their route."
 }

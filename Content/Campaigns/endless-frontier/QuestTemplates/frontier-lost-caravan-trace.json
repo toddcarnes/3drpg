@@ -85,6 +85,5 @@
   "titleTemplate": "Lost Caravan: {last-seen}",
   "summaryTemplate": "Investigate {last-seen} for traces of the lost caravan.",
   "offerDialogueTemplate": "A caravan vanished near {last-seen}. Find out what happened and report to {destination}.",
-  "completionDialogueTemplate": "Now we know what happened to the caravan. Thank you for bringing word.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Now we know what happened to the caravan. Thank you for bringing word."
 }

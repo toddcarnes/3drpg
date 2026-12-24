@@ -32,8 +32,13 @@ public static class CivicsGenerator
     /// <param name="worldSeed">Master deterministic world seed.</param>
     /// <param name="map">Generated overland map providing size options, theme, and biome context.</param>
     /// <param name="content">Composed game content containing faction archetypes and name tables.</param>
+    /// <param name="nameRegistry">Optional shared name uniqueness registry.</param>
     /// <returns>Deterministic generated world civic roster.</returns>
-    public static WorldCivics GenerateWorldCivics(ulong worldSeed, OverlandMap map, GameContent content)
+    public static WorldCivics GenerateWorldCivics(
+        ulong worldSeed,
+        OverlandMap map,
+        GameContent content,
+        NameUniquenessRegistry? nameRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(content);
@@ -73,12 +78,8 @@ public static class CivicsGenerator
 
         var eligibleById = eligible.ToDictionary(a => a.Id, StringComparer.OrdinalIgnoreCase);
         var selected = SelectFactionArchetypes(eligible, eligibleById, targetCount, ref rng, worldSeed);
-
-        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var existing in content.Factions.Values)
-        {
-            usedNames.Add(existing.Name);
-        }
+        var naming = new NameGenerationContext(worldSeed, content, NameGenerator.SelectWorldCultures(worldSeed, content, map), nameRegistry, map);
+        var worldCulture = naming.ResolveDominantCulture(map.Width / 2, map.Height / 2);
 
         var generated = new List<GeneratedFaction>(selected.Count);
         var idCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -87,7 +88,19 @@ public static class CivicsGenerator
             idCounts[archetype.Id] = idCounts.GetValueOrDefault(archetype.Id) + 1;
             var suffix = idCounts[archetype.Id] > 1 ? $"-{idCounts[archetype.Id]}" : string.Empty;
             var factionId = $"civic-faction-{archetype.Id}{suffix}";
-            var name = GenerateName(content, archetype.NameTableId, "frontier-faction-names", archetype.Name, ref rng, usedNames);
+            var factionContextIds = new List<string> { factionId, archetype.Id };
+            if (archetype.Tags is not null)
+            {
+                factionContextIds.AddRange(archetype.Tags);
+            }
+
+            var name = naming.Generate(new NameGenerationRequest(
+                EntityKey: $"faction/{factionId}/name",
+                Category: NameTableCategory.Faction,
+                ExplicitNameTableId: archetype.NameTableId,
+                FallbackName: archetype.Name,
+                DominantCultureId: worldCulture,
+                FactionIds: factionContextIds));
             var tags = new List<string> { "procedural", $"archetype-{archetype.Id}", $"alignment-{Slugify(archetype.Alignment)}" };
             if (archetype.Tags is not null)
             {
@@ -1203,111 +1216,6 @@ public static class CivicsGenerator
 
     private static FactionReputationScaleDefinition CloneReputationScale(FactionReputationScaleDefinition scale)
         => new(scale.MinValue, scale.MaxValue, scale.DefaultValue, scale.Tiers, scale.StartingValue);
-
-    private static string GenerateName(
-        GameContent content,
-        string? primaryTableId,
-        string? fallbackTableId,
-        string defaultName,
-        ref RngState rng,
-        HashSet<string> usedNames)
-    {
-        NameTableDefinition? table = null;
-        if (!string.IsNullOrWhiteSpace(primaryTableId) && content.NameTables.TryGetValue(primaryTableId, out var t1))
-        {
-            table = t1;
-        }
-        else if (!string.IsNullOrWhiteSpace(fallbackTableId) && content.NameTables.TryGetValue(fallbackTableId, out var t2))
-        {
-            table = t2;
-        }
-
-        if (table is null || table.Patterns.Count == 0)
-        {
-            return MakeUnique(defaultName, usedNames);
-        }
-
-        var poolsById = table.Pools.ToDictionary(p => p.PoolId, StringComparer.OrdinalIgnoreCase);
-        for (var attempt = 0; attempt < 12; attempt++)
-        {
-            var pattern = PickWeightedPattern(table.Patterns, ref rng);
-            var candidate = ExpandPattern(pattern.Pattern, poolsById, ref rng).Trim();
-            if (!string.IsNullOrWhiteSpace(candidate) && usedNames.Add(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return MakeUnique(defaultName, usedNames);
-    }
-
-    private static string MakeUnique(string baseName, HashSet<string> usedNames)
-    {
-        if (usedNames.Add(baseName))
-        {
-            return baseName;
-        }
-
-        var suffix = 2;
-        while (!usedNames.Add($"{baseName} {suffix}"))
-        {
-            suffix++;
-        }
-
-        return $"{baseName} {suffix}";
-    }
-
-    private static NamePattern PickWeightedPattern(IReadOnlyList<NamePattern> patterns, ref RngState rng)
-    {
-        var total = patterns.Sum(p => Math.Max(1, p.Weight));
-        var roll = NextBoundedRoll(ref rng, Math.Max(0.01, total));
-        var cumulative = 0.0;
-        foreach (var pattern in patterns)
-        {
-            cumulative += Math.Max(1, pattern.Weight);
-            if (roll < cumulative)
-            {
-                return pattern;
-            }
-        }
-
-        return patterns[0];
-    }
-
-    private static string ExpandPattern(string pattern, Dictionary<string, NamePool> poolsById, ref RngState rng)
-    {
-        var result = pattern;
-        foreach (var (poolId, pool) in poolsById)
-        {
-            var token = $"{{{poolId}}}";
-            while (result.Contains(token, StringComparison.OrdinalIgnoreCase) && pool.Entries.Count > 0)
-            {
-                var replacement = PickWeightedEntry(pool.Entries, ref rng);
-                var idx = result.IndexOf(token, StringComparison.OrdinalIgnoreCase);
-                result = string.Concat(result.AsSpan(0, idx), replacement, result.AsSpan(idx + token.Length));
-            }
-        }
-
-        return result;
-    }
-
-    private static string PickWeightedEntry(IReadOnlyList<WeightedNameEntry> entries, ref RngState rng)
-    {
-        var total = entries.Sum(e => Math.Max(1, e.Weight));
-        var roll = rng.NextInt(0, Math.Max(0, total - 1));
-        rng = roll.Next;
-        var cumulative = 0;
-        foreach (var entry in entries)
-        {
-            cumulative += Math.Max(1, entry.Weight);
-            if (roll.Value < cumulative)
-            {
-                return entry.Text;
-            }
-        }
-
-        return entries[0].Text;
-    }
 
     private static string Slugify(string value)
     {

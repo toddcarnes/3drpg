@@ -62,6 +62,5 @@
   "titleTemplate": "Manifest Run: {recipient}",
   "summaryTemplate": "Deliver the sealed caravan manifest to {recipient}.",
   "offerDialogueTemplate": "The caravan ledgers are late reaching {recipient}. Run this satchel over and keep the trade flowing.",
-  "completionDialogueTemplate": "Ledgers balanced and seals intact. The League owes you one.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Ledgers balanced and seals intact. The League owes you one."
 }

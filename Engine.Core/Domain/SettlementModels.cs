@@ -109,6 +109,8 @@ public sealed record SettlementAnchor(
 /// <param name="SettlementTier">Settlement size tier (1 = Camp, 2 = Village, 3 = Walled Market Town).</param>
 /// <param name="IncomingRoadDirections">Optional cardinal directions ("North", "South", "East", "West") where overland roads enter this tile.</param>
 /// <param name="DangerTier">Optional overland danger tier (1..20) used for merchant archetype eligibility.</param>
+/// <param name="OverlandX">Optional overland tile X coordinate for regional culture/name resolution.</param>
+/// <param name="OverlandY">Optional overland tile Y coordinate for regional culture/name resolution.</param>
 public sealed record SettlementGenerationRequest(
     ulong WorldSeed,
     string SiteId,
@@ -118,7 +120,9 @@ public sealed record SettlementGenerationRequest(
     string BiomeId,
     int SettlementTier,
     IReadOnlyList<string>? IncomingRoadDirections = null,
-    int DangerTier = 1);
+    int DangerTier = 1,
+    int OverlandX = 0,
+    int OverlandY = 0);
 
 /// <summary>
 /// Complete 3D-native procedural settlement artifact wrapping the playable <see cref="SceneDefinition"/>

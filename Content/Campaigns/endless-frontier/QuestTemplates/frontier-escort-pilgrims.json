@@ -65,6 +65,5 @@
   "titleTemplate": "Pilgrim Escort: {destination}",
   "summaryTemplate": "Guide a pilgrim party to {destination}.",
   "offerDialogueTemplate": "A group of pilgrims is determined to reach {destination}, but the road is dangerous. Go with them.",
-  "completionDialogueTemplate": "The pilgrims arrived safe and grateful. Their offerings will help the order.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The pilgrims arrived safe and grateful. Their offerings will help the order."
 }

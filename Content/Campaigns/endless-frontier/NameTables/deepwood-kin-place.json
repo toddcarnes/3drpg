@@ -1,0 +1,135 @@
+{
+  "id": "deepwood-kin-place",
+  "name": "Deepwood Kin World & Place Names",
+  "description": "World, landmark, and realm names in Deepwood Kin style.",
+  "schemaVersion": 2,
+  "category": "Place",
+  "weight": 10,
+  "cultureIds": [
+    "deepwood-kin"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Amber",
+          "weight": 10
+        },
+        {
+          "text": "Deep",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Gloom",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Hidden",
+          "weight": 10
+        },
+        {
+          "text": "Mossy",
+          "weight": 10
+        },
+        {
+          "text": "Quiet",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Boughs",
+          "weight": 10
+        },
+        {
+          "text": "Canopy",
+          "weight": 10
+        },
+        {
+          "text": "Deep",
+          "weight": 10
+        },
+        {
+          "text": "Glades",
+          "weight": 10
+        },
+        {
+          "text": "Hollows",
+          "weight": 10
+        },
+        {
+          "text": "Thicket",
+          "weight": 10
+        },
+        {
+          "text": "Weald",
+          "weight": 10
+        },
+        {
+          "text": "Wilds",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        {
+          "text": "Grove",
+          "weight": 5
+        },
+        {
+          "text": "Hollow",
+          "weight": 5
+        },
+        {
+          "text": "Root",
+          "weight": 5
+        },
+        {
+          "text": "Shade",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 65,
+      "minLength": 7,
+      "maxLength": 42
+    },
+    {
+      "pattern": "{adj} {landform}",
+      "weight": 25,
+      "minLength": 6,
+      "maxLength": 38
+    },
+    {
+      "pattern": "{adj} {landform} of the {suffix}",
+      "weight": 10,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "suffix",
+    "titleCase": true
+  }
+}

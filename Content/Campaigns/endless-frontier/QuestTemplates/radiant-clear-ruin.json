@@ -49,6 +49,5 @@
   "titleTemplate": "Reclaim {target-ruin}",
   "summaryTemplate": "Clear the raiders dug into {target-ruin} and recover any expedition supplies.",
   "offerDialogueTemplate": "Another old border ruin—{target-ruin}—has been overrun. Flush them out.",
-  "completionDialogueTemplate": "With {target-ruin} cleared, our patrols can push further into the wilds.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "With {target-ruin} cleared, our patrols can push further into the wilds."
 }

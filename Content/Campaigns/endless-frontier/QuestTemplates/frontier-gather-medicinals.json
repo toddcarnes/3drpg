@@ -68,6 +68,5 @@
   "titleTemplate": "Medicinal Run: {medicinals}",
   "summaryTemplate": "Gather {count} {medicinals} for the frontier healers of {patron}.",
   "offerDialogueTemplate": "The infirmaries are running short on {medicinals}. Bring back what you can.",
-  "completionDialogueTemplate": "These will save lives. The healers thank you.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "These will save lives. The healers thank you."
 }

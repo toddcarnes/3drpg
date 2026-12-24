@@ -66,6 +66,5 @@
   "titleTemplate": "Raid {target-den}",
   "summaryTemplate": "Clear the smugglers operating out of {target-den}.",
   "offerDialogueTemplate": "Contraband is flowing through {target-den}. The League wants the den cleared.",
-  "completionDialogueTemplate": "With the den emptied, the smugglers will have to find honest work.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "With the den emptied, the smugglers will have to find honest work."
 }

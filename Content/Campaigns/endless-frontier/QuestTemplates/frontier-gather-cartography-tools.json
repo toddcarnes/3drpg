@@ -66,6 +66,5 @@
   "titleTemplate": "Surveyor Kit: {survey-tools}",
   "summaryTemplate": "Gather {count} {survey-tools} for the {patron} surveyors.",
   "offerDialogueTemplate": "Our surveyors need {survey-tools} before the next expedition. Can you supply them?",
-  "completionDialogueTemplate": "A complete kit at last. The survey teams will be moving again.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "A complete kit at last. The survey teams will be moving again."
 }

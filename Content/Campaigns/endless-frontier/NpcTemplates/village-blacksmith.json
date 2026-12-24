@@ -23,7 +23,6 @@
     "Neutral Good",
     "Neutral"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
   "skillProficiencyIds": [
     "athletics",

@@ -59,6 +59,7 @@ public sealed class SessionWorldRuntime
     private readonly Dictionary<string, RolledLoot> rolledContainerLoot = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, RolledEncounter> rolledSiteEncounters = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SceneMutationState> sceneMutations = new(StringComparer.OrdinalIgnoreCase);
+    private NameUniquenessRegistry nameRegistry = new();
     private OverlandMap? overlandMap;
     private GameContent? contentReference;
 
@@ -67,6 +68,9 @@ public sealed class SessionWorldRuntime
 
     /// <summary>Gets the generated overland map associated with this runtime, when set.</summary>
     public OverlandMap? OverlandMap => this.overlandMap;
+
+    /// <summary>Gets the shared procedural name uniqueness registry for this runtime.</summary>
+    public NameUniquenessRegistry NameRegistry => this.nameRegistry;
 
     /// <summary>Gets all instantiated radiant quests (active, completed, failed, expired, reassigned) keyed by quest id.</summary>
     public IReadOnlyDictionary<string, RadiantQuestInstance> RadiantQuests => this.radiantQuests;
@@ -147,6 +151,7 @@ public sealed class SessionWorldRuntime
             RolledContainerLoot = new Dictionary<string, RolledLoot>(this.rolledContainerLoot, StringComparer.OrdinalIgnoreCase),
             RolledSiteEncounters = new Dictionary<string, RolledEncounter>(this.rolledSiteEncounters, StringComparer.OrdinalIgnoreCase),
             SceneMutations = sceneMutationsCopy,
+            NameUniqueness = this.nameRegistry.ExportState(),
         };
     }
 
@@ -282,6 +287,26 @@ public sealed class SessionWorldRuntime
                 new Dictionary<string, TrapRuntimeState>(kvp.Value.Traps, StringComparer.OrdinalIgnoreCase),
                 kvp.Value.ClearedMarkerIds.ToArray());
         }
+
+        this.nameRegistry = new NameUniquenessRegistry(state.NameUniqueness);
+    }
+
+    /// <summary>
+    /// Creates a naming context bound to this runtime's world seed, overland map, culture roster, and name registry.
+    /// </summary>
+    /// <param name="content">Composed game content.</param>
+    /// <returns>Shared naming context for deterministic name generation.</returns>
+    public NameGenerationContext CreateNamingContext(GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var seed = this.GeneratedCivics?.WorldSeed ?? 0UL;
+        if (this.overlandMap is not null)
+        {
+            var roster = NameGenerator.SelectWorldCultures(seed, content, this.overlandMap);
+            return new NameGenerationContext(seed, content, roster, this.nameRegistry, this.overlandMap);
+        }
+
+        return new NameGenerationContext(seed, content, NameGenerator.SelectFallbackCultures(content), this.nameRegistry, map: null);
     }
 
     /// <summary>
@@ -447,10 +472,11 @@ public sealed class SessionWorldRuntime
 
     /// <summary>Initializes defaults from the session's composed GameContent (hand-crafted campaigns).</summary>
     /// <param name="content">Composed GameContent.</param>
+    /// <param name="nameRegistry">Optional shared name uniqueness registry.</param>
     /// <returns>Initialized runtime state.</returns>
-    public static SessionWorldRuntime Create(GameContent content)
+    public static SessionWorldRuntime Create(GameContent content, NameUniquenessRegistry? nameRegistry = null)
     {
-        var runtime = new SessionWorldRuntime { contentReference = content };
+        var runtime = new SessionWorldRuntime { contentReference = content, nameRegistry = nameRegistry ?? new NameUniquenessRegistry() };
         runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: true, includeCatalogNpcs: true, includeStaticMerchants: true);
 
         foreach (var faction in content.Factions.Values)
@@ -474,12 +500,21 @@ public sealed class SessionWorldRuntime
     /// </summary>
     /// <param name="content">Composed GameContent.</param>
     /// <param name="worldCivics">Generated world civic roster.</param>
+    /// <param name="nameRegistry">Optional shared name uniqueness registry.</param>
     /// <returns>Initialized procedural-world runtime state.</returns>
-    public static SessionWorldRuntime CreateForProceduralWorld(GameContent content, WorldCivics worldCivics)
+    public static SessionWorldRuntime CreateForProceduralWorld(
+        GameContent content,
+        WorldCivics worldCivics,
+        NameUniquenessRegistry? nameRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(worldCivics);
-        var runtime = new SessionWorldRuntime { contentReference = content, GeneratedCivics = worldCivics };
+        var runtime = new SessionWorldRuntime
+        {
+            contentReference = content,
+            GeneratedCivics = worldCivics,
+            nameRegistry = nameRegistry ?? new NameUniquenessRegistry(),
+        };
         runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: false, includeCatalogNpcs: false, includeStaticMerchants: false);
 
         foreach (var generatedFaction in worldCivics.Factions)
@@ -570,8 +605,9 @@ public sealed class SessionWorldRuntime
         }
 
         this.overlandMap ??= map;
+        var naming = this.CreateNamingContext(content);
         var civics = this.GetOrGenerateSettlementCivics(site, content, isStartingSite);
-        settlement ??= SettlementGenerator.GenerateForSite(map, site, content).Value;
+        settlement ??= SettlementGenerator.GenerateForSite(map, site, content, naming).Value;
         var populace = PopulaceGenerator.GenerateSettlementPopulace(
             this.GeneratedCivics.WorldSeed,
             map,
@@ -579,7 +615,8 @@ public sealed class SessionWorldRuntime
             settlement,
             content,
             this.GeneratedCivics,
-            civics);
+            civics,
+            this.nameRegistry);
         this.populaceBySite[site.SiteId] = populace;
         foreach (var npc in populace.Npcs)
         {
@@ -797,7 +834,7 @@ public sealed class SessionWorldRuntime
         }
 
         var questId = QuestRules.BuildQuestId(template.Id, giverNpcId, sequence);
-        var build = QuestRules.BuildQuestInstance(template, content, world, questId, sequence, now, this.GeneratedCivics.WorldSeed);
+        var build = QuestRules.BuildQuestInstance(template, content, world, questId, sequence, now, this.GeneratedCivics.WorldSeed, this.CreateNamingContext(content));
         if (!build.Success || build.Instance is null)
         {
             foreach (var issue in build.Issues)
@@ -1142,7 +1179,7 @@ public sealed class SessionWorldRuntime
             return cached;
         }
 
-        var loot = LootRules.RollSitePlacement(content, site, placement, partyLevel, this.GeneratedCivics?.WorldSeed ?? 0UL);
+        var loot = LootRules.RollSitePlacement(content, site, placement, partyLevel, this.GeneratedCivics?.WorldSeed ?? 0UL, this.CreateNamingContext(content));
         this.rolledContainerLoot[key] = loot;
         return loot;
     }

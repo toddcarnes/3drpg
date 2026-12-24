@@ -80,6 +80,5 @@
   "titleTemplate": "Raider Bounty: {raiders}",
   "summaryTemplate": "Defeat {count} {raiders} attacking caravans in {region}.",
   "offerDialogueTemplate": "Caravans are being picked apart by {raiders}. The merchants will pay well for a cleanup.",
-  "completionDialogueTemplate": "The caravan masters will sleep easier tonight.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The caravan masters will sleep easier tonight."
 }

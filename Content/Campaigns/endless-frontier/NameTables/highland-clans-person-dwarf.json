@@ -1,0 +1,160 @@
+{
+  "id": "highland-clans-person-dwarf",
+  "name": "Highland Clans Dwarven Names",
+  "description": "Personal names for dwarven characters raised in Highland Clans culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "speciesIds": [
+    "dwarf"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Brannoc",
+          "weight": 10
+        },
+        {
+          "text": "Catriona",
+          "weight": 10
+        },
+        {
+          "text": "Dougal",
+          "weight": 10
+        },
+        {
+          "text": "Elspeth",
+          "weight": 10
+        },
+        {
+          "text": "Fingal",
+          "weight": 10
+        },
+        {
+          "text": "Greer",
+          "weight": 10
+        },
+        {
+          "text": "Hamish",
+          "weight": 10
+        },
+        {
+          "text": "Isla",
+          "weight": 10
+        },
+        {
+          "text": "Brunhild",
+          "weight": 10
+        },
+        {
+          "text": "Dagmar",
+          "weight": 10
+        },
+        {
+          "text": "Durin",
+          "weight": 10
+        },
+        {
+          "text": "Greta",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Stormvale",
+          "weight": 10
+        },
+        {
+          "text": "Highfell",
+          "weight": 10
+        },
+        {
+          "text": "Redbrae",
+          "weight": 10
+        },
+        {
+          "text": "Thistlecrag",
+          "weight": 10
+        },
+        {
+          "text": "Greywatch",
+          "weight": 10
+        },
+        {
+          "text": "Kestrelmoor",
+          "weight": 10
+        },
+        {
+          "text": "Ironheath",
+          "weight": 10
+        },
+        {
+          "text": "Ironbeard",
+          "weight": 10
+        },
+        {
+          "text": "Stonehelm",
+          "weight": 10
+        },
+        {
+          "text": "Deepforge",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Crags",
+          "weight": 5
+        },
+        {
+          "text": "the Unbowed",
+          "weight": 5
+        },
+        {
+          "text": "the Watchful",
+          "weight": 5
+        },
+        {
+          "text": "the Storm-Born",
+          "weight": 5
+        },
+        {
+          "text": "the Hardy",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

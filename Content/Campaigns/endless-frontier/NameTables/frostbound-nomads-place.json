@@ -1,0 +1,135 @@
+{
+  "id": "frostbound-nomads-place",
+  "name": "Frostbound Nomads World & Place Names",
+  "description": "World, landmark, and realm names in Frostbound Nomads style.",
+  "schemaVersion": 2,
+  "category": "Place",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Cold",
+          "weight": 10
+        },
+        {
+          "text": "Frozen",
+          "weight": 10
+        },
+        {
+          "text": "Glacial",
+          "weight": 10
+        },
+        {
+          "text": "Howling",
+          "weight": 10
+        },
+        {
+          "text": "Pale",
+          "weight": 10
+        },
+        {
+          "text": "Rime",
+          "weight": 10
+        },
+        {
+          "text": "Silent",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Barrens",
+          "weight": 10
+        },
+        {
+          "text": "Drifts",
+          "weight": 10
+        },
+        {
+          "text": "Expanse",
+          "weight": 10
+        },
+        {
+          "text": "Fells",
+          "weight": 10
+        },
+        {
+          "text": "Fjords",
+          "weight": 10
+        },
+        {
+          "text": "Glacier",
+          "weight": 10
+        },
+        {
+          "text": "Peaks",
+          "weight": 10
+        },
+        {
+          "text": "Reaches",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        {
+          "text": "Ice",
+          "weight": 5
+        },
+        {
+          "text": "Frost",
+          "weight": 5
+        },
+        {
+          "text": "Drift",
+          "weight": 5
+        },
+        {
+          "text": "Hearth",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 65,
+      "minLength": 7,
+      "maxLength": 42
+    },
+    {
+      "pattern": "{adj} {landform}",
+      "weight": 25,
+      "minLength": 6,
+      "maxLength": 38
+    },
+    {
+      "pattern": "{adj} {landform} of the {suffix}",
+      "weight": 10,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "suffix",
+    "titleCase": true
+  }
+}

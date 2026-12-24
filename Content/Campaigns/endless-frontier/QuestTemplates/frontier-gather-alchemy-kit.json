@@ -67,6 +67,5 @@
   "titleTemplate": "Alchemy Reagents: {alchemy-supplies}",
   "summaryTemplate": "Gather {count} {alchemy-supplies} for {alchemist}.",
   "offerDialogueTemplate": "The workbench at {alchemist} is empty and orders are piling up. Find {alchemy-supplies}.",
-  "completionDialogueTemplate": "The next batch is already brewing. Here is your payment.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The next batch is already brewing. Here is your payment."
 }

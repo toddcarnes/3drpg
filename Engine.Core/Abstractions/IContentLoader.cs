@@ -131,6 +131,9 @@ public sealed record GameContent
     /// <summary>Procedural name generator table definitions (syllable/word pools, patterns, uniqueness and collision policies).</summary>
     public IReadOnlyDictionary<string, NameTableDefinition> NameTables { get; init; } = new Dictionary<string, NameTableDefinition>();
 
+    /// <summary>Procedural name culture definitions selected as seeded rosters per generated world.</summary>
+    public IReadOnlyDictionary<string, NameCultureDefinition> NameCultures { get; init; } = new Dictionary<string, NameCultureDefinition>();
+
     /// <summary>Procedural faction archetype definitions instantiated into local world factions by CivicsGenerator.</summary>
     public IReadOnlyDictionary<string, FactionArchetypeDefinition> FactionArchetypes { get; init; } = new Dictionary<string, FactionArchetypeDefinition>();
 

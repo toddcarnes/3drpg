@@ -66,6 +66,5 @@
   "titleTemplate": "Defend the Outpost: {threat-site}",
   "summaryTemplate": "Clear the hostile force at {threat-site} threatening the outpost approaches.",
   "offerDialogueTemplate": "Raiders are massing at {threat-site}. Hit them before they hit the outpost.",
-  "completionDialogueTemplate": "The outpost sentries can see open ground again. Good work.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The outpost sentries can see open ground again. Good work."
 }

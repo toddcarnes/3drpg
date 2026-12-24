@@ -1,0 +1,135 @@
+{
+  "id": "barrow-keepers-place",
+  "name": "Barrow Keepers World & Place Names",
+  "description": "World, landmark, and realm names in Barrow Keepers style.",
+  "schemaVersion": 2,
+  "category": "Place",
+  "weight": 10,
+  "cultureIds": [
+    "barrow-keepers"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Ashen",
+          "weight": 10
+        },
+        {
+          "text": "Bleak",
+          "weight": 10
+        },
+        {
+          "text": "Dusty",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "Hollow",
+          "weight": 10
+        },
+        {
+          "text": "Misty",
+          "weight": 10
+        },
+        {
+          "text": "Pale",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Barrows",
+          "weight": 10
+        },
+        {
+          "text": "Cairns",
+          "weight": 10
+        },
+        {
+          "text": "Downs",
+          "weight": 10
+        },
+        {
+          "text": "Fens",
+          "weight": 10
+        },
+        {
+          "text": "Graves",
+          "weight": 10
+        },
+        {
+          "text": "Moors",
+          "weight": 10
+        },
+        {
+          "text": "Mounds",
+          "weight": 10
+        },
+        {
+          "text": "Reach",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        {
+          "text": "Watch",
+          "weight": 5
+        },
+        {
+          "text": "Vigil",
+          "weight": 5
+        },
+        {
+          "text": "Rest",
+          "weight": 5
+        },
+        {
+          "text": "Gate",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 65,
+      "minLength": 7,
+      "maxLength": 42
+    },
+    {
+      "pattern": "{adj} {landform}",
+      "weight": 25,
+      "minLength": 6,
+      "maxLength": 38
+    },
+    {
+      "pattern": "{adj} {landform} of the {suffix}",
+      "weight": 10,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "suffix",
+    "titleCase": true
+  }
+}

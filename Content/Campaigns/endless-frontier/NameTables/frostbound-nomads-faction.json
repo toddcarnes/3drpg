@@ -1,0 +1,136 @@
+{
+  "id": "frostbound-nomads-faction",
+  "name": "Frostbound Nomads Faction Names",
+  "description": "Guilds, orders, and factions named in Frostbound Nomads style.",
+  "schemaVersion": 2,
+  "category": "Faction",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "pools": [
+    {
+      "poolId": "prefix",
+      "entries": [
+        {
+          "text": "Bitter",
+          "weight": 10
+        },
+        {
+          "text": "Cold",
+          "weight": 10
+        },
+        {
+          "text": "Frozen",
+          "weight": 10
+        },
+        {
+          "text": "Glacial",
+          "weight": 10
+        },
+        {
+          "text": "Howling",
+          "weight": 10
+        },
+        {
+          "text": "Pale",
+          "weight": 10
+        },
+        {
+          "text": "Rime",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "emblem",
+      "entries": [
+        {
+          "text": "Bear",
+          "weight": 10
+        },
+        {
+          "text": "Frost",
+          "weight": 10
+        },
+        {
+          "text": "Ice",
+          "weight": 10
+        },
+        {
+          "text": "Lynx",
+          "weight": 10
+        },
+        {
+          "text": "Owl",
+          "weight": 10
+        },
+        {
+          "text": "Sled",
+          "weight": 10
+        },
+        {
+          "text": "Wolf",
+          "weight": 10
+        },
+        {
+          "text": "Yule",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "org",
+      "entries": [
+        {
+          "text": "Clan",
+          "weight": 10
+        },
+        {
+          "text": "Company",
+          "weight": 10
+        },
+        {
+          "text": "Host",
+          "weight": 10
+        },
+        {
+          "text": "Kin",
+          "weight": 10
+        },
+        {
+          "text": "Pack",
+          "weight": 10
+        },
+        {
+          "text": "Order",
+          "weight": 10
+        },
+        {
+          "text": "Sled-Born",
+          "weight": 10
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {prefix} {emblem} {org}",
+      "weight": 60,
+      "minLength": 10,
+      "maxLength": 48
+    },
+    {
+      "pattern": "{org} of the {prefix} {emblem}",
+      "weight": 40,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "titleCase": true
+  }
+}

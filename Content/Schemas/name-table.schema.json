@@ -13,10 +13,11 @@
       "type": "string",
       "enum": ["Person", "Place", "Settlement", "Region", "Faction", "Dungeon", "Item", "Quest", "Tavern", "Custom"]
     },
+    "weight": { "type": "integer", "minimum": 1, "default": 10 },
     "speciesIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
     "regionIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
     "factionIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
-    "cultureTags": { "type": "array", "items": { "type": "string" } },
+    "cultureIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
     "pools": {
       "type": "array",
       "minItems": 1,

@@ -1,0 +1,160 @@
+{
+  "id": "riverfolk-person-halfling",
+  "name": "Riverfolk Halfling Names",
+  "description": "Personal names for halfling characters raised in Riverfolk culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "speciesIds": [
+    "halfling"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Corrin",
+          "weight": 10
+        },
+        {
+          "text": "Delia",
+          "weight": 10
+        },
+        {
+          "text": "Ewan",
+          "weight": 10
+        },
+        {
+          "text": "Faye",
+          "weight": 10
+        },
+        {
+          "text": "Giles",
+          "weight": 10
+        },
+        {
+          "text": "Hattie",
+          "weight": 10
+        },
+        {
+          "text": "Ivor",
+          "weight": 10
+        },
+        {
+          "text": "Jessamy",
+          "weight": 10
+        },
+        {
+          "text": "Bilbo",
+          "weight": 10
+        },
+        {
+          "text": "Cela",
+          "weight": 10
+        },
+        {
+          "text": "Fili",
+          "weight": 10
+        },
+        {
+          "text": "Lidda",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Marshford",
+          "weight": 10
+        },
+        {
+          "text": "Tideturn",
+          "weight": 10
+        },
+        {
+          "text": "Willowbank",
+          "weight": 10
+        },
+        {
+          "text": "Brinewood",
+          "weight": 10
+        },
+        {
+          "text": "Ferryman",
+          "weight": 10
+        },
+        {
+          "text": "Sedgewick",
+          "weight": 10
+        },
+        {
+          "text": "Millrace",
+          "weight": 10
+        },
+        {
+          "text": "Tealeaf",
+          "weight": 10
+        },
+        {
+          "text": "Underbough",
+          "weight": 10
+        },
+        {
+          "text": "Goodbarrel",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Ford",
+          "weight": 5
+        },
+        {
+          "text": "the Tidewise",
+          "weight": 5
+        },
+        {
+          "text": "the Patient",
+          "weight": 5
+        },
+        {
+          "text": "the Riverborn",
+          "weight": 5
+        },
+        {
+          "text": "the Ferryman's Kin",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

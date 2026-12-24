@@ -531,4 +531,63 @@ public sealed class ProceduralQuestEncounterLootRulesTests
         Assert.True(missing.IsEmpty);
         Assert.NotEmpty(missing.Diagnostics);
     }
+
+    /// <summary>
+    /// Verifies opt-in loot naming uses the shared culture-aware name engine deterministically.
+    /// </summary>
+    [Fact]
+    public void LootRules_GeneratesDeterministicCultureAwareItemNames()
+    {
+        var content = ProceduralContent.Value;
+        var table = new LootTableDefinition(
+            "test-named-loot",
+            "Test Named Loot",
+            "test",
+            1,
+            LootTableScope.Container,
+            1,
+            1,
+            new[]
+            {
+                new LootTableEntry(LootEntryKind.Item, 1, 1, 1, ItemId: "torch", GenerateName: true),
+            });
+        var altered = content with
+        {
+            LootTables = new Dictionary<string, LootTableDefinition>(content.LootTables, StringComparer.OrdinalIgnoreCase)
+            {
+                [table.Id] = table,
+            },
+        };
+        var namingA = new NameGenerationContext(321UL, altered, new[] { "frostbound-nomads" });
+        var namingB = new NameGenerationContext(321UL, altered, new[] { "frostbound-nomads" });
+        var first = LootRules.RollDeterministic(altered, table.Id, new LootRollContext(2, 1), 321UL, "test/named", namingA);
+        var second = LootRules.RollDeterministic(altered, table.Id, new LootRollContext(2, 1), 321UL, "test/named", namingB);
+        var item = Assert.Single(first.Items);
+        Assert.False(string.IsNullOrWhiteSpace(item.GeneratedName));
+        Assert.Equal(item.GeneratedName, second.Items[0].GeneratedName);
+        Assert.NotEmpty(namingA.Registry.ExportState().Assignments);
+    }
+
+    /// <summary>
+    /// Verifies quest titles fall back to shared name tables when a template omits a title template.
+    /// </summary>
+    [Fact]
+    public void QuestRules_FallsBackToCultureAwareQuestNameTableWhenTitleTemplateMissing()
+    {
+        var content = ProceduralContent.Value;
+        var (map, civics, site, populace, giver) = BuildQuestContext();
+        var world = BuildWorldView(map, civics, site, populace, giver);
+        var template = content.QuestTemplates["frontier-bandit-bounty"] with
+        {
+            TitleTemplate = string.Empty,
+            NameTableId = null,
+        };
+        var questId = QuestRules.BuildQuestId(template.Id, giver.NpcId, 1);
+        var first = QuestRules.BuildQuestInstance(template, content, world, questId, 1, 1000, civics.WorldSeed);
+        var second = QuestRules.BuildQuestInstance(template, content, world, questId, 1, 1000, civics.WorldSeed);
+        Assert.True(first.Success, string.Join("; ", first.Issues));
+        Assert.True(second.Success, string.Join("; ", second.Issues));
+        Assert.False(string.IsNullOrWhiteSpace(first.Instance!.Title));
+        Assert.Equal(first.Instance.Title, second.Instance!.Title);
+    }
 }

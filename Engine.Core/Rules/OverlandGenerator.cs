@@ -47,6 +47,7 @@ public static class OverlandGenerator
     /// <param name="options">Optional world-generation slider options (defaults to <see cref="WorldGenerationOptions.Default"/>).</param>
     /// <param name="presetId">Optional preset id for metadata tracking.</param>
     /// <param name="worldName">Optional player-chosen world display name overriding the generated name.</param>
+    /// <param name="nameRegistry">Optional shared name uniqueness registry.</param>
     /// <returns>Generated deterministic overland map.</returns>
     public static OverlandMap Generate(
         ulong worldSeed,
@@ -54,7 +55,8 @@ public static class OverlandGenerator
         string primaryThemeId,
         WorldGenerationOptions? options = null,
         string? presetId = null,
-        string? worldName = null)
+        string? worldName = null,
+        NameUniquenessRegistry? nameRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         if (string.IsNullOrWhiteSpace(primaryThemeId) || !content.WorldgenThemes.TryGetValue(primaryThemeId, out var primaryTheme))
@@ -74,7 +76,6 @@ public static class OverlandGenerator
         var moistSeed = SeedDerivation.DeriveSeed(worldSeed, $"{SeedDerivation.OverlandScope()}/moisture");
         var riverRng = SeedDerivation.DeriveRng(worldSeed, $"{SeedDerivation.OverlandScope()}/rivers");
         var siteRng = SeedDerivation.DeriveRng(worldSeed, $"{SeedDerivation.OverlandScope()}/sites");
-        var nameRng = SeedDerivation.DeriveRng(worldSeed, $"{SeedDerivation.OverlandScope()}/names");
 
         // 2. Generate continuous elevation, temperature, and moisture fields
         var elevations = new double[totalTiles];
@@ -182,11 +183,29 @@ public static class OverlandGenerator
         // 7. Place settlements & adventure sites
         var sites = new Dictionary<string, OverlandSite>(StringComparer.OrdinalIgnoreCase);
         var siteIdAtTile = new string?[totalTiles];
-        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var worldBiomes = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < totalTiles; i++)
+        {
+            if (!isWater[i] && !string.IsNullOrWhiteSpace(biomeIds[i]))
+            {
+                worldBiomes.Add(biomeIds[i]);
+            }
+        }
 
+        var cultureRoster = NameGenerator.SelectWorldCultures(worldSeed, content, primaryTheme.Id, worldBiomes);
+        var naming = new NameGenerationContext(worldSeed, content, cultureRoster, nameRegistry);
+        var worldDominantCulture = naming.ResolveDominantCulture(
+            width / 2,
+            height / 2,
+            ResolveRegionBiome(biomeIds, width, height, width / 2, height / 2));
         var resolvedWorldName = !string.IsNullOrWhiteSpace(worldName)
             ? worldName.Trim()
-            : GenerateName(content, "frontier-world-names", primaryTheme.DefaultNameTableId, "Endless Frontier", ref nameRng, usedNames);
+            : naming.Generate(new NameGenerationRequest(
+                EntityKey: "world/name",
+                Category: NameTableCategory.Place,
+                ExplicitNameTableId: primaryTheme.DefaultNameTableId,
+                FallbackName: "Endless Frontier",
+                DominantCultureId: worldDominantCulture));
 
         var startingSite = PlaceStartingSettlement(
             width,
@@ -197,8 +216,7 @@ public static class OverlandGenerator
             themeIds,
             content,
             primaryTheme,
-            ref nameRng,
-            usedNames);
+            naming);
         sites[startingSite.SiteId] = startingSite;
         siteIdAtTile[(startingSite.Y * width) + startingSite.X] = startingSite.SiteId;
 
@@ -217,8 +235,7 @@ public static class OverlandGenerator
             sites,
             siteIdAtTile,
             ref siteRng,
-            ref nameRng,
-            usedNames);
+            naming);
 
         PlaceAdventureSites(
             width,
@@ -233,8 +250,7 @@ public static class OverlandGenerator
             sites,
             siteIdAtTile,
             ref siteRng,
-            ref nameRng,
-            usedNames);
+            naming);
 
         // 8. Build terrain-weighted A* roads, highways, trails & bridges
         var roads = new RoadKind[totalTiles];
@@ -687,8 +703,7 @@ public static class OverlandGenerator
         string[] themeIds,
         GameContent content,
         WorldgenThemeDefinition primaryTheme,
-        ref RngState nameRng,
-        HashSet<string> usedNames)
+        NameGenerationContext naming)
     {
         var centerX = width / 2.0;
         var centerY = height / 2.0;
@@ -714,7 +729,16 @@ public static class OverlandGenerator
         var theme = content.WorldgenThemes.TryGetValue(themeIds[startIdx], out var t) ? t : primaryTheme;
         var template = PickSettlementTemplate(theme, primaryTheme, biomeIds[startIdx], preferredTier: 2);
         var tier = ClassifySettlementTier(template);
-        var name = GenerateName(content, template.NameTableId, "frontier-settlement-names", "Wayfarer Haven", ref nameRng, usedNames);
+        var name = naming.Generate(new NameGenerationRequest(
+            EntityKey: "site/site-start-settlement/name",
+            Category: NameTableCategory.Settlement,
+            ExplicitNameTableId: template.NameTableId,
+            FallbackName: "Wayfarer Haven",
+            RegionKey: NameGenerationContext.ResolveRegionKey(bestCoord.X, bestCoord.Y),
+            DominantCultureId: naming.ResolveDominantCulture(
+                bestCoord.X,
+                bestCoord.Y,
+                ResolveRegionBiome(biomeIds, width, height, bestCoord.X, bestCoord.Y))));
 
         return new OverlandSite(
             SiteId: "site-start-settlement",
@@ -746,8 +770,7 @@ public static class OverlandGenerator
         Dictionary<string, OverlandSite> sites,
         string?[] siteIdAtTile,
         ref RngState siteRng,
-        ref RngState nameRng,
-        HashSet<string> usedNames)
+        NameGenerationContext naming)
     {
         var baseTarget = Math.Sqrt(width * height) * 0.22;
         var densityScale = 0.35 + (opts.SettlementDensity * 1.45);
@@ -781,7 +804,16 @@ public static class OverlandGenerator
             var template = PickSettlementTemplate(theme, primaryTheme, biomeIds[idx], preferredTier);
             var actualTier = ClassifySettlementTier(template);
             var siteId = string.Create(CultureInfo.InvariantCulture, $"site-settlement-{settlementNumber++}");
-            var name = GenerateName(content, template.NameTableId, "frontier-settlement-names", $"Settlement {settlementNumber}", ref nameRng, usedNames);
+            var name = naming.Generate(new NameGenerationRequest(
+                EntityKey: $"site/{siteId}/name",
+                Category: NameTableCategory.Settlement,
+                ExplicitNameTableId: template.NameTableId,
+                FallbackName: $"Settlement {settlementNumber}",
+                RegionKey: NameGenerationContext.ResolveRegionKey(coord.X, coord.Y),
+                DominantCultureId: naming.ResolveDominantCulture(
+                    coord.X,
+                    coord.Y,
+                    ResolveRegionBiome(biomeIds, width, height, coord.X, coord.Y))));
 
             var site = new OverlandSite(
                 SiteId: siteId,
@@ -817,8 +849,7 @@ public static class OverlandGenerator
         Dictionary<string, OverlandSite> sites,
         string?[] siteIdAtTile,
         ref RngState siteRng,
-        ref RngState nameRng,
-        HashSet<string> usedNames)
+        NameGenerationContext naming)
     {
         var landTiles = new List<OverlandCoordinate>();
         for (var y = 0; y < height; y++)
@@ -871,7 +902,19 @@ public static class OverlandGenerator
 
             placed++;
             var siteId = string.Create(CultureInfo.InvariantCulture, $"site-poi-{placed}");
-            var name = GenerateName(content, template.NameTableId, "frontier-dungeon-names", $"{template.Name} {placed}", ref nameRng, usedNames);
+            var siteCategory = template.SiteKind == ProceduralSiteKind.Landmark
+                ? NameTableCategory.Place
+                : NameTableCategory.Dungeon;
+            var name = naming.Generate(new NameGenerationRequest(
+                EntityKey: $"site/{siteId}/name",
+                Category: siteCategory,
+                ExplicitNameTableId: template.NameTableId,
+                FallbackName: $"{template.Name} {placed}",
+                RegionKey: NameGenerationContext.ResolveRegionKey(coord.X, coord.Y),
+                DominantCultureId: naming.ResolveDominantCulture(
+                    coord.X,
+                    coord.Y,
+                    ResolveRegionBiome(biomeIds, width, height, coord.X, coord.Y))));
             var discoveryDc = template.SiteKind switch
             {
                 ProceduralSiteKind.Landmark => 10,
@@ -1263,113 +1306,18 @@ public static class OverlandGenerator
         return template.MaxRooms >= 8 ? 3 : 2;
     }
 
-    private static string GenerateName(
-        GameContent content,
-        string? primaryTableId,
-        string? fallbackTableId,
-        string defaultName,
-        ref RngState rng,
-        HashSet<string> usedNames)
+    private static string? ResolveRegionBiome(string[] biomeIds, int width, int height, int x, int y)
     {
-        NameTableDefinition? table = null;
-        if (!string.IsNullOrWhiteSpace(primaryTableId) && content.NameTables.TryGetValue(primaryTableId, out var t1))
+        if (width <= 0 || height <= 0 || biomeIds.Length == 0)
         {
-            table = t1;
-        }
-        else if (!string.IsNullOrWhiteSpace(fallbackTableId) && content.NameTables.TryGetValue(fallbackTableId, out var t2))
-        {
-            table = t2;
+            return null;
         }
 
-        if (table is null || table.Patterns.Count == 0)
-        {
-            return MakeUnique(defaultName, usedNames);
-        }
-
-        var poolsById = table.Pools.ToDictionary(p => p.PoolId, StringComparer.OrdinalIgnoreCase);
-        for (var attempt = 0; attempt < 8; attempt++)
-        {
-            var pattern = PickWeightedPattern(table.Patterns, ref rng);
-            var candidate = ExpandPattern(pattern.Pattern, poolsById, ref rng).Trim();
-            if (!string.IsNullOrWhiteSpace(candidate) && usedNames.Add(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return MakeUnique(defaultName, usedNames);
-    }
-
-    private static NamePattern PickWeightedPattern(IReadOnlyList<NamePattern> patterns, ref RngState rng)
-    {
-        var total = patterns.Sum(p => Math.Max(1, p.Weight));
-        var (roll, nextRng) = rng.NextInt(0, Math.Max(0, total - 1));
-        rng = nextRng;
-        var cumulative = 0;
-        foreach (var pattern in patterns)
-        {
-            cumulative += Math.Max(1, pattern.Weight);
-            if (roll < cumulative)
-            {
-                return pattern;
-            }
-        }
-
-        return patterns[0];
-    }
-
-    private static string ExpandPattern(string pattern, Dictionary<string, NamePool> poolsById, ref RngState rng)
-    {
-        var result = pattern;
-        foreach (var (poolId, pool) in poolsById)
-        {
-            var token = $"{{{poolId}}}";
-            while (result.Contains(token, StringComparison.OrdinalIgnoreCase) && pool.Entries.Count > 0)
-            {
-                var replacement = PickWeightedEntry(pool.Entries, ref rng);
-                var idx = result.IndexOf(token, StringComparison.OrdinalIgnoreCase);
-                result = string.Concat(result.AsSpan(0, idx), replacement, result.AsSpan(idx + token.Length));
-            }
-        }
-
-        return result;
-    }
-
-    private static string PickWeightedEntry(IReadOnlyList<WeightedNameEntry> entries, ref RngState rng)
-    {
-        var total = entries.Sum(e => Math.Max(1, e.Weight));
-        var (roll, nextRng) = rng.NextInt(0, Math.Max(0, total - 1));
-        rng = nextRng;
-        var cumulative = 0;
-        foreach (var entry in entries)
-        {
-            cumulative += Math.Max(1, entry.Weight);
-            if (roll < cumulative)
-            {
-                return entry.Text;
-            }
-        }
-
-        return entries[0].Text;
-    }
-
-    private static string MakeUnique(string baseName, HashSet<string> usedNames)
-    {
-        if (usedNames.Add(baseName))
-        {
-            return baseName;
-        }
-
-        for (var i = 2; i < 10000; i++)
-        {
-            var candidate = string.Create(CultureInfo.InvariantCulture, $"{baseName} {i}");
-            if (usedNames.Add(candidate))
-            {
-                return candidate;
-            }
-        }
-
-        return baseName;
+        var (bucketX, bucketY) = NameGenerator.GetRegionBucket(x, y);
+        var centerX = Math.Clamp((bucketX * NameGenerator.RegionBucketSize) + (NameGenerator.RegionBucketSize / 2), 0, width - 1);
+        var centerY = Math.Clamp((bucketY * NameGenerator.RegionBucketSize) + (NameGenerator.RegionBucketSize / 2), 0, height - 1);
+        var index = (centerY * width) + centerX;
+        return index >= 0 && index < biomeIds.Length ? biomeIds[index] : null;
     }
 
     private static double SampleFbm(ulong seed, double x, double y, int octaves)

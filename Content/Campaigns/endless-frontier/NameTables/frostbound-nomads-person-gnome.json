@@ -1,0 +1,160 @@
+{
+  "id": "frostbound-nomads-person-gnome",
+  "name": "Frostbound Nomads Gnomish Names",
+  "description": "Personal names for gnomish characters raised in Frostbound Nomads culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "speciesIds": [
+    "gnome"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Dagny",
+          "weight": 10
+        },
+        {
+          "text": "Eira",
+          "weight": 10
+        },
+        {
+          "text": "Gunnar",
+          "weight": 10
+        },
+        {
+          "text": "Halvar",
+          "weight": 10
+        },
+        {
+          "text": "Ingrid",
+          "weight": 10
+        },
+        {
+          "text": "Jorunn",
+          "weight": 10
+        },
+        {
+          "text": "Kari",
+          "weight": 10
+        },
+        {
+          "text": "Njal",
+          "weight": 10
+        },
+        {
+          "text": "Bixby",
+          "weight": 10
+        },
+        {
+          "text": "Dopwick",
+          "weight": 10
+        },
+        {
+          "text": "Fizwick",
+          "weight": 10
+        },
+        {
+          "text": "Glim",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Glacialborne",
+          "weight": 10
+        },
+        {
+          "text": "Winterhearth",
+          "weight": 10
+        },
+        {
+          "text": "Skallagrim",
+          "weight": 10
+        },
+        {
+          "text": "Rimewalker",
+          "weight": 10
+        },
+        {
+          "text": "Coldwater",
+          "weight": 10
+        },
+        {
+          "text": "Aurora",
+          "weight": 10
+        },
+        {
+          "text": "Wolfpelt",
+          "weight": 10
+        },
+        {
+          "text": "Cobblewick",
+          "weight": 10
+        },
+        {
+          "text": "Sparklebelt",
+          "weight": 10
+        },
+        {
+          "text": "Tinkerton",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Ice",
+          "weight": 5
+        },
+        {
+          "text": "the Winterborn",
+          "weight": 5
+        },
+        {
+          "text": "the Unfrozen",
+          "weight": 5
+        },
+        {
+          "text": "the Far-Sled",
+          "weight": 5
+        },
+        {
+          "text": "the Wolf-Friend",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

@@ -71,6 +71,5 @@
   "titleTemplate": "Arming the Watch: {arms}",
   "summaryTemplate": "Collect {count} {arms} for the {patron} armory.",
   "offerDialogueTemplate": "The militia is short on {arms}. Any you can spare will be put to good use.",
-  "completionDialogueTemplate": "That is a solid addition to the watch armory. Here is your payment.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "That is a solid addition to the watch armory. Here is your payment."
 }

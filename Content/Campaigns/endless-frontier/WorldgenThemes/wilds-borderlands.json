@@ -4,7 +4,6 @@
   "description": "Temperate pine woods, grassy plains, river marshes, misty moorlands, and craggy highlands ready for procedural world generation.",
   "schemaVersion": 1,
   "themeTags": ["frontier", "borderlands", "temperate", "wilds"],
-  "defaultNameTableId": "frontier-dungeon-names",
   "defaultFallbackSceneId": "frontier-camp",
   "terrainPalette": [
     { "symbol": ".", "terrainType": "Floor", "walkable": true, "elevationDelta": 0, "tags": ["open"] },
@@ -115,7 +114,6 @@
       "lightSourceIds": ["torch", "hooded-lantern"],
       "npcTemplateIds": ["wilds-warden", "frontier-wandering-scout", "frontier-commoner"],
       "merchantIds": ["frontier-quartermaster", "frontier-general-store", "frontier-traveling-merchant", "frontier-caravan-provisions", "frontier-apothecary", "frontier-blacksmith"],
-      "nameTableId": "frontier-settlement-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -143,7 +141,6 @@
         "frontier-commoner"
       ],
       "merchantIds": ["frontier-general-store", "frontier-quartermaster", "frontier-blacksmith", "frontier-armorer", "frontier-apothecary", "frontier-alchemist", "frontier-tavern", "frontier-inn", "frontier-traveling-merchant", "frontier-caravan-provisions", "frontier-guild-trader", "frontier-arcane-scrivener", "frontier-temple-alms", "frontier-fence", "frontier-smuggler-market"],
-      "nameTableId": "frontier-settlement-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -190,7 +187,6 @@
         "frontier-fence",
         "frontier-smuggler-market"
       ],
-      "nameTableId": "frontier-settlement-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -211,7 +207,6 @@
       "hazardIds": ["falling"],
       "encounterTableIds": ["wilds-patrol", "wilds-skirmishers", "ruin-undead"],
       "lootTableIds": ["wilds-individual-loot", "wilds-container-loot", "wilds-ruin-hoard"],
-      "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -232,7 +227,6 @@
       "hazardIds": ["falling", "suffocation"],
       "encounterTableIds": ["ruin-undead", "frontier-boss-threats"],
       "lootTableIds": ["wilds-individual-tier2", "wilds-container-loot", "wilds-deep-hoard", "wilds-boss-treasure"],
-      "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -253,7 +247,6 @@
       "hazardIds": ["falling"],
       "encounterTableIds": ["cavern-dwellers", "wilds-beasts-high", "frontier-boss-threats"],
       "lootTableIds": ["wilds-individual-loot", "wilds-container-loot", "wilds-ruin-hoard", "wilds-deep-hoard"],
-      "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -275,7 +268,6 @@
       "encounterTableIds": ["ruin-undead", "wilds-beasts-low"],
       "lootTableIds": ["wilds-container-loot", "wilds-ruin-hoard"],
       "npcTemplateIds": ["ruin-scholar", "temple-healer"],
-      "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -297,7 +289,6 @@
       "encounterTableIds": ["wilds-patrol", "wilds-skirmishers", "frontier-boss-threats"],
       "lootTableIds": ["wilds-individual-loot", "wilds-individual-tier2", "wilds-ruin-hoard", "wilds-boss-treasure"],
       "npcTemplateIds": ["road-bandit"],
-      "nameTableId": "frontier-dungeon-names",
       "fallbackSceneId": "frontier-camp"
     }
   ],

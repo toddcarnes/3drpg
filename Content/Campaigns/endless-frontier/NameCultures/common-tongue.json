@@ -1,0 +1,14 @@
+{
+  "id": "common-tongue",
+  "name": "Common Tongue",
+  "description": "Fallback naming conventions drawn from travelers, settlers, and wanderers of many lands.",
+  "weight": 5,
+  "tags": [
+    "fallback",
+    "generic"
+  ],
+  "themeTags": [],
+  "anyBiomeIds": [],
+  "isFallback": true,
+  "version": 1
+}

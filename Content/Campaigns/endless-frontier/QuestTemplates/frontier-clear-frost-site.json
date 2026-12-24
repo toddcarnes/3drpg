@@ -65,6 +65,5 @@
   "titleTemplate": "Thaw {target-frost-site}",
   "summaryTemplate": "Clear the hostile creatures from {target-frost-site}.",
   "offerDialogueTemplate": "The cold has driven something nasty into {target-frost-site}. We need it cleared before the thaw.",
-  "completionDialogueTemplate": "The fires can be lit there again. Well done.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The fires can be lit there again. Well done."
 }

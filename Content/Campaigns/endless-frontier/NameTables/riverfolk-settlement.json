@@ -1,0 +1,141 @@
+{
+  "id": "riverfolk-settlement",
+  "name": "Riverfolk Settlement Names",
+  "description": "Camps, villages, and towns named in Riverfolk style.",
+  "schemaVersion": 2,
+  "category": "Settlement",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "pools": [
+    {
+      "poolId": "root",
+      "entries": [
+        {
+          "text": "Alder",
+          "weight": 10
+        },
+        {
+          "text": "Brine",
+          "weight": 10
+        },
+        {
+          "text": "Dew",
+          "weight": 10
+        },
+        {
+          "text": "Ferry",
+          "weight": 10
+        },
+        {
+          "text": "Heron",
+          "weight": 10
+        },
+        {
+          "text": "Lake",
+          "weight": 10
+        },
+        {
+          "text": "Marsh",
+          "weight": 10
+        },
+        {
+          "text": "Reed",
+          "weight": 10
+        },
+        {
+          "text": "Sedge",
+          "weight": 10
+        },
+        {
+          "text": "Tide",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "ending",
+      "entries": [
+        {
+          "text": "bank",
+          "weight": 10
+        },
+        {
+          "text": "bridge",
+          "weight": 10
+        },
+        {
+          "text": "ford",
+          "weight": 10
+        },
+        {
+          "text": "mere",
+          "weight": 10
+        },
+        {
+          "text": "mouth",
+          "weight": 10
+        },
+        {
+          "text": "pool",
+          "weight": 10
+        },
+        {
+          "text": "reach",
+          "weight": 10
+        },
+        {
+          "text": "wick",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "qualifier",
+      "entries": [
+        {
+          "text": "New",
+          "weight": 5
+        },
+        {
+          "text": "Old",
+          "weight": 5
+        },
+        {
+          "text": "Lower",
+          "weight": 5
+        },
+        {
+          "text": "Upper",
+          "weight": 5
+        },
+        {
+          "text": "Far",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{root}{ending}",
+      "weight": 80,
+      "minLength": 6,
+      "maxLength": 32
+    },
+    {
+      "pattern": "{qualifier} {root}{ending}",
+      "weight": 20,
+      "minLength": 9,
+      "maxLength": 42
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "qualifier",
+    "titleCase": true
+  }
+}

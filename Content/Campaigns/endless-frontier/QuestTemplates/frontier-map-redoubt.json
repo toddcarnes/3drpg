@@ -66,6 +66,5 @@
   "titleTemplate": "Scout {redoubt-site}",
   "summaryTemplate": "Scout and map the approaches to {redoubt-site}.",
   "offerDialogueTemplate": "Before we move on {redoubt-site}, we need eyes on it. Scout the place and come back.",
-  "completionDialogueTemplate": "This is exactly the intelligence we needed.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "This is exactly the intelligence we needed."
 }

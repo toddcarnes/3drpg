@@ -35,6 +35,7 @@ public static class PopulaceGenerator
     /// <param name="content">Composed game content.</param>
     /// <param name="worldCivics">Generated world civic roster.</param>
     /// <param name="civics">Generated settlement civics.</param>
+    /// <param name="nameRegistry">Optional shared name uniqueness registry.</param>
     /// <returns>Deterministic settlement populace.</returns>
     public static SettlementPopulace GenerateSettlementPopulace(
         ulong worldSeed,
@@ -42,13 +43,15 @@ public static class PopulaceGenerator
         OverlandSite site,
         GameContent content,
         WorldCivics worldCivics,
-        SettlementCivics civics)
+        SettlementCivics civics,
+        NameUniquenessRegistry? nameRegistry = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(site);
         ArgumentNullException.ThrowIfNull(content);
-        var settlement = SettlementGenerator.GenerateForSite(map, site, content).Value;
-        return GenerateSettlementPopulace(worldSeed, map, site, settlement, content, worldCivics, civics);
+        var naming = new NameGenerationContext(worldSeed, content, NameGenerator.SelectWorldCultures(worldSeed, content, map), nameRegistry, map);
+        var settlement = SettlementGenerator.GenerateForSite(map, site, content, naming).Value;
+        return GenerateSettlementPopulace(worldSeed, map, site, settlement, content, worldCivics, civics, naming);
     }
 
     /// <summary>
@@ -62,6 +65,7 @@ public static class PopulaceGenerator
     /// <param name="content">Composed game content.</param>
     /// <param name="worldCivics">Generated world civic roster.</param>
     /// <param name="civics">Generated settlement civics.</param>
+    /// <param name="nameRegistry">Optional shared name uniqueness registry.</param>
     /// <returns>Deterministic settlement populace.</returns>
     public static SettlementPopulace GenerateSettlementPopulace(
         ulong worldSeed,
@@ -70,7 +74,22 @@ public static class PopulaceGenerator
         GeneratedSettlement settlement,
         GameContent content,
         WorldCivics worldCivics,
-        SettlementCivics civics)
+        SettlementCivics civics,
+        NameUniquenessRegistry? nameRegistry = null)
+    {
+        var naming = new NameGenerationContext(worldSeed, content, NameGenerator.SelectWorldCultures(worldSeed, content, map), nameRegistry, map);
+        return GenerateSettlementPopulace(worldSeed, map, site, settlement, content, worldCivics, civics, naming);
+    }
+
+    private static SettlementPopulace GenerateSettlementPopulace(
+        ulong worldSeed,
+        OverlandMap map,
+        OverlandSite site,
+        GeneratedSettlement settlement,
+        GameContent content,
+        WorldCivics worldCivics,
+        SettlementCivics civics,
+        NameGenerationContext naming)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(site);
@@ -102,9 +121,9 @@ public static class PopulaceGenerator
 
         var rng = SeedDerivation.DeriveRng(worldSeed, PopulaceScope(site.SiteId));
         var sceneId = $"scene-{site.SiteId}";
-        var usedNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var dominantCulture = naming.ResolveDominantCulture(site.X, site.Y);
         var context = new GenerationContext(
-            worldSeed, map, site, settlement, content, worldCivics, civics, tier, dangerTier, themeId, theme, themeTags, worldBiomes, controlling, economyArch, sceneId);
+            worldSeed, map, site, settlement, content, worldCivics, civics, tier, dangerTier, themeId, theme, themeTags, worldBiomes, controlling, economyArch, sceneId, naming, dominantCulture);
 
         var npcs = new List<GeneratedNpc>();
         var generatedMerchants = new List<GeneratedMerchant>();
@@ -117,7 +136,7 @@ public static class PopulaceGenerator
             }
 
             var npcId = $"civic-npc-{site.SiteId}-{npcs.Count}";
-            var npc = BuildNpc(context, template, npcId, anchor.AnchorId, anchor.Position, anchor.BuildingId, merchantId: null, ref rng, usedNames);
+            var npc = BuildNpc(context, template, npcId, anchor.AnchorId, anchor.Position, anchor.BuildingId, merchantId: null, ref rng);
             npcs.Add(npc);
         }
 
@@ -134,7 +153,7 @@ public static class PopulaceGenerator
             merchantIndex++;
             var keeperTemplate = SelectKeeperTemplate(archetype, content, ref rng);
             var keeperId = $"civic-npc-{site.SiteId}-{npcs.Count}";
-            var keeper = BuildNpc(context, keeperTemplate, keeperId, anchor.AnchorId, anchor.Position, anchor.BuildingId, merchantId, ref rng, usedNames);
+            var keeper = BuildNpc(context, keeperTemplate, keeperId, anchor.AnchorId, anchor.Position, anchor.BuildingId, merchantId, ref rng);
             npcs.Add(keeper);
 
             var merchant = BuildMerchant(context, archetype, keeper, merchantId, anchor, ref rng);
@@ -186,8 +205,7 @@ public static class PopulaceGenerator
         GridPosition position,
         string? buildingId,
         string? merchantId,
-        ref RngState rng,
-        HashSet<string> usedNames)
+        ref RngState rng)
     {
         var speciesIds = template.SpeciesIds is { Count: > 0 }
             ? template.SpeciesIds.Where(id => context.Content.Species.Count == 0 || context.Content.Species.ContainsKey(id)).ToArray()
@@ -205,7 +223,7 @@ public static class PopulaceGenerator
 
         var speciesId = PickString(speciesIds, ref rng);
         var factionId = ResolveNpcFaction(template, context, ref rng);
-        var name = GenerateNpcName(context.Content, template, speciesId, factionId, ref rng, usedNames);
+        var name = GenerateNpcName(context, template, npcId, speciesId, factionId);
         var minLevel = Math.Clamp(template.MinLevel, 1, 20);
         var maxLevel = Math.Clamp(Math.Max(template.MinLevel, template.MaxLevel), minLevel, 20);
         var level = NextInt(ref rng, minLevel, maxLevel);
@@ -328,200 +346,37 @@ public static class PopulaceGenerator
     }
 
     private static string GenerateNpcName(
-        GameContent content,
+        GenerationContext context,
         NpcTemplateDefinition template,
+        string npcId,
         string speciesId,
-        string? factionId,
-        ref RngState rng,
-        HashSet<string> usedNames)
+        string? factionId)
     {
-        var table = ResolveNameTable(content, template.NameTableId, "frontier-human-names", NameTableCategory.Person, speciesId, factionId);
-        if (table is null)
+        var factionIds = new List<string>();
+        if (!string.IsNullOrWhiteSpace(factionId))
         {
-            return MakeUnique(template.Name, usedNames);
-        }
-
-        var policy = table.UniquenessPolicy ?? new NameUniquenessPolicy();
-        var poolsById = table.Pools.ToDictionary(p => p.PoolId, p => p, StringComparer.OrdinalIgnoreCase);
-        var maxAttempts = Math.Max(1, policy.MaxCollisionRetries);
-        for (var attempt = 0; attempt < maxAttempts; attempt++)
-        {
-            var pattern = PickWeightedPattern(table.Patterns, ref rng);
-            var candidate = ExpandPattern(pattern.Pattern, poolsById, ref rng).Trim();
-            if (policy.TitleCase)
+            factionIds.Add(factionId);
+            var generated = context.WorldCivics.Factions.FirstOrDefault(f =>
+                string.Equals(f.Id, factionId, StringComparison.OrdinalIgnoreCase));
+            if (generated is not null)
             {
-                candidate = TitleCaseName(candidate);
-            }
-
-            if (string.IsNullOrWhiteSpace(candidate))
-            {
-                continue;
-            }
-
-            if (pattern.MinLength is { } minLen && candidate.Length < minLen)
-            {
-                continue;
-            }
-
-            if (pattern.MaxLength is { } maxLen && candidate.Length > maxLen)
-            {
-                continue;
-            }
-
-            if (policy.ForbiddenNames is not null && policy.ForbiddenNames.Contains(candidate, StringComparer.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            if (!policy.EnforceUniqueWithinScope || usedNames.Add(candidate))
-            {
-                return candidate;
-            }
-
-            if (!string.IsNullOrWhiteSpace(policy.CollisionSuffixPoolId) &&
-                poolsById.TryGetValue(policy.CollisionSuffixPoolId, out var suffixPool) &&
-                suffixPool.Entries.Count > 0)
-            {
-                var suffix = PickWeightedEntry(suffixPool.Entries, ref rng);
-                var suffixed = $"{candidate} {suffix}".Trim();
-                if (usedNames.Add(suffixed))
+                factionIds.Add(generated.ArchetypeId);
+                if (generated.Definition.Tags is not null)
                 {
-                    return suffixed;
+                    factionIds.AddRange(generated.Definition.Tags);
                 }
             }
         }
 
-        return MakeUnique(string.IsNullOrWhiteSpace(template.Name) ? "Traveler" : template.Name, usedNames);
-    }
-
-    private static NameTableDefinition? ResolveNameTable(
-        GameContent content,
-        string? preferredTableId,
-        string? fallbackTableId,
-        NameTableCategory preferredCategory,
-        string speciesId,
-        string? factionId)
-    {
-        if (!string.IsNullOrWhiteSpace(preferredTableId) && content.NameTables.TryGetValue(preferredTableId, out var preferred))
-        {
-            return preferred;
-        }
-
-        var compatible = content.NameTables.Values
-            .Where(t => t.Category == preferredCategory)
-            .Where(t => t.SpeciesIds is null || t.SpeciesIds.Count == 0 || t.SpeciesIds.Contains(speciesId, StringComparer.OrdinalIgnoreCase))
-            .Where(t => string.IsNullOrWhiteSpace(factionId) || t.FactionIds is null || t.FactionIds.Count == 0 || t.FactionIds.Contains(factionId, StringComparer.OrdinalIgnoreCase))
-            .OrderBy(t => t.Id, StringComparer.Ordinal)
-            .ToList();
-        if (compatible.Count > 0)
-        {
-            return compatible[0];
-        }
-
-        if (!string.IsNullOrWhiteSpace(fallbackTableId) && content.NameTables.TryGetValue(fallbackTableId, out var fallback))
-        {
-            return fallback;
-        }
-
-        return content.NameTables.Values
-            .Where(t => t.Category == preferredCategory)
-            .OrderBy(t => t.Id, StringComparer.Ordinal)
-            .FirstOrDefault();
-    }
-
-    private static NamePattern PickWeightedPattern(IReadOnlyList<NamePattern> patterns, ref RngState rng)
-    {
-        var total = patterns.Sum(p => Math.Max(1, p.Weight));
-        var roll = NextInt(ref rng, 0, Math.Max(0, total - 1));
-        var cumulative = 0;
-        foreach (var pattern in patterns)
-        {
-            cumulative += Math.Max(1, pattern.Weight);
-            if (roll < cumulative)
-            {
-                return pattern;
-            }
-        }
-
-        return patterns[0];
-    }
-
-    private static string ExpandPattern(string pattern, Dictionary<string, NamePool> poolsById, ref RngState rng)
-    {
-        var result = pattern;
-        foreach (Match match in NamePoolTokenRegex.Matches(pattern))
-        {
-            var token = match.Value;
-            var poolId = match.Groups[1].Value;
-            if (!poolsById.TryGetValue(poolId, out var pool) || pool.Entries.Count == 0)
-            {
-                continue;
-            }
-
-            var replacement = PickWeightedEntry(pool.Entries, ref rng);
-            var index = result.IndexOf(token, StringComparison.OrdinalIgnoreCase);
-            if (index >= 0)
-            {
-                result = string.Concat(result.AsSpan(0, index), replacement, result.AsSpan(index + token.Length));
-            }
-        }
-
-        return result;
-    }
-
-    private static string PickWeightedEntry(IReadOnlyList<WeightedNameEntry> entries, ref RngState rng)
-    {
-        var total = entries.Sum(e => Math.Max(1, e.Weight));
-        var roll = NextInt(ref rng, 0, Math.Max(0, total - 1));
-        var cumulative = 0;
-        foreach (var entry in entries)
-        {
-            cumulative += Math.Max(1, entry.Weight);
-            if (roll < cumulative)
-            {
-                return entry.Text;
-            }
-        }
-
-        return entries[0].Text;
-    }
-
-    private static string TitleCaseName(string value)
-    {
-        if (string.IsNullOrWhiteSpace(value))
-        {
-            return value;
-        }
-
-        var words = value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        for (var i = 0; i < words.Length; i++)
-        {
-            if (words[i].Length == 0)
-            {
-                continue;
-            }
-
-            words[i] = char.ToUpperInvariant(words[i][0]) + words[i][1..];
-        }
-
-        return string.Join(' ', words);
-    }
-
-    private static string MakeUnique(string baseName, HashSet<string> usedNames)
-    {
-        var candidate = string.IsNullOrWhiteSpace(baseName) ? "Traveler" : baseName.Trim();
-        if (usedNames.Add(candidate))
-        {
-            return candidate;
-        }
-
-        var suffix = 2;
-        while (!usedNames.Add($"{candidate} {suffix}"))
-        {
-            suffix++;
-        }
-
-        return $"{candidate} {suffix}";
+        return context.Naming.Generate(new NameGenerationRequest(
+            EntityKey: $"npc/{npcId}/name",
+            Category: NameTableCategory.Person,
+            ExplicitNameTableId: template.NameTableId,
+            FallbackName: string.IsNullOrWhiteSpace(template.Name) ? "Traveler" : template.Name,
+            RegionKey: NameGenerationContext.ResolveRegionKey(context.Site.X, context.Site.Y),
+            DominantCultureId: context.DominantCultureId,
+            SpeciesId: speciesId,
+            FactionIds: factionIds));
     }
 
     private static FixedAbilityBlock GenerateAbilityScores(
@@ -1204,25 +1059,14 @@ public static class PopulaceGenerator
 
     private static string GenerateRegionName(GenerationContext context)
     {
-        var table = context.Content.NameTables.Values
-            .Where(t => t.Category == NameTableCategory.Region)
-            .OrderBy(t => string.Equals(t.Id, "frontier-region-names", StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(t => t.Id, StringComparer.Ordinal)
-            .FirstOrDefault();
-        if (table is not null && table.Patterns.Count > 0)
-        {
-            var bucketX = context.Site.X / 16;
-            var bucketY = context.Site.Y / 16;
-            var rng = SeedDerivation.DeriveRng(context.WorldSeed, string.Create(CultureInfo.InvariantCulture, $"world/region/{bucketX},{bucketY}"));
-            var poolsById = table.Pools.ToDictionary(p => p.PoolId, p => p, StringComparer.OrdinalIgnoreCase);
-            var name = ExpandPattern(PickWeightedPattern(table.Patterns, ref rng).Pattern, poolsById, ref rng).Trim();
-            if (!string.IsNullOrWhiteSpace(name))
-            {
-                return TitleCaseName(name);
-            }
-        }
-
-        return context.Theme?.Name ?? context.Map.WorldName;
+        var (bucketX, bucketY) = NameGenerator.GetRegionBucket(context.Site.X, context.Site.Y);
+        var regionKey = NameGenerationContext.ResolveRegionKey(context.Site.X, context.Site.Y);
+        return context.Naming.Generate(new NameGenerationRequest(
+            EntityKey: string.Create(CultureInfo.InvariantCulture, $"region/{bucketX},{bucketY}/name"),
+            Category: NameTableCategory.Region,
+            FallbackName: context.Theme?.Name ?? context.Map.WorldName,
+            RegionKey: regionKey,
+            DominantCultureId: context.DominantCultureId));
     }
 
     private static QuestTemplateDefinition? SelectBoundQuestTemplate(
@@ -1816,5 +1660,7 @@ public static class PopulaceGenerator
         HashSet<string> WorldBiomes,
         GeneratedFaction? Controlling,
         EconomyArchetypeDefinition? EconomyArchetype,
-        string SceneId);
+        string SceneId,
+        NameGenerationContext Naming,
+        string? DominantCultureId);
 }

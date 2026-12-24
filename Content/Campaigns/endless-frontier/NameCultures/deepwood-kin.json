@@ -1,0 +1,23 @@
+{
+  "id": "deepwood-kin",
+  "name": "Deepwood Kin",
+  "description": "Woodwardens, root-gatherers, and hidden folk of the deep timber.",
+  "weight": 10,
+  "tags": [
+    "woodland",
+    "wilds",
+    "forest"
+  ],
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "borderlands",
+    "frost"
+  ],
+  "anyBiomeIds": [
+    "borderland-woods",
+    "frozen-timber"
+  ],
+  "isFallback": false,
+  "version": 1
+}

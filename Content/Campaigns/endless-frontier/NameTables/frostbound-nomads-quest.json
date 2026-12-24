@@ -1,0 +1,126 @@
+{
+  "id": "frostbound-nomads-quest",
+  "name": "Frostbound Nomads Quest Titles",
+  "description": "Dynamic contract and quest titles in Frostbound Nomads style.",
+  "schemaVersion": 2,
+  "category": "Quest",
+  "weight": 10,
+  "cultureIds": [
+    "frostbound-nomads"
+  ],
+  "pools": [
+    {
+      "poolId": "action",
+      "entries": [
+        {
+          "text": "Bounty",
+          "weight": 10
+        },
+        {
+          "text": "Expedition",
+          "weight": 10
+        },
+        {
+          "text": "Hunt",
+          "weight": 10
+        },
+        {
+          "text": "Patrol",
+          "weight": 10
+        },
+        {
+          "text": "Recovery",
+          "weight": 10
+        },
+        {
+          "text": "Scouting",
+          "weight": 10
+        },
+        {
+          "text": "Supply",
+          "weight": 10
+        },
+        {
+          "text": "Vigil",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "subject",
+      "entries": [
+        {
+          "text": "the Frozen Pass",
+          "weight": 10
+        },
+        {
+          "text": "the Ice Floe",
+          "weight": 10
+        },
+        {
+          "text": "the Long Night Trail",
+          "weight": 10
+        },
+        {
+          "text": "the Glacier Gate",
+          "weight": 10
+        },
+        {
+          "text": "the Wolf Run",
+          "weight": 10
+        },
+        {
+          "text": "the Sled Road",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "tag",
+      "entries": [
+        {
+          "text": "Contract",
+          "weight": 5
+        },
+        {
+          "text": "Writ",
+          "weight": 5
+        },
+        {
+          "text": "Charge",
+          "weight": 5
+        },
+        {
+          "text": "Ledger",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{action} along {subject}",
+      "weight": 40,
+      "minLength": 8,
+      "maxLength": 56
+    },
+    {
+      "pattern": "{subject} {tag}",
+      "weight": 30,
+      "minLength": 8,
+      "maxLength": 52
+    },
+    {
+      "pattern": "{action}: {subject}",
+      "weight": 30,
+      "minLength": 8,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": false,
+    "scope": "None",
+    "maxCollisionRetries": 4,
+    "titleCase": false
+  }
+}

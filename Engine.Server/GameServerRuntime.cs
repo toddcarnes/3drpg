@@ -391,18 +391,21 @@ public sealed class GameServerRuntime
             var baseOptions = worldCreation.GenerationOptions ?? WorldGenerationOptions.Default;
             var options = baseOptions with { Size = worldCreation.WorldSize };
             options = options.Normalize();
+            var nameRegistry = new NameUniquenessRegistry();
             proceduralMap = OverlandGenerator.Generate(
                 effectiveSeed,
                 effectiveContent,
                 worldgenThemeId,
                 options,
                 worldCreation.WorldgenPresetId,
-                worldCreation.WorldName);
-            var worldCivics = CivicsGenerator.GenerateWorldCivics(effectiveSeed, proceduralMap, effectiveContent);
-            proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, worldCivics);
+                worldCreation.WorldName,
+                nameRegistry);
+            var worldCivics = CivicsGenerator.GenerateWorldCivics(effectiveSeed, proceduralMap, effectiveContent, nameRegistry);
+            proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, worldCivics, nameRegistry);
             proceduralRuntime.SetOverlandMap(proceduralMap);
             var startingSite = proceduralMap.GetStartingSite();
-            var settlement = SettlementGenerator.GenerateForSite(proceduralMap, startingSite, effectiveContent).Value;
+            var startingNaming = proceduralRuntime.CreateNamingContext(effectiveContent);
+            var settlement = SettlementGenerator.GenerateForSite(proceduralMap, startingSite, effectiveContent, startingNaming).Value;
             _ = proceduralRuntime.GetOrGenerateSettlementCivics(startingSite, effectiveContent, isStartingSite: true);
             _ = proceduralRuntime.GetOrGenerateSettlementPopulace(
                 startingSite,
@@ -4857,15 +4860,17 @@ public sealed class GameServerRuntime
 
             if (!string.IsNullOrWhiteSpace(themeId) && effectiveContent.WorldgenThemes.ContainsKey(themeId))
             {
+                var loadedNameRegistry = new NameUniquenessRegistry(loaded.State.WorldRuntime?.NameUniqueness);
                 var map = OverlandGenerator.Generate(
                     loadedProcedural.WorldSeed,
                     effectiveContent,
                     themeId,
                     loadedProcedural.GenerationOptions,
                     loadedProcedural.PresetId,
-                    meta.WorldName);
-                var civics = CivicsGenerator.GenerateWorldCivics(loadedProcedural.WorldSeed, map, effectiveContent);
-                loadedProceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics);
+                    meta.WorldName,
+                    loadedNameRegistry);
+                var civics = CivicsGenerator.GenerateWorldCivics(loadedProcedural.WorldSeed, map, effectiveContent, loadedNameRegistry);
+                loadedProceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics, loadedNameRegistry);
                 loadedProceduralRuntime.SetOverlandMap(map);
                 loadedProceduralRuntime.ImportState(loaded.State.WorldRuntime);
                 RestoreRealizedProceduralSettlements(loaded.State, map, effectiveContent, loadedProceduralRuntime);
@@ -4997,15 +5002,17 @@ public sealed class GameServerRuntime
             }
 
             var worldName = loaded.Metadata?.WorldName ?? worldCreation.WorldName;
+            var loadedNameRegistry = new NameUniquenessRegistry(loaded.State.WorldRuntime?.NameUniqueness);
             var map = OverlandGenerator.Generate(
                 procedural.WorldSeed,
                 effectiveContent,
                 themeId,
                 procedural.GenerationOptions,
                 procedural.PresetId,
-                worldName);
-            var civics = CivicsGenerator.GenerateWorldCivics(procedural.WorldSeed, map, effectiveContent);
-            proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics);
+                worldName,
+                loadedNameRegistry);
+            var civics = CivicsGenerator.GenerateWorldCivics(procedural.WorldSeed, map, effectiveContent, loadedNameRegistry);
+            proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics, loadedNameRegistry);
             proceduralRuntime.SetOverlandMap(map);
             proceduralRuntime.ImportState(loaded.State.WorldRuntime);
             RestoreRealizedProceduralSettlements(loaded.State, map, effectiveContent, proceduralRuntime);
@@ -5064,7 +5071,8 @@ public sealed class GameServerRuntime
             var siteId = sceneId["scene-".Length..];
             if (map.Sites.TryGetValue(siteId, out var site))
             {
-                var settlement = SettlementGenerator.GenerateForSite(map, site, content).Value;
+                var naming = runtime.CreateNamingContext(content);
+                var settlement = SettlementGenerator.GenerateForSite(map, site, content, naming).Value;
                 _ = runtime.GetOrGenerateSettlementCivics(site, content, site.IsStartingSite);
                 _ = runtime.GetOrGenerateSettlementPopulace(site, map, content, site.IsStartingSite, settlement);
                 return WithGeneratedScenes(content, settlement.Scene);
@@ -5159,7 +5167,8 @@ public sealed class GameServerRuntime
                 continue;
             }
 
-            var settlement = SettlementGenerator.GenerateForSite(map, site, content).Value;
+            var naming = runtime.CreateNamingContext(content);
+            var settlement = SettlementGenerator.GenerateForSite(map, site, content, naming).Value;
             _ = runtime.GetOrGenerateSettlementCivics(site, content, site.IsStartingSite);
             if (site.IsStartingSite || record.RealizedAtSeconds > 0 || record.Mutated)
             {
@@ -5427,7 +5436,8 @@ public sealed class GameServerRuntime
         GridPosition spawn;
         if (site.IsSettlement)
         {
-            var settlement = SettlementGenerator.GenerateForSite(map, site, content).Value;
+            var naming = world.CreateNamingContext(content);
+            var settlement = SettlementGenerator.GenerateForSite(map, site, content, naming).Value;
             scene = settlement.Scene;
             spawn = settlement.SpawnPosition;
             _ = world.GetOrGenerateSettlementCivics(site, content, site.IsStartingSite);

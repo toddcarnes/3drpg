@@ -60,9 +60,12 @@ public sealed class ProceduralContentTests
         Assert.Contains("wilds-ruin-hoard", content.LootTables.Keys);
         Assert.Contains("wilds-warden", content.NpcTemplates.Keys);
         Assert.Contains("frontier-wandering-scout", content.NpcTemplates.Keys);
-        Assert.Contains("frontier-human-names", content.NameTables.Keys);
-        Assert.Contains("frontier-dungeon-names", content.NameTables.Keys);
-        Assert.Contains("frontier-quest-titles", content.NameTables.Keys);
+        Assert.Equal(7, content.NameCultures.Count);
+        Assert.Equal(119, content.NameTables.Count);
+        Assert.Contains(content.NameCultures.Values, c => c.IsFallback);
+        Assert.Contains("frontier-settlers-person-human", content.NameTables.Keys);
+        Assert.Contains("frontier-settlers-dungeon", content.NameTables.Keys);
+        Assert.Contains("common-tongue-item", content.NameTables.Keys);
 
         var errors = ProceduralContentValidator.Validate(content);
         Assert.Empty(errors);
@@ -73,7 +76,7 @@ public sealed class ProceduralContentTests
     /// Verifies that the Starter Procedural Generator Pack (endless-frontier) ships the full
     /// Watchtower-free building block set: 2 themes with 8 biomes and 8 site templates, 4 factions,
     /// 1 jurisdiction, 13 NPC archetypes spanning all 9 SRD species, 4 static merchants,
-    /// 16 procedural merchant archetypes, 27 dialogue archetypes, 9 name tables,
+    /// 16 procedural merchant archetypes, 27 dialogue archetypes, 7 name cultures and 119 name tables,
     /// 60 radiant quest templates across all 11 categories, 14 CR 0-5 encounter tables,
     /// and 10 CR 0-5 loot tables.
     /// </summary>
@@ -198,22 +201,47 @@ public sealed class ProceduralContentTests
                 a.RequiresQuestTemplate && a.EligibleNpcRoles?.Contains(role) == true);
         }
 
-        // 9 name tables covering all generator categories
-        var expectedNameTables = new[]
+        // 7 name cultures (6 thematic + 1 fallback) and 119 culture-scoped tables
+        Assert.Equal(7, content.NameCultures.Count);
+        Assert.Equal(6, content.NameCultures.Values.Count(c => !c.IsFallback));
+        Assert.Equal(1, content.NameCultures.Values.Count(c => c.IsFallback));
+        Assert.Equal(119, content.NameTables.Count);
+        foreach (var category in Enum.GetValues<NameTableCategory>())
         {
-            "frontier-world-names",
-            "frontier-region-names",
-            "frontier-settlement-names",
-            "frontier-tavern-names",
-            "frontier-dungeon-names",
-            "frontier-faction-names",
-            "frontier-human-names",
-            "frontier-quest-titles",
-            "frontier-relic-names",
-        };
-        foreach (var nameTableId in expectedNameTables)
+            if (category == NameTableCategory.Custom)
+            {
+                continue;
+            }
+
+            Assert.Contains(content.NameTables.Values, t => t.Category == category);
+        }
+
+        var speciesIds = new[] { "dragonborn", "dwarf", "elf", "gnome", "goliath", "halfling", "human", "orc", "tiefling" };
+        foreach (var culture in content.NameCultures.Values)
         {
-            Assert.Contains(nameTableId, content.NameTables.Keys);
+            foreach (var speciesId in speciesIds)
+            {
+                Assert.Contains(content.NameTables.Values, t =>
+                    t.Category == NameTableCategory.Person &&
+                    t.CultureIds?.Contains(culture.Id) == true &&
+                    t.SpeciesIds?.Contains(speciesId) == true);
+            }
+
+            foreach (var category in new[]
+            {
+                NameTableCategory.Place,
+                NameTableCategory.Settlement,
+                NameTableCategory.Region,
+                NameTableCategory.Tavern,
+                NameTableCategory.Dungeon,
+                NameTableCategory.Faction,
+                NameTableCategory.Quest,
+                NameTableCategory.Item,
+            })
+            {
+                Assert.Contains(content.NameTables.Values, t =>
+                    t.Category == category && t.CultureIds?.Contains(culture.Id) == true);
+            }
         }
 
         // 60 radiant quest templates covering all 11 categories across Levels 1-5

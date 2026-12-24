@@ -1,0 +1,129 @@
+{
+  "id": "deepwood-kin-region",
+  "name": "Deepwood Kin Region Names",
+  "description": "Overland territory and region names in Deepwood Kin style.",
+  "schemaVersion": 2,
+  "category": "Region",
+  "weight": 10,
+  "cultureIds": [
+    "deepwood-kin"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Amber",
+          "weight": 10
+        },
+        {
+          "text": "Deep",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Gloom",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Hidden",
+          "weight": 10
+        },
+        {
+          "text": "Mossy",
+          "weight": 10
+        },
+        {
+          "text": "Quiet",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Boughs",
+          "weight": 10
+        },
+        {
+          "text": "Canopy",
+          "weight": 10
+        },
+        {
+          "text": "Deep",
+          "weight": 10
+        },
+        {
+          "text": "Glades",
+          "weight": 10
+        },
+        {
+          "text": "Hollows",
+          "weight": 10
+        },
+        {
+          "text": "Thicket",
+          "weight": 10
+        },
+        {
+          "text": "Weald",
+          "weight": 10
+        },
+        {
+          "text": "Wilds",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "compass",
+      "entries": [
+        {
+          "text": "North",
+          "weight": 5
+        },
+        {
+          "text": "South",
+          "weight": 5
+        },
+        {
+          "text": "East",
+          "weight": 5
+        },
+        {
+          "text": "West",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 75,
+      "minLength": 7,
+      "maxLength": 44
+    },
+    {
+      "pattern": "{compass} {adj} {landform}",
+      "weight": 25,
+      "minLength": 10,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "compass",
+    "titleCase": true
+  }
+}

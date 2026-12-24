@@ -65,6 +65,5 @@
   "titleTemplate": "Shrine Defense: {shrine}",
   "summaryTemplate": "Clear the raiders threatening {shrine}.",
   "offerDialogueTemplate": "Raiders have their eye on {shrine}. Break them up before they strike.",
-  "completionDialogueTemplate": "The shrine is safe and the caretakers are lighting the lamps again.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The shrine is safe and the caretakers are lighting the lamps again."
 }

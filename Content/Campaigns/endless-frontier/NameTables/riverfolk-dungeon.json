@@ -1,0 +1,125 @@
+{
+  "id": "riverfolk-dungeon",
+  "name": "Riverfolk Dungeon & Ruin Names",
+  "description": "Dungeons, ruins, caves, and shrines named in Riverfolk style.",
+  "schemaVersion": 2,
+  "category": "Dungeon",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "pools": [
+    {
+      "poolId": "adjective",
+      "entries": [
+        {
+          "text": "Blue",
+          "weight": 10
+        },
+        {
+          "text": "Brine",
+          "weight": 10
+        },
+        {
+          "text": "Drowned",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Low",
+          "weight": 10
+        },
+        {
+          "text": "Misty",
+          "weight": 10
+        },
+        {
+          "text": "Reed",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "structure",
+      "entries": [
+        {
+          "text": "Cellar",
+          "weight": 10
+        },
+        {
+          "text": "Ferry House",
+          "weight": 10
+        },
+        {
+          "text": "Mill",
+          "weight": 10
+        },
+        {
+          "text": "Mound",
+          "weight": 10
+        },
+        {
+          "text": "Quay",
+          "weight": 10
+        },
+        {
+          "text": "Shrine",
+          "weight": 10
+        },
+        {
+          "text": "Vault",
+          "weight": 10
+        },
+        {
+          "text": "Watergate",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        {
+          "text": "Quay",
+          "weight": 5
+        },
+        {
+          "text": "Ford",
+          "weight": 5
+        },
+        {
+          "text": "Reach",
+          "weight": 5
+        },
+        {
+          "text": "Pool",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adjective} {structure}",
+      "weight": 65,
+      "minLength": 8,
+      "maxLength": 44
+    },
+    {
+      "pattern": "{structure} of the {suffix}",
+      "weight": 35,
+      "minLength": 8,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Region",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "suffix",
+    "titleCase": true
+  }
+}

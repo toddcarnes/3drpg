@@ -1,0 +1,25 @@
+{
+  "id": "highland-clans",
+  "name": "Highland Clans",
+  "description": "Proud hillfolk and crag-dwellers bound by oath, forge, and banner.",
+  "weight": 10,
+  "tags": [
+    "highland",
+    "clans",
+    "crags"
+  ],
+  "themeTags": [
+    "frontier",
+    "borderlands",
+    "temperate",
+    "frost",
+    "cold"
+  ],
+  "anyBiomeIds": [
+    "craggy-hills",
+    "misty-moorlands",
+    "glacial-crags"
+  ],
+  "isFallback": false,
+  "version": 1
+}

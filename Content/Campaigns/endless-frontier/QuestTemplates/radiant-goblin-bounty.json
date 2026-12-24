@@ -56,6 +56,5 @@
   "titleTemplate": "Bounty: {raiders} of {patrol-region}",
   "summaryTemplate": "The Wilds Wardens have posted a bounty for {raiders} harassing travelers in {patrol-region}.",
   "offerDialogueTemplate": "Scouts spotted {raiders} along the border trail. Clear them out and the camp will pay.",
-  "completionDialogueTemplate": "Good work. The trail is safer for another week—here is your bounty.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Good work. The trail is safer for another week—here is your bounty."
 }

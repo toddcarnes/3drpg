@@ -67,6 +67,5 @@
   "titleTemplate": "Survey {cavern-site}",
   "summaryTemplate": "Survey the cavern system at {cavern-site}.",
   "offerDialogueTemplate": "Hunters say {cavern-site} opens into a larger network. Survey it for us.",
-  "completionDialogueTemplate": "A proper map at last. The wardens will mark the routes.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "A proper map at last. The wardens will mark the routes."
 }

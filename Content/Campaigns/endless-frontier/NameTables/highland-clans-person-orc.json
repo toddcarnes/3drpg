@@ -1,0 +1,160 @@
+{
+  "id": "highland-clans-person-orc",
+  "name": "Highland Clans Orcish Names",
+  "description": "Personal names for orcish characters raised in Highland Clans culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "speciesIds": [
+    "orc"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Catriona",
+          "weight": 10
+        },
+        {
+          "text": "Dougal",
+          "weight": 10
+        },
+        {
+          "text": "Elspeth",
+          "weight": 10
+        },
+        {
+          "text": "Fingal",
+          "weight": 10
+        },
+        {
+          "text": "Greer",
+          "weight": 10
+        },
+        {
+          "text": "Hamish",
+          "weight": 10
+        },
+        {
+          "text": "Isla",
+          "weight": 10
+        },
+        {
+          "text": "Lachlan",
+          "weight": 10
+        },
+        {
+          "text": "Brugh",
+          "weight": 10
+        },
+        {
+          "text": "Grok",
+          "weight": 10
+        },
+        {
+          "text": "Grumbar",
+          "weight": 10
+        },
+        {
+          "text": "Krusk",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Redbrae",
+          "weight": 10
+        },
+        {
+          "text": "Thistlecrag",
+          "weight": 10
+        },
+        {
+          "text": "Greywatch",
+          "weight": 10
+        },
+        {
+          "text": "Kestrelmoor",
+          "weight": 10
+        },
+        {
+          "text": "Ironheath",
+          "weight": 10
+        },
+        {
+          "text": "Glenmarch",
+          "weight": 10
+        },
+        {
+          "text": "Bouldertop",
+          "weight": 10
+        },
+        {
+          "text": "Bonecrusher",
+          "weight": 10
+        },
+        {
+          "text": "Redtusk",
+          "weight": 10
+        },
+        {
+          "text": "Grimscar",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Crags",
+          "weight": 5
+        },
+        {
+          "text": "the Unbowed",
+          "weight": 5
+        },
+        {
+          "text": "the Watchful",
+          "weight": 5
+        },
+        {
+          "text": "the Storm-Born",
+          "weight": 5
+        },
+        {
+          "text": "the Hardy",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

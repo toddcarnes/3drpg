@@ -1,0 +1,22 @@
+{
+  "id": "riverfolk",
+  "name": "Riverfolk",
+  "description": "Boatmen, marsh-fishers, and market gardeners of the wet lowlands.",
+  "weight": 10,
+  "tags": [
+    "river",
+    "marsh",
+    "lowlands"
+  ],
+  "themeTags": [
+    "frontier",
+    "borderlands",
+    "temperate"
+  ],
+  "anyBiomeIds": [
+    "river-marsh",
+    "grassy-plains"
+  ],
+  "isFallback": false,
+  "version": 1
+}

@@ -1,0 +1,117 @@
+{
+  "id": "barrow-keepers-tavern",
+  "name": "Barrow Keepers Tavern Names",
+  "description": "Inns, taverns, and roadhouses named in Barrow Keepers style.",
+  "schemaVersion": 2,
+  "category": "Tavern",
+  "weight": 10,
+  "cultureIds": [
+    "barrow-keepers"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Ashen",
+          "weight": 10
+        },
+        {
+          "text": "Bleak",
+          "weight": 10
+        },
+        {
+          "text": "Dusty",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "Hollow",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "noun",
+      "entries": [
+        {
+          "text": "Bell",
+          "weight": 10
+        },
+        {
+          "text": "Candle",
+          "weight": 10
+        },
+        {
+          "text": "Crow",
+          "weight": 10
+        },
+        {
+          "text": "Lantern",
+          "weight": 10
+        },
+        {
+          "text": "Owl",
+          "weight": 10
+        },
+        {
+          "text": "Raven",
+          "weight": 10
+        },
+        {
+          "text": "Skull",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "venue",
+      "entries": [
+        {
+          "text": "Inn",
+          "weight": 5
+        },
+        {
+          "text": "Lodge",
+          "weight": 5
+        },
+        {
+          "text": "Rest",
+          "weight": 5
+        },
+        {
+          "text": "Tavern",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {noun}",
+      "weight": 65,
+      "minLength": 8,
+      "maxLength": 40
+    },
+    {
+      "pattern": "The {adj} {noun} {venue}",
+      "weight": 35,
+      "minLength": 12,
+      "maxLength": 48
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "collisionSuffixPoolId": "venue",
+    "titleCase": true
+  }
+}

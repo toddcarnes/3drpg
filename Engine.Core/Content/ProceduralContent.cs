@@ -641,7 +641,8 @@ public sealed record LootTableEntry(
     int? MaxLevel = null,
     Rarity? Rarity = null,
     string? NameTableId = null,
-    ConditionExpression? Condition = null);
+    ConditionExpression? Condition = null,
+    bool GenerateName = false);
 
 /// <summary>
 /// Versioned migration record for loot tables.
@@ -782,6 +783,24 @@ public sealed record NameTableMigration(
     IReadOnlyDictionary<string, string>? TableIdRemaps = null);
 
 /// <summary>
+/// Reusable cultural naming identity selected as a seeded roster per generated world.
+/// Name tables opt into one or more cultures through <see cref="NameTableDefinition.CultureIds"/>.
+/// </summary>
+public sealed record NameCultureDefinition(
+    string Id,
+    string Name,
+    string Description,
+    int Weight = 10,
+    IReadOnlyList<string>? Tags = null,
+    IReadOnlyList<string>? ThemeTags = null,
+    IReadOnlyList<string>? AnyBiomeIds = null,
+    IReadOnlyList<string>? SpeciesIds = null,
+    IReadOnlyList<string>? FactionTags = null,
+    bool IsFallback = false,
+    int Version = 1)
+    : ContentDefinition(Id, Name, Description);
+
+/// <summary>
 /// Top-level procedural name generator table definition.
 /// </summary>
 public sealed record NameTableDefinition(
@@ -795,7 +814,8 @@ public sealed record NameTableDefinition(
     IReadOnlyList<string>? SpeciesIds = null,
     IReadOnlyList<string>? RegionIds = null,
     IReadOnlyList<string>? FactionIds = null,
-    IReadOnlyList<string>? CultureTags = null,
+    IReadOnlyList<string>? CultureIds = null,
     NameUniquenessPolicy? UniquenessPolicy = null,
-    IReadOnlyList<NameTableMigration>? Migrations = null)
+    IReadOnlyList<NameTableMigration>? Migrations = null,
+    int Weight = 10)
     : ContentDefinition(Id, Name, Description);

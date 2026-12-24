@@ -68,6 +68,5 @@
   "titleTemplate": "Cleanse {target-haunted-shrine}",
   "summaryTemplate": "Clear the hostile presence from {target-haunted-shrine}.",
   "offerDialogueTemplate": "The faithful say {target-haunted-shrine} has turned cold and hostile. Cleanse it.",
-  "completionDialogueTemplate": "The shrine feels peaceful again. Blessings upon you.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The shrine feels peaceful again. Blessings upon you."
 }

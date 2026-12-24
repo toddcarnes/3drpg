@@ -1,0 +1,135 @@
+{
+  "id": "common-tongue-place",
+  "name": "Common Tongue World & Place Names",
+  "description": "World, landmark, and realm names in Common Tongue style.",
+  "schemaVersion": 2,
+  "category": "Place",
+  "weight": 10,
+  "cultureIds": [
+    "common-tongue"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Amber",
+          "weight": 10
+        },
+        {
+          "text": "Ancient",
+          "weight": 10
+        },
+        {
+          "text": "Bright",
+          "weight": 10
+        },
+        {
+          "text": "Copper",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "Hidden",
+          "weight": 10
+        },
+        {
+          "text": "Iron",
+          "weight": 10
+        },
+        {
+          "text": "Silver",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Barrows",
+          "weight": 10
+        },
+        {
+          "text": "Downs",
+          "weight": 10
+        },
+        {
+          "text": "Fen",
+          "weight": 10
+        },
+        {
+          "text": "Hills",
+          "weight": 10
+        },
+        {
+          "text": "Marches",
+          "weight": 10
+        },
+        {
+          "text": "Meadows",
+          "weight": 10
+        },
+        {
+          "text": "Reach",
+          "weight": 10
+        },
+        {
+          "text": "Vale",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        {
+          "text": "Watch",
+          "weight": 5
+        },
+        {
+          "text": "Rest",
+          "weight": 5
+        },
+        {
+          "text": "Post",
+          "weight": 5
+        },
+        {
+          "text": "Camp",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 65,
+      "minLength": 7,
+      "maxLength": 42
+    },
+    {
+      "pattern": "{adj} {landform}",
+      "weight": 25,
+      "minLength": 6,
+      "maxLength": 38
+    },
+    {
+      "pattern": "{adj} {landform} of the {suffix}",
+      "weight": 10,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "suffix",
+    "titleCase": true
+  }
+}

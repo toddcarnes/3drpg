@@ -59,6 +59,5 @@
   "titleTemplate": "Sealed Letter: {recipient}",
   "summaryTemplate": "Deliver a sealed letter into the hands of {recipient}.",
   "offerDialogueTemplate": "This letter is for {recipient} and no one else. See that it arrives.",
-  "completionDialogueTemplate": "Delivered safe and unopened. That is all anyone can ask.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Delivered safe and unopened. That is all anyone can ask."
 }

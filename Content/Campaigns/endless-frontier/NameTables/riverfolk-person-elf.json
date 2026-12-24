@@ -1,0 +1,160 @@
+{
+  "id": "riverfolk-person-elf",
+  "name": "Riverfolk Elven Names",
+  "description": "Personal names for elven characters raised in Riverfolk culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "speciesIds": [
+    "elf"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Ewan",
+          "weight": 10
+        },
+        {
+          "text": "Faye",
+          "weight": 10
+        },
+        {
+          "text": "Giles",
+          "weight": 10
+        },
+        {
+          "text": "Hattie",
+          "weight": 10
+        },
+        {
+          "text": "Ivor",
+          "weight": 10
+        },
+        {
+          "text": "Jessamy",
+          "weight": 10
+        },
+        {
+          "text": "Kell",
+          "weight": 10
+        },
+        {
+          "text": "Lorna",
+          "weight": 10
+        },
+        {
+          "text": "Aelar",
+          "weight": 10
+        },
+        {
+          "text": "Aelith",
+          "weight": 10
+        },
+        {
+          "text": "Caelen",
+          "weight": 10
+        },
+        {
+          "text": "Elaria",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Tideturn",
+          "weight": 10
+        },
+        {
+          "text": "Willowbank",
+          "weight": 10
+        },
+        {
+          "text": "Brinewood",
+          "weight": 10
+        },
+        {
+          "text": "Ferryman",
+          "weight": 10
+        },
+        {
+          "text": "Sedgewick",
+          "weight": 10
+        },
+        {
+          "text": "Millrace",
+          "weight": 10
+        },
+        {
+          "text": "Greenriver",
+          "weight": 10
+        },
+        {
+          "text": "Moonwhisper",
+          "weight": 10
+        },
+        {
+          "text": "Starleaf",
+          "weight": 10
+        },
+        {
+          "text": "Nightbreeze",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Ford",
+          "weight": 5
+        },
+        {
+          "text": "the Tidewise",
+          "weight": 5
+        },
+        {
+          "text": "the Patient",
+          "weight": 5
+        },
+        {
+          "text": "the Riverborn",
+          "weight": 5
+        },
+        {
+          "text": "the Ferryman's Kin",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

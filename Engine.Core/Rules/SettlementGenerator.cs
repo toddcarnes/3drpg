@@ -36,11 +36,13 @@ public static class SettlementGenerator
     /// <param name="map">Generated overland world map.</param>
     /// <param name="site">Settlement site on <paramref name="map"/>.</param>
     /// <param name="content">Loaded game content.</param>
+    /// <param name="naming">Optional shared procedural naming context.</param>
     /// <returns>Validated generation result containing the settlement.</returns>
     public static ProceduralGenerationResult<GeneratedSettlement> GenerateForSite(
         OverlandMap map,
         OverlandSite site,
-        GameContent content)
+        GameContent content,
+        NameGenerationContext? naming = null)
     {
         ArgumentNullException.ThrowIfNull(map);
         ArgumentNullException.ThrowIfNull(site);
@@ -57,9 +59,17 @@ public static class SettlementGenerator
             BiomeId: site.BiomeId,
             SettlementTier: tier,
             IncomingRoadDirections: incomingDirections,
-            DangerTier: site.DangerTier);
+            DangerTier: site.DangerTier,
+            OverlandX: site.X,
+            OverlandY: site.Y);
 
-        return Generate(request, content);
+        naming ??= new NameGenerationContext(
+            map.WorldSeed,
+            content,
+            NameGenerator.SelectWorldCultures(map.WorldSeed, content, map),
+            registry: null,
+            map: map);
+        return Generate(request, content, naming);
     }
 
     /// <summary>
@@ -67,13 +77,16 @@ public static class SettlementGenerator
     /// </summary>
     /// <param name="request">Settlement generation specification.</param>
     /// <param name="content">Loaded game content.</param>
+    /// <param name="naming">Optional shared procedural naming context.</param>
     /// <returns>Validated generation result containing the generated settlement (or deterministic fallback).</returns>
     public static ProceduralGenerationResult<GeneratedSettlement> Generate(
         SettlementGenerationRequest request,
-        GameContent content)
+        GameContent content,
+        NameGenerationContext? naming = null)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(content);
+        naming ??= new NameGenerationContext(request.WorldSeed, content);
 
         var normalizedTier = Math.Clamp(request.SettlementTier, 1, 3);
         var normalizedRequest = request with { SettlementTier = normalizedTier };
@@ -87,7 +100,7 @@ public static class SettlementGenerator
             worldSeed: normalizedRequest.WorldSeed,
             scopeKey: scopeKey,
             maxRetries: maxRetries,
-            generate: (rng, _) => GenerateCandidate(normalizedRequest, content, theme, template, rng),
+            generate: (rng, _) => GenerateCandidate(normalizedRequest, content, theme, template, rng, naming),
             validate: candidate => ValidateSettlement(candidate, content),
             createFallback: () => BuildFallbackSettlement(normalizedRequest, content));
     }
@@ -392,13 +405,14 @@ public static class SettlementGenerator
         GameContent content,
         WorldgenThemeDefinition? theme,
         SiteTemplate? template,
-        RngState rng)
+        RngState rng,
+        NameGenerationContext naming)
     {
         return request.SettlementTier switch
         {
             1 => GenerateTier1Camp(request, content, theme, template, rng),
-            2 => GenerateTier2Village(request, content, theme, template, rng),
-            _ => GenerateTier3WalledTown(request, content, theme, template, rng),
+            2 => GenerateTier2Village(request, content, theme, template, rng, naming),
+            _ => GenerateTier3WalledTown(request, content, theme, template, rng, naming),
         };
     }
 
@@ -564,7 +578,8 @@ public static class SettlementGenerator
         GameContent content,
         WorldgenThemeDefinition? theme,
         SiteTemplate? template,
-        RngState rng)
+        RngState rng,
+        NameGenerationContext naming)
     {
         const int width = 27;
         const int height = 21;
@@ -628,6 +643,15 @@ public static class SettlementGenerator
             var slot = slots[i];
             var (kind, name, floors) = roles[i];
             var bId = $"{request.SiteId}-bldg-{i}";
+            if (kind == SettlementBuildingKind.Tavern)
+            {
+                name = naming.Generate(new NameGenerationRequest(
+                    EntityKey: $"tavern/{bId}/name",
+                    Category: NameTableCategory.Tavern,
+                    FallbackName: name,
+                    RegionKey: NameGenerationContext.ResolveRegionKey(request.OverlandX, request.OverlandY),
+                    DominantCultureId: naming.ResolveDominantCulture(request.OverlandX, request.OverlandY, request.BiomeId)));
+            }
 
             BuildGroundRoom(ground, slot.X, slot.Y, slot.W, slot.H, slot.DoorX, slot.DoorY, bId, doors);
             buildings.Add(new SettlementBuilding(
@@ -768,7 +792,8 @@ public static class SettlementGenerator
         GameContent content,
         WorldgenThemeDefinition? theme,
         SiteTemplate? template,
-        RngState rng)
+        RngState rng,
+        NameGenerationContext naming)
     {
         const int width = 35;
         const int height = 27;
@@ -885,6 +910,15 @@ public static class SettlementGenerator
             var slot = orderedSlots[i];
             var (kind, name, floors) = townRoles[i];
             var bId = $"{request.SiteId}-bldg-{i}";
+            if (kind == SettlementBuildingKind.Tavern)
+            {
+                name = naming.Generate(new NameGenerationRequest(
+                    EntityKey: $"tavern/{bId}/name",
+                    Category: NameTableCategory.Tavern,
+                    FallbackName: name,
+                    RegionKey: NameGenerationContext.ResolveRegionKey(request.OverlandX, request.OverlandY),
+                    DominantCultureId: naming.ResolveDominantCulture(request.OverlandX, request.OverlandY, request.BiomeId)));
+            }
 
             BuildGroundRoom(ground, slot.X, slot.Y, slot.W, slot.H, slot.DoorX, slot.DoorY, bId, doors);
             buildings.Add(new SettlementBuilding(

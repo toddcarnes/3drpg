@@ -1,0 +1,136 @@
+{
+  "id": "barrow-keepers-faction",
+  "name": "Barrow Keepers Faction Names",
+  "description": "Guilds, orders, and factions named in Barrow Keepers style.",
+  "schemaVersion": 2,
+  "category": "Faction",
+  "weight": 10,
+  "cultureIds": [
+    "barrow-keepers"
+  ],
+  "pools": [
+    {
+      "poolId": "prefix",
+      "entries": [
+        {
+          "text": "Ashen",
+          "weight": 10
+        },
+        {
+          "text": "Bleak",
+          "weight": 10
+        },
+        {
+          "text": "Dusty",
+          "weight": 10
+        },
+        {
+          "text": "Elder",
+          "weight": 10
+        },
+        {
+          "text": "Grey",
+          "weight": 10
+        },
+        {
+          "text": "Hollow",
+          "weight": 10
+        },
+        {
+          "text": "Misty",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "emblem",
+      "entries": [
+        {
+          "text": "Bell",
+          "weight": 10
+        },
+        {
+          "text": "Candle",
+          "weight": 10
+        },
+        {
+          "text": "Crow",
+          "weight": 10
+        },
+        {
+          "text": "Key",
+          "weight": 10
+        },
+        {
+          "text": "Lantern",
+          "weight": 10
+        },
+        {
+          "text": "Owl",
+          "weight": 10
+        },
+        {
+          "text": "Raven",
+          "weight": 10
+        },
+        {
+          "text": "Skull",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "org",
+      "entries": [
+        {
+          "text": "Circle",
+          "weight": 10
+        },
+        {
+          "text": "Compact",
+          "weight": 10
+        },
+        {
+          "text": "Custodians",
+          "weight": 10
+        },
+        {
+          "text": "Order",
+          "weight": 10
+        },
+        {
+          "text": "Society",
+          "weight": 10
+        },
+        {
+          "text": "Wardens",
+          "weight": 10
+        },
+        {
+          "text": "Keepers",
+          "weight": 10
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {prefix} {emblem} {org}",
+      "weight": 60,
+      "minLength": 10,
+      "maxLength": 48
+    },
+    {
+      "pattern": "{org} of the {prefix} {emblem}",
+      "weight": 40,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 10,
+    "titleCase": true
+  }
+}

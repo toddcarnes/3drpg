@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://3drpg.dev/schemas/name-culture.schema.json",
+  "title": "Name Culture Definition",
+  "type": "object",
+  "required": ["id", "name", "description"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "weight": { "type": "integer", "minimum": 1, "default": 10 },
+    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "themeTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "anyBiomeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "speciesIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "factionTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "isFallback": { "type": "boolean", "default": false },
+    "version": { "type": "integer", "minimum": 1, "default": 1 }
+  },
+  "additionalProperties": false
+}

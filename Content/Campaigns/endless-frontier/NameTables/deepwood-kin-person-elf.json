@@ -1,0 +1,160 @@
+{
+  "id": "deepwood-kin-person-elf",
+  "name": "Deepwood Kin Elven Names",
+  "description": "Personal names for elven characters raised in Deepwood Kin culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "deepwood-kin"
+  ],
+  "speciesIds": [
+    "elf"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Cedar",
+          "weight": 10
+        },
+        {
+          "text": "Dusk",
+          "weight": 10
+        },
+        {
+          "text": "Eldrin",
+          "weight": 10
+        },
+        {
+          "text": "Fern",
+          "weight": 10
+        },
+        {
+          "text": "Glade",
+          "weight": 10
+        },
+        {
+          "text": "Ivy",
+          "weight": 10
+        },
+        {
+          "text": "Kestrel",
+          "weight": 10
+        },
+        {
+          "text": "Leaf",
+          "weight": 10
+        },
+        {
+          "text": "Aelar",
+          "weight": 10
+        },
+        {
+          "text": "Aelith",
+          "weight": 10
+        },
+        {
+          "text": "Caelen",
+          "weight": 10
+        },
+        {
+          "text": "Elaria",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Thistledown",
+          "weight": 10
+        },
+        {
+          "text": "Briarhart",
+          "weight": 10
+        },
+        {
+          "text": "Oakenfold",
+          "weight": 10
+        },
+        {
+          "text": "Gloamthorn",
+          "weight": 10
+        },
+        {
+          "text": "Silverbark",
+          "weight": 10
+        },
+        {
+          "text": "Wildroot",
+          "weight": 10
+        },
+        {
+          "text": "Fernshade",
+          "weight": 10
+        },
+        {
+          "text": "Moonwhisper",
+          "weight": 10
+        },
+        {
+          "text": "Starleaf",
+          "weight": 10
+        },
+        {
+          "text": "Nightbreeze",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Green",
+          "weight": 5
+        },
+        {
+          "text": "the Quiet",
+          "weight": 5
+        },
+        {
+          "text": "the Rootwise",
+          "weight": 5
+        },
+        {
+          "text": "the Leafborn",
+          "weight": 5
+        },
+        {
+          "text": "the Far-Walker",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

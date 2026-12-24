@@ -61,6 +61,5 @@
   "titleTemplate": "Merchant Escort: {merchant}",
   "summaryTemplate": "Guide a traveling merchant safely to {merchant}.",
   "offerDialogueTemplate": "A merchant needs a guard for the road. See them to {merchant} in one piece.",
-  "completionDialogueTemplate": "We made it with every crate intact. A pleasure doing business.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "We made it with every crate intact. A pleasure doing business."
 }

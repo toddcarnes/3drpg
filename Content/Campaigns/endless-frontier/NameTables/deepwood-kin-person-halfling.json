@@ -1,0 +1,160 @@
+{
+  "id": "deepwood-kin-person-halfling",
+  "name": "Deepwood Kin Halfling Names",
+  "description": "Personal names for halfling characters raised in Deepwood Kin culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "deepwood-kin"
+  ],
+  "speciesIds": [
+    "halfling"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Aelith",
+          "weight": 10
+        },
+        {
+          "text": "Briar",
+          "weight": 10
+        },
+        {
+          "text": "Cedar",
+          "weight": 10
+        },
+        {
+          "text": "Dusk",
+          "weight": 10
+        },
+        {
+          "text": "Eldrin",
+          "weight": 10
+        },
+        {
+          "text": "Fern",
+          "weight": 10
+        },
+        {
+          "text": "Glade",
+          "weight": 10
+        },
+        {
+          "text": "Ivy",
+          "weight": 10
+        },
+        {
+          "text": "Bilbo",
+          "weight": 10
+        },
+        {
+          "text": "Cela",
+          "weight": 10
+        },
+        {
+          "text": "Fili",
+          "weight": 10
+        },
+        {
+          "text": "Lidda",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "Amberleaf",
+          "weight": 10
+        },
+        {
+          "text": "Thistledown",
+          "weight": 10
+        },
+        {
+          "text": "Briarhart",
+          "weight": 10
+        },
+        {
+          "text": "Oakenfold",
+          "weight": 10
+        },
+        {
+          "text": "Gloamthorn",
+          "weight": 10
+        },
+        {
+          "text": "Silverbark",
+          "weight": 10
+        },
+        {
+          "text": "Wildroot",
+          "weight": 10
+        },
+        {
+          "text": "Tealeaf",
+          "weight": 10
+        },
+        {
+          "text": "Underbough",
+          "weight": 10
+        },
+        {
+          "text": "Goodbarrel",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Green",
+          "weight": 5
+        },
+        {
+          "text": "the Quiet",
+          "weight": 5
+        },
+        {
+          "text": "the Rootwise",
+          "weight": 5
+        },
+        {
+          "text": "the Leafborn",
+          "weight": 5
+        },
+        {
+          "text": "the Far-Walker",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

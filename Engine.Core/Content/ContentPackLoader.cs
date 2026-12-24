@@ -28,14 +28,14 @@ public static class ContentPackLoader
 
     private static readonly DateTimeOffset FixedArchiveTimestamp = new(1980, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    /// <summary>Canonical list of all 36 content-type directories supported in a Content Pack.</summary>
+    /// <summary>Canonical list of all 37 content-type directories supported in a Content Pack.</summary>
     public static readonly string[] AllContentTypes =
     {
         "Classes", "Species", "Spells", "Items", "Monsters", "Backgrounds", "Feats", "Skills", "Languages", "Conditions",
         "Scenes", "LightSources", "Traps", "EncounterTables", "Hazards",
         "WorldStates", "Dialogues", "Quests", "Localizations", "Factions", "Crimes", "Jurisdictions",
         "Merchants", "Services", "CraftingRecipes", "EconomyPolicies",
-        "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables",
+        "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables", "NameCultures",
         "FactionArchetypes", "JurisdictionArchetypes", "EconomyArchetypes",
         "MerchantArchetypes", "DialogueArchetypes",
     };
@@ -382,6 +382,7 @@ public static class ContentPackLoader
         var lootTables = new SortedDictionary<string, LootTableDefinition>(StringComparer.Ordinal);
         var npcTemplates = new SortedDictionary<string, NpcTemplateDefinition>(StringComparer.Ordinal);
         var nameTables = new SortedDictionary<string, NameTableDefinition>(StringComparer.Ordinal);
+        var nameCultures = new SortedDictionary<string, NameCultureDefinition>(StringComparer.Ordinal);
         var factionArchetypes = new SortedDictionary<string, FactionArchetypeDefinition>(StringComparer.Ordinal);
         var jurisdictionArchetypes = new SortedDictionary<string, JurisdictionArchetypeDefinition>(StringComparer.Ordinal);
         var economyArchetypes = new SortedDictionary<string, EconomyArchetypeDefinition>(StringComparer.Ordinal);
@@ -423,6 +424,7 @@ public static class ContentPackLoader
             ApplyLayer("LootTables", pack.Id, rawLayers, lootTables, owners, warnings, settings, errors);
             ApplyLayer("NpcTemplates", pack.Id, rawLayers, npcTemplates, owners, warnings, settings, errors);
             ApplyLayer("NameTables", pack.Id, rawLayers, nameTables, owners, warnings, settings, errors);
+            ApplyLayer("NameCultures", pack.Id, rawLayers, nameCultures, owners, warnings, settings, errors);
             ApplyLayer("FactionArchetypes", pack.Id, rawLayers, factionArchetypes, owners, warnings, settings, errors);
             ApplyLayer("JurisdictionArchetypes", pack.Id, rawLayers, jurisdictionArchetypes, owners, warnings, settings, errors);
             ApplyLayer("EconomyArchetypes", pack.Id, rawLayers, economyArchetypes, owners, warnings, settings, errors);
@@ -478,6 +480,7 @@ public static class ContentPackLoader
                             lootTables,
                             npcTemplates,
                             nameTables,
+                            nameCultures,
                             factionArchetypes,
                             jurisdictionArchetypes,
                             economyArchetypes,
@@ -533,6 +536,7 @@ public static class ContentPackLoader
             LootTables = lootTables,
             NpcTemplates = npcTemplates,
             NameTables = nameTables,
+            NameCultures = nameCultures,
             FactionArchetypes = factionArchetypes,
             JurisdictionArchetypes = jurisdictionArchetypes,
             EconomyArchetypes = economyArchetypes,
@@ -1050,6 +1054,7 @@ public static class ContentPackLoader
         SortedDictionary<string, LootTableDefinition> lootTables,
         SortedDictionary<string, NpcTemplateDefinition> npcTemplates,
         SortedDictionary<string, NameTableDefinition> nameTables,
+        SortedDictionary<string, NameCultureDefinition> nameCultures,
         SortedDictionary<string, FactionArchetypeDefinition> factionArchetypes,
         SortedDictionary<string, JurisdictionArchetypeDefinition> jurisdictionArchetypes,
         SortedDictionary<string, EconomyArchetypeDefinition> economyArchetypes,
@@ -1088,6 +1093,7 @@ public static class ContentPackLoader
             "loottables" => lootTables.Remove(id),
             "npctemplates" => npcTemplates.Remove(id),
             "nametables" => nameTables.Remove(id),
+            "namecultures" => nameCultures.Remove(id),
             "factionarchetypes" => factionArchetypes.Remove(id),
             "jurisdictionarchetypes" => jurisdictionArchetypes.Remove(id),
             "economyarchetypes" => economyArchetypes.Remove(id),

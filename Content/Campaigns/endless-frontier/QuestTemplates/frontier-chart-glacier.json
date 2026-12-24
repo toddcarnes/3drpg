@@ -65,6 +65,5 @@
   "titleTemplate": "Charting {frost-site}",
   "summaryTemplate": "Scout and chart {frost-site} in the frozen reaches.",
   "offerDialogueTemplate": "Maps of the frozen reaches are hopelessly blank around {frost-site}. Go take a look.",
-  "completionDialogueTemplate": "These notes will fill in a whole corner of the frontier map.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "These notes will fill in a whole corner of the frontier map."
 }

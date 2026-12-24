@@ -1,0 +1,135 @@
+{
+  "id": "riverfolk-place",
+  "name": "Riverfolk World & Place Names",
+  "description": "World, landmark, and realm names in Riverfolk style.",
+  "schemaVersion": 2,
+  "category": "Place",
+  "weight": 10,
+  "cultureIds": [
+    "riverfolk"
+  ],
+  "pools": [
+    {
+      "poolId": "adj",
+      "entries": [
+        {
+          "text": "Blue",
+          "weight": 10
+        },
+        {
+          "text": "Brine",
+          "weight": 10
+        },
+        {
+          "text": "Drowned",
+          "weight": 10
+        },
+        {
+          "text": "Green",
+          "weight": 10
+        },
+        {
+          "text": "Low",
+          "weight": 10
+        },
+        {
+          "text": "Misty",
+          "weight": 10
+        },
+        {
+          "text": "Reed",
+          "weight": 10
+        },
+        {
+          "text": "Slow",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "landform",
+      "entries": [
+        {
+          "text": "Banks",
+          "weight": 10
+        },
+        {
+          "text": "Fens",
+          "weight": 10
+        },
+        {
+          "text": "Flats",
+          "weight": 10
+        },
+        {
+          "text": "Hollows",
+          "weight": 10
+        },
+        {
+          "text": "Marshes",
+          "weight": 10
+        },
+        {
+          "text": "Meadows",
+          "weight": 10
+        },
+        {
+          "text": "Mere",
+          "weight": 10
+        },
+        {
+          "text": "Reach",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "suffix",
+      "entries": [
+        {
+          "text": "Quay",
+          "weight": 5
+        },
+        {
+          "text": "Ford",
+          "weight": 5
+        },
+        {
+          "text": "Reach",
+          "weight": 5
+        },
+        {
+          "text": "Pool",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "The {adj} {landform}",
+      "weight": 65,
+      "minLength": 7,
+      "maxLength": 42
+    },
+    {
+      "pattern": "{adj} {landform}",
+      "weight": 25,
+      "minLength": 6,
+      "maxLength": 38
+    },
+    {
+      "pattern": "{adj} {landform} of the {suffix}",
+      "weight": 10,
+      "minLength": 12,
+      "maxLength": 52
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "suffix",
+    "titleCase": true
+  }
+}

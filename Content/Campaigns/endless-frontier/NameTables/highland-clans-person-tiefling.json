@@ -1,0 +1,160 @@
+{
+  "id": "highland-clans-person-tiefling",
+  "name": "Highland Clans Tiefling Names",
+  "description": "Personal names for tiefling characters raised in Highland Clans culture.",
+  "schemaVersion": 2,
+  "category": "Person",
+  "weight": 10,
+  "cultureIds": [
+    "highland-clans"
+  ],
+  "speciesIds": [
+    "tiefling"
+  ],
+  "pools": [
+    {
+      "poolId": "given",
+      "entries": [
+        {
+          "text": "Dougal",
+          "weight": 10
+        },
+        {
+          "text": "Elspeth",
+          "weight": 10
+        },
+        {
+          "text": "Fingal",
+          "weight": 10
+        },
+        {
+          "text": "Greer",
+          "weight": 10
+        },
+        {
+          "text": "Hamish",
+          "weight": 10
+        },
+        {
+          "text": "Isla",
+          "weight": 10
+        },
+        {
+          "text": "Lachlan",
+          "weight": 10
+        },
+        {
+          "text": "Morag",
+          "weight": 10
+        },
+        {
+          "text": "Akta",
+          "weight": 10
+        },
+        {
+          "text": "Damakos",
+          "weight": 10
+        },
+        {
+          "text": "Iados",
+          "weight": 10
+        },
+        {
+          "text": "Kairon",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "surname",
+      "entries": [
+        {
+          "text": "MacCrae",
+          "weight": 10
+        },
+        {
+          "text": "Stormvale",
+          "weight": 10
+        },
+        {
+          "text": "Highfell",
+          "weight": 10
+        },
+        {
+          "text": "Redbrae",
+          "weight": 10
+        },
+        {
+          "text": "Thistlecrag",
+          "weight": 10
+        },
+        {
+          "text": "Greywatch",
+          "weight": 10
+        },
+        {
+          "text": "Kestrelmoor",
+          "weight": 10
+        },
+        {
+          "text": "Emberveil",
+          "weight": 10
+        },
+        {
+          "text": "Ashenbrand",
+          "weight": 10
+        },
+        {
+          "text": "Nightthorn",
+          "weight": 10
+        }
+      ]
+    },
+    {
+      "poolId": "epithet",
+      "entries": [
+        {
+          "text": "of the Crags",
+          "weight": 5
+        },
+        {
+          "text": "the Unbowed",
+          "weight": 5
+        },
+        {
+          "text": "the Watchful",
+          "weight": 5
+        },
+        {
+          "text": "the Storm-Born",
+          "weight": 5
+        },
+        {
+          "text": "the Hardy",
+          "weight": 5
+        }
+      ]
+    }
+  ],
+  "patterns": [
+    {
+      "pattern": "{given} {surname}",
+      "weight": 85,
+      "minLength": 5,
+      "maxLength": 36
+    },
+    {
+      "pattern": "{given} {surname} {epithet}",
+      "weight": 15,
+      "minLength": 10,
+      "maxLength": 56
+    }
+  ],
+  "uniquenessPolicy": {
+    "enforceUniqueWithinScope": true,
+    "scope": "Campaign",
+    "maxCollisionRetries": 12,
+    "collisionSuffixPoolId": "epithet",
+    "titleCase": true
+  }
+}

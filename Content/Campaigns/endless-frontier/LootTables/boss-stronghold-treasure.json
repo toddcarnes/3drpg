@@ -24,8 +24,8 @@
   "entries": [
     { "entryKind": "NestedTable", "nestedLootTableId": "wilds-ruin-hoard", "weight": 24, "minQuantity": 1, "maxQuantity": 1 },
     { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 16, "minQuantity": 1, "maxQuantity": 2 },
-    { "entryKind": "Item", "itemId": "weapon-1-2-or-3", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
-    { "entryKind": "Item", "itemId": "armor-1-2-or-3", "weight": 8, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Item", "itemId": "weapon-1-2-or-3", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "generateName": true },
+    { "entryKind": "Item", "itemId": "armor-1-2-or-3", "weight": 8, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "generateName": true },
     { "entryKind": "Valuable", "valuableId": "signet-of-office", "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
     { "entryKind": "Valuable", "valuableId": "emerald-chip", "weight": 12, "minQuantity": 1, "maxQuantity": 2 },
     { "entryKind": "Nothing", "weight": 4, "minQuantity": 0, "maxQuantity": 0 }

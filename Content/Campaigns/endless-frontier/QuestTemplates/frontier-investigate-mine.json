@@ -65,6 +65,5 @@
   "titleTemplate": "Mine Mystery: {mine-site}",
   "summaryTemplate": "Investigate what happened at {mine-site}.",
   "offerDialogueTemplate": "Nobody has come out of {mine-site} in days. Go and see what happened.",
-  "completionDialogueTemplate": "So that is what happened. We will send proper help.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "So that is what happened. We will send proper help."
 }

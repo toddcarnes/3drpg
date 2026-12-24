@@ -161,7 +161,7 @@ public sealed class JsonContentLoader : IContentLoader
             "Scenes", "LightSources", "Traps", "EncounterTables", "Hazards",
             "WorldStates", "Dialogues", "Quests", "Localizations", "Factions", "Crimes", "Jurisdictions",
             "Merchants", "Services", "CraftingRecipes", "EconomyPolicies",
-            "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables",
+            "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables", "NameCultures",
             "FactionArchetypes", "JurisdictionArchetypes", "EconomyArchetypes",
             "MerchantArchetypes", "DialogueArchetypes",
         };
@@ -199,6 +199,7 @@ public sealed class JsonContentLoader : IContentLoader
             LootTables = LoadOptionalType<LootTableDefinition>(this.contentRoot, "LootTables", this.settings),
             NpcTemplates = LoadOptionalType<NpcTemplateDefinition>(this.contentRoot, "NpcTemplates", this.settings),
             NameTables = LoadOptionalType<NameTableDefinition>(this.contentRoot, "NameTables", this.settings),
+            NameCultures = LoadOptionalType<NameCultureDefinition>(this.contentRoot, "NameCultures", this.settings),
             FactionArchetypes = LoadOptionalType<FactionArchetypeDefinition>(this.contentRoot, "FactionArchetypes", this.settings),
             JurisdictionArchetypes = LoadOptionalType<JurisdictionArchetypeDefinition>(this.contentRoot, "JurisdictionArchetypes", this.settings),
             EconomyArchetypes = LoadOptionalType<EconomyArchetypeDefinition>(this.contentRoot, "EconomyArchetypes", this.settings),

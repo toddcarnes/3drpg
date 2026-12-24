@@ -17,7 +17,6 @@
     "Neutral",
     "Chaotic Good"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
   "skillProficiencyIds": [
     "insight",

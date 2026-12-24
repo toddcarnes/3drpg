@@ -76,6 +76,5 @@
   "titleTemplate": "Kobold Purge: {kobolds}",
   "summaryTemplate": "Drive off {count} {kobolds} digging beneath {region}.",
   "offerDialogueTemplate": "Miners report {kobolds} swarming out of the hills. Put a stop to their digging.",
-  "completionDialogueTemplate": "The tunnels are quiet again. The miners will be glad to hear it.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The tunnels are quiet again. The miners will be glad to hear it."
 }

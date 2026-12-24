@@ -21,7 +21,6 @@
     "Lawful Neutral",
     "Neutral Good"
   ],
-  "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
   "skillProficiencyIds": [
     "persuasion",

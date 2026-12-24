@@ -43,6 +43,5 @@
   "titleTemplate": "Supply Run for {recipient-merchant}",
   "summaryTemplate": "Deliver frontier trade supplies to {recipient-merchant}.",
   "offerDialogueTemplate": "I need a reliable courier to get this consignment to {recipient-merchant} before dusk.",
-  "completionDialogueTemplate": "Right on schedule and seals intact. The League appreciates dependable hands.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Right on schedule and seals intact. The League appreciates dependable hands."
 }

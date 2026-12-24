@@ -78,6 +78,5 @@
   "titleTemplate": "Apex Hunt: {predators}",
   "summaryTemplate": "Cull {count} {predators} stalking {region}.",
   "offerDialogueTemplate": "Hunters have gone missing near {region}, and {predators} are to blame. Track them down.",
-  "completionDialogueTemplate": "A clean kill. The trails are safer for it.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "A clean kill. The trails are safer for it."
 }

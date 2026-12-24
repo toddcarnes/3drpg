@@ -48,6 +48,5 @@
   "titleTemplate": "Purge {target-cavern}",
   "summaryTemplate": "Clear the subterranean threats nesting inside {target-cavern}.",
   "offerDialogueTemplate": "Something has turned {target-cavern} into a lair. Flush it out before it spills onto the road.",
-  "completionDialogueTemplate": "Fine work down in the dark. Take this coin and rest up.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "Fine work down in the dark. Take this coin and rest up."
 }

@@ -61,6 +61,5 @@
   "titleTemplate": "Urgent Delivery: {recipient}",
   "summaryTemplate": "Deliver a sealed medicine chest to {recipient}.",
   "offerDialogueTemplate": "A fever is spreading and {recipient} needs this chest before sundown. Can you make the run?",
-  "completionDialogueTemplate": "You made good time. That chest will do a lot of good.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "You made good time. That chest will do a lot of good."
 }

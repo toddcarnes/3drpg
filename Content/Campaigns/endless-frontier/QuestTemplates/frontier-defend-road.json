@@ -77,6 +77,5 @@
   "titleTemplate": "Road Guard: {raiders}",
   "summaryTemplate": "Defeat {count} {raiders} threatening the roads of {region}.",
   "offerDialogueTemplate": "The road needs guarding before the next caravan. Hunt down the {raiders}.",
-  "completionDialogueTemplate": "The road is quiet for now. The caravans will move.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The road is quiet for now. The caravans will move."
 }

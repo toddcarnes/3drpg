@@ -65,6 +65,5 @@
   "titleTemplate": "League Escort: {partner}",
   "summaryTemplate": "Escort a {patron} trader safely to {partner}.",
   "offerDialogueTemplate": "The League needs a reliable escort to get our trader to {partner}. Represent us well.",
-  "completionDialogueTemplate": "The League is pleased. Expect more work from us.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "The League is pleased. Expect more work from us."
 }

@@ -69,6 +69,5 @@
   "titleTemplate": "Arcane Recovery: {focus-items}",
   "summaryTemplate": "Recover {count} {focus-items} for the archivists of {patron}.",
   "offerDialogueTemplate": "Our field agents lost {focus-items} to the wilds. The order will pay for replacements.",
-  "completionDialogueTemplate": "These are exactly what the archive needed. Splendid.",
-  "nameTableId": "frontier-quest-titles"
+  "completionDialogueTemplate": "These are exactly what the archive needed. Splendid."
 }

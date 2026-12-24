@@ -103,6 +103,49 @@ public sealed class ContentPackLoaderTests : IDisposable
     }
 
     [Fact]
+    public void Compose_OverridesAndRemovesNameCulturesThroughModLayering()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var proceduralPack = ContentPackLoader.ReadDescriptor(
+            Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId),
+            isBuiltIn: true);
+        var modDir = Path.Combine(this.tempDir, "name-culture-mod");
+        Directory.CreateDirectory(Path.Combine(modDir, "NameCultures"));
+        File.WriteAllText(Path.Combine(modDir, "pack.json"), """
+            {
+              "id": "name-culture-mod",
+              "name": "Name Culture Mod",
+              "description": "Overrides and removes name cultures",
+              "kind": "mod",
+              "version": "1.0.0",
+              "dependencies": [{ "id": "endless-frontier", "versionRange": ">=1.0.0" }],
+              "removals": { "NameCultures": ["common-tongue"] }
+            }
+            """);
+        File.WriteAllText(Path.Combine(modDir, "NameCultures", "frontier-settlers.json"), """
+            {
+              "id": "frontier-settlers",
+              "name": "Modded Settlers",
+              "description": "Overridden culture",
+              "weight": 10,
+              "tags": ["frontier", "settlers", "modded"],
+              "themeTags": ["frontier", "borderlands"],
+              "anyBiomeIds": [],
+              "isFallback": false,
+              "version": 1
+            }
+            """);
+
+        var modPack = ContentPackLoader.ReadDescriptor(modDir);
+        var composed = ContentPackLoader.Compose(new[] { basePack, proceduralPack, modPack }, validateDomainRules: false);
+        Assert.True(composed.Success, string.Join("; ", composed.Errors.Select(e => e.Message)));
+        Assert.Equal("Modded Settlers", composed.Content!.NameCultures["frontier-settlers"].Name);
+        Assert.DoesNotContain("common-tongue", composed.Content.NameCultures.Keys);
+        Assert.Contains(composed.Warnings, w => w.ContentType == "NameCultures" && w.RecordId == "frontier-settlers");
+    }
+
+    [Fact]
     public void Compose_RejectsRemovingProtectedCoreSkillOrCondition()
     {
         var contentRoot = ResolveContentRoot();
