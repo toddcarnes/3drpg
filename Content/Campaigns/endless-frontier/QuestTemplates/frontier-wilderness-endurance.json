@@ -1,0 +1,76 @@
+{
+  "id": "frontier-wilderness-endurance",
+  "name": "Wilderness Endurance Survey",
+  "description": "Radiant custom contract for a long-range frontier survey.",
+  "schemaVersion": 1,
+  "category": "Custom",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "exploration"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "far-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Landmark",
+        "Shrine",
+        "Ruin",
+        "Cave",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "reach-far-site",
+      "objectiveType": "Visit",
+      "targetSlotId": "far-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Reach {far-site} and verify the route",
+      "descriptionTemplate": "Make the long journey to the site and confirm the route is passable."
+    }
+  ],
+  "rewards": {
+    "xpMin": 150,
+    "xpMax": 270,
+    "currencyCpMin": 2200,
+    "currencyCpMax": 4400,
+    "lootTableIds": [
+      "wilds-individual-loot"
+    ],
+    "guaranteedItemIds": [
+      "waterskin"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Wilderness Survey: {far-site}",
+  "summaryTemplate": "Reach {far-site} and confirm the route through the wilds.",
+  "offerDialogueTemplate": "We need someone to verify the route all the way out to {far-site}. In and out alive is all we ask.",
+  "completionDialogueTemplate": "You made it back with the route verified. That is worth every coin.",
+  "nameTableId": "frontier-quest-titles"
+}

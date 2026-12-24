@@ -1,0 +1,76 @@
+{
+  "id": "frontier-gather-weapons",
+  "name": "Gather Armory Weapons",
+  "description": "Radiant fetch contract to arm frontier militia.",
+  "schemaVersion": 1,
+  "category": "Fetch",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "militia",
+    "arms"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "arms",
+      "targetKind": "Item",
+      "itemIds": [
+        "longsword",
+        "shield",
+        "shortsword",
+        "spear",
+        "handaxe",
+        "mace"
+      ]
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "wilds-wardens"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-arms",
+      "objectiveType": "Collect",
+      "targetSlotId": "arms",
+      "countMin": 1,
+      "countMax": 2,
+      "optional": false,
+      "textTemplate": "Collect {count} {arms} for {patron}",
+      "descriptionTemplate": "Deliver weapons and shields into the hands of the frontier militia."
+    }
+  ],
+  "rewards": {
+    "xpMin": 140,
+    "xpMax": 270,
+    "currencyCpMin": 2100,
+    "currencyCpMax": 4200,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Arming the Watch: {arms}",
+  "summaryTemplate": "Collect {count} {arms} for the {patron} armory.",
+  "offerDialogueTemplate": "The militia is short on {arms}. Any you can spare will be put to good use.",
+  "completionDialogueTemplate": "That is a solid addition to the watch armory. Here is your payment.",
+  "nameTableId": "frontier-quest-titles"
+}

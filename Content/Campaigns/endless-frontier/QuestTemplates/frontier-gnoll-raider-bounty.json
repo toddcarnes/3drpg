@@ -1,0 +1,85 @@
+{
+  "id": "frontier-gnoll-raider-bounty",
+  "name": "Gnoll Raider Bounty",
+  "description": "Radiant contract against gnoll and hobgoblin raiding bands.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "raiders"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "raiders",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "gnoll-warrior",
+        "hobgoblin-warrior",
+        "bugbear-warrior",
+        "hobgoblin-captain"
+      ],
+      "minCr": 0.5,
+      "maxCr": 4,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "defeat-raiders-gnoll",
+      "objectiveType": "Kill",
+      "targetSlotId": "raiders",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Defeat {count} {raiders} raiding {region}",
+      "descriptionTemplate": "Hunt down the raiders striking frontier caravans."
+    }
+  ],
+  "rewards": {
+    "xpMin": 145,
+    "xpMax": 300,
+    "currencyCpMin": 2100,
+    "currencyCpMax": 4300,
+    "lootTableIds": [
+      "wilds-individual-tier2"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 7
+      },
+      {
+        "factionId": "free-merchants-league",
+        "delta": 4
+      }
+    ]
+  },
+  "titleTemplate": "Raider Bounty: {raiders}",
+  "summaryTemplate": "Defeat {count} {raiders} attacking caravans in {region}.",
+  "offerDialogueTemplate": "Caravans are being picked apart by {raiders}. The merchants will pay well for a cleanup.",
+  "completionDialogueTemplate": "The caravan masters will sleep easier tonight.",
+  "nameTableId": "frontier-quest-titles"
+}

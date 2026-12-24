@@ -1,0 +1,14 @@
+{
+  "id": "cult-and-raiders",
+  "name": "Cultists & Frontier Fanatics (CR 1/8-3)",
+  "description": "Cult cells, zealots, and hired thugs operating in ruined shrines and hidden camps.",
+  "entries": [
+    { "monsterId": "cultist", "weight": 5, "minCount": 2, "maxCount": 4, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "cultist-fanatic", "weight": 3, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "bandit", "weight": 3, "minCount": 1, "maxCount": 3, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "gnoll-warrior", "weight": 2, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "bugbear-warrior", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": ["ruin", "shrine", "dungeon", "moors"]
+}

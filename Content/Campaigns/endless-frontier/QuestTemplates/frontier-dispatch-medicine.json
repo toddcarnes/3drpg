@@ -1,0 +1,66 @@
+{
+  "id": "frontier-dispatch-medicine",
+  "name": "Dispatch Urgent Medicine",
+  "description": "Radiant courier contract for urgent medical supplies.",
+  "schemaVersion": 1,
+  "category": "Delivery",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "healing",
+    "courier"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 24,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "recipient",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-apothecary",
+        "frontier-temple-alms",
+        "frontier-alchemist"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-medicine",
+      "objectiveType": "Deliver",
+      "targetSlotId": "recipient",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Deliver the sealed medicine chest to {recipient}",
+      "descriptionTemplate": "Carry urgent medicine to the apothecary or temple without delay."
+    }
+  ],
+  "rewards": {
+    "xpMin": 100,
+    "xpMax": 180,
+    "currencyCpMin": 1500,
+    "currencyCpMax": 3000,
+    "guaranteedItemIds": [
+      "potion-of-healing"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Urgent Delivery: {recipient}",
+  "summaryTemplate": "Deliver a sealed medicine chest to {recipient}.",
+  "offerDialogueTemplate": "A fever is spreading and {recipient} needs this chest before sundown. Can you make the run?",
+  "completionDialogueTemplate": "You made good time. That chest will do a lot of good.",
+  "nameTableId": "frontier-quest-titles"
+}

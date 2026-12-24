@@ -1,0 +1,66 @@
+{
+  "id": "frontier-deliver-shrine-offering",
+  "name": "Deliver Shrine Offering",
+  "description": "Radiant courier contract to bring offerings to a frontier temple.",
+  "schemaVersion": 1,
+  "category": "Delivery",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "faith",
+    "courier"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 84,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "recipient",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-temple-alms",
+        "frontier-inn",
+        "frontier-tavern"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-offering",
+      "objectiveType": "Deliver",
+      "targetSlotId": "recipient",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Deliver the shrine offering to {recipient}",
+      "descriptionTemplate": "Bring the sealed offering to the temple almoner."
+    }
+  ],
+  "rewards": {
+    "xpMin": 120,
+    "xpMax": 230,
+    "currencyCpMin": 1800,
+    "currencyCpMax": 3600,
+    "guaranteedItemIds": [
+      "holy-water"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Offering Run: {recipient}",
+  "summaryTemplate": "Deliver the sealed shrine offering to {recipient}.",
+  "offerDialogueTemplate": "The faithful have gathered an offering for {recipient}. Carry it with care and reverence.",
+  "completionDialogueTemplate": "The offering arrived unspoiled. Thank you for your care.",
+  "nameTableId": "frontier-quest-titles"
+}

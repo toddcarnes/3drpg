@@ -1,0 +1,68 @@
+{
+  "id": "frontier-settlement-relief",
+  "name": "Settlement Relief Run",
+  "description": "Radiant custom contract to bring relief supplies to a settlement merchant.",
+  "schemaVersion": 1,
+  "category": "Custom",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "settlement",
+    "aid"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 84,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "relief-holder",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-general-store",
+        "frontier-tavern",
+        "frontier-inn",
+        "frontier-temple-alms",
+        "frontier-apothecary"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-relief",
+      "objectiveType": "Deliver",
+      "targetSlotId": "relief-holder",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Deliver the relief supplies to {relief-holder}",
+      "descriptionTemplate": "Bring the relief crates to the named merchant for distribution."
+    }
+  ],
+  "rewards": {
+    "xpMin": 110,
+    "xpMax": 200,
+    "currencyCpMin": 1600,
+    "currencyCpMax": 3300,
+    "guaranteedItemIds": [
+      "rations"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Relief Run: {relief-holder}",
+  "summaryTemplate": "Deliver relief supplies to {relief-holder}.",
+  "offerDialogueTemplate": "A settlement is short on essentials and {relief-holder} is coordinating relief. Take these crates over.",
+  "completionDialogueTemplate": "The crates arrived and the relief line is moving. Thank you.",
+  "nameTableId": "frontier-quest-titles"
+}

@@ -1,0 +1,70 @@
+{
+  "id": "frontier-investigate-moor",
+  "name": "Investigate Cursed Moor",
+  "description": "Radiant investigation contract to examine a cursed wilderness site.",
+  "schemaVersion": 1,
+  "category": "Investigation",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "lore",
+    "moors"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "moor-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Shrine"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "inspect-moor",
+      "objectiveType": "Investigate",
+      "targetSlotId": "moor-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Investigate the strange curse at {moor-site}",
+      "descriptionTemplate": "Search the site and gather evidence about the curse."
+    }
+  ],
+  "rewards": {
+    "xpMin": 190,
+    "xpMax": 340,
+    "currencyCpMin": 2800,
+    "currencyCpMax": 5600,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Moorland Mystery: {moor-site}",
+  "summaryTemplate": "Investigate the curse said to cling to {moor-site}.",
+  "offerDialogueTemplate": "Travelers whisper about a curse at {moor-site}. Bring back facts, not fears.",
+  "completionDialogueTemplate": "This explains the reports. The lantern archivists will be grateful.",
+  "nameTableId": "frontier-quest-titles"
+}

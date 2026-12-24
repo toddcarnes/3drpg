@@ -13,7 +13,13 @@
         { "text": "Bounty", "weight": 10 },
         { "text": "Clearance", "weight": 10 },
         { "text": "Purge", "weight": 10 },
-        { "text": "Patrol", "weight": 10 }
+        { "text": "Patrol", "weight": 10 },
+        { "text": "Commission", "weight": 8 },
+        { "text": "Errand", "weight": 8 },
+        { "text": "Hunt", "weight": 9 },
+        { "text": "Mystery", "weight": 8 },
+        { "text": "Survey", "weight": 9 },
+        { "text": "Escort", "weight": 8 }
       ]
     },
     {
@@ -22,12 +28,29 @@
         { "text": "the Border Road", "weight": 10 },
         { "text": "the Cragline", "weight": 10 },
         { "text": "the Old Outpost", "weight": 10 },
-        { "text": "the Wilds Trail", "weight": 10 }
+        { "text": "the Wilds Trail", "weight": 10 },
+        { "text": "the Lantern Stones", "weight": 8 },
+        { "text": "the Frozen Ford", "weight": 8 },
+        { "text": "the Barrow Line", "weight": 8 },
+        { "text": "the Marsh Crossing", "weight": 8 },
+        { "text": "the Watch Ridge", "weight": 8 },
+        { "text": "the Ashen Hollow", "weight": 8 }
+      ]
+    },
+    {
+      "poolId": "tag",
+      "entries": [
+        { "text": "Contract", "weight": 10 },
+        { "text": "Writ", "weight": 8 },
+        { "text": "Brief", "weight": 8 },
+        { "text": "Charter", "weight": 8 }
       ]
     }
   ],
   "patterns": [
-    { "pattern": "{action} along {subject}", "weight": 100, "minLength": 8, "maxLength": 48 }
+    { "pattern": "{action} along {subject}", "weight": 40, "minLength": 8, "maxLength": 48 },
+    { "pattern": "{subject} {tag}", "weight": 30, "minLength": 8, "maxLength": 48 },
+    { "pattern": "{action}: {subject}", "weight": 30, "minLength": 8, "maxLength": 48 }
   ],
   "uniquenessPolicy": {
     "enforceUniqueWithinScope": false,

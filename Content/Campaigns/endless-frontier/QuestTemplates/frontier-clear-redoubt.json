@@ -1,0 +1,70 @@
+{
+  "id": "frontier-clear-redoubt",
+  "name": "Clear Raider Redoubt",
+  "description": "Radiant clearance contract for a fortified raider landmark.",
+  "schemaVersion": 1,
+  "category": "ClearSite",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 15,
+  "themeTags": [
+    "frontier",
+    "ruin",
+    "raider"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-redoubt",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Landmark",
+        "Ruin"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-redoubt",
+      "objectiveType": "Clear",
+      "targetSlotId": "target-redoubt",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear every hostile from {target-redoubt}",
+      "descriptionTemplate": "Storm the redoubt and break the raiders holding it."
+    }
+  ],
+  "rewards": {
+    "xpMin": 260,
+    "xpMax": 460,
+    "currencyCpMin": 4200,
+    "currencyCpMax": 7800,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Storm {target-redoubt}",
+  "summaryTemplate": "Clear the raiders fortified at {target-redoubt}.",
+  "offerDialogueTemplate": "Raiders have dug into {target-redoubt}. Take it apart root and branch.",
+  "completionDialogueTemplate": "The redoubt is ours again. Good work.",
+  "nameTableId": "frontier-quest-titles"
+}

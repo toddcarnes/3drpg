@@ -230,7 +230,7 @@
           "enum": [
             "SetFlag", "ToggleFlag", "SetCounter", "AddCounter", "SetVariable",
             "ModifyFactionReputation", "SetNpcAttitude",
-            "StartQuest", "AdvanceQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
+            "StartQuest", "AdvanceQuest", "StartRadiantQuest", "TurnInRadiantQuest", "CompleteQuest", "FailQuest", "ProgressObjective",
             "GrantXp", "GrantCurrency", "AddItem", "RemoveItem",
             "UnlockDoor", "LockDoor", "SetRegionState", "MarkDiscovery",
             "EmitEvent", "EmitMessage", "StartCombat", "OpenDialogueNode",

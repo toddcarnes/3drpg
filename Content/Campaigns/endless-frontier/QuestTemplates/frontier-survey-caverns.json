@@ -1,0 +1,72 @@
+{
+  "id": "frontier-survey-caverns",
+  "name": "Survey Cavern Network",
+  "description": "Radiant exploration contract to survey a cave system.",
+  "schemaVersion": 1,
+  "category": "Exploration",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "cave",
+    "exploration"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 84,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "cavern-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Cave"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "survey-cavern",
+      "objectiveType": "Visit",
+      "targetSlotId": "cavern-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Survey the cavern network at {cavern-site}",
+      "descriptionTemplate": "Enter the cavern and chart its entrances and interior."
+    }
+  ],
+  "rewards": {
+    "xpMin": 130,
+    "xpMax": 240,
+    "currencyCpMin": 1900,
+    "currencyCpMax": 3800,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "guaranteedItemIds": [
+      "torch"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 5
+      }
+    ]
+  },
+  "titleTemplate": "Survey {cavern-site}",
+  "summaryTemplate": "Survey the cavern system at {cavern-site}.",
+  "offerDialogueTemplate": "Hunters say {cavern-site} opens into a larger network. Survey it for us.",
+  "completionDialogueTemplate": "A proper map at last. The wardens will mark the routes.",
+  "nameTableId": "frontier-quest-titles"
+}

@@ -4,27 +4,79 @@
   "description": "Procedurally generated borderland outlaw ambushing isolated trails and camps.",
   "schemaVersion": 1,
   "role": "Bandit",
-  "speciesIds": ["human", "orc", "tiefling", "goliath"],
-  "classIds": ["rogue", "fighter"],
-  "backgroundIds": ["criminal"],
+  "speciesIds": [
+    "human",
+    "orc",
+    "tiefling",
+    "goliath"
+  ],
+  "classIds": [
+    "rogue",
+    "fighter"
+  ],
+  "backgroundIds": [
+    "criminal"
+  ],
   "minLevel": 1,
   "maxLevel": 4,
-  "alignmentOptions": ["Chaotic Neutral", "Neutral Evil", "Chaotic Evil"],
+  "alignmentOptions": [
+    "Chaotic Neutral",
+    "Neutral Evil",
+    "Chaotic Evil"
+  ],
   "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
-  "skillProficiencyIds": ["stealth", "intimidation", "sleight-of-hand"],
-  "languageIds": ["common", "thieves-cant"],
-  "startingItemIds": ["shortsword", "dagger", "leather-armor"],
+  "skillProficiencyIds": [
+    "stealth",
+    "intimidation",
+    "sleight-of-hand"
+  ],
+  "languageIds": [
+    "common",
+    "thieves-cant"
+  ],
+  "startingItemIds": [
+    "shortsword",
+    "dagger",
+    "leather-armor"
+  ],
   "lootTableId": "wilds-individual-loot",
   "currencyCpMin": 50,
   "currencyCpMax": 300,
   "factionId": "iron-raiders",
-  "eligibleFactionCategories": ["CriminalOrganization", "Tribe", "Cult"],
-  "defaultAttitude": "Hostile",
-  "dispositionTags": ["opportunistic", "ruthless"],
-  "schedule": [
-    { "startHour": 18, "endHour": 6, "activity": "Ambush", "locationTag": "raider-trail" },
-    { "startHour": 6, "endHour": 18, "activity": "Hide", "locationTag": "raider-camp" }
+  "eligibleFactionCategories": [
+    "CriminalOrganization",
+    "Tribe",
+    "Cult"
   ],
-  "exportableToModPack": true
+  "defaultAttitude": "Hostile",
+  "dispositionTags": [
+    "opportunistic",
+    "ruthless"
+  ],
+  "schedule": [
+    {
+      "startHour": 18,
+      "endHour": 6,
+      "activity": "Ambush",
+      "locationTag": "raider-trail"
+    },
+    {
+      "startHour": 6,
+      "endHour": 18,
+      "activity": "Hide",
+      "locationTag": "raider-camp"
+    }
+  ],
+  "exportableToModPack": true,
+  "questTemplateIds": [
+    "frontier-bandit-bounty",
+    "frontier-gnoll-raider-bounty",
+    "frontier-iron-raider-contract",
+    "frontier-defend-road",
+    "frontier-clear-redoubt",
+    "frontier-clear-smuggler-den",
+    "frontier-investigate-smuggler-sign",
+    "frontier-relic-hunt"
+  ]
 }

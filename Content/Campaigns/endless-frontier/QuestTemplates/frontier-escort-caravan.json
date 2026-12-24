@@ -1,0 +1,72 @@
+{
+  "id": "frontier-escort-caravan",
+  "name": "Escort Caravan Through Wilds",
+  "description": "Radiant escort contract for a caravan crossing the wilds.",
+  "schemaVersion": 1,
+  "category": "Escort",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "caravan",
+    "escort"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "crossing",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Landmark",
+        "Shrine",
+        "Cave",
+        "Ruin"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "reach-crossing",
+      "objectiveType": "Visit",
+      "targetSlotId": "crossing",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Escort the caravan to the waypoint at {crossing}",
+      "descriptionTemplate": "See the caravan safely to its wilderness waypoint."
+    }
+  ],
+  "rewards": {
+    "xpMin": 170,
+    "xpMax": 320,
+    "currencyCpMin": 2500,
+    "currencyCpMax": 5000,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Caravan Escort: {crossing}",
+  "summaryTemplate": "See the trade caravan safely to {crossing}.",
+  "offerDialogueTemplate": "The caravan will not move without guards. If you are willing, meet them at {crossing}.",
+  "completionDialogueTemplate": "The caravan is intact and the drivers are singing. That is a fine escort.",
+  "nameTableId": "frontier-quest-titles"
+}

@@ -1,0 +1,90 @@
+{
+  "id": "frontier-lost-caravan-trace",
+  "name": "Trace the Lost Caravan",
+  "description": "Radiant custom contract to follow the trail of a lost caravan.",
+  "schemaVersion": 1,
+  "category": "Custom",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "caravan"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "last-seen",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Landmark",
+        "Cave"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "destination",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-general-store",
+        "frontier-caravan-provisions",
+        "frontier-traveling-merchant"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "inspect-caravan-site",
+      "objectiveType": "Investigate",
+      "targetSlotId": "last-seen",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Search {last-seen} for signs of the lost caravan",
+      "descriptionTemplate": "Follow the caravan trail to the site where it was last seen."
+    },
+    {
+      "id": "report-to-merchant",
+      "objectiveType": "Deliver",
+      "targetSlotId": "destination",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": true,
+      "textTemplate": "Report your findings to {destination}",
+      "descriptionTemplate": "Bring word of the caravan to the destination merchant."
+    }
+  ],
+  "rewards": {
+    "xpMin": 170,
+    "xpMax": 320,
+    "currencyCpMin": 2600,
+    "currencyCpMax": 5100,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Lost Caravan: {last-seen}",
+  "summaryTemplate": "Investigate {last-seen} for traces of the lost caravan.",
+  "offerDialogueTemplate": "A caravan vanished near {last-seen}. Find out what happened and report to {destination}.",
+  "completionDialogueTemplate": "Now we know what happened to the caravan. Thank you for bringing word.",
+  "nameTableId": "frontier-quest-titles"
+}

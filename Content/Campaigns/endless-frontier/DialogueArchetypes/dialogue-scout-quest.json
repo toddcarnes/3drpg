@@ -1,0 +1,99 @@
+{
+  "id": "dialogue-scout-quest",
+  "name": "Scout Field Contract",
+  "description": "A frontier scout posting a survey or patrol contract.",
+  "schemaVersion": 1,
+  "weight": 14,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "I have been walking the border all week. {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "ask-details",
+          "text": "Tell me more.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "decline",
+          "text": "Not now.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} I can mark a route toward {site.name} for you.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will handle it.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            },
+            {
+              "kind": "ModifyFactionReputation",
+              "intValue": 1,
+              "targetId": "{faction.id}"
+            },
+            {
+              "kind": "StartRadiantQuest",
+              "targetId": "{npc.id}"
+            }
+          ]
+        },
+        {
+          "id": "decline-details",
+          "text": "Maybe later.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Good. Keep your eyes open out there.",
+      "choices": [
+        {
+          "id": "leave-accepted",
+          "text": "Until then.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Scout"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Exploration",
+    "Investigation",
+    "Bounty",
+    "ClearSite",
+    "Custom"
+  ]
+}

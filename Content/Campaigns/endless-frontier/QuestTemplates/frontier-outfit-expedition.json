@@ -1,0 +1,77 @@
+{
+  "id": "frontier-outfit-expedition",
+  "name": "Outfit an Expedition",
+  "description": "Radiant crafting-support contract to outfit a frontier expedition.",
+  "schemaVersion": 1,
+  "category": "Crafting",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "craft",
+    "expedition"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "expedition-kit",
+      "targetKind": "Item",
+      "itemIds": [
+        "rations",
+        "waterskin",
+        "bedroll",
+        "torch",
+        "tinderbox"
+      ]
+    },
+    {
+      "slotId": "quartermaster",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-quartermaster",
+        "frontier-general-store",
+        "frontier-caravan-provisions"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-expedition-kit",
+      "objectiveType": "Collect",
+      "targetSlotId": "expedition-kit",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Assemble {count} {expedition-kit} for {quartermaster}",
+      "descriptionTemplate": "Collect the basics needed to outfit an expedition."
+    }
+  ],
+  "rewards": {
+    "xpMin": 120,
+    "xpMax": 220,
+    "currencyCpMin": 1700,
+    "currencyCpMax": 3500,
+    "guaranteedItemIds": [
+      "rations"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 5
+      }
+    ]
+  },
+  "titleTemplate": "Expedition Kit: {expedition-kit}",
+  "summaryTemplate": "Gather {count} {expedition-kit} for {quartermaster}.",
+  "offerDialogueTemplate": "The expedition leaves soon and {quartermaster} is short on {expedition-kit}. Bring some by.",
+  "completionDialogueTemplate": "Now the expedition can leave properly equipped. Thank you.",
+  "nameTableId": "frontier-quest-titles"
+}

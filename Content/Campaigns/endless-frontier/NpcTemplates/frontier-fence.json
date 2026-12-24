@@ -66,5 +66,18 @@
       "locationTag": "quarters"
     }
   ],
-  "exportableToModPack": true
+  "exportableToModPack": true,
+  "questTemplateIds": [
+    "frontier-recover-expedition-gear",
+    "frontier-gather-alchemical-cache",
+    "frontier-recover-arcane-focus",
+    "frontier-relic-hunt",
+    "frontier-courier-sealed-letter",
+    "frontier-investigate-smuggler-sign",
+    "frontier-clear-smuggler-den",
+    "frontier-iron-raider-contract",
+    "frontier-gather-weapons",
+    "frontier-lost-caravan-trace",
+    "frontier-defend-road"
+  ]
 }

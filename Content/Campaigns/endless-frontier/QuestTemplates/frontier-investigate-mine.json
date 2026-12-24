@@ -1,0 +1,70 @@
+{
+  "id": "frontier-investigate-mine",
+  "name": "Investigate Abandoned Mine",
+  "description": "Radiant investigation contract to search a collapsing mine or cave.",
+  "schemaVersion": 1,
+  "category": "Investigation",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "cave",
+    "industry"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "mine-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Cave",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "inspect-mine",
+      "objectiveType": "Investigate",
+      "targetSlotId": "mine-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Investigate the disappearance at {mine-site}",
+      "descriptionTemplate": "Search the mine workings for clues about the missing miners."
+    }
+  ],
+  "rewards": {
+    "xpMin": 180,
+    "xpMax": 330,
+    "currencyCpMin": 2700,
+    "currencyCpMax": 5300,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Mine Mystery: {mine-site}",
+  "summaryTemplate": "Investigate what happened at {mine-site}.",
+  "offerDialogueTemplate": "Nobody has come out of {mine-site} in days. Go and see what happened.",
+  "completionDialogueTemplate": "So that is what happened. We will send proper help.",
+  "nameTableId": "frontier-quest-titles"
+}

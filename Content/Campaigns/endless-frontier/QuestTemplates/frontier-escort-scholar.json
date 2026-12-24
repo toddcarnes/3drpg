@@ -1,0 +1,70 @@
+{
+  "id": "frontier-escort-scholar",
+  "name": "Escort Scholar to Ruins",
+  "description": "Radiant escort contract for a scholar inspecting old ruins.",
+  "schemaVersion": 1,
+  "category": "Escort",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "lore",
+    "escort"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "ruins",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "reach-ruins",
+      "objectiveType": "Visit",
+      "targetSlotId": "ruins",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Escort the scholar to {ruins}",
+      "descriptionTemplate": "Keep the scholar safe on the journey to the ruins."
+    }
+  ],
+  "rewards": {
+    "xpMin": 160,
+    "xpMax": 300,
+    "currencyCpMin": 2400,
+    "currencyCpMax": 4700,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Scholar Escort: {ruins}",
+  "summaryTemplate": "See a Lantern scholar safely to {ruins}.",
+  "offerDialogueTemplate": "One of our scholars insists on inspecting {ruins} in person. They need a capable escort.",
+  "completionDialogueTemplate": "The scholar is already sketching the ruins. Thank you for bringing them through.",
+  "nameTableId": "frontier-quest-titles"
+}

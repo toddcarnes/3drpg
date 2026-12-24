@@ -1,0 +1,85 @@
+{
+  "id": "frontier-undead-bounty",
+  "name": "Barrow Dead Bounty",
+  "description": "Radiant bounty to put restless dead back in the ground.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 15,
+  "themeTags": [
+    "frontier",
+    "ruin",
+    "undead"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "undead",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "skeleton",
+        "zombie",
+        "ghoul",
+        "ghast",
+        "specter"
+      ],
+      "minCr": 0,
+      "maxCr": 3,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "lay-undead",
+      "objectiveType": "Kill",
+      "targetSlotId": "undead",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Lay to rest {count} {undead} in {region}",
+      "descriptionTemplate": "Destroy the restless dead rising in the frontier."
+    }
+  ],
+  "rewards": {
+    "xpMin": 125,
+    "xpMax": 260,
+    "currencyCpMin": 1800,
+    "currencyCpMax": 3800,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "guaranteedItemIds": [
+      "holy-water"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Restless Dead: {undead}",
+  "summaryTemplate": "Lay to rest {count} {undead} troubling {region}.",
+  "offerDialogueTemplate": "Pilgrims speak of {undead} walking the old paths. Send them back to their graves.",
+  "completionDialogueTemplate": "The lanterns will burn brighter now. Take your due.",
+  "nameTableId": "frontier-quest-titles"
+}

@@ -4,28 +4,86 @@
   "description": "Procedurally generated trader managing caravan stock and general market stalls.",
   "schemaVersion": 1,
   "role": "Merchant",
-  "speciesIds": ["human", "halfling", "gnome", "dragonborn"],
-  "backgroundIds": ["soldier", "sage"],
+  "speciesIds": [
+    "human",
+    "halfling",
+    "gnome",
+    "dragonborn"
+  ],
+  "backgroundIds": [
+    "soldier",
+    "sage"
+  ],
   "minLevel": 1,
   "maxLevel": 3,
-  "alignmentOptions": ["Neutral", "Lawful Neutral", "Neutral Good"],
+  "alignmentOptions": [
+    "Neutral",
+    "Lawful Neutral",
+    "Neutral Good"
+  ],
   "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
-  "skillProficiencyIds": ["persuasion", "insight"],
-  "languageIds": ["common", "halfling"],
-  "startingItemIds": ["dagger", "backpack", "rations"],
+  "skillProficiencyIds": [
+    "persuasion",
+    "insight"
+  ],
+  "languageIds": [
+    "common",
+    "halfling"
+  ],
+  "startingItemIds": [
+    "dagger",
+    "backpack",
+    "rations"
+  ],
   "lootTableId": "wilds-individual-loot",
   "currencyCpMin": 500,
   "currencyCpMax": 2000,
   "factionId": "free-merchants-league",
-  "eligibleFactionCategories": ["MerchantLeague", "Guild", "Town", "City"],
+  "eligibleFactionCategories": [
+    "MerchantLeague",
+    "Guild",
+    "Town",
+    "City"
+  ],
   "defaultAttitude": "Friendly",
-  "dispositionTags": ["shrewd", "welcoming"],
+  "dispositionTags": [
+    "shrewd",
+    "welcoming"
+  ],
   "schedule": [
-    { "startHour": 7, "endHour": 20, "activity": "Trade", "locationTag": "market" },
-    { "startHour": 20, "endHour": 7, "activity": "Rest", "locationTag": "quarters" }
+    {
+      "startHour": 7,
+      "endHour": 20,
+      "activity": "Trade",
+      "locationTag": "market"
+    },
+    {
+      "startHour": 20,
+      "endHour": 7,
+      "activity": "Rest",
+      "locationTag": "quarters"
+    }
   ],
   "merchantId": "frontier-camp-quartermaster",
-  "questTemplateIds": ["radiant-supply-delivery"],
-  "exportableToModPack": true
+  "exportableToModPack": true,
+  "questTemplateIds": [
+    "radiant-supply-delivery",
+    "radiant-recover-relic",
+    "frontier-gather-medicinals",
+    "frontier-gather-alchemical-cache",
+    "frontier-dispatch-medicine",
+    "frontier-deliver-forged-tools",
+    "frontier-deliver-caravan-manifest",
+    "frontier-deliver-shrine-offering",
+    "frontier-courier-sealed-letter",
+    "frontier-gather-forge-oil",
+    "frontier-gather-alchemy-kit",
+    "frontier-outfit-expedition",
+    "frontier-settlement-relief",
+    "frontier-merchants-escort-guild",
+    "frontier-escort-merchant",
+    "frontier-lost-caravan-trace",
+    "frontier-gather-cartography-tools"
+  ]
 }

@@ -69,9 +69,24 @@
       "locationTag": "residence"
     }
   ],
+  "exportableToModPack": true,
   "questTemplateIds": [
     "radiant-investigate-shrine",
-    "radiant-scout-region"
-  ],
-  "exportableToModPack": true
+    "radiant-scout-region",
+    "radiant-recover-relic",
+    "frontier-investigate-barrow",
+    "frontier-investigate-moor",
+    "frontier-investigate-mine",
+    "frontier-investigate-smuggler-sign",
+    "frontier-clear-crypt",
+    "frontier-clear-smuggler-den",
+    "frontier-defend-outpost",
+    "frontier-defend-lookout",
+    "frontier-municipal-watch-contract",
+    "frontier-lantern-survey",
+    "frontier-relic-hunt",
+    "frontier-lost-caravan-trace",
+    "frontier-deliver-caravan-manifest",
+    "frontier-courier-sealed-letter"
+  ]
 }

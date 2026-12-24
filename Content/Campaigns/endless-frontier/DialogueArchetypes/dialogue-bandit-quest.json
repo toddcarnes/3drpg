@@ -1,0 +1,99 @@
+{
+  "id": "dialogue-bandit-quest",
+  "name": "Outlaw Contract Offer",
+  "description": "An outlaw offering a rough job against rivals or targets.",
+  "schemaVersion": 1,
+  "weight": 10,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Looking for coin and not afraid to get your hands dirty? {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "ask-details",
+          "text": "Tell me more.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "decline",
+          "text": "Not now.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Do this near {site.name} and the raiders will pay.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will handle it.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            },
+            {
+              "kind": "ModifyFactionReputation",
+              "intValue": 1,
+              "targetId": "{faction.id}"
+            },
+            {
+              "kind": "StartRadiantQuest",
+              "targetId": "{npc.id}"
+            }
+          ]
+        },
+        {
+          "id": "decline-details",
+          "text": "Maybe later.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Good. Do not make me come looking for you.",
+      "choices": [
+        {
+          "id": "leave-accepted",
+          "text": "Until then.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Bandit"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Bounty",
+    "FactionTask",
+    "Custom",
+    "ClearSite",
+    "Defend"
+  ]
+}

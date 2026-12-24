@@ -73,8 +73,9 @@ public sealed class ProceduralContentTests
     /// Verifies that the Starter Procedural Generator Pack (endless-frontier) ships the full
     /// Watchtower-free building block set: 2 themes with 8 biomes and 8 site templates, 4 factions,
     /// 1 jurisdiction, 13 NPC archetypes spanning all 9 SRD species, 4 static merchants,
-    /// 16 procedural merchant archetypes, 20 dialogue archetypes, 9 name tables,
-    /// 8 radiant quest templates, 8 CR 0-5 encounter tables, and 6 CR 0-5 loot tables.
+    /// 16 procedural merchant archetypes, 27 dialogue archetypes, 9 name tables,
+    /// 60 radiant quest templates across all 11 categories, 14 CR 0-5 encounter tables,
+    /// and 10 CR 0-5 loot tables.
     /// </summary>
     [Fact]
     public void StarterProceduralGeneratorPack_ContainsCompleteBuildingBlocks()
@@ -183,9 +184,19 @@ public sealed class ProceduralContentTests
 
         Assert.Equal(16, content.MerchantArchetypes.Count);
         Assert.Contains(content.MerchantArchetypes.Values, a => a.IsFallback);
-        Assert.Equal(20, content.DialogueArchetypes.Count);
+        Assert.Equal(27, content.DialogueArchetypes.Count);
         Assert.Contains(content.DialogueArchetypes.Values, a => a.IsFallback);
         Assert.Contains(content.DialogueArchetypes.Values, a => a.RequiresQuestTemplate);
+        foreach (var role in Enum.GetValues<NpcTemplateRole>())
+        {
+            if (role == NpcTemplateRole.Custom)
+            {
+                continue;
+            }
+
+            Assert.Contains(content.DialogueArchetypes.Values, a =>
+                a.RequiresQuestTemplate && a.EligibleNpcRoles?.Contains(role) == true);
+        }
 
         // 9 name tables covering all generator categories
         var expectedNameTables = new[]
@@ -205,7 +216,9 @@ public sealed class ProceduralContentTests
             Assert.Contains(nameTableId, content.NameTables.Keys);
         }
 
-        // 8 radiant quest templates covering core categories across Levels 1-5
+        // 60 radiant quest templates covering all 11 categories across Levels 1-5
+        Assert.Equal(60, content.QuestTemplates.Count);
+        Assert.Equal(Enum.GetValues<QuestTemplateCategory>().Length, content.QuestTemplates.Values.Select(q => q.Category).Distinct().Count());
         var expectedQuests = new[]
         {
             "radiant-goblin-bounty",
@@ -216,13 +229,25 @@ public sealed class ProceduralContentTests
             "radiant-scout-region",
             "radiant-supply-delivery",
             "radiant-investigate-shrine",
+            "frontier-bandit-bounty",
+            "frontier-clear-crypt",
+            "frontier-escort-pilgrims",
+            "frontier-defend-outpost",
+            "frontier-gather-medicinals",
+            "frontier-warden-patrol",
+            "frontier-relic-hunt",
         };
         foreach (var questId in expectedQuests)
         {
             Assert.Contains(questId, content.QuestTemplates.Keys);
         }
 
-        // 8 CR 0-5 encounter tables
+        Assert.All(content.QuestTemplates.Values, q =>
+        {
+            Assert.DoesNotContain(q.Objectives, o => o.ObjectiveType is QuestTemplateObjectiveType.Escort or QuestTemplateObjectiveType.Defend or QuestTemplateObjectiveType.Survive or QuestTemplateObjectiveType.Craft);
+        });
+
+        // 14 CR 0-5 encounter tables
         var expectedEncounters = new[]
         {
             "wilds-patrol",
@@ -233,6 +258,12 @@ public sealed class ProceduralContentTests
             "cavern-dwellers",
             "frost-wilds-encounters",
             "frontier-boss-threats",
+            "frontier-road-brigands",
+            "frost-beasts",
+            "ruin-constructs",
+            "wilds-fey-haunts",
+            "cavern-deep-threats",
+            "cult-and-raiders",
         };
         foreach (var encId in expectedEncounters)
         {
@@ -246,7 +277,7 @@ public sealed class ProceduralContentTests
         Assert.Contains(referencedCrs, cr => cr <= 0.5);
         Assert.Contains(referencedCrs, cr => cr >= 4.0 && cr <= 5.0);
 
-        // 6 CR 0-5 loot tables across Individual, Container, Hoard, and Boss scopes
+        // 10 CR 0-5 loot tables across Individual, Container, Hoard, Boss, and QuestReward scopes
         var expectedLoot = new[]
         {
             "wilds-individual-loot",
@@ -255,6 +286,10 @@ public sealed class ProceduralContentTests
             "wilds-ruin-hoard",
             "wilds-deep-hoard",
             "wilds-boss-treasure",
+            "frontier-quest-cache",
+            "frostbound-hoard",
+            "frontier-merchant-cache",
+            "boss-stronghold-treasure",
         };
         foreach (var lootId in expectedLoot)
         {

@@ -1,0 +1,65 @@
+{
+  "id": "frontier-deliver-forged-tools",
+  "name": "Deliver Forged Tools",
+  "description": "Radiant courier contract to move finished tools to a smith or armorer.",
+  "schemaVersion": 1,
+  "category": "Delivery",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "craft",
+    "trade"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 24,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "recipient",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-blacksmith",
+        "frontier-armorer"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-tools",
+      "objectiveType": "Deliver",
+      "targetSlotId": "recipient",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Deliver the finished tool bundle to {recipient}",
+      "descriptionTemplate": "Bring the finished tools to the smithy that ordered them."
+    }
+  ],
+  "rewards": {
+    "xpMin": 110,
+    "xpMax": 210,
+    "currencyCpMin": 1600,
+    "currencyCpMax": 3300,
+    "guaranteedItemIds": [
+      "smiths-tools"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Tool Delivery: {recipient}",
+  "summaryTemplate": "Deliver the finished tool bundle to {recipient}.",
+  "offerDialogueTemplate": "These tools are finished and overdue at {recipient}. Take them over before the forge cools.",
+  "completionDialogueTemplate": "Right on time. Tell the workshop their order is safe.",
+  "nameTableId": "frontier-quest-titles"
+}

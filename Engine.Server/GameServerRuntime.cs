@@ -1314,6 +1314,14 @@ public sealed class GameServerRuntime
         }
 
         var updatedState = result.State;
+        var searchFeedback = new List<string>();
+        if (updatedState.CurrentSceneId is { Length: > 0 } searchSceneId &&
+            updatedState.Characters.TryGetValue(characterId, out var searchActor))
+        {
+            var searchWorld = this.GetWorldRuntime(updatedState.GameId, sessionContent);
+            (updatedState, _) = searchWorld.RecordInvestigation(searchSceneId, updatedState, searchActor, sessionContent, searchFeedback);
+        }
+
         var foundItems = (result.Events ?? Array.Empty<ExplorationEvent>())
             .Select(ev => ev.Kind == "trap_detected"
                 ? $"trap {ev.SubjectId}"
@@ -1344,6 +1352,15 @@ public sealed class GameServerRuntime
         var message = foundItems.Count == 0
             ? "You search the area and find nothing new."
             : "Search found: " + string.Join(", ", foundItems);
+        if (searchFeedback.Count > 0)
+        {
+            message = $"{message} {string.Join(' ', searchFeedback)}";
+            foreach (var line in searchFeedback)
+            {
+                this.AppendSessionLog(updatedState.GameId, line);
+            }
+        }
+
         return this.ActionResult(true, message, this.BuildGameSnapshot(updatedState));
     }
 
@@ -2307,6 +2324,11 @@ public sealed class GameServerRuntime
                     {
                         (updated, leader) = world.RecordMonsterKill(monsterId, updated, leader, sessionContent, messages);
                     }
+                }
+
+                if (updated.CurrentSceneId is { Length: > 0 } clearedSceneId)
+                {
+                    (updated, leader) = world.RecordSiteCleared(clearedSceneId, updated, leader, sessionContent, messages);
                 }
             }
         }
@@ -3986,8 +4008,26 @@ public sealed class GameServerRuntime
             [actorId] = updatedActor,
         };
         var updatedState = state with { Characters = updatedCharacters };
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(updatedState.GameId, sessionContent);
+        var radiantFeedback = new List<string>();
+        (updatedState, updatedActor) = world.SyncRadiantInventory(updatedState, updatedActor, sessionContent, radiantFeedback);
+        if (!Equals(updatedActor, actor))
+        {
+            var chars = new Dictionary<Guid, Character>(updatedState.Characters) { [updatedActor.Id] = updatedActor };
+            updatedState = updatedState with { Characters = chars };
+        }
+
         session.SetState(updatedState);
-        return this.ActionResult(true, $"{actor.Name} collected {drop.Label}.", this.BuildGameSnapshot(updatedState));
+        foreach (var line in radiantFeedback)
+        {
+            this.AppendSessionLog(updatedState.GameId, line);
+        }
+
+        var pickupMessage = radiantFeedback.Count > 0
+            ? $"{actor.Name} collected {drop.Label}. {string.Join(' ', radiantFeedback)}"
+            : $"{actor.Name} collected {drop.Label}.";
+        return this.ActionResult(true, pickupMessage, this.BuildGameSnapshot(updatedState));
     }
 
     private object HandleLevelUpCharacter(LevelUpCharacterRequest request)
@@ -4665,6 +4705,16 @@ public sealed class GameServerRuntime
 
         var entered = ExplorationRules.EnterScene(state, sessionContent, targetScene.Id, positions);
         var updated = entered.State;
+        var world = this.GetWorldRuntime(updated.GameId, sessionContent);
+        var travelFeedback = new List<string>();
+        var travelActor = this.ResolveControlledCharacter(updated, request.PlayerId)
+            ?? updated.Party.Active.Select(m => updated.Characters.GetValueOrDefault(m.CharacterId)).FirstOrDefault(c => c is not null);
+        if (travelActor is not null)
+        {
+            (updated, travelActor) = world.RecordSceneVisited(targetScene.Id, updated, travelActor, sessionContent, travelFeedback);
+            (updated, travelActor) = world.SyncRadiantInventory(updated, travelActor, sessionContent, travelFeedback);
+        }
+
         var patrolCleared = updated.WorldState?.Flags.TryGetValue("watchtower.goblin_patrol_cleared", out var cleared) == true && cleared;
         var msg = $"Traveled to {targetScene.Name}.";
 
@@ -4686,6 +4736,16 @@ public sealed class GameServerRuntime
 
         session.SetState(updated);
         this.AppendSessionLog(updated.GameId, msg);
+        foreach (var line in travelFeedback)
+        {
+            this.AppendSessionLog(updated.GameId, line);
+        }
+
+        if (travelFeedback.Count > 0)
+        {
+            msg = $"{msg} {string.Join(' ', travelFeedback)}";
+        }
+
         return this.ActionResult(true, msg, this.BuildGameSnapshot(updated));
     }
 
@@ -4742,6 +4802,12 @@ public sealed class GameServerRuntime
         }
 
         var feedback = new List<string>();
+        if (generatedDialogue is not null)
+        {
+            dialogue = world.ResolveGeneratedDialogueForTalk(generatedDialogue, state, actor, sessionContent, feedback);
+        }
+
+        (state, actor) = world.RecordNpcInteracted(dialogue.NpcId, state, actor, sessionContent, feedback);
         (state, actor) = world.ApplyEffects(dialogue.OnEnterEffects, state, actor, sessionContent, feedback);
         var entryNode = dialogue.Nodes.FirstOrDefault(n => string.Equals(n.Id, dialogue.EntryNodeId, StringComparison.OrdinalIgnoreCase));
         if (entryNode is null)
@@ -4787,9 +4853,9 @@ public sealed class GameServerRuntime
         {
             dialogue = staticDialogue;
         }
-        else
+        else if (world.FindGeneratedDialogue(active.DialogueId) is { } generatedActive)
         {
-            dialogue = world.FindGeneratedDialogue(active.DialogueId)?.Definition;
+            dialogue = world.ResolveGeneratedDialogueForTalk(generatedActive, state, actor, sessionContent);
         }
 
         if (dialogue is null)
@@ -4798,6 +4864,36 @@ public sealed class GameServerRuntime
         }
 
         var currentNode = dialogue.Nodes.FirstOrDefault(n => string.Equals(n.Id, active.NodeId, StringComparison.OrdinalIgnoreCase));
+        if (string.Equals(request.ChoiceId, "radiant-turn-in", StringComparison.OrdinalIgnoreCase))
+        {
+            var ready = world.GetReadyRadiantQuestForGiver(dialogue.NpcId);
+            if (ready is null)
+            {
+                return Error("choice_not_found", "No ready radiant quest to turn in.");
+            }
+
+            var turnInFeedback = new List<string>();
+            (state, actor, _) = world.CompleteRadiantQuestTurnIn(ready, state, actor, sessionContent, turnInFeedback);
+            world.ActiveDialogues.Remove(request.PlayerId);
+            session.SetState(state);
+            foreach (var line in turnInFeedback)
+            {
+                this.AppendSessionLog(state.GameId, line);
+            }
+
+            return new DialogueStateResponse
+            {
+                DialogueId = dialogue.Id,
+                NodeId = currentNode?.Id ?? active.NodeId,
+                Speaker = currentNode?.Speaker ?? string.Empty,
+                Text = ready.CompletionText,
+                Choices = Array.Empty<DialogueChoiceMessage>(),
+                Ended = true,
+                Feedback = turnInFeedback.ToArray(),
+                Snapshot = this.BuildGameSnapshot(state),
+            };
+        }
+
         var choice = currentNode?.Choices?.FirstOrDefault(c => string.Equals(c.Id, request.ChoiceId, StringComparison.OrdinalIgnoreCase));
         if (choice is null)
         {
@@ -4940,6 +5036,18 @@ public sealed class GameServerRuntime
             }
         }
 
+        if (string.Equals(node.Id, dialogue.EntryNodeId, StringComparison.OrdinalIgnoreCase) &&
+            world.GetReadyRadiantQuestForGiver(dialogue.NpcId) is { } readyTurnIn)
+        {
+            choices.Add(new DialogueChoiceMessage
+            {
+                ChoiceId = "radiant-turn-in",
+                Text = $"Turn in: {readyTurnIn.Title}",
+                Available = true,
+                EndsDialogue = true,
+            });
+        }
+
         return new DialogueStateResponse
         {
             DialogueId = dialogue.Id,
@@ -4963,7 +5071,19 @@ public sealed class GameServerRuntime
 
         var sessionContent = session.EffectiveContent ?? this.Content;
         var world = this.GetWorldRuntime(session.State.GameId, sessionContent);
-        world.SyncWorldFlagObjectives(session.State, sessionContent);
+        var journalState = session.State;
+        var journalActor = this.ResolveControlledCharacter(journalState, request.PlayerId);
+        if (journalActor is not null)
+        {
+            var syncFeedback = new List<string>();
+            (journalState, journalActor) = world.SyncRadiantInventory(journalState, journalActor, sessionContent, syncFeedback);
+            if (!ReferenceEquals(journalState, session.State))
+            {
+                session.SetState(journalState);
+            }
+        }
+
+        world.SyncWorldFlagObjectives(journalState, sessionContent);
         var entries = new List<QuestJournalEntryMessage>();
         foreach (var q in world.Quests.Values)
         {
@@ -4996,6 +5116,30 @@ public sealed class GameServerRuntime
                 StageName = stage?.Name ?? q.StageId,
                 StageDescription = stage?.Description ?? string.Empty,
                 Objectives = objectives,
+            });
+        }
+
+        foreach (var radiant in world.RadiantQuests.Values
+            .Where(q => q.Status != RadiantQuestStatus.Available)
+            .OrderBy(q => q.QuestId, StringComparer.Ordinal))
+        {
+            entries.Add(new QuestJournalEntryMessage
+            {
+                QuestId = radiant.QuestId,
+                Name = radiant.Title,
+                Description = radiant.Summary,
+                Status = radiant.Status == RadiantQuestStatus.ReadyToTurnIn ? "Active" : radiant.Status.ToString(),
+                StageName = radiant.Status == RadiantQuestStatus.ReadyToTurnIn ? "Ready to Turn In" : radiant.Status.ToString(),
+                StageDescription = $"Given by {radiant.GiverName} in {radiant.GiverSettlementName}",
+                Objectives = radiant.Objectives.Select(o => new QuestObjectiveMessage
+                {
+                    ObjectiveId = o.ObjectiveId,
+                    Description = o.Description,
+                    CurrentCount = o.CurrentCount,
+                    RequiredCount = o.RequiredCount,
+                    Completed = o.Completed,
+                    Optional = o.Optional,
+                }).ToArray(),
             });
         }
 
@@ -5032,6 +5176,19 @@ public sealed class GameServerRuntime
             if (!IsAdjacent(shopperPos, merchant.X.Value, merchant.Y.Value, merchantZ))
             {
                 return Error("too_far", $"Move next to {merchant.Name} ({merchant.X.Value},{merchant.Y.Value},{merchantZ}) to trade.");
+            }
+        }
+
+        var radiantFeedback = new List<string>();
+        var interactionState = session.State;
+        (interactionState, actor) = world.RecordNpcInteracted(merchant.Id, interactionState, actor, sessionContent, radiantFeedback);
+        (interactionState, actor) = world.SyncRadiantInventory(interactionState, actor, sessionContent, radiantFeedback);
+        if (radiantFeedback.Count > 0)
+        {
+            session.SetState(interactionState);
+            foreach (var line in radiantFeedback)
+            {
+                this.AppendSessionLog(interactionState.GameId, line);
             }
         }
 
@@ -5133,6 +5290,18 @@ public sealed class GameServerRuntime
             if (!IsAdjacent(traderPos, merchant.X.Value, merchant.Y.Value, merchantZ))
             {
                 return this.ActionResult(false, $"Move next to {merchant.Name} ({merchant.X.Value},{merchant.Y.Value},{merchantZ}) to trade.", this.BuildGameSnapshot(state));
+            }
+        }
+
+        var tradeFeedback = new List<string>();
+        (state, actor) = world.RecordNpcInteracted(merchant.Id, state, actor, sessionContent, tradeFeedback);
+        (state, actor) = world.SyncRadiantInventory(state, actor, sessionContent, tradeFeedback);
+        if (tradeFeedback.Count > 0)
+        {
+            session.SetState(state);
+            foreach (var line in tradeFeedback)
+            {
+                this.AppendSessionLog(state.GameId, line);
             }
         }
 

@@ -158,7 +158,7 @@ public static class PopulaceGenerator
 
             var tokens = BuildDialogueTokens(context, npc, template, boundQuest, generatedMerchants, npcs, localPoi, regionName);
             var definition = InstantiateDialogue(archetype, npc, tokens);
-            var generatedDialogue = new GeneratedDialogue(definition.Id, archetype.Id, npc.NpcId, definition);
+            var generatedDialogue = new GeneratedDialogue(definition.Id, archetype.Id, npc.NpcId, definition, boundQuest?.Id);
             dialogues.Add(generatedDialogue);
             updatedNpcs.Add(npc with
             {
@@ -1653,7 +1653,10 @@ public static class PopulaceGenerator
         GeneratedNpc npc,
         Dictionary<string, string> tokens)
     {
-        var nodes = archetype.Nodes.Select(node => InstantiateNode(node, npc, tokens)).ToArray();
+        var preserveQuestTokens = archetype.RequiresQuestTemplate ||
+                                  archetype.EligibleQuestTemplateCategories is { Count: > 0 } ||
+                                  archetype.EligibleQuestTemplateIds is { Count: > 0 };
+        var nodes = archetype.Nodes.Select(node => InstantiateNode(node, npc, tokens, preserveQuestTokens)).ToArray();
         return new DialogueDefinition(
             Id: $"civic-dialogue-{npc.NpcId}",
             Name: $"{npc.Name} - {archetype.Name}",
@@ -1661,17 +1664,18 @@ public static class PopulaceGenerator
             NpcId: npc.NpcId,
             EntryNodeId: archetype.EntryNodeId,
             Nodes: nodes,
-            EntryConditions: archetype.EntryConditions is null ? null : TransformCondition(archetype.EntryConditions, tokens),
-            OnEnterEffects: archetype.OnEnterEffects?.Select(e => TransformEffect(e, tokens)).ToArray(),
-            OnExitEffects: archetype.OnExitEffects?.Select(e => TransformEffect(e, tokens)).ToArray());
+            EntryConditions: archetype.EntryConditions is null ? null : TransformCondition(archetype.EntryConditions, tokens, preserveQuestTokens),
+            OnEnterEffects: archetype.OnEnterEffects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray(),
+            OnExitEffects: archetype.OnExitEffects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray());
     }
 
     private static DialogueNodeDefinition InstantiateNode(
         DialogueNodeDefinition node,
         GeneratedNpc npc,
-        Dictionary<string, string> tokens)
+        Dictionary<string, string> tokens,
+        bool preserveQuestTokens)
     {
-        var speaker = Substitute(node.Speaker, tokens);
+        var speaker = Substitute(node.Speaker, tokens, preserveQuestTokens);
         if (string.IsNullOrWhiteSpace(speaker))
         {
             speaker = npc.Name;
@@ -1680,60 +1684,61 @@ public static class PopulaceGenerator
         return node with
         {
             Speaker = speaker,
-            Text = Substitute(node.Text, tokens),
-            OnEnterEffects = node.OnEnterEffects?.Select(e => TransformEffect(e, tokens)).ToArray(),
-            Choices = node.Choices?.Select(c => InstantiateChoice(c, tokens)).ToArray(),
+            Text = Substitute(node.Text, tokens, preserveQuestTokens),
+            OnEnterEffects = node.OnEnterEffects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray(),
+            Choices = node.Choices?.Select(c => InstantiateChoice(c, tokens, preserveQuestTokens)).ToArray(),
         };
     }
 
     private static DialogueChoiceDefinition InstantiateChoice(
         DialogueChoiceDefinition choice,
-        Dictionary<string, string> tokens)
+        Dictionary<string, string> tokens,
+        bool preserveQuestTokens)
     {
         var skillCheck = choice.SkillCheck is null
             ? null
             : choice.SkillCheck with
             {
-                SuccessEffects = choice.SkillCheck.SuccessEffects?.Select(e => TransformEffect(e, tokens)).ToArray(),
-                FailureEffects = choice.SkillCheck.FailureEffects?.Select(e => TransformEffect(e, tokens)).ToArray(),
+                SuccessEffects = choice.SkillCheck.SuccessEffects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray(),
+                FailureEffects = choice.SkillCheck.FailureEffects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray(),
             };
         return choice with
         {
-            Text = Substitute(choice.Text, tokens),
-            DisabledReason = choice.DisabledReason is null ? null : Substitute(choice.DisabledReason, tokens),
-            Condition = choice.Condition is null ? null : TransformCondition(choice.Condition, tokens),
-            Effects = choice.Effects?.Select(e => TransformEffect(e, tokens)).ToArray(),
+            Text = Substitute(choice.Text, tokens, preserveQuestTokens),
+            DisabledReason = choice.DisabledReason is null ? null : Substitute(choice.DisabledReason, tokens, preserveQuestTokens),
+            Condition = choice.Condition is null ? null : TransformCondition(choice.Condition, tokens, preserveQuestTokens),
+            Effects = choice.Effects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray(),
             SkillCheck = skillCheck,
         };
     }
 
-    private static ConditionExpression TransformCondition(ConditionExpression condition, Dictionary<string, string> tokens)
+    private static ConditionExpression TransformCondition(ConditionExpression condition, Dictionary<string, string> tokens, bool preserveQuestTokens)
         => condition with
         {
-            Key = SubstituteNullable(condition.Key, tokens),
-            TargetId = SubstituteNullable(condition.TargetId, tokens),
-            SecondaryId = SubstituteNullable(condition.SecondaryId, tokens),
-            StringValue = SubstituteNullable(condition.StringValue, tokens),
-            Children = condition.Children?.Select(c => TransformCondition(c, tokens)).ToArray(),
-            Child = condition.Child is null ? null : TransformCondition(condition.Child, tokens),
+            Key = SubstituteNullable(condition.Key, tokens, preserveQuestTokens),
+            TargetId = SubstituteNullable(condition.TargetId, tokens, preserveQuestTokens),
+            SecondaryId = SubstituteNullable(condition.SecondaryId, tokens, preserveQuestTokens),
+            StringValue = SubstituteNullable(condition.StringValue, tokens, preserveQuestTokens),
+            Children = condition.Children?.Select(c => TransformCondition(c, tokens, preserveQuestTokens)).ToArray(),
+            Child = condition.Child is null ? null : TransformCondition(condition.Child, tokens, preserveQuestTokens),
         };
 
-    private static EffectAction TransformEffect(EffectAction effect, Dictionary<string, string> tokens)
+    private static EffectAction TransformEffect(EffectAction effect, Dictionary<string, string> tokens, bool preserveQuestTokens)
         => effect with
         {
-            Key = SubstituteNullable(effect.Key, tokens),
-            TargetId = SubstituteNullable(effect.TargetId, tokens),
-            SecondaryId = SubstituteNullable(effect.SecondaryId, tokens),
-            StringValue = SubstituteNullable(effect.StringValue, tokens),
-            Condition = effect.Condition is null ? null : TransformCondition(effect.Condition, tokens),
-            ThenEffects = effect.ThenEffects?.Select(e => TransformEffect(e, tokens)).ToArray(),
-            ElseEffects = effect.ElseEffects?.Select(e => TransformEffect(e, tokens)).ToArray(),
+            Key = SubstituteNullable(effect.Key, tokens, preserveQuestTokens),
+            TargetId = SubstituteNullable(effect.TargetId, tokens, preserveQuestTokens),
+            SecondaryId = SubstituteNullable(effect.SecondaryId, tokens, preserveQuestTokens),
+            StringValue = SubstituteNullable(effect.StringValue, tokens, preserveQuestTokens),
+            Condition = effect.Condition is null ? null : TransformCondition(effect.Condition, tokens, preserveQuestTokens),
+            ThenEffects = effect.ThenEffects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray(),
+            ElseEffects = effect.ElseEffects?.Select(e => TransformEffect(e, tokens, preserveQuestTokens)).ToArray(),
         };
 
-    private static string? SubstituteNullable(string? value, Dictionary<string, string> tokens)
-        => value is null ? null : Substitute(value, tokens);
+    private static string? SubstituteNullable(string? value, Dictionary<string, string> tokens, bool preserveQuestTokens = false)
+        => value is null ? null : Substitute(value, tokens, preserveQuestTokens);
 
-    private static string Substitute(string text, Dictionary<string, string> tokens)
+    private static string Substitute(string text, Dictionary<string, string> tokens, bool preserveQuestTokens = false)
     {
         if (string.IsNullOrEmpty(text) || !text.Contains('{', StringComparison.Ordinal))
         {
@@ -1743,6 +1748,11 @@ public static class PopulaceGenerator
         return TokenRegex.Replace(text, match =>
         {
             var token = match.Groups[1].Value;
+            if (preserveQuestTokens && IsTalkTimeQuestToken(token))
+            {
+                return match.Value;
+            }
+
             if (tokens.TryGetValue(token, out var value))
             {
                 return value;
@@ -1766,6 +1776,13 @@ public static class PopulaceGenerator
                 _ => match.Value,
             };
         });
+    }
+
+    private static bool IsTalkTimeQuestToken(string token)
+    {
+        var normalized = token.ToLowerInvariant();
+        return normalized.StartsWith("quest.", StringComparison.Ordinal) ||
+               normalized is "site.name" or "site.id" or "target.name" or "target.id" or "region.name" or "merchant.name";
     }
 
     private static string PickString(IReadOnlyList<string> values, ref RngState rng)

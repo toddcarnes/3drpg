@@ -1,0 +1,79 @@
+{
+  "id": "frontier-cult-cell-bounty",
+  "name": "Cult Cell Breakup",
+  "description": "Radiant contract to disrupt a cell of frontier cultists.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "ruin",
+    "cult"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "cultists",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "cultist",
+        "cultist-fanatic"
+      ],
+      "minCr": 0,
+      "maxCr": 2,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "defeat-cultists",
+      "objectiveType": "Kill",
+      "targetSlotId": "cultists",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Defeat {count} {cultists} hiding in {region}",
+      "descriptionTemplate": "Break up the cult cell gathering in the borderlands."
+    }
+  ],
+  "rewards": {
+    "xpMin": 140,
+    "xpMax": 290,
+    "currencyCpMin": 1900,
+    "currencyCpMax": 4200,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Cult Cell: {cultists}",
+  "summaryTemplate": "Break up a cell of {count} {cultists} in {region}.",
+  "offerDialogueTemplate": "Strange ceremonies have been seen in {region}. {cultists} are behind them. End it.",
+  "completionDialogueTemplate": "The chanting has stopped. Good riddance.",
+  "nameTableId": "frontier-quest-titles"
+}

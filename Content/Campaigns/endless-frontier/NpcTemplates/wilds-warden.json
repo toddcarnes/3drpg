@@ -4,29 +4,92 @@
   "description": "Procedurally generated warden patrolling frontier camps and borderland trails.",
   "schemaVersion": 1,
   "role": "Guard",
-  "speciesIds": ["human", "dwarf", "halfling"],
-  "classIds": ["fighter"],
-  "backgroundIds": ["soldier"],
+  "speciesIds": [
+    "human",
+    "dwarf",
+    "halfling"
+  ],
+  "classIds": [
+    "fighter"
+  ],
+  "backgroundIds": [
+    "soldier"
+  ],
   "minLevel": 1,
   "maxLevel": 3,
-  "alignmentOptions": ["Lawful Good", "Lawful Neutral", "Neutral Good"],
+  "alignmentOptions": [
+    "Lawful Good",
+    "Lawful Neutral",
+    "Neutral Good"
+  ],
   "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
-  "skillProficiencyIds": ["athletics", "perception"],
-  "languageIds": ["common"],
-  "startingItemIds": ["longsword", "shield", "chain-mail", "torch"],
+  "skillProficiencyIds": [
+    "athletics",
+    "perception"
+  ],
+  "languageIds": [
+    "common"
+  ],
+  "startingItemIds": [
+    "longsword",
+    "shield",
+    "chain-mail",
+    "torch"
+  ],
   "lootTableId": "wilds-individual-loot",
   "currencyCpMin": 50,
   "currencyCpMax": 200,
   "factionId": "wilds-wardens",
-  "eligibleFactionCategories": ["Militia", "Region", "Town", "City"],
-  "defaultAttitude": "Friendly",
-  "dispositionTags": ["dutiful", "vigilant"],
-  "questTemplateIds": ["radiant-goblin-bounty", "radiant-clear-cavern", "radiant-beast-hunt"],
-  "schedule": [
-    { "startHour": 6, "endHour": 18, "activity": "Patrol", "locationTag": "outpost-gate" },
-    { "startHour": 18, "endHour": 22, "activity": "Rest", "locationTag": "barracks" },
-    { "startHour": 22, "endHour": 6, "activity": "Sleep", "locationTag": "barracks" }
+  "eligibleFactionCategories": [
+    "Militia",
+    "Region",
+    "Town",
+    "City"
   ],
-  "exportableToModPack": true
+  "defaultAttitude": "Friendly",
+  "dispositionTags": [
+    "dutiful",
+    "vigilant"
+  ],
+  "schedule": [
+    {
+      "startHour": 6,
+      "endHour": 18,
+      "activity": "Patrol",
+      "locationTag": "outpost-gate"
+    },
+    {
+      "startHour": 18,
+      "endHour": 22,
+      "activity": "Rest",
+      "locationTag": "barracks"
+    },
+    {
+      "startHour": 22,
+      "endHour": 6,
+      "activity": "Sleep",
+      "locationTag": "barracks"
+    }
+  ],
+  "exportableToModPack": true,
+  "questTemplateIds": [
+    "radiant-goblin-bounty",
+    "radiant-beast-hunt",
+    "radiant-clear-cavern",
+    "frontier-bandit-bounty",
+    "frontier-gnoll-raider-bounty",
+    "frontier-undead-bounty",
+    "frontier-apex-predator-bounty",
+    "frontier-clear-crypt",
+    "frontier-clear-redoubt",
+    "frontier-clear-haunted-shrine",
+    "frontier-defend-outpost",
+    "frontier-defend-shrine",
+    "frontier-defend-road",
+    "frontier-defend-lookout",
+    "frontier-investigate-barrow",
+    "frontier-investigate-moor",
+    "radiant-scout-region"
+  ]
 }

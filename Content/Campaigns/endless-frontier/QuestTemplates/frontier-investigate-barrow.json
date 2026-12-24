@@ -1,0 +1,70 @@
+{
+  "id": "frontier-investigate-barrow",
+  "name": "Investigate Haunted Barrow",
+  "description": "Radiant investigation contract for a restless barrow.",
+  "schemaVersion": 1,
+  "category": "Investigation",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "ruin",
+    "undead"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "barrow",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "inspect-barrow",
+      "objectiveType": "Investigate",
+      "targetSlotId": "barrow",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Investigate the disturbances at {barrow}",
+      "descriptionTemplate": "Examine the barrow and determine what disturbed the dead."
+    }
+  ],
+  "rewards": {
+    "xpMin": 180,
+    "xpMax": 330,
+    "currencyCpMin": 2800,
+    "currencyCpMax": 5400,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Barrow Mystery: {barrow}",
+  "summaryTemplate": "Investigate the disturbances reported around {barrow}.",
+  "offerDialogueTemplate": "Lights and cold spots have been seen around {barrow}. Look into it for the order.",
+  "completionDialogueTemplate": "Your report will keep every scholar in the order busy for a season.",
+  "nameTableId": "frontier-quest-titles"
+}

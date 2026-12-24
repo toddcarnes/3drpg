@@ -1,0 +1,15 @@
+{
+  "id": "wilds-fey-haunts",
+  "name": "Wilds Fey & Moss-Stalkers (CR 1/4-3)",
+  "description": "Fey pranksters, woodland beasts, and overgrown guardians of the old borderland forest.",
+  "entries": [
+    { "monsterId": "sprite", "weight": 3, "minCount": 2, "maxCount": 4, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "dryad", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "satyr", "weight": 2, "minCount": 1, "maxCount": 2, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "giant-spider", "weight": 3, "minCount": 1, "maxCount": 2, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "ettercap", "weight": 1, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "harpy", "weight": 2, "minCount": 1, "maxCount": 2, "minLevel": 1, "maxLevel": 4 }
+  ],
+  "checkFrequency": "travel-leg",
+  "terrainTags": ["woods", "marsh", "plains"]
+}

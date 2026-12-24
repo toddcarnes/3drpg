@@ -1,0 +1,82 @@
+{
+  "id": "frontier-iron-raider-contract",
+  "name": "Shady Raider Contract",
+  "description": "Radiant outlaw contract to eliminate a rival threat.",
+  "schemaVersion": 1,
+  "category": "FactionTask",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 11,
+  "themeTags": [
+    "frontier",
+    "faction",
+    "outlaw"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "rivals",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "bandit",
+        "cultist",
+        "gnoll-warrior",
+        "hobgoblin-warrior",
+        "ogre"
+      ],
+      "minCr": 0,
+      "maxCr": 3,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "iron-raiders"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "defeat-rivals",
+      "objectiveType": "Kill",
+      "targetSlotId": "rivals",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Eliminate {count} {rivals} for {patron}",
+      "descriptionTemplate": "Take out the rivals that the outlaws want gone."
+    }
+  ],
+  "rewards": {
+    "xpMin": 150,
+    "xpMax": 300,
+    "currencyCpMin": 2200,
+    "currencyCpMax": 4500,
+    "lootTableIds": [
+      "wilds-individual-tier2"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "iron-raiders",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Outlaw Contract: {rivals}",
+  "summaryTemplate": "Eliminate {count} {rivals} for the {patron}.",
+  "offerDialogueTemplate": "The {patron} have a grudge and coin to spare. Eliminate {rivals} and the pay is yours.",
+  "completionDialogueTemplate": "The raiders are satisfied. Word will get around that you can be hired.",
+  "nameTableId": "frontier-quest-titles"
+}

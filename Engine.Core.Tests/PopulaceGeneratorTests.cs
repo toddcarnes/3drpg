@@ -286,8 +286,17 @@ public sealed class PopulaceGeneratorTests
                 var archetype = content.DialogueArchetypes[dialogue.ArchetypeId];
                 var npc = populace.Npcs.Single(n => string.Equals(n.NpcId, dialogue.NpcId, StringComparison.OrdinalIgnoreCase));
                 var serialized = Snapshot(dialogue.Definition);
+                var isQuestDialogue = archetype.RequiresQuestTemplate ||
+                                      archetype.EligibleQuestTemplateCategories is { Count: > 0 } ||
+                                      archetype.EligibleQuestTemplateIds is { Count: > 0 };
+                var talkTimeTokenNames = new[] { "{quest.", "{site.", "{target.", "{merchant.", "{region." };
                 foreach (var badToken in runtimeTokenNames)
                 {
+                    if (isQuestDialogue && talkTimeTokenNames.Any(t => string.Equals(t, badToken, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
+
                     Assert.DoesNotContain(badToken, serialized, StringComparison.OrdinalIgnoreCase);
                 }
 
@@ -297,8 +306,11 @@ public sealed class PopulaceGeneratorTests
                     Assert.DoesNotContain("{npc.name}", n.Text, StringComparison.OrdinalIgnoreCase);
                     Assert.DoesNotContain("{settlement.name}", n.Text, StringComparison.OrdinalIgnoreCase);
                     Assert.DoesNotContain("{faction.name}", n.Text, StringComparison.OrdinalIgnoreCase);
-                    Assert.DoesNotContain("{quest.title}", n.Text, StringComparison.OrdinalIgnoreCase);
-                    Assert.DoesNotContain("{site.name}", n.Text, StringComparison.OrdinalIgnoreCase);
+                    if (!isQuestDialogue)
+                    {
+                        Assert.DoesNotContain("{quest.title}", n.Text, StringComparison.OrdinalIgnoreCase);
+                        Assert.DoesNotContain("{site.name}", n.Text, StringComparison.OrdinalIgnoreCase);
+                    }
                 });
 
                 foreach (var node in dialogue.Definition.Nodes)

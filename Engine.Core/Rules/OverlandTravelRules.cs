@@ -519,19 +519,47 @@ public static class OverlandTravelRules
                     var table = PickEncounterTable(tile, content, map.Options, ref currentRng);
                     if (table is not null && table.Entries.Count > 0)
                     {
-                        var tempState = state with { Clock = currentClock, Rng = currentRng };
-                        var rolledResult = ExplorationRules.RollEncounter(tempState, content, table.Id);
-                        currentRng = rolledResult.State.Rng;
-                        if (rolledResult.Success && rolledResult.Groups is { Count: > 0 })
+                        if (state.ProceduralWorld is not null)
                         {
-                            encounterTriggered = true;
-                            encounterGroups = rolledResult.Groups;
-                            triggeredTableId = table.Id;
-                            events.Add(new ExplorationEvent(
-                                "OverlandEncounter",
-                                table.Id,
-                                $"Travel interrupted by encounter at ({next.X},{next.Y}) ({tile.BiomeId}, Danger Tier {tile.DangerTier})."));
-                            break;
+                            var partyLevels = state.Party.Active
+                                .Where(m => state.Characters.ContainsKey(m.CharacterId))
+                                .Select(m => state.Characters[m.CharacterId].Level)
+                                .ToArray();
+                            var averageLevel = partyLevels.Length == 0
+                                ? 1
+                                : Math.Max(1, (int)Math.Round(partyLevels.Average(), MidpointRounding.AwayFromZero));
+                            var partySize = Math.Max(1, state.Party.Active.Count);
+                            var composed = EncounterRules.Roll(content, table.Id, averageLevel, partySize, tile.DangerTier, ref currentRng);
+                            if (!composed.IsEmpty)
+                            {
+                                encounterTriggered = true;
+                                encounterGroups = composed.Groups
+                                    .Select(g => new EncounterGroup(g.MonsterId, g.Count, g.Weight))
+                                    .ToArray();
+                                triggeredTableId = table.Id;
+                                events.Add(new ExplorationEvent(
+                                    "OverlandEncounter",
+                                    table.Id,
+                                    $"Travel interrupted by {composed.DifficultyLabel} encounter at ({next.X},{next.Y}) ({tile.BiomeId}, Danger Tier {tile.DangerTier}, {composed.TotalXp} XP)."));
+                                break;
+                            }
+                        }
+                        else
+                        {
+                            var tempState = state with { Clock = currentClock, Rng = currentRng };
+                            var rolledResult = ExplorationRules.RollEncounter(tempState, content, table.Id);
+                            currentRng = rolledResult.State.Rng;
+                            if (rolledResult.Success && rolledResult.Groups is { Count: > 0 })
+                            {
+                                encounterTriggered = true;
+                                encounterGroups = rolledResult.Groups;
+                                triggeredTableId = table.Id;
+                                events.Add(new ExplorationEvent(
+                                    "OverlandEncounter",
+                                    table.Id,
+                                    $"Travel interrupted by encounter at ({next.X},{next.Y}) ({tile.BiomeId}, Danger Tier {tile.DangerTier})."));
+                                break;
+                            }
                         }
                     }
                 }

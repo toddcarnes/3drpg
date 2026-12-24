@@ -1,0 +1,81 @@
+{
+  "id": "frontier-warden-patrol",
+  "name": "Warden Patrol Contract",
+  "description": "Radiant Warden faction contract to clear raiders from the border.",
+  "schemaVersion": 1,
+  "category": "FactionTask",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "faction",
+    "warden"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "patrol-targets",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "goblin-minion",
+        "goblin-warrior",
+        "bandit",
+        "hobgoblin-warrior"
+      ],
+      "minCr": 0,
+      "maxCr": 2,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "wilds-wardens"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "defeat-patrol-targets",
+      "objectiveType": "Kill",
+      "targetSlotId": "patrol-targets",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Defeat {count} {patrol-targets} for {patron}",
+      "descriptionTemplate": "Cull the threats the wardens have marked on their patrol routes."
+    }
+  ],
+  "rewards": {
+    "xpMin": 130,
+    "xpMax": 250,
+    "currencyCpMin": 1900,
+    "currencyCpMax": 3800,
+    "lootTableIds": [
+      "wilds-individual-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Warden Contract: {patrol-targets}",
+  "summaryTemplate": "Defeat {count} {patrol-targets} for the {patron}.",
+  "offerDialogueTemplate": "The {patron} have marked {patrol-targets} on the patrol routes. Clear them out and earn the wardens trust.",
+  "completionDialogueTemplate": "The wardens will remember this. Here is your contract pay.",
+  "nameTableId": "frontier-quest-titles"
+}

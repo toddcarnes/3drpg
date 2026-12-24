@@ -1,0 +1,70 @@
+{
+  "id": "frontier-merchants-escort-guild",
+  "name": "League Escort Contract",
+  "description": "Radiant merchant-league contract to accompany a trading partner.",
+  "schemaVersion": 1,
+  "category": "FactionTask",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "faction",
+    "trade"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "partner",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-traveling-merchant",
+        "frontier-caravan-provisions",
+        "frontier-guild-trader"
+      ]
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "free-merchants-league"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-partner",
+      "objectiveType": "Deliver",
+      "targetSlotId": "partner",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Escort the League trader safely to {partner}",
+      "descriptionTemplate": "Represent the {patron} and see the trader to their destination."
+    }
+  ],
+  "rewards": {
+    "xpMin": 140,
+    "xpMax": 260,
+    "currencyCpMin": 2100,
+    "currencyCpMax": 4100,
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 9
+      }
+    ]
+  },
+  "titleTemplate": "League Escort: {partner}",
+  "summaryTemplate": "Escort a {patron} trader safely to {partner}.",
+  "offerDialogueTemplate": "The League needs a reliable escort to get our trader to {partner}. Represent us well.",
+  "completionDialogueTemplate": "The League is pleased. Expect more work from us.",
+  "nameTableId": "frontier-quest-titles"
+}

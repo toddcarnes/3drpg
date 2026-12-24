@@ -1,0 +1,100 @@
+{
+  "id": "dialogue-commoner-quest",
+  "name": "Commoner Plea for Aid",
+  "description": "An everyday frontier settler asking for help with a local trouble.",
+  "schemaVersion": 1,
+  "weight": 12,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "Please traveler, spare a moment. {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "ask-details",
+          "text": "Tell me more.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "decline",
+          "text": "Not now.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Folks around {site.name} would be grateful.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will handle it.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            },
+            {
+              "kind": "ModifyFactionReputation",
+              "intValue": 1,
+              "targetId": "{faction.id}"
+            },
+            {
+              "kind": "StartRadiantQuest",
+              "targetId": "{npc.id}"
+            }
+          ]
+        },
+        {
+          "id": "decline-details",
+          "text": "Maybe later.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Bless you. I will tell the others someone is helping.",
+      "choices": [
+        {
+          "id": "leave-accepted",
+          "text": "Until then.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "Commoner"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "Delivery",
+    "Fetch",
+    "Custom",
+    "Exploration",
+    "Investigation",
+    "Bounty"
+  ]
+}

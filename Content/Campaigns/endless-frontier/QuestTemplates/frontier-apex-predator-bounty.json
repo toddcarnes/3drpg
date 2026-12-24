@@ -1,0 +1,83 @@
+{
+  "id": "frontier-apex-predator-bounty",
+  "name": "Apex Predator Cull",
+  "description": "Radiant hunting contract for dangerous frontier predators.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "beasts"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "predators",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "dire-wolf",
+        "brown-bear",
+        "owlbear",
+        "polar-bear",
+        "giant-boar",
+        "winter-wolf"
+      ],
+      "minCr": 1,
+      "maxCr": 5,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "cull-predators",
+      "objectiveType": "Kill",
+      "targetSlotId": "predators",
+      "countMin": 1,
+      "countMax": 3,
+      "optional": false,
+      "textTemplate": "Cull {count} {predators} prowling {region}",
+      "descriptionTemplate": "Track and defeat the dangerous predators stalking frontier routes."
+    }
+  ],
+  "rewards": {
+    "xpMin": 160,
+    "xpMax": 320,
+    "currencyCpMin": 2200,
+    "currencyCpMax": 4500,
+    "lootTableIds": [
+      "wilds-individual-tier2"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Apex Hunt: {predators}",
+  "summaryTemplate": "Cull {count} {predators} stalking {region}.",
+  "offerDialogueTemplate": "Hunters have gone missing near {region}, and {predators} are to blame. Track them down.",
+  "completionDialogueTemplate": "A clean kill. The trails are safer for it.",
+  "nameTableId": "frontier-quest-titles"
+}

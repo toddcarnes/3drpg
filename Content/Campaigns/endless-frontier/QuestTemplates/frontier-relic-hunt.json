@@ -1,0 +1,74 @@
+{
+  "id": "frontier-relic-hunt",
+  "name": "Frontier Relic Hunt",
+  "description": "Radiant custom contract to recover a frontier relic.",
+  "schemaVersion": 1,
+  "category": "Custom",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "relic",
+    "lore"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "relic",
+      "targetKind": "Item",
+      "itemIds": [
+        "holy-water",
+        "spell-scroll",
+        "spellbook",
+        "component-pouch"
+      ]
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "lantern-scholars"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-relic",
+      "objectiveType": "Collect",
+      "targetSlotId": "relic",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Recover {count} {relic} for {patron}",
+      "descriptionTemplate": "Recover the relic and deliver it into the order archives."
+    }
+  ],
+  "rewards": {
+    "xpMin": 160,
+    "xpMax": 300,
+    "currencyCpMin": 2400,
+    "currencyCpMax": 4700,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Relic Hunt: {relic}",
+  "summaryTemplate": "Recover {relic} for the {patron}.",
+  "offerDialogueTemplate": "A relic matching {relic} was seen in the borderlands. Recover it for the order and be rewarded.",
+  "completionDialogueTemplate": "The relic is safely in the archive. A fine piece of work.",
+  "nameTableId": "frontier-quest-titles"
+}

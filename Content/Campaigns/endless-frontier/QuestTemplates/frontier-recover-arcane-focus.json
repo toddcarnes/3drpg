@@ -1,0 +1,74 @@
+{
+  "id": "frontier-recover-arcane-focus",
+  "name": "Recover Arcane Focus",
+  "description": "Radiant fetch contract for a scholar patron.",
+  "schemaVersion": 1,
+  "category": "Fetch",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "arcane",
+    "lore"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "focus-items",
+      "targetKind": "Item",
+      "itemIds": [
+        "component-pouch",
+        "spell-scroll",
+        "spellbook",
+        "holy-water"
+      ]
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "lantern-scholars"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-focus",
+      "objectiveType": "Collect",
+      "targetSlotId": "focus-items",
+      "countMin": 1,
+      "countMax": 2,
+      "optional": false,
+      "textTemplate": "Recover {count} {focus-items} for {patron}",
+      "descriptionTemplate": "Bring arcane and scholarly implements back to the lantern archivists."
+    }
+  ],
+  "rewards": {
+    "xpMin": 150,
+    "xpMax": 280,
+    "currencyCpMin": 2200,
+    "currencyCpMax": 4400,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Arcane Recovery: {focus-items}",
+  "summaryTemplate": "Recover {count} {focus-items} for the archivists of {patron}.",
+  "offerDialogueTemplate": "Our field agents lost {focus-items} to the wilds. The order will pay for replacements.",
+  "completionDialogueTemplate": "These are exactly what the archive needed. Splendid.",
+  "nameTableId": "frontier-quest-titles"
+}

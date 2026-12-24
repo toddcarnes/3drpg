@@ -1,0 +1,100 @@
+{
+  "id": "dialogue-guild-agent-quest",
+  "name": "Guild Agent Contract",
+  "description": "A guild factor offering a chartered frontier commission.",
+  "schemaVersion": 1,
+  "weight": 14,
+  "tags": [
+    "frontier"
+  ],
+  "entryNodeId": "greeting",
+  "nodes": [
+    {
+      "id": "greeting",
+      "speaker": "{npc.name}",
+      "text": "The guild has a commission that suits your talents: {quest.title}. {quest.offer}",
+      "choices": [
+        {
+          "id": "ask-details",
+          "text": "Tell me more.",
+          "nextNodeId": "details"
+        },
+        {
+          "id": "decline",
+          "text": "Not now.",
+          "endsDialogue": true
+        }
+      ],
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "civic.{settlement.id}.{npc.id}.met",
+          "boolValue": true
+        }
+      ]
+    },
+    {
+      "id": "details",
+      "speaker": "{npc.name}",
+      "text": "{quest.summary} Complete the commission and the guild will honor the contract.",
+      "choices": [
+        {
+          "id": "accept",
+          "text": "I will handle it.",
+          "nextNodeId": "accepted",
+          "effects": [
+            {
+              "kind": "SetFlag",
+              "key": "civic.{settlement.id}.{npc.id}.quest_heard",
+              "boolValue": true
+            },
+            {
+              "kind": "ModifyFactionReputation",
+              "intValue": 1,
+              "targetId": "{faction.id}"
+            },
+            {
+              "kind": "StartRadiantQuest",
+              "targetId": "{npc.id}"
+            }
+          ]
+        },
+        {
+          "id": "decline-details",
+          "text": "Maybe later.",
+          "endsDialogue": true
+        }
+      ]
+    },
+    {
+      "id": "accepted",
+      "speaker": "{npc.name}",
+      "text": "Excellent. The guild will be waiting for your report.",
+      "choices": [
+        {
+          "id": "leave-accepted",
+          "text": "Until then.",
+          "endsDialogue": true
+        }
+      ]
+    }
+  ],
+  "version": 1,
+  "eligibleNpcRoles": [
+    "GuildAgent"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "requiresQuestTemplate": true,
+  "eligibleQuestTemplateCategories": [
+    "FactionTask",
+    "Fetch",
+    "Delivery",
+    "ClearSite",
+    "Crafting",
+    "Investigation"
+  ]
+}

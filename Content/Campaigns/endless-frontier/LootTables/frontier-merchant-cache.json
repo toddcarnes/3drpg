@@ -1,0 +1,34 @@
+{
+  "id": "frontier-merchant-cache",
+  "name": "Frontier Merchant Cache (Lv 1-4)",
+  "description": "Trade goods, tools, and stored coin found in merchant caravans and smuggler caches.",
+  "schemaVersion": 1,
+  "scope": "Container",
+  "minCr": 0,
+  "maxCr": 4,
+  "minLevel": 1,
+  "maxLevel": 4,
+  "rarityTier": "Common",
+  "themeTags": ["frontier", "trade", "smuggler"],
+  "rollsMin": 1,
+  "rollsMax": 3,
+  "uniqueDrops": true,
+  "currencyRolls": [
+    { "denomination": "Sp", "diceNotation": "3d6", "chance": 0.7 },
+    { "denomination": "Gp", "diceNotation": "1d4", "chance": 0.3 }
+  ],
+  "valuables": [
+    { "id": "trade-seal", "name": "Caravan Trade Seal", "category": "TradeGood", "valueGp": 12, "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
+    { "id": "amber-bead", "name": "Polished Amber Bead", "category": "Gem", "valueGp": 10, "weight": 10, "minQuantity": 1, "maxQuantity": 2 }
+  ],
+  "entries": [
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 14, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "rope", "weight": 14, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Item", "itemId": "crowbar", "weight": 12, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "grappling-hook", "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "thieves-tools", "weight": 8, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "alchemists-fire", "weight": 8, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Valuable", "valuableId": "trade-seal", "weight": 12, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Valuable", "valuableId": "amber-bead", "weight": 10, "minQuantity": 1, "maxQuantity": 2 }
+  ]
+}

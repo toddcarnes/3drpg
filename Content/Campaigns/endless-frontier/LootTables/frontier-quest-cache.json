@@ -1,0 +1,32 @@
+{
+  "id": "frontier-quest-cache",
+  "name": "Frontier Quest Reward Cache (Lv 1-5)",
+  "description": "Practical frontier supplies and modest coin paid out for completed contracts.",
+  "schemaVersion": 1,
+  "scope": "QuestReward",
+  "minCr": 0,
+  "maxCr": 5,
+  "minLevel": 1,
+  "maxLevel": 5,
+  "rarityTier": "Common",
+  "themeTags": ["frontier", "reward", "contract"],
+  "rollsMin": 1,
+  "rollsMax": 2,
+  "uniqueDrops": true,
+  "currencyRolls": [
+    { "denomination": "Sp", "diceNotation": "4d6", "chance": 0.8 },
+    { "denomination": "Gp", "diceNotation": "1d4", "chance": 0.35 }
+  ],
+  "valuables": [
+    { "id": "frontier-trade-chit", "name": "Frontier Trade Chit", "category": "TradeGood", "valueGp": 8, "weight": 10, "minQuantity": 1, "maxQuantity": 2 }
+  ],
+  "entries": [
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 14, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "torch", "weight": 14, "minQuantity": 2, "maxQuantity": 4 },
+    { "entryKind": "Item", "itemId": "oil", "weight": 12, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Item", "itemId": "rations", "weight": 12, "minQuantity": 2, "maxQuantity": 4 },
+    { "entryKind": "Item", "itemId": "rope", "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "antitoxin", "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Valuable", "valuableId": "frontier-trade-chit", "weight": 10, "minQuantity": 1, "maxQuantity": 2 }
+  ]
+}

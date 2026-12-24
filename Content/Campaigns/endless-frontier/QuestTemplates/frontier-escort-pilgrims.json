@@ -1,0 +1,70 @@
+{
+  "id": "frontier-escort-pilgrims",
+  "name": "Escort Pilgrims to Shrine",
+  "description": "Radiant escort contract to see pilgrims safely to a shrine.",
+  "schemaVersion": 1,
+  "category": "Escort",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "shrine",
+    "escort"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "destination",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Shrine",
+        "Ruin"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "reach-shrine",
+      "objectiveType": "Visit",
+      "targetSlotId": "destination",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Escort the pilgrims safely to {destination}",
+      "descriptionTemplate": "Travel with the pilgrims and ensure they reach the shrine alive."
+    }
+  ],
+  "rewards": {
+    "xpMin": 150,
+    "xpMax": 280,
+    "currencyCpMin": 2200,
+    "currencyCpMax": 4400,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Pilgrim Escort: {destination}",
+  "summaryTemplate": "Guide a pilgrim party to {destination}.",
+  "offerDialogueTemplate": "A group of pilgrims is determined to reach {destination}, but the road is dangerous. Go with them.",
+  "completionDialogueTemplate": "The pilgrims arrived safe and grateful. Their offerings will help the order.",
+  "nameTableId": "frontier-quest-titles"
+}

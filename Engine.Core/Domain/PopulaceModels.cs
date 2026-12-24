@@ -98,11 +98,13 @@ public sealed record GeneratedMerchant(
 /// <param name="ArchetypeId">Source dialogue archetype id.</param>
 /// <param name="NpcId">Bound generated NPC id.</param>
 /// <param name="Definition">Synthesized standard dialogue definition.</param>
+/// <param name="BoundQuestTemplateId">Optional hint template id selected for quest-offer archetype selection; runtime dynamically selects eligible offers.</param>
 public sealed record GeneratedDialogue(
     string DialogueId,
     string ArchetypeId,
     string NpcId,
-    DialogueDefinition Definition);
+    DialogueDefinition Definition,
+    string? BoundQuestTemplateId = null);
 
 /// <summary>
 /// Complete settlement-level generated populace: NPCs, merchants, and bound dialogue graphs.

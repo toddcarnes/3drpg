@@ -1,0 +1,73 @@
+{
+  "id": "frontier-gather-medicinals",
+  "name": "Gather Medicinal Supplies",
+  "description": "Radiant fetch contract for frontier healers.",
+  "schemaVersion": 1,
+  "category": "Fetch",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "healing",
+    "supplies"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 84,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "medicinals",
+      "targetKind": "Item",
+      "itemIds": [
+        "antitoxin",
+        "healers-kit",
+        "potion-of-healing"
+      ]
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "lantern-scholars"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-medicinals",
+      "objectiveType": "Collect",
+      "targetSlotId": "medicinals",
+      "countMin": 1,
+      "countMax": 2,
+      "optional": false,
+      "textTemplate": "Gather {count} {medicinals} for {patron}",
+      "descriptionTemplate": "Bring back healing supplies for the frontier infirmaries."
+    }
+  ],
+  "rewards": {
+    "xpMin": 110,
+    "xpMax": 210,
+    "currencyCpMin": 1600,
+    "currencyCpMax": 3400,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Medicinal Run: {medicinals}",
+  "summaryTemplate": "Gather {count} {medicinals} for the frontier healers of {patron}.",
+  "offerDialogueTemplate": "The infirmaries are running short on {medicinals}. Bring back what you can.",
+  "completionDialogueTemplate": "These will save lives. The healers thank you.",
+  "nameTableId": "frontier-quest-titles"
+}

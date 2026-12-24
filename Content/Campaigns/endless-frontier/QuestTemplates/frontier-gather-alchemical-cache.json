@@ -1,0 +1,75 @@
+{
+  "id": "frontier-gather-alchemical-cache",
+  "name": "Gather Alchemical Cache",
+  "description": "Radiant fetch contract for alchemical and antidote stores.",
+  "schemaVersion": 1,
+  "category": "Fetch",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "alchemy",
+    "supplies"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "alchemy-items",
+      "targetKind": "Item",
+      "itemIds": [
+        "alchemists-fire",
+        "antitoxin",
+        "healers-kit",
+        "holy-water"
+      ]
+    },
+    {
+      "slotId": "apothecary",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-alchemist",
+        "frontier-apothecary"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-alchemy",
+      "objectiveType": "Collect",
+      "targetSlotId": "alchemy-items",
+      "countMin": 1,
+      "countMax": 3,
+      "optional": false,
+      "textTemplate": "Gather {count} {alchemy-items} for {apothecary}",
+      "descriptionTemplate": "Stock the apothecary with alchemical preparations and remedies."
+    }
+  ],
+  "rewards": {
+    "xpMin": 120,
+    "xpMax": 220,
+    "currencyCpMin": 1700,
+    "currencyCpMax": 3500,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 5
+      }
+    ]
+  },
+  "titleTemplate": "Alchemical Stock: {alchemy-items}",
+  "summaryTemplate": "Gather {count} {alchemy-items} for {apothecary}.",
+  "offerDialogueTemplate": "The shelves at {apothecary} are looking bare. Bring in {alchemy-items} and I will make it worth your while.",
+  "completionDialogueTemplate": "Excellent stock. The shelves look healthy again.",
+  "nameTableId": "frontier-quest-titles"
+}

@@ -1083,6 +1083,18 @@ public static partial class DialogueQuestContentValidator
 
                     break;
 
+                case EffectKind.StartRadiantQuest or EffectKind.TurnInRadiantQuest:
+                    if (!string.IsNullOrWhiteSpace(effect.TargetId) &&
+                        !effect.TargetId.Contains('{', StringComparison.Ordinal) &&
+                        !content.QuestTemplates.ContainsKey(effect.TargetId) &&
+                        !content.Quests.ContainsKey(effect.TargetId) &&
+                        !index.Npcs.ContainsKey(effect.TargetId))
+                    {
+                        errors.Add($"{itemPath}: {effect.Kind} targets unknown quest template, quest, or NPC '{effect.TargetId}'.");
+                    }
+
+                    break;
+
                 case EffectKind.Conditional:
                     if (effect.Condition is null)
                     {

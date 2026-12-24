@@ -1,0 +1,78 @@
+{
+  "id": "frontier-lantern-survey",
+  "name": "Lantern Field Survey",
+  "description": "Radiant scholar-order contract to inspect a ruin or shrine.",
+  "schemaVersion": 1,
+  "category": "FactionTask",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "faction",
+    "lore"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "survey-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Shrine",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "lantern-scholars"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "inspect-survey-site",
+      "objectiveType": "Investigate",
+      "targetSlotId": "survey-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Investigate {survey-site} for {patron}",
+      "descriptionTemplate": "Conduct a field survey of the site for the order archivists."
+    }
+  ],
+  "rewards": {
+    "xpMin": 160,
+    "xpMax": 300,
+    "currencyCpMin": 2400,
+    "currencyCpMax": 4700,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 9
+      }
+    ]
+  },
+  "titleTemplate": "Lantern Survey: {survey-site}",
+  "summaryTemplate": "Investigate {survey-site} on behalf of the {patron}.",
+  "offerDialogueTemplate": "The {patron} need field observations from {survey-site}. It is dangerous work, but we pay for knowledge.",
+  "completionDialogueTemplate": "Your observations are invaluable. The order thanks you.",
+  "nameTableId": "frontier-quest-titles"
+}

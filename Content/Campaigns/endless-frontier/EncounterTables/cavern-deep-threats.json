@@ -1,0 +1,15 @@
+{
+  "id": "cavern-deep-threats",
+  "name": "Deep Cavern Threats (CR 1/2-4)",
+  "description": "Tunnel ambushers, aberrations, and hungry predators waiting in deep caves and collapsed mines.",
+  "entries": [
+    { "monsterId": "grimlock", "weight": 4, "minCount": 2, "maxCount": 3, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "rust-monster", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "mimic", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "grick", "weight": 2, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "ankheg", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "cockatrice", "weight": 1, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": ["cave", "dungeon"]
+}

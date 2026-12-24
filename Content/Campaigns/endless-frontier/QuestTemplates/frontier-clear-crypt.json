@@ -1,0 +1,69 @@
+{
+  "id": "frontier-clear-crypt",
+  "name": "Clear Sunken Crypt",
+  "description": "Radiant clearance contract for a sunken crypt or dungeon.",
+  "schemaVersion": 1,
+  "category": "ClearSite",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 15,
+  "themeTags": [
+    "frontier",
+    "dungeon",
+    "undead"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-crypt",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-crypt",
+      "objectiveType": "Clear",
+      "targetSlotId": "target-crypt",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear all hostiles from {target-crypt}",
+      "descriptionTemplate": "Purge the crypt of the dead and make it safe for surveyors."
+    }
+  ],
+  "rewards": {
+    "xpMin": 280,
+    "xpMax": 480,
+    "currencyCpMin": 4500,
+    "currencyCpMax": 8000,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 9
+      }
+    ]
+  },
+  "titleTemplate": "Reclaim {target-crypt}",
+  "summaryTemplate": "Clear the hostile dead from {target-crypt}.",
+  "offerDialogueTemplate": "The old crypts under {target-crypt} have opened and something is stirring. Clear them out.",
+  "completionDialogueTemplate": "The crypts are silent. The scholars can finally survey them.",
+  "nameTableId": "frontier-quest-titles"
+}

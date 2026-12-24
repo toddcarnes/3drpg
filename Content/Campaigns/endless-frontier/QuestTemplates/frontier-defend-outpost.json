@@ -1,0 +1,71 @@
+{
+  "id": "frontier-defend-outpost",
+  "name": "Defend Outpost Approaches",
+  "description": "Radiant defense contract to clear threats from an outpost approach.",
+  "schemaVersion": 1,
+  "category": "Defend",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "defense",
+    "outpost"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "threat-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Landmark",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-approaches",
+      "objectiveType": "Clear",
+      "targetSlotId": "threat-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear hostile forces from {threat-site} threatening the outpost",
+      "descriptionTemplate": "Strike the hostile camp before it can attack the outpost."
+    }
+  ],
+  "rewards": {
+    "xpMin": 200,
+    "xpMax": 360,
+    "currencyCpMin": 3000,
+    "currencyCpMax": 6000,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Defend the Outpost: {threat-site}",
+  "summaryTemplate": "Clear the hostile force at {threat-site} threatening the outpost approaches.",
+  "offerDialogueTemplate": "Raiders are massing at {threat-site}. Hit them before they hit the outpost.",
+  "completionDialogueTemplate": "The outpost sentries can see open ground again. Good work.",
+  "nameTableId": "frontier-quest-titles"
+}

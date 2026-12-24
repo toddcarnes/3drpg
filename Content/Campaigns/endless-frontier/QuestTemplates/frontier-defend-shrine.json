@@ -1,0 +1,70 @@
+{
+  "id": "frontier-defend-shrine",
+  "name": "Defend Shrine from Raiders",
+  "description": "Radiant defense contract to protect a shrine from raiders.",
+  "schemaVersion": 1,
+  "category": "Defend",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "shrine",
+    "defense"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "shrine",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Shrine",
+        "Ruin"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-shrine-raiders",
+      "objectiveType": "Clear",
+      "targetSlotId": "shrine",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear the raiders threatening {shrine}",
+      "descriptionTemplate": "Drive the raiders away from the shrine before they return."
+    }
+  ],
+  "rewards": {
+    "xpMin": 210,
+    "xpMax": 380,
+    "currencyCpMin": 3100,
+    "currencyCpMax": 6200,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Shrine Defense: {shrine}",
+  "summaryTemplate": "Clear the raiders threatening {shrine}.",
+  "offerDialogueTemplate": "Raiders have their eye on {shrine}. Break them up before they strike.",
+  "completionDialogueTemplate": "The shrine is safe and the caretakers are lighting the lamps again.",
+  "nameTableId": "frontier-quest-titles"
+}

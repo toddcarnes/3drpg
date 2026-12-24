@@ -1,0 +1,72 @@
+{
+  "id": "frontier-municipal-watch-contract",
+  "name": "Municipal Watch Contract",
+  "description": "Radiant authority contract to clear a threat from a site.",
+  "schemaVersion": 1,
+  "category": "FactionTask",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "faction",
+    "law"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "watch-target",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Landmark",
+        "Cave",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-watch-target",
+      "objectiveType": "Clear",
+      "targetSlotId": "watch-target",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear the hostile camp at {watch-target} under charter",
+      "descriptionTemplate": "Act under charter to clear the threat occupying the site."
+    }
+  ],
+  "rewards": {
+    "xpMin": 220,
+    "xpMax": 390,
+    "currencyCpMin": 3200,
+    "currencyCpMax": 6300,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 9
+      }
+    ]
+  },
+  "titleTemplate": "Charter Clearance: {watch-target}",
+  "summaryTemplate": "Clear the hostile camp at {watch-target} under frontier charter.",
+  "offerDialogueTemplate": "The local authorities have chartered a clearance of {watch-target}. Do the work and the fee is yours.",
+  "completionDialogueTemplate": "The charter is fulfilled and the frontier is a little safer.",
+  "nameTableId": "frontier-quest-titles"
+}

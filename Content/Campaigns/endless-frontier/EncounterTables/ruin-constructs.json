@@ -1,0 +1,14 @@
+{
+  "id": "ruin-constructs",
+  "name": "Ancient Ruin Guardians (CR 1/4-4)",
+  "description": "Animated armor, cursed constructs, and deep ruins guardians still obeying old orders.",
+  "entries": [
+    { "monsterId": "animated-armor", "weight": 4, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "animated-flying-sword", "weight": 4, "minCount": 2, "maxCount": 3, "minLevel": 1, "maxLevel": 3 },
+    { "monsterId": "animated-rug-of-smothering", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "gargoyle", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 3, "maxLevel": 5 },
+    { "monsterId": "ghost", "weight": 1, "minCount": 1, "maxCount": 1, "minLevel": 4, "maxLevel": 5 }
+  ],
+  "checkFrequency": "hour",
+  "terrainTags": ["ruin", "dungeon", "landmark"]
+}

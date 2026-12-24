@@ -1,0 +1,79 @@
+{
+  "id": "frontier-recover-expedition-gear",
+  "name": "Recover Expedition Gear",
+  "description": "Radiant fetch contract to replace lost field equipment.",
+  "schemaVersion": 1,
+  "category": "Fetch",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "expedition",
+    "gear"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "gear",
+      "targetKind": "Item",
+      "itemIds": [
+        "torch",
+        "oil",
+        "rope",
+        "rations",
+        "waterskin",
+        "bedroll"
+      ]
+    },
+    {
+      "slotId": "patron",
+      "targetKind": "Faction",
+      "factionIds": [
+        "wilds-wardens"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-gear",
+      "objectiveType": "Collect",
+      "targetSlotId": "gear",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Recover {count} {gear} for {patron}",
+      "descriptionTemplate": "Gather lost expedition gear scattered across the frontier."
+    }
+  ],
+  "rewards": {
+    "xpMin": 100,
+    "xpMax": 190,
+    "currencyCpMin": 1500,
+    "currencyCpMax": 3100,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "guaranteedItemIds": [
+      "torch"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Expedition Gear: {gear}",
+  "summaryTemplate": "Recover {count} {gear} for the next {patron} expedition.",
+  "offerDialogueTemplate": "An expedition cached {gear} across the borderlands. Bring back what you can find.",
+  "completionDialogueTemplate": "The next patrol will be glad to have this back.",
+  "nameTableId": "frontier-quest-titles"
+}

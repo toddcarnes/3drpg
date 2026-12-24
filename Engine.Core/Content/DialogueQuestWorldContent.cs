@@ -228,6 +228,12 @@ public enum EffectKind
 
     /// <summary>Conditionally executes <c>ThenEffects</c> or <c>ElseEffects</c>.</summary>
     Conditional,
+
+    /// <summary>Starts/accepts the pending procedural radiant quest offer for a giver (<c>TargetId</c> = giver NPC id or template id).</summary>
+    StartRadiantQuest,
+
+    /// <summary>Turns in a ready procedural radiant quest (<c>TargetId</c> = quest id or giver NPC id).</summary>
+    TurnInRadiantQuest,
 }
 
 /// <summary>Typed condition AST node evaluated deterministically against world/game/character state.</summary>

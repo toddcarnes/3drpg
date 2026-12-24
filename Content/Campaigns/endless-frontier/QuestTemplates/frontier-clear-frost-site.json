@@ -1,0 +1,70 @@
+{
+  "id": "frontier-clear-frost-site",
+  "name": "Clear Frost-Bound Outpost",
+  "description": "Radiant clearance contract for frozen ruins and outposts.",
+  "schemaVersion": 1,
+  "category": "ClearSite",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frost",
+    "ruin",
+    "cold"
+  ],
+  "worldgenThemeIds": [
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-frost-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Dungeon",
+        "Cave"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-frost-site",
+      "objectiveType": "Clear",
+      "targetSlotId": "target-frost-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear the hostiles from frozen {target-frost-site}",
+      "descriptionTemplate": "Clear the wintry ruins so the outpost can be reoccupied."
+    }
+  ],
+  "rewards": {
+    "xpMin": 280,
+    "xpMax": 500,
+    "currencyCpMin": 4600,
+    "currencyCpMax": 8200,
+    "lootTableIds": [
+      "wilds-deep-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 10
+      }
+    ]
+  },
+  "titleTemplate": "Thaw {target-frost-site}",
+  "summaryTemplate": "Clear the hostile creatures from {target-frost-site}.",
+  "offerDialogueTemplate": "The cold has driven something nasty into {target-frost-site}. We need it cleared before the thaw.",
+  "completionDialogueTemplate": "The fires can be lit there again. Well done.",
+  "nameTableId": "frontier-quest-titles"
+}

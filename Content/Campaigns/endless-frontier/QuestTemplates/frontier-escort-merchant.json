@@ -1,0 +1,66 @@
+{
+  "id": "frontier-escort-merchant",
+  "name": "Escort Merchant to Outpost",
+  "description": "Radiant escort contract to see a merchant to a frontier outpost.",
+  "schemaVersion": 1,
+  "category": "Escort",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "trade",
+    "escort"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 84,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "merchant",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-traveling-merchant",
+        "frontier-caravan-provisions",
+        "frontier-general-store"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "see-merchant-safe",
+      "objectiveType": "Deliver",
+      "targetSlotId": "merchant",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Escort the merchant safely to {merchant}",
+      "descriptionTemplate": "Accompany the merchant and see them arrive at the outpost alive."
+    }
+  ],
+  "rewards": {
+    "xpMin": 140,
+    "xpMax": 270,
+    "currencyCpMin": 2200,
+    "currencyCpMax": 4300,
+    "guaranteedItemIds": [
+      "rations"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 8
+      }
+    ]
+  },
+  "titleTemplate": "Merchant Escort: {merchant}",
+  "summaryTemplate": "Guide a traveling merchant safely to {merchant}.",
+  "offerDialogueTemplate": "A merchant needs a guard for the road. See them to {merchant} in one piece.",
+  "completionDialogueTemplate": "We made it with every crate intact. A pleasure doing business.",
+  "nameTableId": "frontier-quest-titles"
+}

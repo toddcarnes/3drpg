@@ -52,6 +52,10 @@
               "intValue": 1,
               "kind": "ModifyFactionReputation",
               "targetId": "{faction.id}"
+            },
+            {
+              "kind": "StartRadiantQuest",
+              "targetId": "{npc.id}"
             }
           ]
         },
@@ -89,6 +93,9 @@
     "Delivery",
     "Fetch",
     "Crafting",
-    "FactionTask"
+    "FactionTask",
+    "Exploration",
+    "Custom",
+    "Investigation"
   ]
 }

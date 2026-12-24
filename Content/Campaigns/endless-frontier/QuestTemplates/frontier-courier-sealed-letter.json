@@ -1,0 +1,64 @@
+{
+  "id": "frontier-courier-sealed-letter",
+  "name": "Courier a Sealed Letter",
+  "description": "Radiant courier contract for private frontier correspondence.",
+  "schemaVersion": 1,
+  "category": "Delivery",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "courier",
+    "settlement"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 24,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "recipient",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-inn",
+        "frontier-tavern",
+        "frontier-general-store",
+        "frontier-guild-trader"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-letter",
+      "objectiveType": "Deliver",
+      "targetSlotId": "recipient",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Deliver the sealed letter to {recipient}",
+      "descriptionTemplate": "Carry private correspondence to the named recipient without delay."
+    }
+  ],
+  "rewards": {
+    "xpMin": 90,
+    "xpMax": 170,
+    "currencyCpMin": 1300,
+    "currencyCpMax": 2800,
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 5
+      }
+    ]
+  },
+  "titleTemplate": "Sealed Letter: {recipient}",
+  "summaryTemplate": "Deliver a sealed letter into the hands of {recipient}.",
+  "offerDialogueTemplate": "This letter is for {recipient} and no one else. See that it arrives.",
+  "completionDialogueTemplate": "Delivered safe and unopened. That is all anyone can ask.",
+  "nameTableId": "frontier-quest-titles"
+}

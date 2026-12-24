@@ -1,0 +1,33 @@
+{
+  "id": "boss-stronghold-treasure",
+  "name": "Stronghold Boss Treasure (CR 3-5)",
+  "description": "Guarded stronghold vault loot combining coin, gemstones, and uncommon equipment.",
+  "schemaVersion": 1,
+  "scope": "Boss",
+  "minCr": 3,
+  "maxCr": 5,
+  "minLevel": 3,
+  "maxLevel": 5,
+  "rarityTier": "Uncommon",
+  "themeTags": ["frontier", "boss", "stronghold"],
+  "rollsMin": 2,
+  "rollsMax": 3,
+  "uniqueDrops": true,
+  "currencyRolls": [
+    { "denomination": "Gp", "diceNotation": "5d6", "chance": 1.0 },
+    { "denomination": "Pp", "diceNotation": "1d4", "chance": 0.35 }
+  ],
+  "valuables": [
+    { "id": "signet-of-office", "name": "Frontier Signet of Office", "category": "ArtObject", "valueGp": 90, "weight": 8, "minQuantity": 1, "maxQuantity": 1 },
+    { "id": "emerald-chip", "name": "Emerald Chip", "category": "Gem", "valueGp": 60, "weight": 10, "minQuantity": 1, "maxQuantity": 2 }
+  ],
+  "entries": [
+    { "entryKind": "NestedTable", "nestedLootTableId": "wilds-ruin-hoard", "weight": 24, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 16, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Item", "itemId": "weapon-1-2-or-3", "weight": 10, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Item", "itemId": "armor-1-2-or-3", "weight": 8, "minQuantity": 1, "maxQuantity": 1, "rarity": "Uncommon", "nameTableId": "frontier-relic-names" },
+    { "entryKind": "Valuable", "valuableId": "signet-of-office", "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Valuable", "valuableId": "emerald-chip", "weight": 12, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Nothing", "weight": 4, "minQuantity": 0, "maxQuantity": 0 }
+  ]
+}

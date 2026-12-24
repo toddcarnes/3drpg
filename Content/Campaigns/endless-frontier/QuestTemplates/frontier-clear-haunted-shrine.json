@@ -1,0 +1,73 @@
+{
+  "id": "frontier-clear-haunted-shrine",
+  "name": "Cleanse Haunted Shrine",
+  "description": "Radiant clearance contract for a desecrated shrine.",
+  "schemaVersion": 1,
+  "category": "ClearSite",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "shrine",
+    "undead"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-haunted-shrine",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Shrine",
+        "Ruin"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "cleanse-shrine",
+      "objectiveType": "Clear",
+      "targetSlotId": "target-haunted-shrine",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Cleanse {target-haunted-shrine} of hostile spirits",
+      "descriptionTemplate": "Drive the hostile dead from the shrine and restore it to silence."
+    }
+  ],
+  "rewards": {
+    "xpMin": 250,
+    "xpMax": 440,
+    "currencyCpMin": 4000,
+    "currencyCpMax": 7600,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "guaranteedItemIds": [
+      "holy-water"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "lantern-scholars",
+        "delta": 9
+      }
+    ]
+  },
+  "titleTemplate": "Cleanse {target-haunted-shrine}",
+  "summaryTemplate": "Clear the hostile presence from {target-haunted-shrine}.",
+  "offerDialogueTemplate": "The faithful say {target-haunted-shrine} has turned cold and hostile. Cleanse it.",
+  "completionDialogueTemplate": "The shrine feels peaceful again. Blessings upon you.",
+  "nameTableId": "frontier-quest-titles"
+}

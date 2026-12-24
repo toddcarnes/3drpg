@@ -1,0 +1,71 @@
+{
+  "id": "frontier-map-redoubt",
+  "name": "Map the Raider Redoubt",
+  "description": "Radiant exploration contract to scout a fortified landmark.",
+  "schemaVersion": 1,
+  "category": "Exploration",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "exploration"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 84,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "redoubt-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Landmark",
+        "Dungeon",
+        "Ruin"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "scout-redoubt",
+      "objectiveType": "Visit",
+      "targetSlotId": "redoubt-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Scout and map {redoubt-site}",
+      "descriptionTemplate": "Reach the site and assess its defenses and approaches."
+    }
+  ],
+  "rewards": {
+    "xpMin": 145,
+    "xpMax": 260,
+    "currencyCpMin": 2100,
+    "currencyCpMax": 4100,
+    "lootTableIds": [
+      "wilds-individual-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Scout {redoubt-site}",
+  "summaryTemplate": "Scout and map the approaches to {redoubt-site}.",
+  "offerDialogueTemplate": "Before we move on {redoubt-site}, we need eyes on it. Scout the place and come back.",
+  "completionDialogueTemplate": "This is exactly the intelligence we needed.",
+  "nameTableId": "frontier-quest-titles"
+}

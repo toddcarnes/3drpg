@@ -1,0 +1,80 @@
+{
+  "id": "frontier-giant-kin-bounty",
+  "name": "Giant-Kin Bounty",
+  "description": "Radiant contract for dangerous giants encroaching on frontier lands.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 3,
+  "maxLevel": 5,
+  "weight": 11,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "giant"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 72,
+  "timeLimitHours": 120,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "giants",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "ogre",
+        "ettin",
+        "hill-giant"
+      ],
+      "minCr": 2,
+      "maxCr": 5,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "defeat-giants",
+      "objectiveType": "Kill",
+      "targetSlotId": "giants",
+      "countMin": 1,
+      "countMax": 2,
+      "optional": false,
+      "textTemplate": "Defeat {count} {giants} terrorizing {region}",
+      "descriptionTemplate": "Bring down the giants demanding tribute from frontier settlements."
+    }
+  ],
+  "rewards": {
+    "xpMin": 300,
+    "xpMax": 520,
+    "currencyCpMin": 4000,
+    "currencyCpMax": 7500,
+    "lootTableIds": [
+      "wilds-boss-treasure"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 10
+      }
+    ]
+  },
+  "titleTemplate": "Giant Trouble: {giants}",
+  "summaryTemplate": "Defeat {count} {giants} extorting frontier settlements in {region}.",
+  "offerDialogueTemplate": "A {giants} has been claiming tolls in {region} at the end of a club. Put an end to it.",
+  "completionDialogueTemplate": "With the giant down, the border will rest easy.",
+  "nameTableId": "frontier-quest-titles"
+}

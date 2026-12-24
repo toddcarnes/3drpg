@@ -1,0 +1,82 @@
+{
+  "id": "frontier-defend-road",
+  "name": "Guard the Frontier Road",
+  "description": "Radiant defense contract to keep a frontier road clear of raiders.",
+  "schemaVersion": 1,
+  "category": "Defend",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 14,
+  "themeTags": [
+    "frontier",
+    "road",
+    "defense"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 84,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "raiders",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "bandit",
+        "bandit-captain",
+        "goblin-warrior",
+        "goblin-boss",
+        "hobgoblin-warrior"
+      ],
+      "minCr": 0,
+      "maxCr": 3,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-road",
+      "objectiveType": "Kill",
+      "targetSlotId": "raiders",
+      "countMin": 2,
+      "countMax": 4,
+      "optional": false,
+      "textTemplate": "Defeat {count} {raiders} threatening the roads of {region}",
+      "descriptionTemplate": "Hunt down the raiders preying on travelers in the region."
+    }
+  ],
+  "rewards": {
+    "xpMin": 130,
+    "xpMax": 250,
+    "currencyCpMin": 1900,
+    "currencyCpMax": 3800,
+    "lootTableIds": [
+      "wilds-individual-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Road Guard: {raiders}",
+  "summaryTemplate": "Defeat {count} {raiders} threatening the roads of {region}.",
+  "offerDialogueTemplate": "The road needs guarding before the next caravan. Hunt down the {raiders}.",
+  "completionDialogueTemplate": "The road is quiet for now. The caravans will move.",
+  "nameTableId": "frontier-quest-titles"
+}

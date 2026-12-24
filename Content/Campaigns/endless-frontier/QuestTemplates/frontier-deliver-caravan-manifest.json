@@ -1,0 +1,67 @@
+{
+  "id": "frontier-deliver-caravan-manifest",
+  "name": "Deliver Caravan Manifest",
+  "description": "Radiant courier contract to deliver trade manifests and provisions.",
+  "schemaVersion": 1,
+  "category": "Delivery",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "trade",
+    "caravan"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 24,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "recipient",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-general-store",
+        "frontier-caravan-provisions",
+        "frontier-traveling-merchant",
+        "frontier-guild-trader"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "deliver-manifest",
+      "objectiveType": "Deliver",
+      "targetSlotId": "recipient",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Deliver the caravan manifest and satchel to {recipient}",
+      "descriptionTemplate": "Carry the manifest and sealed provisions to the trading post."
+    }
+  ],
+  "rewards": {
+    "xpMin": 100,
+    "xpMax": 190,
+    "currencyCpMin": 1500,
+    "currencyCpMax": 3200,
+    "guaranteedItemIds": [
+      "rations"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Manifest Run: {recipient}",
+  "summaryTemplate": "Deliver the sealed caravan manifest to {recipient}.",
+  "offerDialogueTemplate": "The caravan ledgers are late reaching {recipient}. Run this satchel over and keep the trade flowing.",
+  "completionDialogueTemplate": "Ledgers balanced and seals intact. The League owes you one.",
+  "nameTableId": "frontier-quest-titles"
+}

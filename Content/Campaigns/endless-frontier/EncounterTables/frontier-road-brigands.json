@@ -1,0 +1,14 @@
+{
+  "id": "frontier-road-brigands",
+  "name": "Frontier Road Brigands (CR 1/8-3)",
+  "description": "Mixed bandit crews and deserter warriors preying on frontier roads and abandoned camps.",
+  "entries": [
+    { "monsterId": "bandit", "weight": 6, "minCount": 2, "maxCount": 4, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "bandit-captain", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "goblin-warrior", "weight": 4, "minCount": 2, "maxCount": 3, "minLevel": 1, "maxLevel": 4 },
+    { "monsterId": "goblin-boss", "weight": 2, "minCount": 1, "maxCount": 1, "minLevel": 2, "maxLevel": 5 },
+    { "monsterId": "hobgoblin-warrior", "weight": 3, "minCount": 1, "maxCount": 2, "minLevel": 2, "maxLevel": 5 }
+  ],
+  "checkFrequency": "travel-leg",
+  "terrainTags": ["hills", "plains", "ruin", "trail"]
+}

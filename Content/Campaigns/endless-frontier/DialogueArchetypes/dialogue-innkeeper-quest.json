@@ -47,6 +47,10 @@
               "kind": "SetFlag",
               "key": "civic.{settlement.id}.{npc.id}.quest_heard",
               "boolValue": true
+            },
+            {
+              "kind": "StartRadiantQuest",
+              "targetId": "{npc.id}"
             }
           ]
         },
@@ -83,6 +87,9 @@
   "eligibleQuestTemplateCategories": [
     "Bounty",
     "Delivery",
-    "ClearSite"
+    "ClearSite",
+    "Investigation",
+    "Custom",
+    "Escort"
   ]
 }

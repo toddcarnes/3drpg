@@ -1,0 +1,72 @@
+{
+  "id": "frontier-gather-alchemy-kit",
+  "name": "Gather Alchemy Reagents",
+  "description": "Radiant crafting-support contract to stock alchemical reagents.",
+  "schemaVersion": 1,
+  "category": "Crafting",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "craft",
+    "alchemy"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "alchemy-supplies",
+      "targetKind": "Item",
+      "itemIds": [
+        "antitoxin",
+        "healers-kit",
+        "alchemists-fire",
+        "component-pouch"
+      ]
+    },
+    {
+      "slotId": "alchemist",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-alchemist",
+        "frontier-apothecary"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-alchemy-reagents",
+      "objectiveType": "Collect",
+      "targetSlotId": "alchemy-supplies",
+      "countMin": 1,
+      "countMax": 3,
+      "optional": false,
+      "textTemplate": "Gather {count} {alchemy-supplies} for {alchemist}",
+      "descriptionTemplate": "Source the reagents and tools the local alchemist needs."
+    }
+  ],
+  "rewards": {
+    "xpMin": 110,
+    "xpMax": 210,
+    "currencyCpMin": 1600,
+    "currencyCpMax": 3300,
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 5
+      }
+    ]
+  },
+  "titleTemplate": "Alchemy Reagents: {alchemy-supplies}",
+  "summaryTemplate": "Gather {count} {alchemy-supplies} for {alchemist}.",
+  "offerDialogueTemplate": "The workbench at {alchemist} is empty and orders are piling up. Find {alchemy-supplies}.",
+  "completionDialogueTemplate": "The next batch is already brewing. Here is your payment.",
+  "nameTableId": "frontier-quest-titles"
+}

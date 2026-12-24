@@ -1,0 +1,71 @@
+{
+  "id": "frontier-clear-smuggler-den",
+  "name": "Clear Smuggler Den",
+  "description": "Radiant clearance contract for a borderland smuggler hideout.",
+  "schemaVersion": 1,
+  "category": "ClearSite",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 13,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "smuggler"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "target-den",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Cave",
+        "Dungeon",
+        "Landmark"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-den",
+      "objectiveType": "Clear",
+      "targetSlotId": "target-den",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear the smugglers from {target-den}",
+      "descriptionTemplate": "Drive the smugglers out of their hidden den."
+    }
+  ],
+  "rewards": {
+    "xpMin": 240,
+    "xpMax": 430,
+    "currencyCpMin": 3800,
+    "currencyCpMax": 7200,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Raid {target-den}",
+  "summaryTemplate": "Clear the smugglers operating out of {target-den}.",
+  "offerDialogueTemplate": "Contraband is flowing through {target-den}. The League wants the den cleared.",
+  "completionDialogueTemplate": "With the den emptied, the smugglers will have to find honest work.",
+  "nameTableId": "frontier-quest-titles"
+}

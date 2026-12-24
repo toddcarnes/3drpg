@@ -52,10 +52,40 @@ public sealed class SessionWorldRuntime
     private readonly Dictionary<string, GeneratedNpc> generatedNpcs = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, GeneratedDialogue> generatedDialogues = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, GeneratedMerchant> generatedMerchants = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, RadiantQuestInstance> radiantQuests = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, RadiantQuestInstance> pendingRadiantOffers = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, int> radiantOfferSequences = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> unlockedRadiantTemplates = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, RolledLoot> rolledContainerLoot = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, RolledEncounter> rolledSiteEncounters = new(StringComparer.OrdinalIgnoreCase);
+    private OverlandMap? overlandMap;
     private GameContent? contentReference;
 
     /// <summary>Gets generated world civic roster when this runtime belongs to a procedural world.</summary>
     public WorldCivics? GeneratedCivics { get; private set; }
+
+    /// <summary>Gets all instantiated radiant quests (active, completed, failed, expired, reassigned) keyed by quest id.</summary>
+    public IReadOnlyDictionary<string, RadiantQuestInstance> RadiantQuests => this.radiantQuests;
+
+    /// <summary>Gets pending (unaccepted) radiant quest offers keyed by giver NPC id.</summary>
+    public IReadOnlyDictionary<string, RadiantQuestInstance> PendingRadiantOffers => this.pendingRadiantOffers;
+
+    /// <summary>Gets lazily rolled container/site loot keyed by "siteId|lootId".</summary>
+    public IReadOnlyDictionary<string, RolledLoot> RolledContainerLoot => this.rolledContainerLoot;
+
+    /// <summary>Gets lazily rolled site encounter compositions keyed by "siteId|zoneId".</summary>
+    public IReadOnlyDictionary<string, RolledEncounter> RolledSiteEncounters => this.rolledSiteEncounters;
+
+    /// <summary>Gets templates unlocked by completed radiant quest rewards and follow-ups.</summary>
+    public IReadOnlySet<string> UnlockedRadiantTemplates => this.unlockedRadiantTemplates;
+
+    /// <summary>Associates the procedural overland map with this runtime for quest target binding and reveal.</summary>
+    /// <param name="map">Generated overland map.</param>
+    public void SetOverlandMap(OverlandMap map)
+    {
+        ArgumentNullException.ThrowIfNull(map);
+        this.overlandMap ??= map;
+    }
 
     /// <summary>Gets active factions for this session (generated roster in procedural worlds; static content otherwise).</summary>
     public IReadOnlyDictionary<string, FactionDefinition> ActiveFactions => this.activeFactions;
@@ -214,6 +244,7 @@ public sealed class SessionWorldRuntime
             return existing;
         }
 
+        this.overlandMap ??= map;
         var civics = this.GetOrGenerateSettlementCivics(site, content, isStartingSite);
         settlement ??= SettlementGenerator.GenerateForSite(map, site, content).Value;
         var populace = PopulaceGenerator.GenerateSettlementPopulace(
@@ -299,6 +330,504 @@ public sealed class SessionWorldRuntime
     /// <returns>Generated merchants in the scene.</returns>
     public IEnumerable<GeneratedMerchant> GetGeneratedMerchantsForScene(string sceneId)
         => this.generatedMerchants.Values.Where(m => string.Equals(m.SceneId, sceneId, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Gets radiant quests associated with a giver NPC.</summary>
+    /// <param name="giverNpcId">Generated giver NPC id.</param>
+    /// <returns>Quests ordered by quest id.</returns>
+    public IEnumerable<RadiantQuestInstance> GetRadiantQuestsForGiver(string giverNpcId)
+        => this.radiantQuests.Values
+            .Where(q => string.Equals(q.GiverNpcId, giverNpcId, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(q => q.QuestId, StringComparer.Ordinal);
+
+    /// <summary>Gets the ready-to-turn-in radiant quest for a giver, if any.</summary>
+    /// <param name="giverNpcId">Generated giver NPC id.</param>
+    /// <returns>Ready quest or null.</returns>
+    public RadiantQuestInstance? GetReadyRadiantQuestForGiver(string giverNpcId)
+        => this.radiantQuests.Values
+            .Where(q => q.Status == RadiantQuestStatus.ReadyToTurnIn &&
+                        string.Equals(q.GiverNpcId, giverNpcId, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(q => q.QuestId, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    /// <summary>Gets the active (or ready) radiant quest for a giver, if any.</summary>
+    /// <param name="giverNpcId">Generated giver NPC id.</param>
+    /// <returns>Active quest or null.</returns>
+    public RadiantQuestInstance? GetActiveRadiantQuestForGiver(string giverNpcId)
+        => this.radiantQuests.Values
+            .Where(q => (q.Status == RadiantQuestStatus.Active || q.Status == RadiantQuestStatus.ReadyToTurnIn) &&
+                        string.Equals(q.GiverNpcId, giverNpcId, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(q => q.QuestId, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+    /// <summary>
+    /// Resolves talk-time quest tokens in a generated dialogue using the giver's active radiant quest or a
+    /// freshly prepared deterministic pending offer.
+    /// </summary>
+    /// <param name="generated">Generated dialogue.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Optional feedback sink.</param>
+    /// <returns>Resolved dialogue definition.</returns>
+    public DialogueDefinition ResolveGeneratedDialogueForTalk(
+        GeneratedDialogue generated,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string>? feedback = null)
+    {
+        ArgumentNullException.ThrowIfNull(generated);
+        this.ApplyRadiantExpiry(state, feedback);
+        var npc = this.FindGeneratedNpc(generated.NpcId);
+        RadiantQuestInstance? questContext = npc is null ? null : this.GetActiveRadiantQuestForGiver(generated.NpcId);
+        if (questContext is null &&
+            npc is not null &&
+            content.DialogueArchetypes.TryGetValue(generated.ArchetypeId, out var archetype) &&
+            (archetype.RequiresQuestTemplate ||
+             archetype.EligibleQuestTemplateCategories is { Count: > 0 } ||
+             archetype.EligibleQuestTemplateIds is { Count: > 0 }))
+        {
+            questContext = this.PrepareRadiantOffer(state, actor, content, generated.NpcId, feedback);
+        }
+
+        if (questContext is null)
+        {
+            this.pendingRadiantOffers.TryGetValue(generated.NpcId, out questContext);
+        }
+
+        var settlementName = "the frontier";
+        if (this.overlandMap is not null && npc is not null)
+        {
+            var site = this.overlandMap.Sites.Values.FirstOrDefault(s =>
+                string.Equals($"scene-{s.SiteId}", npc.SceneId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(s.SiteId, npc.SceneId, StringComparison.OrdinalIgnoreCase));
+            if (site is not null)
+            {
+                settlementName = site.Name;
+            }
+        }
+
+        return QuestRules.ResolveGeneratedDialogue(generated, questContext, settlementName);
+    }
+
+    /// <summary>
+    /// Lazily selects and instantiates the current deterministic radiant quest offer for a generated giver NPC,
+    /// caching it until accepted or eligibility changes.
+    /// </summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character (used for conditions).</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="giverNpcId">Generated giver NPC id.</param>
+    /// <param name="feedback">Optional feedback sink.</param>
+    /// <returns>Pending offer or null when no eligible template exists.</returns>
+    public RadiantQuestInstance? PrepareRadiantOffer(
+        GameState state,
+        Character actor,
+        GameContent content,
+        string giverNpcId,
+        List<string>? feedback = null)
+    {
+        if (this.GeneratedCivics is null || this.overlandMap is null)
+        {
+            return null;
+        }
+
+        this.ApplyRadiantExpiry(state, feedback);
+        var giverNpc = this.FindGeneratedNpc(giverNpcId);
+        if (giverNpc is null)
+        {
+            return null;
+        }
+
+        if (this.GetActiveRadiantQuestForGiver(giverNpcId) is not null)
+        {
+            return null;
+        }
+
+        var now = state.Clock.ElapsedSeconds;
+        var world = this.BuildRadiantWorldView(state, actor, content, giverNpc);
+        if (world is null)
+        {
+            return null;
+        }
+
+        var history = this.BuildRadiantHistory(state, content);
+        if (this.pendingRadiantOffers.TryGetValue(giverNpcId, out var pending))
+        {
+            if (content.QuestTemplates.TryGetValue(pending.TemplateId, out var pendingTemplate) &&
+                QuestRules.IsEligibleForOffer(pendingTemplate, content, world, history, now))
+            {
+                return pending;
+            }
+
+            this.pendingRadiantOffers.Remove(giverNpcId);
+        }
+
+        var sequence = this.radiantOfferSequences.GetValueOrDefault(giverNpcId) + 1;
+        var template = QuestRules.SelectOfferTemplate(content, world, history, now, this.GeneratedCivics.WorldSeed, sequence);
+        if (template is null)
+        {
+            feedback?.Add($"{giverNpc.Name} has no work available right now.");
+            return null;
+        }
+
+        var questId = QuestRules.BuildQuestId(template.Id, giverNpcId, sequence);
+        var build = QuestRules.BuildQuestInstance(template, content, world, questId, sequence, now, this.GeneratedCivics.WorldSeed);
+        if (!build.Success || build.Instance is null)
+        {
+            foreach (var issue in build.Issues)
+            {
+                feedback?.Add(issue);
+            }
+
+            return null;
+        }
+
+        this.radiantOfferSequences[giverNpcId] = sequence;
+        this.pendingRadiantOffers[giverNpcId] = build.Instance;
+        return build.Instance;
+    }
+
+    /// <summary>Accepts the pending radiant quest offer for a giver and reveals its bound site target.</summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="giverNpcId">Generated giver NPC id (or template id hint resolved against pending offers).</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and accepted quest instance when successful.</returns>
+    public (GameState State, RadiantQuestInstance? Quest) AcceptRadiantOffer(
+        GameState state,
+        Character actor,
+        GameContent content,
+        string giverNpcId,
+        List<string> feedback)
+    {
+        var resolvedGiverId = giverNpcId;
+        if (!this.pendingRadiantOffers.ContainsKey(resolvedGiverId) && !string.IsNullOrWhiteSpace(giverNpcId))
+        {
+            var byTemplate = this.pendingRadiantOffers.Values.FirstOrDefault(o =>
+                string.Equals(o.TemplateId, giverNpcId, StringComparison.OrdinalIgnoreCase));
+            if (byTemplate is not null)
+            {
+                resolvedGiverId = byTemplate.GiverNpcId;
+            }
+            else if (this.FindGeneratedNpc(giverNpcId) is not null)
+            {
+                resolvedGiverId = giverNpcId;
+                _ = this.PrepareRadiantOffer(state, actor, content, resolvedGiverId, feedback);
+            }
+        }
+
+        if (this.GetActiveRadiantQuestForGiver(resolvedGiverId) is { } alreadyActive)
+        {
+            feedback.Add($"Quest already active: {alreadyActive.Title}");
+            return (state, null);
+        }
+
+        if (!this.pendingRadiantOffers.TryGetValue(resolvedGiverId, out var pending))
+        {
+            _ = this.PrepareRadiantOffer(state, actor, content, resolvedGiverId, feedback);
+            if (!this.pendingRadiantOffers.TryGetValue(resolvedGiverId, out pending))
+            {
+                return (state, null);
+            }
+        }
+
+        var active = QuestRules.AcceptOffer(pending, state.Clock.ElapsedSeconds);
+        this.pendingRadiantOffers.Remove(resolvedGiverId);
+        this.radiantQuests[active.QuestId] = active;
+        state = this.RevealRadiantQuestSites(state, active);
+        feedback.Add($"Quest Started: {active.Title} — {active.Summary}");
+        return (state, active);
+    }
+
+    /// <summary>Applies expiry and a typed radiant quest event across active quests.</summary>
+    /// <param name="ev">Progress event.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and actor.</returns>
+    public (GameState State, Character Actor) ApplyRadiantEvent(
+        RadiantQuestEvent ev,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+    {
+        if (this.GeneratedCivics is null)
+        {
+            return (state, actor);
+        }
+
+        this.ApplyRadiantExpiry(state, feedback);
+        IReadOnlyDictionary<string, int>? itemCounts = null;
+        if (ev.Kind is RadiantQuestEventKind.InventorySynced or RadiantQuestEventKind.NpcInteracted)
+        {
+            itemCounts = BuildPartyItemCounts(state, actor);
+        }
+
+        foreach (var quest in this.radiantQuests.Values.Where(q => q.Status == RadiantQuestStatus.Active).ToArray())
+        {
+            if (ev.Kind == RadiantQuestEventKind.ExplicitProgress &&
+                !string.IsNullOrWhiteSpace(ev.SecondaryId) &&
+                !string.Equals(ev.SecondaryId, quest.QuestId, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var result = QuestRules.ApplyEvent(quest, ev, content, itemCounts);
+            if (!result.Changed)
+            {
+                continue;
+            }
+
+            this.radiantQuests[quest.QuestId] = result.Instance;
+            feedback.AddRange(result.Feedback);
+            if (!string.IsNullOrWhiteSpace(result.ConsumedItemId))
+            {
+                actor = RemoveOneInventoryItem(actor, result.ConsumedItemId!);
+                state = UpdateActor(state, actor);
+            }
+        }
+
+        return (state, actor);
+    }
+
+    /// <summary>Records a scene/site visit for radiant Visit and Investigate objectives.</summary>
+    /// <param name="sceneId">Entered scene or site id.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and actor.</returns>
+    public (GameState State, Character Actor) RecordSceneVisited(
+        string sceneId,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.SiteVisited, sceneId), state, actor, content, feedback);
+
+    /// <summary>Records an investigation interaction for radiant Investigate objectives.</summary>
+    /// <param name="targetId">Investigated site/scene id.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and actor.</returns>
+    public (GameState State, Character Actor) RecordInvestigation(
+        string targetId,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.Investigated, targetId), state, actor, content, feedback);
+
+    /// <summary>Records a site-cleared event for radiant Clear objectives.</summary>
+    /// <param name="siteOrSceneId">Cleared site or scene id.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and actor.</returns>
+    public (GameState State, Character Actor) RecordSiteCleared(
+        string siteOrSceneId,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.SiteCleared, siteOrSceneId), state, actor, content, feedback);
+
+    /// <summary>Records an NPC or merchant interaction for radiant Talk and Deliver objectives.</summary>
+    /// <param name="targetId">NPC or merchant id interacted with.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and actor.</returns>
+    public (GameState State, Character Actor) RecordNpcInteracted(
+        string targetId,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, targetId), state, actor, content, feedback);
+
+    /// <summary>Synchronizes radiant Collect objectives against current party inventories.</summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and actor.</returns>
+    public (GameState State, Character Actor) SyncRadiantInventory(
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.InventorySynced), state, actor, content, feedback);
+
+    /// <summary>Turns in a ready radiant quest, granting its pre-rolled reward bundle exactly once.</summary>
+    /// <param name="quest">Ready quest instance.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character receiving rewards.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state, actor, and completed quest instance.</returns>
+    public (GameState State, Character Actor, RadiantQuestInstance? Quest) CompleteRadiantQuestTurnIn(
+        RadiantQuestInstance quest,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+    {
+        if (quest.Status != RadiantQuestStatus.ReadyToTurnIn)
+        {
+            return (state, actor, null);
+        }
+
+        var completed = QuestRules.TurnIn(quest, state.Clock.ElapsedSeconds);
+        this.radiantQuests[completed.QuestId] = completed;
+        foreach (var templateId in completed.Rewards.UnlockedTemplateIds.Concat(completed.Rewards.FollowUpTemplateIds))
+        {
+            if (!string.IsNullOrWhiteSpace(templateId))
+            {
+                this.unlockedRadiantTemplates.Add(templateId);
+            }
+        }
+
+        feedback.Add($"{completed.GiverName}: {completed.CompletionText}");
+        var rewards = completed.Rewards;
+        if (rewards.Xp > 0)
+        {
+            actor = actor with
+            {
+                Progression = actor.Progression with { ExperiencePoints = actor.Progression.ExperiencePoints + rewards.Xp },
+            };
+            state = UpdateActor(state, actor);
+            feedback.Add($"Quest Reward: +{rewards.Xp} XP");
+        }
+
+        if (rewards.CurrencyCp > 0)
+        {
+            actor = actor with { Inventory = InventoryRules.AddCurrency(actor.Inventory, Currency.FromCopper(rewards.CurrencyCp)) };
+            state = UpdateActor(state, actor);
+            feedback.Add($"Quest Reward: {FormatCopper(rewards.CurrencyCp)}");
+        }
+
+        foreach (var itemGrant in rewards.Items)
+        {
+            if (!content.Items.TryGetValue(itemGrant.ItemId, out var itemDef))
+            {
+                continue;
+            }
+
+            actor = actor with
+            {
+                Inventory = InventoryRules.AddItem(actor.Inventory, content.Items, itemGrant.ItemId, itemGrant.Quantity).Inventory,
+            };
+            state = UpdateActor(state, actor);
+            feedback.Add($"Quest Reward: {itemGrant.Quantity}x {itemDef.Name}");
+        }
+
+        foreach (var rep in rewards.Reputation)
+        {
+            var next = Math.Clamp(this.FactionReputations.GetValueOrDefault(rep.FactionId) + rep.Delta, -100, 100);
+            this.FactionReputations[rep.FactionId] = next;
+            var fname = this.FindFaction(rep.FactionId, content)?.Name ?? rep.FactionId;
+            feedback.Add($"Quest Reward: {fname} reputation {(rep.Delta >= 0 ? "+" : string.Empty)}{rep.Delta} (now {next})");
+        }
+
+        if (rewards.Effects.Count > 0)
+        {
+            (state, actor) = this.ApplyEffects(rewards.Effects, state, actor, content, feedback);
+            state = UpdateActor(state, actor);
+        }
+
+        feedback.Add($"Quest Completed: {completed.Title}");
+        return (state, actor, completed);
+    }
+
+    /// <summary>Finds and turns in the ready radiant quest for a giver NPC.</summary>
+    /// <param name="giverNpcId">Generated giver NPC id.</param>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state, actor, and completed quest when present.</returns>
+    public (GameState State, Character Actor, RadiantQuestInstance? Quest) TurnInRadiantQuestForGiver(
+        string giverNpcId,
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+    {
+        var ready = this.GetReadyRadiantQuestForGiver(giverNpcId);
+        return ready is null
+            ? (state, actor, null)
+            : this.CompleteRadiantQuestTurnIn(ready, state, actor, content, feedback);
+    }
+
+    /// <summary>Lazily rolls and caches loot for a generated site loot placement.</summary>
+    /// <param name="content">Composed content.</param>
+    /// <param name="site">Generated site.</param>
+    /// <param name="placement">Loot placement within the site.</param>
+    /// <param name="partyLevel">Party level for table filters.</param>
+    /// <returns>Deterministic rolled loot for the placement.</returns>
+    public RolledLoot GetOrRollSiteLoot(
+        GameContent content,
+        GeneratedSite site,
+        SiteLootPlacement placement,
+        int partyLevel)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(site);
+        ArgumentNullException.ThrowIfNull(placement);
+        var key = $"{site.SiteId}|{placement.LootId}";
+        if (this.rolledContainerLoot.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        var loot = LootRules.RollSitePlacement(content, site, placement, partyLevel, this.GeneratedCivics?.WorldSeed ?? 0UL);
+        this.rolledContainerLoot[key] = loot;
+        return loot;
+    }
+
+    /// <summary>Lazily rolls and caches a deterministic encounter composition for a generated site encounter zone.</summary>
+    /// <param name="content">Composed content.</param>
+    /// <param name="site">Generated site.</param>
+    /// <param name="zone">Encounter zone within the site.</param>
+    /// <param name="partyLevel">Average party level.</param>
+    /// <param name="partySize">Party size.</param>
+    /// <returns>Deterministic rolled encounter composition.</returns>
+    public RolledEncounter GetOrRollSiteEncounter(
+        GameContent content,
+        GeneratedSite site,
+        SiteEncounterZone zone,
+        int partyLevel,
+        int partySize)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(site);
+        ArgumentNullException.ThrowIfNull(zone);
+        var key = $"{site.SiteId}|{zone.ZoneId}";
+        if (this.rolledSiteEncounters.TryGetValue(key, out var cached))
+        {
+            return cached;
+        }
+
+        var encounter = EncounterRules.RollDeterministic(
+            content,
+            zone.EncounterTableId,
+            partyLevel,
+            partySize,
+            zone.DangerTier,
+            this.GeneratedCivics?.WorldSeed ?? 0UL,
+            $"world/site/{site.SiteId}/encounter/{zone.ZoneId}");
+        this.rolledSiteEncounters[key] = encounter;
+        return encounter;
+    }
 
     /// <summary>Gets or lazily seeds runtime wealth/stock state for a merchant definition.</summary>
     /// <param name="merchant">Merchant definition.</param>
@@ -543,9 +1072,12 @@ public sealed class SessionWorldRuntime
             }
         }
 
-        return changed
-            ? this.EvaluateAllQuestTransitions(state, actor, content, feedback)
-            : (state, actor);
+        if (changed)
+        {
+            (state, actor) = this.EvaluateAllQuestTransitions(state, actor, content, feedback);
+        }
+
+        return this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.MonsterKilled, monsterId), state, actor, content, feedback);
     }
 
     /// <summary>Records a chosen dialogue option id and progresses matching DialogueChoice objectives.</summary>
@@ -584,9 +1116,12 @@ public sealed class SessionWorldRuntime
             }
         }
 
-        return changed
-            ? this.EvaluateAllQuestTransitions(state, actor, content, feedback)
-            : (state, actor);
+        if (changed)
+        {
+            (state, actor) = this.EvaluateAllQuestTransitions(state, actor, content, feedback);
+        }
+
+        return this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.DialogueChoice, choiceId), state, actor, content, feedback);
     }
 
     /// <summary>Interpolates template tokens like {speaker.name}, {speaker.class}, and {counter.key}.</summary>
@@ -708,6 +1243,46 @@ public sealed class SessionWorldRuntime
                 this.NpcAttitudes[effect.TargetId] = attitude;
                 break;
 
+            case EffectKind.StartRadiantQuest:
+                {
+                    var giver = !string.IsNullOrWhiteSpace(effect.TargetId) ? effect.TargetId : null;
+                    if (giver is null || (!this.pendingRadiantOffers.ContainsKey(giver) && this.FindGeneratedNpc(giver) is null))
+                    {
+                        giver = this.pendingRadiantOffers.Values
+                            .FirstOrDefault(o => string.Equals(o.TemplateId, effect.TargetId, StringComparison.OrdinalIgnoreCase))?.GiverNpcId
+                            ?? this.pendingRadiantOffers.Keys.FirstOrDefault()
+                            ?? giver;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(giver))
+                    {
+                        (state, _) = this.AcceptRadiantOffer(state, actor, content, giver!, feedback);
+                    }
+
+                    break;
+                }
+
+            case EffectKind.TurnInRadiantQuest:
+                {
+                    RadiantQuestInstance? ready = null;
+                    if (!string.IsNullOrWhiteSpace(effect.TargetId) && this.radiantQuests.TryGetValue(effect.TargetId, out var byId))
+                    {
+                        ready = byId;
+                    }
+                    else if (!string.IsNullOrWhiteSpace(effect.TargetId))
+                    {
+                        ready = this.GetReadyRadiantQuestForGiver(effect.TargetId);
+                    }
+
+                    ready ??= this.radiantQuests.Values.FirstOrDefault(q => q.Status == RadiantQuestStatus.ReadyToTurnIn);
+                    if (ready is not null)
+                    {
+                        (state, actor, _) = this.CompleteRadiantQuestTurnIn(ready, state, actor, content, feedback);
+                    }
+
+                    break;
+                }
+
             case EffectKind.StartQuest when !string.IsNullOrWhiteSpace(effect.TargetId) && content.Quests.TryGetValue(effect.TargetId, out var qDef):
                 if (!this.Quests.ContainsKey(qDef.Id))
                 {
@@ -724,6 +1299,19 @@ public sealed class SessionWorldRuntime
 
             case EffectKind.AdvanceQuest when !string.IsNullOrWhiteSpace(effect.TargetId) && !string.IsNullOrWhiteSpace(effect.SecondaryId):
                 (state, actor) = this.TransitionQuestStage(effect.TargetId, effect.SecondaryId, state, actor, content, feedback);
+                break;
+
+            case EffectKind.ProgressObjective when !string.IsNullOrWhiteSpace(effect.TargetId) && this.radiantQuests.ContainsKey(effect.TargetId):
+                (state, actor) = this.ApplyRadiantEvent(
+                    new RadiantQuestEvent(
+                        RadiantQuestEventKind.ExplicitProgress,
+                        ObjectiveId: effect.SecondaryId,
+                        Amount: effect.IntValue ?? 1,
+                        SecondaryId: effect.TargetId),
+                    state,
+                    actor,
+                    content,
+                    feedback);
                 break;
 
             case EffectKind.CompleteQuest when !string.IsNullOrWhiteSpace(effect.TargetId):
@@ -954,6 +1542,211 @@ public sealed class SessionWorldRuntime
         }
 
         return (state, actor);
+    }
+
+    private void ApplyRadiantExpiry(GameState state, List<string>? feedback)
+    {
+        if (this.GeneratedCivics is null)
+        {
+            return;
+        }
+
+        var now = state.Clock.ElapsedSeconds;
+        foreach (var existing in this.radiantQuests.Values.ToArray())
+        {
+            if (existing.Status != RadiantQuestStatus.Active && existing.Status != RadiantQuestStatus.ReadyToTurnIn)
+            {
+                continue;
+            }
+
+            var (expired, changed) = QuestRules.ApplyExpiry(existing, now);
+            if (changed)
+            {
+                this.radiantQuests[expired.QuestId] = expired;
+                feedback?.Add($"Quest {expired.Status}: {expired.Title}");
+            }
+        }
+    }
+
+    private RadiantQuestWorldView? BuildRadiantWorldView(
+        GameState state,
+        Character actor,
+        GameContent content,
+        GeneratedNpc giverNpc)
+    {
+        if (this.GeneratedCivics is null || this.overlandMap is null)
+        {
+            return null;
+        }
+
+        var map = this.overlandMap;
+        var giverSite = map.Sites.Values.FirstOrDefault(site =>
+                string.Equals($"scene-{site.SiteId}", giverNpc.SceneId, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(site.SiteId, giverNpc.SceneId, StringComparison.OrdinalIgnoreCase))
+            ?? map.Sites.Values.FirstOrDefault(site => site.IsStartingSite);
+        if (giverSite is not null && !this.populaceBySite.ContainsKey(giverSite.SiteId))
+        {
+            _ = this.GetOrGenerateSettlementPopulace(giverSite, map, content, giverSite.IsStartingSite);
+        }
+
+        var activeLevels = state.Party.Active
+            .Where(m => state.Characters.ContainsKey(m.CharacterId))
+            .Select(m => state.Characters[m.CharacterId].Level)
+            .ToArray();
+        var partyLevel = activeLevels.Length == 0
+            ? Math.Max(1, actor.Level)
+            : Math.Max(1, (int)Math.Round(activeLevels.Average(), MidpointRounding.AwayFromZero));
+        var partySize = Math.Max(1, state.Party.Active.Count);
+        var discovered = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (state.ProceduralWorld is { } pw)
+        {
+            foreach (var site in pw.RealizedSites.Values.Where(s => s.Discovered))
+            {
+                discovered.Add(site.SiteId);
+            }
+
+            var visitedTiles = pw.VisitedTiles.ToHashSet();
+            foreach (var site in map.Sites.Values.Where(s => visitedTiles.Contains(new OverlandCoordinate(s.X, s.Y))))
+            {
+                visited.Add(site.SiteId);
+            }
+        }
+
+        return new RadiantQuestWorldView(
+            Map: map,
+            Civics: this.GeneratedCivics,
+            ThemeId: this.GeneratedCivics.ThemeId,
+            GiverNpcId: giverNpc.NpcId,
+            GiverTemplateId: giverNpc.TemplateId,
+            GiverSiteId: giverSite?.SiteId,
+            GiverSceneId: giverNpc.SceneId,
+            GiverFactionId: giverNpc.FactionId,
+            PartyLevel: partyLevel,
+            PartySize: partySize,
+            GiverName: giverNpc.Name,
+            GiverSettlementName: giverSite?.Name ?? giverNpc.SceneId,
+            Populaces: this.populaceBySite.Values.OrderBy(p => p.SiteId, StringComparer.Ordinal).ToList(),
+            DiscoveredSiteIds: discovered,
+            VisitedSiteIds: visited,
+            ConditionEvaluator: condition => this.EvaluateCondition(condition, state, actor));
+    }
+
+    private RadiantQuestHistory BuildRadiantHistory(GameState state, GameContent content)
+    {
+        var activeTemplateIds = this.radiantQuests.Values
+            .Where(q => q.Status == RadiantQuestStatus.Active || q.Status == RadiantQuestStatus.ReadyToTurnIn)
+            .Select(q => q.TemplateId)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var completedTemplateIds = this.radiantQuests.Values
+            .Where(q => q.Status == RadiantQuestStatus.Completed)
+            .Select(q => q.TemplateId)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var cooldowns = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        foreach (var quest in this.radiantQuests.Values)
+        {
+            if (!quest.CooldownUntilSeconds.HasValue)
+            {
+                continue;
+            }
+
+            var existing = cooldowns.GetValueOrDefault(quest.TemplateId);
+            cooldowns[quest.TemplateId] = Math.Max(existing, quest.CooldownUntilSeconds.Value);
+        }
+
+        var completedAuthored = this.Quests.Values
+            .Where(q => string.Equals(q.Status, "Completed", StringComparison.OrdinalIgnoreCase))
+            .Select(q => q.QuestId)
+            .ToList();
+        _ = state;
+        _ = content;
+        return new RadiantQuestHistory(
+            activeTemplateIds,
+            completedTemplateIds,
+            cooldowns,
+            this.unlockedRadiantTemplates.ToList(),
+            completedAuthored);
+    }
+
+    private GameState RevealRadiantQuestSites(GameState state, RadiantQuestInstance quest)
+    {
+        if (state.ProceduralWorld is not { } pw || this.overlandMap is null)
+        {
+            return state;
+        }
+
+        var map = this.overlandMap;
+        var realized = new Dictionary<string, RealizedSiteRecord>(pw.RealizedSites, StringComparer.OrdinalIgnoreCase);
+        var revealed = new HashSet<OverlandCoordinate>(pw.RevealedTiles);
+        var changed = false;
+        foreach (var target in quest.Targets.Where(t =>
+            t.Resolution == RadiantTargetResolution.Bound &&
+            t.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi))
+        {
+            if (!map.Sites.TryGetValue(target.TargetId, out var site))
+            {
+                continue;
+            }
+
+            realized[site.SiteId] = realized.TryGetValue(site.SiteId, out var existing)
+                ? existing with { Discovered = true }
+                : new RealizedSiteRecord(site.SiteId, site.TemplateId, Discovered: true, Mutated: false, RealizedAtSeconds: state.Clock.ElapsedSeconds);
+            revealed.Add(new OverlandCoordinate(site.X, site.Y));
+            changed = true;
+        }
+
+        if (!changed)
+        {
+            return state;
+        }
+
+        var sorted = revealed.OrderBy(c => c.Y).ThenBy(c => c.X).ToList();
+        return state with
+        {
+            ProceduralWorld = pw with
+            {
+                RealizedSites = realized,
+                RevealedTiles = sorted,
+            },
+        };
+    }
+
+    private static IReadOnlyDictionary<string, int> BuildPartyItemCounts(GameState state, Character actor)
+    {
+        var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var character in state.Characters.Values.Append(actor).DistinctBy(c => c.Id))
+        {
+            foreach (var entry in character.Inventory.Items)
+            {
+                counts[entry.ItemId] = counts.GetValueOrDefault(entry.ItemId) + entry.Quantity;
+            }
+        }
+
+        return counts;
+    }
+
+    private static Character RemoveOneInventoryItem(Character actor, string itemId)
+    {
+        var items = actor.Inventory.Items.ToList();
+        var index = items.FindIndex(entry => string.Equals(entry.ItemId, itemId, StringComparison.OrdinalIgnoreCase) && entry.Quantity >= 1);
+        if (index < 0)
+        {
+            return actor;
+        }
+
+        var entry = items[index];
+        if (entry.Quantity <= 1)
+        {
+            items.RemoveAt(index);
+        }
+        else
+        {
+            items[index] = entry with { Quantity = entry.Quantity - 1 };
+        }
+
+        return actor with { Inventory = actor.Inventory with { Items = items } };
     }
 
     private static GameState UpdateActor(GameState state, Character actor)

@@ -4,28 +4,85 @@
   "description": "Procedurally generated smith forging weapons, armor, and tools in frontier settlements.",
   "schemaVersion": 1,
   "role": "Artisan",
-  "speciesIds": ["dwarf", "goliath", "human", "orc"],
-  "classIds": ["fighter"],
-  "backgroundIds": ["soldier"],
+  "speciesIds": [
+    "dwarf",
+    "goliath",
+    "human",
+    "orc"
+  ],
+  "classIds": [
+    "fighter"
+  ],
+  "backgroundIds": [
+    "soldier"
+  ],
   "minLevel": 1,
   "maxLevel": 4,
-  "alignmentOptions": ["Lawful Neutral", "Neutral Good", "Neutral"],
+  "alignmentOptions": [
+    "Lawful Neutral",
+    "Neutral Good",
+    "Neutral"
+  ],
   "nameTableId": "frontier-human-names",
   "abilityMethod": "StandardArray",
-  "skillProficiencyIds": ["athletics", "intimidation"],
-  "languageIds": ["common", "dwarvish"],
-  "startingItemIds": ["smiths-tools", "handaxe", "leather-armor"],
+  "skillProficiencyIds": [
+    "athletics",
+    "intimidation"
+  ],
+  "languageIds": [
+    "common",
+    "dwarvish"
+  ],
+  "startingItemIds": [
+    "smiths-tools",
+    "handaxe",
+    "leather-armor"
+  ],
   "currencyCpMin": 400,
   "currencyCpMax": 1500,
   "factionId": "free-merchants-league",
-  "eligibleFactionCategories": ["MerchantLeague", "Guild", "Town", "City"],
+  "eligibleFactionCategories": [
+    "MerchantLeague",
+    "Guild",
+    "Town",
+    "City"
+  ],
   "defaultAttitude": "Indifferent",
-  "dispositionTags": ["gruff", "reliable"],
+  "dispositionTags": [
+    "gruff",
+    "reliable"
+  ],
   "schedule": [
-    { "startHour": 7, "endHour": 19, "activity": "Forge", "locationTag": "smithy" },
-    { "startHour": 19, "endHour": 22, "activity": "Drink", "locationTag": "tavern-common-room" },
-    { "startHour": 22, "endHour": 7, "activity": "Sleep", "locationTag": "smithy-quarters" }
+    {
+      "startHour": 7,
+      "endHour": 19,
+      "activity": "Forge",
+      "locationTag": "smithy"
+    },
+    {
+      "startHour": 19,
+      "endHour": 22,
+      "activity": "Drink",
+      "locationTag": "tavern-common-room"
+    },
+    {
+      "startHour": 22,
+      "endHour": 7,
+      "activity": "Sleep",
+      "locationTag": "smithy-quarters"
+    }
   ],
   "merchantId": "settlement-blacksmith",
-  "exportableToModPack": true
+  "exportableToModPack": true,
+  "questTemplateIds": [
+    "frontier-gather-forge-oil",
+    "frontier-gather-weapons",
+    "frontier-gather-cartography-tools",
+    "frontier-outfit-expedition",
+    "frontier-deliver-forged-tools",
+    "frontier-clear-smuggler-den",
+    "frontier-clear-redoubt",
+    "frontier-defend-road",
+    "frontier-warden-patrol"
+  ]
 }

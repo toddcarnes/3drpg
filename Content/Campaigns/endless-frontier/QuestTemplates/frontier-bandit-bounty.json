@@ -1,0 +1,79 @@
+{
+  "id": "frontier-bandit-bounty",
+  "name": "Frontier Highwaymen Bounty",
+  "description": "Radiant bounty to break up bandit crews robbing travelers.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 1,
+  "maxLevel": 5,
+  "weight": 16,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "bandit"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 96,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "bandits",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "bandit",
+        "bandit-captain"
+      ],
+      "minCr": 0,
+      "maxCr": 3,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "defeat-bandits",
+      "objectiveType": "Kill",
+      "targetSlotId": "bandits",
+      "countMin": 2,
+      "countMax": 5,
+      "optional": false,
+      "textTemplate": "Defeat {count} {bandits} in {region}",
+      "descriptionTemplate": "Break up the highwaymen preying on frontier travelers."
+    }
+  ],
+  "rewards": {
+    "xpMin": 120,
+    "xpMax": 240,
+    "currencyCpMin": 1800,
+    "currencyCpMax": 3600,
+    "lootTableIds": [
+      "wilds-individual-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Highwaymen Bounty: {bandits}",
+  "summaryTemplate": "Defeat {count} {bandits} along the roads of {region}.",
+  "offerDialogueTemplate": "A pack of {bandits} has been shaking down every cart on the road. Thin them out and the frontier will breathe easier.",
+  "completionDialogueTemplate": "That road will be safer tonight. Here is your bounty.",
+  "nameTableId": "frontier-quest-titles"
+}

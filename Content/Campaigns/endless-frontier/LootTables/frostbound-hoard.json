@@ -1,0 +1,33 @@
+{
+  "id": "frostbound-hoard",
+  "name": "Frostbound Hoard (Lv 2-5)",
+  "description": "Cold-weather hoard of furs, preserved supplies, and silver stashed by northern raiders.",
+  "schemaVersion": 1,
+  "scope": "Hoard",
+  "minCr": 1,
+  "maxCr": 5,
+  "minLevel": 2,
+  "maxLevel": 5,
+  "rarityTier": "Uncommon",
+  "themeTags": ["frost", "hoard", "wilds"],
+  "rollsMin": 2,
+  "rollsMax": 3,
+  "uniqueDrops": true,
+  "currencyRolls": [
+    { "denomination": "Sp", "diceNotation": "4d6", "chance": 0.85 },
+    { "denomination": "Gp", "diceNotation": "2d4", "chance": 0.5 }
+  ],
+  "valuables": [
+    { "id": "frost-pelt", "name": "Silver-Tipped Winter Pelt", "category": "TradeGood", "valueGp": 20, "weight": 10, "minQuantity": 1, "maxQuantity": 2 },
+    { "id": "ice-opal", "name": "Pale Ice Opal", "category": "Gem", "valueGp": 35, "weight": 8, "minQuantity": 1, "maxQuantity": 1 }
+  ],
+  "entries": [
+    { "entryKind": "Item", "itemId": "potion-of-healing", "weight": 16, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Item", "itemId": "oil", "weight": 12, "minQuantity": 1, "maxQuantity": 3 },
+    { "entryKind": "Item", "itemId": "torch", "weight": 12, "minQuantity": 2, "maxQuantity": 5 },
+    { "entryKind": "Item", "itemId": "bedroll", "weight": 10, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Item", "itemId": "climbers-kit", "weight": 8, "minQuantity": 1, "maxQuantity": 1 },
+    { "entryKind": "Valuable", "valuableId": "frost-pelt", "weight": 12, "minQuantity": 1, "maxQuantity": 2 },
+    { "entryKind": "Valuable", "valuableId": "ice-opal", "weight": 10, "minQuantity": 1, "maxQuantity": 1 }
+  ]
+}

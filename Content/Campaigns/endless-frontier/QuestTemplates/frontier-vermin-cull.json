@@ -1,0 +1,86 @@
+{
+  "id": "frontier-vermin-cull",
+  "name": "Frontier Vermin Cull",
+  "description": "Radiant contract to clear giant vermin from the roads.",
+  "schemaVersion": 1,
+  "category": "Bounty",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "vermin"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Reassign",
+  "targetSelectors": [
+    {
+      "slotId": "vermin",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "giant-rat",
+        "giant-bat",
+        "swarm-of-rats",
+        "swarm-of-bats",
+        "giant-wasp",
+        "giant-spider"
+      ],
+      "minCr": 0,
+      "maxCr": 1,
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "region",
+      "targetKind": "Region",
+      "regionIds": [
+        "uncharted-wilds"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "cull-vermin",
+      "objectiveType": "Kill",
+      "targetSlotId": "vermin",
+      "countMin": 3,
+      "countMax": 6,
+      "optional": false,
+      "textTemplate": "Clear {count} {vermin} from {region}",
+      "descriptionTemplate": "Exterminate the giant vermin infesting frontier routes."
+    }
+  ],
+  "rewards": {
+    "xpMin": 90,
+    "xpMax": 180,
+    "currencyCpMin": 1300,
+    "currencyCpMax": 2800,
+    "lootTableIds": [
+      "wilds-individual-loot"
+    ],
+    "guaranteedItemIds": [
+      "torch"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 4
+      }
+    ]
+  },
+  "titleTemplate": "Vermin Cull: {vermin}",
+  "summaryTemplate": "Clear {count} {vermin} from around {region}.",
+  "offerDialogueTemplate": "The roads are crawling with {vermin}. A steady blade and a torch will sort it out.",
+  "completionDialogueTemplate": "That should keep the carts rolling without squeaking.",
+  "nameTableId": "frontier-quest-titles"
+}

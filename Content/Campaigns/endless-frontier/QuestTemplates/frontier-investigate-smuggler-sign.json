@@ -1,0 +1,71 @@
+{
+  "id": "frontier-investigate-smuggler-sign",
+  "name": "Investigate Smuggler Signs",
+  "description": "Radiant investigation contract to trace smuggling through a site.",
+  "schemaVersion": 1,
+  "category": "Investigation",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "smuggler",
+    "trade"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 60,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "smuggler-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Cave",
+        "Dungeon",
+        "Landmark"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "inspect-smuggler-site",
+      "objectiveType": "Investigate",
+      "targetSlotId": "smuggler-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Investigate the smuggling signs at {smuggler-site}",
+      "descriptionTemplate": "Examine the site for traces of the smugglers network."
+    }
+  ],
+  "rewards": {
+    "xpMin": 170,
+    "xpMax": 320,
+    "currencyCpMin": 2600,
+    "currencyCpMax": 5200,
+    "lootTableIds": [
+      "wilds-container-loot"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 7
+      }
+    ]
+  },
+  "titleTemplate": "Smuggler Trail: {smuggler-site}",
+  "summaryTemplate": "Investigate the signs of smuggling around {smuggler-site}.",
+  "offerDialogueTemplate": "The League wants to know how contraband is moving through {smuggler-site}. Take a look.",
+  "completionDialogueTemplate": "This evidence is enough to shut down their route.",
+  "nameTableId": "frontier-quest-titles"
+}

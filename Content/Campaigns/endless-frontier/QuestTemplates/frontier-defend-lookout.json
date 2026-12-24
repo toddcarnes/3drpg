@@ -1,0 +1,71 @@
+{
+  "id": "frontier-defend-lookout",
+  "name": "Reinforce Frontier Lookout",
+  "description": "Radiant defense contract to clear a ruined lookout site.",
+  "schemaVersion": 1,
+  "category": "Defend",
+  "minLevel": 2,
+  "maxLevel": 5,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "ruin",
+    "defense"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 48,
+  "timeLimitHours": 108,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "watch-site",
+      "targetKind": "Site",
+      "regionIds": [
+        "uncharted-wilds"
+      ],
+      "siteKinds": [
+        "Ruin",
+        "Landmark",
+        "Dungeon"
+      ],
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    }
+  ],
+  "objectives": [
+    {
+      "id": "clear-watch-site",
+      "objectiveType": "Clear",
+      "targetSlotId": "watch-site",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Clear the hostile squatters from {watch-site}",
+      "descriptionTemplate": "Clear the site so wardens can reoccupy the watch point."
+    }
+  ],
+  "rewards": {
+    "xpMin": 220,
+    "xpMax": 390,
+    "currencyCpMin": 3200,
+    "currencyCpMax": 6400,
+    "lootTableIds": [
+      "wilds-ruin-hoard"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "wilds-wardens",
+        "delta": 9
+      }
+    ]
+  },
+  "titleTemplate": "Secure {watch-site}",
+  "summaryTemplate": "Clear the hostile squatters from {watch-site}.",
+  "offerDialogueTemplate": "Wardens want to reoccupy {watch-site}, but they need the place cleared first. Can you handle it?",
+  "completionDialogueTemplate": "That watch point will be manned by nightfall.",
+  "nameTableId": "frontier-quest-titles"
+}

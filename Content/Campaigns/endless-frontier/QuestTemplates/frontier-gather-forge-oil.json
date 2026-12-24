@@ -1,0 +1,70 @@
+{
+  "id": "frontier-gather-forge-oil",
+  "name": "Gather Forge Oil and Fuel",
+  "description": "Radiant crafting-support contract to supply a forge with fuel.",
+  "schemaVersion": 1,
+  "category": "Crafting",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 12,
+  "themeTags": [
+    "frontier",
+    "craft",
+    "forge"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 36,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "forge-supplies",
+      "targetKind": "Item",
+      "itemIds": [
+        "oil",
+        "torch"
+      ]
+    },
+    {
+      "slotId": "artisan",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-blacksmith",
+        "frontier-armorer"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "collect-forge-fuel",
+      "objectiveType": "Collect",
+      "targetSlotId": "forge-supplies",
+      "countMin": 2,
+      "countMax": 5,
+      "optional": false,
+      "textTemplate": "Gather {count} {forge-supplies} for {artisan}",
+      "descriptionTemplate": "Keep the frontier forge supplied with oil and fuel for the smiths."
+    }
+  ],
+  "rewards": {
+    "xpMin": 100,
+    "xpMax": 190,
+    "currencyCpMin": 1500,
+    "currencyCpMax": 3100,
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 5
+      }
+    ]
+  },
+  "titleTemplate": "Forge Fuel: {forge-supplies}",
+  "summaryTemplate": "Gather {count} {forge-supplies} for the forge at {artisan}.",
+  "offerDialogueTemplate": "The forge at {artisan} is nearly out of {forge-supplies}. Bring some over and they will pay.",
+  "completionDialogueTemplate": "Now the forge can run through the night. Good timing.",
+  "nameTableId": "frontier-quest-titles"
+}

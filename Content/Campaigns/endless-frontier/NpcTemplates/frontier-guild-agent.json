@@ -73,9 +73,25 @@
       "locationTag": "quarters"
     }
   ],
+  "exportableToModPack": true,
   "questTemplateIds": [
     "radiant-recover-relic",
-    "radiant-clear-ruin"
-  ],
-  "exportableToModPack": true
+    "radiant-clear-ruin",
+    "radiant-clear-cavern",
+    "radiant-supply-delivery",
+    "frontier-gather-weapons",
+    "frontier-gather-cartography-tools",
+    "frontier-recover-arcane-focus",
+    "frontier-gather-alchemical-cache",
+    "frontier-deliver-forged-tools",
+    "frontier-deliver-caravan-manifest",
+    "frontier-gather-forge-oil",
+    "frontier-gather-alchemy-kit",
+    "frontier-outfit-expedition",
+    "frontier-merchants-escort-guild",
+    "frontier-lantern-survey",
+    "frontier-municipal-watch-contract",
+    "frontier-warden-patrol",
+    "frontier-lost-caravan-trace"
+  ]
 }
