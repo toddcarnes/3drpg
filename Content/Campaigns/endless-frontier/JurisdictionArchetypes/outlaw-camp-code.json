@@ -1,0 +1,212 @@
+{
+  "id": "outlaw-camp-code",
+  "name": "Outlaw Camp Code",
+  "description": "Rough camp law where only violence against fellow outlaws is punished.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 19,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 49,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 20,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 84,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 50,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 85,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.0,
+    "witnessMemoryFadeDays": 14,
+    "heatDecayPerDay": 10,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": true,
+    "coldCaseDays": 30,
+    "outOfRegionDecayMultiplier": 1.1,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 70,
+    "rumorSpreadIntervalMinutes": 90,
+    "intimidationSuppressDc": 17,
+    "disguiseDeceptionDc": 16,
+    "basePerceptionRangeFeet": 45,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 65,
+    "baseReportDelayMinutes": 12,
+    "maxRumorHops": 2,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 11,
+    "maxDetentionHoursBeforeTrial": 72,
+    "mode": "SimplifiedFine",
+    "allowAppeal": false,
+    "defenseSkillIds": [
+      "intimidation",
+      "deception"
+    ],
+    "allowLegalAdvocate": false,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "outlaw",
+    "permissive",
+    "camp"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Permitted",
+      "bountyMultiplier": 0.0,
+      "heatMultiplier": 0.0,
+      "jailHoursMultiplier": 0.0,
+      "bailMultiplier": 1.0,
+      "category": "Smuggling",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Permitted",
+      "bountyMultiplier": 0.0,
+      "heatMultiplier": 0.0,
+      "jailHoursMultiplier": 0.0,
+      "bailMultiplier": 1.0,
+      "category": "Contraband",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Permitted",
+      "bountyMultiplier": 0.0,
+      "heatMultiplier": 0.0,
+      "jailHoursMultiplier": 0.0,
+      "bailMultiplier": 1.0,
+      "category": "Poaching",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Murder",
+      "allowBail": true,
+      "requiresTrial": false
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "CriminalOrganization",
+    "Cult",
+    "Tribe"
+  ],
+  "excludedFactionCategories": [
+    "Militia",
+    "Town",
+    "City",
+    "Region",
+    "Order"
+  ],
+  "namePattern": "{settlement} Outlaw Code",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 0.75,
+  "heatMultiplier": 0.65,
+  "jailHoursMultiplier": 0.6,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.0,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "bandit",
+      "name": "Camp Boss",
+      "role": "Captain",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": true,
+      "bribeDc": 14,
+      "id": "camp-boss",
+      "alertEscalationMinutes": 5
+    },
+    {
+      "monsterTemplateId": "bandit",
+      "name": "Camp Bruiser",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": true,
+      "bribeDc": 14,
+      "id": "camp-bruiser",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "CriminalOrganization",
+      "weightMultiplier": 2.5,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "iron-raiders",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "drowned-rats",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "veiled-cult",
+      "weightMultiplier": 1.5,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

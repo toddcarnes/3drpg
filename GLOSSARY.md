@@ -456,7 +456,7 @@
 
 **Overland Map**: The coarse 2D world map (`OverlandMap`) of 6-mile square tiles (from Small 24×24 up to Giant 256×256) generated deterministically by `OverlandGenerator` with elevation, temperature, moisture, water/oceans, downhill rivers, multi-climate biomes, settlements, adventure sites, terrain-weighted A* roads and bridges, and settlement-radiating Danger Tiers.
 
-**World Generation Options**: The serializable `WorldGenerationOptions` slider configuration controlling world size, water coverage, temperature/moisture biases, ruggedness, river/settlement/site/road density, monster/wildlife abundance, hazard intensity, max danger tier, and multi-climate theme blending.
+**World Generation Options**: The serializable `WorldGenerationOptions` slider configuration controlling world size, water coverage, temperature/moisture biases, ruggedness, river/settlement/site/road density, monster/wildlife abundance, hazard intensity, max danger tier, multi-climate theme blending, and an optional generated faction count override (defaulting by world size from 3 up to 10, clamped 2–12).
 
 **Danger Tier**: A regional threat rating (`1..MaxDangerTier`) on each overland tile radiating outward from the nearest settlement, where larger settlement tiers project a wider low-danger safety radius and roads moderate threat.
 
@@ -473,3 +473,13 @@
 **Objective Room**: The deepest or primary goal chamber (`SiteRoomRole.Objective`) inside a `GeneratedSite` — such as an inner crypt vault, ancient altar, or bandit command room — guaranteed to be reachable from the entrance without secret doors or lockpicking.
 
 **Key-Before-Lock Solvability**: The pure fixed-point 3D reachability invariant enforced by `DungeonGenerator.ValidateSite` ensuring every locked critical-path door can be unlocked by a `SiteKeyPlacement` reachable strictly prior to that door (while still allowing SRD lockpicking via `UnlockDC`), and that no secret door or one-way pit/chute ever soft-locks the site.
+
+**World Civics**: The seed-derived civic layer of a procedural world (`WorldCivics`, produced by `CivicsGenerator`): the generated local factions and their relations, each settlement's jurisdiction (law and authorities), and each settlement's economy policy (pricing and service availability).
+
+**Generated Faction**: A procedurally selected local faction (`GeneratedFaction`) instantiated from a Faction Archetype with a seeded unique name, generated id (`civic-faction-{archetypeId}`), alignment/role tags, reputation scale, and symmetric pairwise relations to the world's other generated factions.
+
+**Settlement Jurisdiction**: A settlement's generated legal jurisdiction (`civic-jurisdiction-{siteId}`) derived from the controlling generated faction and a Jurisdiction Archetype, including its legal code for all content crimes, wanted scale, decay/witness/trial policies, and authority templates bound to the settlement scene.
+
+**Settlement Economy Policy**: A settlement's generated economy policy (`civic-economy-{siteId}`) derived from a base Economy Policy plus an Economy Archetype's settings deltas, spellcasting service table, reputation/attitude modifiers, price modifier rules, restock interval multiplier, and service tier shift.
+
+**Civics Archetype**: A reusable, seed-selectable template in content (`FactionArchetype`, `JurisdictionArchetype`, or `EconomyArchetype`) with declarative compatibility rules (theme/biome gating, hard requires/excludes, soft affinity weight multipliers, eligibility filters, and fallback flags) used by `CivicsGenerator`; only the seeded subset instantiates into a world.

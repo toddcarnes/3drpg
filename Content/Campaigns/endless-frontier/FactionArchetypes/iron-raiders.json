@@ -1,0 +1,97 @@
+{
+  "id": "iron-raiders",
+  "name": "Iron Raiders",
+  "description": "Loose confederation of highwaymen, scavengers, and borderland outlaws preying on isolated routes.",
+  "category": "CriminalOrganization",
+  "alignment": "Chaotic Evil",
+  "reputationScale": {
+    "defaultValue": -25,
+    "startingValue": -25,
+    "minValue": -100,
+    "tiers": [
+      {
+        "vendorAccess": false,
+        "minValue": -100,
+        "name": "Hostile",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "maxValue": -40,
+        "questAccess": false,
+        "id": "hostile",
+        "trainingAccess": false,
+        "attitudeMapping": "Hostile"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": -39,
+        "name": "Unfriendly",
+        "guardResponse": "Suspicious",
+        "priceModifierPercent": 15,
+        "maxValue": -1,
+        "questAccess": false,
+        "id": "unfriendly",
+        "trainingAccess": false,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 0,
+        "name": "Neutral",
+        "guardResponse": "Normal",
+        "priceModifierPercent": 0,
+        "maxValue": 29,
+        "questAccess": true,
+        "id": "neutral",
+        "trainingAccess": true,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 30,
+        "name": "Friendly",
+        "guardResponse": "Assist",
+        "priceModifierPercent": -10,
+        "maxValue": 100,
+        "questAccess": true,
+        "id": "friendly",
+        "trainingAccess": true,
+        "attitudeMapping": "Friendly"
+      }
+    ],
+    "maxValue": 100
+  },
+  "weight": 10,
+  "tags": [
+    "outlaws",
+    "raiders",
+    "highwaymen"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "relationPreferences": [
+    {
+      "weight": 15,
+      "relationType": "Hostile",
+      "targetCategory": "Militia"
+    },
+    {
+      "weight": 12,
+      "relationType": "Hostile",
+      "targetCategory": "Town"
+    },
+    {
+      "weight": 10,
+      "relationType": "Rival",
+      "targetCategory": "MerchantLeague"
+    },
+    {
+      "weight": 8,
+      "relationType": "Rival",
+      "targetCategory": "Guild"
+    }
+  ],
+  "version": 1
+}

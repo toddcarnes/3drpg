@@ -1,0 +1,204 @@
+{
+  "id": "free-port-charter",
+  "name": "Free Port Charter",
+  "description": "Loose port charter where trade flows freely and minor smuggling greases the wheels.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 14,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 39,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 15,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 79,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 40,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 80,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.25,
+    "witnessMemoryFadeDays": 10,
+    "heatDecayPerDay": 8,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": true,
+    "coldCaseDays": 20,
+    "outOfRegionDecayMultiplier": 1.2,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 85,
+    "rumorSpreadIntervalMinutes": 60,
+    "intimidationSuppressDc": 16,
+    "disguiseDeceptionDc": 15,
+    "basePerceptionRangeFeet": 55,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 55,
+    "baseReportDelayMinutes": 8,
+    "maxRumorHops": 3,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 12,
+    "maxDetentionHoursBeforeTrial": 24,
+    "mode": "SimplifiedFine",
+    "allowAppeal": true,
+    "defenseSkillIds": [
+      "persuasion",
+      "deception"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "free-port",
+    "mercantile",
+    "permissive"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Permitted",
+      "bountyMultiplier": 0.0,
+      "heatMultiplier": 0.0,
+      "jailHoursMultiplier": 0.0,
+      "bailMultiplier": 1.0,
+      "category": "Smuggling",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Restricted",
+      "bountyMultiplier": 0.75,
+      "heatMultiplier": 0.75,
+      "jailHoursMultiplier": 0.5,
+      "bailMultiplier": 1.0,
+      "category": "Contraband",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 0.9,
+      "heatMultiplier": 0.9,
+      "jailHoursMultiplier": 0.75,
+      "bailMultiplier": 1.5,
+      "category": "Theft",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 2.0,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": true
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "City",
+    "MerchantLeague",
+    "Guild",
+    "CriminalOrganization"
+  ],
+  "excludedFactionCategories": [
+    "Cult"
+  ],
+  "namePattern": "{settlement} Free Port Charter",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 0.9,
+  "heatMultiplier": 0.85,
+  "jailHoursMultiplier": 0.8,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.25,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "guard",
+      "name": "Port Inspector",
+      "role": "CheckpointSentry",
+      "preferNonlethalCapture": true,
+      "backupCount": 1,
+      "corruptible": true,
+      "bribeDc": 15,
+      "id": "port-inspector",
+      "alertEscalationMinutes": 10
+    },
+    {
+      "monsterTemplateId": "guard",
+      "name": "Port Guard",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": true,
+      "bribeDc": 17,
+      "id": "port-guard",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "City",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "free-port-consortium",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "drowned-rats",
+      "weightMultiplier": 1.4,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

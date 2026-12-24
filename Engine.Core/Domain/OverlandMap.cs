@@ -78,6 +78,7 @@ public readonly record struct OverlandCoordinate(int X, int Y);
 /// <param name="HazardIntensity">Environmental hazard severity and frequency in [0.0, 1.0].</param>
 /// <param name="MaxDangerTier">Maximum regional danger tier in [1, 20].</param>
 /// <param name="MultiClimateWorld">When true, blends biomes across all themes in the loaded pack by climate; when false, restricts to the primary theme.</param>
+/// <param name="FactionCount">Optional player override for generated local faction count; null uses the world-size default.</param>
 public sealed record WorldGenerationOptions(
     WorldSize Size = WorldSize.Medium,
     double WaterCoverage = 0.20,
@@ -92,10 +93,37 @@ public sealed record WorldGenerationOptions(
     double WildlifeAbundance = 0.50,
     double HazardIntensity = 0.50,
     int MaxDangerTier = 5,
-    bool MultiClimateWorld = true)
+    bool MultiClimateWorld = true,
+    int? FactionCount = null)
 {
+    /// <summary>Minimum allowed player override for generated faction count.</summary>
+    public const int MinFactionCount = 2;
+
+    /// <summary>Maximum allowed player override for generated faction count.</summary>
+    public const int MaxFactionCount = 12;
+
     /// <summary>Gets default balanced world generation options.</summary>
     public static WorldGenerationOptions Default { get; } = new();
+
+    /// <summary>Gets the default generated faction count for a world size (larger worlds have more factions).</summary>
+    /// <param name="size">World size preset.</param>
+    /// <returns>Default faction count.</returns>
+    public static int GetDefaultFactionCount(WorldSize size) => size switch
+    {
+        WorldSize.Small => 3,
+        WorldSize.Medium => 4,
+        WorldSize.Large => 6,
+        WorldSize.ExtraLarge => 8,
+        WorldSize.Giant => 10,
+        _ => 4,
+    };
+
+    /// <summary>Gets the effective generated faction count after applying the player override and clamping.</summary>
+    /// <returns>Effective faction count in <see cref="MinFactionCount"/>..<see cref="MaxFactionCount"/>.</returns>
+    public int GetEffectiveFactionCount() => Math.Clamp(
+        FactionCount ?? GetDefaultFactionCount(Enum.IsDefined(Size) ? Size : WorldSize.Medium),
+        MinFactionCount,
+        MaxFactionCount);
 
     /// <summary>Returns a normalized copy with all slider values clamped to valid bounds.</summary>
     /// <returns>Clamped world generation options.</returns>
@@ -113,7 +141,8 @@ public sealed record WorldGenerationOptions(
         WildlifeAbundance: Math.Clamp(WildlifeAbundance, 0.0, 1.0),
         HazardIntensity: Math.Clamp(HazardIntensity, 0.0, 1.0),
         MaxDangerTier: Math.Clamp(MaxDangerTier, 1, 20),
-        MultiClimateWorld: MultiClimateWorld);
+        MultiClimateWorld: MultiClimateWorld,
+        FactionCount: FactionCount is { } count ? Math.Clamp(count, MinFactionCount, MaxFactionCount) : null);
 
     /// <summary>Gets the square tile dimension (width and height) for a <see cref="WorldSize"/>.</summary>
     /// <param name="size">World size enum value.</param>

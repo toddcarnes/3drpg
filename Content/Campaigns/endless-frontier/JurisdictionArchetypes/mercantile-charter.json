@@ -1,0 +1,207 @@
+{
+  "id": "mercantile-charter",
+  "name": "Mercantile Charter",
+  "description": "Town charter balancing trade prosperity with strict property and contract enforcement.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 9,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 29,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 10,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 69,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 30,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 70,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.5,
+    "witnessMemoryFadeDays": 14,
+    "heatDecayPerDay": 6,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": true,
+    "coldCaseDays": 30,
+    "outOfRegionDecayMultiplier": 1.4,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 90,
+    "rumorSpreadIntervalMinutes": 60,
+    "intimidationSuppressDc": 15,
+    "disguiseDeceptionDc": 14,
+    "basePerceptionRangeFeet": 60,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 50,
+    "baseReportDelayMinutes": 5,
+    "maxRumorHops": 3,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 14,
+    "maxDetentionHoursBeforeTrial": 24,
+    "mode": "MagistrateHearing",
+    "allowAppeal": true,
+    "defenseSkillIds": [
+      "persuasion",
+      "insight",
+      "history"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "mercantile",
+    "trade",
+    "charter"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.25,
+      "heatMultiplier": 1.25,
+      "jailHoursMultiplier": 1.25,
+      "bailMultiplier": 1.5,
+      "category": "Theft",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.25,
+      "jailHoursMultiplier": 1.25,
+      "bailMultiplier": 1.5,
+      "category": "Fraud",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Restricted",
+      "bountyMultiplier": 1.25,
+      "heatMultiplier": 1.25,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Contraband",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.2,
+      "heatMultiplier": 1.2,
+      "jailHoursMultiplier": 1.2,
+      "bailMultiplier": 2.0,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": true
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "MerchantLeague",
+    "Guild",
+    "City",
+    "Town"
+  ],
+  "excludedFactionCategories": [
+    "Cult",
+    "CriminalOrganization",
+    "Tribe"
+  ],
+  "namePattern": "{settlement} Mercantile Charter",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 1.1,
+  "heatMultiplier": 1.1,
+  "jailHoursMultiplier": 1.1,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.5,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "guard",
+      "name": "Charter Investigator",
+      "role": "Investigator",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": true,
+      "bribeDc": 16,
+      "id": "charter-investigator",
+      "alertEscalationMinutes": 5
+    },
+    {
+      "monsterTemplateId": "guard",
+      "name": "Charter Guard",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": false,
+      "bribeDc": 18,
+      "id": "charter-guard",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "MerchantLeague",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "charter-council",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "free-merchants-league",
+      "weightMultiplier": 1.5,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

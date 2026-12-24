@@ -1,0 +1,47 @@
+{
+  "id": "caravan-crossroads",
+  "name": "Caravan Crossroads",
+  "description": "Busy caravan stop with brisk restocking and competitive trade prices.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 8,
+  "tags": [
+    "trade",
+    "caravan",
+    "bustling"
+  ],
+  "settings": {
+    "valuablesSellFraction": 1.0,
+    "equipmentSellFraction": 0.6,
+    "buyPriceMultiplier": 0.9,
+    "serviceTierShift": 1,
+    "magicItemSellFraction": 0.55,
+    "restockIntervalHoursMultiplier": 0.75,
+    "spellcastingCostMultiplier": 0.9
+  },
+  "reputationPriceModifiers": [
+    {
+      "sellMultiplierDelta": 0.05,
+      "reputationTierId": "friendly",
+      "buyMultiplierDelta": -0.1,
+      "serviceMultiplierDelta": -0.1
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "JurisdictionArchetype",
+      "targetValue": "mercantile-charter",
+      "weightMultiplier": 2.0
+    },
+    {
+      "targetKind": "JurisdictionArchetype",
+      "targetValue": "free-port-charter",
+      "weightMultiplier": 2.2
+    },
+    {
+      "targetKind": "FactionCategory",
+      "targetValue": "MerchantLeague",
+      "weightMultiplier": 1.8
+    }
+  ]
+}

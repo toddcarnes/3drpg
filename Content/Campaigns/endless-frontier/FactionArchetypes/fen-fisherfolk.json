@@ -1,0 +1,101 @@
+{
+  "id": "fen-fisherfolk",
+  "name": "Fen Fisherfolk",
+  "description": "Marshland trappers and fishers who keep to themselves and trade in reeds and eels.",
+  "category": "Tribe",
+  "alignment": "Neutral",
+  "reputationScale": {
+    "defaultValue": 0,
+    "startingValue": 0,
+    "minValue": -100,
+    "tiers": [
+      {
+        "vendorAccess": false,
+        "minValue": -100,
+        "name": "Hostile",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "maxValue": -40,
+        "questAccess": false,
+        "id": "hostile",
+        "trainingAccess": false,
+        "attitudeMapping": "Hostile"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": -39,
+        "name": "Unfriendly",
+        "guardResponse": "Suspicious",
+        "priceModifierPercent": 15,
+        "maxValue": -1,
+        "questAccess": false,
+        "id": "unfriendly",
+        "trainingAccess": false,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 0,
+        "name": "Neutral",
+        "guardResponse": "Normal",
+        "priceModifierPercent": 0,
+        "maxValue": 29,
+        "questAccess": true,
+        "id": "neutral",
+        "trainingAccess": true,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 30,
+        "name": "Friendly",
+        "guardResponse": "Assist",
+        "priceModifierPercent": -10,
+        "maxValue": 100,
+        "questAccess": true,
+        "id": "friendly",
+        "trainingAccess": true,
+        "attitudeMapping": "Friendly"
+      }
+    ],
+    "maxValue": 100
+  },
+  "weight": 9,
+  "tags": [
+    "fishers",
+    "marsh",
+    "tribe"
+  ],
+  "themeTags": [
+    "frontier",
+    "temperate",
+    "wilds"
+  ],
+  "anyBiomeIds": [
+    "river-marsh"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2
+  ],
+  "relationPreferences": [
+    {
+      "weight": 10,
+      "relationType": "Friendly",
+      "targetCategory": "Tribe"
+    },
+    {
+      "weight": 8,
+      "relationType": "Unfriendly",
+      "targetCategory": "Town"
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "nomad-bazaar",
+      "weightMultiplier": 1.6,
+      "targetKind": "EconomyArchetype"
+    }
+  ],
+  "version": 1
+}

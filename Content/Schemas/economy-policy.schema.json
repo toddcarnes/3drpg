@@ -34,6 +34,8 @@
       "type": "array",
       "items": { "$ref": "#/definitions/priceModifierRule" }
     },
+    "restockIntervalHoursMultiplier": { "type": "number", "minimum": 0.25, "maximum": 5.0, "default": 1.0 },
+    "serviceTierShift": { "type": "integer", "minimum": -3, "maximum": 3, "default": 0 },
     "migrations": {
       "type": "array",
       "items": { "$ref": "#/definitions/economyPolicyMigration" }

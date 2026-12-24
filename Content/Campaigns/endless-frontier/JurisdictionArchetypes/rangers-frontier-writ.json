@@ -1,0 +1,191 @@
+{
+  "id": "rangers-frontier-writ",
+  "name": "Rangers Frontier Writ",
+  "description": "Writ law enforced by roving rangers and bounty hunters with little patience for courts.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 11,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 34,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 12,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 74,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 35,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 75,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.5,
+    "witnessMemoryFadeDays": 14,
+    "heatDecayPerDay": 5,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": false,
+    "coldCaseDays": 30,
+    "outOfRegionDecayMultiplier": 1.6,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 110,
+    "rumorSpreadIntervalMinutes": 45,
+    "intimidationSuppressDc": 14,
+    "disguiseDeceptionDc": 13,
+    "basePerceptionRangeFeet": 70,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 50,
+    "baseReportDelayMinutes": 5,
+    "maxRumorHops": 4,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 13,
+    "maxDetentionHoursBeforeTrial": 24,
+    "mode": "SimplifiedFine",
+    "allowAppeal": false,
+    "defenseSkillIds": [
+      "persuasion",
+      "survival",
+      "insight"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "frontier",
+    "ranger",
+    "writ"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Restricted",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Poaching",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Restricted",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Trespass",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.2,
+      "heatMultiplier": 1.2,
+      "jailHoursMultiplier": 1.2,
+      "bailMultiplier": 2.0,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": true
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Guild",
+    "Region",
+    "Town",
+    "Order",
+    "Tribe"
+  ],
+  "excludedFactionCategories": [
+    "CriminalOrganization"
+  ],
+  "namePattern": "{settlement} Frontier Writ",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 1.0,
+  "heatMultiplier": 1.0,
+  "jailHoursMultiplier": 1.0,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.5,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "scout",
+      "name": "Frontier Bounty Hunter",
+      "role": "BountyHunter",
+      "preferNonlethalCapture": true,
+      "backupCount": 1,
+      "corruptible": false,
+      "bribeDc": 16,
+      "id": "frontier-bounty-hunter",
+      "alertEscalationMinutes": 5
+    },
+    {
+      "monsterTemplateId": "scout",
+      "name": "Ranger Patrol",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 1,
+      "corruptible": false,
+      "bribeDc": 17,
+      "id": "ranger-patrol",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Region",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "frontier-marshals-office",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

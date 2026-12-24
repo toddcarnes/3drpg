@@ -1,0 +1,45 @@
+{
+  "id": "frontier-barter",
+  "name": "Frontier Barter",
+  "description": "Cash-poor frontier economy relying on trade goods and smaller merchant purses.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 12,
+  "tags": [
+    "frontier",
+    "barter",
+    "cash-poor"
+  ],
+  "settings": {
+    "valuablesSellFraction": 0.9,
+    "hagglingEnabled": true,
+    "buyPriceMultiplier": 1.1,
+    "equipmentSellFraction": 0.4,
+    "serviceTierShift": -1,
+    "restockIntervalHoursMultiplier": 1.5,
+    "finiteMerchantWealth": true,
+    "magicItemSellFraction": 0.45
+  },
+  "eligibleSettlementTiers": [
+    1,
+    2
+  ],
+  "priceModifiers": [
+    {
+      "id": "barter-haggle",
+      "name": "Barter Haggling",
+      "scope": "All",
+      "multiplierDelta": 0.0,
+      "flatCopperDelta": 0,
+      "priority": 0,
+      "displayLabel": "Barter Economy"
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Tribe",
+      "weightMultiplier": 1.5,
+      "targetKind": "FactionCategory"
+    }
+  ],
+  "version": 1
+}

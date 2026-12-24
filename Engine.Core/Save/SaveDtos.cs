@@ -1123,6 +1123,10 @@ public sealed class WorldGenerationOptionsDto
     /// <summary>Gets or sets whether multi-climate theme blending is enabled.</summary>
     [Key(13)]
     public bool MultiClimateWorld { get; set; } = true;
+
+    /// <summary>Gets or sets the optional player override for generated faction count.</summary>
+    [Key(14)]
+    public int? FactionCount { get; set; }
 }
 
 /// <summary>Procedural world realized-state DTO.</summary>

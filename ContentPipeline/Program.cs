@@ -55,7 +55,10 @@ internal static class Program
         "QuestTemplates",
         "LootTables",
         "NpcTemplates",
-        "NameTables"
+        "NameTables",
+        "FactionArchetypes",
+        "JurisdictionArchetypes",
+        "EconomyArchetypes"
     };
 
     private static readonly Dictionary<string, string> SchemaFiles = new Dictionary<string, string>
@@ -90,7 +93,10 @@ internal static class Program
         ["QuestTemplates"] = "quest-template.schema.json",
         ["LootTables"] = "loot-table.schema.json",
         ["NpcTemplates"] = "npc-template.schema.json",
-        ["NameTables"] = "name-table.schema.json"
+        ["NameTables"] = "name-table.schema.json",
+        ["FactionArchetypes"] = "faction-archetype.schema.json",
+        ["JurisdictionArchetypes"] = "jurisdiction-archetype.schema.json",
+        ["EconomyArchetypes"] = "economy-archetype.schema.json"
     };
 
     /// <summary>

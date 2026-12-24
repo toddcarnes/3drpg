@@ -1,0 +1,113 @@
+{
+  "id": "veiled-cult",
+  "name": "Veiled Cult",
+  "description": "Secretive congregation hoarding ruin relics and whispering of things beneath the barrows.",
+  "category": "Cult",
+  "alignment": "Chaotic Evil",
+  "reputationScale": {
+    "defaultValue": -10,
+    "startingValue": -10,
+    "minValue": -100,
+    "tiers": [
+      {
+        "vendorAccess": false,
+        "minValue": -100,
+        "name": "Hostile",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "maxValue": -40,
+        "questAccess": false,
+        "id": "hostile",
+        "trainingAccess": false,
+        "attitudeMapping": "Hostile"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": -39,
+        "name": "Unfriendly",
+        "guardResponse": "Suspicious",
+        "priceModifierPercent": 15,
+        "maxValue": -1,
+        "questAccess": false,
+        "id": "unfriendly",
+        "trainingAccess": false,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 0,
+        "name": "Neutral",
+        "guardResponse": "Normal",
+        "priceModifierPercent": 0,
+        "maxValue": 29,
+        "questAccess": true,
+        "id": "neutral",
+        "trainingAccess": true,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 30,
+        "name": "Friendly",
+        "guardResponse": "Assist",
+        "priceModifierPercent": -10,
+        "maxValue": 100,
+        "questAccess": true,
+        "id": "friendly",
+        "trainingAccess": true,
+        "attitudeMapping": "Friendly"
+      }
+    ],
+    "maxValue": 100
+  },
+  "weight": 8,
+  "tags": [
+    "cult",
+    "relics",
+    "secret"
+  ],
+  "themeTags": [
+    "frontier",
+    "temperate",
+    "wilds"
+  ],
+  "anyBiomeIds": [
+    "misty-moorlands",
+    "craggy-hills",
+    "glacial-crags"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2
+  ],
+  "relationPreferences": [
+    {
+      "weight": 14,
+      "relationType": "Rival",
+      "targetCategory": "Order"
+    },
+    {
+      "weight": 10,
+      "relationType": "Hostile",
+      "targetCategory": "Militia"
+    },
+    {
+      "weight": 8,
+      "relationType": "Unfriendly",
+      "targetCategory": "Town"
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "barrow-pact",
+      "weightMultiplier": 2.0,
+      "targetKind": "JurisdictionArchetype"
+    },
+    {
+      "targetValue": "arcane-emporium",
+      "weightMultiplier": 1.4,
+      "targetKind": "EconomyArchetype"
+    }
+  ],
+  "version": 1
+}

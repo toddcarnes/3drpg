@@ -1,0 +1,116 @@
+{
+  "id": "wilds-wardens",
+  "name": "Wilds Wardens",
+  "description": "Independent frontier scouts and wardens maintaining expedition camps across uncharted wilds.",
+  "category": "Guild",
+  "alignment": "Neutral Good",
+  "reputationScale": {
+    "defaultValue": 0,
+    "startingValue": 0,
+    "minValue": -100,
+    "tiers": [
+      {
+        "vendorAccess": false,
+        "minValue": -100,
+        "name": "Hostile",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "maxValue": -40,
+        "questAccess": false,
+        "id": "hostile",
+        "trainingAccess": false,
+        "attitudeMapping": "Hostile"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": -39,
+        "name": "Unfriendly",
+        "guardResponse": "Suspicious",
+        "priceModifierPercent": 15,
+        "maxValue": -1,
+        "questAccess": false,
+        "id": "unfriendly",
+        "trainingAccess": false,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 0,
+        "name": "Neutral",
+        "guardResponse": "Normal",
+        "priceModifierPercent": 0,
+        "maxValue": 29,
+        "questAccess": true,
+        "id": "neutral",
+        "trainingAccess": true,
+        "attitudeMapping": "Indifferent"
+      },
+      {
+        "vendorAccess": true,
+        "minValue": 30,
+        "name": "Friendly",
+        "guardResponse": "Assist",
+        "priceModifierPercent": -10,
+        "maxValue": 100,
+        "questAccess": true,
+        "id": "friendly",
+        "trainingAccess": true,
+        "attitudeMapping": "Friendly"
+      }
+    ],
+    "maxValue": 100
+  },
+  "weight": 12,
+  "tags": [
+    "wilds",
+    "wardens",
+    "frontier"
+  ],
+  "themeTags": [
+    "frontier",
+    "temperate",
+    "wilds"
+  ],
+  "anyBiomeIds": [
+    "borderland-woods",
+    "grassy-plains",
+    "craggy-hills",
+    "frozen-timber",
+    "wind-scoured-tundra"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "relationPreferences": [
+    {
+      "weight": 12,
+      "targetArchetypeId": "wildroot-circle",
+      "relationType": "Friendly"
+    },
+    {
+      "weight": 10,
+      "relationType": "Friendly",
+      "targetCategory": "Tribe"
+    },
+    {
+      "weight": 12,
+      "relationType": "Hostile",
+      "targetCategory": "CriminalOrganization"
+    },
+    {
+      "weight": 8,
+      "relationType": "Rival",
+      "targetCategory": "Cult"
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "frontier-marshals-office",
+      "weightMultiplier": 1.5,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

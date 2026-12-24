@@ -1,0 +1,61 @@
+{
+  "id": "mining-boom",
+  "name": "Mining Boom",
+  "description": "Boom town where ore flows freely and weapon and armor prices rise with demand.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 8,
+  "tags": [
+    "mining",
+    "boom",
+    "trade"
+  ],
+  "settings": {
+    "buyPriceMultiplier": 1.15,
+    "restockIntervalHoursMultiplier": 1.25,
+    "equipmentSellFraction": 0.55,
+    "maxSpellLevel": 2
+  },
+  "anyBiomeIds": [
+    "craggy-hills",
+    "glacial-crags",
+    "misty-moorlands"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "priceModifiers": [
+    {
+      "id": "boom-markup",
+      "name": "Boomtown Demand",
+      "scope": "Buy",
+      "multiplierDelta": 0.15,
+      "flatCopperDelta": 0,
+      "priority": 10,
+      "itemTypes": [
+        "Weapon",
+        "Armor"
+      ],
+      "displayLabel": "Demand Surge"
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "prospectors-compact",
+      "weightMultiplier": 3.0,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "stonewright-guild",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "caravan-masters-fraternity",
+      "weightMultiplier": 1.4,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

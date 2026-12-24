@@ -1,0 +1,196 @@
+{
+  "id": "warlords-edict",
+  "name": "Warlord Edict",
+  "description": "Iron-fisted military rule where the warlord is judge, jury, and law.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 4,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 17,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 5,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 49,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 18,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 50,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": false,
+    "bribeMultiplier": 1.5,
+    "witnessMemoryFadeDays": 30,
+    "heatDecayPerDay": 2,
+    "minDaysBeforeDecay": 3,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": false,
+    "coldCaseDays": 60,
+    "outOfRegionDecayMultiplier": 2.5,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 130,
+    "rumorSpreadIntervalMinutes": 30,
+    "intimidationSuppressDc": 12,
+    "disguiseDeceptionDc": 11,
+    "basePerceptionRangeFeet": 80,
+    "allowAnonymousTips": false,
+    "minConfidenceToReport": 35,
+    "baseReportDelayMinutes": 1,
+    "maxRumorHops": 5,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 17,
+    "maxDetentionHoursBeforeTrial": 12,
+    "mode": "MagistrateHearing",
+    "allowAppeal": false,
+    "defenseSkillIds": [
+      "persuasion",
+      "intimidation"
+    ],
+    "allowLegalAdvocate": false,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "authoritarian",
+    "martial",
+    "edict"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.6,
+      "jailHoursMultiplier": 1.5,
+      "bailMultiplier": 2.0,
+      "category": "Assault",
+      "allowBail": false,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.75,
+      "heatMultiplier": 1.75,
+      "jailHoursMultiplier": 1.75,
+      "bailMultiplier": 2.0,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.25,
+      "bailMultiplier": 1.5,
+      "category": "DisturbingPeace",
+      "allowBail": false,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.75,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.5,
+      "bailMultiplier": 1.5,
+      "category": "Bribery",
+      "allowBail": false,
+      "requiresTrial": false
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Region",
+    "Militia",
+    "City",
+    "CriminalOrganization"
+  ],
+  "namePattern": "{settlement} Warlord Edict",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 1.35,
+  "heatMultiplier": 1.4,
+  "jailHoursMultiplier": 1.3,
+  "defaultAllowBail": false,
+  "defaultBailMultiplier": 1.5,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "knight",
+      "name": "Warlord Captain",
+      "role": "Captain",
+      "preferNonlethalCapture": true,
+      "backupCount": 4,
+      "corruptible": false,
+      "bribeDc": 24,
+      "id": "warlord-captain",
+      "alertEscalationMinutes": 3
+    },
+    {
+      "monsterTemplateId": "guard",
+      "name": "Warlord Enforcer",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 4,
+      "corruptible": false,
+      "bribeDc": 20,
+      "id": "warlord-enforcer",
+      "alertEscalationMinutes": 3
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Region",
+      "weightMultiplier": 2.2,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "frostbound-jarls",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

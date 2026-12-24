@@ -32,7 +32,10 @@ public static class ProceduralContentValidator
             && content.QuestTemplates.Count == 0
             && content.LootTables.Count == 0
             && content.NpcTemplates.Count == 0
-            && content.NameTables.Count == 0)
+            && content.NameTables.Count == 0
+            && content.FactionArchetypes.Count == 0
+            && content.JurisdictionArchetypes.Count == 0
+            && content.EconomyArchetypes.Count == 0)
         {
             return errors;
         }
@@ -49,7 +52,250 @@ public static class ProceduralContentValidator
         ValidateNpcTemplates(content, worldIndex, allFactionIds, errors);
         ValidateWorldgenThemes(content, errors);
         ValidateQuestTemplates(content, worldIndex, allFactionIds, errors);
+        ValidateCivicsArchetypes(content, errors);
         return errors;
+    }
+
+    private static void ValidateCivicsArchetypes(GameContent content, List<string> errors)
+    {
+        var factionArchetypes = content.FactionArchetypes;
+        var jurisdictionArchetypes = content.JurisdictionArchetypes;
+        var economyArchetypes = content.EconomyArchetypes;
+
+        if (factionArchetypes.Count > 0 && !factionArchetypes.Values.Any(a => a.IsFallback))
+        {
+            errors.Add("FactionArchetypes: at least one archetype must be marked isFallback true.");
+        }
+
+        if (jurisdictionArchetypes.Count > 0 && !jurisdictionArchetypes.Values.Any(a => a.IsFallback))
+        {
+            errors.Add("JurisdictionArchetypes: at least one archetype must be marked isFallback true.");
+        }
+
+        if (economyArchetypes.Count > 0 && !economyArchetypes.Values.Any(a => a.IsFallback))
+        {
+            errors.Add("EconomyArchetypes: at least one archetype must be marked isFallback true.");
+        }
+
+        var allReputationTierIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var archetype in factionArchetypes.Values)
+        {
+            var ctx = $"FactionArchetypes/{archetype.Id}";
+            if (archetype.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (string.IsNullOrWhiteSpace(archetype.Alignment))
+            {
+                errors.Add($"{ctx}: alignment must not be empty.");
+            }
+
+            if (archetype.ReputationScale is null || archetype.ReputationScale.Tiers is null || archetype.ReputationScale.Tiers.Count == 0)
+            {
+                errors.Add($"{ctx}: reputationScale with at least one tier is required.");
+            }
+            else
+            {
+                foreach (var tier in archetype.ReputationScale.Tiers)
+                {
+                    allReputationTierIds.Add(tier.Id);
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(archetype.NameTableId) && !content.NameTables.ContainsKey(archetype.NameTableId))
+            {
+                errors.Add($"{ctx}: references unknown name table '{archetype.NameTableId}'.");
+            }
+
+            if (archetype.RequiredArchetypeIds is not null)
+            {
+                foreach (var requiredId in archetype.RequiredArchetypeIds)
+                {
+                    if (string.Equals(requiredId, archetype.Id, StringComparison.OrdinalIgnoreCase))
+                    {
+                        errors.Add($"{ctx}: cannot require itself.");
+                    }
+                    else if (!factionArchetypes.ContainsKey(requiredId))
+                    {
+                        errors.Add($"{ctx}: requiredArchetypeId '{requiredId}' does not exist.");
+                    }
+                }
+            }
+
+            if (archetype.ExcludedArchetypeIds is not null)
+            {
+                foreach (var excludedId in archetype.ExcludedArchetypeIds)
+                {
+                    if (string.Equals(excludedId, archetype.Id, StringComparison.OrdinalIgnoreCase))
+                    {
+                        errors.Add($"{ctx}: cannot exclude itself.");
+                    }
+                    else if (!factionArchetypes.ContainsKey(excludedId))
+                    {
+                        errors.Add($"{ctx}: excludedArchetypeId '{excludedId}' does not exist.");
+                    }
+                }
+            }
+
+            if (archetype.RelationPreferences is not null)
+            {
+                foreach (var pref in archetype.RelationPreferences)
+                {
+                    if (pref.Weight < 1)
+                    {
+                        errors.Add($"{ctx}: relation preference weight must be >= 1.");
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(pref.TargetArchetypeId) && !factionArchetypes.ContainsKey(pref.TargetArchetypeId))
+                    {
+                        errors.Add($"{ctx}: relation preference references unknown archetype '{pref.TargetArchetypeId}'.");
+                    }
+                }
+            }
+
+            ValidateAffinities(ctx, archetype.Affinities, content, errors);
+        }
+
+        foreach (var archetype in jurisdictionArchetypes.Values)
+        {
+            var ctx = $"JurisdictionArchetypes/{archetype.Id}";
+            if (archetype.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (archetype.WantedScale is null || archetype.WantedScale.Tiers is null || archetype.WantedScale.Tiers.Count == 0)
+            {
+                errors.Add($"{ctx}: wantedScale with at least one tier is required.");
+            }
+
+            foreach (var factionId in archetype.EligibleFactionArchetypeIds ?? Array.Empty<string>())
+            {
+                if (!factionArchetypes.ContainsKey(factionId))
+                {
+                    errors.Add($"{ctx}: eligibleFactionArchetypeId '{factionId}' does not exist.");
+                }
+            }
+
+            foreach (var factionId in archetype.ExcludedFactionArchetypeIds ?? Array.Empty<string>())
+            {
+                if (!factionArchetypes.ContainsKey(factionId))
+                {
+                    errors.Add($"{ctx}: excludedFactionArchetypeId '{factionId}' does not exist.");
+                }
+            }
+
+            if (archetype.Authorities is not null)
+            {
+                foreach (var authority in archetype.Authorities)
+                {
+                    if (!string.IsNullOrWhiteSpace(authority.MonsterTemplateId) && !content.Monsters.ContainsKey(authority.MonsterTemplateId))
+                    {
+                        errors.Add($"{ctx}/authority '{authority.Id}': references unknown monster template '{authority.MonsterTemplateId}'.");
+                    }
+
+                    foreach (var fallbackMonster in authority.FallbackMonsterTemplateIds ?? Array.Empty<string>())
+                    {
+                        if (!content.Monsters.ContainsKey(fallbackMonster))
+                        {
+                            errors.Add($"{ctx}/authority '{authority.Id}': references unknown fallback monster template '{fallbackMonster}'.");
+                        }
+                    }
+                }
+            }
+
+            foreach (var rule in archetype.ContrabandRules ?? Array.Empty<ContrabandRuleDefinition>())
+            {
+                if (!content.Crimes.ContainsKey(rule.CrimeId))
+                {
+                    errors.Add($"{ctx}/contraband '{rule.Id}': references unknown crime '{rule.CrimeId}'.");
+                }
+            }
+
+            ValidateAffinities(ctx, archetype.Affinities, content, errors);
+        }
+
+        foreach (var archetype in economyArchetypes.Values)
+        {
+            var ctx = $"EconomyArchetypes/{archetype.Id}";
+            if (archetype.Weight < 1)
+            {
+                errors.Add($"{ctx}: weight must be >= 1.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(archetype.BasePolicyId) && !content.EconomyPolicies.ContainsKey(archetype.BasePolicyId))
+            {
+                errors.Add($"{ctx}: basePolicyId '{archetype.BasePolicyId}' does not exist.");
+            }
+
+            foreach (var jurisdictionId in archetype.EligibleJurisdictionArchetypeIds ?? Array.Empty<string>())
+            {
+                if (!jurisdictionArchetypes.ContainsKey(jurisdictionId))
+                {
+                    errors.Add($"{ctx}: eligibleJurisdictionArchetypeId '{jurisdictionId}' does not exist.");
+                }
+            }
+
+            foreach (var jurisdictionId in archetype.ExcludedJurisdictionArchetypeIds ?? Array.Empty<string>())
+            {
+                if (!jurisdictionArchetypes.ContainsKey(jurisdictionId))
+                {
+                    errors.Add($"{ctx}: excludedJurisdictionArchetypeId '{jurisdictionId}' does not exist.");
+                }
+            }
+
+            foreach (var modifier in archetype.ReputationPriceModifiers ?? Array.Empty<ReputationPriceModifierDefinition>())
+            {
+                if (allReputationTierIds.Count > 0 && !allReputationTierIds.Contains(modifier.ReputationTierId))
+                {
+                    errors.Add($"{ctx}: reputationPriceModifier references unknown reputation tier '{modifier.ReputationTierId}'.");
+                }
+            }
+
+            ValidateAffinities(ctx, archetype.Affinities, content, errors);
+        }
+    }
+
+    private static void ValidateAffinities(
+        string ctx,
+        IReadOnlyList<ArchetypeAffinity>? affinities,
+        GameContent content,
+        List<string> errors)
+    {
+        if (affinities is null)
+        {
+            return;
+        }
+
+        foreach (var affinity in affinities)
+        {
+            if (string.IsNullOrWhiteSpace(affinity.TargetValue))
+            {
+                errors.Add($"{ctx}: affinity targetValue must not be empty.");
+                continue;
+            }
+
+            if (affinity.WeightMultiplier <= 0)
+            {
+                errors.Add($"{ctx}: affinity weightMultiplier must be > 0.");
+            }
+
+            var exists = affinity.TargetKind switch
+            {
+                ArchetypeTargetKind.FactionArchetype => content.FactionArchetypes.ContainsKey(affinity.TargetValue),
+                ArchetypeTargetKind.FactionCategory => Enum.TryParse<FactionCategory>(affinity.TargetValue, true, out _),
+                ArchetypeTargetKind.FactionTag => true,
+                ArchetypeTargetKind.JurisdictionArchetype => content.JurisdictionArchetypes.ContainsKey(affinity.TargetValue),
+                ArchetypeTargetKind.JurisdictionTag => true,
+                ArchetypeTargetKind.EconomyArchetype => content.EconomyArchetypes.ContainsKey(affinity.TargetValue),
+                _ => false,
+            };
+            if (!exists)
+            {
+                errors.Add($"{ctx}: affinity {affinity.TargetKind} target '{affinity.TargetValue}' does not exist.");
+            }
+        }
     }
 
     /// <summary>

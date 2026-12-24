@@ -1,0 +1,200 @@
+{
+  "id": "barrow-pact",
+  "name": "Barrow Pact",
+  "description": "Old frontier covenant blending ancestor veneration, ordeal, and binding oaths.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 9,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 29,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 10,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 64,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 30,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 65,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.4,
+    "witnessMemoryFadeDays": 21,
+    "heatDecayPerDay": 6,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": true,
+    "coldCaseDays": 45,
+    "outOfRegionDecayMultiplier": 1.5,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 95,
+    "rumorSpreadIntervalMinutes": 60,
+    "intimidationSuppressDc": 15,
+    "disguiseDeceptionDc": 14,
+    "basePerceptionRangeFeet": 60,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 50,
+    "baseReportDelayMinutes": 6,
+    "maxRumorHops": 3,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 16,
+    "maxDetentionHoursBeforeTrial": 36,
+    "mode": "FactionTribunal",
+    "allowAppeal": true,
+    "defenseSkillIds": [
+      "persuasion",
+      "insight",
+      "religion",
+      "arcana"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "old",
+    "occult",
+    "pact"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.4,
+      "heatMultiplier": 1.4,
+      "jailHoursMultiplier": 1.4,
+      "bailMultiplier": 1.5,
+      "category": "Bribery",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.4,
+      "heatMultiplier": 1.4,
+      "jailHoursMultiplier": 1.4,
+      "bailMultiplier": 1.5,
+      "category": "FalseAccusation",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.25,
+      "heatMultiplier": 1.25,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Trespass",
+      "allowBail": true,
+      "requiresTrial": false
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Cult",
+    "Order",
+    "Tribe"
+  ],
+  "excludedFactionCategories": [
+    "CriminalOrganization"
+  ],
+  "namePattern": "{settlement} Barrow Pact",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 1.1,
+  "heatMultiplier": 1.1,
+  "jailHoursMultiplier": 1.1,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.5,
+  "defaultRequiresTrial": true,
+  "authorities": [
+    {
+      "monsterTemplateId": "priest",
+      "name": "Pact Warden",
+      "role": "Warden",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": false,
+      "bribeDc": 20,
+      "id": "pact-warden",
+      "alertEscalationMinutes": 5
+    },
+    {
+      "monsterTemplateId": "scout",
+      "name": "Pact Bonekeeper",
+      "role": "Investigator",
+      "preferNonlethalCapture": true,
+      "backupCount": 1,
+      "corruptible": false,
+      "bribeDc": 19,
+      "id": "pact-bonekeeper",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Cult",
+      "weightMultiplier": 2.2,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "veiled-cult",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "barrow-kin",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "lantern-scholars",
+      "weightMultiplier": 1.3,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

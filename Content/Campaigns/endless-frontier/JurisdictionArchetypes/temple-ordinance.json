@@ -1,0 +1,206 @@
+{
+  "id": "temple-ordinance",
+  "name": "Temple Ordinance",
+  "description": "Religious ordinance with penitent courts and stern judgment against oath-breakers and desecrators.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 7,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 24,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 8,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 59,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 25,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 60,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.5,
+    "witnessMemoryFadeDays": 21,
+    "heatDecayPerDay": 4,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": false,
+    "coldCaseDays": 45,
+    "outOfRegionDecayMultiplier": 1.8,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 100,
+    "rumorSpreadIntervalMinutes": 45,
+    "intimidationSuppressDc": 13,
+    "disguiseDeceptionDc": 13,
+    "basePerceptionRangeFeet": 65,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 45,
+    "baseReportDelayMinutes": 4,
+    "maxRumorHops": 3,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 15,
+    "maxDetentionHoursBeforeTrial": 24,
+    "mode": "FactionTribunal",
+    "allowAppeal": true,
+    "defenseSkillIds": [
+      "persuasion",
+      "insight",
+      "religion"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "religious",
+    "order",
+    "strict"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.5,
+      "bailMultiplier": 1.5,
+      "category": "Bribery",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.25,
+      "bailMultiplier": 1.5,
+      "category": "FalseAccusation",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.5,
+      "bailMultiplier": 2.0,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.25,
+      "heatMultiplier": 1.25,
+      "jailHoursMultiplier": 1.25,
+      "bailMultiplier": 1.5,
+      "category": "Theft",
+      "allowBail": true,
+      "requiresTrial": false
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Order",
+    "Town",
+    "City"
+  ],
+  "excludedFactionCategories": [
+    "CriminalOrganization",
+    "Cult",
+    "Tribe"
+  ],
+  "namePattern": "{settlement} Temple Ordinance",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 1.2,
+  "heatMultiplier": 1.2,
+  "jailHoursMultiplier": 1.2,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.5,
+  "defaultRequiresTrial": true,
+  "authorities": [
+    {
+      "monsterTemplateId": "priest",
+      "name": "Temple Warden",
+      "role": "Warden",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": false,
+      "bribeDc": 22,
+      "id": "temple-warden",
+      "alertEscalationMinutes": 5
+    },
+    {
+      "monsterTemplateId": "guard",
+      "name": "Temple Guard",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": false,
+      "bribeDc": 20,
+      "id": "temple-guard",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Order",
+      "weightMultiplier": 2.2,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "hearthkeepers",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "dawn-sentinels",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

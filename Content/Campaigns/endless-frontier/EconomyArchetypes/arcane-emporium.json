@@ -1,0 +1,70 @@
+{
+  "id": "arcane-emporium",
+  "name": "Arcane Emporium",
+  "description": "Rare arcane market offering higher-level spellcasting services and valuable magic trade.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 6,
+  "tags": [
+    "arcane",
+    "magic",
+    "services"
+  ],
+  "settings": {
+    "valuablesSellFraction": 1.0,
+    "equipmentSellFraction": 0.5,
+    "buyPriceMultiplier": 1.25,
+    "maxSpellLevel": 5,
+    "magicItemSellFraction": 0.7,
+    "serviceTierShift": 2
+  },
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Order",
+    "Guild"
+  ],
+  "excludedFactionCategories": [
+    "Tribe",
+    "CriminalOrganization"
+  ],
+  "reputationPriceModifiers": [
+    {
+      "sellMultiplierDelta": 0.05,
+      "reputationTierId": "friendly",
+      "buyMultiplierDelta": -0.1,
+      "serviceMultiplierDelta": -0.1
+    }
+  ],
+  "priceModifiers": [
+    {
+      "id": "arcane-premium",
+      "name": "Arcane Premium",
+      "scope": "Service",
+      "multiplierDelta": 0.1,
+      "flatCopperDelta": 0,
+      "priority": 0,
+      "displayLabel": "Arcane Services"
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "lantern-scholars",
+      "weightMultiplier": 3.0
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "veiled-cult",
+      "weightMultiplier": 1.5
+    },
+    {
+      "targetKind": "JurisdictionArchetype",
+      "targetValue": "barrow-pact",
+      "weightMultiplier": 2.0
+    }
+  ]
+}

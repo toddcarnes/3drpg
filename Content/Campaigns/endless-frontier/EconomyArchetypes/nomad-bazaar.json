@@ -1,0 +1,81 @@
+{
+  "id": "nomad-bazaar",
+  "name": "Nomad Bazaar",
+  "description": "Traveling bazaar with fast-turning stock, lively haggling, and fair barter.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 7,
+  "tags": [
+    "nomad",
+    "bazaar",
+    "haggling"
+  ],
+  "settings": {
+    "restockIntervalHoursMultiplier": 0.85,
+    "buyPriceMultiplier": 0.95,
+    "valuablesSellFraction": 1.05,
+    "equipmentSellFraction": 0.6,
+    "magicItemSellFraction": 0.5
+  },
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Tribe",
+    "MerchantLeague",
+    "CriminalOrganization"
+  ],
+  "excludedFactionCategories": [
+    "Order"
+  ],
+  "attitudePriceModifiers": [
+    {
+      "sellMultiplierDelta": 0.05,
+      "haggleDcDelta": -1,
+      "buyMultiplierDelta": -0.05,
+      "attitude": "Indifferent",
+      "serviceMultiplierDelta": -0.05
+    },
+    {
+      "sellMultiplierDelta": 0.1,
+      "haggleDcDelta": -3,
+      "buyMultiplierDelta": -0.15,
+      "attitude": "Friendly",
+      "serviceMultiplierDelta": -0.15
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "FactionCategory",
+      "targetValue": "Tribe",
+      "weightMultiplier": 2.0
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "barrow-kin",
+      "weightMultiplier": 1.8
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "fen-fisherfolk",
+      "weightMultiplier": 1.8
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "deepwood-clans",
+      "weightMultiplier": 1.8
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "glacier-nomads",
+      "weightMultiplier": 1.8
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "river-trader-league",
+      "weightMultiplier": 1.5
+    }
+  ]
+}

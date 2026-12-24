@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/faction-archetype.schema.json",
+  "title": "Procedural Faction Archetype",
+  "type": "object",
+  "required": ["id", "name", "description", "category", "alignment", "reputationScale"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "category": {
+      "type": "string",
+      "enum": ["Guild", "Order", "Town", "City", "Region", "Militia", "MerchantLeague", "Cult", "CriminalOrganization", "Tribe", "Custom"]
+    },
+    "alignment": { "type": "string", "minLength": 1 },
+    "reputationScale": { "$ref": "#/definitions/reputationScale" },
+    "weight": { "type": "integer", "minimum": 1, "default": 10 },
+    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "themeTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "anyBiomeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleSettlementTiers": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 3 } },
+    "requiredArchetypeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "excludedArchetypeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "nameTableId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "relationPreferences": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/relationPreference" }
+    },
+    "affinities": { "type": "array", "items": { "$ref": "#/definitions/affinity" } },
+    "isFallback": { "type": "boolean", "default": false },
+    "version": { "type": "integer", "minimum": 1, "default": 1 }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "reputationScale": {
+      "type": "object",
+      "required": ["minValue", "maxValue", "defaultValue", "tiers"],
+      "properties": {
+        "minValue": { "type": "integer" },
+        "maxValue": { "type": "integer" },
+        "defaultValue": { "type": "integer" },
+        "startingValue": { "type": "integer" },
+        "tiers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/reputationTier" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "reputationTier": {
+      "type": "object",
+      "required": ["id", "name", "minValue", "maxValue", "attitudeMapping"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "minValue": { "type": "integer" },
+        "maxValue": { "type": "integer" },
+        "attitudeMapping": { "type": "string", "enum": ["Friendly", "Indifferent", "Hostile"] },
+        "priceModifierPercent": { "type": "integer", "minimum": -50, "maximum": 200 },
+        "guardResponse": { "type": "string", "enum": ["Assist", "Normal", "Suspicious", "Detain", "AttackOnSight"] },
+        "vendorAccess": { "type": "boolean" },
+        "trainingAccess": { "type": "boolean" },
+        "questAccess": { "type": "boolean" },
+        "benefits": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "consequences": { "type": "array", "items": { "type": "string", "minLength": 1 } }
+      },
+      "additionalProperties": false
+    },
+    "relationPreference": {
+      "type": "object",
+      "required": ["relationType"],
+      "properties": {
+        "relationType": { "type": "string", "enum": ["Ally", "Friendly", "Neutral", "Unfriendly", "Hostile", "Rival", "Vassal", "Overlord", "AtWar"] },
+        "weight": { "type": "integer", "minimum": 1, "default": 10 },
+        "targetCategory": {
+          "type": "string",
+          "enum": ["Guild", "Order", "Town", "City", "Region", "Militia", "MerchantLeague", "Cult", "CriminalOrganization", "Tribe", "Custom"]
+        },
+        "targetArchetypeId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+      },
+      "additionalProperties": false
+    },
+    "affinity": {
+      "type": "object",
+      "required": ["targetKind", "targetValue"],
+      "properties": {
+        "targetKind": {
+          "type": "string",
+          "enum": ["FactionArchetype", "FactionCategory", "FactionTag", "JurisdictionArchetype", "JurisdictionTag", "EconomyArchetype"]
+        },
+        "targetValue": { "type": "string", "minLength": 1 },
+        "weightMultiplier": { "type": "number", "minimum": 0.01, "maximum": 20.0, "default": 1.0 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

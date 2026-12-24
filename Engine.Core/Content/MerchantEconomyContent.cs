@@ -724,5 +724,7 @@ public sealed record EconomyPolicyDefinition(
     IReadOnlyList<ReputationPriceModifierDefinition>? ReputationPriceModifiers = null,
     IReadOnlyList<AttitudePriceModifierDefinition>? AttitudePriceModifiers = null,
     IReadOnlyList<PriceModifierRuleDefinition>? PriceModifiers = null,
-    IReadOnlyList<EconomyPolicyMigrationDefinition>? Migrations = null)
+    IReadOnlyList<EconomyPolicyMigrationDefinition>? Migrations = null,
+    double RestockIntervalHoursMultiplier = 1.0,
+    int ServiceTierShift = 0)
     : ContentDefinition(Id, Name, Description);

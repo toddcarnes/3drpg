@@ -1,0 +1,64 @@
+{
+  "id": "guild-monopoly",
+  "name": "Guild Monopoly",
+  "description": "Guild-dominated market with restricted access, higher prices, and strong member discounts.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 7,
+  "tags": [
+    "guild",
+    "monopoly",
+    "restricted"
+  ],
+  "settings": {
+    "buyPriceMultiplier": 1.2,
+    "valuablesSellFraction": 0.95,
+    "serviceTierShift": 1,
+    "equipmentSellFraction": 0.45,
+    "magicItemSellFraction": 0.5
+  },
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Guild",
+    "MerchantLeague"
+  ],
+  "eligibleJurisdictionArchetypeIds": [
+    "guild-compact",
+    "mercantile-charter"
+  ],
+  "reputationPriceModifiers": [
+    {
+      "sellMultiplierDelta": 0.05,
+      "reputationTierId": "friendly",
+      "buyMultiplierDelta": -0.15,
+      "serviceMultiplierDelta": -0.1
+    }
+  ],
+  "priceModifiers": [
+    {
+      "id": "monopoly-markup",
+      "name": "Guild Monopoly",
+      "scope": "Buy",
+      "multiplierDelta": 0.1,
+      "flatCopperDelta": 0,
+      "priority": 0,
+      "displayLabel": "Monopoly Prices"
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "FactionCategory",
+      "targetValue": "Guild",
+      "weightMultiplier": 2.0
+    },
+    {
+      "targetKind": "JurisdictionArchetype",
+      "targetValue": "guild-compact",
+      "weightMultiplier": 2.5
+    }
+  ]
+}

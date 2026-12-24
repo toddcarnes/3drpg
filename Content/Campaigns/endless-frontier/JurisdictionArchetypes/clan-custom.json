@@ -1,0 +1,204 @@
+{
+  "id": "clan-custom",
+  "name": "Clan Custom",
+  "description": "Elder-led customary law emphasizing restitution, blood-price, and clan reconciliation over imprisonment.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 14,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 39,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 15,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 79,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 40,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 80,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.2,
+    "witnessMemoryFadeDays": 21,
+    "heatDecayPerDay": 8,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": true,
+    "coldCaseDays": 45,
+    "outOfRegionDecayMultiplier": 1.2,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 80,
+    "rumorSpreadIntervalMinutes": 90,
+    "intimidationSuppressDc": 16,
+    "disguiseDeceptionDc": 15,
+    "basePerceptionRangeFeet": 50,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 60,
+    "baseReportDelayMinutes": 10,
+    "maxRumorHops": 2,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 13,
+    "maxDetentionHoursBeforeTrial": 48,
+    "mode": "FactionTribunal",
+    "allowAppeal": false,
+    "defenseSkillIds": [
+      "persuasion",
+      "insight",
+      "survival"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "tribal",
+    "custom",
+    "elder"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 0.75,
+      "heatMultiplier": 0.75,
+      "jailHoursMultiplier": 0.5,
+      "bailMultiplier": 1.0,
+      "category": "Theft",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 0.75,
+      "heatMultiplier": 0.75,
+      "jailHoursMultiplier": 0.5,
+      "bailMultiplier": 1.0,
+      "category": "Assault",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.25,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Restricted",
+      "bountyMultiplier": 0.5,
+      "heatMultiplier": 0.5,
+      "jailHoursMultiplier": 0.5,
+      "bailMultiplier": 1.0,
+      "category": "Trespass",
+      "allowBail": true,
+      "requiresTrial": false
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Tribe",
+    "Region"
+  ],
+  "excludedFactionCategories": [
+    "CriminalOrganization",
+    "Cult"
+  ],
+  "namePattern": "{settlement} Clan Custom",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 0.85,
+  "heatMultiplier": 0.85,
+  "jailHoursMultiplier": 0.75,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.0,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "scout",
+      "name": "Clan Warden",
+      "role": "Warden",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": false,
+      "bribeDc": 16,
+      "id": "clan-warden",
+      "alertEscalationMinutes": 10
+    },
+    {
+      "monsterTemplateId": "scout",
+      "name": "Clan Hunter",
+      "role": "BountyHunter",
+      "preferNonlethalCapture": true,
+      "backupCount": 1,
+      "corruptible": false,
+      "bribeDc": 16,
+      "id": "clan-hunter",
+      "alertEscalationMinutes": 10
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Tribe",
+      "weightMultiplier": 2.5,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "barrow-kin",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "glacier-nomads",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

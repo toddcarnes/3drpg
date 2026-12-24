@@ -1,0 +1,18 @@
+{
+  "id": "srd-default-economy",
+  "name": "SRD Default Economy",
+  "description": "Balanced SRD 5.2.1 baseline economy with standard pricing and full spellcasting service access.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 10,
+  "tags": [
+    "standard",
+    "baseline"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "isFallback": true,
+  "version": 1
+}

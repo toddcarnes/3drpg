@@ -1,0 +1,202 @@
+{
+  "id": "martial-watch-law",
+  "name": "Martial Watch Law",
+  "description": "Strict garrison edicts with curfews, swift detention, and harsh penalties for disturbing the peace.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 4,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 19,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 5,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 54,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 20,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 55,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": false,
+    "bribeMultiplier": 1.5,
+    "witnessMemoryFadeDays": 30,
+    "heatDecayPerDay": 3,
+    "minDaysBeforeDecay": 2,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": false,
+    "coldCaseDays": 60,
+    "outOfRegionDecayMultiplier": 2.0,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 120,
+    "rumorSpreadIntervalMinutes": 30,
+    "intimidationSuppressDc": 14,
+    "disguiseDeceptionDc": 12,
+    "basePerceptionRangeFeet": 75,
+    "allowAnonymousTips": false,
+    "minConfidenceToReport": 40,
+    "baseReportDelayMinutes": 2,
+    "maxRumorHops": 4,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 15,
+    "maxDetentionHoursBeforeTrial": 24,
+    "mode": "MagistrateHearing",
+    "allowAppeal": true,
+    "defenseSkillIds": [
+      "persuasion",
+      "deception",
+      "insight"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "martial",
+    "strict",
+    "law"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.25,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.5,
+      "bailMultiplier": 2.0,
+      "category": "Assault",
+      "allowBail": false,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.5,
+      "bailMultiplier": 1.5,
+      "category": "DisturbingPeace",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.25,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Trespass",
+      "allowBail": false,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.5,
+      "heatMultiplier": 1.5,
+      "jailHoursMultiplier": 1.5,
+      "bailMultiplier": 2.0,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": true
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Militia",
+    "Region",
+    "Town",
+    "City"
+  ],
+  "excludedFactionCategories": [
+    "CriminalOrganization",
+    "Cult",
+    "Tribe"
+  ],
+  "namePattern": "{settlement} Martial Watch Law",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 1.2,
+  "heatMultiplier": 1.25,
+  "jailHoursMultiplier": 1.2,
+  "defaultAllowBail": false,
+  "defaultBailMultiplier": 1.5,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "knight",
+      "name": "Watch Captain",
+      "role": "Captain",
+      "preferNonlethalCapture": true,
+      "backupCount": 3,
+      "corruptible": false,
+      "bribeDc": 20,
+      "id": "watch-captain",
+      "alertEscalationMinutes": 3
+    },
+    {
+      "monsterTemplateId": "guard",
+      "name": "Watch Patrol",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 3,
+      "corruptible": false,
+      "bribeDc": 18,
+      "id": "watch-patrol",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Militia",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "frontier-militia",
+      "weightMultiplier": 1.8,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}

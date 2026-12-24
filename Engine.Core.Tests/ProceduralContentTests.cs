@@ -126,7 +126,15 @@ public sealed class ProceduralContentTests
         foreach (var factionId in expectedFactions)
         {
             Assert.Contains(factionId, content.Factions.Keys);
+            Assert.Contains(factionId, content.FactionArchetypes.Keys);
         }
+
+        Assert.True(content.FactionArchetypes.Count >= 20);
+        Assert.True(content.JurisdictionArchetypes.Count >= 10);
+        Assert.True(content.EconomyArchetypes.Count >= 10);
+        Assert.Contains(content.FactionArchetypes.Values, a => a.IsFallback);
+        Assert.Contains(content.JurisdictionArchetypes.Values, a => a.IsFallback);
+        Assert.Contains(content.EconomyArchetypes.Values, a => a.IsFallback);
 
         Assert.Contains("frontier-common-law", content.Jurisdictions.Keys);
         Assert.True(content.Jurisdictions["frontier-common-law"].LegalCode.Count >= 6);

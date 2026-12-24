@@ -1,0 +1,67 @@
+{
+  "id": "mercenary-encampment",
+  "name": "Mercenary Encampment",
+  "description": "Camp economy flush with cheap weapons and armor but short on comfort and arcane services.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 8,
+  "tags": [
+    "mercenary",
+    "camp",
+    "military"
+  ],
+  "settings": {
+    "valuablesSellFraction": 0.95,
+    "equipmentSellFraction": 0.65,
+    "buyPriceMultiplier": 0.85,
+    "maxSpellLevel": 1,
+    "magicItemSellFraction": 0.45,
+    "restockIntervalHoursMultiplier": 0.8,
+    "serviceTierShift": -1
+  },
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Guild",
+    "CriminalOrganization",
+    "Militia"
+  ],
+  "excludedFactionCategories": [
+    "Order"
+  ],
+  "priceModifiers": [
+    {
+      "id": "war-gear",
+      "name": "War Gear Discount",
+      "scope": "Buy",
+      "multiplierDelta": -0.1,
+      "flatCopperDelta": 0,
+      "priority": 5,
+      "itemTypes": [
+        "Weapon",
+        "Armor"
+      ],
+      "displayLabel": "War Surplus"
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "broken-crown-company",
+      "weightMultiplier": 3.0
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "iron-raiders",
+      "weightMultiplier": 1.8
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "frontier-militia",
+      "weightMultiplier": 1.5
+    }
+  ]
+}

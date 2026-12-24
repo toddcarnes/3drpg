@@ -1,0 +1,48 @@
+{
+  "id": "subsistence-scarcity",
+  "name": "Subsistence Scarcity",
+  "description": "Poor frontier hamlet where supplies are scarce, bartering is absent, and prices are steep.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 8,
+  "tags": [
+    "scarcity",
+    "poor",
+    "frontier"
+  ],
+  "settings": {
+    "serviceTierShift": -2,
+    "buyPriceMultiplier": 1.35,
+    "maxSpellLevel": 1,
+    "valuablesSellFraction": 0.8,
+    "magicItemSellFraction": 0.35,
+    "equipmentSellFraction": 0.35,
+    "maxPriceMultiplier": 4.5,
+    "spellcastingCostMultiplier": 1.25,
+    "hagglingEnabled": false,
+    "finiteMerchantWealth": true,
+    "restockIntervalHoursMultiplier": 2.5,
+    "minPriceMultiplier": 0.3
+  },
+  "eligibleSettlementTiers": [
+    1
+  ],
+  "priceModifiers": [
+    {
+      "id": "scarcity-markup",
+      "name": "Frontier Scarcity",
+      "scope": "All",
+      "multiplierDelta": 0.1,
+      "flatCopperDelta": 0,
+      "priority": 0,
+      "displayLabel": "Scarcity"
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "FactionCategory",
+      "targetValue": "Tribe",
+      "weightMultiplier": 1.5
+    }
+  ]
+}

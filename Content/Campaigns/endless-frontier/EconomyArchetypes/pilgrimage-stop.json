@@ -1,0 +1,85 @@
+{
+  "id": "pilgrimage-stop",
+  "name": "Pilgrimage Stop",
+  "description": "Wayfarer stop offering cut-rate healing and religious services to travelers.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 8,
+  "tags": [
+    "pilgrimage",
+    "healing",
+    "services"
+  ],
+  "settings": {
+    "spellcastingCostMultiplier": 0.85,
+    "buyPriceMultiplier": 1.05,
+    "serviceTierShift": 1
+  },
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "Order"
+  ],
+  "excludedFactionCategories": [
+    "CriminalOrganization"
+  ],
+  "eligibleJurisdictionArchetypeIds": [
+    "temple-ordinance",
+    "barrow-pact"
+  ],
+  "reputationPriceModifiers": [
+    {
+      "sellMultiplierDelta": 0.0,
+      "reputationTierId": "friendly",
+      "buyMultiplierDelta": -0.1,
+      "serviceMultiplierDelta": -0.15
+    }
+  ],
+  "attitudePriceModifiers": [
+    {
+      "sellMultiplierDelta": 0.05,
+      "haggleDcDelta": -2,
+      "buyMultiplierDelta": -0.1,
+      "attitude": "Friendly",
+      "serviceMultiplierDelta": -0.15
+    },
+    {
+      "sellMultiplierDelta": 0.1,
+      "haggleDcDelta": -4,
+      "buyMultiplierDelta": -0.15,
+      "attitude": "Helpful",
+      "serviceMultiplierDelta": -0.2
+    }
+  ],
+  "priceModifiers": [
+    {
+      "id": "pilgrim-services",
+      "name": "Pilgrimage Services",
+      "scope": "Service",
+      "multiplierDelta": -0.1,
+      "flatCopperDelta": 0,
+      "priority": 5,
+      "displayLabel": "Pilgrimage Discount"
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "FactionCategory",
+      "targetValue": "Order",
+      "weightMultiplier": 2.2
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "hearthkeepers",
+      "weightMultiplier": 3.0
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "dawn-sentinels",
+      "weightMultiplier": 2.0
+    }
+  ]
+}

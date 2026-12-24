@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/jurisdiction-archetype.schema.json",
+  "title": "Procedural Jurisdiction Archetype",
+  "type": "object",
+  "required": ["id", "name", "description", "wantedScale", "decayPolicy", "witnessRules", "trialProcedure"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "wantedScale": { "$ref": "#/definitions/wantedScale" },
+    "decayPolicy": { "$ref": "#/definitions/decayPolicy" },
+    "witnessRules": { "$ref": "#/definitions/witnessRules" },
+    "trialProcedure": { "$ref": "#/definitions/trialProcedure" },
+    "lawPolicy": { "type": "array", "items": { "$ref": "#/definitions/crimePolicyRule" } },
+    "weight": { "type": "integer", "minimum": 1, "default": 10 },
+    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "themeTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "anyBiomeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleSettlementTiers": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 3 } },
+    "eligibleFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "excludedFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "eligibleFactionTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleFactionArchetypeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "excludedFactionArchetypeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "namePattern": { "type": "string", "minLength": 1 },
+    "defaultLegalStatus": { "type": "string", "enum": ["Illegal", "Restricted", "Permitted", "CapitalOffense"] },
+    "bountyMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+    "heatMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+    "jailHoursMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+    "defaultAllowBail": { "type": "boolean" },
+    "defaultBailMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+    "defaultRequiresTrial": { "type": "boolean" },
+    "authorities": { "type": "array", "items": { "$ref": "#/definitions/authorityTemplate" } },
+    "contrabandRules": { "type": "array", "items": { "$ref": "#/definitions/contrabandRule" } },
+    "affinities": { "type": "array", "items": { "$ref": "#/definitions/affinity" } },
+    "isFallback": { "type": "boolean", "default": false },
+    "version": { "type": "integer", "minimum": 1, "default": 1 }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "factionCategory": {
+      "type": "string",
+      "enum": ["Guild", "Order", "Town", "City", "Region", "Militia", "MerchantLeague", "Cult", "CriminalOrganization", "Tribe", "Custom"]
+    },
+    "wantedScale": {
+      "type": "object",
+      "required": ["minHeat", "maxHeat", "tiers"],
+      "properties": {
+        "minHeat": { "type": "integer", "minimum": 0 },
+        "maxHeat": { "type": "integer", "minimum": 1 },
+        "maxCriminalHistory": { "type": "integer", "minimum": 0 },
+        "tiers": { "type": "array", "minItems": 1, "items": { "$ref": "#/definitions/wantedTier" } }
+      },
+      "additionalProperties": false
+    },
+    "wantedTier": {
+      "type": "object",
+      "required": ["id", "name", "minHeat", "maxHeat", "guardResponse"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "minHeat": { "type": "integer", "minimum": 0 },
+        "maxHeat": { "type": "integer", "minimum": 0 },
+        "guardResponse": { "type": "string", "enum": ["Ignore", "Monitor", "Question", "FineOrArrest", "Subdue", "AttackOnSight"] },
+        "priceModifierPercent": { "type": "integer", "minimum": -50, "maximum": 200 },
+        "vendorAccess": { "type": "boolean" },
+        "dialogueBlocked": { "type": "boolean" },
+        "postsWarrants": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "decayPolicy": {
+      "type": "object",
+      "required": ["heatDecayPerDay", "outOfRegionDecayMultiplier", "bountyDecayPerDayCopper", "witnessMemoryFadeDays", "coldCaseDays"],
+      "properties": {
+        "heatDecayPerDay": { "type": "integer", "minimum": 0 },
+        "outOfRegionDecayMultiplier": { "type": "number", "minimum": 1.0, "maximum": 10.0 },
+        "bountyDecayPerDayCopper": { "type": "integer", "minimum": 0 },
+        "minDaysBeforeDecay": { "type": "integer", "minimum": 0 },
+        "witnessMemoryFadeDays": { "type": "integer", "minimum": 1 },
+        "coldCaseDays": { "type": "integer", "minimum": 1 },
+        "clearOnSentenceServed": { "type": "boolean" },
+        "clearOnFinePaid": { "type": "boolean" },
+        "allowBribeClearance": { "type": "boolean" },
+        "bribeMultiplier": { "type": "number", "minimum": 0.0, "maximum": 5.0 }
+      },
+      "additionalProperties": false
+    },
+    "witnessRules": {
+      "type": "object",
+      "required": ["basePerceptionRangeFeet", "shoutAlarmRangeFeet", "baseReportDelayMinutes", "rumorSpreadIntervalMinutes", "maxRumorHops", "minConfidenceToReport", "evidenceWeightThreshold"],
+      "properties": {
+        "basePerceptionRangeFeet": { "type": "integer", "minimum": 5, "maximum": 300 },
+        "shoutAlarmRangeFeet": { "type": "integer", "minimum": 0, "maximum": 300 },
+        "baseReportDelayMinutes": { "type": "integer", "minimum": 0 },
+        "rumorSpreadIntervalMinutes": { "type": "integer", "minimum": 1 },
+        "maxRumorHops": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "minConfidenceToReport": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "disguiseDeceptionDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "intimidationSuppressDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "allowAnonymousTips": { "type": "boolean" },
+        "evidenceWeightThreshold": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "trialProcedure": {
+      "type": "object",
+      "required": ["mode", "baseDefenseDc"],
+      "properties": {
+        "mode": { "type": "string", "enum": ["SimplifiedFine", "MagistrateHearing", "FormalTrial", "FactionTribunal"] },
+        "baseDefenseDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "defenseSkillIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "evidenceDcModifierPerPoint": { "type": "integer", "minimum": 0, "maximum": 10 },
+        "allowLegalAdvocate": { "type": "boolean" },
+        "allowAppeal": { "type": "boolean" },
+        "maxDetentionHoursBeforeTrial": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "crimePolicyRule": {
+      "type": "object",
+      "required": ["legalStatus"],
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["Theft", "Pickpocket", "Burglary", "Trespass", "Assault", "AttemptedMurder", "Murder", "Vandalism", "Smuggling", "Contraband", "Fraud", "Impersonation", "Poaching", "DisturbingPeace", "Bribery", "Jailbreak", "AidingEscape", "ResistingArrest", "FalseAccusation", "Custom"]
+        },
+        "severity": { "type": "string", "enum": ["Infraction", "Misdemeanor", "Felony", "Capital"] },
+        "legalStatus": { "type": "string", "enum": ["Illegal", "Restricted", "Permitted", "CapitalOffense"] },
+        "bountyMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+        "heatMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+        "jailHoursMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+        "allowBail": { "type": "boolean" },
+        "bailMultiplier": { "type": "number", "minimum": 0.0, "maximum": 10.0 },
+        "requiresTrial": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "authorityTemplate": {
+      "type": "object",
+      "required": ["id", "name", "role"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "role": { "type": "string", "enum": ["PatrolGuard", "CheckpointSentry", "Investigator", "Warden", "Captain", "Magistrate", "BountyHunter"] },
+        "monsterTemplateId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "fallbackMonsterTemplateIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "preferNonlethalCapture": { "type": "boolean" },
+        "corruptible": { "type": "boolean" },
+        "bribeDc": { "type": "integer", "minimum": 1, "maximum": 30 },
+        "alertEscalationMinutes": { "type": "integer", "minimum": 1 },
+        "backupCount": { "type": "integer", "minimum": 0, "maximum": 20 }
+      },
+      "additionalProperties": false
+    },
+    "contrabandRule": {
+      "type": "object",
+      "required": ["id", "name", "legality", "crimeId"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
+        "legality": { "type": "string", "enum": ["Banned", "PermitRequired", "Taxed", "StolenOnly"] },
+        "crimeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "itemIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "itemTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+        "fenceMarkupPercent": { "type": "integer", "minimum": -90, "maximum": 300 },
+        "confiscateOnInspection": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "affinity": {
+      "type": "object",
+      "required": ["targetKind", "targetValue"],
+      "properties": {
+        "targetKind": { "type": "string", "enum": ["FactionArchetype", "FactionCategory", "FactionTag", "JurisdictionArchetype", "JurisdictionTag", "EconomyArchetype"] },
+        "targetValue": { "type": "string", "minLength": 1 },
+        "weightMultiplier": { "type": "number", "minimum": 0.01, "maximum": 20.0, "default": 1.0 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

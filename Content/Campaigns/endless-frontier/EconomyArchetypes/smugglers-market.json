@@ -1,0 +1,99 @@
+{
+  "id": "smugglers-market",
+  "name": "Smugglers Market",
+  "description": "Shady market where fences thrive, contraband is overlooked, and haggling is cutthroat.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 7,
+  "tags": [
+    "smugglers",
+    "black-market",
+    "contraband"
+  ],
+  "settings": {
+    "allowFenceLaundering": true,
+    "valuablesSellFraction": 1.15,
+    "equipmentSellFraction": 0.5,
+    "buyPriceMultiplier": 1.1,
+    "enforceContrabandConfiscation": false,
+    "magicItemSellFraction": 0.6
+  },
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "eligibleFactionCategories": [
+    "CriminalOrganization",
+    "MerchantLeague",
+    "City"
+  ],
+  "excludedFactionCategories": [
+    "Order",
+    "Cult"
+  ],
+  "eligibleJurisdictionArchetypeIds": [
+    "free-port-charter",
+    "outlaw-camp-code"
+  ],
+  "attitudePriceModifiers": [
+    {
+      "sellMultiplierDelta": -0.1,
+      "haggleDcDelta": 4,
+      "buyMultiplierDelta": 0.25,
+      "attitude": "Hostile",
+      "serviceMultiplierDelta": 0.25
+    },
+    {
+      "sellMultiplierDelta": -0.05,
+      "haggleDcDelta": 2,
+      "buyMultiplierDelta": 0.1,
+      "attitude": "Unfriendly",
+      "serviceMultiplierDelta": 0.1
+    }
+  ],
+  "priceModifiers": [
+    {
+      "id": "contraband-deal",
+      "name": "Black Market Deal",
+      "scope": "Buy",
+      "multiplierDelta": -0.15,
+      "flatCopperDelta": 0,
+      "priority": 5,
+      "itemTags": [
+        "contraband"
+      ],
+      "factionIds": [
+        "{controller}"
+      ],
+      "displayLabel": "Contraband Discount"
+    }
+  ],
+  "version": 1,
+  "affinities": [
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "drowned-rats",
+      "weightMultiplier": 3.0
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "night-market-syndicate",
+      "weightMultiplier": 3.0
+    },
+    {
+      "targetKind": "FactionArchetype",
+      "targetValue": "iron-raiders",
+      "weightMultiplier": 2.0
+    },
+    {
+      "targetKind": "JurisdictionArchetype",
+      "targetValue": "outlaw-camp-code",
+      "weightMultiplier": 2.5
+    },
+    {
+      "targetKind": "JurisdictionArchetype",
+      "targetValue": "free-port-charter",
+      "weightMultiplier": 2.0
+    }
+  ]
+}

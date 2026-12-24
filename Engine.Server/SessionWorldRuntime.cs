@@ -45,6 +45,20 @@ public sealed class MerchantRuntimeState
 /// </summary>
 public sealed class SessionWorldRuntime
 {
+    private readonly Dictionary<string, FactionDefinition> activeFactions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, JurisdictionDefinition> activeJurisdictions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, SettlementCivics> settlementCivicsBySite = new(StringComparer.OrdinalIgnoreCase);
+    private GameContent? contentReference;
+
+    /// <summary>Gets generated world civic roster when this runtime belongs to a procedural world.</summary>
+    public WorldCivics? GeneratedCivics { get; private set; }
+
+    /// <summary>Gets active factions for this session (generated roster in procedural worlds; static content otherwise).</summary>
+    public IReadOnlyDictionary<string, FactionDefinition> ActiveFactions => this.activeFactions;
+
+    /// <summary>Gets active jurisdictions for this session (generated per settlement in procedural worlds; static content otherwise).</summary>
+    public IReadOnlyDictionary<string, JurisdictionDefinition> ActiveJurisdictions => this.activeJurisdictions;
+
     /// <summary>Gets string/enum world variables.</summary>
     public Dictionary<string, string> Variables { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -72,27 +86,141 @@ public sealed class SessionWorldRuntime
     /// <summary>Gets active dialogue state per player id.</summary>
     public Dictionary<Guid, (string DialogueId, string NodeId)> ActiveDialogues { get; } = new();
 
-    /// <summary>Initializes defaults from the session's composed GameContent.</summary>
+    /// <summary>Initializes defaults from the session's composed GameContent (hand-crafted campaigns).</summary>
     /// <param name="content">Composed GameContent.</param>
     /// <returns>Initialized runtime state.</returns>
     public static SessionWorldRuntime Create(GameContent content)
     {
-        var runtime = new SessionWorldRuntime();
+        var runtime = new SessionWorldRuntime { contentReference = content };
+        runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: true);
+
+        foreach (var faction in content.Factions.Values)
+        {
+            runtime.activeFactions[faction.Id] = faction;
+            runtime.FactionReputations.TryAdd(faction.Id, 0);
+        }
+
+        foreach (var jurisdiction in content.Jurisdictions.Values)
+        {
+            runtime.activeJurisdictions[jurisdiction.Id] = jurisdiction;
+            runtime.Jurisdictions.TryAdd(jurisdiction.Id, (0, 0));
+        }
+
+        return runtime;
+    }
+
+    /// <summary>
+    /// Initializes runtime state for a procedural world using generated-only active factions and jurisdictions.
+    /// Static pack factions remain resolvable for content references but are not seeded as active world factions.
+    /// </summary>
+    /// <param name="content">Composed GameContent.</param>
+    /// <param name="worldCivics">Generated world civic roster.</param>
+    /// <returns>Initialized procedural-world runtime state.</returns>
+    public static SessionWorldRuntime CreateForProceduralWorld(GameContent content, WorldCivics worldCivics)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(worldCivics);
+        var runtime = new SessionWorldRuntime { contentReference = content, GeneratedCivics = worldCivics };
+        runtime.SeedCatalogsAndMerchants(content, includeCatalogFactions: false);
+
+        foreach (var generatedFaction in worldCivics.Factions)
+        {
+            var definition = generatedFaction.Definition;
+            runtime.activeFactions[definition.Id] = definition;
+            var initial = definition.ReputationScale?.StartingValue ?? definition.ReputationScale?.DefaultValue ?? 0;
+            runtime.FactionReputations[definition.Id] = initial;
+        }
+
+        return runtime;
+    }
+
+    /// <summary>Lazily generates and caches settlement civics for a procedural-world settlement, seeding jurisdiction state.</summary>
+    /// <param name="site">Settlement overland site.</param>
+    /// <param name="content">Composed GameContent.</param>
+    /// <param name="isStartingSite">Whether this is the party's starting settlement.</param>
+    /// <returns>Cached or newly generated settlement civics.</returns>
+    public SettlementCivics GetOrGenerateSettlementCivics(OverlandSite site, GameContent content, bool isStartingSite = false)
+    {
+        ArgumentNullException.ThrowIfNull(site);
+        ArgumentNullException.ThrowIfNull(content);
+        if (this.GeneratedCivics is null)
+        {
+            throw new InvalidOperationException("Settlement civics can only be generated for a procedural-world runtime created with CreateForProceduralWorld.");
+        }
+
+        if (this.settlementCivicsBySite.TryGetValue(site.SiteId, out var existing))
+        {
+            return existing;
+        }
+
+        var civics = CivicsGenerator.GenerateSettlementCivics(this.GeneratedCivics, site, content, isStartingSite);
+        this.settlementCivicsBySite[site.SiteId] = civics;
+        this.activeJurisdictions[civics.Jurisdiction.Id] = civics.Jurisdiction;
+        this.Jurisdictions.TryAdd(civics.Jurisdiction.Id, (0, 0));
+        this.FactionReputations.TryAdd(civics.ControllingFactionId, 0);
+        return civics;
+    }
+
+    /// <summary>Attempts to retrieve cached settlement civics for a site.</summary>
+    /// <param name="siteId">Settlement site id.</param>
+    /// <param name="civics">Cached civics when present.</param>
+    /// <returns>True when settlement civics have been generated.</returns>
+    public bool TryGetSettlementCivics(string siteId, out SettlementCivics? civics)
+        => this.settlementCivicsBySite.TryGetValue(siteId, out civics);
+
+    /// <summary>Gets the cached generated jurisdiction for a settlement site.</summary>
+    /// <param name="siteId">Settlement site id.</param>
+    /// <returns>Generated jurisdiction or null when not yet generated.</returns>
+    public JurisdictionDefinition? GetJurisdictionForSite(string siteId)
+        => this.settlementCivicsBySite.TryGetValue(siteId, out var civics) ? civics.Jurisdiction : null;
+
+    /// <summary>Gets the cached generated economy policy for a settlement site.</summary>
+    /// <param name="siteId">Settlement site id.</param>
+    /// <returns>Generated economy policy or null when not yet generated.</returns>
+    public EconomyPolicyDefinition? GetEconomyPolicyForSite(string siteId)
+        => this.settlementCivicsBySite.TryGetValue(siteId, out var civics) ? civics.EconomyPolicy : null;
+
+    /// <summary>Resolves a faction definition by id across active factions and fallback static content.</summary>
+    /// <param name="factionId">Faction id.</param>
+    /// <param name="content">Optional composed content for static fallback lookup.</param>
+    /// <returns>Resolved faction definition or null.</returns>
+    public FactionDefinition? FindFaction(string factionId, GameContent? content = null)
+    {
+        if (this.activeFactions.TryGetValue(factionId, out var active))
+        {
+            return active;
+        }
+
+        if (this.contentReference is not null && this.contentReference.Factions.TryGetValue(factionId, out var staticFaction))
+        {
+            return staticFaction;
+        }
+
+        if (content is not null && content.Factions.TryGetValue(factionId, out var fallbackFaction))
+        {
+            return fallbackFaction;
+        }
+
+        return null;
+    }
+
+    private void SeedCatalogsAndMerchants(GameContent content, bool includeCatalogFactions)
+    {
         foreach (var catalog in content.WorldStates.Values)
         {
             if (catalog.Variables is not null)
             {
                 foreach (var v in catalog.Variables)
                 {
-                    runtime.Variables.TryAdd(v.Key, v.DefaultValue);
+                    this.Variables.TryAdd(v.Key, v.DefaultValue);
                 }
             }
 
-            if (catalog.Factions is not null)
+            if (includeCatalogFactions && catalog.Factions is not null)
             {
                 foreach (var f in catalog.Factions)
                 {
-                    runtime.FactionReputations.TryAdd(f.Id, f.DefaultReputation);
+                    this.FactionReputations.TryAdd(f.Id, f.DefaultReputation);
                 }
             }
 
@@ -100,7 +228,7 @@ public sealed class SessionWorldRuntime
             {
                 foreach (var npc in catalog.Npcs)
                 {
-                    runtime.NpcAttitudes.TryAdd(npc.Id, npc.DefaultAttitude);
+                    this.NpcAttitudes.TryAdd(npc.Id, npc.DefaultAttitude);
                 }
             }
 
@@ -108,14 +236,9 @@ public sealed class SessionWorldRuntime
             {
                 foreach (var region in catalog.Regions)
                 {
-                    runtime.RegionStates.TryAdd(region.Id, region.DefaultState);
+                    this.RegionStates.TryAdd(region.Id, region.DefaultState);
                 }
             }
-        }
-
-        foreach (var faction in content.Factions.Values)
-        {
-            runtime.FactionReputations.TryAdd(faction.Id, 0);
         }
 
         foreach (var merchant in content.Merchants.Values)
@@ -134,15 +257,8 @@ public sealed class SessionWorldRuntime
                 }
             }
 
-            runtime.Merchants[merchant.Id] = mState;
+            this.Merchants[merchant.Id] = mState;
         }
-
-        foreach (var jurisdiction in content.Jurisdictions.Values)
-        {
-            runtime.Jurisdictions.TryAdd(jurisdiction.Id, (0, 0));
-        }
-
-        return runtime;
     }
 
     /// <summary>Evaluates a typed ConditionExpression AST against current world, game, and actor state.</summary>
@@ -435,7 +551,7 @@ public sealed class SessionWorldRuntime
                     var delta = effect.IntValue ?? 0;
                     var next = Math.Clamp(this.FactionReputations.GetValueOrDefault(effect.TargetId) + delta, -100, 100);
                     this.FactionReputations[effect.TargetId] = next;
-                    var fname = content.Factions.TryGetValue(effect.TargetId, out var fd) ? fd.Name : effect.TargetId;
+                    var fname = this.FindFaction(effect.TargetId, content)?.Name ?? effect.TargetId;
                     feedback.Add($"Reputation with {fname} {(delta >= 0 ? "+" : string.Empty)}{delta} (now {next}).");
                     break;
                 }
@@ -683,7 +799,7 @@ public sealed class SessionWorldRuntime
                 {
                     var nextRep = Math.Clamp(this.FactionReputations.GetValueOrDefault(factionId) + delta, -100, 100);
                     this.FactionReputations[factionId] = nextRep;
-                    var fname = content.Factions.TryGetValue(factionId, out var fd) ? fd.Name : factionId;
+                    var fname = this.FindFaction(factionId, content)?.Name ?? factionId;
                     feedback.Add($"Quest Reward: {fname} reputation {(delta >= 0 ? "+" : string.Empty)}{delta} (now {nextRep})");
                 }
             }

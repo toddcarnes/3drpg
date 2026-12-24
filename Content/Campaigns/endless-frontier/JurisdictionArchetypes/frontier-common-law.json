@@ -1,0 +1,190 @@
+{
+  "id": "frontier-common-law",
+  "name": "Frontier Common Law",
+  "description": "Standard frontier settlement charter enforced by local wardens and militia across procedural settlements.",
+  "wantedScale": {
+    "minHeat": 0,
+    "tiers": [
+      {
+        "vendorAccess": true,
+        "maxHeat": 9,
+        "name": "Law-Abiding",
+        "guardResponse": "Ignore",
+        "priceModifierPercent": 0,
+        "dialogueBlocked": false,
+        "minHeat": 0,
+        "id": "clean",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": true,
+        "maxHeat": 29,
+        "name": "Suspect",
+        "guardResponse": "Question",
+        "priceModifierPercent": 10,
+        "dialogueBlocked": false,
+        "minHeat": 10,
+        "id": "suspect",
+        "postsWarrants": false
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 69,
+        "name": "Wanted",
+        "guardResponse": "FineOrArrest",
+        "priceModifierPercent": 25,
+        "dialogueBlocked": false,
+        "minHeat": 30,
+        "id": "wanted",
+        "postsWarrants": true
+      },
+      {
+        "vendorAccess": false,
+        "maxHeat": 100,
+        "name": "Notorious Outlaw",
+        "guardResponse": "AttackOnSight",
+        "priceModifierPercent": 50,
+        "dialogueBlocked": true,
+        "minHeat": 70,
+        "id": "outlaw",
+        "postsWarrants": true
+      }
+    ],
+    "maxCriminalHistory": 50,
+    "maxHeat": 100
+  },
+  "decayPolicy": {
+    "clearOnFinePaid": true,
+    "bribeMultiplier": 1.5,
+    "witnessMemoryFadeDays": 14,
+    "heatDecayPerDay": 5,
+    "minDaysBeforeDecay": 1,
+    "bountyDecayPerDayCopper": 0,
+    "allowBribeClearance": true,
+    "coldCaseDays": 30,
+    "outOfRegionDecayMultiplier": 1.5,
+    "clearOnSentenceServed": true
+  },
+  "witnessRules": {
+    "shoutAlarmRangeFeet": 90,
+    "rumorSpreadIntervalMinutes": 60,
+    "intimidationSuppressDc": 15,
+    "disguiseDeceptionDc": 14,
+    "basePerceptionRangeFeet": 60,
+    "allowAnonymousTips": true,
+    "minConfidenceToReport": 50,
+    "baseReportDelayMinutes": 5,
+    "maxRumorHops": 3,
+    "evidenceWeightThreshold": 2
+  },
+  "trialProcedure": {
+    "baseDefenseDc": 14,
+    "maxDetentionHoursBeforeTrial": 24,
+    "mode": "MagistrateHearing",
+    "allowAppeal": true,
+    "defenseSkillIds": [
+      "persuasion",
+      "deception",
+      "insight"
+    ],
+    "allowLegalAdvocate": true,
+    "evidenceDcModifierPerPoint": 2
+  },
+  "weight": 10,
+  "tags": [
+    "frontier",
+    "common-law"
+  ],
+  "lawPolicy": [
+    {
+      "legalStatus": "CapitalOffense",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 2.0,
+      "category": "Murder",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 2.0,
+      "category": "Assault",
+      "allowBail": true,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Jailbreak",
+      "allowBail": false,
+      "requiresTrial": true
+    },
+    {
+      "legalStatus": "Restricted",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.5,
+      "category": "Contraband",
+      "allowBail": true,
+      "requiresTrial": false
+    },
+    {
+      "legalStatus": "Illegal",
+      "bountyMultiplier": 1.0,
+      "heatMultiplier": 1.0,
+      "jailHoursMultiplier": 1.0,
+      "bailMultiplier": 1.0,
+      "category": "Trespass",
+      "allowBail": true,
+      "requiresTrial": false
+    }
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "namePattern": "{settlement} {name}",
+  "defaultLegalStatus": "Illegal",
+  "bountyMultiplier": 1.0,
+  "heatMultiplier": 1.0,
+  "jailHoursMultiplier": 1.0,
+  "defaultAllowBail": true,
+  "defaultBailMultiplier": 1.5,
+  "defaultRequiresTrial": false,
+  "authorities": [
+    {
+      "monsterTemplateId": "guard",
+      "name": "Frontier Patrol Warden",
+      "role": "PatrolGuard",
+      "preferNonlethalCapture": true,
+      "backupCount": 2,
+      "corruptible": false,
+      "bribeDc": 18,
+      "id": "frontier-patrol-warden",
+      "alertEscalationMinutes": 5
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "Militia",
+      "weightMultiplier": 1.6,
+      "targetKind": "FactionCategory"
+    },
+    {
+      "targetValue": "frontier-militia",
+      "weightMultiplier": 1.5,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "isFallback": true,
+  "version": 1
+}

@@ -927,6 +927,7 @@ public static class SaveCodec
             HazardIntensity = state.GenerationOptions.HazardIntensity,
             MaxDangerTier = state.GenerationOptions.MaxDangerTier,
             MultiClimateWorld = state.GenerationOptions.MultiClimateWorld,
+            FactionCount = state.GenerationOptions.FactionCount,
         },
         PartyOverlandPosition = state.PartyOverlandPosition is { } pos
             ? new OverlandCoordinateDto { X = pos.X, Y = pos.Y }
@@ -969,7 +970,8 @@ public static class SaveCodec
                 WildlifeAbundance: dto.GenerationOptions.WildlifeAbundance,
                 HazardIntensity: dto.GenerationOptions.HazardIntensity,
                 MaxDangerTier: dto.GenerationOptions.MaxDangerTier,
-                MultiClimateWorld: dto.GenerationOptions.MultiClimateWorld).Normalize(),
+                MultiClimateWorld: dto.GenerationOptions.MultiClimateWorld,
+                FactionCount: dto.GenerationOptions.FactionCount).Normalize(),
         dto.PartyOverlandPosition is null
             ? null
             : new OverlandCoordinate(dto.PartyOverlandPosition.X, dto.PartyOverlandPosition.Y),

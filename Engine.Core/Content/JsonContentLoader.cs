@@ -162,6 +162,7 @@ public sealed class JsonContentLoader : IContentLoader
             "WorldStates", "Dialogues", "Quests", "Localizations", "Factions", "Crimes", "Jurisdictions",
             "Merchants", "Services", "CraftingRecipes", "EconomyPolicies",
             "WorldgenThemes", "QuestTemplates", "LootTables", "NpcTemplates", "NameTables",
+            "FactionArchetypes", "JurisdictionArchetypes", "EconomyArchetypes",
         };
         var hash = ComputeContentHash(this.contentRoot, folders);
         return new GameContent
@@ -197,6 +198,9 @@ public sealed class JsonContentLoader : IContentLoader
             LootTables = LoadOptionalType<LootTableDefinition>(this.contentRoot, "LootTables", this.settings),
             NpcTemplates = LoadOptionalType<NpcTemplateDefinition>(this.contentRoot, "NpcTemplates", this.settings),
             NameTables = LoadOptionalType<NameTableDefinition>(this.contentRoot, "NameTables", this.settings),
+            FactionArchetypes = LoadOptionalType<FactionArchetypeDefinition>(this.contentRoot, "FactionArchetypes", this.settings),
+            JurisdictionArchetypes = LoadOptionalType<JurisdictionArchetypeDefinition>(this.contentRoot, "JurisdictionArchetypes", this.settings),
+            EconomyArchetypes = LoadOptionalType<EconomyArchetypeDefinition>(this.contentRoot, "EconomyArchetypes", this.settings),
             Version = new ContentVersion(1, 0, 0, hash),
             LoadedAt = DateTime.UtcNow,
         };

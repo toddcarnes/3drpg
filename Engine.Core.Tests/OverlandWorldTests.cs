@@ -492,7 +492,8 @@ public sealed class OverlandWorldTests
             WildlifeAbundance: 0.40,
             HazardIntensity: 0.55,
             MaxDangerTier: 8,
-            MultiClimateWorld: true);
+            MultiClimateWorld: true,
+            FactionCount: 7);
 
         var map = OverlandGenerator.Generate(777888UL, content, "wilds-borderlands", customOptions, presetId: "borderlands-standard");
         var state = CreateOverlandGameState(map);

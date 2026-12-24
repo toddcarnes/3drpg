@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://3drpg.dev/schemas/economy-archetype.schema.json",
+  "title": "Procedural Economy Archetype",
+  "type": "object",
+  "required": ["id", "name", "description"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "name": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "basePolicyId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "settings": { "$ref": "#/definitions/settingsDelta" },
+    "weight": { "type": "integer", "minimum": 1, "default": 10 },
+    "tags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "themeTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "anyBiomeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleSettlementTiers": { "type": "array", "items": { "type": "integer", "minimum": 1, "maximum": 3 } },
+    "eligibleFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "excludedFactionCategories": { "type": "array", "items": { "$ref": "#/definitions/factionCategory" } },
+    "eligibleFactionTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleJurisdictionArchetypeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "excludedJurisdictionArchetypeIds": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "eligibleJurisdictionTags": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9-]+$" } },
+    "reputationPriceModifiers": { "type": "array", "items": { "$ref": "#/definitions/reputationPriceModifier" } },
+    "attitudePriceModifiers": { "type": "array", "items": { "$ref": "#/definitions/attitudePriceModifier" } },
+    "priceModifiers": { "type": "array", "items": { "$ref": "#/definitions/priceModifierRule" } },
+    "affinities": { "type": "array", "items": { "$ref": "#/definitions/affinity" } },
+    "isFallback": { "type": "boolean", "default": false },
+    "version": { "type": "integer", "minimum": 1, "default": 1 }
+  },
+  "additionalProperties": false,
+  "definitions": {
+    "factionCategory": {
+      "type": "string",
+      "enum": ["Guild", "Order", "Town", "City", "Region", "Militia", "MerchantLeague", "Cult", "CriminalOrganization", "Tribe", "Custom"]
+    },
+    "settingsDelta": {
+      "type": "object",
+      "properties": {
+        "hagglingEnabled": { "type": "boolean" },
+        "finiteMerchantWealth": { "type": "boolean" },
+        "buyPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0 },
+        "equipmentSellFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0 },
+        "valuablesSellFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0 },
+        "magicItemSellFraction": { "type": "number", "minimum": 0.0, "maximum": 2.0 },
+        "minPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0 },
+        "maxPriceMultiplier": { "type": "number", "exclusiveMinimum": 0.0 },
+        "enforceContrabandConfiscation": { "type": "boolean" },
+        "allowFenceLaundering": { "type": "boolean" },
+        "roundingMode": { "type": "string", "enum": ["NearestCopper", "RoundUpCopper", "RoundDownCopper"] },
+        "spellcastingCostMultiplier": { "type": "number", "minimum": 0.1, "maximum": 10.0 },
+        "maxSpellLevel": { "type": "integer", "minimum": 0, "maximum": 9 },
+        "restockIntervalHoursMultiplier": { "type": "number", "minimum": 0.25, "maximum": 5.0 },
+        "serviceTierShift": { "type": "integer", "minimum": -3, "maximum": 3 }
+      },
+      "additionalProperties": false
+    },
+    "reputationPriceModifier": {
+      "type": "object",
+      "required": ["reputationTierId"],
+      "properties": {
+        "reputationTierId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "factionId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "buyMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0 },
+        "sellMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0 },
+        "serviceMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0 }
+      },
+      "additionalProperties": false
+    },
+    "attitudePriceModifier": {
+      "type": "object",
+      "required": ["attitude"],
+      "properties": {
+        "attitude": { "type": "string", "enum": ["Hostile", "Unfriendly", "Indifferent", "Friendly", "Helpful", "Charmed"] },
+        "buyMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0 },
+        "sellMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0 },
+        "serviceMultiplierDelta": { "type": "number", "minimum": -0.9, "maximum": 5.0 },
+        "haggleDcDelta": { "type": "integer", "minimum": -10, "maximum": 15 }
+      },
+      "additionalProperties": false
+    },
+    "priceModifierRule": {
+      "type": "object",
+      "required": ["id", "name", "scope"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+        "name": { "type": "string", "minLength": 1 },
+        "scope": { "type": "string", "enum": ["Buy", "Sell", "Service", "All"] },
+        "multiplierDelta": { "type": "number", "minimum": -0.95, "maximum": 5.0 },
+        "flatCopperDelta": { "type": "integer" },
+        "priority": { "type": "integer" },
+        "regionIds": { "type": "array", "items": { "type": "string", "pattern": "^(\\{siteId\\}|[a-z0-9-]+)$" } },
+        "factionIds": { "type": "array", "items": { "type": "string", "pattern": "^(\\{controller\\}|[a-z0-9-]+)$" } },
+        "itemTypes": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "itemTags": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "visibleToPlayer": { "type": "boolean" },
+        "displayLabel": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "affinity": {
+      "type": "object",
+      "required": ["targetKind", "targetValue"],
+      "properties": {
+        "targetKind": { "type": "string", "enum": ["FactionArchetype", "FactionCategory", "FactionTag", "JurisdictionArchetype", "JurisdictionTag", "EconomyArchetype"] },
+        "targetValue": { "type": "string", "minLength": 1 },
+        "weightMultiplier": { "type": "number", "minimum": 0.01, "maximum": 20.0, "default": 1.0 }
+      },
+      "additionalProperties": false
+    }
+  }
+}

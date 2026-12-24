@@ -1,0 +1,72 @@
+{
+  "id": "frozen-outpost",
+  "name": "Frozen Outpost",
+  "description": "Frigid frontier outpost where cold-weather gear is costly and supplies arrive slowly.",
+  "basePolicyId": "srd-default-economy",
+  "weight": 9,
+  "tags": [
+    "frozen",
+    "outpost",
+    "cold"
+  ],
+  "settings": {
+    "valuablesSellFraction": 0.95,
+    "equipmentSellFraction": 0.45,
+    "buyPriceMultiplier": 1.25,
+    "maxSpellLevel": 1,
+    "magicItemSellFraction": 0.45,
+    "restockIntervalHoursMultiplier": 2.0,
+    "serviceTierShift": -1
+  },
+  "themeTags": [
+    "arctic",
+    "frost",
+    "cold"
+  ],
+  "anyBiomeIds": [
+    "wind-scoured-tundra",
+    "glacial-crags",
+    "frozen-timber"
+  ],
+  "eligibleSettlementTiers": [
+    1,
+    2,
+    3
+  ],
+  "attitudePriceModifiers": [
+    {
+      "sellMultiplierDelta": -0.05,
+      "haggleDcDelta": 1,
+      "buyMultiplierDelta": 0.05,
+      "attitude": "Indifferent",
+      "serviceMultiplierDelta": 0.05
+    }
+  ],
+  "priceModifiers": [
+    {
+      "id": "winter-markup",
+      "name": "Winter Gear Markup",
+      "scope": "Buy",
+      "multiplierDelta": 0.1,
+      "flatCopperDelta": 0,
+      "priority": 0,
+      "itemTags": [
+        "cold",
+        "winter"
+      ]
+    }
+  ],
+  "affinities": [
+    {
+      "targetValue": "glacier-nomads",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    },
+    {
+      "targetValue": "frostbound-jarls",
+      "weightMultiplier": 2.0,
+      "targetKind": "FactionArchetype"
+    }
+  ],
+  "version": 1
+}
