@@ -799,6 +799,210 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.True(map.Overland.Tiles.Length > 0);
     }
 
+    [Fact]
+    public async Task ProceduralLobby_UpdateWorldSettingsValidatesAndAppliesToStartedWorld()
+    {
+        var universalModDir = Path.Combine(this.tempDir, "packs", "mods", "universal-gear");
+        Directory.CreateDirectory(universalModDir);
+        File.WriteAllText(Path.Combine(universalModDir, "pack.json"), """
+            { "id": "universal-gear", "name": "Universal Gear", "description": "SRD-only gear", "kind": "mod", "version": "1.0.0", "dependencies": [{ "id": "base-srd" }] }
+            """);
+        var storage = new ServerStoragePaths(
+            this.tempDir,
+            Path.Combine(this.tempDir, "saves"),
+            Path.Combine(this.tempDir, "packs"),
+            Path.Combine(this.tempDir, "profiles.db"),
+            Path.Combine(this.tempDir, "settings.json"));
+        storage.EnsureDirectoriesExist();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(FindContentRoot()),
+            storage.SavesDirectory,
+            storage.ProfileDatabasePath,
+            storagePaths: storage);
+        var host = Assert.IsType<CreateProfileResponse>(await runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = "settingshost",
+            Password = "password123",
+        }));
+        var character = await CreateSimpleVaultCharacterAsync(runtime, host.PlayerId, "Kael");
+
+        LobbySettingsMessage SettingsFor(WorldCreationSettingsMessage world) => new()
+        {
+            Name = "Settings Lobby",
+            Visibility = 2,
+            MaxPlayers = 1,
+            MaxSpectators = 4,
+            Password = "pw",
+            MulticlassingEnabled = true,
+            MilestoneLeveling = true,
+            EncumbranceVariant = true,
+            WorldCreation = world,
+        };
+
+        var created = Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = host.PlayerId,
+            DisplayName = "Host",
+            Settings = SettingsFor(new WorldCreationSettingsMessage
+            {
+                CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                WorldName = "Before",
+                WorldSize = (int)WorldSize.Small,
+            }),
+        }));
+        var lobbyId = created.Lobby.LobbyId;
+
+        var guestId = Guid.NewGuid();
+        Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new JoinLobbyRequest
+        {
+            PlayerId = guestId,
+            LobbyId = lobbyId,
+            DisplayName = "Guest",
+            Role = 1,
+            Password = "pw",
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+            Ready = true,
+        }));
+
+        var updatedWorld = new WorldCreationSettingsMessage
+        {
+            CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+            ModPackIds = new[] { "universal-gear" },
+            WorldName = "After",
+            WorldgenPresetId = "frozen-frontier",
+            WorldgenThemeId = "frostbound-reaches",
+            WorldSeed = 777UL,
+            WorldSize = (int)WorldSize.Large,
+            Options = new WorldGenerationOptionsMessage
+            {
+                WaterCoverage = 0.30,
+                TemperatureBias = -0.50,
+                MoistureBias = 0.25,
+                Ruggedness = 0.80,
+                RiverDensity = 0.65,
+                SettlementDensity = 0.90,
+                SiteDensity = 0.75,
+                RoadDensity = 0.55,
+                MonsterAbundance = 0.45,
+                WildlifeAbundance = 0.35,
+                HazardIntensity = 0.60,
+                MaxDangerTier = 12,
+                MultiClimateWorld = false,
+                FactionCount = 7,
+            },
+        };
+        var updated = Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new UpdateLobbySettingsRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+            Settings = SettingsFor(updatedWorld),
+        }));
+        Assert.Equal("After", updated.Lobby.Settings.WorldCreation.WorldName);
+        Assert.Equal("frozen-frontier", updated.Lobby.Settings.WorldCreation.WorldgenPresetId);
+        Assert.Equal("frostbound-reaches", updated.Lobby.Settings.WorldCreation.WorldgenThemeId);
+        Assert.Equal(777UL, updated.Lobby.Settings.WorldCreation.WorldSeed);
+        Assert.Equal((int)WorldSize.Large, updated.Lobby.Settings.WorldCreation.WorldSize);
+        Assert.Equal(new[] { "universal-gear" }, updated.Lobby.Settings.WorldCreation.ModPackIds);
+        Assert.Equal(0.30, updated.Lobby.Settings.WorldCreation.Options!.WaterCoverage);
+        Assert.Equal(12, updated.Lobby.Settings.WorldCreation.Options.MaxDangerTier);
+        Assert.False(updated.Lobby.Settings.WorldCreation.Options.MultiClimateWorld);
+        Assert.Equal(7, updated.Lobby.Settings.WorldCreation.Options.FactionCount);
+        Assert.False(Assert.Single(updated.Lobby.Members, m => m.PlayerId == host.PlayerId).IsReady);
+
+        // Non-host cannot update world settings.
+        var denied = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new UpdateLobbySettingsRequest
+        {
+            PlayerId = guestId,
+            LobbyId = lobbyId,
+            Settings = SettingsFor(updatedWorld),
+        }));
+        Assert.Equal("lobby_error", denied.Code);
+
+        // Validation failures leave the applied settings untouched.
+        var badOptionCases = new (WorldCreationSettingsMessage World, string ExpectedCode)[]
+        {
+            (new WorldCreationSettingsMessage { CampaignId = CoreProtectedContent.DefaultProceduralCampaignId, Options = new WorldGenerationOptionsMessage { WaterCoverage = 0.9 } }, "invalid_worldgen_options"),
+            (new WorldCreationSettingsMessage { CampaignId = CoreProtectedContent.DefaultProceduralCampaignId, Options = new WorldGenerationOptionsMessage { FactionCount = 13 } }, "invalid_worldgen_options"),
+            (new WorldCreationSettingsMessage { CampaignId = CoreProtectedContent.DefaultProceduralCampaignId, WorldgenPresetId = "missing-preset" }, "invalid_worldgen_preset"),
+            (new WorldCreationSettingsMessage { CampaignId = CoreProtectedContent.DefaultProceduralCampaignId, WorldgenThemeId = "missing-theme" }, "invalid_worldgen_theme"),
+            (new WorldCreationSettingsMessage { CampaignId = CoreProtectedContent.DefaultProceduralCampaignId, WorldSize = 99 }, "invalid_world_size"),
+        };
+        foreach (var (badWorld, expectedCode) in badOptionCases)
+        {
+            var rejected = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new UpdateLobbySettingsRequest
+            {
+                PlayerId = host.PlayerId,
+                LobbyId = lobbyId,
+                Settings = SettingsFor(badWorld),
+            }));
+            Assert.Equal(expectedCode, rejected.Code);
+        }
+
+        var unchanged = Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new GetLobbyStateRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+        }));
+        Assert.Equal("After", unchanged.Lobby.Settings.WorldCreation.WorldName);
+        Assert.Equal(777UL, unchanged.Lobby.Settings.WorldCreation.WorldSeed);
+
+        await runtime.HandleAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+            TargetPlayerId = host.PlayerId,
+            CharacterId = character.Id,
+        });
+        Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+            Ready = true,
+        }));
+        var started = Assert.IsType<LobbyStartedEvent>(await runtime.HandleAsync(new StartLobbyRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+        }));
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == started.GameId);
+        Assert.Equal("After", session.WorldName);
+        Assert.Equal(777UL, session.WorldSeed);
+        Assert.Equal("frostbound-reaches", session.WorldgenThemeId);
+        Assert.Equal("frozen-frontier", session.WorldgenPresetId);
+        Assert.Equal(new[] { "universal-gear" }, session.ModPackIds);
+        Assert.NotNull(session.State.ProceduralWorld);
+        var options = session.State.ProceduralWorld!.GenerationOptions;
+        Assert.Equal(WorldSize.Large, options.Size);
+        Assert.Equal(0.30, options.WaterCoverage, 3);
+        Assert.Equal(-0.50, options.TemperatureBias, 3);
+        Assert.Equal(0.25, options.MoistureBias, 3);
+        Assert.Equal(0.80, options.Ruggedness, 3);
+        Assert.Equal(0.65, options.RiverDensity, 3);
+        Assert.Equal(0.90, options.SettlementDensity, 3);
+        Assert.Equal(0.75, options.SiteDensity, 3);
+        Assert.Equal(0.55, options.RoadDensity, 3);
+        Assert.Equal(0.45, options.MonsterAbundance, 3);
+        Assert.Equal(0.35, options.WildlifeAbundance, 3);
+        Assert.Equal(0.60, options.HazardIntensity, 3);
+        Assert.Equal(12, options.MaxDangerTier);
+        Assert.False(options.MultiClimateWorld);
+        Assert.Equal(7, options.FactionCount);
+        Assert.Equal(7, options.GetEffectiveFactionCount());
+
+        // Starting the game locks settings.
+        var afterStart = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new UpdateLobbySettingsRequest
+        {
+            PlayerId = host.PlayerId,
+            LobbyId = lobbyId,
+            Settings = SettingsFor(updatedWorld),
+        }));
+        Assert.Equal("lobby_error", afterStart.Code);
+    }
+
     private async Task<(GameServerRuntime Runtime, CreateProfileResponse Profile, Guid GameId)> StartProceduralSessionAsync(
         string seedLabel,
         LobbySettingsMessage settings,

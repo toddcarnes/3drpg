@@ -272,6 +272,84 @@ public sealed class ProtocolRoundTripTests
     }
 
     [Fact]
+    public void WorldCreationAndUpdateLobbySettings_RoundTripAllWorldgenFields()
+    {
+        var playerId = Guid.NewGuid();
+        var lobbyId = Guid.NewGuid();
+        var request = RoundTrip(new UpdateLobbySettingsRequest
+        {
+            PlayerId = playerId,
+            LobbyId = lobbyId,
+            Settings = new LobbySettingsMessage
+            {
+                Name = "World Lobby",
+                Visibility = 1,
+                MaxPlayers = 4,
+                MaxSpectators = 8,
+                Password = "pw",
+                MulticlassingEnabled = true,
+                MilestoneLeveling = true,
+                EncumbranceVariant = true,
+                WeightlessCoins = true,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = "endless-frontier",
+                    ModPackIds = new[] { "universal-gear", "mod-two" },
+                    WorldName = "Roundtrip World",
+                    WorldgenThemeId = "frostbound-reaches",
+                    WorldSeed = 123456789UL,
+                    WorldgenPresetId = "frozen-frontier",
+                    WorldSize = 3,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        WaterCoverage = 0.25,
+                        TemperatureBias = -0.50,
+                        MoistureBias = 0.30,
+                        Ruggedness = 0.75,
+                        RiverDensity = 0.65,
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.70,
+                        RoadDensity = 0.55,
+                        MonsterAbundance = 0.45,
+                        WildlifeAbundance = 0.35,
+                        HazardIntensity = 0.60,
+                        MaxDangerTier = 12,
+                        MultiClimateWorld = false,
+                        FactionCount = 7,
+                    },
+                },
+            },
+        });
+        Assert.Equal(playerId, request.PlayerId);
+        Assert.Equal(lobbyId, request.LobbyId);
+        Assert.True(request.Settings.EncumbranceVariant);
+        Assert.True(request.Settings.WeightlessCoins);
+        var world = request.Settings.WorldCreation;
+        Assert.Equal("endless-frontier", world.CampaignId);
+        Assert.Equal(new[] { "universal-gear", "mod-two" }, world.ModPackIds);
+        Assert.Equal("Roundtrip World", world.WorldName);
+        Assert.Equal("frostbound-reaches", world.WorldgenThemeId);
+        Assert.Equal(123456789UL, world.WorldSeed);
+        Assert.Equal("frozen-frontier", world.WorldgenPresetId);
+        Assert.Equal(3, world.WorldSize);
+        Assert.NotNull(world.Options);
+        Assert.Equal(0.25, world.Options!.WaterCoverage);
+        Assert.Equal(-0.50, world.Options.TemperatureBias);
+        Assert.Equal(0.30, world.Options.MoistureBias);
+        Assert.Equal(0.75, world.Options.Ruggedness);
+        Assert.Equal(0.65, world.Options.RiverDensity);
+        Assert.Equal(0.85, world.Options.SettlementDensity);
+        Assert.Equal(0.70, world.Options.SiteDensity);
+        Assert.Equal(0.55, world.Options.RoadDensity);
+        Assert.Equal(0.45, world.Options.MonsterAbundance);
+        Assert.Equal(0.35, world.Options.WildlifeAbundance);
+        Assert.Equal(0.60, world.Options.HazardIntensity);
+        Assert.Equal(12, world.Options.MaxDangerTier);
+        Assert.False(world.Options.MultiClimateWorld);
+        Assert.Equal(7, world.Options.FactionCount);
+    }
+
+    [Fact]
     public void Messages_TolerateUnknownFields()
     {
         var playerId = Guid.NewGuid();

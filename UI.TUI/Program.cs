@@ -801,12 +801,11 @@ internal sealed class TuiApplication
 
     internal static LobbySettingsMessage CreateSoloLobbySettings(
         string? displayName,
-        string? campaignId = null,
-        string[]? modPackIds = null,
-        string? worldgenThemeId = null,
-        ulong? worldSeed = null,
-        string? worldName = null)
-        => new()
+        WorldCreationSettingsMessage worldCreation)
+    {
+        ArgumentNullException.ThrowIfNull(worldCreation);
+        var worldName = worldCreation.WorldName;
+        return new()
         {
             Name = !string.IsNullOrWhiteSpace(worldName)
                 ? worldName
@@ -814,17 +813,29 @@ internal sealed class TuiApplication
             Visibility = 2,
             MaxPlayers = 1,
             MaxSpectators = 0,
-            WorldCreation = new WorldCreationSettingsMessage
+            WorldCreation = worldCreation,
+        };
+    }
+
+    internal static LobbySettingsMessage CreateSoloLobbySettings(
+        string? displayName,
+        string? campaignId = null,
+        string[]? modPackIds = null,
+        string? worldgenThemeId = null,
+        ulong? worldSeed = null,
+        string? worldName = null)
+        => CreateSoloLobbySettings(
+            displayName,
+            new WorldCreationSettingsMessage
             {
                 CampaignId = campaignId,
                 ModPackIds = modPackIds is { Length: > 0 } ? modPackIds : null,
                 WorldgenThemeId = worldgenThemeId,
                 WorldSeed = worldSeed,
                 WorldName = string.IsNullOrWhiteSpace(worldName) ? null : worldName.Trim(),
-            },
-        };
+            });
 
-    private async Task<(string CampaignId, string[] ModPackIds, string? WorldgenThemeId, ulong? WorldSeed, string? WorldName)?> SelectCampaignAndModsAsync()
+    private async Task<WorldCreationSettingsMessage?> SelectCampaignAndModsAsync()
     {
         if (this.playerId is null)
         {
@@ -852,7 +863,7 @@ internal sealed class TuiApplication
         var campaignLabels = campaigns.Select(c =>
         {
             var modeTag = string.Equals(c.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase)
-                ? "Generate New Random World"
+                ? "Generator Pack - Procedural World"
                 : c.WorldMode ?? "authored";
             var lvl = c.RecommendedLevelMin.HasValue && c.RecommendedLevelMax.HasValue
                 ? $" | Lv {c.RecommendedLevelMin}-{c.RecommendedLevelMax}"
@@ -867,36 +878,26 @@ internal sealed class TuiApplication
         }
 
         var selectedCampaign = campaigns[campaignLabels.IndexOf(pickedLabel)];
-        string? worldgenThemeId = null;
-        ulong? worldSeed = null;
-        string? worldName = null;
-
-        if (string.Equals(selectedCampaign.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(selectedCampaign.WorldMode, "hybrid", StringComparison.OrdinalIgnoreCase))
+        var draft = new WorldSetupDraft
         {
-            if (string.Equals(selectedCampaign.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase))
-            {
-                var rawWorldName = AskText("World name (optional)", string.Empty);
-                if (!string.IsNullOrWhiteSpace(rawWorldName))
-                {
-                    worldName = rawWorldName.Trim();
-                }
-            }
-
-            if (selectedCampaign.WorldgenThemeIds.Length > 1)
-            {
-                worldgenThemeId = Choose("Select Worldgen Theme", selectedCampaign.WorldgenThemeIds);
-            }
-            else if (selectedCampaign.WorldgenThemeIds.Length == 1)
-            {
-                worldgenThemeId = selectedCampaign.WorldgenThemeIds[0];
-            }
-
-            var seedRaw = AskText("World seed (blank for random)", string.Empty);
-            if (!string.IsNullOrWhiteSpace(seedRaw) && ulong.TryParse(seedRaw.Trim(), CultureInfo.InvariantCulture, out var parsedSeed))
-            {
-                worldSeed = parsedSeed;
-            }
+            CampaignId = selectedCampaign.Id,
+            WorldgenThemeId = selectedCampaign.WorldgenThemeIds.FirstOrDefault(),
+        };
+        var isProcedural = WorldCreationValidation.IsProceduralPack(selectedCampaign);
+        var isHybrid = string.Equals(selectedCampaign.WorldMode, "hybrid", StringComparison.OrdinalIgnoreCase);
+        if (isProcedural)
+        {
+            PromptWorldName(draft);
+            PromptPresetSelection(draft, selectedCampaign);
+            PromptThemeSelection(draft, selectedCampaign);
+            PromptSeed(draft);
+            PromptWorldSize(draft);
+            EditGenerationOptionsInteractive(draft.Options, draft.WorldSize);
+        }
+        else if (isHybrid)
+        {
+            PromptThemeSelection(draft, selectedCampaign);
+            PromptSeed(draft);
         }
 
         var compatibleModsResp = await this.client.SendAsync(new ListContentPacksRequest
@@ -908,37 +909,65 @@ internal sealed class TuiApplication
         var availableMods = compatibleModsResp is ListContentPacksResponse compatList
             ? compatList.Packs
             : packList.Packs.Where(p => string.Equals(p.Kind, "mod", StringComparison.OrdinalIgnoreCase)).ToArray();
-        var selectedModIds = new List<string>();
-        if (availableMods.Length > 0)
+        if (isProcedural)
         {
-            var enableMods = Choose("Add Mods (optional, load order matters)?", new[] { "No Mods", "Select Mods" });
-            if (enableMods == "Select Mods")
+            if (availableMods.Length > 0)
             {
-                while (true)
+                draft.ModPackIds = PromptModLoadOrderEditor(availableMods, draft.ModPackIds);
+            }
+        }
+        else
+        {
+            var selectedModIds = new List<string>();
+            if (availableMods.Length > 0)
+            {
+                var enableMods = Choose("Add Mods (optional, load order matters)?", new[] { "No Mods", "Select Mods" });
+                if (enableMods == "Select Mods")
                 {
-                    var remaining = availableMods.Where(m => !selectedModIds.Contains(m.Id, StringComparer.Ordinal)).ToArray();
-                    if (remaining.Length == 0)
+                    while (true)
                     {
-                        break;
-                    }
+                        var remaining = availableMods.Where(m => !selectedModIds.Contains(m.Id, StringComparer.Ordinal)).ToArray();
+                        if (remaining.Length == 0)
+                        {
+                            break;
+                        }
 
-                    var modOptions = remaining.Select(m => $"{m.Name} ({m.Id} v{m.Version})").Append("Done Selecting Mods").ToList();
-                    var modPick = Choose($"Active Mods ({selectedModIds.Count}): {string.Join(" -> ", selectedModIds)}", modOptions);
-                    if (modPick == "Done Selecting Mods")
-                    {
-                        break;
-                    }
+                        var modOptions = remaining.Select(m => $"{m.Name} ({m.Id} v{m.Version})").Append("Done Selecting Mods").ToList();
+                        var modPick = Choose($"Active Mods ({selectedModIds.Count}): {string.Join(" -> ", selectedModIds)}", modOptions);
+                        if (modPick == "Done Selecting Mods")
+                        {
+                            break;
+                        }
 
-                    selectedModIds.Add(remaining[modOptions.IndexOf(modPick)].Id);
+                        selectedModIds.Add(remaining[modOptions.IndexOf(modPick)].Id);
+                    }
                 }
             }
+
+            draft.ModPackIds = selectedModIds.Count > 0 ? selectedModIds.ToArray() : null;
+        }
+
+        if (!await this.ValidateSelectedLoadOrderAsync(selectedCampaign.Id, draft.ModPackIds ?? Array.Empty<string>()))
+        {
+            Pause();
+            return null;
+        }
+
+        return draft.ToWorldCreationMessage();
+    }
+
+    private async Task<bool> ValidateSelectedLoadOrderAsync(string campaignId, string[] modPackIds)
+    {
+        if (this.playerId is null)
+        {
+            return false;
         }
 
         var validate = await this.client.SendAsync(new ValidateLoadOrderRequest
         {
             PlayerId = this.playerId.Value,
-            CampaignId = selectedCampaign.Id,
-            ModPackIds = selectedModIds.ToArray(),
+            CampaignId = campaignId,
+            ModPackIds = modPackIds,
         });
         if (validate is ValidateLoadOrderResponse validation)
         {
@@ -950,8 +979,7 @@ internal sealed class TuiApplication
                     AnsiConsole.MarkupLine($"  [red]- {Markup.Escape(err)}[/]");
                 }
 
-                Pause();
-                return null;
+                return false;
             }
 
             if (validation.Warnings.Length > 0)
@@ -962,9 +990,275 @@ internal sealed class TuiApplication
                     AnsiConsole.MarkupLine($"  [yellow]- {Markup.Escape(w)}[/]");
                 }
             }
+
+            return true;
         }
 
-        return (selectedCampaign.Id, selectedModIds.ToArray(), worldgenThemeId, worldSeed, worldName);
+        this.ShowError(validate);
+        return false;
+    }
+
+    private static void PromptWorldName(WorldSetupDraft draft)
+    {
+        while (true)
+        {
+            var prompt = string.IsNullOrWhiteSpace(draft.WorldName)
+                ? "World name (optional)"
+                : "World name (optional, '-' clears)";
+            var raw = AskText(prompt, draft.WorldName ?? string.Empty);
+            if (string.Equals(raw.Trim(), "-", StringComparison.Ordinal))
+            {
+                draft.WorldName = null;
+                return;
+            }
+
+            if (WorldCreationValidation.TryNormalizeWorldName(raw, out var normalized, out var error))
+            {
+                draft.WorldName = normalized;
+                return;
+            }
+
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
+        }
+    }
+
+    private static void PromptPresetSelection(WorldSetupDraft draft, ContentPackSummaryMessage pack)
+    {
+        var presets = pack.WorldgenPresets ?? Array.Empty<WorldgenPresetMessage>();
+        var options = new List<WorldgenPresetMessage?> { null };
+        options.AddRange(presets);
+        var currentPreset = WorldCreationValidation.FindPreset(pack, draft.WorldgenPresetId);
+        if (currentPreset is not null)
+        {
+            options = options.Where(preset => !ReferenceEquals(preset, currentPreset)).Prepend(currentPreset).ToList();
+        }
+
+        var choices = options
+            .Select(preset => preset is null ? WorldSetupDraft.CustomPresetLabel : WorldCreationValidation.FormatPresetChoice(preset))
+            .ToList();
+        var pickedLabel = Choose("Select Worldgen Preset", choices);
+        var picked = options[choices.IndexOf(pickedLabel)];
+        draft.ApplyPreset(picked, pack.WorldgenThemeIds.FirstOrDefault());
+    }
+
+    private static void PromptThemeSelection(WorldSetupDraft draft, ContentPackSummaryMessage pack)
+    {
+        var themes = pack.WorldgenThemeIds ?? Array.Empty<string>();
+        if (themes.Length == 0)
+        {
+            return;
+        }
+
+        if (themes.Length == 1)
+        {
+            draft.WorldgenThemeId = themes[0];
+            return;
+        }
+
+        var currentTheme = !string.IsNullOrWhiteSpace(draft.WorldgenThemeId)
+            ? themes.FirstOrDefault(theme => string.Equals(theme, draft.WorldgenThemeId, StringComparison.OrdinalIgnoreCase))
+            : null;
+        var orderedThemes = currentTheme is not null
+            ? themes.Where(theme => !string.Equals(theme, currentTheme, StringComparison.Ordinal)).Prepend(currentTheme).ToArray()
+            : themes;
+        draft.WorldgenThemeId = Choose("Select Worldgen Theme", orderedThemes);
+    }
+
+    private static void PromptSeed(WorldSetupDraft draft)
+    {
+        while (true)
+        {
+            var currentLabel = draft.WorldSeed?.ToString(CultureInfo.InvariantCulture) ?? "random";
+            var raw = AskText("World seed ('random' for random)", currentLabel);
+            if (string.Equals(raw.Trim(), "random", StringComparison.OrdinalIgnoreCase))
+            {
+                draft.WorldSeed = null;
+                return;
+            }
+
+            if (WorldCreationValidation.TryParseSeed(raw, out var seed, out var error))
+            {
+                draft.WorldSeed = seed;
+                return;
+            }
+
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
+        }
+    }
+
+    private static void PromptWorldSize(WorldSetupDraft draft)
+    {
+        var orderedSizes = ProceduralWorldSizes.OrderedWithCurrent(draft.WorldSize);
+        var labels = orderedSizes.Select(size => size.Describe()).ToList();
+        var picked = Choose("Select World Size", labels);
+        draft.WorldSize = orderedSizes[labels.IndexOf(picked)].Value;
+    }
+
+    private static void EditGenerationOptionsInteractive(WorldOptionsDraft options, int worldSize)
+    {
+        while (true)
+        {
+            ClearScreen();
+            var size = ProceduralWorldSizes.Get(worldSize);
+            var table = new Table()
+                .Title($"[yellow]Generation Options ({Markup.Escape(size.Label)} - default {size.DefaultFactionCount} factions)[/]")
+                .AddColumn("Option")
+                .AddColumn("Current")
+                .AddColumn("Default")
+                .AddColumn("Range");
+            foreach (var descriptor in WorldOptionCatalog.Fields)
+            {
+                table.AddRow(
+                    Markup.Escape(descriptor.Label),
+                    Markup.Escape(options.FormatValue(descriptor.Field, worldSize)),
+                    Markup.Escape(WorldOptionsDraft.FormatDefaultValue(descriptor.Field, worldSize)),
+                    Markup.Escape(descriptor.RangeLabel));
+            }
+
+            AnsiConsole.Write(table);
+            var action = Choose("Generation Options", new[] { "Edit an Option", "Reset All to Defaults", "Done" });
+            if (action == "Done")
+            {
+                return;
+            }
+
+            if (action == "Reset All to Defaults")
+            {
+                options.ResetToDefaults();
+                continue;
+            }
+
+            var fieldChoices = WorldOptionCatalog.Fields
+                .Select(descriptor => $"{descriptor.Label}: {options.FormatValue(descriptor.Field, worldSize)}")
+                .Append("Back")
+                .ToList();
+            var picked = Choose("Select Option to Edit", fieldChoices);
+            if (picked == "Back")
+            {
+                continue;
+            }
+
+            var selectedDescriptor = WorldOptionCatalog.Fields[fieldChoices.IndexOf(picked)];
+            if (selectedDescriptor.Kind == WorldOptionKind.Boolean)
+            {
+                var boolChoices = options.MultiClimateWorld ? new[] { "On", "Off" } : new[] { "Off", "On" };
+                var boolPick = Choose(selectedDescriptor.Label, boolChoices);
+                options.TryApplyRaw(selectedDescriptor.Field, boolPick == "On" ? "true" : "false", out _);
+                continue;
+            }
+
+            while (true)
+            {
+                string raw;
+                if (selectedDescriptor.Kind == WorldOptionKind.OptionalFactionCount)
+                {
+                    var defaultCount = ProceduralWorldSizes.Get(worldSize).DefaultFactionCount;
+                    raw = AskText($"{selectedDescriptor.Label} (2-12, blank = default {defaultCount})", string.Empty);
+                }
+                else
+                {
+                    raw = AskText($"{selectedDescriptor.Label} ({selectedDescriptor.RangeLabel})", options.FormatValue(selectedDescriptor.Field, worldSize));
+                }
+
+                if (options.TryApplyRaw(selectedDescriptor.Field, raw, out var error))
+                {
+                    break;
+                }
+
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
+            }
+        }
+    }
+
+    private static string[] PromptModLoadOrderEditor(
+        ContentPackSummaryMessage[] availableMods,
+        string[]? initialModIds = null)
+    {
+        var loadOrder = new ModLoadOrderDraft(initialModIds);
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[yellow]Mod Load Order[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"Active Mods ({loadOrder.Count}): [cyan]{Markup.Escape(loadOrder.Describe())}[/]");
+            var remaining = availableMods.Where(mod => !loadOrder.Contains(mod.Id)).ToArray();
+            if (remaining.Length == 0 && loadOrder.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No compatible mods installed.[/]");
+                Pause();
+                return loadOrder.ToArray();
+            }
+
+            var actions = new List<string>();
+            if (remaining.Length > 0)
+            {
+                actions.Add("Add Mod");
+            }
+
+            if (loadOrder.Count > 0)
+            {
+                actions.Add("Remove Mod");
+            }
+
+            if (loadOrder.Count > 1)
+            {
+                actions.Add("Move Mod Up");
+                actions.Add("Move Mod Down");
+            }
+
+            actions.Add("Done");
+            var action = Choose("Mod Load Order Actions", actions);
+            if (action == "Done")
+            {
+                return loadOrder.ToArray();
+            }
+
+            if (action == "Add Mod")
+            {
+                var addChoices = remaining
+                    .Select(mod => $"{mod.Name} ({mod.Id} v{mod.Version})")
+                    .Append("Back")
+                    .ToList();
+                var picked = Choose("Add Mod", addChoices);
+                if (picked == "Back")
+                {
+                    continue;
+                }
+
+                loadOrder.Add(remaining[addChoices.IndexOf(picked)].Id);
+            }
+            else if (action is "Remove Mod" or "Move Mod Up" or "Move Mod Down")
+            {
+                var modChoices = loadOrder.ModIds
+                    .Select((id, index) => $"{index + 1}. {FormatModOption(availableMods, id)}")
+                    .Append("Back")
+                    .ToList();
+                var picked = Choose(action, modChoices);
+                if (picked == "Back")
+                {
+                    continue;
+                }
+
+                var index = modChoices.IndexOf(picked);
+                if (action == "Remove Mod")
+                {
+                    loadOrder.RemoveAt(index);
+                }
+                else if (action == "Move Mod Up" && !loadOrder.MoveUp(index))
+                {
+                    AnsiConsole.MarkupLine("[yellow]Already first in load order.[/]");
+                }
+                else if (action == "Move Mod Down" && !loadOrder.MoveDown(index))
+                {
+                    AnsiConsole.MarkupLine("[yellow]Already last in load order.[/]");
+                }
+            }
+        }
+    }
+
+    private static string FormatModOption(IReadOnlyList<ContentPackSummaryMessage> availableMods, string modId)
+    {
+        var mod = availableMods.FirstOrDefault(candidate => string.Equals(candidate.Id, modId, StringComparison.OrdinalIgnoreCase));
+        return mod is null ? modId : $"{mod.Name} ({mod.Id} v{mod.Version})";
     }
 
     private async Task PlaySoloAsync()
@@ -980,18 +1274,18 @@ internal sealed class TuiApplication
             return;
         }
 
-        var (campaignId, modPackIds, themeId, seed, worldName) = selection.Value;
         ClearScreen();
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
             PlayerId = this.playerId.Value,
             DisplayName = this.displayName ?? "Player",
-            Settings = CreateSoloLobbySettings(this.displayName, campaignId, modPackIds, themeId, seed, worldName),
+            Settings = CreateSoloLobbySettings(this.displayName, selection),
         });
         if (response is LobbyStateUpdatedEvent updated)
         {
             this.currentLobby = updated.Lobby;
-            var label = !string.IsNullOrWhiteSpace(worldName) ? $"{worldName} ({campaignId})" : campaignId;
+            var campaignId = selection.CampaignId ?? string.Empty;
+            var label = !string.IsNullOrWhiteSpace(selection.WorldName) ? $"{selection.WorldName} ({campaignId})" : campaignId;
             this.pendingNotice = $"[yellow]Solo game ready ({Markup.Escape(label)}). Stage a character and start when ready.[/]";
             await this.LobbyMenuAsync();
         }
@@ -1014,10 +1308,9 @@ internal sealed class TuiApplication
             return;
         }
 
-        var (campaignId, modPackIds, themeId, seed, worldName) = selection.Value;
         ClearScreen();
         this.RenderPendingNotice();
-        var defaultName = !string.IsNullOrWhiteSpace(worldName) ? worldName : $"{this.displayName}'s Campaign";
+        var defaultName = !string.IsNullOrWhiteSpace(selection.WorldName) ? selection.WorldName! : $"{this.displayName}'s Campaign";
         var name = AskText("Lobby name", defaultName);
         var visibilityName = Choose("Visibility", new[] { "Public", "FriendsOrInvite", "Private" });
         var visibility = visibilityName switch { "Public" => 0, "FriendsOrInvite" => 1, _ => 2 };
@@ -1035,14 +1328,7 @@ internal sealed class TuiApplication
                 MaxPlayers = Math.Clamp(maxPlayers, 1, 6),
                 MaxSpectators = Math.Clamp(maxSpectators, 0, 64),
                 Password = string.IsNullOrWhiteSpace(password) ? null : password,
-                WorldCreation = new WorldCreationSettingsMessage
-                {
-                    CampaignId = campaignId,
-                    ModPackIds = modPackIds.Length > 0 ? modPackIds : null,
-                    WorldgenThemeId = themeId,
-                    WorldSeed = seed,
-                    WorldName = worldName,
-                },
+                WorldCreation = selection,
             },
         });
         if (response is LobbyStateUpdatedEvent updated)
@@ -1379,6 +1665,7 @@ internal sealed class TuiApplication
         }
 
         Guid? lastAutoEnteredGameId = null;
+        var installedPacks = await this.GetInstalledContentPacksAsync();
         while (this.currentLobby is not null)
         {
             var latestLobby = await this.client.SendAsync(new GetLobbyStateRequest
@@ -1406,9 +1693,14 @@ internal sealed class TuiApplication
 
             await this.RefreshPendingFriendRequestsAsync();
             ClearScreen();
-            this.RenderLobby(this.currentLobby);
+            this.RenderLobby(this.currentLobby, installedPacks);
             this.RenderPendingNotice();
             var isHost = this.currentLobby.Members.Any(m => m.PlayerId == this.playerId && m.IsHost);
+            var selectedPack = WorldCreationValidation.FindPack(installedPacks, this.currentLobby.Settings.WorldCreation.CampaignId);
+            var canEditWorldSettings = isHost &&
+                this.currentLobby.Status == 0 &&
+                WorldCreationValidation.IsProceduralPack(selectedPack) &&
+                string.IsNullOrWhiteSpace(this.currentLobby.Settings.ResumeSaveId);
             string[] lobbyOptions;
             if (this.currentLobby.Status == 1 && this.activeGameId is not null)
             {
@@ -1416,7 +1708,14 @@ internal sealed class TuiApplication
             }
             else if (isHost)
             {
-                lobbyOptions = new[] { "Stage Vault Character", "Toggle Ready", "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" };
+                var hostOptions = new List<string> { "Stage Vault Character", "Toggle Ready" };
+                if (canEditWorldSettings)
+                {
+                    hostOptions.Add("Edit World Settings");
+                }
+
+                hostOptions.AddRange(new[] { "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" });
+                lobbyOptions = hostOptions.ToArray();
             }
             else
             {
@@ -1444,6 +1743,9 @@ internal sealed class TuiApplication
                 case "Toggle Ready":
                     await this.ToggleReadyAsync();
                     break;
+                case "Edit World Settings":
+                    await this.EditLobbyWorldSettingsAsync(installedPacks);
+                    break;
                 case "Send Chat":
                     await this.SendChatAsync();
                     break;
@@ -1463,6 +1765,153 @@ internal sealed class TuiApplication
                     return;
             }
         }
+    }
+
+    private async Task<ContentPackSummaryMessage[]> GetInstalledContentPacksAsync()
+    {
+        if (this.playerId is null)
+        {
+            return Array.Empty<ContentPackSummaryMessage>();
+        }
+
+        var response = await this.client.SendAsync(new ListContentPacksRequest { PlayerId = this.playerId.Value });
+        return response is ListContentPacksResponse list
+            ? list.Packs
+            : Array.Empty<ContentPackSummaryMessage>();
+    }
+
+    private async Task<ContentPackSummaryMessage[]> GetCompatibleModsAsync(string campaignId)
+    {
+        if (this.playerId is null)
+        {
+            return Array.Empty<ContentPackSummaryMessage>();
+        }
+
+        var response = await this.client.SendAsync(new ListContentPacksRequest
+        {
+            PlayerId = this.playerId.Value,
+            KindFilter = "mod",
+            CompatibleWithCampaignId = campaignId,
+        });
+        return response is ListContentPacksResponse list
+            ? list.Packs
+            : Array.Empty<ContentPackSummaryMessage>();
+    }
+
+    private async Task EditLobbyWorldSettingsAsync(IReadOnlyList<ContentPackSummaryMessage> installedPacks)
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        var originalSettings = this.currentLobby.Settings;
+        var pack = WorldCreationValidation.FindPack(installedPacks, originalSettings.WorldCreation.CampaignId);
+        if (pack is null || !WorldCreationValidation.IsProceduralPack(pack))
+        {
+            return;
+        }
+
+        var originalDraft = WorldSetupDraft.FromWorldCreation(originalSettings.WorldCreation);
+        var draft = WorldSetupDraft.FromWorldCreation(originalSettings.WorldCreation);
+        while (true)
+        {
+            ClearScreen();
+            this.RenderPendingNotice();
+            AnsiConsole.Write(new Rule("[bold yellow]Edit World Settings[/]").LeftJustified());
+            RenderWorldSetupSummary("World Setup (Draft)", WorldSetupSummary.Describe(draft.ToWorldCreationMessage(), pack));
+            var action = Choose(
+                "Edit World Settings",
+                new[]
+                {
+                    "Edit Preset",
+                    "Edit Theme",
+                    "Edit Seed",
+                    "Edit World Name",
+                    "Edit World Size",
+                    "Edit Generation Options",
+                    "Edit Mods",
+                    "Save Changes",
+                    "Cancel",
+                });
+            switch (action)
+            {
+                case "Edit Preset":
+                    PromptPresetSelection(draft, pack);
+                    break;
+                case "Edit Theme":
+                    PromptThemeSelection(draft, pack);
+                    break;
+                case "Edit Seed":
+                    PromptSeed(draft);
+                    break;
+                case "Edit World Name":
+                    PromptWorldName(draft);
+                    break;
+                case "Edit World Size":
+                    PromptWorldSize(draft);
+                    break;
+                case "Edit Generation Options":
+                    EditGenerationOptionsInteractive(draft.Options, draft.WorldSize);
+                    break;
+                case "Edit Mods":
+                    var availableMods = await this.GetCompatibleModsAsync(pack.Id);
+                    draft.ModPackIds = PromptModLoadOrderEditor(availableMods, draft.ModPackIds);
+                    break;
+                case "Save Changes":
+                    if (draft.HasSameSetup(originalDraft))
+                    {
+                        this.pendingNotice = "[grey]No world settings changed.[/]";
+                        return;
+                    }
+
+                    if (!await this.ValidateSelectedLoadOrderAsync(pack.Id, draft.ModPackIds ?? Array.Empty<string>()))
+                    {
+                        Pause();
+                        continue;
+                    }
+
+                    var updatedSettings = LobbySettingsBuilder.ApplyWorldSetup(originalSettings, draft);
+                    var request = LobbySettingsBuilder.CreateUpdateRequest(
+                        this.playerId.Value,
+                        this.currentLobby.LobbyId,
+                        updatedSettings);
+                    var response = await this.client.SendAsync(request);
+                    if (response is LobbyStateUpdatedEvent updated)
+                    {
+                        this.currentLobby = updated.Lobby;
+                        this.pendingNotice = "[green]World settings updated.[/]";
+                        return;
+                    }
+
+                    if (response is LobbyErrorEvent)
+                    {
+                        this.ShowError(response);
+                        Pause();
+                        continue;
+                    }
+
+                    this.ShowError(response);
+                    Pause();
+                    break;
+                case "Cancel":
+                    return;
+            }
+        }
+    }
+
+    private static void RenderWorldSetupSummary(string title, IReadOnlyList<WorldSetupSummaryLine> lines)
+    {
+        var table = new Table()
+            .Title($"[yellow]{Markup.Escape(title)}[/]")
+            .AddColumn("Field")
+            .AddColumn("Value");
+        foreach (var line in lines)
+        {
+            table.AddRow(Markup.Escape(line.Label), Markup.Escape(line.Value));
+        }
+
+        AnsiConsole.Write(table);
     }
 
     private async Task StageVaultCharacterAsync()
@@ -5336,7 +5785,7 @@ internal sealed class TuiApplication
         AnsiConsole.Write(table);
     }
 
-    private void RenderLobby(LobbyStateMessage lobby)
+    private void RenderLobby(LobbyStateMessage lobby, IReadOnlyList<ContentPackSummaryMessage>? installedPacks = null)
     {
         AnsiConsole.Write(new Rule($"[yellow]Lobby: {Markup.Escape(lobby.Settings.Name)} ({Markup.Escape(lobby.JoinCode)})[/]").LeftJustified());
         AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  LobbyId: {lobby.LobbyId}");
@@ -5366,6 +5815,8 @@ internal sealed class TuiApplication
         }
 
         AnsiConsole.Write(table);
+        var pack = WorldCreationValidation.FindPack(installedPacks, lobby.Settings.WorldCreation.CampaignId);
+        RenderWorldSetupSummary("World Setup", WorldSetupSummary.Describe(lobby.Settings.WorldCreation, pack));
     }
 
     private void RenderFriends(FriendProfileMessage[] friends)
