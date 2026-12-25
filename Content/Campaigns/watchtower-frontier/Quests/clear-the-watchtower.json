@@ -11,6 +11,7 @@
       "name": "Clear the Goblin Patrol",
       "description": "Enter the Collapsed Watchtower and defeat the goblin patrol occupying the ruins.",
       "localizationKey": "watchtower.quest.stage.clear_goblins",
+      "locationSceneId": "collapsed-watchtower",
       "objectives": [
         {
           "id": "defeat-goblin-warrior",
@@ -64,6 +65,7 @@
       "name": "Report to Captain Bren",
       "description": "Return to Captain Bren to claim your reward and secure the watchtower outskirts.",
       "localizationKey": "watchtower.quest.stage.report_to_bren",
+      "locationSceneId": "watchtower-village",
       "objectives": [
         {
           "id": "speak-with-bren",

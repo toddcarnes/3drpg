@@ -59,6 +59,58 @@ public sealed record WildernessDropInResult(
     GridPosition SpawnPosition,
     OverlandTile Tile);
 
+/// <summary>Pace-specific overland travel preview metrics.</summary>
+/// <param name="Pace">Travel pace.</param>
+/// <param name="ElapsedSeconds">Expected elapsed seconds.</param>
+/// <param name="ArrivalClockSeconds">Expected arrival game-clock seconds.</param>
+/// <param name="EncounterRiskChance">Route chance in [0,1] of an encounter interruption.</param>
+/// <param name="EncounterRiskLabel">Qualitative encounter risk label.</param>
+/// <param name="HazardRiskChance">Route chance in [0,1] of an environmental hazard event.</param>
+/// <param name="HazardRiskLabel">Qualitative hazard risk label.</param>
+/// <param name="DifficultyLabel">Expected encounter difficulty range label.</param>
+/// <param name="EffectsSummary">Pace check effects summary.</param>
+public sealed record OverlandTravelPreviewPace(
+    TravelPace Pace,
+    long ElapsedSeconds,
+    long ArrivalClockSeconds,
+    double EncounterRiskChance,
+    string EncounterRiskLabel,
+    double HazardRiskChance,
+    string HazardRiskLabel,
+    string DifficultyLabel,
+    string EffectsSummary);
+
+/// <summary>Read-only overland travel preview computed from the same route and risk rules as travel.</summary>
+/// <param name="Success">Whether a route exists.</param>
+/// <param name="Error">Error message when no route exists.</param>
+/// <param name="Arrived">Whether the target is the party's current tile.</param>
+/// <param name="DistanceMiles">Total terrain-step distance in miles.</param>
+/// <param name="HighwayMiles">Highway distance in miles.</param>
+/// <param name="RoadMiles">Road distance in miles.</param>
+/// <param name="TrailMiles">Trail distance in miles.</param>
+/// <param name="OffRoadMiles">Off-road distance in miles.</param>
+/// <param name="BridgeCrossings">Bridge tiles crossed.</param>
+/// <param name="RiverCrossings">Unbridged river tiles crossed.</param>
+/// <param name="RouteSummary">Human-readable route composition summary.</param>
+/// <param name="Paces">Fast/Normal/Slow preview entries.</param>
+public sealed record OverlandTravelPreview(
+    bool Success,
+    string? Error = null,
+    bool Arrived = false,
+    double DistanceMiles = 0,
+    double HighwayMiles = 0,
+    double RoadMiles = 0,
+    double TrailMiles = 0,
+    double OffRoadMiles = 0,
+    int BridgeCrossings = 0,
+    int RiverCrossings = 0,
+    string RouteSummary = "",
+    IReadOnlyList<OverlandTravelPreviewPace>? Paces = null)
+{
+    /// <summary>Gets pace previews (never null).</summary>
+    public IReadOnlyList<OverlandTravelPreviewPace> PaceOptions { get; init; } = Paces ?? Array.Empty<OverlandTravelPreviewPace>();
+}
+
 /// <summary>
 /// Pure functional rules for best-of-both-worlds overland traversal:
 /// one-action A* direct travel to known locations, free 8-way directional exploration into fog of war,
@@ -104,7 +156,8 @@ public static class OverlandTravelRules
             TemplateId: startSite.TemplateId,
             Discovered: true,
             Mutated: false,
-            RealizedAtSeconds: 0);
+            RealizedAtSeconds: 0,
+            Visited: true);
 
         // Reveal road-connected neighbor settlements so one-action direct travel works immediately
         foreach (var route in map.Routes)
@@ -342,6 +395,58 @@ public static class OverlandTravelRules
         }
 
         return ExecutePathTraversal(state, map, content, path, pace);
+    }
+
+    /// <summary>
+    /// Computes a read-only preview for direct travel to a known overland coordinate without advancing the clock,
+    /// consuming RNG, or mutating state. Uses the same A* route, timing, and risk formulas as actual travel.
+    /// </summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="map">Overland map.</param>
+    /// <param name="content">Loaded game content.</param>
+    /// <param name="targetX">Target tile X.</param>
+    /// <param name="targetY">Target tile Y.</param>
+    /// <returns>Travel preview or failure error.</returns>
+    public static OverlandTravelPreview PreviewTravel(
+        GameState state,
+        OverlandMap map,
+        GameContent content,
+        int targetX,
+        int targetY)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(map);
+        ArgumentNullException.ThrowIfNull(content);
+
+        if (state.ProceduralWorld?.PartyOverlandPosition is null)
+        {
+            return new OverlandTravelPreview(false, Error: "Overland state is not initialized.");
+        }
+
+        if (!map.InBounds(targetX, targetY))
+        {
+            return new OverlandTravelPreview(false, Error: $"Destination ({targetX},{targetY}) is out of bounds.");
+        }
+
+        var targetTile = map.GetTile(targetX, targetY);
+        if (!targetTile.IsPassableOnFoot)
+        {
+            return new OverlandTravelPreview(false, Error: $"Destination ({targetX},{targetY}) is impassable water.");
+        }
+
+        if (state.ProceduralWorld.GetTileVisibility(targetX, targetY) == OverlandTileVisibility.Unexplored)
+        {
+            return new OverlandTravelPreview(false, Error: $"Destination ({targetX},{targetY}) is unexplored. Use free exploration to discover it first.");
+        }
+
+        var start = state.ProceduralWorld.PartyOverlandPosition.Value;
+        var path = FindPath(map, content, start.X, start.Y, targetX, targetY);
+        if (path is null)
+        {
+            return new OverlandTravelPreview(false, Error: $"No passable overland route from ({start.X},{start.Y}) to ({targetX},{targetY}).");
+        }
+
+        return BuildTravelPreview(state, map, content, path);
     }
 
     /// <summary>
@@ -595,6 +700,182 @@ public static class OverlandTravelRules
             Events: events);
     }
 
+    private static OverlandTravelPreview BuildTravelPreview(
+        GameState state,
+        OverlandMap map,
+        GameContent content,
+        IReadOnlyList<OverlandCoordinate> path)
+    {
+        double distance = 0;
+        double highway = 0;
+        double road = 0;
+        double trail = 0;
+        double offRoad = 0;
+        var bridges = 0;
+        var rivers = 0;
+        var encounterSurvival = 1.0;
+        var hazardSurvival = 1.0;
+        var minDanger = int.MaxValue;
+        var maxDanger = 0;
+        var elapsedByPace = new Dictionary<TravelPace, long>
+        {
+            [TravelPace.Fast] = 0,
+            [TravelPace.Normal] = 0,
+            [TravelPace.Slow] = 0,
+        };
+        var abundance = (map.Options.MonsterAbundance * 0.65) + (map.Options.WildlifeAbundance * 0.35);
+
+        for (var i = 1; i < path.Count; i++)
+        {
+            var previous = path[i - 1];
+            var next = path[i];
+            var tile = map.GetTile(next.X, next.Y);
+            var isDiagonal = Math.Abs(next.X - previous.X) == 1 && Math.Abs(next.Y - previous.Y) == 1;
+            var stepMiles = isDiagonal ? map.TileMiles * 1.41421356237 : map.TileMiles;
+            var speedMult = GetEffectiveSpeedMultiplier(tile, content);
+            distance += stepMiles;
+            switch (tile.Road)
+            {
+                case RoadKind.Highway:
+                    highway += stepMiles;
+                    break;
+                case RoadKind.Road:
+                    road += stepMiles;
+                    break;
+                case RoadKind.Trail:
+                    trail += stepMiles;
+                    break;
+                default:
+                    offRoad += stepMiles;
+                    break;
+            }
+
+            if (tile.HasBridge)
+            {
+                bridges++;
+            }
+            else if (tile.HasRiver)
+            {
+                rivers++;
+            }
+
+            minDanger = Math.Min(minDanger, tile.DangerTier);
+            maxDanger = Math.Max(maxDanger, tile.DangerTier);
+            foreach (var pace in elapsedByPace.Keys.ToArray())
+            {
+                var stepSeconds = ExplorationRules.CalculateTravelSeconds(pace, stepMiles / speedMult);
+                elapsedByPace[pace] += stepSeconds;
+            }
+
+            var biome = ResolveBiome(tile, content);
+            if (map.Options.HazardIntensity > 0.001 &&
+                !tile.IsWater &&
+                biome?.HazardIds?.Any(id => content.Hazards.ContainsKey(id)) == true)
+            {
+                var hazardChance = Math.Clamp(
+                    0.08 * map.Options.HazardIntensity * (0.6 + (tile.DangerTier * 0.12)),
+                    0.0,
+                    0.95);
+                hazardSurvival *= 1.0 - hazardChance;
+            }
+
+            var isSettlementTile = map.TryGetSiteAt(next.X, next.Y, out var siteHere) && siteHere!.IsSettlement;
+            var hasEncounterTable = biome?.EncounterTableIds?.Any(id => content.EncounterTables.ContainsKey(id)) == true;
+            if (!isSettlementTile && abundance > 0.001 && hasEncounterTable)
+            {
+                var roadFactor = tile.Road switch
+                {
+                    RoadKind.Highway => 0.45,
+                    RoadKind.Road => 0.65,
+                    RoadKind.Trail => 0.85,
+                    _ => 1.0,
+                };
+                var tierFactor = 0.70 + (tile.DangerTier * 0.15);
+                var encounterChance = Math.Clamp(0.28 * abundance * roadFactor * tierFactor, 0.0, 0.85);
+                encounterSurvival *= 1.0 - encounterChance;
+            }
+        }
+
+        if (minDanger == int.MaxValue)
+        {
+            minDanger = 0;
+        }
+
+        var encounterRisk = Math.Clamp(1.0 - encounterSurvival, 0.0, 1.0);
+        var hazardRisk = Math.Clamp(1.0 - hazardSurvival, 0.0, 1.0);
+        var difficulty = FormatDifficultyLabel(minDanger, maxDanger);
+        var paces = new[] { TravelPace.Fast, TravelPace.Normal, TravelPace.Slow }
+            .Select(pace => new OverlandTravelPreviewPace(
+                pace,
+                elapsedByPace[pace],
+                state.Clock.ElapsedSeconds + elapsedByPace[pace],
+                encounterRisk,
+                FormatRiskLabel(encounterRisk),
+                hazardRisk,
+                FormatRiskLabel(hazardRisk),
+                difficulty,
+                FormatPaceEffects(ExplorationRules.GetTravelPaceEffects(pace))))
+            .ToArray();
+        var routeSummary = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{distance:0.0} mi ({highway:0.0} highway, {road:0.0} road, {trail:0.0} trail, {offRoad:0.0} off-road; {bridges} bridge(s), {rivers} river crossing(s))");
+        return new OverlandTravelPreview(
+            Success: true,
+            Arrived: path.Count == 1,
+            DistanceMiles: distance,
+            HighwayMiles: highway,
+            RoadMiles: road,
+            TrailMiles: trail,
+            OffRoadMiles: offRoad,
+            BridgeCrossings: bridges,
+            RiverCrossings: rivers,
+            RouteSummary: routeSummary,
+            Paces: paces);
+    }
+
+    private static string FormatRiskLabel(double chance) => chance switch
+    {
+        <= 0.0001 => "None",
+        < 0.05 => "Low",
+        < 0.20 => "Moderate",
+        < 0.45 => "High",
+        _ => "Very High",
+    };
+
+    private static string FormatDifficultyLabel(int minDanger, int maxDanger)
+    {
+        if (maxDanger <= 0)
+        {
+            return "None";
+        }
+
+        static string Label(int tier) => tier switch
+        {
+            <= 1 => "Low",
+            2 => "Moderate",
+            3 => "High",
+            _ => "Severe",
+        };
+
+        var minLabel = Label(minDanger);
+        var maxLabel = Label(maxDanger);
+        return string.Equals(minLabel, maxLabel, StringComparison.Ordinal)
+            ? minLabel
+            : $"{minLabel}-{maxLabel}";
+    }
+
+    private static string FormatPaceEffects(TravelPaceEffects effects)
+    {
+        static string Format(AdvantageState state) => state switch
+        {
+            AdvantageState.Advantage => "Advantage",
+            AdvantageState.Disadvantage => "Disadvantage",
+            _ => "Normal",
+        };
+
+        return $"Perception {Format(effects.Perception)}, Survival {Format(effects.Survival)}, Stealth {Format(effects.Stealth)}";
+    }
+
     private static void DiscoverSitesNearTile(
         OverlandMap map,
         OverlandCoordinate pos,
@@ -629,7 +910,9 @@ public static class OverlandTravelRules
                         TemplateId: site.TemplateId,
                         Discovered: true,
                         Mutated: existing?.Mutated ?? false,
-                        RealizedAtSeconds: existing?.RealizedAtSeconds ?? clockSeconds);
+                        RealizedAtSeconds: existing?.RealizedAtSeconds ?? clockSeconds,
+                        Visited: existing?.Visited ?? false,
+                        Cleared: existing?.Cleared ?? false);
                     revealed.Add(new OverlandCoordinate(site.X, site.Y));
                     discoveredSites.Add(site.SiteId);
                     events.Add(new ExplorationEvent(

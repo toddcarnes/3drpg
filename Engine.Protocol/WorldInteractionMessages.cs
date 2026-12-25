@@ -259,6 +259,10 @@ public sealed class QuestObjectiveMessage
     /// <summary>Gets or sets whether optional.</summary>
     [Key(5)]
     public bool Optional { get; set; }
+
+    /// <summary>Gets or sets optional spatial location for this objective.</summary>
+    [Key(6)]
+    public QuestLocationMessage? Location { get; set; }
 }
 
 /// <summary>One quest entry in the quest journal.</summary>
@@ -292,6 +296,83 @@ public sealed class QuestJournalEntryMessage
     /// <summary>Gets or sets objectives for the current stage.</summary>
     [Key(6)]
     public QuestObjectiveMessage[] Objectives { get; set; } = Array.Empty<QuestObjectiveMessage>();
+
+    /// <summary>Gets or sets the primary spatial guidance location for the current stage/objective.</summary>
+    [Key(7)]
+    public QuestLocationMessage? Location { get; set; }
+
+    /// <summary>Gets or sets whether this quest is the party's tracked quest.</summary>
+    [Key(8)]
+    public bool IsTracked { get; set; }
+}
+
+/// <summary>Resolved spatial guidance metadata for a quest or objective.</summary>
+[MessagePackObject]
+public sealed class QuestLocationMessage
+{
+    /// <summary>Gets or sets optional overland site id.</summary>
+    [Key(0)]
+    public string? SiteId { get; set; }
+
+    /// <summary>Gets or sets optional scene id.</summary>
+    [Key(1)]
+    public string? SceneId { get; set; }
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(2)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets location kind ("OverlandSite" or "Scene").</summary>
+    [Key(3)]
+    public string Kind { get; set; } = "Scene";
+
+    /// <summary>Gets or sets overland tile X when the location is a known site.</summary>
+    [Key(4)]
+    public int? X { get; set; }
+
+    /// <summary>Gets or sets overland tile Y when the location is a known site.</summary>
+    [Key(5)]
+    public int? Y { get; set; }
+
+    /// <summary>Gets or sets whether the location is known to the party.</summary>
+    [Key(6)]
+    public bool IsKnown { get; set; }
+
+    /// <summary>Gets or sets whether the party has visited this site.</summary>
+    [Key(7)]
+    public bool IsVisited { get; set; }
+
+    /// <summary>Gets or sets whether the party has cleared this site.</summary>
+    [Key(8)]
+    public bool IsCleared { get; set; }
+
+    /// <summary>Gets or sets whether the party is currently at this location.</summary>
+    [Key(9)]
+    public bool IsHere { get; set; }
+
+    /// <summary>Gets or sets compass bearing label ("N", "NE", etc.) when a known overland target exists.</summary>
+    [Key(10)]
+    public string? BearingLabel { get; set; }
+
+    /// <summary>Gets or sets compass bearing in degrees clockwise from north.</summary>
+    [Key(11)]
+    public int? BearingDegrees { get; set; }
+
+    /// <summary>Gets or sets terrain-weighted route distance in miles for known overland targets.</summary>
+    [Key(12)]
+    public double? DistanceMiles { get; set; }
+
+    /// <summary>Gets or sets route ETA seconds at Fast pace.</summary>
+    [Key(13)]
+    public long? EtaFastSeconds { get; set; }
+
+    /// <summary>Gets or sets route ETA seconds at Normal pace.</summary>
+    [Key(14)]
+    public long? EtaNormalSeconds { get; set; }
+
+    /// <summary>Gets or sets route ETA seconds at Slow pace.</summary>
+    [Key(15)]
+    public long? EtaSlowSeconds { get; set; }
 }
 
 /// <summary>Server response listing active and completed quests.</summary>
@@ -301,6 +382,31 @@ public sealed class QuestJournalResponse
     /// <summary>Gets or sets quest entries.</summary>
     [Key(0)]
     public QuestJournalEntryMessage[] Quests { get; set; } = Array.Empty<QuestJournalEntryMessage>();
+
+    /// <summary>Gets or sets the party-shared tracked quest id, if any.</summary>
+    [Key(1)]
+    public string? TrackedQuestId { get; set; }
+
+    /// <summary>Gets or sets refreshed game snapshot when available.</summary>
+    [Key(2)]
+    public GameSnapshotResponse? Snapshot { get; set; }
+}
+
+/// <summary>Request to track or untrack a party quest.</summary>
+[MessagePackObject]
+public sealed class SetTrackedQuestRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets quest id to track, or null/empty to untrack.</summary>
+    [Key(2)]
+    public string? QuestId { get; set; }
 }
 
 /// <summary>Request to inspect a merchant's stock, buy/sell prices, and services.</summary>

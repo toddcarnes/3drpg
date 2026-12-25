@@ -29,6 +29,30 @@ public sealed class DialogueQuestWorldContentTests
 
         var errors = DialogueQuestContentValidator.Validate(RealContent);
         Assert.Empty(errors);
+        var watchtower = RealContent.Quests["clear-the-watchtower"];
+        Assert.Equal("collapsed-watchtower", watchtower.Stages.Single(s => s.Id == "clear-goblins").LocationSceneId);
+        Assert.Equal("watchtower-village", watchtower.Stages.Single(s => s.Id == "report-to-bren").LocationSceneId);
+    }
+
+    [Fact]
+    public void Validator_RejectsUnknownStageLocationSceneId()
+    {
+        var original = RealContent.Quests["clear-the-watchtower"];
+        var broken = original with
+        {
+            Stages = original.Stages
+                .Select(stage => stage.Id == "clear-goblins" ? stage with { LocationSceneId = "missing-scene" } : stage)
+                .ToArray(),
+        };
+        var content = RealContent with
+        {
+            Quests = new Dictionary<string, QuestDefinition>(RealContent.Quests)
+            {
+                [broken.Id] = broken,
+            },
+        };
+        var errors = DialogueQuestContentValidator.Validate(content);
+        Assert.Contains(errors, e => e.Contains("locationSceneId", StringComparison.OrdinalIgnoreCase) && e.Contains("missing-scene", StringComparison.Ordinal));
     }
 
     [Fact]

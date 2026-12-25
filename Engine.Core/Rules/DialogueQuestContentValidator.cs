@@ -574,6 +574,12 @@ public static partial class DialogueQuestContentValidator
 
                 ValidateTextTokens(stage.Description, $"{stagePrefix}.description", index, errors);
                 ValidateLocalizationKey(stage.LocalizationKey, $"{stagePrefix}.localizationKey", index, errors);
+                if (!string.IsNullOrWhiteSpace(stage.LocationSceneId) &&
+                    !content.Scenes.ContainsKey(stage.LocationSceneId))
+                {
+                    errors.Add($"{stagePrefix}: locationSceneId references unknown scene '{stage.LocationSceneId}'.");
+                }
+
                 ValidateEffects(stage.OnEnterEffects, $"{stagePrefix}.onEnterEffects", content, index, dialogueContext: null, errors);
 
                 if (stage.IsTerminal)

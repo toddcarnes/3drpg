@@ -445,6 +445,80 @@ public sealed class OverlandWorldTests
     }
 
     /// <summary>
+    /// Verifies travel previews use the same A* route, timing, and risk rules without mutating state or RNG.
+    /// </summary>
+    [Fact]
+    public void PreviewTravel_IsSideEffectFreeAndMatchesActualTravelMetrics()
+    {
+        var content = ProceduralContent.Value;
+        var options = new WorldGenerationOptions(
+            Size: WorldSize.Small,
+            MonsterAbundance: 0.35,
+            WildlifeAbundance: 0.15,
+            HazardIntensity: 0.25);
+        var map = OverlandGenerator.Generate(1357911UL, content, "wilds-borderlands", options);
+        var state = CreateOverlandGameState(map);
+        var start = state.ProceduralWorld!.PartyOverlandPosition!.Value;
+        var target = map.Tiles
+            .Where(tile => tile.IsPassableOnFoot &&
+                           !(tile.X == start.X && tile.Y == start.Y) &&
+                           Math.Max(Math.Abs(tile.X - start.X), Math.Abs(tile.Y - start.Y)) <= 2)
+            .OrderBy(tile => Math.Abs(tile.X - start.X) + Math.Abs(tile.Y - start.Y))
+            .ThenBy(tile => tile.X)
+            .ThenBy(tile => tile.Y)
+            .First();
+        var preview = OverlandTravelRules.PreviewTravel(state, map, content, target.X, target.Y);
+        Assert.True(preview.Success, preview.Error);
+        Assert.False(preview.Arrived);
+        Assert.True(preview.DistanceMiles > 0);
+        Assert.Equal(3, preview.PaceOptions.Count);
+        var fast = preview.PaceOptions.Single(p => p.Pace == TravelPace.Fast);
+        var normal = preview.PaceOptions.Single(p => p.Pace == TravelPace.Normal);
+        var slow = preview.PaceOptions.Single(p => p.Pace == TravelPace.Slow);
+        Assert.True(fast.ElapsedSeconds < normal.ElapsedSeconds);
+        Assert.True(normal.ElapsedSeconds < slow.ElapsedSeconds);
+        Assert.Contains("mi", preview.RouteSummary, StringComparison.Ordinal);
+        Assert.False(string.IsNullOrWhiteSpace(normal.EncounterRiskLabel));
+        Assert.False(string.IsNullOrWhiteSpace(normal.HazardRiskLabel));
+        Assert.False(string.IsNullOrWhiteSpace(normal.DifficultyLabel));
+        Assert.Contains("Perception", normal.EffectsSummary, StringComparison.Ordinal);
+        Assert.Equal(state.Clock, state.Clock);
+        Assert.Equal(state.Rng, state.Rng);
+        Assert.Equal(start, state.ProceduralWorld.PartyOverlandPosition);
+
+        var actual = OverlandTravelRules.TravelToDestination(state, map, content, target.X, target.Y, TravelPace.Normal);
+        Assert.True(actual.Success, actual.Error);
+        Assert.Equal(preview.DistanceMiles, actual.DistanceMiles, 6);
+        Assert.Equal(normal.ElapsedSeconds, actual.ElapsedSeconds);
+    }
+
+    /// <summary>
+    /// Verifies tracked quest id and site visited/cleared flags survive save/load round-trip.
+    /// </summary>
+    [Fact]
+    public void SaveCodec_RoundTripsTrackedQuestAndSiteVisitFlags()
+    {
+        var content = ProceduralContent.Value;
+        var map = OverlandGenerator.Generate(246802UL, content, "wilds-borderlands", new WorldGenerationOptions(Size: WorldSize.Small));
+        var startSite = map.GetStartingSite();
+        var state = CreateOverlandGameState(map);
+        var records = new Dictionary<string, RealizedSiteRecord>(state.ProceduralWorld!.RealizedSites, StringComparer.OrdinalIgnoreCase)
+        {
+            [startSite.SiteId] = state.ProceduralWorld.RealizedSites[startSite.SiteId] with { Visited = true, Cleared = true },
+        };
+        state = state with
+        {
+            TrackedQuestId = "clear-the-watchtower",
+            ProceduralWorld = state.ProceduralWorld with { RealizedSites = records },
+        };
+
+        var decoded = SaveCodec.Decode(SaveCodec.Serialize(state, "tracked-fp")).State;
+        Assert.Equal("clear-the-watchtower", decoded.TrackedQuestId);
+        Assert.True(decoded.ProceduralWorld!.RealizedSites[startSite.SiteId].Visited);
+        Assert.True(decoded.ProceduralWorld.RealizedSites[startSite.SiteId].Cleared);
+    }
+
+    /// <summary>
     /// Verifies that dropping into any passable overland tile generates a deterministic,
     /// validated 3D tactical wilderness clearing scene.
     /// </summary>

@@ -433,6 +433,8 @@ public sealed class GameServerRuntime
             ExplorationTravelRequest request => this.HandleExplorationTravel(request),
             GetOverlandMapRequest request => this.HandleGetOverlandMap(request),
             OverlandTravelRequest request => this.HandleOverlandTravel(request),
+            OverlandTravelPreviewRequest request => this.HandleOverlandTravelPreview(request),
+            OverlandAbandonTravelRequest request => this.HandleOverlandAbandonTravel(request),
             OverlandExploreRequest request => this.HandleOverlandExplore(request),
             OverlandContinueTravelRequest request => this.HandleOverlandContinueTravel(request),
             OverlandEnterSiteRequest request => this.HandleOverlandEnterSite(request),
@@ -441,6 +443,7 @@ public sealed class GameServerRuntime
             StartDialogueRequest request => this.HandleStartDialogue(request),
             ChooseDialogueOptionRequest request => this.HandleChooseDialogueOption(request),
             GetQuestJournalRequest request => this.HandleGetQuestJournal(request),
+            SetTrackedQuestRequest request => this.HandleSetTrackedQuest(request),
             GetMerchantInventoryRequest request => this.HandleGetMerchantInventory(request),
             MerchantTradeRequest request => this.HandleMerchantTrade(request),
             GetFactionsAndBountyRequest request => this.HandleGetFactionsAndBounty(request),
@@ -4069,7 +4072,9 @@ public sealed class GameServerRuntime
             or LeaveGameRequest
             or SaveGameRequest
             or GetQuestJournalRequest
+            or SetTrackedQuestRequest
             or GetOverlandMapRequest
+            or OverlandTravelPreviewRequest
             or GetMerchantInventoryRequest
             or GetFactionsAndBountyRequest
             or GetLevelUpOptionsRequest
@@ -4083,7 +4088,9 @@ public sealed class GameServerRuntime
             or CancelSharedTimeActionRequest
             or LeaveGameRequest
             or GetQuestJournalRequest
+            or SetTrackedQuestRequest
             or GetOverlandMapRequest
+            or OverlandTravelPreviewRequest
             or GetMerchantInventoryRequest
             or GetFactionsAndBountyRequest
             or GetLevelUpOptionsRequest
@@ -4318,6 +4325,7 @@ public sealed class GameServerRuntime
         };
         var sessionContent = this.GetContentForGame(state.GameId);
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
+        snapshot.TrackedQuest = this.BuildTrackedQuestMessage(state, sessionContent, world);
         if (state.ProceduralWorld is not null)
         {
             snapshot.ViewMode = string.IsNullOrWhiteSpace(state.CurrentSceneId) ? GameViewMode.Overland : GameViewMode.LocalScene;
@@ -8780,6 +8788,138 @@ public sealed class GameServerRuntime
         return this.ApplyOverlandTravelResult(session, content, world, "travel", result, targetSiteId, targetX, targetY, pace, destinationLabel);
     }
 
+    private object HandleOverlandTravelPreview(OverlandTravelPreviewRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        var map = world.OverlandMap;
+        if (state.ProceduralWorld is null || map is null)
+        {
+            return PreviewFailure("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return PreviewFailure("in_combat", "Cannot preview travel while in combat.");
+        }
+
+        if (state.CurrentSceneId is { Length: > 0 })
+        {
+            return PreviewFailure("must_be_on_overland", "Return to the overland map before previewing travel.");
+        }
+
+        int targetX;
+        int targetY;
+        string targetLabel;
+        if (!string.IsNullOrWhiteSpace(request.TargetSiteId))
+        {
+            if (!map.Sites.TryGetValue(request.TargetSiteId, out var site))
+            {
+                return PreviewFailure("unknown_site", $"Unknown overland site '{request.TargetSiteId}'.");
+            }
+
+            if (!state.ProceduralWorld.RealizedSites.TryGetValue(site.SiteId, out var record) || !record.Discovered)
+            {
+                return PreviewFailure("site_not_discovered", $"Site '{site.Name}' has not been discovered.");
+            }
+
+            targetX = site.X;
+            targetY = site.Y;
+            targetLabel = site.Name;
+        }
+        else if (request.TargetX.HasValue && request.TargetY.HasValue)
+        {
+            targetX = request.TargetX.Value;
+            targetY = request.TargetY.Value;
+            targetLabel = $"({targetX},{targetY})";
+        }
+        else
+        {
+            return PreviewFailure("invalid_destination", "Provide TargetSiteId or both TargetX and TargetY.");
+        }
+
+        var preview = OverlandTravelRules.PreviewTravel(state, map, content, targetX, targetY);
+        if (!preview.Success)
+        {
+            return PreviewFailure("travel_preview_failed", preview.Error ?? "Travel preview failed.");
+        }
+
+        return new OverlandTravelPreviewResponse
+        {
+            Success = true,
+            Message = $"Preview ready: {targetLabel}.",
+            TargetLabel = targetLabel,
+            SelectedPace = request.TravelPace,
+            DistanceMiles = preview.DistanceMiles,
+            HighwayMiles = preview.HighwayMiles,
+            RoadMiles = preview.RoadMiles,
+            TrailMiles = preview.TrailMiles,
+            OffRoadMiles = preview.OffRoadMiles,
+            BridgeCrossings = preview.BridgeCrossings,
+            RiverCrossings = preview.RiverCrossings,
+            RouteSummary = preview.RouteSummary,
+            Paces = preview.PaceOptions.Select(p => new OverlandPacePreviewMessage
+            {
+                Pace = ToProtocolTravelPace(p.Pace),
+                ElapsedSeconds = p.ElapsedSeconds,
+                ArrivalClockSeconds = p.ArrivalClockSeconds,
+                EncounterRiskChance = p.EncounterRiskChance,
+                EncounterRiskLabel = p.EncounterRiskLabel,
+                HazardRiskChance = p.HazardRiskChance,
+                HazardRiskLabel = p.HazardRiskLabel,
+                DifficultyLabel = p.DifficultyLabel,
+                EffectsSummary = p.EffectsSummary,
+            }).ToArray(),
+            MaxEncounterInterruptions = 1,
+        };
+    }
+
+    private static OverlandTravelPreviewResponse PreviewFailure(string code, string message) => new()
+    {
+        Success = false,
+        Code = code,
+        Message = message,
+    };
+
+    private object HandleOverlandAbandonTravel(OverlandAbandonTravelRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        if (state.ProceduralWorld is null || world.OverlandMap is null)
+        {
+            return Error("not_procedural_world", "This session does not have a procedural overland map.");
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "abandon-travel", false, "in_combat", "Cannot abandon pending travel while in combat.", null, null);
+        }
+
+        if (!this.pendingOverlandTravel.TryRemove(state.GameId, out _))
+        {
+            return this.BuildOverlandActionResponse(session, content, world, "abandon-travel", false, "no_pending_travel", "There is no interrupted travel to abandon.", null, null);
+        }
+
+        session.RequestAutosave();
+        const string message = "Abandoned pending travel.";
+        this.AppendSessionLog(state.GameId, message);
+        return this.BuildOverlandActionResponse(session, content, world, "abandon-travel", true, null, message, null, null);
+    }
+
     private object HandleOverlandExplore(OverlandExploreRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
@@ -8950,6 +9090,7 @@ public sealed class GameServerRuntime
         var positions = BuildPartyPositionsAround(scene, state.Party.Active, spawn);
         var entered = ExplorationRules.EnterScene(state, contentWithScene, scene.Id, positions);
         var updated = world.ApplySceneMutation(scene.Id, entered.State);
+        updated = world.MarkSiteVisited(updated, site.SiteId);
         if (updated.ProceduralWorld is { } proceduralState &&
             proceduralState.RealizedSites.TryGetValue(site.SiteId, out var realized))
         {
@@ -9290,6 +9431,7 @@ public sealed class GameServerRuntime
             .ThenBy(site => site.SiteId, StringComparer.Ordinal)
             .ToList();
         var discoveredIds = discoveredSites.Select(s => s.SiteId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var (activeQuestSites, trackedSiteId) = this.BuildQuestSiteIndex(state, content, world);
         var sites = discoveredSites.Select(site => new OverlandSiteMessage
         {
             SiteId = site.SiteId,
@@ -9304,6 +9446,12 @@ public sealed class GameServerRuntime
             BiomeId = site.BiomeId,
             IsStartingSite = site.IsStartingSite,
             IsSettlement = site.IsSettlement,
+            IsVisited = procedural.RealizedSites.TryGetValue(site.SiteId, out var record) && record.Visited,
+            IsCleared = procedural.RealizedSites.TryGetValue(site.SiteId, out var clearRecord) && clearRecord.Cleared,
+            ActiveQuestIds = activeQuestSites.TryGetValue(site.SiteId, out var questIds)
+                ? questIds.OrderBy(id => id, StringComparer.Ordinal).ToArray()
+                : Array.Empty<string>(),
+            IsTrackedQuestTarget = string.Equals(trackedSiteId, site.SiteId, StringComparison.OrdinalIgnoreCase),
         }).ToArray();
         var routes = map.Routes
             .Where(route => discoveredIds.Contains(route.FromSiteId) && discoveredIds.Contains(route.ToSiteId))
@@ -9790,25 +9938,88 @@ public sealed class GameServerRuntime
         {
             var syncFeedback = new List<string>();
             (journalState, journalActor) = world.SyncRadiantInventory(journalState, journalActor, sessionContent, syncFeedback);
-            if (!ReferenceEquals(journalState, session.State))
-            {
-                session.SetState(journalState);
-            }
         }
 
         world.SyncWorldFlagObjectives(journalState, sessionContent);
+        foreach (var entry in world.Quests.Values.Where(q => string.Equals(q.Status, "Active", StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            if (sessionContent.Quests.TryGetValue(entry.QuestId, out var questDef))
+            {
+                var stage = questDef.Stages.FirstOrDefault(s => string.Equals(s.Id, entry.StageId, StringComparison.OrdinalIgnoreCase));
+                journalState = world.RevealQuestTargetScene(journalState, stage?.LocationSceneId);
+            }
+        }
+
+        if (!ReferenceEquals(journalState, session.State))
+        {
+            session.SetState(journalState);
+        }
+
+        return this.BuildQuestJournalResponse(session, journalState, sessionContent, world);
+    }
+
+    private object HandleSetTrackedQuest(SetTrackedQuestRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(session.State.GameId, content);
+        string? trackedQuestId = null;
+        if (!string.IsNullOrWhiteSpace(request.QuestId))
+        {
+            var requestedId = request.QuestId.Trim();
+            if (world.Quests.TryGetValue(requestedId, out var authored) &&
+                (string.Equals(authored.Status, "Active", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(authored.Status, "ReadyToTurnIn", StringComparison.OrdinalIgnoreCase)))
+            {
+                trackedQuestId = authored.QuestId;
+            }
+            else if (world.RadiantQuests.TryGetValue(requestedId, out var radiant) &&
+                     radiant.Status is RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn)
+            {
+                trackedQuestId = radiant.QuestId;
+            }
+            else
+            {
+                return Error("quest_not_trackable", $"Quest '{requestedId}' is not active.");
+            }
+        }
+
+        var updated = session.State with { TrackedQuestId = trackedQuestId };
+        session.SetState(updated);
+        session.RequestAutosave();
+        return this.BuildQuestJournalResponse(session, updated, content, world);
+    }
+
+    private QuestJournalResponse BuildQuestJournalResponse(
+        GameSession session,
+        GameState state,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        _ = session;
+        var effectiveTracked = this.GetEffectiveTrackedQuestId(state, content, world);
         var entries = new List<QuestJournalEntryMessage>();
         foreach (var q in world.Quests.Values)
         {
-            if (!sessionContent.Quests.TryGetValue(q.QuestId, out var def))
+            if (!content.Quests.TryGetValue(q.QuestId, out var def))
             {
                 continue;
             }
 
+            var isActive = string.Equals(q.Status, "Active", StringComparison.OrdinalIgnoreCase);
             var stage = def.Stages.FirstOrDefault(s => string.Equals(s.Id, q.StageId, StringComparison.OrdinalIgnoreCase));
+            var stageRef = isActive ? this.ResolveAuthoredStageLocationRef(stage, content, world) : null;
             var objectives = stage?.Objectives?.Select(o =>
             {
                 var count = q.ObjectiveCounts.GetValueOrDefault(o.Id);
+                var objectiveRef = isActive
+                    ? this.ResolveAuthoredObjectiveLocationRef(o, stageRef, content, world)
+                    : null;
                 return new QuestObjectiveMessage
                 {
                     ObjectiveId = o.Id,
@@ -9817,6 +10028,7 @@ public sealed class GameServerRuntime
                     RequiredCount = o.RequiredCount,
                     Completed = count >= o.RequiredCount,
                     Optional = o.Optional,
+                    Location = this.BuildQuestLocationMessage(state, content, world, objectiveRef),
                 };
             }).ToArray() ?? Array.Empty<QuestObjectiveMessage>();
 
@@ -9829,6 +10041,8 @@ public sealed class GameServerRuntime
                 StageName = stage?.Name ?? q.StageId,
                 StageDescription = stage?.Description ?? string.Empty,
                 Objectives = objectives,
+                Location = this.BuildQuestLocationMessage(state, content, world, stageRef),
+                IsTracked = string.Equals(effectiveTracked, q.QuestId, StringComparison.OrdinalIgnoreCase),
             });
         }
 
@@ -9836,6 +10050,8 @@ public sealed class GameServerRuntime
             .Where(q => q.Status != RadiantQuestStatus.Available)
             .OrderBy(q => q.QuestId, StringComparer.Ordinal))
         {
+            var isActive = radiant.Status is RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn;
+            var primaryRef = isActive ? this.ResolveRadiantPrimaryLocationRef(radiant, content, world) : null;
             entries.Add(new QuestJournalEntryMessage
             {
                 QuestId = radiant.QuestId,
@@ -9852,11 +10068,495 @@ public sealed class GameServerRuntime
                     RequiredCount = o.RequiredCount,
                     Completed = o.Completed,
                     Optional = o.Optional,
+                    Location = isActive
+                        ? this.BuildQuestLocationMessage(state, content, world, this.ResolveRadiantObjectiveLocationRef(radiant, o, content, world))
+                        : null,
                 }).ToArray(),
+                Location = this.BuildQuestLocationMessage(state, content, world, primaryRef),
+                IsTracked = string.Equals(effectiveTracked, radiant.QuestId, StringComparison.OrdinalIgnoreCase),
             });
         }
 
-        return new QuestJournalResponse { Quests = entries.ToArray() };
+        return new QuestJournalResponse
+        {
+            Quests = entries.ToArray(),
+            TrackedQuestId = effectiveTracked,
+            Snapshot = this.BuildGameSnapshot(state),
+        };
+    }
+
+    private sealed record QuestLocationReference(string? SiteId, string? SceneId, string? DisplayName);
+
+    private string? GetEffectiveTrackedQuestId(GameState state, GameContent content, SessionWorldRuntime world)
+    {
+        _ = content;
+        if (string.IsNullOrWhiteSpace(state.TrackedQuestId))
+        {
+            return null;
+        }
+
+        if (world.Quests.TryGetValue(state.TrackedQuestId, out var authored))
+        {
+            return string.Equals(authored.Status, "Active", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(authored.Status, "ReadyToTurnIn", StringComparison.OrdinalIgnoreCase)
+                ? authored.QuestId
+                : null;
+        }
+
+        if (world.RadiantQuests.TryGetValue(state.TrackedQuestId, out var radiant))
+        {
+            return radiant.Status is RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn
+                ? radiant.QuestId
+                : null;
+        }
+
+        return null;
+    }
+
+    private QuestLocationReference? ResolveAuthoredStageLocationRef(
+        QuestStageDefinition? stage,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        if (stage is null)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(stage.LocationSceneId))
+        {
+            return this.ResolveLocationRefFromSceneId(stage.LocationSceneId, content, world);
+        }
+
+        foreach (var objective in stage.Objectives ?? Array.Empty<QuestObjectiveDefinition>())
+        {
+            if (objective.Kind == QuestObjectiveKind.Visit &&
+                !string.IsNullOrWhiteSpace(objective.TargetId))
+            {
+                var refFromVisit = this.ResolveLocationRefFromSceneId(objective.TargetId, content, world);
+                if (refFromVisit is not null)
+                {
+                    return refFromVisit;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private QuestLocationReference? ResolveAuthoredObjectiveLocationRef(
+        QuestObjectiveDefinition objective,
+        QuestLocationReference? stageRef,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        if (objective.Kind == QuestObjectiveKind.Visit &&
+            !string.IsNullOrWhiteSpace(objective.TargetId))
+        {
+            var targetRef = this.ResolveLocationRefFromSceneId(objective.TargetId, content, world);
+            if (targetRef is not null)
+            {
+                return targetRef;
+            }
+        }
+
+        return stageRef;
+    }
+
+    private QuestLocationReference? ResolveRadiantPrimaryLocationRef(
+        RadiantQuestInstance radiant,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        if (radiant.Status == RadiantQuestStatus.ReadyToTurnIn)
+        {
+            return this.ResolveRadiantGiverLocationRef(radiant, content, world);
+        }
+
+        foreach (var objective in radiant.Objectives.Where(o => !o.Optional && !o.Completed))
+        {
+            var target = radiant.FindTarget(objective.TargetSlotId);
+            var targetRef = this.ResolveRadiantTargetLocationRef(target, content, world);
+            if (targetRef is not null)
+            {
+                return targetRef;
+            }
+        }
+
+        return this.ResolveRadiantGiverLocationRef(radiant, content, world);
+    }
+
+    private QuestLocationReference? ResolveRadiantObjectiveLocationRef(
+        RadiantQuestInstance radiant,
+        RadiantQuestObjectiveState objective,
+        GameContent content,
+        SessionWorldRuntime world)
+        => this.ResolveRadiantTargetLocationRef(radiant.FindTarget(objective.TargetSlotId), content, world);
+
+    private QuestLocationReference? ResolveRadiantGiverLocationRef(
+        RadiantQuestInstance radiant,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        if (!string.IsNullOrWhiteSpace(radiant.GiverSiteId) &&
+            world.OverlandMap?.Sites.TryGetValue(radiant.GiverSiteId, out var site) == true)
+        {
+            return new QuestLocationReference(site.SiteId, site.IsSettlement ? $"scene-{site.SiteId}" : site.SiteId, site.Name);
+        }
+
+        return string.IsNullOrWhiteSpace(radiant.GiverSceneId)
+            ? null
+            : this.ResolveLocationRefFromSceneId(radiant.GiverSceneId, content, world);
+    }
+
+    private QuestLocationReference? ResolveRadiantTargetLocationRef(
+        BoundQuestTarget? target,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        if (target is null)
+        {
+            return null;
+        }
+
+        if (world.OverlandMap?.Sites.TryGetValue(target.TargetId, out var site) == true &&
+            target.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi)
+        {
+            return new QuestLocationReference(site.SiteId, site.IsSettlement ? $"scene-{site.SiteId}" : site.SiteId, site.Name);
+        }
+
+        if (!string.IsNullOrWhiteSpace(target.SceneId))
+        {
+            var sceneRef = this.ResolveLocationRefFromSceneId(target.SceneId, content, world);
+            if (sceneRef is not null)
+            {
+                return sceneRef;
+            }
+        }
+
+        if (world.OverlandMap?.Sites.TryGetValue(target.TargetId, out var targetSite) == true)
+        {
+            return new QuestLocationReference(targetSite.SiteId, targetSite.IsSettlement ? $"scene-{targetSite.SiteId}" : targetSite.SiteId, targetSite.Name);
+        }
+
+        return null;
+    }
+
+    private QuestLocationReference? ResolveLocationRefFromSceneId(
+        string sceneId,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        if (string.IsNullOrWhiteSpace(sceneId))
+        {
+            return null;
+        }
+
+        if (TryResolveOverlandSiteForScene(sceneId, world.OverlandMap, out var site))
+        {
+            return new QuestLocationReference(site!.SiteId, site.IsSettlement ? $"scene-{site.SiteId}" : site.SiteId, site.Name);
+        }
+
+        if (content.Scenes.TryGetValue(sceneId, out var scene))
+        {
+            return new QuestLocationReference(null, scene.Id, scene.Name);
+        }
+
+        return null;
+    }
+
+    private static bool TryResolveOverlandSiteForScene(
+        string sceneId,
+        OverlandMap? map,
+        out OverlandSite? site)
+    {
+        site = null;
+        if (map is null || string.IsNullOrWhiteSpace(sceneId))
+        {
+            return false;
+        }
+
+        if (sceneId.StartsWith("scene-", StringComparison.OrdinalIgnoreCase))
+        {
+            var siteId = sceneId["scene-".Length..];
+            return map.Sites.TryGetValue(siteId, out site);
+        }
+
+        return map.Sites.TryGetValue(sceneId, out site);
+    }
+
+    private QuestLocationMessage? BuildQuestLocationMessage(
+        GameState state,
+        GameContent content,
+        SessionWorldRuntime world,
+        QuestLocationReference? reference)
+    {
+        if (reference is null)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(reference.SiteId) &&
+            world.OverlandMap?.Sites.TryGetValue(reference.SiteId, out var site) == true)
+        {
+            return this.BuildSiteQuestLocationMessage(state, content, world, site);
+        }
+
+        if (!string.IsNullOrWhiteSpace(reference.SceneId))
+        {
+            var name = reference.DisplayName;
+            if (string.IsNullOrWhiteSpace(name) && content.Scenes.TryGetValue(reference.SceneId, out var scene))
+            {
+                name = scene.Name;
+            }
+
+            return new QuestLocationMessage
+            {
+                SceneId = reference.SceneId,
+                Name = name ?? reference.SceneId,
+                Kind = "Scene",
+                IsKnown = true,
+                IsHere = string.Equals(state.CurrentSceneId, reference.SceneId, StringComparison.OrdinalIgnoreCase),
+            };
+        }
+
+        return null;
+    }
+
+    private QuestLocationMessage BuildSiteQuestLocationMessage(
+        GameState state,
+        GameContent content,
+        SessionWorldRuntime world,
+        OverlandSite site)
+    {
+        var procedural = state.ProceduralWorld;
+        var record = procedural?.RealizedSites.GetValueOrDefault(site.SiteId);
+        var isKnown = record?.Discovered == true;
+        var message = new QuestLocationMessage
+        {
+            SiteId = site.SiteId,
+            SceneId = site.IsSettlement ? $"scene-{site.SiteId}" : site.SiteId,
+            Name = site.Name,
+            Kind = "OverlandSite",
+            IsKnown = isKnown,
+            IsVisited = record?.Visited == true,
+            IsCleared = record?.Cleared == true,
+        };
+
+        if (!isKnown)
+        {
+            return message;
+        }
+
+        message.X = site.X;
+        message.Y = site.Y;
+        if (IsPartyAtSiteScene(state, site))
+        {
+            message.IsHere = true;
+        }
+
+        if (procedural?.PartyOverlandPosition is { } position)
+        {
+            var dx = site.X - position.X;
+            var dy = site.Y - position.Y;
+            if (dx == 0 && dy == 0)
+            {
+                message.IsHere = true;
+            }
+            else
+            {
+                var (label, degrees) = ComputeBearingLabel(dx, dy);
+                message.BearingLabel = label;
+                message.BearingDegrees = degrees;
+            }
+        }
+
+        if (world.OverlandMap is { } map)
+        {
+            var preview = OverlandTravelRules.PreviewTravel(state, map, content, site.X, site.Y);
+            if (preview.Success)
+            {
+                message.DistanceMiles = preview.DistanceMiles;
+                message.EtaFastSeconds = preview.PaceOptions.FirstOrDefault(p => p.Pace == TravelPace.Fast)?.ElapsedSeconds;
+                message.EtaNormalSeconds = preview.PaceOptions.FirstOrDefault(p => p.Pace == TravelPace.Normal)?.ElapsedSeconds;
+                message.EtaSlowSeconds = preview.PaceOptions.FirstOrDefault(p => p.Pace == TravelPace.Slow)?.ElapsedSeconds;
+                if (preview.Arrived)
+                {
+                    message.IsHere = true;
+                }
+            }
+        }
+
+        return message;
+    }
+
+    private static bool IsPartyAtSiteScene(GameState state, OverlandSite site)
+    {
+        if (string.IsNullOrWhiteSpace(state.CurrentSceneId))
+        {
+            return false;
+        }
+
+        return string.Equals(state.CurrentSceneId, site.SiteId, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(state.CurrentSceneId, $"scene-{site.SiteId}", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static (string Label, int Degrees) ComputeBearingLabel(int dx, int dy)
+    {
+        var degrees = Math.Atan2(dx, -dy) * 180.0 / Math.PI;
+        if (degrees < 0)
+        {
+            degrees += 360.0;
+        }
+
+        var rounded = ((int)Math.Round(degrees, MidpointRounding.AwayFromZero)) % 360;
+        var labels = new[] { "N", "NE", "E", "SE", "S", "SW", "W", "NW" };
+        var index = (int)Math.Round(degrees / 45.0, MidpointRounding.AwayFromZero) % 8;
+        return (labels[index], rounded);
+    }
+
+    private GameTrackedQuestMessage? BuildTrackedQuestMessage(
+        GameState state,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        var trackedId = this.GetEffectiveTrackedQuestId(state, content, world);
+        if (string.IsNullOrWhiteSpace(trackedId))
+        {
+            return null;
+        }
+
+        if (content.Quests.TryGetValue(trackedId, out var def) &&
+            world.Quests.TryGetValue(trackedId, out var entry))
+        {
+            var stage = def.Stages.FirstOrDefault(s => string.Equals(s.Id, entry.StageId, StringComparison.OrdinalIgnoreCase));
+            var objectives = (stage?.Objectives ?? Array.Empty<QuestObjectiveDefinition>())
+                .Select(o =>
+                {
+                    var count = entry.ObjectiveCounts.GetValueOrDefault(o.Id);
+                    return (o.Description, count, o.RequiredCount, count >= o.RequiredCount, o.Optional);
+                })
+                .ToArray();
+            var locationRef = this.ResolveAuthoredStageLocationRef(stage, content, world);
+            return new GameTrackedQuestMessage
+            {
+                QuestId = def.Id,
+                Name = def.Name,
+                StageName = stage?.Name ?? entry.StageId,
+                Status = entry.Status,
+                ObjectiveText = FormatTrackedObjectiveText(objectives, readyToTurnIn: false),
+                Location = this.BuildQuestLocationMessage(state, content, world, locationRef),
+            };
+        }
+
+        if (world.RadiantQuests.TryGetValue(trackedId, out var radiant))
+        {
+            var objectives = radiant.Objectives
+                .Select(o => (o.Description, o.CurrentCount, o.RequiredCount, o.Completed, o.Optional))
+                .ToArray();
+            return new GameTrackedQuestMessage
+            {
+                QuestId = radiant.QuestId,
+                Name = radiant.Title,
+                StageName = radiant.Status == RadiantQuestStatus.ReadyToTurnIn ? "Ready to Turn In" : radiant.Status.ToString(),
+                Status = radiant.Status.ToString(),
+                ObjectiveText = FormatTrackedObjectiveText(objectives, readyToTurnIn: radiant.Status == RadiantQuestStatus.ReadyToTurnIn),
+                Location = this.BuildQuestLocationMessage(
+                    state,
+                    content,
+                    world,
+                    this.ResolveRadiantPrimaryLocationRef(radiant, content, world)),
+            };
+        }
+
+        return null;
+    }
+
+    private static string FormatTrackedObjectiveText(
+        IReadOnlyList<(string Description, int Current, int Required, bool Completed, bool Optional)> objectives,
+        bool readyToTurnIn)
+    {
+        var required = objectives.Where(o => !o.Optional).ToArray();
+        var incomplete = required.Where(o => !o.Completed).ToArray();
+        if (incomplete.Length == 0)
+        {
+            return readyToTurnIn ? "Ready to turn in" : string.Empty;
+        }
+
+        var first = incomplete[0];
+        var progress = $"{first.Description} ({first.Current}/{first.Required})";
+        if (incomplete.Length > 1)
+        {
+            var done = required.Length - incomplete.Length;
+            return $"{progress} (+{incomplete.Length - 1} more; {done}/{required.Length} objectives)";
+        }
+
+        return progress;
+    }
+
+    private (Dictionary<string, List<string>> ActiveSites, string? TrackedSiteId) BuildQuestSiteIndex(
+        GameState state,
+        GameContent content,
+        SessionWorldRuntime world)
+    {
+        var activeSites = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in world.Quests.Values.Where(q =>
+                     string.Equals(q.Status, "Active", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(q.Status, "ReadyToTurnIn", StringComparison.OrdinalIgnoreCase)))
+        {
+            if (!content.Quests.TryGetValue(entry.QuestId, out var def))
+            {
+                continue;
+            }
+
+            var stage = def.Stages.FirstOrDefault(s => string.Equals(s.Id, entry.StageId, StringComparison.OrdinalIgnoreCase));
+            var reference = this.ResolveAuthoredStageLocationRef(stage, content, world);
+            if (reference?.SiteId is { Length: > 0 } siteId)
+            {
+                if (!activeSites.TryGetValue(siteId, out var ids))
+                {
+                    ids = new List<string>();
+                    activeSites[siteId] = ids;
+                }
+
+                ids.Add(entry.QuestId);
+            }
+        }
+
+        foreach (var radiant in world.RadiantQuests.Values.Where(q => q.Status is RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn))
+        {
+            var reference = this.ResolveRadiantPrimaryLocationRef(radiant, content, world);
+            if (reference?.SiteId is { Length: > 0 } siteId)
+            {
+                if (!activeSites.TryGetValue(siteId, out var ids))
+                {
+                    ids = new List<string>();
+                    activeSites[siteId] = ids;
+                }
+
+                ids.Add(radiant.QuestId);
+            }
+        }
+
+        string? trackedSiteId = null;
+        var trackedId = this.GetEffectiveTrackedQuestId(state, content, world);
+        if (!string.IsNullOrWhiteSpace(trackedId))
+        {
+            QuestLocationReference? trackedRef = null;
+            if (content.Quests.TryGetValue(trackedId, out var def) && world.Quests.TryGetValue(trackedId, out var entry))
+            {
+                var stage = def.Stages.FirstOrDefault(s => string.Equals(s.Id, entry.StageId, StringComparison.OrdinalIgnoreCase));
+                trackedRef = this.ResolveAuthoredStageLocationRef(stage, content, world);
+            }
+            else if (world.RadiantQuests.TryGetValue(trackedId, out var radiant))
+            {
+                trackedRef = this.ResolveRadiantPrimaryLocationRef(radiant, content, world);
+            }
+
+            trackedSiteId = trackedRef?.SiteId;
+        }
+
+        return (activeSites, trackedSiteId);
     }
 
     private object HandleGetMerchantInventory(GetMerchantInventoryRequest request)

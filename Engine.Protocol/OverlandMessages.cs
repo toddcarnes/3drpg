@@ -151,6 +151,22 @@ public sealed class OverlandSiteMessage
     /// <summary>Gets or sets whether this is a settlement or camp.</summary>
     [Key(11)]
     public bool IsSettlement { get; set; }
+
+    /// <summary>Gets or sets whether the party has entered this site.</summary>
+    [Key(12)]
+    public bool IsVisited { get; set; }
+
+    /// <summary>Gets or sets whether the party has cleared this site's hostiles.</summary>
+    [Key(13)]
+    public bool IsCleared { get; set; }
+
+    /// <summary>Gets or sets active quest ids whose current target is this site.</summary>
+    [Key(14)]
+    public string[] ActiveQuestIds { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets whether this site is the tracked quest's target.</summary>
+    [Key(15)]
+    public bool IsTrackedQuestTarget { get; set; }
 }
 
 /// <summary>One known overland route connecting discovered sites.</summary>
@@ -343,6 +359,154 @@ public sealed class OverlandTravelRequest
     /// <summary>Gets or sets travel pace.</summary>
     [Key(5)]
     public OverlandTravelPace TravelPace { get; set; } = OverlandTravelPace.Normal;
+}
+
+/// <summary>Read-only request for a route/time/risk preview before committing overland travel.</summary>
+[MessagePackObject]
+public sealed class OverlandTravelPreviewRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional destination site id.</summary>
+    [Key(2)]
+    public string? TargetSiteId { get; set; }
+
+    /// <summary>Gets or sets optional destination tile X.</summary>
+    [Key(3)]
+    public int? TargetX { get; set; }
+
+    /// <summary>Gets or sets optional destination tile Y.</summary>
+    [Key(4)]
+    public int? TargetY { get; set; }
+
+    /// <summary>Gets or sets selected travel pace.</summary>
+    [Key(5)]
+    public OverlandTravelPace TravelPace { get; set; } = OverlandTravelPace.Normal;
+}
+
+/// <summary>Pace-specific metrics in an overland travel preview.</summary>
+[MessagePackObject]
+public sealed class OverlandPacePreviewMessage
+{
+    /// <summary>Gets or sets travel pace.</summary>
+    [Key(0)]
+    public OverlandTravelPace Pace { get; set; } = OverlandTravelPace.Normal;
+
+    /// <summary>Gets or sets expected elapsed seconds.</summary>
+    [Key(1)]
+    public long ElapsedSeconds { get; set; }
+
+    /// <summary>Gets or sets expected arrival game-clock seconds.</summary>
+    [Key(2)]
+    public long ArrivalClockSeconds { get; set; }
+
+    /// <summary>Gets or sets route encounter risk chance in [0,1].</summary>
+    [Key(3)]
+    public double EncounterRiskChance { get; set; }
+
+    /// <summary>Gets or sets qualitative encounter risk label.</summary>
+    [Key(4)]
+    public string EncounterRiskLabel { get; set; } = "None";
+
+    /// <summary>Gets or sets route hazard risk chance in [0,1].</summary>
+    [Key(5)]
+    public double HazardRiskChance { get; set; }
+
+    /// <summary>Gets or sets qualitative hazard risk label.</summary>
+    [Key(6)]
+    public string HazardRiskLabel { get; set; } = "None";
+
+    /// <summary>Gets or sets expected encounter difficulty range label.</summary>
+    [Key(7)]
+    public string DifficultyLabel { get; set; } = "None";
+
+    /// <summary>Gets or sets travel pace check effects summary.</summary>
+    [Key(8)]
+    public string EffectsSummary { get; set; } = string.Empty;
+}
+
+/// <summary>Server response carrying a read-only overland travel preview.</summary>
+[MessagePackObject]
+public sealed class OverlandTravelPreviewResponse
+{
+    /// <summary>Gets or sets whether the preview succeeded.</summary>
+    [Key(0)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets structured error code.</summary>
+    [Key(1)]
+    public string? Code { get; set; }
+
+    /// <summary>Gets or sets human-readable status/error message.</summary>
+    [Key(2)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets destination display label.</summary>
+    [Key(3)]
+    public string TargetLabel { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets currently selected travel pace.</summary>
+    [Key(4)]
+    public OverlandTravelPace SelectedPace { get; set; } = OverlandTravelPace.Normal;
+
+    /// <summary>Gets or sets total terrain-step distance in miles.</summary>
+    [Key(5)]
+    public double DistanceMiles { get; set; }
+
+    /// <summary>Gets or sets highway distance in miles.</summary>
+    [Key(6)]
+    public double HighwayMiles { get; set; }
+
+    /// <summary>Gets or sets road distance in miles.</summary>
+    [Key(7)]
+    public double RoadMiles { get; set; }
+
+    /// <summary>Gets or sets trail distance in miles.</summary>
+    [Key(8)]
+    public double TrailMiles { get; set; }
+
+    /// <summary>Gets or sets off-road distance in miles.</summary>
+    [Key(9)]
+    public double OffRoadMiles { get; set; }
+
+    /// <summary>Gets or sets bridge tiles crossed.</summary>
+    [Key(10)]
+    public int BridgeCrossings { get; set; }
+
+    /// <summary>Gets or sets unbridged river tiles crossed.</summary>
+    [Key(11)]
+    public int RiverCrossings { get; set; }
+
+    /// <summary>Gets or sets human-readable route composition summary.</summary>
+    [Key(12)]
+    public string RouteSummary { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets per-pace preview options (Fast, Normal, Slow).</summary>
+    [Key(13)]
+    public OverlandPacePreviewMessage[] Paces { get; set; } = Array.Empty<OverlandPacePreviewMessage>();
+
+    /// <summary>Gets or sets the maximum number of encounter interruptions on one travel leg.</summary>
+    [Key(14)]
+    public int MaxEncounterInterruptions { get; set; } = 1;
+}
+
+/// <summary>Request to clear interrupted pending overland travel without refunding time or moving the party.</summary>
+[MessagePackObject]
+public sealed class OverlandAbandonTravelRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
 }
 
 /// <summary>Request free directional exploration one overland tile.</summary>

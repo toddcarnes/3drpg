@@ -126,7 +126,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 6;
+    public const int CurrentSchemaVersion = 7;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 2;
@@ -159,6 +159,7 @@ public static class SaveCodec
             ProceduralWorld = state.ProceduralWorld is null ? null : ToProceduralWorldDto(state.ProceduralWorld),
             WorldRuntime = state.WorldRuntime is null ? null : ToWorldRuntimeDto(state.WorldRuntime),
             GroundLoot = state.GroundLootItems.Select(ToGroundLootDto).ToList(),
+            TrackedQuestId = state.TrackedQuestId,
         };
     }
 
@@ -189,7 +190,8 @@ public static class SaveCodec
             dto.Exploration is null ? null : FromExplorationDto(dto.Exploration),
             dto.ProceduralWorld is null ? null : FromProceduralWorldDto(dto.ProceduralWorld),
             dto.WorldRuntime is null ? null : FromWorldRuntimeDto(dto.WorldRuntime),
-            (dto.GroundLoot ?? new List<GroundLootDto>()).Select(FromGroundLootDto).ToArray());
+            (dto.GroundLoot ?? new List<GroundLootDto>()).Select(FromGroundLootDto).ToArray(),
+            dto.TrackedQuestId);
     }
 
     /// <summary>
@@ -964,6 +966,8 @@ public static class SaveCodec
                 Discovered = s.Discovered,
                 Mutated = s.Mutated,
                 RealizedAtSeconds = s.RealizedAtSeconds,
+                Visited = s.Visited,
+                Cleared = s.Cleared,
             })
             .ToList(),
         GenerationOptions = new WorldGenerationOptionsDto
@@ -1007,7 +1011,7 @@ public static class SaveCodec
         dto.RealizedChunkIds.ToArray(),
         dto.RealizedSites.ToDictionary(
             s => s.SiteId,
-            s => new RealizedSiteRecord(s.SiteId, s.TemplateId, s.Discovered, s.Mutated, s.RealizedAtSeconds),
+            s => new RealizedSiteRecord(s.SiteId, s.TemplateId, s.Discovered, s.Mutated, s.RealizedAtSeconds, s.Visited, s.Cleared),
             StringComparer.OrdinalIgnoreCase),
         dto.GenerationOptions is null
             ? WorldGenerationOptions.Default

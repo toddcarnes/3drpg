@@ -432,21 +432,12 @@ public sealed class SessionWorldRuntime
     /// <returns>Updated state.</returns>
     public GameState MarkSiteMutated(GameState state, string sceneId)
     {
-        if (state.ProceduralWorld is null || string.IsNullOrWhiteSpace(sceneId))
+        if (state.ProceduralWorld?.RealizedSites is null || string.IsNullOrWhiteSpace(sceneId))
         {
             return state;
         }
 
-        string? siteId = null;
-        if (sceneId.StartsWith("scene-", StringComparison.OrdinalIgnoreCase))
-        {
-            siteId = sceneId["scene-".Length..];
-        }
-        else if (this.overlandMap?.Sites.ContainsKey(sceneId) == true)
-        {
-            siteId = sceneId;
-        }
-
+        var siteId = this.ResolveSiteIdForScene(sceneId);
         if (siteId is null ||
             !state.ProceduralWorld.RealizedSites.TryGetValue(siteId, out var record) ||
             record.Mutated)
@@ -459,6 +450,107 @@ public sealed class SessionWorldRuntime
             [siteId] = record with { Mutated = true },
         };
         return state with { ProceduralWorld = state.ProceduralWorld with { RealizedSites = records } };
+    }
+
+    /// <summary>
+    /// Marks the realized procedural site matching a scene or site id as visited.
+    /// </summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="sceneId">Scene id or site id entered by the party.</param>
+    /// <returns>Updated state.</returns>
+    public GameState MarkSiteVisited(GameState state, string sceneId)
+        => this.UpdateSiteRecord(state, sceneId, record => record with { Discovered = true, Visited = true });
+
+    /// <summary>
+    /// Marks the realized procedural site matching a scene or site id as cleared.
+    /// </summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="sceneId">Scene id or site id cleared by the party.</param>
+    /// <returns>Updated state.</returns>
+    public GameState MarkSiteCleared(GameState state, string sceneId)
+        => this.UpdateSiteRecord(state, sceneId, record => record with { Cleared = true });
+
+    /// <summary>
+    /// Reveals a quest target scene/site on the procedural overland map without changing party position or clock.
+    /// </summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="sceneId">Target scene id or site id.</param>
+    /// <returns>Updated state.</returns>
+    public GameState RevealQuestTargetScene(GameState state, string? sceneId)
+    {
+        if (state.ProceduralWorld is not { } procedural || this.overlandMap is null || string.IsNullOrWhiteSpace(sceneId))
+        {
+            return state;
+        }
+
+        var siteId = this.ResolveSiteIdForScene(sceneId);
+        if (siteId is null || !this.overlandMap.Sites.TryGetValue(siteId, out var site))
+        {
+            return state;
+        }
+
+        var realized = new Dictionary<string, RealizedSiteRecord>(procedural.RealizedSites, StringComparer.OrdinalIgnoreCase);
+        realized[site.SiteId] = realized.TryGetValue(site.SiteId, out var existing)
+            ? existing with { Discovered = true }
+            : new RealizedSiteRecord(site.SiteId, site.TemplateId, Discovered: true, Mutated: false, RealizedAtSeconds: state.Clock.ElapsedSeconds);
+        var revealed = new HashSet<OverlandCoordinate>(procedural.RevealedTiles)
+        {
+            new OverlandCoordinate(site.X, site.Y),
+        };
+        return state with
+        {
+            ProceduralWorld = procedural with
+            {
+                RealizedSites = realized,
+                RevealedTiles = revealed.OrderBy(c => c.Y).ThenBy(c => c.X).ToList(),
+            },
+        };
+    }
+
+    private string? ResolveSiteIdForScene(string sceneId)
+    {
+        if (sceneId.StartsWith("scene-", StringComparison.OrdinalIgnoreCase))
+        {
+            return sceneId["scene-".Length..];
+        }
+
+        return this.overlandMap?.Sites.ContainsKey(sceneId) == true ? sceneId : null;
+    }
+
+    private GameState UpdateSiteRecord(GameState state, string sceneId, Func<RealizedSiteRecord, RealizedSiteRecord> update)
+    {
+        if (state.ProceduralWorld is not { } procedural || string.IsNullOrWhiteSpace(sceneId))
+        {
+            return state;
+        }
+
+        var siteId = this.ResolveSiteIdForScene(sceneId);
+        if (siteId is null)
+        {
+            return state;
+        }
+
+        if (!procedural.RealizedSites.TryGetValue(siteId, out var record))
+        {
+            if (this.overlandMap is null || !this.overlandMap.Sites.TryGetValue(siteId, out var site))
+            {
+                return state;
+            }
+
+            record = new RealizedSiteRecord(site.SiteId, site.TemplateId, Discovered: true, Mutated: false, RealizedAtSeconds: state.Clock.ElapsedSeconds);
+        }
+
+        var updated = update(record);
+        if (updated == record)
+        {
+            return state;
+        }
+
+        var records = new Dictionary<string, RealizedSiteRecord>(procedural.RealizedSites, StringComparer.OrdinalIgnoreCase)
+        {
+            [siteId] = updated,
+        };
+        return state with { ProceduralWorld = procedural with { RealizedSites = records } };
     }
 
     /// <summary>Associates the procedural overland map with this runtime for quest target binding and reveal.</summary>
@@ -931,7 +1023,12 @@ public sealed class SessionWorldRuntime
         this.pendingRadiantOffers.Remove(resolvedGiverId);
         this.radiantQuests[active.QuestId] = active;
         state = this.RevealRadiantQuestSites(state, active);
-        feedback.Add($"Quest Started: {active.Title} — {active.Summary}");
+        if (string.IsNullOrWhiteSpace(state.TrackedQuestId))
+        {
+            state = state with { TrackedQuestId = active.QuestId };
+        }
+
+        feedback.Add($"Quest Started: {active.Title} - {active.Summary}");
         return (state, active);
     }
 
@@ -954,7 +1051,7 @@ public sealed class SessionWorldRuntime
             return (state, actor);
         }
 
-        this.ApplyRadiantExpiry(state, feedback);
+        state = this.ApplyRadiantExpiry(state, feedback);
         IReadOnlyDictionary<string, int>? itemCounts = null;
         if (ev.Kind is RadiantQuestEventKind.InventorySynced or RadiantQuestEventKind.NpcInteracted)
         {
@@ -985,6 +1082,7 @@ public sealed class SessionWorldRuntime
             }
         }
 
+        state = this.ClearTrackedIfTerminal(state);
         return (state, actor);
     }
 
@@ -1058,6 +1156,7 @@ public sealed class SessionWorldRuntime
         }
 
         updatedState = this.MarkSiteMutated(updatedState, siteOrSceneId);
+        updatedState = this.MarkSiteCleared(updatedState, siteOrSceneId);
         return (updatedState, updatedActor);
     }
 
@@ -1167,6 +1266,7 @@ public sealed class SessionWorldRuntime
         }
 
         feedback.Add($"Quest Completed: {completed.Title}");
+        state = this.ClearTrackedIfTerminal(state);
         return (state, actor, completed);
     }
 
@@ -1475,6 +1575,7 @@ public sealed class SessionWorldRuntime
         }
 
         (currentState, currentActor) = this.EvaluateAllQuestTransitions(currentState, currentActor, content, feedback);
+        currentState = this.ClearTrackedIfTerminal(currentState);
         return (currentState, currentActor);
     }
 
@@ -1747,6 +1848,16 @@ public sealed class SessionWorldRuntime
                         Status = "Active",
                         StageId = qDef.EntryStageId,
                     };
+                    if (string.IsNullOrWhiteSpace(state.TrackedQuestId))
+                    {
+                        state = state with { TrackedQuestId = qDef.Id };
+                    }
+
+                    foreach (var stage in qDef.Stages)
+                    {
+                        state = this.RevealQuestTargetScene(state, stage.LocationSceneId);
+                    }
+
                     feedback.Add($"Quest Started: {qDef.Name}");
                 }
 
@@ -1775,6 +1886,7 @@ public sealed class SessionWorldRuntime
                     cEntry.Status = "Completed";
                 }
 
+                state = this.ClearTrackedIfTerminal(state);
                 break;
 
             case EffectKind.FailQuest when !string.IsNullOrWhiteSpace(effect.TargetId):
@@ -1783,6 +1895,7 @@ public sealed class SessionWorldRuntime
                     fEntry.Status = "Failed";
                 }
 
+                state = this.ClearTrackedIfTerminal(state);
                 break;
 
             case EffectKind.GrantXp when (effect.IntValue ?? 0) > 0:
@@ -1936,11 +2049,13 @@ public sealed class SessionWorldRuntime
         if (nextStage.IsTerminal)
         {
             entry.Status = nextStage.Outcome?.ToString() ?? "Completed";
-            feedback.Add($"Quest {entry.Status}: {questDef.Name} — {nextStage.Name}");
+            feedback.Add($"Quest {entry.Status}: {questDef.Name} - {nextStage.Name}");
+            state = this.ClearTrackedIfTerminal(state);
         }
         else
         {
             feedback.Add($"Quest Stage [{questDef.Name}]: {nextStage.Name}");
+            state = this.RevealQuestTargetScene(state, nextStage.LocationSceneId);
         }
 
         if (nextStage.OnEnterEffects is not null)
@@ -1999,11 +2114,11 @@ public sealed class SessionWorldRuntime
         return (state, actor);
     }
 
-    private void ApplyRadiantExpiry(GameState state, List<string>? feedback)
+    private GameState ApplyRadiantExpiry(GameState state, List<string>? feedback)
     {
         if (this.GeneratedCivics is null)
         {
-            return;
+            return state;
         }
 
         var now = state.Clock.ElapsedSeconds;
@@ -2021,6 +2136,34 @@ public sealed class SessionWorldRuntime
                 feedback?.Add($"Quest {expired.Status}: {expired.Title}");
             }
         }
+
+        return this.ClearTrackedIfTerminal(state);
+    }
+
+    private GameState ClearTrackedIfTerminal(GameState state)
+    {
+        if (string.IsNullOrWhiteSpace(state.TrackedQuestId))
+        {
+            return state;
+        }
+
+        var trackedId = state.TrackedQuestId;
+        if (this.radiantQuests.TryGetValue(trackedId, out var radiant))
+        {
+            return radiant.Status is RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn
+                ? state
+                : state with { TrackedQuestId = null };
+        }
+
+        if (this.Quests.TryGetValue(trackedId, out var authored))
+        {
+            return string.Equals(authored.Status, "Active", StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(authored.Status, "ReadyToTurnIn", StringComparison.OrdinalIgnoreCase)
+                ? state
+                : state with { TrackedQuestId = null };
+        }
+
+        return state with { TrackedQuestId = null };
     }
 
     private RadiantQuestWorldView? BuildRadiantWorldView(

@@ -143,6 +143,10 @@ public sealed class GameStateDto
     /// <summary>Gets or sets persisted scene ground-loot piles.</summary>
     [Key(25)]
     public List<GroundLootDto> GroundLoot { get; set; } = new();
+
+    /// <summary>Gets or sets the party-shared tracked quest id.</summary>
+    [Key(26)]
+    public string? TrackedQuestId { get; set; }
 }
 
 /// <summary>Persisted ground-loot pile DTO.</summary>
@@ -1115,6 +1119,14 @@ public sealed class RealizedSiteDto
     /// <summary>Gets or sets game clock seconds when realized.</summary>
     [Key(4)]
     public long RealizedAtSeconds { get; set; }
+
+    /// <summary>Gets or sets whether the party has entered this site.</summary>
+    [Key(5)]
+    public bool Visited { get; set; }
+
+    /// <summary>Gets or sets whether the party has cleared this site's hostiles.</summary>
+    [Key(6)]
+    public bool Cleared { get; set; }
 }
 
 /// <summary>Compact 2D overland tile coordinate DTO.</summary>

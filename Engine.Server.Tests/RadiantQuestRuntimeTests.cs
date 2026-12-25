@@ -239,6 +239,34 @@ public sealed class RadiantQuestRuntimeTests : IDisposable
         var journalEntry = Assert.Single(journal.Quests, q => string.Equals(q.QuestId, quest.QuestId, StringComparison.OrdinalIgnoreCase));
         Assert.Equal(quest.Title, journalEntry.Name);
         Assert.NotEmpty(journalEntry.Objectives);
+        Assert.Equal(quest.QuestId, journal.TrackedQuestId);
+        Assert.True(journalEntry.IsTracked);
+        Assert.NotNull(journalEntry.Location);
+        Assert.True(journalEntry.Location!.IsKnown);
+        var trackedSnapshot = Assert.IsType<GameSnapshotResponse>(await runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.NotNull(trackedSnapshot.TrackedQuest);
+        Assert.Equal(quest.Title, trackedSnapshot.TrackedQuest!.Name);
+        Assert.NotNull(trackedSnapshot.TrackedQuest.Location);
+        var untracked = Assert.IsType<QuestJournalResponse>(await runtime.HandleAsync(new SetTrackedQuestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            QuestId = null,
+        }));
+        Assert.Null(untracked.TrackedQuestId);
+        Assert.Null(untracked.Snapshot!.TrackedQuest);
+        var trackedAgain = Assert.IsType<QuestJournalResponse>(await runtime.HandleAsync(new SetTrackedQuestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            QuestId = quest.QuestId,
+        }));
+        Assert.Equal(quest.QuestId, trackedAgain.TrackedQuestId);
+        Assert.Equal(quest.QuestId, trackedAgain.Snapshot!.TrackedQuest!.QuestId);
 
         // Progress every required objective via runtime events / inventory sync.
         var state = session.State;

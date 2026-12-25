@@ -4106,7 +4106,7 @@ internal sealed class TuiApplication
                         TrimGameLog(log);
                         continue;
                     case OverlandKeyActionKind.Journal:
-                        await this.ShowQuestJournalAsync(gameId);
+                        await this.ShowQuestJournalAsync(gameId, snapshot, next => snapshot = next, log);
                         continue;
                     case OverlandKeyActionKind.Factions:
                         await this.ShowFactionsAndLawAsync(gameId);
@@ -4362,7 +4362,7 @@ internal sealed class TuiApplication
                     TrimGameLog(log);
                     continue;
                 case KeyActions.Journal:
-                    await this.ShowQuestJournalAsync(gameId);
+                    await this.ShowQuestJournalAsync(gameId, snapshot, next => snapshot = next, log);
                     continue;
                 case KeyActions.Factions:
                     await this.ShowFactionsAndLawAsync(gameId);
@@ -8546,28 +8546,134 @@ internal sealed class TuiApplication
         }
 
         var destinations = OverlandMapView.GetTravelDestinations(map);
-        if (destinations.Count == 0)
+        if (destinations.Count == 0 && map.PendingTravel is null)
         {
             log.Add("No discovered sites to travel to yet. Explore the map first.");
             return;
         }
 
         ClearScreen();
-        var labels = destinations
-            .Select(site => $"{site.Name} ({site.SiteKind}) - {site.DistanceMiles:0.0} mi, danger {site.DangerTier}")
-            .Append("Cancel")
+        var labels = new List<string>();
+        if (map.PendingTravel is not null)
+        {
+            labels.Add("Abandon Pending Travel");
+        }
+
+        var destinationLabels = destinations
+            .Select(site =>
+            {
+                var badges = QuestGuidanceExperience.FormatSiteBadges(site);
+                var badgeText = string.IsNullOrWhiteSpace(badges) ? string.Empty : $" {badges}";
+                return $"{site.Name} ({site.SiteKind}) - {site.DistanceMiles:0.0} mi, danger {site.DangerTier}{badgeText}";
+            })
             .ToList();
+        labels.AddRange(destinationLabels);
+        labels.Add("Cancel");
         var pick = Choose("Travel to...", labels);
-        if (pick == "Cancel")
+        if (string.IsNullOrWhiteSpace(pick) || pick == "Cancel")
         {
             return;
         }
 
-        var target = destinations[labels.IndexOf(pick)];
-        var response = await this.client.SendAsync(
-            this.overlandController.BuildTravelRequest(this.playerId.Value, gameId, target.SiteId));
-        this.TryApplyOverlandActionResult(response, snapshot, out var next, log);
-        onUpdated(next);
+        if (pick == "Abandon Pending Travel")
+        {
+            var abandonResponse = await this.client.SendAsync(
+                this.overlandController.BuildAbandonTravelRequest(this.playerId.Value, gameId));
+            this.TryApplyOverlandActionResult(abandonResponse, snapshot, out var abandonedSnapshot, log);
+            onUpdated(abandonedSnapshot);
+            return;
+        }
+
+        var targetIndex = destinationLabels.IndexOf(pick);
+        if (targetIndex < 0 || targetIndex >= destinations.Count)
+        {
+            return;
+        }
+
+        var target = destinations[targetIndex];
+        await this.PromptTravelConfirmationAsync(gameId, snapshot, target.SiteId, target.Name, onUpdated, log);
+    }
+
+    private async Task<bool> PromptTravelConfirmationAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        string targetSiteId,
+        string targetLabel,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return false;
+        }
+
+        var currentSnapshot = snapshot;
+        while (true)
+        {
+            var previewResponse = await this.client.SendAsync(new OverlandTravelPreviewRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+                TargetSiteId = targetSiteId,
+                TravelPace = this.overlandController.Pace,
+            });
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold yellow]Travel Preview[/] - {Markup.Escape(targetLabel)}").LeftJustified());
+            if (previewResponse is not OverlandTravelPreviewResponse preview)
+            {
+                var error = FormatGameError(previewResponse);
+                log.Add(error);
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
+                Pause();
+                return false;
+            }
+
+            if (!preview.Success)
+            {
+                log.Add($"Failed: {preview.Message}");
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(preview.Message)}[/]");
+                Pause();
+                return false;
+            }
+
+            foreach (var line in QuestGuidanceExperience.BuildTravelPreviewLines(preview))
+            {
+                AnsiConsole.MarkupLine(Markup.Escape(line));
+            }
+
+            var choice = Choose("Confirm travel", new[] { "Travel", "Change Pace", "Cancel" });
+            if (string.IsNullOrWhiteSpace(choice) || choice == "Cancel")
+            {
+                return false;
+            }
+
+            if (choice == "Change Pace")
+            {
+                var pacePick = Choose("Travel pace", new[] { "Fast", "Normal", "Slow", "Back" });
+                var changed = pacePick switch
+                {
+                    "Fast" => OverlandTravelPace.Fast,
+                    "Normal" => OverlandTravelPace.Normal,
+                    "Slow" => OverlandTravelPace.Slow,
+                    _ => (OverlandTravelPace?)null,
+                };
+                if (changed.HasValue)
+                {
+                    this.overlandController.SetPace(changed.Value);
+                }
+
+                continue;
+            }
+
+            if (choice == "Travel")
+            {
+                var response = await this.client.SendAsync(
+                    this.overlandController.BuildTravelRequest(this.playerId.Value, gameId, targetSiteId));
+                this.TryApplyOverlandActionResult(response, currentSnapshot, out var next, log);
+                onUpdated(next);
+                return true;
+            }
+        }
     }
 
     private async Task EnterOverlandSiteAsync(
@@ -8648,58 +8754,190 @@ internal sealed class TuiApplication
         }
     }
 
-    private async Task ShowQuestJournalAsync(Guid gameId)
+    private async Task ShowQuestJournalAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
     {
         if (this.playerId is null)
         {
             return;
         }
 
-        var resp = await this.client.SendAsync(new GetQuestJournalRequest
+        var currentSnapshot = snapshot;
+        void ApplySnapshot(GameSnapshotResponse next)
         {
-            PlayerId = this.playerId.Value,
-            GameId = gameId,
-        });
-        ClearScreen();
-        AnsiConsole.Write(new Rule("[bold yellow]Quest Journal[/]").LeftJustified());
-        if (resp is not QuestJournalResponse journal)
-        {
-            this.ShowError(resp);
-            Pause();
-            return;
+            currentSnapshot = next;
+            onUpdated(next);
         }
 
-        if (journal.Quests.Length == 0)
+        QuestJournalResponse? journal = null;
+        while (true)
         {
-            AnsiConsole.MarkupLine("[grey]No quests yet. Talk to NPCs (N) to discover quests.[/]");
-            Pause();
-            return;
-        }
+            if (journal is null)
+            {
+                var resp = await this.client.SendAsync(new GetQuestJournalRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                });
+                if (resp is not QuestJournalResponse loaded)
+                {
+                    ClearScreen();
+                    this.ShowError(resp);
+                    Pause();
+                    return;
+                }
 
-        foreach (var q in journal.Quests)
-        {
-            var statusColor = q.Status switch { "Completed" => "green", "Failed" => "red", _ => "yellow" };
-            var lines = new List<string>
-            {
-                $"[{statusColor}]Status: {Markup.Escape(q.Status)}[/]  |  Stage: [bold]{Markup.Escape(q.StageName)}[/]",
-                $"[grey]{Markup.Escape(q.StageDescription)}[/]",
-            };
-            foreach (var obj in q.Objectives)
-            {
-                var mark = obj.Completed ? "[green]✓[/]" : "[grey]○[/]";
-                var opt = obj.Optional ? " (Optional)" : string.Empty;
-                lines.Add($"  {mark} {Markup.Escape(obj.Description)} ({obj.CurrentCount}/{obj.RequiredCount}){opt}");
+                journal = loaded;
+                if (journal.Snapshot is not null)
+                {
+                    ApplySnapshot(journal.Snapshot);
+                }
             }
 
-            AnsiConsole.Write(new Panel(string.Join('\n', lines))
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[bold yellow]Quest Journal[/]").LeftJustified());
+            if (journal.Quests.Length == 0)
             {
-                Header = new PanelHeader(Markup.Escape(q.Name)),
-                Border = BoxBorder.Rounded,
-            });
-        }
+                AnsiConsole.MarkupLine("[grey]No quests yet. Talk to NPCs (N) to discover quests.[/]");
+                Pause();
+                return;
+            }
 
-        Pause();
+            var ordered = journal.Quests
+                .OrderBy(QuestStatusPriority)
+                .ThenBy(q => q.Name, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var labels = ordered
+                .Select((q, index) =>
+                {
+                    var trackedTag = q.IsTracked ? "[Tracked] " : string.Empty;
+                    var targetTag = q.Location is null
+                        ? string.Empty
+                        : $" -> {QuestGuidanceExperience.FormatLocationBrief(q.Location, this.overlandController.Pace)}";
+                    return $"{index + 1}. {trackedTag}{q.Name} [{q.Status}] - {q.StageName}{targetTag}";
+                })
+                .Append("Close")
+                .ToList();
+            var pick = Choose("Select quest", labels);
+            if (string.IsNullOrWhiteSpace(pick) || pick == "Close")
+            {
+                return;
+            }
+
+            var selectedIndex = labels.IndexOf(pick);
+            if (selectedIndex < 0 || selectedIndex >= ordered.Length)
+            {
+                continue;
+            }
+
+            var selected = ordered[selectedIndex];
+            while (true)
+            {
+                ClearScreen();
+                AnsiConsole.Write(new Rule("[bold yellow]Quest Journal[/]").LeftJustified());
+                var availability = QuestGuidanceExperience.GetTravelAvailability(currentSnapshot, selected.Location);
+                var lines = new List<string>
+                {
+                    $"Status: {selected.Status}  |  Stage: {selected.StageName}",
+                    selected.StageDescription,
+                    $"Tracking: {(selected.IsTracked ? "Tracked" : "Not tracked")}",
+                    $"Location: {(selected.Location is null ? "No target location." : QuestGuidanceExperience.FormatLocationDetail(selected.Location, this.overlandController.Pace))}",
+                    $"Travel to Target: {(availability.Allowed ? "available" : $"unavailable - {availability.Reason}")}",
+                };
+                foreach (var obj in selected.Objectives)
+                {
+                    var mark = obj.Completed ? "[x]" : "[ ]";
+                    var opt = obj.Optional ? " (Optional)" : string.Empty;
+                    lines.Add($"  {mark} {obj.Description} ({obj.CurrentCount}/{obj.RequiredCount}){opt}");
+                }
+
+                AnsiConsole.Write(new Panel(string.Join('\n', lines.Select(Markup.Escape)))
+                {
+                    Header = new PanelHeader(Markup.Escape(selected.Name)),
+                    Border = BoxBorder.Rounded,
+                });
+                var actions = new List<string>
+                {
+                    selected.IsTracked ? "Untrack Quest" : "Track Quest",
+                    "Travel to Target",
+                    "Back",
+                };
+                var disabled = availability.Allowed ? null : new HashSet<int> { 1 };
+                var disabledReasons = availability.Allowed
+                    ? null
+                    : new Dictionary<int, string> { [1] = availability.Reason };
+                var actionIndex = ChooseIndex(
+                    "Quest actions",
+                    actions,
+                    allowEscape: true,
+                    disabledIndices: disabled,
+                    disabledReasons: disabledReasons);
+                if (actionIndex < 0 || actionIndex == 2)
+                {
+                    break;
+                }
+
+                if (actionIndex == 0)
+                {
+                    var trackResponse = await this.client.SendAsync(new SetTrackedQuestRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        QuestId = selected.IsTracked ? null : selected.QuestId,
+                    });
+                    if (trackResponse is QuestJournalResponse updated)
+                    {
+                        journal = updated;
+                        if (updated.Snapshot is not null)
+                        {
+                            ApplySnapshot(updated.Snapshot);
+                        }
+
+                        log.Add(selected.IsTracked
+                            ? $"Untracked quest: {selected.Name}"
+                            : $"Tracking quest: {selected.Name}");
+                        if (this.overlandMap is not null)
+                        {
+                            await this.EnsureOverlandMapAsync(gameId, force: true);
+                        }
+
+                        break;
+                    }
+
+                    var error = FormatGameError(trackResponse);
+                    log.Add(error);
+                    AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
+                    Pause();
+                    break;
+                }
+
+                if (actionIndex == 1 && availability.Allowed && selected.Location?.SiteId is { Length: > 0 } siteId)
+                {
+                    var traveled = await this.PromptTravelConfirmationAsync(
+                        gameId,
+                        currentSnapshot,
+                        siteId,
+                        selected.Location.Name,
+                        ApplySnapshot,
+                        log);
+                    if (traveled)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
     }
+
+    private static int QuestStatusPriority(QuestJournalEntryMessage quest) => quest.Status switch
+    {
+        "Active" => 0,
+        "ReadyToTurnIn" => 1,
+        _ => 2,
+    };
 
     private async Task ShowFactionsAndLawAsync(Guid gameId)
     {
@@ -9500,6 +9738,12 @@ internal sealed class TuiApplication
             Border = BoxBorder.Rounded,
             Expand = true,
         });
+        AnsiConsole.Write(new Panel(Markup.Escape(QuestGuidanceExperience.BuildHudLine(snapshot, OverlandTravelPace.Normal)))
+        {
+            Header = new PanelHeader("TRACKED QUEST"),
+            Border = BoxBorder.Rounded,
+            Expand = true,
+        });
 
         if (snapshot.PendingSharedTimeAction is { } pending)
         {
@@ -10045,7 +10289,7 @@ internal sealed class TuiApplication
         if (layoutSpec.ShowSidePanels)
         {
             root.SplitRows(
-                new Layout("Header").Size(3),
+                new Layout("Header").Size(4),
                 new Layout("Body"),
                 new Layout("CommandBar").Size(3));
             root["Body"].SplitColumns(
@@ -10058,7 +10302,7 @@ internal sealed class TuiApplication
         else
         {
             root.SplitRows(
-                new Layout("Header").Size(4),
+                new Layout("Header").Size(5),
                 new Layout("Viewport"),
                 new Layout("Log").Size(layoutSpec.LogVisibleLines + 3),
                 new Layout("CommandBar").Size(3));
@@ -10094,7 +10338,11 @@ internal sealed class TuiApplication
             headerText += $"  •  {saveStatusMarkup}";
         }
 
-        root["Header"].Update(new Panel(this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  {headerText}"))
+        var trackedHudMarkup = QuestGuidanceExperience.BuildHudMarkup(
+            snapshot,
+            this.overlandController.Pace,
+            narrow: !layoutSpec.ShowSidePanels);
+        root["Header"].Update(new Panel(this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]    Clock {clock}    {headerText}\n{trackedHudMarkup}"))
         {
             Border = BoxBorder.Rounded,
             BorderStyle = this.ThemeBorder(Color.Grey),
@@ -10152,7 +10400,7 @@ internal sealed class TuiApplication
         {
             var stripText = partyStripParts.Count == 0 ? "No active party members." : string.Join("  |  ", partyStripParts);
             var headerLine = this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]    Clock {clock}    {headerText}");
-            root["Header"].Update(new Panel(headerLine + "\n" + this.ThemeMarkup(Markup.Escape(stripText)))
+            root["Header"].Update(new Panel(headerLine + "\n" + this.ThemeMarkup(Markup.Escape(stripText)) + "\n" + trackedHudMarkup)
             {
                 Border = BoxBorder.Rounded,
                 BorderStyle = this.ThemeBorder(Color.Grey),
@@ -10244,7 +10492,7 @@ internal sealed class TuiApplication
         viewportLayout.Update(new Panel(new Align(new Markup(this.ThemeMarkup(string.Join('\n', mapLines))), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(isOverland
-                ? "OVERLAND MAP  -  @ party  S settlement  C camp  D dungeon  R ruin  V cave  + shrine  * landmark  ~ water  \" forest  ^ hills  = bridge  r river  - road"
+                ? "OVERLAND MAP  -  @ party  ! tracked quest  S settlement  C camp  D dungeon  R ruin  V cave  + shrine  * landmark  ~ water  \" forest  ^ hills  = bridge  r river  - road"
                 : combat is null
                     ? $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap  |  {LocalScenePresenter.BuildConnectorLegend()}"
                     : $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  $ loot  a-z enemies"),
@@ -10339,6 +10587,7 @@ internal sealed class TuiApplication
                 actionLines.Add(string.Empty);
                 actionLines.Add($"[bold yellow]INTERRUPTED TRAVEL[/] -> {Markup.Escape(DescribePendingTravel(pendingTravel))}");
                 actionLines.Add($"Continue travel: Enter or {this.KeyLabel(KeyActions.ContinueTravel)}");
+                actionLines.Add($"Abandon pending travel: {this.KeyLabel(KeyActions.OverlandTravel)} -> Abandon Pending Travel");
             }
 
             if (this.overlandMap is not null)
@@ -10351,7 +10600,9 @@ internal sealed class TuiApplication
                     foreach (var entry in entries)
                     {
                         var marker = entry.IsCurrent ? "*" : " ";
-                        actionLines.Add($" {marker} {OverlandMapView.FormatSiteKindGlyph(entry.SiteKind)} {Markup.Escape(entry.Name)} ({Markup.Escape(entry.SiteKind)}) {entry.DistanceMiles:0.0} mi  T{entry.DangerTier}");
+                        var badges = QuestGuidanceExperience.FormatSiteBadges(entry);
+                        var badgeText = string.IsNullOrWhiteSpace(badges) ? string.Empty : $"  {Markup.Escape(badges)}";
+                        actionLines.Add($" {marker} {OverlandMapView.FormatSiteKindGlyph(entry.SiteKind)} {Markup.Escape(entry.Name)} ({Markup.Escape(entry.SiteKind)}) {entry.DistanceMiles:0.0} mi  T{entry.DangerTier}{badgeText}");
                     }
                 }
             }
@@ -10468,6 +10719,7 @@ internal sealed class TuiApplication
                 actionLines.Add(string.Empty);
                 actionLines.Add($"[bold yellow]INTERRUPTED TRAVEL[/] -> {Markup.Escape(DescribePendingTravel(pendingTravel))}");
                 actionLines.Add($"Continue travel: Enter or {this.KeyLabel(KeyActions.ContinueTravel)}");
+                actionLines.Add($"Abandon after returning to overland: {this.KeyLabel(KeyActions.OverlandTravel)} -> Abandon Pending Travel");
             }
 
             if (localSlice.Npcs.Count > 0)

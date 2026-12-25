@@ -16,13 +16,19 @@ using Spectre.Console;
 /// <param name="IsParty">True when this cell is the party's current position.</param>
 /// <param name="IsSite">True when this cell contains a discovered site.</param>
 /// <param name="SiteKind">Discovered site kind when <see cref="IsSite"/> is true.</param>
+/// <param name="IsTrackedQuestTarget">True when this cell is the tracked quest target or its off-viewport edge bearing.</param>
+/// <param name="IsQuestRelevant">True when this cell is an active quest target site.</param>
+/// <param name="IsWaypointEdge">True when this cell is an off-viewport edge bearing arrow toward the tracked target.</param>
 internal sealed record OverlandViewCell(
     char Glyph,
     bool RevealedOnly,
     bool IsUnexplored,
     bool IsParty,
     bool IsSite,
-    string? SiteKind);
+    string? SiteKind,
+    bool IsTrackedQuestTarget = false,
+    bool IsQuestRelevant = false,
+    bool IsWaypointEdge = false);
 
 /// <summary>Party-centered overland viewport sliced from a sparse fog-of-war snapshot.</summary>
 /// <param name="StartX">Left-most map tile X rendered.</param>
@@ -46,6 +52,10 @@ internal sealed record OverlandViewport(
 /// <param name="DangerTier">Regional danger tier.</param>
 /// <param name="DistanceMiles">Distance from the party in overland miles.</param>
 /// <param name="IsCurrent">True when the party is standing on this site's tile.</param>
+/// <param name="IsVisited">True when the party has entered this site.</param>
+/// <param name="IsCleared">True when the party has cleared this site's hostiles.</param>
+/// <param name="ActiveQuestIds">Active quest ids whose current target is this site.</param>
+/// <param name="IsTrackedQuestTarget">True when this site is the tracked quest target.</param>
 internal sealed record OverlandSiteEntry(
     string SiteId,
     string Name,
@@ -54,7 +64,15 @@ internal sealed record OverlandSiteEntry(
     int Y,
     int DangerTier,
     double DistanceMiles,
-    bool IsCurrent);
+    bool IsCurrent,
+    bool IsVisited = false,
+    bool IsCleared = false,
+    string[]? ActiveQuestIds = null,
+    bool IsTrackedQuestTarget = false)
+{
+    /// <summary>Gets whether at least one active quest targets this site.</summary>
+    public bool HasActiveQuest => this.ActiveQuestIds is { Length: > 0 };
+}
 
 /// <summary>Renders and summarizes the sparse fog-of-war overland map.</summary>
 internal static class OverlandMapView
@@ -170,6 +188,8 @@ internal static class OverlandMapView
             sites[(site.X, site.Y)] = site;
         }
 
+        var trackedSite = (map.Sites ?? Array.Empty<OverlandSiteMessage>())
+            .FirstOrDefault(site => site.IsTrackedQuestTarget);
         var cells = new OverlandViewCell[rows][];
         for (var row = 0; row < rows; row++)
         {
@@ -180,26 +200,115 @@ internal static class OverlandMapView
                 var y = startY + row;
                 var isParty = focusX == x && focusY == y;
                 var hasSite = sites.TryGetValue((x, y), out var site);
+                var isTrackedCell = hasSite && site!.IsTrackedQuestTarget && !isParty;
+                var isQuestRelevant = hasSite && (site!.IsTrackedQuestTarget || (site.ActiveQuestIds?.Length ?? 0) > 0);
                 if (!tiles.TryGetValue((x, y), out var tile))
                 {
                     cells[row][col] = hasSite
-                        ? new OverlandViewCell(GetSiteGlyph(site!.SiteKind), true, false, false, true, site.SiteKind)
+                        ? new OverlandViewCell(
+                            isTrackedCell ? '!' : GetSiteGlyph(site!.SiteKind),
+                            true,
+                            false,
+                            false,
+                            true,
+                            site!.SiteKind,
+                            isTrackedCell,
+                            isQuestRelevant)
                         : new OverlandViewCell(' ', false, true, false, false, null);
                     continue;
                 }
 
-                var glyph = hasSite ? GetSiteGlyph(site!.SiteKind) : GetTileGlyph(tile);
+                var glyph = hasSite ? (isTrackedCell ? '!' : GetSiteGlyph(site!.SiteKind)) : GetTileGlyph(tile);
                 var revealedOnly = string.Equals(tile.Visibility, "Revealed", StringComparison.OrdinalIgnoreCase);
                 if (isParty)
                 {
                     glyph = '@';
                 }
 
-                cells[row][col] = new OverlandViewCell(glyph, revealedOnly, false, isParty, hasSite, site?.SiteKind);
+                cells[row][col] = new OverlandViewCell(
+                    glyph,
+                    revealedOnly,
+                    false,
+                    isParty,
+                    hasSite,
+                    site?.SiteKind,
+                    isTrackedCell,
+                    isQuestRelevant);
+            }
+        }
+
+        if (trackedSite is not null &&
+            (trackedSite.X < startX || trackedSite.X >= startX + cols || trackedSite.Y < startY || trackedSite.Y >= startY + rows))
+        {
+            var edge = ComputeEdgeIndicator(focusX, focusY, trackedSite.X, trackedSite.Y, startX, startY, cols, rows);
+            if (!cells[edge.Row][edge.Col].IsParty)
+            {
+                cells[edge.Row][edge.Col] = cells[edge.Row][edge.Col] with
+                {
+                    Glyph = edge.Glyph,
+                    IsUnexplored = false,
+                    IsTrackedQuestTarget = true,
+                    IsWaypointEdge = true,
+                };
             }
         }
 
         return new OverlandViewport(startX, startY, cols, rows, cells);
+    }
+
+    private static (int Row, int Col, char Glyph) ComputeEdgeIndicator(
+        int focusX,
+        int focusY,
+        int targetX,
+        int targetY,
+        int startX,
+        int startY,
+        int cols,
+        int rows)
+    {
+        var dx = targetX - focusX;
+        var dy = targetY - focusY;
+        var candidates = new List<double>();
+        if (dx != 0)
+        {
+            var edgeX = dx < 0 ? startX : startX + cols - 1;
+            var t = (edgeX - focusX) / (double)dx;
+            if (t > 0)
+            {
+                candidates.Add(t);
+            }
+        }
+
+        if (dy != 0)
+        {
+            var edgeY = dy < 0 ? startY : startY + rows - 1;
+            var t = (edgeY - focusY) / (double)dy;
+            if (t > 0)
+            {
+                candidates.Add(t);
+            }
+        }
+
+        var factor = candidates.Count > 0 ? candidates.Min() : 1.0;
+        var edgeCellX = Math.Clamp((int)Math.Round(focusX + (dx * factor)), startX, startX + cols - 1);
+        var edgeCellY = Math.Clamp((int)Math.Round(focusY + (dy * factor)), startY, startY + rows - 1);
+        var absX = Math.Abs(dx);
+        var absY = Math.Abs(dy);
+        char glyph;
+        if (absX > absY * 2)
+        {
+            glyph = dx > 0 ? '>' : '<';
+        }
+        else if (absY > absX * 2)
+        {
+            glyph = dy > 0 ? 'v' : '^';
+        }
+        else
+        {
+            glyph = dx * dy > 0 ? '\\' : '/';
+        }
+
+        return (edgeCellY - startY, edgeCellX - startX, glyph);
     }
 
     /// <summary>Renders a party-centered overland viewport as plain text lines for deterministic assertions.</summary>
@@ -240,6 +349,18 @@ internal static class OverlandMapView
             for (var col = 0; col < viewport.Width; col++)
             {
                 var cell = viewport.Cells[row][col];
+                if (cell.IsWaypointEdge)
+                {
+                    sb.Append("[bold magenta]").Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
+                    continue;
+                }
+
+                if (cell.IsTrackedQuestTarget && !cell.IsParty)
+                {
+                    sb.Append("[bold magenta]![/]");
+                    continue;
+                }
+
                 if (cell.IsUnexplored)
                 {
                     sb.Append(' ');
@@ -254,13 +375,22 @@ internal static class OverlandMapView
 
                 if (cell.IsSite)
                 {
-                    sb.Append(cell.SiteKind switch
+                    var siteColor = cell.SiteKind switch
                     {
-                        "Settlement" => "[bold yellow]",
-                        "Dungeon" or "Ruin" or "Cave" => "[bold red]",
-                        "Shrine" or "Landmark" => "[bold magenta]",
-                        _ => "[bold cyan]",
-                    });
+                        "Settlement" => "yellow",
+                        "Dungeon" or "Ruin" or "Cave" => "red",
+                        "Shrine" or "Landmark" => "magenta",
+                        _ => "cyan",
+                    };
+                    if (cell.IsQuestRelevant)
+                    {
+                        sb.Append("[bold underline ").Append(siteColor).Append(']');
+                    }
+                    else
+                    {
+                        sb.Append("[bold ").Append(siteColor).Append(']');
+                    }
+
                     sb.Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
                     continue;
                 }
@@ -314,9 +444,14 @@ internal static class OverlandMapView
                     site.Y,
                     site.DangerTier,
                     distance,
-                    isCurrent);
+                    isCurrent,
+                    site.IsVisited,
+                    site.IsCleared,
+                    site.ActiveQuestIds ?? Array.Empty<string>(),
+                    site.IsTrackedQuestTarget);
             })
-            .OrderBy(site => site.DistanceMiles)
+            .OrderByDescending(site => site.IsTrackedQuestTarget)
+            .ThenBy(site => site.DistanceMiles)
             .ThenBy(site => site.Name, StringComparer.OrdinalIgnoreCase)
             .ThenBy(site => site.SiteId, StringComparer.OrdinalIgnoreCase)
             .ToArray();
@@ -410,6 +545,24 @@ internal sealed class OverlandPlayController
         };
         return this.Pace;
     }
+
+    /// <summary>Sets the current travel pace directly.</summary>
+    /// <param name="pace">New pace.</param>
+    public void SetPace(OverlandTravelPace pace)
+    {
+        this.Pace = pace;
+    }
+
+    /// <summary>Builds request to abandon interrupted pending travel.</summary>
+    /// <param name="playerId">Requesting player id.</param>
+    /// <param name="gameId">Game session id.</param>
+    /// <returns>Abandon-travel request.</returns>
+    public OverlandAbandonTravelRequest BuildAbandonTravelRequest(Guid playerId, Guid gameId)
+        => new()
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+        };
 
     /// <summary>Formats the pace label for headers.</summary>
     /// <param name="pace">Travel pace.</param>

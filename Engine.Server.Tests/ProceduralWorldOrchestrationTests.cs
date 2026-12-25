@@ -1222,6 +1222,299 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         await session.ShutdownAsync();
     }
 
+    [Fact]
+    public async Task OverlandTravelPreview_IsReadOnly_AndAbandonClearsPendingTravel()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "preview and abandon",
+            new LobbySettingsMessage
+            {
+                Name = "Preview And Abandon Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Preview Frontier",
+                    WorldgenPresetId = "raider-gauntlet",
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.75,
+                        MonsterAbundance = 1.0,
+                        WildlifeAbundance = 1.0,
+                        HazardIntensity = 0.2,
+                    },
+                },
+            });
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        var startingSceneId = session.State.CurrentSceneId!;
+        var startingSiteId = startingSceneId["scene-".Length..];
+        _ = Assert.IsType<GameActionResponse>(await runtime.HandleAsync(new ExplorationTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            TargetSceneId = "overland",
+        }));
+
+        var map = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        })).Overland;
+        var targetSite = map.Sites
+            .Where(site => !string.Equals(site.SiteId, startingSiteId, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(site => Math.Max(Math.Abs(site.X - map.PartyPosition.X), Math.Abs(site.Y - map.PartyPosition.Y)))
+            .First();
+        var beforeClock = session.State.Clock;
+        var beforeRng = session.State.Rng;
+        var beforeRevealed = session.State.ProceduralWorld!.RevealedTiles.Count;
+        var preview = Assert.IsType<OverlandTravelPreviewResponse>(await runtime.HandleAsync(new OverlandTravelPreviewRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            TargetSiteId = targetSite.SiteId,
+            TravelPace = OverlandTravelPace.Normal,
+        }));
+        Assert.True(preview.Success, preview.Message);
+        Assert.Equal(targetSite.Name, preview.TargetLabel);
+        Assert.Equal(OverlandTravelPace.Normal, preview.SelectedPace);
+        Assert.True(preview.DistanceMiles > 0);
+        Assert.Contains("mi", preview.RouteSummary, StringComparison.Ordinal);
+        Assert.Equal(3, preview.Paces.Length);
+        Assert.True(preview.Paces.Single(p => p.Pace == OverlandTravelPace.Fast).ElapsedSeconds <
+                    preview.Paces.Single(p => p.Pace == OverlandTravelPace.Normal).ElapsedSeconds);
+        Assert.True(preview.Paces.Single(p => p.Pace == OverlandTravelPace.Normal).ElapsedSeconds <
+                    preview.Paces.Single(p => p.Pace == OverlandTravelPace.Slow).ElapsedSeconds);
+        Assert.Equal(1, preview.MaxEncounterInterruptions);
+        Assert.Equal(beforeClock, session.State.Clock);
+        Assert.Equal(beforeRng, session.State.Rng);
+        Assert.Equal(beforeRevealed, session.State.ProceduralWorld!.RevealedTiles.Count);
+
+        var unknownPreview = Assert.IsType<OverlandTravelPreviewResponse>(await runtime.HandleAsync(new OverlandTravelPreviewRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            TargetSiteId = "missing-site",
+            TravelPace = OverlandTravelPace.Normal,
+        }));
+        Assert.False(unknownPreview.Success);
+        Assert.Equal("unknown_site", unknownPreview.Code);
+
+        OverlandActionResponse? encounter = null;
+        for (var attempt = 0; attempt < 16 && encounter is null; attempt++)
+        {
+            var current = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+            })).Overland;
+            var atTarget = current.PartyPosition.X == targetSite.X && current.PartyPosition.Y == targetSite.Y;
+            var destination = atTarget
+                ? current.Sites.First(site => string.Equals(site.SiteId, startingSiteId, StringComparison.OrdinalIgnoreCase))
+                : targetSite;
+            var travel = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandTravelRequest
+            {
+                PlayerId = profile.PlayerId,
+                GameId = gameId,
+                TargetSiteId = destination.SiteId,
+                TravelPace = OverlandTravelPace.Normal,
+            }));
+            Assert.True(travel.Success, travel.Message);
+            if (travel.EncounterTriggered)
+            {
+                encounter = travel;
+            }
+        }
+
+        Assert.NotNull(encounter);
+        Assert.NotNull(encounter!.PendingTravel);
+        session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        session.SetState(session.State with { ActiveCombat = null }, markDirty: false);
+        var clockBeforeAbandon = session.State.Clock;
+        var positionBeforeAbandon = session.State.ProceduralWorld!.PartyOverlandPosition;
+        var abandon = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandAbandonTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(abandon.Success, abandon.Message);
+        Assert.Null(abandon.PendingTravel);
+        Assert.Null(abandon.Snapshot!.PendingTravel);
+        Assert.Equal(clockBeforeAbandon, session.State.Clock);
+        Assert.Equal(positionBeforeAbandon, session.State.ProceduralWorld!.PartyOverlandPosition);
+        var staleContinue = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandContinueTravelRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.False(staleContinue.Success);
+        Assert.Equal("no_pending_travel", staleContinue.Code);
+    }
+
+    [Fact]
+    public async Task QuestJournal_ResolvesAuthoredStageLocation_RevealsTargetSite_AndTracksQuest()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "authored quest location",
+            new LobbySettingsMessage
+            {
+                Name = "Authored Quest Location Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Guidance Frontier",
+                    WorldgenPresetId = "raider-gauntlet",
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.85,
+                        MonsterAbundance = 0.0,
+                        WildlifeAbundance = 0.0,
+                        HazardIntensity = 0.0,
+                    },
+                },
+            });
+        var session = runtime.Sessions.Values.Single(s => s.State.GameId == gameId);
+        var world = runtime.TryGetWorldRuntime(gameId)!;
+        var content = session.EffectiveContent ?? runtime.Content;
+        var map = world.OverlandMap!;
+        var startingSceneId = session.State.CurrentSceneId!;
+        var start = session.State.ProceduralWorld!.PartyOverlandPosition!.Value;
+        var targetSite = map.Sites.Values
+            .Where(site => !site.IsStartingSite)
+            .Where(site => OverlandTravelRules.FindPath(map, content, start.X, start.Y, site.X, site.Y) is not null)
+            .OrderBy(site => Math.Max(Math.Abs(site.X - start.X), Math.Abs(site.Y - start.Y)))
+            .First();
+        var targetSceneId = targetSite.IsSettlement ? $"scene-{targetSite.SiteId}" : targetSite.SiteId;
+        var quest = new QuestDefinition(
+            Id: "authored-location-test",
+            Name: "Authored Location Test",
+            Description: "Tests stage guidance.",
+            EntryStageId: "main",
+            Stages: new[]
+            {
+                new QuestStageDefinition(
+                    Id: "main",
+                    Name: "Find the Site",
+                    Description: "Visit the target site.",
+                    Objectives: new[]
+                    {
+                        new QuestObjectiveDefinition("visit", "Reach the site", QuestObjectiveKind.DialogueChoice, TargetId: "confirm"),
+                    },
+                    Transitions: new[]
+                    {
+                        new QuestTransitionDefinition(
+                            "done",
+                            Condition: new ConditionExpression(ConditionKind.ObjectiveComplete, TargetId: "authored-location-test", SecondaryId: "visit")),
+                    },
+                    LocationSceneId: targetSceneId),
+                new QuestStageDefinition(
+                    Id: "done",
+                    Name: "Done",
+                    Description: "Completed.",
+                    IsTerminal: true,
+                    Outcome: QuestOutcome.Completed),
+            });
+        var contentWithQuest = content with
+        {
+            Quests = new Dictionary<string, QuestDefinition>(content.Quests)
+            {
+                [quest.Id] = quest,
+            },
+        };
+        session.EffectiveContent = contentWithQuest;
+        var actor = session.State.Characters[session.State.Party.Active[0].CharacterId];
+        var feedback = new List<string>();
+        var (updated, updatedActor) = world.ApplyEffects(
+            new[] { new EffectAction(EffectKind.StartQuest, TargetId: quest.Id) },
+            session.State,
+            actor,
+            contentWithQuest,
+            feedback);
+        _ = updatedActor;
+        session.SetState(updated);
+        Assert.Equal(quest.Id, session.State.TrackedQuestId);
+        Assert.True(session.State.ProceduralWorld!.RealizedSites[targetSite.SiteId].Discovered);
+        Assert.Equal(OverlandTileVisibility.Revealed, session.State.ProceduralWorld.GetTileVisibility(targetSite.X, targetSite.Y));
+
+        var journal = Assert.IsType<QuestJournalResponse>(await runtime.HandleAsync(new GetQuestJournalRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        var entry = Assert.Single(journal.Quests, q => q.QuestId == quest.Id);
+        Assert.True(entry.IsTracked);
+        Assert.Equal(quest.Id, journal.TrackedQuestId);
+        Assert.NotNull(entry.Location);
+        Assert.Equal(targetSite.SiteId, entry.Location!.SiteId);
+        Assert.Equal("OverlandSite", entry.Location.Kind);
+        Assert.True(entry.Location.IsKnown);
+        Assert.Equal(targetSite.X, entry.Location.X);
+        Assert.NotNull(entry.Location.DistanceMiles);
+        Assert.False(string.IsNullOrWhiteSpace(entry.Location.BearingLabel));
+        Assert.NotNull(journal.Snapshot!.TrackedQuest);
+        Assert.Equal(quest.Id, journal.Snapshot.TrackedQuest!.QuestId);
+        Assert.Equal("Find the Site", journal.Snapshot.TrackedQuest.StageName);
+        Assert.Contains("Reach the site", journal.Snapshot.TrackedQuest.ObjectiveText, StringComparison.Ordinal);
+
+        var mapSnapshot = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        })).Overland;
+        var mapSite = mapSnapshot.Sites.Single(site => site.SiteId == targetSite.SiteId);
+        Assert.True(mapSite.IsTrackedQuestTarget);
+        Assert.Contains(quest.Id, mapSite.ActiveQuestIds);
+        var startSite = mapSnapshot.Sites.Single(site => site.SiteId == map.GetStartingSite().SiteId);
+        Assert.True(startSite.IsVisited);
+
+        var untracked = Assert.IsType<QuestJournalResponse>(await runtime.HandleAsync(new SetTrackedQuestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            QuestId = null,
+        }));
+        Assert.Null(untracked.TrackedQuestId);
+        Assert.Null(untracked.Snapshot!.TrackedQuest);
+        var invalid = Assert.IsType<LobbyErrorEvent>(await runtime.HandleAsync(new SetTrackedQuestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            QuestId = "missing-quest",
+        }));
+        Assert.Equal("quest_not_trackable", invalid.Code);
+        var trackedAgain = Assert.IsType<QuestJournalResponse>(await runtime.HandleAsync(new SetTrackedQuestRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            QuestId = quest.Id,
+        }));
+        Assert.Equal(quest.Id, trackedAgain.TrackedQuestId);
+
+        // Clearing the target site surfaces in the map snapshot and journal metadata.
+        var clearedFeedback = new List<string>();
+        var clearedActor = session.State.Characters[session.State.Party.Active[0].CharacterId];
+        var (clearedState, _) = world.RecordSiteCleared(targetSceneId, session.State, clearedActor, contentWithQuest, clearedFeedback);
+        session.SetState(clearedState);
+        var clearedMap = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        })).Overland;
+        Assert.True(clearedMap.Sites.Single(site => site.SiteId == targetSite.SiteId).IsCleared);
+        var clearedJournal = Assert.IsType<QuestJournalResponse>(await runtime.HandleAsync(new GetQuestJournalRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(clearedJournal.Quests.Single(q => q.QuestId == quest.Id).Location!.IsCleared);
+    }
+
     private async Task<(GameServerRuntime Runtime, CreateProfileResponse Profile, Guid GameId)> StartProceduralSessionAsync(
         string seedLabel,
         LobbySettingsMessage settings,

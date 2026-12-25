@@ -447,6 +447,39 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets whether no active-party member can act (all dead or at 0 HP).</summary>
     [Key(32)]
     public bool PartyAllIncapacitated { get; set; }
+
+    /// <summary>Gets or sets server-computed tracked quest guidance summary, if any.</summary>
+    [Key(33)]
+    public GameTrackedQuestMessage? TrackedQuest { get; set; }
+}
+
+/// <summary>Compact tracked-quest guidance summary embedded in game snapshots.</summary>
+[MessagePackObject]
+public sealed class GameTrackedQuestMessage
+{
+    /// <summary>Gets or sets quest id.</summary>
+    [Key(0)]
+    public string QuestId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets quest title.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets current stage name.</summary>
+    [Key(2)]
+    public string StageName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets current quest status.</summary>
+    [Key(3)]
+    public string Status { get; set; } = "Active";
+
+    /// <summary>Gets or sets first incomplete required objective text with progress, when present.</summary>
+    [Key(4)]
+    public string ObjectiveText { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets resolved primary location, when available.</summary>
+    [Key(5)]
+    public QuestLocationMessage? Location { get; set; }
 }
 
 /// <summary>Snapshot projection of rest progress, Long Rest cooldown, and interruption metadata.</summary>

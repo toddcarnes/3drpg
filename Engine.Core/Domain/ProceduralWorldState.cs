@@ -15,12 +15,16 @@ namespace Engine.Core.Domain;
 /// <param name="Discovered">Whether the party has discovered this site.</param>
 /// <param name="Mutated">Whether runtime gameplay mutations (loot, traps, doors, NPCs) have occurred.</param>
 /// <param name="RealizedAtSeconds">Game clock seconds when the site was first realized.</param>
+/// <param name="Visited">Whether the party has entered this site.</param>
+/// <param name="Cleared">Whether the party has cleared this site's hostiles.</param>
 public sealed record RealizedSiteRecord(
     string SiteId,
     string TemplateId,
     bool Discovered = false,
     bool Mutated = false,
-    long RealizedAtSeconds = 0);
+    long RealizedAtSeconds = 0,
+    bool Visited = false,
+    bool Cleared = false);
 
 /// <summary>
 /// Authoritative realized-state tracking for a procedural world stored on <see cref="GameState"/>.

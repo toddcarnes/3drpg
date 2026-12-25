@@ -144,4 +144,136 @@ public sealed class SessionAuthorityProtocolTests
         Assert.Equal(1, snapshot.ActiveParty[0].DeathSaveSuccesses);
         Assert.Equal(2, snapshot.ActiveParty[0].DeathSaveFailures);
     }
+
+    [Fact]
+    public void QuestGuidanceAndTravelPreviewMessages_RoundTrip()
+    {
+        var playerId = Guid.NewGuid();
+        var gameId = Guid.NewGuid();
+        var setTracked = RoundTrip(new SetTrackedQuestRequest
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            QuestId = "clear-the-watchtower",
+        });
+        Assert.Equal("clear-the-watchtower", setTracked.QuestId);
+
+        var location = new QuestLocationMessage
+        {
+            SiteId = "site-ruin",
+            SceneId = "site-ruin",
+            Name = "Old Ruin",
+            Kind = "OverlandSite",
+            X = 4,
+            Y = 7,
+            IsKnown = true,
+            IsVisited = true,
+            IsCleared = false,
+            IsHere = false,
+            BearingLabel = "NE",
+            BearingDegrees = 45,
+            DistanceMiles = 18.5,
+            EtaFastSeconds = 16650,
+            EtaNormalSeconds = 22200,
+            EtaSlowSeconds = 33300,
+        };
+        var journal = RoundTrip(new QuestJournalResponse
+        {
+            TrackedQuestId = "clear-the-watchtower",
+            Quests = new[]
+            {
+                new QuestJournalEntryMessage
+                {
+                    QuestId = "clear-the-watchtower",
+                    Name = "Clear the Watchtower",
+                    Status = "Active",
+                    IsTracked = true,
+                    Location = location,
+                    Objectives = new[]
+                    {
+                        new QuestObjectiveMessage
+                        {
+                            ObjectiveId = "defeat-goblin",
+                            Description = "Defeat the goblins",
+                            CurrentCount = 0,
+                            RequiredCount = 1,
+                            Location = location,
+                        },
+                    },
+                },
+            },
+            Snapshot = new GameSnapshotResponse
+            {
+                GameId = gameId,
+                TrackedQuest = new GameTrackedQuestMessage
+                {
+                    QuestId = "clear-the-watchtower",
+                    Name = "Clear the Watchtower",
+                    StageName = "Clear the Goblin Patrol",
+                    ObjectiveText = "Defeat the goblins (0/1)",
+                    Location = location,
+                },
+            },
+        });
+        Assert.Equal("clear-the-watchtower", journal.TrackedQuestId);
+        Assert.True(journal.Quests[0].IsTracked);
+        Assert.Equal(18.5, journal.Quests[0].Location!.DistanceMiles);
+        Assert.Equal("Old Ruin", journal.Quests[0].Objectives[0].Location!.Name);
+        Assert.Equal(22200, journal.Snapshot!.TrackedQuest!.Location!.EtaNormalSeconds);
+
+        var overlandSite = RoundTrip(new OverlandSiteMessage
+        {
+            SiteId = "site-ruin",
+            IsVisited = true,
+            IsCleared = true,
+            ActiveQuestIds = new[] { "clear-the-watchtower" },
+            IsTrackedQuestTarget = true,
+        });
+        Assert.True(overlandSite.IsVisited);
+        Assert.True(overlandSite.IsCleared);
+        Assert.Equal(new[] { "clear-the-watchtower" }, overlandSite.ActiveQuestIds);
+        Assert.True(overlandSite.IsTrackedQuestTarget);
+
+        var previewRequest = RoundTrip(new OverlandTravelPreviewRequest
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            TargetSiteId = "site-ruin",
+            TravelPace = OverlandTravelPace.Fast,
+        });
+        Assert.Equal("site-ruin", previewRequest.TargetSiteId);
+        Assert.Equal(OverlandTravelPace.Fast, previewRequest.TravelPace);
+
+        var preview = RoundTrip(new OverlandTravelPreviewResponse
+        {
+            Success = true,
+            TargetLabel = "Old Ruin",
+            SelectedPace = OverlandTravelPace.Normal,
+            DistanceMiles = 18.5,
+            RouteSummary = "18.5 mi",
+            MaxEncounterInterruptions = 1,
+            Paces = new[]
+            {
+                new OverlandPacePreviewMessage
+                {
+                    Pace = OverlandTravelPace.Normal,
+                    ElapsedSeconds = 22200,
+                    ArrivalClockSeconds = 30000,
+                    EncounterRiskChance = 0.22,
+                    EncounterRiskLabel = "Moderate",
+                    HazardRiskChance = 0.04,
+                    HazardRiskLabel = "Low",
+                    DifficultyLabel = "Low-Moderate",
+                    EffectsSummary = "Perception Normal",
+                },
+            },
+        });
+        Assert.Single(preview.Paces);
+        Assert.Equal(0.22, preview.Paces[0].EncounterRiskChance);
+        Assert.Equal("Moderate", preview.Paces[0].EncounterRiskLabel);
+        Assert.Equal(1, preview.MaxEncounterInterruptions);
+
+        var abandon = RoundTrip(new OverlandAbandonTravelRequest { PlayerId = playerId, GameId = gameId });
+        Assert.Equal(gameId, abandon.GameId);
+    }
 }

@@ -23,6 +23,7 @@ using Engine.Core.Rules;
 /// <param name="ProceduralWorld">Optional procedural world realized-state tracking (null for hand-crafted campaigns).</param>
 /// <param name="WorldRuntime">Optional persisted mutable world/session runtime snapshot.</param>
 /// <param name="GroundLoot">Optional persisted scene ground-loot piles.</param>
+/// <param name="TrackedQuestId">Optional party-shared tracked quest id.</param>
 public sealed record GameState(
     Guid GameId,
     Party Party,
@@ -36,7 +37,8 @@ public sealed record GameState(
     ExplorationState? Exploration = null,
     ProceduralWorldState? ProceduralWorld = null,
     WorldRuntimeState? WorldRuntime = null,
-    IReadOnlyList<GroundLoot>? GroundLoot = null)
+    IReadOnlyList<GroundLoot>? GroundLoot = null,
+    string? TrackedQuestId = null)
 {
     /// <summary>Gets persisted ground-loot piles as a non-null list.</summary>
     public IReadOnlyList<GroundLoot> GroundLootItems => this.GroundLoot ?? Array.Empty<GroundLoot>();

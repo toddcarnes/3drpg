@@ -433,7 +433,8 @@ public sealed record QuestStageDefinition(
     IReadOnlyList<QuestObjectiveDefinition>? Objectives = null,
     IReadOnlyList<QuestTransitionDefinition>? Transitions = null,
     IReadOnlyList<EffectAction>? OnEnterEffects = null,
-    QuestRewardDefinition? Rewards = null);
+    QuestRewardDefinition? Rewards = null,
+    string? LocationSceneId = null);
 
 /// <summary>Branching quest graph definition.</summary>
 public sealed record QuestDefinition(
