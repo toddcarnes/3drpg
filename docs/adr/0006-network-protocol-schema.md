@@ -1,7 +1,7 @@
 # 0006: Network Protocol Schema (MessagePack/TCP)
 
 ## Status
-Accepted
+Accepted (partially superseded by the 2026-12-25 Addendum)
 
 ## Context
 Engine (server) ↔ UI (clients) communication for:
@@ -207,3 +207,14 @@ public record ToggleGodMode(Guid PlayerId, bool Enabled) : AdminAction;
 - 20Hz tick rate configurable
 - `ActionId` for client-side prediction reconciliation
 - `ClientType` enables future client-specific features
+
+## Addendum (2026-12-25 — Implemented Protocol Reconciliation)
+
+The concrete message types and security/tick-sync sketch above were design-time proposals and are not the implemented protocol. The implemented wire protocol is:
+
+- **Framing**: unchanged — `[4-byte big-endian length][MessagePack bytes]` via `MessageFraming` in `Engine.Protocol/ProtocolTransport.cs`.
+- **Envelope**: every payload is a `WireMessage { RequestId, Type, Payload }` packed/unpacked by `ProtocolPacketCodec`; `Type` is the protocol DTO full name and `Payload` is the MessagePack-serialized typed DTO.
+- **Interaction model**: typed request/response DTOs (for example `GetGameSnapshotRequest`/`GameSnapshotResponse`, `GameActionResponse`, `CombatAttackRequest`, `GameChatRequest`) plus server-pushed event DTOs (`LobbyStateUpdatedEvent`, `GameChatMessageEvent`, `AutoSaveCompletedEvent`, and others). There are no `ClientHello`/`ServerHello`, `PlayerAction`, `FullSnapshot`, `DeltaUpdate`, `EntityChange`, or admin-action message types, and no per-tick delta stream.
+- **Versioning**: no protocol-version handshake or per-message version field; compatibility relies on keyed MessagePack DTOs and coordinated client/server changes during pre-release development.
+- **Authentication/security**: profile creation/authentication uses `CreateProfileRequest`/`AuthenticateProfileRequest` with username/password (PBKDF2-SHA256 password hashes stored server-side); there is no per-session HMAC secret or signed state envelope. Requests carry `PlayerId` and `TcpGameServer` binds connection identity from request/response fields.
+- **Downstream references**: protocol wording in ADRs 0009–0021 that references signed `FullSnapshot`/`DeltaUpdate`, `PlayerAction`, `ServerEvent`, or `ActionId` correlation describes the original design vocabulary; where implemented, those concepts map to typed request/response DTOs and push events in the envelope above.

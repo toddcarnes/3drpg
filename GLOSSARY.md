@@ -344,8 +344,6 @@
 
 **Generation Template/Theme**: ModTool-authored content rules defining terrain, biomes, layouts, features, and constraints for procedural generation.
 
-**Radiant Quest**: A procedurally instantiated quest generated from a Quest Template, binding concrete targets, objectives, rewards, and state in the campaign.
-
 **Quest Template**: Structured content defining objective types, target selectors, preconditions, rewards, failure/expiry, repeatability, and chains for generated or handcrafted quests.
 
 **Quest Instance**: A concrete active, completed, failed, or expired quest instantiated from a template or authored quest and persisted in Game State.

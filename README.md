@@ -12,7 +12,7 @@ A cross-platform RPG game engine implementing the D&D 5e SRD 5.2.1 rules, with a
                 │                       │
         ┌───────▼───────┐       ┌───────▼───────┐
         │   UI.TUI      │       │  UI.Godot2D   │
-        │ (Spectre.Console)     │ (Godot 4/C#)  │
+        │Spectre.Console│       │ (Godot 4/C#)  │
         └───────────────┘       └───────────────┘
                 │                       │
         ┌───────▼───────────────────────▼───────┐
@@ -21,7 +21,7 @@ A cross-platform RPG game engine implementing the D&D 5e SRD 5.2.1 rules, with a
         └───────────────────────────────────────┘
 ```
 
-All clients connect to the server via **MessagePack over TCP** with per-session HMAC-SHA256 authentication.
+All clients connect to the server via **MessagePack over TCP** with length-prefixed framing; players authenticate with profile usernames and passwords (PBKDF2-SHA256 hashes stored server-side).
 
 ## Projects
 
@@ -29,10 +29,10 @@ All clients connect to the server via **MessagePack over TCP** with per-session 
 |---------|-------------|------------|--------|
 | `Engine.Core` | Domain models, pure functional rules engine, content loaders & validators | .NET 8, MessagePack | Active (NuGet: `ThreeDRPG.Engine.Core`) |
 | `Engine.Protocol` | MessagePack message contracts and framing for network communication | .NET 8, MessagePack | Active (NuGet: `ThreeDRPG.Engine.Protocol`) |
-| `Engine.Server` | Headless game server, 20Hz loop, TCP networking, SQLite persistence | .NET 8, Generic Host, SQLite | Active |
-| `UI.TUI` | Terminal UI client (roguelike exploration, combat, character creation, co-op lobby) | .NET 8, Spectre.Console | Active prototype |
-| `ContentPipeline` | Build-time JSON Schema (Draft-07) validator and JSON → MessagePack compiler | .NET 8, NJsonSchema, MessagePack | Active |
-| `SRDExtractor` | SRD 5.2.1 PDF parser generating structured JSON content | .NET 8, PdfPig, NJsonSchema | Active |
+| `Engine.Server` | Headless game server, event-driven TCP networking, SQLite persistence | .NET 8, SQLite | Active |
+| `UI.TUI` | Terminal UI client (roguelike exploration, combat, character creation, co-op lobby) | .NET 8, Spectre.Console | Active |
+| `ContentPipeline` | Build-time JSON Schema (Draft-07) validator and pack compiler to MessagePack / `.3drpgpack` | .NET 8, NJsonSchema, MessagePack | Active |
+| `SRDExtractor` | SRD 5.2.1 PDF parser generating structured JSON content | .NET 8, PdfPig, NJsonSchema | Active (dev tool) |
 | `Tools.ModTool` | Cross-platform mod/content editor | .NET 8, Avalonia 11, MVVM | Shell (UI planned) |
 | `UI.Godot2D` | 2D Gold Box style client | Godot 4, C# | Planned |
 | `Engine.Core.Tests` | Unit, scenario fixture, and FsCheck property-based tests | xUnit, FsCheck, Coverlet | Active |
@@ -69,7 +69,7 @@ dotnet run --project Engine.Server
 
 ## Testing & Coverage
 
-Run the full test suite (405+ unit, property-based, server, and integration tests):
+Run the full test suite (657 unit, property-based, server, and integration tests):
 
 ```bash
 dotnet test RPGEngine.slnx -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
@@ -83,7 +83,7 @@ Enforce the CI coverage threshold (`>= 75%` line coverage on `Engine.Core`):
 
 ## Content Pipeline
 
-The content pipeline validates all **31** structured JSON content types against Draft-07 JSON Schemas (`Content/Schemas/`), runs cross-reference and graph integrity checks, and compiles them to MessagePack (`Content/Compiled/`):
+The content pipeline validates all built-in **Content Packs** (`Content/Base/`, `Content/Campaigns/`, `Content/Mods/`) against Draft-07 JSON Schemas (`Content/Schemas/`, **37** content types plus the pack manifest schema), runs cross-reference and domain-rule checks, and compiles them to MessagePack and `.3drpgpack` archives under `Content/Compiled/`:
 
 ```bash
 # Release validation & MessagePack compilation
@@ -93,13 +93,11 @@ dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Conten
 dotnet run --project ContentPipeline/ContentPipeline.csproj -- --dev
 ```
 
-Content categories under `Content/`:
-- **SRD Rules & Entities**: `Classes`, `Species`, `Spells`, `Items`, `Monsters`, `Backgrounds`, `Feats`, `Skills`, `Languages`, `Conditions`
-- **Exploration & Encounters**: `Scenes`, `LightSources`, `Traps`, `EncounterTables`, `Hazards`
-- **Narrative, World & Social**: `WorldStates`, `Dialogues`, `Quests`, `Localizations`, `Factions`, `Crimes`, `Jurisdictions`
-- **Economy & Crafting**: `Merchants`, `Services`, `CraftingRecipes`, `EconomyPolicies`
-- **Procedural Templates**: `WorldgenThemes`, `QuestTemplates`, `LootTables`, `NpcTemplates`, `NameCultures`, `NameTables`
-- **Schemas**: `Content/Schemas/`
+Content packs under `Content/`:
+- **Base Rules** (`Content/Base/`): classes, species, backgrounds, feats, skills, languages, conditions, spells, items, monsters, light sources, traps, hazards, crafting recipes, services, crimes, economy policies
+- **Campaigns** (`Content/Campaigns/<id>/`): scenes, world states, dialogues, quests, localizations, factions, jurisdictions, merchants, encounter tables, loot tables, NPC templates, name tables, name cultures, worldgen themes, quest templates, and faction/jurisdiction/economy/merchant/dialogue archetypes
+- **Mods** (`Content/Mods/`): optional mod packs layered on Base Rules and Campaigns
+- **Schemas** (`Content/Schemas/`): Draft-07 content schemas and `pack.schema.json`
 
 ## Publishing & Releases
 
@@ -117,28 +115,14 @@ GitHub Actions workflows:
 
 ## Configuration
 
-Server configuration via `appsettings.json`, environment variables, or command line:
+Server and client configuration is via command-line switches. See [docs/cli-reference.md](docs/cli-reference.md) for the complete reference.
 
-```json
-{
-  "Server": {
-    "Port": 7777,
-    "TickRateHz": 20,
-    "MaxPlayersPerGame": 6
-  },
-  "Content": {
-    "Path": "Content",
-    "DevMode": true
-  },
-  "Saves": {
-    "Path": "saves",
-    "AutoSaveInterval": "00:05:00"
-  },
-  "Network": {
-    "HmacEnabled": true,
-    "ClientTimeout": "00:00:30"
-  }
-}
+```bash
+# Host a LAN / Tailscale co-op server
+Engine.Server --bind 0.0.0.0 --port 7777
+
+# Store saves, packs, and profiles in a custom data directory
+Engine.Server --data-dir D:\Games\3drpg-data
 ```
 
 ## Multiplayer
@@ -150,7 +134,8 @@ Server configuration via `appsettings.json`, environment variables, or command l
 ## Documentation
 
 - [GLOSSARY.md](GLOSSARY.md) — Shared domain terminology and canonical definitions
-- [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0023)
+- [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0032)
+- [docs/cli-reference.md](docs/cli-reference.md) — Command-line reference for `Engine.Server`, `UI.TUI`, and developer tools
 - [docs/research/](docs/research/) — Research reports (e.g., SRD PDF parsing)
 - [docs/release-notes-template.md](docs/release-notes-template.md) — Release notes template
 - [DEPENDENCIES.md](DEPENDENCIES.md) — Full dependency & license inventory

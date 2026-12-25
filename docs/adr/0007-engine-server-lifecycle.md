@@ -1,7 +1,7 @@
 # 0007: Engine.Server Lifecycle & Game Loop
 
 ## Status
-Accepted
+Accepted (see 2026-12-25 Addendum for implemented lifecycle)
 
 ## Context
 The headless game server needs to:
@@ -153,3 +153,12 @@ protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 - `PeriodicTimer` requires .NET 6+ (we're on 8)
 - MessagePack async deserialization added in 2.0+
 - SQLite saves are synchronous (could be async with `Microsoft.Data.Sqlite` async API)
+
+## Addendum (2026-12-25 — Implemented Server Lifecycle Reconciliation)
+
+The hosting/config/tick-loop sketch above was not implemented as written. Actual `Engine.Server` structure:
+
+- **Startup/config**: `Engine.Server/Program.cs` parses CLI switches into `ServerOptions` (bind address, port, content path, data dir, saves/packs/profiles paths, idle-shutdown timeout); there is no `appsettings.json`/environment binding, Generic Host, `IOptions<ServerOptions>`, DI container, or `BackgroundService`. Content is loaded with `JsonContentLoader` and passed to `GameServerRuntime`.
+- **Networking/loop**: `TcpGameServer` runs a `TcpListener` accept loop; each connection is handled by an asynchronous per-client loop reading length-prefixed frames, dispatching one typed request through `GameServerRuntime.HandleAsync`, sending the packed response, and broadcasting state mutations/push events to other clients. There is no fixed 20Hz `PeriodicTimer` simulation tick; gameplay advances on requests and shared-time actions. An idle monitor polls for lobby grace expiry, presence refresh, and optional idle shutdown.
+- **Persistence/shutdown**: `SaveManager` and `AutosaveCoordinator` handle saves and autosaves; `Program.cs` stops the server on Ctrl+C, and `TcpGameServer.StopAsync` closes connections and shuts down sessions.
+- **Auth/reconnection**: profile authentication and reconnect flows use typed protocol DTOs (`AuthenticateProfileRequest`, lobby/session reconnect), not `ClientHello`/`ServerHello`, `AuthToken` handshakes, or HMAC verification.

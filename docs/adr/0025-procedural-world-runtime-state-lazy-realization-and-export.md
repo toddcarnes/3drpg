@@ -40,7 +40,7 @@ Deterministic content caches (overland map, civics, populace, generated definiti
 
 ### 4. Save schema v3
 
-`SaveCodec.CurrentSchemaVersion` is `3`. Schema v2 added `GameStateDto.WorldRuntime`; schema v3 added the persisted name-uniqueness snapshot on `WorldRuntimeDto`. Pre-release v1/v2 saves are rejected without upcasters (breaking changes are authorized pre-release). The standalone Character Vault schema remains independently versioned.
+`SaveCodec.CurrentSchemaVersion` was `3` when this ADR landed (subsequently advanced to v7; see ADR 0015 addenda and ADRs 0027/0031). Schema v2 added `GameStateDto.WorldRuntime`; schema v3 added the persisted name-uniqueness snapshot on `WorldRuntimeDto`. Pre-release v1/v2 saves are rejected without upcasters (breaking changes are authorized pre-release). The standalone Character Vault schema remains independently versioned.
 
 ### 5. Deterministic export (`ProceduralWorldExporter`)
 

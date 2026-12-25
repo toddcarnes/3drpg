@@ -81,7 +81,7 @@ When adding new content types:
 1. Add a Draft-07 JSON Schema (`#/definitions/...`) to `Content/Schemas/`.
 2. Add C# models and loader support in `Engine.Core`.
 3. Add a pure validator in `Engine.Core` and wire it into `ContentPipeline`.
-4. Add content files to `Content/<Type>/` and verify with `dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled`.
+4. Add content files to the appropriate pack directory (`Content/Base/<Type>/`, `Content/Campaigns/<id>/<Type>/`, or `Content/Mods/<id>/<Type>/`) and verify with `dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled`.
 5. Add unit tests covering valid content and negative validation cases.
 
 ## License

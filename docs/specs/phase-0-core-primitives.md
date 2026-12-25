@@ -1,5 +1,7 @@
 # Phase 0 — Core Domain & Shared Primitives (Implementation Spec)
 
+> **Status:** Completed historical implementation spec. The content layout has since moved to Content Packs (ADR 0024); see the current [README](../../README.md) and [CLI reference](../cli-reference.md) for current commands.
+
 ## Purpose
 First implementation phase after the Wayfinder design decisions (ADRs 0001–0023). Builds the foundational `Engine.Core` types and shared primitives that every later subsystem/test depends on. All tests required by reopened #14 that apply to this phase are delivered here.
 

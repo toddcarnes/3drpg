@@ -1,7 +1,7 @@
 # 0004: MessagePack over TCP for Network Protocol
 
 ## Status
-Accepted
+Accepted (see Implementation Note)
 
 ## Context
 Engine (server) ↔ UI (clients) communication needs:
@@ -38,7 +38,7 @@ public record PlayerAction(Guid ActionId, ActionType Type, object Payload) : IMe
 public record StateDelta(Guid GameId, uint Tick, IReadOnlyList<EntityUpdate> Updates) : IMessage;
 ```
 
-**Protocol versioning**: First message交换版本; 不兼容则断开。
+**Protocol versioning**: First message exchanges versions; incompatible versions disconnect.
 
 **Reliability**: TCP handles ordering/retransmission. Application-level ack for critical actions (combat).
 
@@ -62,3 +62,7 @@ public record StateDelta(Guid GameId, uint Tick, IReadOnlyList<EntityUpdate> Upd
 - Client-side prediction needed for Godot (movement interpolation)
 - TUI turn-based: latency irrelevant
 - Protocol version in handshake enables gradual migration
+
+## Implementation Note (2026-12-25)
+
+The concrete message sketches above were superseded by the implemented `WireMessage` envelope and typed request/response DTO model documented in the Addendum to [0006](0006-network-protocol-schema.md). Length-prefixed framing remains `[4-byte big-endian length][MessagePack bytes]`.

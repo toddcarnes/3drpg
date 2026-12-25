@@ -68,7 +68,7 @@ public sealed record WorldCreationSettings(
 /// <param name="Visibility">Join visibility.</param>
 /// <param name="MaxPlayers">Maximum Player role count (1-6).</param>
 /// <param name="MaxSpectators">Maximum Spectator role count.</param>
-/// <param name="Password">Optional join password (plain for MVP server check).</param>
+/// <param name="Password">Optional join password checked by the server.</param>
 /// <param name="SceneId">Optional starting scene id.</param>
 /// <param name="MulticlassingEnabled">Optional multiclassing rule setting.</param>
 /// <param name="MilestoneLeveling">Optional milestone leveling setting.</param>

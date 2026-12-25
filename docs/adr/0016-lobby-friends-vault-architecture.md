@@ -1,7 +1,7 @@
 # 0016: Lobby, Friends, Chat, and Character Vault Architecture
 
 ## Status
-Accepted
+Accepted (updated by ADR 0032; see 2026-12-25 Addendum)
 
 ## Context
 The Lobby System ticket (`#22`) covers pre-game coordination: lobby creation/joining, roles/readiness, chat, friends/presence/invites, and host start transition into a game session. It builds on ADR 0006/0007 (TCP MessagePack protocol, sessions/auth/reconnect, host authority), ADR 0008 (party/ownership/host override), ADR 0015 (server-side saves, host control, session restoration), and the character creation/progression/inventory/spellcasting rules (#24/#12/#11/#9). During grilling the scope expanded to include spectator mode (watch without party membership, follow any party member), a lobby-only chat role, and a server-level Character Vault enabling character creation before joining a campaign and reuse across campaigns with automatic versioned sync-back. Lobby/profile/vault data are server-side and separate from campaign save snapshots.
@@ -88,3 +88,8 @@ The Lobby System ticket (`#22`) covers pre-game coordination: lobby creation/joi
 - **Reconnect flow**: The TUI retains username/password in memory only for the running app session and clears them on reset/quit. Reconnect reconnects TCP, re-authenticates the profile (never persisting or displaying credentials), server-side successful authentication clears offline state and calls lobby reconnect with broadcast lobby state, and the TUI refreshes lobby/session state before resuming the active player or observer view. If the disconnect grace expired or the lobby/session is gone, the TUI falls back to the main menu with a notice.
 - **Structured pickers and profile search**: @GameCharacterDetailResponse@ now carries structured Weapon Mastery replace/learn candidates for the Long Rest swap pickers. In-game saving uses an owned-slot picker (current slot / existing slot / new slot with auto-generated safe ID and display-name validation) with no raw slot-ID prompt. Added @SearchProfilesRequest@/@ProfileSearchResponse@ backed by @SocialService.FindProfilesAsync@; Send Friend Request uses a name/friend-tag search and profile picker, and Remove Friend/Block Player use current-friend pickers. Non-gameplay free text (host/port, local paths, world seed, join code, chat, pack authoring metadata) remains validated text.
 - **Input safety**: Shared validated retry helpers cover ability-score parsing (exact six values, standard-array/point-buy constraints mirrored client-side), background increases, save display names, range-aware integer prompts for ports/quantities/lobby capacities, and existing seed/options loops, so malformed input never throws.
+
+## Addendum (2026-12-25 — Implemented Auth, Protocol & Session Chat Reconciliation)
+
+- **Session chat/presence (#87)**: ADR 0032 implements session-scoped Party/Whisper/System chat plus server-authoritative presence (`Online`/`Away`/`Disconnected`) and system notices, superseding the "optional future whispers/direct" note above. Lobby chat channels remain Lobby/Observer/Party as implemented.
+- **Auth/protocol**: implemented authentication is username/password via `CreateProfileRequest`/`AuthenticateProfileRequest` (PBKDF2-SHA256 password hashes stored server-side), returning `PlayerId`; there is no `ClientHello`/`ServerHello` handshake, short-lived auth token, per-session HMAC, or signed `FullSnapshot`/`DeltaUpdate` stream. Lobby and session traffic uses the typed request/response DTO envelope documented in the Addendum to ADR 0006.

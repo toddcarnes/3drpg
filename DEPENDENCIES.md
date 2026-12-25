@@ -8,7 +8,7 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 | Package | Version | License | Purpose |
 |---------|---------|---------|---------|
 | MessagePack | 4.1.1 | MIT | Binary serialization for compiled content and state |
-| Newtonsoft.Json | 13.0.4 | MIT | JSON serialization (legacy/compatibility) |
+| Newtonsoft.Json | 13.0.4 | MIT | JSON serialization for content packs, saves, vault, and procedural export |
 | System.Text.Json | 8.0.5 (pinned) | MIT | JSON serialization (primary) |
 
 ### Engine.Protocol
@@ -21,8 +21,6 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 |---------|---------|---------|---------|
 | MessagePack | 4.1.1 | MIT | Binary serialization |
 | Microsoft.Data.Sqlite | 8.0.10 | MIT | SQLite database for saves and profiles |
-| Microsoft.Extensions.Hosting | 8.0.1 | MIT | Generic Host for service lifecycle |
-| Microsoft.Extensions.* | 8.0.x | MIT | Configuration, DI, Logging |
 
 ### UI.TUI
 | Package | Version | License | Purpose |
@@ -74,7 +72,7 @@ All dependencies are MIT-compatible (MIT, Apache-2.0, or similar permissive lice
 
 | Asset Pack | Version | License | Attribution & Purpose |
 |------------|---------|---------|-----------------------|
-| [DawnLike](https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181) | 1.81 | CC-BY 4.0 | 16x16 universal roguelike tileset by **DragonDePlatino**, using the 16-color palette by **DawnBringer**. Used for TUI pixel-tile rendering and 2D client sprites (`Assets/Tilesets/DawnLike/`). |
+| [DawnLike](https://opengameart.org/content/dawnlike-16x16-universal-rogue-like-tileset-v181) | 1.81 | CC-BY 4.0 | 16x16 universal roguelike tileset by **DragonDePlatino**, using the 16-color palette by **DawnBringer**. Used for TUI pixel-tile rendering (`Assets/Tilesets/DawnLike/`); 2D client sprites planned. |
 
 ## Development & Test Dependencies
 

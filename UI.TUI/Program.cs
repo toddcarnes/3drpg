@@ -13,7 +13,7 @@ using Engine.Protocol;
 using Spectre.Console;
 
 /// <summary>
-/// Entry point for the interactive Spectre.Console TUI prototype client.
+/// Entry point for the interactive Spectre.Console terminal client.
 /// </summary>
 internal static class Program
 {

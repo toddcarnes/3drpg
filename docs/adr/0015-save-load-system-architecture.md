@@ -1,7 +1,7 @@
 # 0015: Save/Load System Architecture
 
 ## Status
-Accepted
+Accepted (see addenda through 2026-12-25)
 
 ## Context
 The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations, full `GameState` serialization, fast save/load (<500ms typical), corruption resilience (WAL/transactions), and autosave. Prior ADRs established an immutable `GameState` aggregate with ECS-lite spatial components (ADR 0002/0009/0011), canonical progression/inventory/spellcasting state (ADR 0010/0012/0013/0014), secret seed+draw counter RNG (#8 Q23), monotonic clock (#10 Q12), and `ISaveManager` integration in Engine.Server (ADR 0007). Saves must resume mid-combat/reaction/pending-level-up exactly, preserve player ownership/party state, and tolerate content/mod evolution. The ticket's fully normalized table sketch and direct domain-record serialization were considered but superseded by snapshot+metadata DTO architecture.
@@ -85,3 +85,9 @@ The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations,
 - **Slot operations and Duplicate**: Added `RenameSaveRequest`, `TagSaveRequest`, `DuplicateSaveRequest`, and `SaveSlotOperationResponse`. Duplicate is owner-only server-side snapshot+metadata copy into a new auto-generated safe slot id (default name `Copy of <name>`, validated/truncated), copying campaign/mod/world metadata and tag, marking the copy Manual, and rejecting in-use (`save_in_use`), corrupt, missing, or unowned sources. Save As to a new or existing owned slot explicitly makes that slot active for future saves/autosaves (standard Save As); Save to Current updates the active slot; overwrite confirmation states the active-slot switch.
 - **Rich browser and Continue**: Main menu Continue authenticates, lists owned saves, and directly resumes the newest non-corrupt slot by `UpdatedAtTicks` (with mod-change confirmation when needed, or a notice when no valid save exists). The Load browser renders rich metadata (updated local time, playtime, scene, party, world/campaign/seed/mods), status badges (Current/In use/Autosave/Manual/Corrupt/Recovered/Needs migration/Tag), sorts newest-first, and filters All/Manual/Autosave/Needs attention. Slots remain distinct by slot id (no fuzzy de-duplication). The in-game Save chooser reuses the rich labels, badges, current marker, and filters; corrupt slots are disabled overwrite targets; creating a slot prompts display name plus optional tag.
 - **Mod-change loads and notices**: The Load browser offers Load with Mod Changes using the existing compatible-mod load-order editor prefilled with saved mods, validates via `ValidateLoadOrderRequest`, then confirms the automatic pre-change backup before sending `OverrideModPackIds` with `ConfirmModChanges = true`. A `mod_changes_confirmation_required` response is also handled by an explanation-and-confirm retry. `GameRestoredEvent.Warnings` and `Recovered` flags are shown in a Load Notices panel before resuming play.
+
+## Addendum (#82/#86 — Save Schema v6/v7 & Protocol Reconciliation)
+
+- **Save schema v6 (#82)**: added persisted merchant buyback ledger state (`MerchantRuntimeSnapshot.Buyback`) per ADR 0027.
+- **Save schema v7 (#86)**: added party-shared tracked quest id (`GameState.TrackedQuestId`) and realized-site visit/clear flags (`RealizedSiteRecord.Visited`/`Cleared`) per ADR 0031. `SaveCodec.CurrentSchemaVersion` is now `7`; older snapshots remain rejected without upcasters.
+- **Protocol reconciliation**: the `FullSnapshot`/`DeltaUpdate`/HMAC protocol wording above is historical design vocabulary; implemented save/load and gameplay traffic uses the typed request/response DTO envelope documented in the Addendum to ADR 0006.

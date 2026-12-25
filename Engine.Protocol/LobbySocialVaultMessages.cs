@@ -28,7 +28,7 @@ public sealed class CreateProfileRequest
     public string? Color { get; set; }
 }
 
-/// <summary>Response with newly created profile + auth token.</summary>
+/// <summary>Response with newly created profile.</summary>
 [MessagePackObject]
 public sealed class CreateProfileResponse
 {
@@ -49,7 +49,7 @@ public sealed class CreateProfileResponse
     public string FriendTag { get; set; } = string.Empty;
 }
 
-/// <summary>Request authenticating a player profile token.</summary>
+/// <summary>Request authenticating a player profile with username and password.</summary>
 [MessagePackObject]
 public sealed class AuthenticateProfileRequest
 {

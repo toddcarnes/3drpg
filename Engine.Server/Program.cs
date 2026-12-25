@@ -15,7 +15,7 @@ internal static class Program
     /// <summary>
     /// Main entry point.
     /// </summary>
-    /// <param name="args">Command line arguments (--port, --bind, --content, --data-dir, --saves, --packs, --profiles).</param>
+    /// <param name="args">Command line arguments (-h/--help, --port, --bind, --content, --data-dir, --saves, --packs, --profiles, --idle-shutdown-seconds).</param>
     private static void Main(string[] args)
     {
         var options = new ServerOptions();

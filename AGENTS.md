@@ -37,5 +37,3 @@ Single-context layout (GLOSSARY.md + docs/adr/ at repo root). See `docs/agents/d
 ### Standing preferences
 
 **Pre-release breaking changes**: Breaking changes are authorized and preferred over compatibility shims. Do not add backward-compatibility layers or preserve obsolete payload shapes.
-
-Today's date: Thu Dec 17 2026

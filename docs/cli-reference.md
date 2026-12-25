@@ -2,7 +2,7 @@
 
 This guide documents all command-line switches supported by the 3DRPG executables.
 
-All binaries support `-h` / `--help` to display their usage summary directly in the terminal.
+`Engine.Server` and `UI.TUI` support `-h` / `--help` to display their usage summary directly in the terminal. `ContentPipeline` and `SRDExtractor` are developer tools that use positional arguments; `Tools.ModTool` is currently a non-executable project shell with no CLI yet.
 
 ---
 
@@ -85,3 +85,18 @@ dotnet run --project ContentPipeline -- [contentRoot] [outputDir] [--dev]
 | `contentRoot` (arg 0) | `Content` | Path to the `Content/` directory containing `Schemas/`, `Base/`, `Campaigns/`, and `Mods/`. |
 | `outputDir` (arg 1) | `<contentRoot>/Compiled` | Output directory for compiled `.msgpack` tables and `.3drpgpack` archives. |
 | `--dev` | Off | Validation-only mode; skips MessagePack compilation and `.3drpgpack` packaging. |
+
+---
+
+## `SRDExtractor`
+
+Developer tool that parses `docs/reference/SRD_CC_v5.2.1.pdf` into structured JSON under `Content/Base/` (or the specified output root).
+
+```bash
+dotnet run --project SRDExtractor -- [extractType] [outputDir]
+```
+
+| Argument | Default | Description |
+|----------|---------|-------------|
+| `extractType` (arg 0) | `all` | Extraction target: `all`, `classes`, `spells`, `monsters`, `species`, `items`, `backgrounds`, `feats`, or `core`. Debug modes `debug`, `debugfull`, and `debugwords` take page/filter arguments instead. |
+| `outputDir` (arg 1) | `Content/Base` | Output root for extracted content directories (for example `Content/Base/Classes/`). Not used by debug modes. |
