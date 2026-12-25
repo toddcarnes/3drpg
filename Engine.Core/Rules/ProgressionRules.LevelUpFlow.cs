@@ -392,6 +392,17 @@ public static partial class ProgressionRules
             AbilityScores = abilitiesAfter,
             ProficiencyGrants = workingGrants,
         };
+        if (featureOutcome.FreeSpellbookIds.Count > 0)
+        {
+            var bookWithFreeChoices = character.Spellcasting.Spellbook
+                .Concat(featureOutcome.FreeSpellbookIds)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            var updatedSpellcasting = character.Spellcasting with { Spellbook = bookWithFreeChoices };
+            character = character with { Spellcasting = updatedSpellcasting };
+            previewCharacter = previewCharacter with { Spellcasting = updatedSpellcasting };
+        }
+
         var spellResult = BuildAndValidateSpellChoices(
             character,
             previewCharacter,
@@ -403,6 +414,11 @@ public static partial class ProgressionRules
             errors,
             skipped);
         var allInvocationIds = spellResult.NewInvocations.Concat(featureOutcome.NewInvocationIds).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var allNewSpellbookSpells = spellResult.NewSpellbookSpells
+            .Concat(featureOutcome.FreeSpellbookIds
+                .Where(id => content.Spells.ContainsKey(id))
+                .Select(id => content.Spells[id]))
+            .ToArray();
 
         // Compute preview and commit data.
         var newFeatures = BuildUnlockedFeatures(classDefinition, targetClassLevel, chosenSubclass);
@@ -457,7 +473,7 @@ public static partial class ProgressionRules
             chosenFeatures,
             spellResult.NewCantrips,
             spellResult.NewPreparedSpells,
-            spellResult.NewSpellbookSpells,
+            allNewSpellbookSpells,
             allInvocationIds,
             slotsBefore,
             slotsAfter,
@@ -485,7 +501,7 @@ public static partial class ProgressionRules
             SelectedFeat = selectedFeat,
             NewCantripIds = spellResult.NewCantrips.Select(s => s.Id).ToList(),
             NewPreparedSpellIds = spellResult.NewPreparedSpells.Select(s => s.Id).ToList(),
-            NewSpellbookIds = spellResult.NewSpellbookSpells.Select(s => s.Id).ToList(),
+            NewSpellbookIds = allNewSpellbookSpells.Select(s => s.Id).ToList(),
             NewInvocationIds = allInvocationIds.ToList(),
             SlotsAfter = slotsAfter,
             Errors = errors,
@@ -997,6 +1013,8 @@ public static partial class ProgressionRules
 
         public List<string> NewInvocationIds { get; } = new();
 
+        public List<string> FreeSpellbookIds { get; } = new();
+
         public List<LevelUpChosenFeature> ChosenFeatures { get; } = new();
 
         public List<LevelUpChoiceGroup> PendingGroups { get; } = new();
@@ -1256,6 +1274,17 @@ public static partial class ProgressionRules
             }
         }
 
+        AddSlotLevelSpellbookFeatureChoices(
+            character,
+            choiceCharacter,
+            content,
+            classDefinition,
+            choices,
+            targetClassLevel,
+            workingGrants,
+            acc,
+            knownGroupKeys);
+
         if (choices.FeatureChoiceGroups is not null)
         {
             foreach (var key in choices.FeatureChoiceGroups.Keys)
@@ -1285,6 +1314,117 @@ public static partial class ProgressionRules
         }
 
         return acc;
+    }
+
+    private static void AddSlotLevelSpellbookFeatureChoices(
+        Character character,
+        Character choiceCharacter,
+        GameContent content,
+        ClassDefinition classDefinition,
+        LevelUpChoices choices,
+        int targetClassLevel,
+        List<ProficiencyGrant> workingGrants,
+        FeatureChoiceAccumulator acc,
+        HashSet<string> knownGroupKeys)
+    {
+        if (classDefinition.Spellcasting is null)
+        {
+            return;
+        }
+
+        var previousMax = SpellRules.GetMaxCastableSpellLevel(character, content, classDefinition.Id);
+        var targetMax = SpellRules.GetMaxCastableSpellLevel(choiceCharacter, content, classDefinition.Id);
+        if (targetMax <= previousMax)
+        {
+            return;
+        }
+
+        foreach (var unlocked in ProgressionRules.GetUnlockedFeatures(choiceCharacter, content))
+        {
+            if (!string.Equals(unlocked.ClassId, classDefinition.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var token = unlocked.Feature.Mechanics?.Effects?.FirstOrDefault(effect =>
+                effect.StartsWith("spellbook-add-per-slot-level:", StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                continue;
+            }
+
+            var school = token["spellbook-add-per-slot-level:".Length..].Trim();
+            if (string.IsNullOrWhiteSpace(school))
+            {
+                continue;
+            }
+
+            var groupKey = $"class:{classDefinition.Id}:{unlocked.Feature.Id}:slot-level-{targetMax}";
+            if (!knownGroupKeys.Add(groupKey))
+            {
+                continue;
+            }
+
+            var spec = new ChoiceSpec(
+                ChoiceSpecKinds.Spell,
+                Count: 1,
+                Key: $"slot-level-{targetMax}",
+                Prompt: $"{unlocked.Feature.Name}: choose one level 1-{targetMax} {school} spell to add to your spellbook for free.",
+                SpellLists: new[] { classDefinition.Id },
+                MinSpellLevel: 1,
+                MaxSpellLevel: targetMax,
+                School: school);
+            var context = new ChoiceRuleContext
+            {
+                Character = choiceCharacter,
+                Content = content,
+                ClassId = classDefinition.Id,
+                ClassLevel = targetClassLevel,
+                KnownOptionIds = ChoiceRules.CollectOptionIds(character.Progression.FeatureChoices)
+                    .Concat(ChoiceRules.CollectOptionIds(acc.FeatureChoices))
+                    .ToArray(),
+                KnownInvocations = character.Spellcasting.Invocations,
+                ProficiencyGrants = workingGrants,
+                WeaponMasteries = character.WeaponMasteries,
+                Languages = character.Languages,
+                ToolProficiencies = SkillRules.DeriveProficiencies(workingGrants).Tools.ToArray(),
+            };
+            var built = ChoiceRules.BuildGroup(groupKey, spec, context, unlocked.Feature.Name);
+            if (built.Options.Count == 0)
+            {
+                continue;
+            }
+
+            if (!TryGetGroupSelection(choices.FeatureChoiceGroups, groupKey, out var selected) ||
+                selected is not { Count: > 0 })
+            {
+                acc.PendingGroups.Add(MapChoiceGroup(built, unlocked.Feature.Name));
+                continue;
+            }
+
+            var validation = ChoiceRules.ValidateSelection(groupKey, spec, selected, context with { SelectedOptionIdsInGroup = selected });
+            if (validation.Errors.Count > 0)
+            {
+                acc.Errors.AddRange(validation.Errors.Select(error =>
+                    new LevelUpValidationError(error.Code, error.Message, error.Key ?? groupKey)));
+                continue;
+            }
+
+            var canonical = validation.CanonicalSelection;
+            acc.FeatureChoices[groupKey] = canonical;
+            acc.FreeSpellbookIds.AddRange(canonical);
+            foreach (var picked in canonical)
+            {
+                var label = built.Options.FirstOrDefault(option => string.Equals(option.Id, picked, StringComparison.OrdinalIgnoreCase))?.Label ?? picked;
+                acc.ChosenFeatures.Add(new LevelUpChosenFeature(
+                    groupKey,
+                    unlocked.Feature.Id,
+                    unlocked.Feature.Name,
+                    picked,
+                    false,
+                    label));
+            }
+        }
     }
 
     private static LevelUpChoiceGroup MapChoiceGroup(ChoiceGroupDefinition group, string title, bool subChoice = false)

@@ -175,6 +175,7 @@ public static partial class CombatRules
             CombatActionKind.Search => ResolveSearch(state, actor, action, context, rng),
             CombatActionKind.Study => ResolveStudy(state, actor, action, context, rng),
             CombatActionKind.Utilize => ResolveUtilize(state, actor, action, context, rng),
+            CombatActionKind.UseOption => ResolveUseOption(state, actor, action, context, rng),
             _ => Fail(state, rng, "Unsupported combat action."),
         };
         return result.Success && result.State.Phase == CombatPhase.Active && result.State.PendingReactions.Count == 0
@@ -296,12 +297,26 @@ public static partial class CombatRules
         CombatContext context,
         RngState rng,
         bool consumeAction = true,
-        bool meleeOnly = false)
+        bool meleeOnly = false,
+        bool freeAttack = false,
+        bool isOpportunityAttack = false)
     {
-        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) ||
-            (consumeAction ? allowances.Actions < 1 : allowances.Reactions < 1))
+        if (!state.Allowances.TryGetValue(actor.Id, out var allowances))
         {
             return Fail(state, rng, consumeAction ? "No Action remaining." : "No Reaction remaining.");
+        }
+
+        if (!freeAttack)
+        {
+            if (consumeAction && allowances.Actions < 1 && actor.ExtraAttacksRemaining < 1)
+            {
+                return Fail(state, rng, "No Action remaining.");
+            }
+
+            if (!consumeAction && allowances.Reactions < 1)
+            {
+                return Fail(state, rng, "No Reaction remaining.");
+            }
         }
 
         if (action.TargetId is not { } targetId || !state.Combatants.TryGetValue(targetId, out var target))
@@ -391,11 +406,17 @@ public static partial class CombatRules
 
             rangeFeet ??= mechanics.RangeNormalFeet ?? mechanics.ReachFeet;
         }
+
         WeaponMasteryProperty? activeMastery = null;
         ItemDefinition? activeWeaponDef = null;
         var weaponAbilityMod = 0;
         var weaponDamageType = DamageType.Bludgeoning;
         DiceExpression? weaponBaseDamage = null;
+        var isPactWeapon = false;
+        var isPactWeaponAttack = false;
+        var actorEffects = actor.Character is not null
+            ? CharacterEffectRules.Derive(actor.Character, content)
+            : null;
 
         if (actor.Character is not null && attackBonus is null && saveDc is null && damageParts.Count == 0)
         {
@@ -411,14 +432,38 @@ public static partial class CombatRules
                 activeWeaponDef = weapon.Definition;
                 weaponBaseDamage = weapon.Damage;
                 weaponDamageType = weapon.DamageType;
-                damageParts.Add(new CombatDamagePart(weapon.Damage.ToString(), weapon.DamageType));
+                isPactWeapon = string.Equals(actor.Character.OptionState.PactWeaponItemId, weapon.Definition.Id, StringComparison.OrdinalIgnoreCase) &&
+                               actorEffects?.PactWeaponCharismaSubstitution == true;
+                isPactWeaponAttack = isPactWeapon && actorEffects is not null &&
+                                     (actorEffects.PactWeaponCharismaSubstitution ||
+                                      actorEffects.PactWeaponProficiency ||
+                                      actorEffects.PactWeaponExtraAttacks > 0 ||
+                                      actorEffects.PactWeaponDamageTypes.Count > 0);
+                var requestedPactDamageType = action.OptionDamageType;
+                if (isPactWeapon &&
+                    !string.IsNullOrWhiteSpace(requestedPactDamageType) &&
+                    actorEffects?.PactWeaponDamageTypes.Contains(requestedPactDamageType!) == true &&
+                    Enum.TryParse<DamageType>(requestedPactDamageType, ignoreCase: true, out var requestedDamage))
+                {
+                    weaponDamageType = requestedDamage;
+                }
+                else if (isPactWeapon &&
+                         !string.IsNullOrWhiteSpace(actor.Character.OptionState.PactWeaponDamageType) &&
+                         Enum.TryParse<DamageType>(actor.Character.OptionState.PactWeaponDamageType, ignoreCase: true, out var storedDamage))
+                {
+                    weaponDamageType = storedDamage;
+                }
+
+                damageParts.Add(new CombatDamagePart(weapon.Damage.ToString(), weaponDamageType));
                 var strength = actor.AbilityScores.Modifier(Ability.Strength);
                 var dexterity = actor.AbilityScores.Modifier(Ability.Dexterity);
                 var weaponProps = weapon.Definition.Mechanics?.Weapon?.Properties ?? Array.Empty<WeaponProperty>();
                 var category = weapon.Definition.Mechanics?.Weapon?.Category ?? string.Empty;
-                var abilityMod = weaponProps.Contains(WeaponProperty.Finesse)
-                    ? Math.Max(strength, dexterity)
-                    : category.Contains("Ranged", StringComparison.OrdinalIgnoreCase) ? dexterity : strength;
+                var abilityMod = isPactWeapon
+                    ? actor.AbilityScores.Modifier(Ability.Charisma)
+                    : weaponProps.Contains(WeaponProperty.Finesse)
+                        ? Math.Max(strength, dexterity)
+                        : category.Contains("Ranged", StringComparison.OrdinalIgnoreCase) ? dexterity : strength;
                 weaponAbilityMod = abilityMod;
                 attackBonus = ProficiencyBonus.ForLevel(actor.Character.Level) + abilityMod;
                 rangeFeet ??= weapon.Definition.Mechanics?.Weapon?.RangeNormalFeet ?? (weaponProps.Contains(WeaponProperty.Reach) ? 10 : 5);
@@ -449,20 +494,55 @@ public static partial class CombatRules
             return Fail(state, rng, $"Target is out of range ({distanceFeet} ft > {maxRange} ft).");
         }
 
-        allowances = consumeAction
-            ? allowances with { Actions = allowances.Actions - 1 }
-            : allowances with { Reactions = allowances.Reactions - 1 };
-        state = WithAllowances(state, actor.Id, allowances);
+        if (action.OnHitOptions is { Count: > 0 } requestedOnHit)
+        {
+            var onHitError = ValidateOnHitOptions(actor, requestedOnHit, isPactWeaponAttack, content);
+            if (onHitError is not null)
+            {
+                return Fail(state, rng, onHitError);
+            }
+        }
+
+        if (!freeAttack)
+        {
+            if (consumeAction)
+            {
+                var usingExtraAttack = isPactWeaponAttack && actor.ExtraAttacksRemaining > 0 && allowances.Actions < 1;
+                if (usingExtraAttack)
+                {
+                    actor = actor with { ExtraAttacksRemaining = actor.ExtraAttacksRemaining - 1 };
+                    state = ReplaceCombatant(state, actor);
+                }
+                else
+                {
+                    if (allowances.Actions < 1)
+                    {
+                        return Fail(state, rng, "No Action remaining.");
+                    }
+
+                    allowances = allowances with { Actions = allowances.Actions - 1 };
+                    state = WithAllowances(state, actor.Id, allowances);
+                    if (isPactWeaponAttack && actorEffects?.PactWeaponExtraAttacks > 0 && actor.ExtraAttacksRemaining == 0)
+                    {
+                        actor = actor with { ExtraAttacksRemaining = actorEffects.PactWeaponExtraAttacks };
+                        state = ReplaceCombatant(state, actor);
+                    }
+                }
+            }
+            else
+            {
+                allowances = allowances with { Reactions = allowances.Reactions - 1 };
+                state = WithAllowances(state, actor.Id, allowances);
+            }
+        }
+
         if (saveDc is { } dc && saveAbility is { } ability)
         {
             return ResolveSavingThrowAction(state, actor, target, ability, dc, halfOnSuccess, damageParts, conditions, action.DurationRounds, context, rng);
         }
 
-        var advantage = GetAttackAdvantage(actor, target, content);
+        var advantage = GetAttackAdvantage(actor, target, content, isOpportunityAttack);
         var effectiveBonus = (attackBonus ?? 0) - (actor.Exhaustion * 2);
-        var actorEffects = actor.Character is not null
-            ? CharacterEffectRules.Derive(actor.Character, content)
-            : null;
         var weaponCategory = activeWeaponDef?.Mechanics?.Weapon?.Category;
         var isRangedWeapon = weaponCategory?.Contains("Ranged", StringComparison.OrdinalIgnoreCase) == true;
         if (actorEffects is not null)
@@ -478,6 +558,7 @@ public static partial class CombatRules
                 effectiveBonus += GetEffectBonus(actorEffects.AttackBonuses, "spell");
             }
         }
+
         var consumedVex = actor.VexTargetId == target.Id;
         var updatedActor = actor with
         {
@@ -486,6 +567,9 @@ public static partial class CombatRules
             SapSourceId = null,
             VexTargetId = consumedVex ? null : actor.VexTargetId,
             VexSetRound = consumedVex ? null : actor.VexSetRound,
+            AttackedThisTurn = actor.AttackedThisTurn.Contains(target.Id)
+                ? actor.AttackedThisTurn
+                : actor.AttackedThisTurn.Append(target.Id).ToArray(),
         };
         var (roll, nextRng) = rng.RollD20(advantage, effectiveBonus);
         var natural = roll.Rolls[0];
@@ -496,12 +580,13 @@ public static partial class CombatRules
             new("attack_roll", actor.Id, target.Id, roll.Total, isHit ? (isCrit ? "critical" : "hit") : "miss"),
         };
         state = ReplaceCombatant(state, updatedActor);
+        actor = updatedActor;
         var currentRng = nextRng;
         if (!isHit)
         {
             if (activeMastery == WeaponMasteryProperty.Graze && weaponAbilityMod > 0)
             {
-                state = ApplyDamageToState(state, target.Id, weaponAbilityMod, weaponDamageType, content, out var grazeDamage);
+                state = ApplyDamageToState(state, target.Id, weaponAbilityMod, weaponDamageType, content, out var grazeDamage, events);
                 events.Add(new CombatEvent("damage", actor.Id, target.Id, grazeDamage, weaponDamageType.ToString()));
                 events.Add(new CombatEvent("weapon_mastery", actor.Id, target.Id, grazeDamage, $"Graze: dealt {grazeDamage} {weaponDamageType} damage on miss"));
                 state = CheckConcentrationOnDamage(state, target.Id, grazeDamage, content, ref currentRng, events);
@@ -510,6 +595,11 @@ public static partial class CombatRules
             if (activeMastery == WeaponMasteryProperty.Nick && activeWeaponDef is not null)
             {
                 state = TryResolveNickExtraAttack(state, actor.Id, target.Id, activeWeaponDef, content, ref currentRng, events);
+            }
+
+            if (consumeAction && !freeAttack && !isOpportunityAttack && activeWeaponDef is not null)
+            {
+                state = TryResolveHordeBreaker(state, actor.Id, target.Id, maxRange, context, ref currentRng, events);
             }
 
             return new CombatResult(CheckCombatEnd(state), currentRng, true, null, events);
@@ -554,16 +644,58 @@ public static partial class CombatRules
                 appliedFlatBonus = true;
             }
 
-            state = ApplyDamageToState(state, target.Id, partDamage, part.DamageType, content, out var damageTaken);
+            state = ApplyDamageToState(state, target.Id, partDamage, part.DamageType, content, out var damageTaken, events);
             totalDamage += damageTaken;
             events.Add(new CombatEvent("damage", actor.Id, target.Id, damageTaken, part.DamageType.ToString()));
         }
 
+        if (actorEffects is not null)
+        {
+            state = ApplyWeaponHitBonuses(
+                state,
+                actor.Id,
+                target.Id,
+                action,
+                isPactWeaponAttack,
+                isCrit,
+                actorEffects,
+                weaponDamageType,
+                content,
+                ref currentRng,
+                events,
+                ref totalDamage);
+        }
+
+        if (action.OnHitOptions is { Count: > 0 } onHitOptions)
+        {
+            state = ApplyOnHitOptions(
+                state,
+                actor.Id,
+                target.Id,
+                onHitOptions,
+                action,
+                isPactWeaponAttack,
+                isCrit,
+                content,
+                ref currentRng,
+                events,
+                ref totalDamage);
+        }
+
+        if (state.Combatants.TryGetValue(target.Id, out var liveTarget) && liveTarget.Character is not null)
+        {
+            var targetEffects = CharacterEffectRules.Derive(liveTarget.Character, content);
+            if (targetEffects.MultiattackDefense && !liveTarget.IsDead && liveTarget.Hp > 0)
+            {
+                state = ReplaceCombatant(state, liveTarget with { MultiattackDefenseSourceId = actor.Id });
+            }
+        }
+
         foreach (var condition in conditions)
         {
-            if (state.Combatants.TryGetValue(target.Id, out var liveTarget))
+            if (state.Combatants.TryGetValue(target.Id, out var conditionedTarget))
             {
-                var withCondition = ApplyCondition(liveTarget, condition, actor.Id, action.DurationRounds ?? 10, content);
+                var withCondition = ApplyCondition(conditionedTarget, condition, actor.Id, action.DurationRounds ?? 10, content);
                 state = ReplaceCombatant(state, withCondition);
             }
         }
@@ -588,8 +720,315 @@ public static partial class CombatRules
                 events);
         }
 
+        if (consumeAction && !freeAttack && !isOpportunityAttack && activeWeaponDef is not null)
+        {
+            state = TryResolveHordeBreaker(state, actor.Id, target.Id, maxRange, context, ref currentRng, events);
+        }
+
         state = CheckCombatEnd(state);
         return new CombatResult(state, currentRng, true, null, events);
+    }
+
+    private static string? ValidateOnHitOptions(
+        CombatantState actor,
+        IReadOnlyList<string> optionIds,
+        bool isPactWeaponAttack,
+        GameContent content)
+    {
+        if (actor.Character is null)
+        {
+            return "On-hit options require a player character.";
+        }
+
+        foreach (var optionId in optionIds)
+        {
+            if (!isPactWeaponAttack)
+            {
+                return $"Option '{optionId}' requires a hit with your pact weapon.";
+            }
+
+            var chosen = OptionMechanicsRules.FindChosenOption(actor.Character, content, optionId);
+            if (chosen?.Mechanics is null)
+            {
+                return $"Option '{optionId}' is not available.";
+            }
+
+            if (actor.UsedTurnOptions.Contains(optionId, StringComparer.OrdinalIgnoreCase))
+            {
+                return $"Option '{optionId}' was already used this turn.";
+            }
+
+            if (string.Equals(chosen.Mechanics.Resource, OptionMechanicsRules.PactSlotResource, StringComparison.OrdinalIgnoreCase))
+            {
+                if (OptionMechanicsRules.FindLowestRemainingSpellSlotLevel(actor.Character) is null)
+                {
+                    return $"Option '{optionId}' requires an available Pact Magic spell slot.";
+                }
+            }
+            else if (string.Equals(chosen.Mechanics.Resource, OptionMechanicsRules.HitDieResource, StringComparison.OrdinalIgnoreCase))
+            {
+                if (!OptionMechanicsRules.HasAvailableHitDie(actor.Character, content))
+                {
+                    return $"Option '{optionId}' requires an available Hit Die.";
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static CombatState ApplyOnHitOptions(
+        CombatState state,
+        Guid actorId,
+        Guid targetId,
+        IReadOnlyList<string> optionIds,
+        CombatAction action,
+        bool isPactWeaponAttack,
+        bool isCrit,
+        GameContent content,
+        ref RngState rng,
+        List<CombatEvent> events,
+        ref int totalDamage)
+    {
+        if (!isPactWeaponAttack)
+        {
+            return state;
+        }
+
+        foreach (var optionId in optionIds)
+        {
+            if (!state.Combatants.TryGetValue(actorId, out var actor) || actor.Character is null)
+            {
+                break;
+            }
+
+            var chosen = OptionMechanicsRules.FindChosenOption(actor.Character, content, optionId);
+            if (chosen?.Mechanics is null)
+            {
+                continue;
+            }
+
+            var optionKey = chosen.Option.Id.ToLowerInvariant();
+            if (optionKey == "eldritch-smite")
+            {
+                var slotLevel = OptionMechanicsRules.FindLowestRemainingSpellSlotLevel(actor.Character);
+                if (slotLevel is null || !OptionMechanicsRules.TrySpendSpellSlot(actor.Character, slotLevel.Value, out var spentCharacter))
+                {
+                    continue;
+                }
+
+                var marked = MarkTurnOption(actor, optionId);
+                marked = marked with { Character = spentCharacter };
+                state = ReplaceCombatant(state, marked);
+                var expression = new DiceExpression(1 + slotLevel.Value, 8, 0);
+                if (isCrit)
+                {
+                    expression = expression with { Count = expression.Count * 2 };
+                }
+
+                var (damageRoll, nextRng) = rng.Roll(expression);
+                rng = nextRng;
+                state = ApplyDamageToState(state, targetId, damageRoll.Total, DamageType.Force, content, out var taken, events);
+                totalDamage += taken;
+                events.Add(new CombatEvent("option_damage", actorId, targetId, taken, $"eldritch-smite:{DamageType.Force}"));
+                if (state.Combatants.TryGetValue(targetId, out var liveTarget) &&
+                    liveTarget.Size <= Size.Huge &&
+                    !liveTarget.IsDead &&
+                    liveTarget.Hp > 0)
+                {
+                    state = ReplaceCombatant(state, ApplyCondition(liveTarget, "prone", actorId, 10, content));
+                    events.Add(new CombatEvent("condition_applied", actorId, targetId, null, "prone"));
+                }
+            }
+            else if (optionKey == "lifedrinker")
+            {
+                if (!OptionMechanicsRules.TrySpendHitDie(actor.Character, content, out var spentCharacter))
+                {
+                    continue;
+                }
+
+                var damageType = DamageType.Necrotic;
+                if (!string.IsNullOrWhiteSpace(action.OptionDamageType) &&
+                    Enum.TryParse<DamageType>(action.OptionDamageType, ignoreCase: true, out var requested) &&
+                    requested is DamageType.Necrotic or DamageType.Psychic or DamageType.Radiant)
+                {
+                    damageType = requested;
+                }
+
+                var marked = MarkTurnOption(actor, optionId);
+                marked = marked with { Character = spentCharacter };
+                state = ReplaceCombatant(state, marked);
+                var expression = new DiceExpression(1, 6, 0);
+                if (isCrit)
+                {
+                    expression = expression with { Count = expression.Count * 2 };
+                }
+
+                var (damageRoll, nextRng) = rng.Roll(expression);
+                rng = nextRng;
+                state = ApplyDamageToState(state, targetId, damageRoll.Total, damageType, content, out var taken, events);
+                totalDamage += taken;
+                events.Add(new CombatEvent("option_damage", actorId, targetId, taken, $"lifedrinker:{damageType}"));
+                var liveActor = state.Combatants[actorId];
+                var hitDieSize = 8;
+                if (liveActor.Character is not null &&
+                    content.Classes.TryGetValue(liveActor.Character.ClassId, out var actorClass))
+                {
+                    hitDieSize = actorClass.HitDie;
+                }
+
+                var (healDie, afterHealRng) = rng.NextDie(hitDieSize);
+                rng = afterHealRng;
+                var healAmount = Math.Max(1, healDie + liveActor.AbilityScores.Modifier(Ability.Constitution));
+                var newHp = Math.Min(liveActor.MaxHp, liveActor.Hp + healAmount);
+                var healedCharacter = liveActor.Character is null
+                    ? null
+                    : liveActor.Character with { CurrentHp = newHp };
+                state = ReplaceCombatant(state, liveActor with { Hp = newHp, Character = healedCharacter });
+                events.Add(new CombatEvent("healed", actorId, actorId, newHp - liveActor.Hp, "lifedrinker"));
+            }
+        }
+
+        return state;
+    }
+
+    private static CombatantState MarkTurnOption(CombatantState combatant, string optionId)
+    {
+        return combatant.UsedTurnOptions.Contains(optionId, StringComparer.OrdinalIgnoreCase)
+            ? combatant
+            : combatant with { UsedTurnOptions = combatant.UsedTurnOptions.Append(optionId).ToArray() };
+    }
+
+    private static CombatState ApplyWeaponHitBonuses(
+        CombatState state,
+        Guid actorId,
+        Guid targetId,
+        CombatAction action,
+        bool isPactWeaponAttack,
+        bool isCrit,
+        CharacterEffectModifiers effects,
+        DamageType weaponDamageType,
+        GameContent content,
+        ref RngState rng,
+        List<CombatEvent> events,
+        ref int totalDamage)
+    {
+        foreach (var rule in effects.WeaponHitBonuses)
+        {
+            if (!state.Combatants.TryGetValue(actorId, out var actor) ||
+                !state.Combatants.TryGetValue(targetId, out var target) ||
+                target.IsDead ||
+                target.Hp <= 0)
+            {
+                break;
+            }
+
+            if (rule.PactWeaponOnly && !isPactWeaponAttack)
+            {
+                continue;
+            }
+
+            if (rule.TargetMissingHpOnly && target.Hp >= target.MaxHp)
+            {
+                continue;
+            }
+
+            if (rule.OncePerTurn && actor.UsedTurnOptions.Contains(rule.Id, StringComparer.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var damageType = weaponDamageType;
+            if (rule.DamageTypes.Count > 0)
+            {
+                if (!string.IsNullOrWhiteSpace(action.OptionDamageType) &&
+                    Enum.TryParse<DamageType>(action.OptionDamageType, ignoreCase: true, out var requested) &&
+                    rule.DamageTypes.Contains(requested))
+                {
+                    damageType = requested;
+                }
+                else
+                {
+                    damageType = rule.DamageTypes[0];
+                }
+            }
+
+            var expression = DiceExpression.Parse(rule.Dice);
+            if (isCrit)
+            {
+                expression = expression with { Count = expression.Count * 2 };
+            }
+
+            var (roll, nextRng) = rng.Roll(expression);
+            rng = nextRng;
+            state = ApplyDamageToState(state, targetId, roll.Total, damageType, content, out var taken, events);
+            totalDamage += taken;
+            events.Add(new CombatEvent("option_damage", actorId, targetId, taken, $"{rule.Id}:{damageType}"));
+            if (rule.OncePerTurn && state.Combatants.TryGetValue(actorId, out var markedActor))
+            {
+                state = ReplaceCombatant(state, MarkTurnOption(markedActor, rule.Id));
+            }
+        }
+
+        return state;
+    }
+
+    private static CombatState TryResolveHordeBreaker(
+        CombatState state,
+        Guid actorId,
+        Guid originalTargetId,
+        int maxRange,
+        CombatContext context,
+        ref RngState rng,
+        List<CombatEvent> events)
+    {
+        if (!state.Combatants.TryGetValue(actorId, out var actor) ||
+            actor.Character is null ||
+            !state.Combatants.TryGetValue(originalTargetId, out var originalTarget))
+        {
+            return state;
+        }
+
+        var effects = CharacterEffectRules.Derive(actor.Character, context.Content);
+        if (!effects.AllowsHordeBreaker || actor.UsedTurnOptions.Contains("horde-breaker", StringComparer.OrdinalIgnoreCase))
+        {
+            return state;
+        }
+
+        var candidate = state.Combatants.Values
+            .Where(c =>
+                c.Id != originalTargetId &&
+                !c.IsDead &&
+                c.Hp > 0 &&
+                !string.Equals(c.Team, actor.Team, StringComparison.OrdinalIgnoreCase) &&
+                !actor.AttackedThisTurn.Contains(c.Id) &&
+                ChebyshevDistance(originalTarget.Position, c.Position) <= 1 &&
+                GridDistanceFeet(actor.Position, c.Position) <= maxRange)
+            .OrderBy(c => c.Id)
+            .FirstOrDefault();
+        if (candidate is null)
+        {
+            return state;
+        }
+
+        state = ReplaceCombatant(state, MarkTurnOption(actor, "horde-breaker"));
+        events.Add(new CombatEvent("horde_breaker", actorId, candidate.Id));
+        var attack = ResolveAttack(
+            state,
+            state.Combatants[actorId],
+            new CombatAction(CombatActionKind.Attack, actorId, TargetId: candidate.Id),
+            context,
+            rng,
+            consumeAction: false,
+            freeAttack: true);
+        if (attack.Success)
+        {
+            state = attack.State;
+            rng = attack.Rng;
+            events.AddRange(attack.Events ?? Array.Empty<CombatEvent>());
+        }
+
+        return state;
     }
 
     private static CombatResult ResolveSavingThrowAction(
@@ -618,7 +1057,7 @@ public static partial class CombatRules
                 var (damageRoll, afterDamage) = rng.Roll(DiceExpression.Parse(part.Dice));
                 rng = afterDamage;
                 var amount = save.Success ? damageRoll.Total / 2 : damageRoll.Total;
-                state = ApplyDamageToState(state, target.Id, amount, part.DamageType, context.Content, out var damageTaken);
+                state = ApplyDamageToState(state, target.Id, amount, part.DamageType, context.Content, out var damageTaken, events);
                 totalDamage += damageTaken;
                 events.Add(new CombatEvent("damage", actor.Id, target.Id, damageTaken, part.DamageType.ToString()));
             }
@@ -852,12 +1291,15 @@ public static partial class CombatRules
         var order = state.InitiativeOrder;
         var index = state.CurrentTurnIndex;
         var round = state.Round;
+        CombatState updated = state;
         if (state.CurrentActorId is { } endingActorId)
         {
             events.Add(new CombatEvent("turn_ended", endingActorId));
+            foreach (var marked in updated.Combatants.Values.Where(c => c.MultiattackDefenseSourceId == endingActorId).ToArray())
+            {
+                updated = ReplaceCombatant(updated, marked with { MultiattackDefenseSourceId = null });
+            }
         }
-
-        CombatState updated = state;
         for (var attempts = 0; attempts < order.Count + 1; attempts++)
         {
             index++;
@@ -882,6 +1324,10 @@ public static partial class CombatRules
                 UsedCleaveThisTurn = false,
                 UsedNickThisTurn = false,
                 CastBonusActionSpellThisTurn = false,
+                UsedTurnOptions = Array.Empty<string>(),
+                ExtraAttacksRemaining = 0,
+                AttackedThisTurn = Array.Empty<Guid>(),
+                MultiattackDefenseSourceId = null,
             };
             if (startActor.ReadiedAction is { } expiredReadied)
             {
@@ -988,7 +1434,8 @@ public static partial class CombatRules
         int rawDamage,
         DamageType damageType,
         GameContent content,
-        out int damageTaken)
+        out int damageTaken,
+        List<CombatEvent>? events = null)
     {
         damageTaken = 0;
         if (rawDamage <= 0 || !state.Combatants.TryGetValue(targetId, out var target))
@@ -1020,6 +1467,10 @@ public static partial class CombatRules
                 {
                     updated = updated with { IsDead = true };
                 }
+                else if (TryTriggerProtectorsWard(ref state, target, content, events))
+                {
+                    updated = target with { TempHp = target.TempHp - tempAbsorb, Hp = 1 };
+                }
                 else
                 {
                     updated = ApplyCondition(updated, "unconscious", Guid.Empty, 0, content, persistent: true);
@@ -1039,6 +1490,52 @@ public static partial class CombatRules
         }
 
         return ReplaceCombatant(state, updated);
+    }
+
+    private static bool TryTriggerProtectorsWard(
+        ref CombatState state,
+        CombatantState target,
+        GameContent content,
+        List<CombatEvent>? events)
+    {
+        foreach (var warden in state.Combatants.Values.OrderBy(c => c.Id))
+        {
+            if (!warden.IsPlayerCharacter ||
+                warden.Character is null ||
+                warden.IsDead ||
+                warden.Hp <= 0 ||
+                !string.Equals(warden.Team, target.Team, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!warden.Character.OptionState.ProtectorWardIds.Contains(target.Id) ||
+                !OptionMechanicsRules.HasOption(warden.Character, content, "gift-of-the-protectors"))
+            {
+                continue;
+            }
+
+            var resourceKey = OptionMechanicsRules.GetOptionResourceKey("gift-of-the-protectors");
+            var used = warden.Character.Progression.FeatureResourceUses.TryGetValue(resourceKey, out var value) ? value : 0;
+            if (used >= 1)
+            {
+                continue;
+            }
+
+            var uses = new Dictionary<string, int>(warden.Character.Progression.FeatureResourceUses, StringComparer.OrdinalIgnoreCase)
+            {
+                [resourceKey] = used + 1,
+            };
+            var updatedWardenCharacter = warden.Character with
+            {
+                Progression = warden.Character.Progression with { FeatureResourceUses = uses },
+            };
+            state = ReplaceCombatant(state, warden with { Character = updatedWardenCharacter });
+            events?.Add(new CombatEvent("ward_triggered", warden.Id, target.Id, 1, "gift-of-the-protectors"));
+            return true;
+        }
+
+        return false;
     }
 
     private static CombatantState HealCombatant(CombatantState target, int amount)
@@ -1139,7 +1636,8 @@ public static partial class CombatRules
         Ability ability,
         int dc,
         GameContent content,
-        RngState rng)
+        RngState rng,
+        bool extraDisadvantage = false)
     {
         var mechanics = GetActiveConditionMechanics(target, content).ToList();
         if (mechanics.Any(m => m.AutoFailSaves?.Contains(ability) == true) || IsIncapacitated(target, content))
@@ -1147,7 +1645,7 @@ public static partial class CombatRules
             return (false, 0, rng);
         }
 
-        var disadvantage = mechanics.Any(m => m.SaveDisadvantage?.Contains(ability) == true);
+        var disadvantage = mechanics.Any(m => m.SaveDisadvantage?.Contains(ability) == true) || extraDisadvantage;
         var advantageStates = new List<AdvantageState> { disadvantage ? AdvantageState.Disadvantage : AdvantageState.Normal };
         if (target.Character is not null)
         {
@@ -1172,7 +1670,11 @@ public static partial class CombatRules
         return (roll.Total >= dc, roll.Total, next);
     }
 
-    private static AdvantageState GetAttackAdvantage(CombatantState actor, CombatantState target, GameContent content)
+    private static AdvantageState GetAttackAdvantage(
+        CombatantState actor,
+        CombatantState target,
+        GameContent content,
+        bool isOpportunityAttack = false)
     {
         var states = new List<AdvantageState>();
         foreach (var mechanics in GetActiveConditionMechanics(actor, content))
@@ -1217,6 +1719,20 @@ public static partial class CombatRules
             {
                 states.Add(AdvantageState.Disadvantage);
             }
+        }
+
+        if (target.Character is not null)
+        {
+            var targetEffects = CharacterEffectRules.Derive(target.Character, content);
+            if (isOpportunityAttack && targetEffects.OpportunityAttackDisadvantage)
+            {
+                states.Add(AdvantageState.Disadvantage);
+            }
+        }
+
+        if (target.MultiattackDefenseSourceId == actor.Id)
+        {
+            states.Add(AdvantageState.Disadvantage);
         }
 
         return ModifierRules.AggregateAdvantage(states);
@@ -1719,39 +2235,6 @@ public static partial class CombatRules
         }
 
         return state;
-    }
-
-    private static string? ValidateSpellRange(SpellDefinition spell, CombatantState actor, CombatantState target)
-    {
-        var distanceFeet = GridDistanceFeet(actor.Position, target.Position);
-        switch (spell.Range.Type)
-        {
-            case RangeType.Self:
-                if (target.Id != actor.Id && !string.Equals(target.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
-                {
-                    return "Spell can only target self or an ally.";
-                }
-
-                return null;
-            case RangeType.Touch:
-                return distanceFeet > 5
-                    ? $"Spell target is out of range ({distanceFeet} ft > 5 ft)."
-                    : null;
-            case RangeType.Feet:
-                if (spell.Range.Value > 0 && distanceFeet > spell.Range.Value)
-                {
-                    return $"Spell target is out of range ({distanceFeet} ft > {spell.Range.Value} ft).";
-                }
-
-                return null;
-            case RangeType.Miles:
-                var maxMilesFeet = spell.Range.Value * 5280;
-                return spell.Range.Value > 0 && distanceFeet > maxMilesFeet
-                    ? $"Spell target is out of range ({distanceFeet} ft > {spell.Range.Value} mi)."
-                    : null;
-            default:
-                return null;
-        }
     }
 
     private static int GridDistanceFeet(GridPosition a, GridPosition b)

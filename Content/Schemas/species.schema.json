@@ -550,6 +550,74 @@
         },
         "deferredMechanics": {
           "type": "string"
+        },
+        "mechanics": {
+          "$ref": "#/definitions/choiceOptionMechanics"
+        }
+      },
+      "additionalProperties": false
+    },
+    "choiceOptionMechanics": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "activation": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "cost": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "perTurn": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recharge": {
+          "type": "string"
+        },
+        "targeting": {
+          "type": "string"
+        },
+        "saveAbility": {
+          "type": "string"
+        },
+        "damageDice": {
+          "type": "string"
+        },
+        "damageType": {
+          "type": "string"
+        },
+        "conditionId": {
+          "type": "string"
+        },
+        "durationRounds": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "restSwappable": {
+          "type": "boolean"
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
         }
       },
       "additionalProperties": false

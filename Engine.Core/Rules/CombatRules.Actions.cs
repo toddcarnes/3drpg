@@ -104,7 +104,8 @@ public static partial class CombatRules
                 context,
                 rng,
                 consumeAction: false,
-                meleeOnly: true);
+                meleeOnly: true,
+                isOpportunityAttack: true);
             if (!attack.Success)
             {
                 return Fail(originalState, originalRng, attack.Error ?? "Opportunity attack failed.");
@@ -1239,6 +1240,7 @@ public static partial class CombatRules
         state = WithAllowances(state, actor.Id, allowances);
         var derived = SkillRules.DeriveProficiencies(actor.Character.ProficiencyGrants);
         var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
+        var checkModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, context.Content, skillId);
         var events = new List<CombatEvent>();
         var foundAny = false;
         foreach (var trapId in context.Scene.TrapIds)
@@ -1253,7 +1255,7 @@ public static partial class CombatRules
                 continue;
             }
 
-            var check = SkillRules.RollSkillCheck(checkContext, skillId, trap.DetectionDC, null, rng);
+            var check = SkillRules.RollSkillCheck(checkContext, skillId, trap.DetectionDC, checkModifiers, rng);
             rng = check.NextRngState;
             events.Add(new CombatEvent("skill_check", actor.Id, null, check.Total, $"{skillId}:{trap.DetectionDC}:{(check.Success ? "success" : "failure")}"));
             if (check.Success)
@@ -1270,7 +1272,7 @@ public static partial class CombatRules
                 continue;
             }
 
-            var check = SkillRules.RollSkillCheck(checkContext, skillId, door.DetectionDC!.Value, null, rng);
+            var check = SkillRules.RollSkillCheck(checkContext, skillId, door.DetectionDC!.Value, checkModifiers, rng);
             rng = check.NextRngState;
             events.Add(new CombatEvent("skill_check", actor.Id, null, check.Total, $"{skillId}:{door.DetectionDC}:{(check.Success ? "success" : "failure")}"));
             if (check.Success)
@@ -1332,7 +1334,8 @@ public static partial class CombatRules
         state = WithAllowances(state, actor.Id, allowances);
         var derived = SkillRules.DeriveProficiencies(actor.Character.ProficiencyGrants);
         var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
-        var check = SkillRules.RollSkillCheck(checkContext, skillId, 15, null, rng);
+        var studyModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, context.Content, skillId);
+        var check = SkillRules.RollSkillCheck(checkContext, skillId, 15, studyModifiers, rng);
         rng = check.NextRngState;
         var events = new List<CombatEvent>
         {
@@ -1587,10 +1590,11 @@ public static partial class CombatRules
         var derived = SkillRules.DeriveProficiencies(actor.Character!.ProficiencyGrants);
         var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
         var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, context.Content);
+        var disarmModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, context.Content, skillId, ability ?? Ability.Dexterity);
         CheckResult check;
         if (skillId is not null)
         {
-            check = SkillRules.RollSkillCheck(checkContext, skillId, trap.DisarmDC, null, rng, ability);
+            check = SkillRules.RollSkillCheck(checkContext, skillId, trap.DisarmDC, disarmModifiers, rng, ability);
         }
         else if (toolId is not null)
         {
@@ -1598,7 +1602,7 @@ public static partial class CombatRules
         }
         else
         {
-            check = SkillRules.RollAbilityCheck(checkContext, ability ?? Ability.Dexterity, trap.DisarmDC, null, rng);
+            check = SkillRules.RollAbilityCheck(checkContext, ability ?? Ability.Dexterity, trap.DisarmDC, disarmModifiers, rng);
         }
 
         rng = check.NextRngState;
@@ -2002,18 +2006,64 @@ public static partial class CombatRules
             return Fail(state, rng, $"Unknown spell '{action.SpellId}'.");
         }
 
-        var plan = BuildSpellTargetingPlan(state, actor, spell, action.TargetId, action.TargetIds, action.Origin, context);
+        var metamagicCharacter = actor.Character;
+        var modifiers = SpellCastModifiers.None;
+        if ((action.MetamagicOptions is { Count: > 0 }) || !string.IsNullOrWhiteSpace(action.MetamagicDamageType))
+        {
+            if (!OptionMechanicsRules.ResolveMetamagic(
+                    actor.Character,
+                    content,
+                    spell,
+                    action.MetamagicOptions,
+                    action.MetamagicDamageType,
+                    out metamagicCharacter,
+                    out modifiers,
+                    out var metamagicError))
+            {
+                return Fail(state, rng, metamagicError);
+            }
+        }
+
+        var plan = BuildSpellTargetingPlan(
+            state,
+            actor,
+            spell,
+            action.TargetId,
+            action.TargetIds,
+            action.Origin,
+            context,
+            modifiers: modifiers);
         if (plan.Error is not null)
         {
             return Fail(state, rng, plan.Error);
         }
 
-        var allowanceKind = spell.CastingTime.Type switch
+        if (modifiers.Has("heightened-spell"))
         {
-            ActionType.BonusAction => "bonus",
-            ActionType.Reaction => "reaction",
-            _ => "action",
-        };
+            var heightenedTarget = action.MetamagicTargetId;
+            if (heightenedTarget is null || heightenedTarget == Guid.Empty)
+            {
+                heightenedTarget = plan.TargetIds.FirstOrDefault();
+            }
+
+            if (heightenedTarget == Guid.Empty || heightenedTarget is null || !plan.TargetIds.Contains(heightenedTarget.Value))
+            {
+                return Fail(state, rng, "Heightened Spell requires a target of the spell.");
+            }
+
+            modifiers = modifiers with { HeightenedTargetId = heightenedTarget.Value };
+        }
+
+        var quickened = modifiers.Has("quickened-spell");
+        var effectiveCastingTime = SpellRules.GetEffectiveCastingTime(actor.Character, content, spell);
+        var allowanceKind = quickened
+            ? "bonus"
+            : effectiveCastingTime.Type switch
+            {
+                ActionType.BonusAction => "bonus",
+                ActionType.Reaction => "reaction",
+                _ => "action",
+            };
         if (!state.Allowances.TryGetValue(actor.Id, out var allowances))
         {
             return Fail(state, rng, "No action allowances available.");
@@ -2027,8 +2077,15 @@ public static partial class CombatRules
         }
 
         var freeHands = InventoryRules.GetFreeHands(actor.Character.Inventory, content.Items);
-        var hasFocus = InventoryRules.HasSpellFocusOrComponentPouch(actor.Character.Inventory, content.Items);
-        var environment = new SpellCastEnvironment(InCombat: true, FreeHands: freeHands, HasSpellFocus: hasFocus, BonusActionSpellCastThisTurn: actor.CastBonusActionSpellThisTurn);
+        var actorEffects = CharacterEffectRules.Derive(actor.Character, content);
+        var hasFocus = InventoryRules.HasSpellFocusOrComponentPouch(actor.Character.Inventory, content.Items) ||
+                       (!string.IsNullOrWhiteSpace(actor.Character.OptionState.PactWeaponItemId) && actorEffects.PactWeaponSpellcastingFocus);
+        var environment = new SpellCastEnvironment(
+            InCombat: true,
+            FreeHands: freeHands,
+            HasSpellFocus: hasFocus,
+            BonusActionSpellCastThisTurn: actor.CastBonusActionSpellThisTurn,
+            Subtle: modifiers.Has("subtle-spell"));
         SpellCastSource? source = action.SpellSource;
         if (source is null)
         {
@@ -2041,10 +2098,21 @@ public static partial class CombatRules
             source = options.Options.FirstOrDefault(o => spell.Level == 0 || o.Source.Kind == SpellCastSourceKind.SpellSlot)?.Source ?? options.Options[0].Source;
         }
 
+        string? familiarForm = null;
+        if (string.Equals(spell.Id, "find-familiar", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!OptionMechanicsRules.TryResolveFamiliarForm(metamagicCharacter, content, action.SummonFormId, out var resolvedForm, out var formError))
+            {
+                return Fail(state, rng, formError);
+            }
+
+            familiarForm = resolvedForm;
+        }
+
         SpellCastResult cast;
         try
         {
-            cast = SpellRules.CastSpell(actor.Character, content, spell.Id, source, environment);
+            cast = SpellRules.CastSpell(metamagicCharacter, content, spell.Id, source, environment, modifiers);
         }
         catch (InvalidOperationException ex)
         {
@@ -2058,14 +2126,25 @@ public static partial class CombatRules
             _ => allowances with { Actions = allowances.Actions - 1 },
         };
         state = WithAllowances(state, actor.Id, allowances);
+        var castCharacter = familiarForm is null
+            ? cast.Character
+            : cast.Character with
+            {
+                OptionState = cast.Character.OptionState with { FamiliarFormId = familiarForm },
+            };
         var updatedActor = actor with
         {
-            Character = cast.Character,
+            Character = castCharacter,
             CastBonusActionSpellThisTurn = actor.CastBonusActionSpellThisTurn || allowanceKind == "bonus",
         };
         state = ReplaceCombatant(state, updatedActor);
         var eventTarget = action.TargetId ?? (plan.TargetIds.Count == 1 ? plan.TargetIds[0] : null);
         var events = new List<CombatEvent> { new("spell_cast", actor.Id, eventTarget, cast.EffectiveSlotLevel, spell.Id) };
+        if (action.MetamagicOptions is { Count: > 0 })
+        {
+            events.Add(new CombatEvent("metamagic_applied", actor.Id, eventTarget, null, string.Join(",", action.MetamagicOptions)));
+        }
+
         if (cast.StartedConcentration)
         {
             events.Add(new CombatEvent("concentration_started", actor.Id, null, null, spell.Id));
@@ -2088,9 +2167,160 @@ public static partial class CombatRules
             plan.IsAreaOrMulti,
             context,
             ref rng,
-            events);
+            events,
+            modifiers);
         state = CheckCombatEnd(state);
         return new CombatResult(state, rng, true, null, events);
+    }
+
+    private static IReadOnlyList<GridPosition> GetSpellOriginPositions(
+        CombatState state,
+        CombatantState actor,
+        GameContent content)
+    {
+        var origins = new List<GridPosition> { actor.Position };
+        if (actor.Character?.OptionState.GazeTargetId is { } gazeId &&
+            state.Combatants.TryGetValue(gazeId, out var linked) &&
+            !linked.IsDead &&
+            linked.Hp > 0 &&
+            string.Equals(linked.Team, actor.Team, StringComparison.OrdinalIgnoreCase) &&
+            GridDistanceFeet(actor.Position, linked.Position) <= 60)
+        {
+            origins.Add(linked.Position);
+        }
+
+        _ = content;
+        return origins;
+    }
+
+    private static (RangeType Type, int Value) GetEffectiveSpellRange(
+        SpellDefinition spell,
+        CombatantState actor,
+        GameContent content,
+        SpellCastModifiers? modifiers,
+        CharacterEffectModifiers? effects)
+    {
+        var type = spell.Range.Type;
+        var value = spell.Range.Value;
+        if (modifiers?.Has("distant-spell") == true)
+        {
+            if (type == RangeType.Touch)
+            {
+                type = RangeType.Feet;
+                value = 30;
+            }
+            else if (type is RangeType.Feet or RangeType.Miles && value > 0)
+            {
+                value *= 2;
+            }
+        }
+
+        if (effects is not null)
+        {
+            if (type == RangeType.Feet && effects.SpellRangeBonuses.TryGetValue(spell.Id, out var spellBonus))
+            {
+                value += spellBonus;
+            }
+
+            if (spell.Level == 0)
+            {
+                foreach (var pair in effects.CantripClassRangeBonuses)
+                {
+                    if (OptionMechanicsRules.IsSpellOnClassList(spell, pair.Key, content))
+                    {
+                        value += pair.Value;
+                    }
+                }
+
+                if (spell.Range.Type == RangeType.Feet && spell.Range.Value >= 10)
+                {
+                    foreach (var pair in effects.CantripClassRangedRangeBonuses)
+                    {
+                        if (OptionMechanicsRules.IsSpellOnClassList(spell, pair.Key, content))
+                        {
+                            value += pair.Value;
+                        }
+                    }
+                }
+            }
+        }
+
+        _ = actor;
+        return (type, value);
+    }
+
+    private static string? ValidateSpellRangeForCast(
+        SpellDefinition spell,
+        CombatantState actor,
+        CombatantState target,
+        CombatState state,
+        GameContent content,
+        SpellCastModifiers? modifiers,
+        CharacterEffectModifiers? effects)
+    {
+        var origins = GetSpellOriginPositions(state, actor, content);
+        var distanceFeet = origins.Min(origin => GridDistanceFeet(origin, target.Position));
+        var range = GetEffectiveSpellRange(spell, actor, content, modifiers, effects);
+        switch (range.Type)
+        {
+            case RangeType.Self:
+                if (target.Id != actor.Id && !string.Equals(target.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Spell can only target self or an ally.";
+                }
+
+                return null;
+            case RangeType.Touch:
+                return distanceFeet > 5
+                    ? $"Spell target is out of range ({distanceFeet} ft > 5 ft)."
+                    : null;
+            case RangeType.Feet:
+                if (range.Value > 0 && distanceFeet > range.Value)
+                {
+                    return $"Spell target is out of range ({distanceFeet} ft > {range.Value} ft).";
+                }
+
+                return null;
+            case RangeType.Miles:
+                var maxMilesFeet = range.Value * 5280;
+                return range.Value > 0 && distanceFeet > maxMilesFeet
+                    ? $"Spell target is out of range ({distanceFeet} ft > {range.Value} mi)."
+                    : null;
+            default:
+                return null;
+        }
+    }
+
+    private static string? ValidateCellRangeForCast(
+        SpellDefinition spell,
+        CombatantState actor,
+        GridPosition cell,
+        CombatState state,
+        GameContent content,
+        SpellCastModifiers? modifiers,
+        CharacterEffectModifiers? effects)
+    {
+        var origins = GetSpellOriginPositions(state, actor, content);
+        var distanceFeet = origins.Min(origin => GridDistanceFeet(origin, cell));
+        var range = GetEffectiveSpellRange(spell, actor, content, modifiers, effects);
+        switch (range.Type)
+        {
+            case RangeType.Self:
+                return cell == actor.Position ? null : "Spell origin must be your position.";
+            case RangeType.Touch:
+                return distanceFeet > 5 ? $"Spell origin is out of range ({distanceFeet} ft > 5 ft)." : null;
+            case RangeType.Feet:
+                return range.Value > 0 && distanceFeet > range.Value
+                    ? $"Spell origin is out of range ({distanceFeet} ft > {range.Value} ft)."
+                    : null;
+            case RangeType.Miles:
+                var maxFeet = range.Value * 5280;
+                return range.Value > 0 && distanceFeet > maxFeet
+                    ? $"Spell origin is out of range ({distanceFeet} ft > {range.Value} mi)."
+                    : null;
+            default:
+                return null;
+        }
     }
 
     private static SpellTargetingPlan BuildSpellTargetingPlan(
@@ -2101,8 +2331,12 @@ public static partial class CombatRules
         IReadOnlyList<Guid>? targetIds,
         GridPosition? requestedOrigin,
         CombatContext context,
-        bool allowDefaultTriggerTarget = false)
+        bool allowDefaultTriggerTarget = false,
+        SpellCastModifiers? modifiers = null)
     {
+        var actorEffects = actor.Character is not null
+            ? CharacterEffectRules.Derive(actor.Character, context.Content)
+            : null;
         var targeting = spell.Mechanics?.Targeting;
         var kind = targeting?.Kind ?? SpellTargetKind.SingleCreature;
         var targets = new List<Guid>();
@@ -2148,7 +2382,7 @@ public static partial class CombatRules
                     return new SpellTargetingPlan(targets, origin, isAreaOrMulti, "Area spell requires an origin cell.");
                 }
 
-                var rangeError = ValidateSpellRangeToCell(spell, actor, origin.Value);
+                var rangeError = ValidateCellRangeForCast(spell, actor, origin.Value, state, context.Content, modifiers, actorEffects);
                 if (rangeError is not null)
                 {
                     return new SpellTargetingPlan(targets, origin, isAreaOrMulti, rangeError);
@@ -2215,7 +2449,7 @@ public static partial class CombatRules
                     return new SpellTargetingPlan(targets, origin, isAreaOrMulti, "Spell target is invalid.");
                 }
 
-                var rangeError = ValidateSpellRange(spell, actor, target);
+                var rangeError = ValidateSpellRangeForCast(spell, actor, target, state, context.Content, modifiers, actorEffects);
                 if (rangeError is not null)
                 {
                     return new SpellTargetingPlan(targets, origin, isAreaOrMulti, rangeError);
@@ -2248,7 +2482,7 @@ public static partial class CombatRules
                     return new SpellTargetingPlan(targets, origin, isAreaOrMulti, "Spell target is invalid.");
                 }
 
-                var rangeError = ValidateSpellRange(spell, actor, spellTarget);
+                var rangeError = ValidateSpellRangeForCast(spell, actor, spellTarget, state, context.Content, modifiers, actorEffects);
                 if (rangeError is not null)
                 {
                     return new SpellTargetingPlan(targets, origin, isAreaOrMulti, rangeError);
@@ -2263,29 +2497,6 @@ public static partial class CombatRules
         }
 
         return new SpellTargetingPlan(targets, origin, isAreaOrMulti, null);
-    }
-
-    private static string? ValidateSpellRangeToCell(SpellDefinition spell, CombatantState actor, GridPosition cell)
-    {
-        var distanceFeet = GridDistanceFeet(actor.Position, cell);
-        switch (spell.Range.Type)
-        {
-            case RangeType.Self:
-                return cell == actor.Position ? null : "Spell origin must be your position.";
-            case RangeType.Touch:
-                return distanceFeet > 5 ? $"Spell origin is out of range ({distanceFeet} ft > 5 ft)." : null;
-            case RangeType.Feet:
-                return spell.Range.Value > 0 && distanceFeet > spell.Range.Value
-                    ? $"Spell origin is out of range ({distanceFeet} ft > {spell.Range.Value} ft)."
-                    : null;
-            case RangeType.Miles:
-                var maxFeet = spell.Range.Value * 5280;
-                return spell.Range.Value > 0 && distanceFeet > maxFeet
-                    ? $"Spell origin is out of range ({distanceFeet} ft > {spell.Range.Value} mi)."
-                    : null;
-            default:
-                return null;
-        }
     }
 
     private static bool IsInArea(
@@ -2407,10 +2618,22 @@ public static partial class CombatRules
         bool isAreaOrMulti,
         CombatContext context,
         ref RngState rng,
-        List<CombatEvent> events)
+        List<CombatEvent> events,
+        SpellCastModifiers? modifiers = null)
     {
         var content = context.Content;
         var resolution = spell.Mechanics?.Resolution;
+        var actorEffects = actor.Character is not null
+            ? CharacterEffectRules.Derive(actor.Character, content)
+            : null;
+        var empowered = modifiers?.Has("empowered-spell") == true;
+        var empoweredRerolls = actor.Character is null
+            ? 1
+            : Math.Max(1, actor.Character.AbilityScores.Modifier(Ability.Charisma));
+        var heightenedTargetId = modifiers?.HeightenedTargetId;
+        var extendedDurationMultiplier = modifiers?.Has("extended-spell") == true ? 2 : 1;
+        var protectedTargets = BuildCarefulSpellProtectedTargets(actor, state, targetIds, content, modifiers);
+        var tempHpApplied = false;
         var damageTakenByTarget = new Dictionary<Guid, int>();
         foreach (var effect in effects)
         {
@@ -2427,6 +2650,42 @@ public static partial class CombatRules
                     {
                         events.Add(new CombatEvent("spell_effect", actor.Id, targetId, null, effect.Kind));
                     }
+                }
+
+                continue;
+            }
+
+            if (kind == "temp-hp")
+            {
+                if (effect.Dice is not { } tempHpDice)
+                {
+                    continue;
+                }
+
+                var maximized = actorEffects?.MaximizeTempHpSpells.Contains(spell.Id) == true;
+                var amount = maximized
+                    ? (tempHpDice.Count * tempHpDice.Sides) + tempHpDice.Modifier
+                    : RollDice(ref rng, tempHpDice);
+                var tempTargets = targetIds.Count > 0 ? targetIds : new[] { actor.Id };
+                foreach (var targetId in tempTargets)
+                {
+                    if (!state.Combatants.TryGetValue(targetId, out var tempTarget) || tempTarget.IsDead)
+                    {
+                        continue;
+                    }
+
+                    var newTempHp = Math.Max(tempTarget.TempHp, Math.Max(0, amount));
+                    var updatedTemp = tempTarget with { TempHp = newTempHp };
+                    if (updatedTemp.Character is not null)
+                    {
+                        updatedTemp = updatedTemp with
+                        {
+                            Character = updatedTemp.Character with { TemporaryHp = newTempHp },
+                        };
+                    }
+
+                    state = ReplaceCombatant(state, updatedTemp);
+                    events.Add(new CombatEvent("temp_hp", actor.Id, targetId, newTempHp - tempTarget.TempHp, spell.Id));
                 }
 
                 continue;
@@ -2471,6 +2730,16 @@ public static partial class CombatRules
                         rng = afterRoll;
                         var natural = roll.Rolls[0];
                         var hit = natural != 1 && (natural == 20 || roll.Total >= attackTarget.ArmorClass);
+                        if (!hit && modifiers?.Has("seeking-spell") == true)
+                        {
+                            var (reroll, afterReroll) = rng.RollD20(AdvantageState.Normal, bonus);
+                            rng = afterReroll;
+                            natural = reroll.Rolls[0];
+                            roll = reroll;
+                            hit = natural != 1 && (natural == 20 || roll.Total >= attackTarget.ArmorClass);
+                            events.Add(new CombatEvent("spell_attack_reroll", actor.Id, targetId, roll.Total, hit ? (natural == 20 ? "critical" : "hit") : "miss"));
+                        }
+
                         events.Add(new CombatEvent("spell_attack_roll", actor.Id, targetId, roll.Total, hit ? (natural == 20 ? "critical" : "hit") : "miss"));
                         if (!hit)
                         {
@@ -2478,16 +2747,32 @@ public static partial class CombatRules
                         }
 
                         var expression = natural == 20 ? damageDice with { Count = damageDice.Count * 2 } : damageDice;
-                        var damage = RollDice(ref rng, expression);
-                        state = ApplyDamageToState(state, targetId, damage, damageType, content, out var taken);
+                        var damage = RollSpellDamageDice(ref rng, expression, empowered, empoweredRerolls) +
+                                     OptionMechanicsRules.GetSpellDamageBonus(actor.Character!, actorEffects!, spell, damageType, content);
+                        damage = Math.Max(0, damage);
+                        state = ApplyDamageToState(state, targetId, damage, damageType, content, out var taken, events);
                         events.Add(new CombatEvent("damage", actor.Id, targetId, taken, damageType.ToString()));
                         damageTakenByTarget[targetId] = damageTakenByTarget.GetValueOrDefault(targetId) + taken;
+                        if (taken > 0 && targetIds.Count > 0 &&
+                            actorEffects?.SpellPushesOnHit.TryGetValue(spell.Id, out var pushRule) == true &&
+                            state.Combatants.TryGetValue(targetId, out var pushedTarget) &&
+                            pushedTarget.Size <= pushRule.MaxTargetSize)
+                        {
+                            state = TryPushSpellTarget(state, actor, targetId, pushRule.DistanceFeet, events);
+                        }
+
+                        if (taken > 0 && !tempHpApplied && TryApplyPotentSpellcastingTempHp(state, actor.Id, spell, content, actorEffects, events, out state))
+                        {
+                            tempHpApplied = true;
+                        }
                     }
 
                     continue;
                 }
 
-                var rolledDamage = RollDice(ref rng, damageDice);
+                var rolledDamage = RollSpellDamageDice(ref rng, damageDice, empowered, empoweredRerolls) +
+                                   OptionMechanicsRules.GetSpellDamageBonus(actor.Character!, actorEffects!, spell, damageType, content);
+                rolledDamage = Math.Max(0, rolledDamage);
                 foreach (var targetId in targetIds)
                 {
                     if (!state.Combatants.TryGetValue(targetId, out var damageTarget))
@@ -2497,8 +2782,14 @@ public static partial class CombatRules
 
                     if (resolution?.Kind == SpellResolutionKind.SavingThrow && resolution.SaveAbility is { } saveAbility)
                     {
+                        if (protectedTargets.Contains(targetId))
+                        {
+                            events.Add(new CombatEvent("saving_throw", targetId, null, 0, "protected"));
+                            continue;
+                        }
+
                         var dc = SpellRules.GetSpellSaveDC(actor.Character!, content);
-                        var save = RollSavingThrow(damageTarget, saveAbility, dc, content, rng);
+                        var save = RollSavingThrow(damageTarget, saveAbility, dc, content, rng, heightenedTargetId == targetId);
                         rng = save.Rng;
                         events.Add(new CombatEvent("saving_throw", targetId, null, save.Total, save.Success ? "success" : "failure"));
                         if (save.Success && !resolution.HalfOnSuccess)
@@ -2507,15 +2798,23 @@ public static partial class CombatRules
                         }
 
                         var amount = save.Success ? rolledDamage / 2 : rolledDamage;
-                        state = ApplyDamageToState(state, targetId, amount, damageType, content, out var taken);
+                        state = ApplyDamageToState(state, targetId, amount, damageType, content, out var taken, events);
                         events.Add(new CombatEvent("damage", actor.Id, targetId, taken, damageType.ToString()));
                         damageTakenByTarget[targetId] = damageTakenByTarget.GetValueOrDefault(targetId) + taken;
+                        if (taken > 0 && !tempHpApplied && TryApplyPotentSpellcastingTempHp(state, actor.Id, spell, content, actorEffects, events, out state))
+                        {
+                            tempHpApplied = true;
+                        }
                     }
                     else
                     {
-                        state = ApplyDamageToState(state, targetId, rolledDamage, damageType, content, out var taken);
+                        state = ApplyDamageToState(state, targetId, rolledDamage, damageType, content, out var taken, events);
                         events.Add(new CombatEvent("damage", actor.Id, targetId, taken, damageType.ToString()));
                         damageTakenByTarget[targetId] = damageTakenByTarget.GetValueOrDefault(targetId) + taken;
+                        if (taken > 0 && !tempHpApplied && TryApplyPotentSpellcastingTempHp(state, actor.Id, spell, content, actorEffects, events, out state))
+                        {
+                            tempHpApplied = true;
+                        }
                     }
                 }
             }
@@ -2548,10 +2847,16 @@ public static partial class CombatRules
                         continue;
                     }
 
+                    if (protectedTargets.Contains(targetId))
+                    {
+                        events.Add(new CombatEvent("saving_throw", targetId, null, 0, "protected"));
+                        continue;
+                    }
+
                     if (resolution?.Kind == SpellResolutionKind.SavingThrow && resolution.SaveAbility is { } condSaveAbility)
                     {
                         var dc = SpellRules.GetSpellSaveDC(actor.Character!, content);
-                        var save = RollSavingThrow(conditionTarget, condSaveAbility, dc, content, rng);
+                        var save = RollSavingThrow(conditionTarget, condSaveAbility, dc, content, rng, heightenedTargetId == targetId);
                         rng = save.Rng;
                         events.Add(new CombatEvent("saving_throw", targetId, null, save.Total, save.Success ? "success" : "failure"));
                         if (save.Success)
@@ -2560,7 +2865,14 @@ public static partial class CombatRules
                         }
                     }
 
-                    state = ReplaceCombatant(state, ApplyCondition(conditionTarget, effect.ConditionId, actor.Id, GetSpellDurationRounds(spell), content));
+                    state = ReplaceCombatant(
+                        state,
+                        ApplyCondition(
+                            conditionTarget,
+                            effect.ConditionId,
+                            actor.Id,
+                            GetSpellDurationRounds(spell) * extendedDurationMultiplier,
+                            content));
                     events.Add(new CombatEvent("condition_applied", actor.Id, targetId, null, effect.ConditionId));
                 }
             }
@@ -2575,6 +2887,362 @@ public static partial class CombatRules
         }
 
         return state;
+    }
+
+    private static HashSet<Guid> BuildCarefulSpellProtectedTargets(
+        CombatantState actor,
+        CombatState state,
+        IReadOnlyList<Guid> targetIds,
+        GameContent content,
+        SpellCastModifiers? modifiers)
+    {
+        var protectedTargets = new HashSet<Guid>();
+        if (modifiers?.Has("careful-spell") != true || actor.Character is null)
+        {
+            return protectedTargets;
+        }
+
+        var maxProtected = Math.Max(1, actor.Character.AbilityScores.Modifier(Ability.Charisma));
+        foreach (var targetId in targetIds)
+        {
+            if (protectedTargets.Count >= maxProtected)
+            {
+                break;
+            }
+
+            if (state.Combatants.TryGetValue(targetId, out var candidate) &&
+                string.Equals(candidate.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+            {
+                protectedTargets.Add(targetId);
+            }
+        }
+
+        _ = content;
+        return protectedTargets;
+    }
+
+    private static int RollSpellDamageDice(ref RngState rng, DiceExpression expression, bool empowered, int rerollCount)
+    {
+        if (!empowered || expression.Count <= 0)
+        {
+            return RollDice(ref rng, expression);
+        }
+
+        var rolls = new int[expression.Count];
+        for (var i = 0; i < rolls.Length; i++)
+        {
+            var (value, next) = rng.NextDie(expression.Sides);
+            rolls[i] = value;
+            rng = next;
+        }
+
+        var rerollIndices = Enumerable.Range(0, rolls.Length)
+            .OrderBy(index => rolls[index])
+            .ThenBy(index => index)
+            .Take(Math.Max(1, rerollCount));
+        foreach (var index in rerollIndices)
+        {
+            var (value, next) = rng.NextDie(expression.Sides);
+            rolls[index] = value;
+            rng = next;
+        }
+
+        return rolls.Sum() + expression.Modifier;
+    }
+
+    private static CombatState TryPushSpellTarget(
+        CombatState state,
+        CombatantState actor,
+        Guid targetId,
+        int distanceFeet,
+        List<CombatEvent> events)
+    {
+        if (!state.Combatants.TryGetValue(targetId, out var target) || target.IsDead || target.Hp <= 0)
+        {
+            return state;
+        }
+
+        var dx = Math.Sign(target.Position.X - actor.Position.X);
+        var dy = Math.Sign(target.Position.Y - actor.Position.Y);
+        if (dx == 0 && dy == 0)
+        {
+            dx = 1;
+        }
+
+        var totalSquares = Math.Max(0, distanceFeet / 5);
+        var movedSquares = 0;
+        var position = target.Position;
+        for (var step = 0; step < totalSquares; step++)
+        {
+            var next = position with { X = position.X + dx, Y = position.Y + dy };
+            if (next.X < 0 || next.Y < 0 || next.X >= 100 || next.Y >= 100)
+            {
+                break;
+            }
+
+            if (state.Combatants.Values.Any(c => c.Id != targetId && !c.IsDead && c.Hp > 0 && c.Position.X == next.X && c.Position.Y == next.Y))
+            {
+                break;
+            }
+
+            position = next;
+            movedSquares++;
+        }
+
+        if (movedSquares == 0)
+        {
+            return state;
+        }
+
+        state = ReplaceCombatant(state, target with { Position = position });
+        events.Add(new CombatEvent("forced_move", actor.Id, targetId, movedSquares * 5, "repelling-blast"));
+        return state;
+    }
+
+    private static bool TryApplyPotentSpellcastingTempHp(
+        CombatState state,
+        Guid actorId,
+        SpellDefinition spell,
+        GameContent content,
+        CharacterEffectModifiers? actorEffects,
+        List<CombatEvent> events,
+        out CombatState updatedState)
+    {
+        updatedState = state;
+        if (actorEffects is null || actorEffects.CantripDamageTempHpBonus.Count == 0 || spell.Level != 0)
+        {
+            return false;
+        }
+
+        if (!state.Combatants.TryGetValue(actorId, out var actor) || actor.Character is null)
+        {
+            return false;
+        }
+
+        foreach (var pair in actorEffects.CantripDamageTempHpBonus)
+        {
+            if (!OptionMechanicsRules.IsSpellOnClassList(spell, pair.Key, content))
+            {
+                continue;
+            }
+
+            var ability = content.Classes.TryGetValue(pair.Key, out var cls) && cls.Spellcasting is not null
+                ? cls.Spellcasting.SpellcastingAbility
+                : Ability.Wisdom;
+            var amount = Math.Max(0, actor.Character.AbilityScores.Modifier(ability) * pair.Value);
+            if (amount <= 0)
+            {
+                return false;
+            }
+
+            var newTemp = Math.Max(actor.TempHp, amount);
+            var updatedActor = actor with { TempHp = newTemp };
+            if (updatedActor.Character is not null)
+            {
+                updatedActor = updatedActor with
+                {
+                    Character = updatedActor.Character with { TemporaryHp = newTemp },
+                };
+            }
+
+            updatedState = ReplaceCombatant(state, updatedActor);
+            events.Add(new CombatEvent("temp_hp", actorId, actorId, newTemp - actor.TempHp, "potent-spellcasting"));
+            return true;
+        }
+
+        return false;
+    }
+
+    private static CombatResult ResolveUseOption(
+        CombatState state,
+        CombatantState actor,
+        CombatAction action,
+        CombatContext context,
+        RngState rng)
+    {
+        if (actor.Character is null || string.IsNullOrWhiteSpace(action.OptionId))
+        {
+            return Fail(state, rng, "Option activation requires a player character and option id.");
+        }
+
+        var content = context.Content;
+        var optionId = action.OptionId.Trim().ToLowerInvariant();
+        var events = new List<CombatEvent>();
+        if (optionId == "pact-of-the-blade")
+        {
+            if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.BonusActions < 1)
+            {
+                return Fail(state, rng, "No Bonus Action remaining.");
+            }
+
+            if (!OptionMechanicsRules.TryConfigurePactWeapon(actor.Character, content, action.ItemId, action.OptionDamageType, out var updatedCharacter, out var error))
+            {
+                return Fail(state, rng, error);
+            }
+
+            state = WithAllowances(state, actor.Id, allowances with { BonusActions = allowances.BonusActions - 1 });
+            state = ReplaceCombatant(state, actor with { Character = updatedCharacter });
+            events.Add(new CombatEvent("option_activated", actor.Id, null, null, "pact-of-the-blade"));
+            return new CombatResult(state, rng, true, null, events);
+        }
+
+        if (optionId == "gaze-of-two-minds")
+        {
+            if (!OptionMechanicsRules.HasOption(actor.Character, content, "gaze-of-two-minds"))
+            {
+                return Fail(state, rng, "Gaze of Two Minds is not known.");
+            }
+
+            if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.BonusActions < 1)
+            {
+                return Fail(state, rng, "No Bonus Action remaining.");
+            }
+
+            if (action.TargetId is not { } gazeTargetId ||
+                !state.Combatants.TryGetValue(gazeTargetId, out var gazeTarget) ||
+                gazeTargetId == actor.Id ||
+                gazeTarget.IsDead ||
+                gazeTarget.Hp <= 0 ||
+                !string.Equals(gazeTarget.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+            {
+                return Fail(state, rng, "Gaze of Two Minds requires a willing living ally within reach.");
+            }
+
+            if (GridDistanceFeet(actor.Position, gazeTarget.Position) > 5)
+            {
+                return Fail(state, rng, "Gaze of Two Minds requires touching a willing creature.");
+            }
+
+            var updatedCharacter = actor.Character with
+            {
+                OptionState = actor.Character.OptionState with { GazeTargetId = gazeTargetId },
+            };
+            state = WithAllowances(state, actor.Id, allowances with { BonusActions = allowances.BonusActions - 1 });
+            state = ReplaceCombatant(state, actor with { Character = updatedCharacter });
+            events.Add(new CombatEvent("option_activated", actor.Id, gazeTargetId, null, "gaze-of-two-minds"));
+            return new CombatResult(state, rng, true, null, events);
+        }
+
+        if (optionId == "gift-of-the-protectors")
+        {
+            var wardIds = action.TargetIds ?? (action.TargetId is { } singleWard ? new[] { singleWard } : new[] { actor.Id });
+            foreach (var wardId in wardIds)
+            {
+                if (!state.Combatants.TryGetValue(wardId, out var ward) ||
+                    !string.Equals(ward.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+                {
+                    return Fail(state, rng, "Gift of the Protectors can only name willing allied creatures.");
+                }
+            }
+
+            if (!OptionMechanicsRules.TryNameProtectorWards(actor.Character, content, wardIds, out var updatedCharacter, out var error))
+            {
+                return Fail(state, rng, error);
+            }
+
+            state = ReplaceCombatant(state, actor with { Character = updatedCharacter });
+            events.Add(new CombatEvent("option_activated", actor.Id, null, wardIds.Count, "gift-of-the-protectors"));
+            return new CombatResult(state, rng, true, null, events);
+        }
+
+        if (optionId == "familiar-attack")
+        {
+            if (!OptionMechanicsRules.TryGetFamiliarAttack(actor.Character, content, out var form, out var familiarAttack, out var error) ||
+                form is null ||
+                familiarAttack?.Mechanics is null)
+            {
+                return Fail(state, rng, error);
+            }
+
+            if (action.TargetId is not { } targetId || !state.Combatants.TryGetValue(targetId, out var target) || target.IsDead)
+            {
+                return Fail(state, rng, "Familiar attack requires a valid target.");
+            }
+
+            var hasInvestment = OptionMechanicsRules.HasOption(actor.Character, content, "investment-of-the-chain-master");
+            if (!state.Allowances.TryGetValue(actor.Id, out var allowances))
+            {
+                return Fail(state, rng, "No action allowances available.");
+            }
+
+            if (hasInvestment)
+            {
+                if (allowances.BonusActions < 1)
+                {
+                    return Fail(state, rng, "No Bonus Action remaining.");
+                }
+
+                allowances = allowances with { BonusActions = allowances.BonusActions - 1 };
+            }
+            else
+            {
+                if (allowances.Actions < 1)
+                {
+                    return Fail(state, rng, "No Action remaining to forgo for the familiar attack.");
+                }
+
+                allowances = allowances with { Actions = allowances.Actions - 1 };
+            }
+
+            state = WithAllowances(state, actor.Id, allowances);
+            var bonus = SpellRules.GetSpellAttackBonus(actor.Character, content);
+            var advantage = GetAttackAdvantage(actor, target, content);
+            var (roll, afterRoll) = rng.RollD20(advantage, bonus);
+            rng = afterRoll;
+            var natural = roll.Rolls[0];
+            var hit = natural != 1 && (natural == 20 || roll.Total >= target.ArmorClass);
+            events.Add(new CombatEvent("familiar_attack", actor.Id, targetId, roll.Total, hit ? (natural == 20 ? "critical" : "hit") : "miss"));
+            if (hit && familiarAttack.Mechanics.Damage is { Count: > 0 })
+            {
+                foreach (var part in familiarAttack.Mechanics.Damage)
+                {
+                    var damageType = part.DamageType;
+                    if (hasInvestment &&
+                        !string.IsNullOrWhiteSpace(action.OptionDamageType) &&
+                        Enum.TryParse<DamageType>(action.OptionDamageType, ignoreCase: true, out var requested) &&
+                        requested is DamageType.Necrotic or DamageType.Radiant)
+                    {
+                        damageType = requested;
+                    }
+
+                    var expression = DiceExpression.Parse(part.Dice);
+                    if (natural == 20)
+                    {
+                        expression = expression with { Count = expression.Count * 2 };
+                    }
+
+                    var (damageRoll, afterDamage) = rng.Roll(expression);
+                    rng = afterDamage;
+                    state = ApplyDamageToState(state, targetId, damageRoll.Total, damageType, content, out var taken, events);
+                    events.Add(new CombatEvent("damage", actor.Id, targetId, taken, damageType.ToString()));
+                    state = CheckConcentrationOnDamage(state, targetId, taken, content, ref rng, events);
+                }
+            }
+
+            events.Add(new CombatEvent("option_activated", actor.Id, targetId, null, $"familiar-attack:{form.Id}"));
+            state = CheckCombatEnd(state);
+            return new CombatResult(state, rng, true, null, events);
+        }
+
+        if (optionId == "investment-resistance")
+        {
+            if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.Reactions < 1)
+            {
+                return Fail(state, rng, "No Reaction remaining.");
+            }
+
+            if (!OptionMechanicsRules.TryActivateFamiliarResistance(actor.Character, content, action.OptionDamageType, state.Round, out var updatedCharacter, out var error))
+            {
+                return Fail(state, rng, error);
+            }
+
+            state = WithAllowances(state, actor.Id, allowances with { Reactions = allowances.Reactions - 1 });
+            state = ReplaceCombatant(state, actor with { Character = updatedCharacter });
+            events.Add(new CombatEvent("option_activated", actor.Id, null, null, "investment-resistance"));
+            return new CombatResult(state, rng, true, null, events);
+        }
+
+        return Fail(state, rng, $"Unsupported option activation '{action.OptionId}'.");
     }
 
     private static CombatState ReplaceTopFrame(CombatState state, PendingReaction frame)

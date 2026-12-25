@@ -19,6 +19,7 @@ namespace Engine.Core.Domain;
 /// <param name="FreeCastUses">Remaining free-cast uses keyed by cast-source id.</param>
 /// <param name="ActiveConcentrationSpellId">Spell id currently maintained by concentration.</param>
 /// <param name="ActiveConcentrationDuration">Structured duration of the concentration spell.</param>
+/// <param name="ActiveConcentrationAdvantage">Whether Extended Spell grants Advantage on concentration saves.</param>
 public sealed record SpellcastingState(
     IReadOnlyList<string> Cantrips,
     IReadOnlyList<string> PreparedSpells,
@@ -29,7 +30,8 @@ public sealed record SpellcastingState(
     IReadOnlyList<string>? InnateSpells = null,
     IReadOnlyDictionary<string, int>? FreeCastUses = null,
     string? ActiveConcentrationSpellId = null,
-    EffectDuration? ActiveConcentrationDuration = null)
+    EffectDuration? ActiveConcentrationDuration = null,
+    bool ActiveConcentrationAdvantage = false)
 {
     /// <summary>Gets empty spellcasting state.</summary>
     public static SpellcastingState Empty { get; } = new(

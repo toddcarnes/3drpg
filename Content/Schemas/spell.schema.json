@@ -3,89 +3,281 @@
   "$id": "https://3drpg.dev/schemas/spell.schema.json",
   "title": "Spell Definition",
   "type": "object",
-  "required": ["id", "name", "description", "level", "school", "castingTime", "range", "components", "duration", "concentration", "ritual", "classes", "effect", "mechanics"],
+  "required": [
+    "id",
+    "name",
+    "description",
+    "level",
+    "school",
+    "castingTime",
+    "range",
+    "components",
+    "duration",
+    "concentration",
+    "ritual",
+    "classes",
+    "effect",
+    "mechanics"
+  ],
   "properties": {
-    "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
-    "name": { "type": "string", "minLength": 1 },
-    "description": { "type": "string" },
-    "level": { "type": "integer", "minimum": 0, "maximum": 9 },
-    "school": { "type": "string", "enum": ["Abjuration", "Conjuration", "Divination", "Enchantment", "Evocation", "Illusion", "Necromancy", "Transmutation"] },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string"
+    },
+    "level": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9
+    },
+    "school": {
+      "type": "string",
+      "enum": [
+        "Abjuration",
+        "Conjuration",
+        "Divination",
+        "Enchantment",
+        "Evocation",
+        "Illusion",
+        "Necromancy",
+        "Transmutation"
+      ]
+    },
     "castingTime": {
       "type": "object",
-      "required": ["type", "value"],
+      "required": [
+        "type",
+        "value"
+      ],
       "properties": {
-        "type": { "type": "string", "enum": ["Action", "BonusAction", "Reaction", "Minute", "Hour", "Special"] },
-        "value": { "type": "integer", "minimum": 1 }
+        "type": {
+          "type": "string",
+          "enum": [
+            "Action",
+            "BonusAction",
+            "Reaction",
+            "Minute",
+            "Hour",
+            "Special"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1
+        }
       }
     },
     "range": {
       "type": "object",
-      "required": ["type", "value"],
+      "required": [
+        "type",
+        "value"
+      ],
       "properties": {
-        "type": { "type": "string", "enum": ["Self", "Touch", "Feet", "Miles", "Sight", "Unlimited", "Special"] },
-        "value": { "type": "integer", "minimum": 0 }
+        "type": {
+          "type": "string",
+          "enum": [
+            "Self",
+            "Touch",
+            "Feet",
+            "Miles",
+            "Sight",
+            "Unlimited",
+            "Special"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "components": {
       "type": "object",
-      "required": ["verbal", "somatic", "material"],
+      "required": [
+        "verbal",
+        "somatic",
+        "material"
+      ],
       "properties": {
-        "verbal": { "type": "boolean" },
-        "somatic": { "type": "boolean" },
-        "material": { "type": "boolean" },
-        "materialDescription": { "type": "string" }
+        "verbal": {
+          "type": "boolean"
+        },
+        "somatic": {
+          "type": "boolean"
+        },
+        "material": {
+          "type": "boolean"
+        },
+        "materialDescription": {
+          "type": "string"
+        }
       }
     },
     "duration": {
       "type": "object",
-      "required": ["type", "value", "concentration"],
+      "required": [
+        "type",
+        "value",
+        "concentration"
+      ],
       "properties": {
-        "type": { "type": "string", "enum": ["Instantaneous", "Round", "Minute", "Hour", "Day", "UntilDispelled", "UntilTriggered", "Special"] },
-        "value": { "type": "integer", "minimum": 0 },
-        "concentration": { "type": "boolean" }
+        "type": {
+          "type": "string",
+          "enum": [
+            "Instantaneous",
+            "Round",
+            "Minute",
+            "Hour",
+            "Day",
+            "UntilDispelled",
+            "UntilTriggered",
+            "Special"
+          ]
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "concentration": {
+          "type": "boolean"
+        }
       }
     },
-    "concentration": { "type": "boolean" },
-    "ritual": { "type": "boolean" },
+    "concentration": {
+      "type": "boolean"
+    },
+    "ritual": {
+      "type": "boolean"
+    },
     "classes": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "minItems": 1
     },
     "effect": {
       "type": "object",
-      "required": ["type", "data"],
+      "required": [
+        "type",
+        "data"
+      ],
       "properties": {
-        "type": { "type": "string", "enum": ["Damage", "Healing", "Condition", "Buff", "Debuff", "Summon", "Teleport", "Utility", "Area"] },
-        "data": { "type": "object" }
+        "type": {
+          "type": "string",
+          "enum": [
+            "Damage",
+            "Healing",
+            "Condition",
+            "Buff",
+            "Debuff",
+            "Summon",
+            "Teleport",
+            "Utility",
+            "Area"
+          ]
+        },
+        "data": {
+          "type": "object"
+        }
       }
     },
     "mechanics": {
       "type": "object",
-      "required": ["targeting", "resolution", "effects"],
+      "required": [
+        "targeting",
+        "resolution",
+        "effects"
+      ],
       "properties": {
         "targeting": {
           "type": "object",
-          "required": ["kind"],
+          "required": [
+            "kind"
+          ],
           "properties": {
-            "kind": { "type": "string", "enum": ["Self", "SingleCreature", "MultipleCreatures", "Area", "Touch", "Object", "Location"] },
-            "shape": { "type": "string", "enum": ["Sphere", "Cylinder", "Emanation", "Cone", "Cube", "Line"] },
-            "sizeFeet": { "type": "integer", "minimum": 0 },
-            "canTargetSelf": { "type": "boolean" },
-            "targetFilter": { "type": "string" },
-            "maxTargets": { "type": "integer", "minimum": 1 }
+            "kind": {
+              "type": "string",
+              "enum": [
+                "Self",
+                "SingleCreature",
+                "MultipleCreatures",
+                "Area",
+                "Touch",
+                "Object",
+                "Location"
+              ]
+            },
+            "shape": {
+              "type": "string",
+              "enum": [
+                "Sphere",
+                "Cylinder",
+                "Emanation",
+                "Cone",
+                "Cube",
+                "Line"
+              ]
+            },
+            "sizeFeet": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "canTargetSelf": {
+              "type": "boolean"
+            },
+            "targetFilter": {
+              "type": "string"
+            },
+            "maxTargets": {
+              "type": "integer",
+              "minimum": 1
+            }
           },
           "additionalProperties": false
         },
         "resolution": {
           "type": "object",
-          "required": ["kind"],
+          "required": [
+            "kind"
+          ],
           "properties": {
-            "kind": { "type": "string", "enum": ["Automatic", "AttackRoll", "SavingThrow", "AbilityCheck"] },
-            "saveAbility": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
-            "attackType": { "type": "string" },
-            "halfOnSuccess": { "type": "boolean" },
-            "checkSkill": { "type": "string" }
+            "kind": {
+              "type": "string",
+              "enum": [
+                "Automatic",
+                "AttackRoll",
+                "SavingThrow",
+                "AbilityCheck"
+              ]
+            },
+            "saveAbility": {
+              "type": "string",
+              "enum": [
+                "Strength",
+                "Dexterity",
+                "Constitution",
+                "Intelligence",
+                "Wisdom",
+                "Charisma"
+              ]
+            },
+            "attackType": {
+              "type": "string"
+            },
+            "halfOnSuccess": {
+              "type": "boolean"
+            },
+            "checkSkill": {
+              "type": "string"
+            }
           },
           "additionalProperties": false
         },
@@ -94,27 +286,88 @@
           "minItems": 1,
           "items": {
             "type": "object",
-            "required": ["kind"],
+            "required": [
+              "kind"
+            ],
             "properties": {
-              "kind": { "type": "string", "enum": ["damage", "healing", "condition", "buff", "debuff", "summon", "teleport", "utility"] },
-              "dice": { "type": "string" },
-              "damageType": { "type": "string", "enum": ["Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder"] },
-              "conditionId": { "type": "string" },
-              "scalingDice": { "type": "string" },
-              "scalingBaseLevel": { "type": "integer", "minimum": 0 },
-              "ability": { "type": "string", "enum": ["Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma"] },
-              "utilityTag": { "type": "string" },
-              "notes": { "type": "string" }
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "damage",
+                  "healing",
+                  "condition",
+                  "buff",
+                  "debuff",
+                  "summon",
+                  "teleport",
+                  "utility",
+                  "temp-hp"
+                ]
+              },
+              "dice": {
+                "type": "string"
+              },
+              "damageType": {
+                "type": "string",
+                "enum": [
+                  "Acid",
+                  "Bludgeoning",
+                  "Cold",
+                  "Fire",
+                  "Force",
+                  "Lightning",
+                  "Necrotic",
+                  "Piercing",
+                  "Poison",
+                  "Psychic",
+                  "Radiant",
+                  "Slashing",
+                  "Thunder"
+                ]
+              },
+              "conditionId": {
+                "type": "string"
+              },
+              "scalingDice": {
+                "type": "string"
+              },
+              "scalingBaseLevel": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "ability": {
+                "type": "string",
+                "enum": [
+                  "Strength",
+                  "Dexterity",
+                  "Constitution",
+                  "Intelligence",
+                  "Wisdom",
+                  "Charisma"
+                ]
+              },
+              "utilityTag": {
+                "type": "string"
+              },
+              "notes": {
+                "type": "string"
+              }
             },
             "additionalProperties": false
           }
         },
-        "unsupported": { "type": "boolean" },
-        "unsupportedReason": { "type": "string" }
+        "unsupported": {
+          "type": "boolean"
+        },
+        "unsupportedReason": {
+          "type": "string"
+        }
       },
       "additionalProperties": false
     },
-    "higherLevels": { "type": "string" }
+    "higherLevels": {
+      "type": "string"
+    }
   },
   "additionalProperties": false
 }

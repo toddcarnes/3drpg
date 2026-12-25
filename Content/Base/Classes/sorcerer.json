@@ -865,9 +865,8 @@
                 "kind": "passive",
                 "trigger": "when you cast a spell that deals damage of that type, you can add your Charisma modifier to one damage roll of that spell",
                 "effects": [
-                  "resistance",
                   "resistance:choice",
-                  "deferred:elemental-affinity-spell-damage-bonus"
+                  "spell-damage-bonus:damage-type:choice:charisma-mod"
                 ],
                 "choiceSpec": {
                   "kind": "damageType",
@@ -933,10 +932,16 @@
         "description": "When you cast a spell that forces other creatures to make a saving throw, spend 1 Sorcery Point to protect creatures up to your Charisma modifier (minimum 1); they automatically succeed and take no damage if they would take half.",
         "effects": [
           "metamagic:careful-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-careful-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       },
       {
         "id": "distant-spell",
@@ -944,10 +949,16 @@
         "description": "When you cast a spell with a range of at least 5 feet, spend 1 Sorcery Point to double its range; a Touch spell becomes 30 feet.",
         "effects": [
           "metamagic:distant-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-distant-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       },
       {
         "id": "empowered-spell",
@@ -955,10 +966,16 @@
         "description": "When you roll damage for a spell, spend 1 Sorcery Point to reroll a number of damage dice up to your Charisma modifier (minimum 1) and use the new rolls.",
         "effects": [
           "metamagic:empowered-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-empowered-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       },
       {
         "id": "extended-spell",
@@ -966,10 +983,16 @@
         "description": "When you cast a spell with a duration of 1 minute or longer, spend 1 Sorcery Point to double its duration (maximum 24 hours); concentration saves have Advantage.",
         "effects": [
           "metamagic:extended-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-extended-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       },
       {
         "id": "heightened-spell",
@@ -977,10 +1000,16 @@
         "description": "When you cast a spell that forces a creature to make a saving throw, spend 2 Sorcery Points to give one target Disadvantage on saves against the spell.",
         "effects": [
           "metamagic:heightened-spell",
-          "sorcery-cost:2",
-          "deferred:metamagic-heightened-spell"
+          "sorcery-cost:2"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 2,
+          "targeting": "spell"
+        }
       },
       {
         "id": "quickened-spell",
@@ -988,10 +1017,16 @@
         "description": "When you cast a spell with a casting time of an action, spend 2 Sorcery Points to change its casting time to a Bonus Action for that casting.",
         "effects": [
           "metamagic:quickened-spell",
-          "sorcery-cost:2",
-          "deferred:metamagic-quickened-spell"
+          "sorcery-cost:2"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 2,
+          "targeting": "spell"
+        }
       },
       {
         "id": "seeking-spell",
@@ -999,10 +1034,16 @@
         "description": "If you make an attack roll for a spell and miss, spend 1 Sorcery Point to reroll the d20 and use the new roll.",
         "effects": [
           "metamagic:seeking-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-seeking-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       },
       {
         "id": "subtle-spell",
@@ -1010,10 +1051,16 @@
         "description": "When you cast a spell, spend 1 Sorcery Point to cast it without Verbal, Somatic, or Material components (except consumed or costed Material components).",
         "effects": [
           "metamagic:subtle-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-subtle-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       },
       {
         "id": "transmuted-spell",
@@ -1021,10 +1068,16 @@
         "description": "When you cast a spell dealing Acid, Cold, Fire, Lightning, Poison, or Thunder damage, spend 1 Sorcery Point to change that damage type to another of those types.",
         "effects": [
           "metamagic:transmuted-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-transmuted-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       },
       {
         "id": "twinned-spell",
@@ -1032,11 +1085,47 @@
         "description": "When you cast a spell that can be cast with a higher-level slot to target an additional creature, spend 1 Sorcery Point to increase its effective level by 1.",
         "effects": [
           "metamagic:twinned-spell",
-          "sorcery-cost:1",
-          "deferred:metamagic-twinned-spell"
+          "sorcery-cost:1"
         ],
-        "deferredMechanics": "Metamagic activation and Sorcery Point spending are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-cast",
+          "trigger": "cast-spell",
+          "resource": "sorcery-points",
+          "cost": 1,
+          "targeting": "spell"
+        }
       }
     ]
-  }
+  },
+  "resources": [
+    {
+      "id": "sorcery-points",
+      "name": "Sorcery Points",
+      "featureId": "font-of-magic-2",
+      "recharge": "long-rest",
+      "maxByLevel": {
+        "1": 0,
+        "2": 2,
+        "3": 3,
+        "4": 4,
+        "5": 5,
+        "6": 6,
+        "7": 7,
+        "8": 8,
+        "9": 9,
+        "10": 10,
+        "11": 11,
+        "12": 12,
+        "13": 13,
+        "14": 14,
+        "15": 15,
+        "16": 16,
+        "17": 17,
+        "18": 18,
+        "19": 19,
+        "20": 20
+      }
+    }
+  ]
 }

@@ -26,6 +26,27 @@ public enum SpellCastSourceKind
 
     /// <summary>Innate or at-will cast with no slot.</summary>
     Innate,
+
+    /// <summary>Cast at will at lowest level without expending a slot (Spell Mastery).</summary>
+    AtWill,
+}
+
+/// <summary>Structured Metamagic and spell-cast modifiers selected for one casting.</summary>
+/// <param name="MetamagicOptions">Selected Metamagic option ids.</param>
+/// <param name="TransmutedDamageType">Replacement damage type for Transmuted Spell.</param>
+/// <param name="HeightenedTargetId">Optional target combatant id for Heightened Spell.</param>
+public sealed record SpellCastModifiers(
+    IReadOnlySet<string> MetamagicOptions,
+    DamageType? TransmutedDamageType = null,
+    Guid? HeightenedTargetId = null)
+{
+    /// <summary>Gets empty modifiers.</summary>
+    public static SpellCastModifiers None { get; } = new(new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Gets whether an option was selected.</summary>
+    /// <param name="id">Metamagic option id.</param>
+    /// <returns>True when selected.</returns>
+    public bool Has(string id) => this.MetamagicOptions.Contains(id);
 }
 
 /// <summary>Typed description of how a spell is being cast.</summary>
@@ -61,12 +82,14 @@ public sealed record SpellCastOptions(
 /// <param name="FreeHands">Number of free hands available.</param>
 /// <param name="HasSpellFocus">Whether a focus or component pouch is available.</param>
 /// <param name="BonusActionSpellCastThisTurn">Whether a Bonus Action spell was already cast this turn.</param>
+/// <param name="Subtle">Whether Subtle Spell ignores non-costed Verbal/Somatic/Material components.</param>
 public sealed record SpellCastEnvironment(
     bool InCombat = false,
     bool CanSpeak = true,
     int FreeHands = 2,
     bool HasSpellFocus = true,
-    bool BonusActionSpellCastThisTurn = false);
+    bool BonusActionSpellCastThisTurn = false,
+    bool Subtle = false);
 
 /// <summary>Scaled spell effect primitive for a given slot/character level.</summary>
 /// <param name="Kind">Effect kind (damage/healing/condition/utility).</param>
@@ -430,6 +453,8 @@ public static class SpellRules
         ValidateSpellList(content, classDefinition, preparedSpells, expectedLevel: null, maxCount: GetMaxPreparedSpells(character, content, classId), "prepared spells");
         var maxSpellLevel = GetMaxCastableSpellLevel(character, content, classId);
         var usesSpellbook = UsesSpellbook(classDefinition);
+        var effectiveSpellbook = GetEffectiveSpellbook(character, content);
+        var effects = CharacterEffectRules.Derive(character, content);
         foreach (var spellId in preparedSpells)
         {
             var spell = ResolveSpell(content, spellId);
@@ -443,12 +468,13 @@ public static class SpellRules
                 throw new InvalidOperationException("Cantrips cannot be prepared.");
             }
 
-            if (usesSpellbook && !character.Spellcasting.Spellbook.Contains(spellId, StringComparer.OrdinalIgnoreCase))
+            if (usesSpellbook && !effectiveSpellbook.Contains(spellId, StringComparer.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException($"Spell '{spellId}' must be in the spellbook to prepare.");
             }
 
-            if (character.Spellcasting.AlwaysPrepared.Contains(spellId, StringComparer.OrdinalIgnoreCase))
+            if (character.Spellcasting.AlwaysPrepared.Contains(spellId, StringComparer.OrdinalIgnoreCase) ||
+                effects.AlwaysPreparedSpells.Contains(spellId, StringComparer.OrdinalIgnoreCase))
             {
                 throw new InvalidOperationException($"Spell '{spellId}' is always prepared and cannot be prepared again.");
             }
@@ -648,18 +674,32 @@ public static class SpellRules
         }
 
         var casterClasses = GetCasterClasses(character, content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        var grantedCantrips = new HashSet<string>(effects.GrantedCantrips, StringComparer.OrdinalIgnoreCase);
+        foreach (var preparedGrant in effects.AlwaysPreparedSpells)
+        {
+            if (content.Spells.TryGetValue(preparedGrant, out var preparedSpell) && preparedSpell.Level == 0)
+            {
+                grantedCantrips.Add(preparedGrant);
+            }
+        }
+
         var knownClass = casterClasses.FirstOrDefault(classDefinition =>
             IsSpellKnownForClass(character, classDefinition, spell));
-        var isCantripKnown = spell.Level == 0 && character.Spellcasting.Cantrips.Contains(spellId, StringComparer.OrdinalIgnoreCase) &&
-                             casterClasses.Any(classDefinition => IsSpellOnClassList(spell, classDefinition));
+        var isCantripKnown = spell.Level == 0 &&
+                             ((character.Spellcasting.Cantrips.Contains(spellId, StringComparer.OrdinalIgnoreCase) &&
+                               casterClasses.Any(classDefinition => IsSpellOnClassList(spell, classDefinition))) ||
+                              grantedCantrips.Contains(spellId));
         var isLeveledKnown = spell.Level > 0 &&
-                             (character.Spellcasting.PreparedSpells.Contains(spellId, StringComparer.OrdinalIgnoreCase) ||
-                              character.Spellcasting.AlwaysPrepared.Contains(spellId, StringComparer.OrdinalIgnoreCase)) &&
-                             casterClasses.Any(classDefinition => IsSpellOnClassList(spell, classDefinition));
+                             ((character.Spellcasting.PreparedSpells.Contains(spellId, StringComparer.OrdinalIgnoreCase) &&
+                               casterClasses.Any(classDefinition => IsSpellOnClassList(spell, classDefinition))) ||
+                              character.Spellcasting.AlwaysPrepared.Contains(spellId, StringComparer.OrdinalIgnoreCase) ||
+                              effects.AlwaysPreparedSpells.Contains(spellId, StringComparer.OrdinalIgnoreCase));
+        var effectiveSpellbook = GetEffectiveSpellbook(character, content);
         var spellbookRitual = spell.Level > 0 &&
                               spell.Ritual &&
                               casterClasses.Any(classDefinition => UsesSpellbook(classDefinition) &&
-                                                                   character.Spellcasting.Spellbook.Contains(spellId, StringComparer.OrdinalIgnoreCase));
+                                                                   effectiveSpellbook.Contains(spellId, StringComparer.OrdinalIgnoreCase));
 
         if (errors.Count == 0)
         {
@@ -690,19 +730,51 @@ public static class SpellRules
                 options.Add(new SpellCastOption(new SpellCastSource(SpellCastSourceKind.Ritual), spell.Level, $"Cast {spell.Name} from the spellbook as a ritual."));
             }
 
-            if (character.Spellcasting.Innate.Contains(spellId, StringComparer.OrdinalIgnoreCase))
+            if (character.Spellcasting.Innate.Contains(spellId, StringComparer.OrdinalIgnoreCase) ||
+                effects.InnateSpells.Contains(spellId, StringComparer.OrdinalIgnoreCase))
             {
                 options.Add(new SpellCastOption(new SpellCastSource(SpellCastSourceKind.Innate), spell.Level, $"Cast {spell.Name} innately."));
             }
 
+            if (effects.AtWillSpells.Contains(spellId, StringComparer.OrdinalIgnoreCase))
+            {
+                options.Add(new SpellCastOption(new SpellCastSource(SpellCastSourceKind.AtWill), spell.Level, $"Cast {spell.Name} at will at its lowest level."));
+            }
+
+            var seenFreeCastSources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             if (character.Spellcasting.FreeCastUses is not null)
             {
                 foreach (var source in GetFreeCastSourceKeys(spellId, character.Spellcasting.FreeCastUses))
                 {
                     if (character.Spellcasting.FreeCastUses[source] > 0)
                     {
+                        seenFreeCastSources.Add(source);
                         options.Add(new SpellCastOption(new SpellCastSource(SpellCastSourceKind.FreeCast, SourceId: source), spell.Level, $"Cast {spell.Name} using free cast '{source}'."));
                     }
+                }
+            }
+
+            foreach (var grant in effects.FreeCastSpells.Where(g => string.Equals(g.SpellId, spellId, StringComparison.OrdinalIgnoreCase)))
+            {
+                var existingKey = character.Spellcasting.FreeCastUses?.Keys.FirstOrDefault(key =>
+                    string.Equals(key, spellId, StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(key, $"spell:{spellId}", StringComparison.OrdinalIgnoreCase));
+                var source = existingKey ?? $"spell:{spellId}";
+                if (seenFreeCastSources.Contains(source))
+                {
+                    continue;
+                }
+
+                var remaining = character.Spellcasting.FreeCastUses is not null && character.Spellcasting.FreeCastUses.TryGetValue(source, out var usedRemaining)
+                    ? usedRemaining
+                    : 1;
+                if (remaining > 0)
+                {
+                    seenFreeCastSources.Add(source);
+                    options.Add(new SpellCastOption(
+                        new SpellCastSource(SpellCastSourceKind.FreeCast, SourceId: source),
+                        spell.Level,
+                        $"Cast {spell.Name} using its {(string.IsNullOrWhiteSpace(grant.Recharge) ? "granted" : grant.Recharge)} free cast."));
                 }
             }
         }
@@ -725,13 +797,15 @@ public static class SpellRules
     /// <param name="spellId">Spell id.</param>
     /// <param name="source">Requested cast source.</param>
     /// <param name="environment">Optional environmental/action constraints.</param>
+    /// <param name="modifiers">Optional Metamagic modifiers for this casting.</param>
     /// <returns>Cast result with updated character and scaled effects.</returns>
     public static SpellCastResult CastSpell(
         Character character,
         GameContent content,
         string spellId,
         SpellCastSource source,
-        SpellCastEnvironment? environment = null)
+        SpellCastEnvironment? environment = null,
+        SpellCastModifiers? modifiers = null)
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
@@ -778,7 +852,13 @@ public static class SpellRules
                 break;
             case SpellCastSourceKind.FreeCast:
                 var key = option.Source.SourceId!;
-                if (freeCasts is null || !freeCasts.TryGetValue(key, out var uses) || uses <= 0)
+                freeCasts ??= new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                if (!freeCasts.TryGetValue(key, out var uses))
+                {
+                    uses = 1;
+                }
+
+                if (uses <= 0)
                 {
                     throw new InvalidOperationException($"No free cast uses remaining for '{key}'.");
                 }
@@ -787,11 +867,13 @@ public static class SpellRules
                 break;
         }
 
+        var extended = modifiers?.Has("extended-spell") == true;
         var startedConcentration = spell.Concentration || spell.Duration.Concentration;
         var previousConcentration = state.ActiveConcentrationSpellId;
         string? endedConcentration = null;
         var activeConcentrationSpell = previousConcentration;
         var activeDuration = state.ActiveConcentrationDuration;
+        var activeAdvantage = state.ActiveConcentrationAdvantage;
         if (startedConcentration)
         {
             if (!string.IsNullOrWhiteSpace(previousConcentration) &&
@@ -801,7 +883,14 @@ public static class SpellRules
             }
 
             activeConcentrationSpell = spell.Id;
-            activeDuration = CreateEffectDuration(spell.Duration, concentration: true);
+            activeDuration = CreateEffectDuration(spell.Duration, concentration: true, extended);
+            activeAdvantage = extended;
+        }
+
+        var effectiveLevel = option.EffectiveSpellLevel;
+        if (modifiers?.Has("twinned-spell") == true && spell.Level > 0)
+        {
+            effectiveLevel = Math.Min(9, effectiveLevel + 1);
         }
 
         var updatedState = state with
@@ -810,14 +899,23 @@ public static class SpellRules
             FreeCastUses = freeCasts,
             ActiveConcentrationSpellId = activeConcentrationSpell,
             ActiveConcentrationDuration = activeDuration,
+            ActiveConcentrationAdvantage = activeAdvantage,
         };
         var updatedCharacter = character with { Spellcasting = updatedState };
-        var effects = GetScaledEffects(spell, option.EffectiveSpellLevel, character.Level);
+        var effects = GetScaledEffects(spell, effectiveLevel, character.Level);
+        if (modifiers?.TransmutedDamageType is { } transmutedType)
+        {
+            effects = effects.Select(effect =>
+                string.Equals(effect.Kind, "damage", StringComparison.OrdinalIgnoreCase)
+                    ? effect with { DamageType = transmutedType }
+                    : effect).ToArray();
+        }
+
         return new SpellCastResult(
             updatedCharacter,
             spell.Id,
             option.Source,
-            option.EffectiveSpellLevel,
+            effectiveLevel,
             effects,
             startedConcentration,
             endedConcentration);
@@ -974,7 +1072,10 @@ public static class SpellRules
         var context = new CheckContext(character.AbilityScores, character.Level, derived);
         var effects = CharacterEffectRules.Derive(character, content);
         var modifiers = new List<ModifierContribution>();
-        if (effects.HasAdvantage("concentration-save") || effects.HasAdvantage("save:constitution") || effects.HasAdvantage("all"))
+        if (effects.HasAdvantage("concentration-save") ||
+            effects.HasAdvantage("save:constitution") ||
+            effects.HasAdvantage("all") ||
+            character.Spellcasting.ActiveConcentrationAdvantage)
         {
             modifiers.Add(new ModifierContribution("effects", Advantage: AdvantageState.Advantage));
         }
@@ -1014,6 +1115,7 @@ public static class SpellRules
             {
                 ActiveConcentrationSpellId = null,
                 ActiveConcentrationDuration = null,
+                ActiveConcentrationAdvantage = false,
             },
         };
         return (updated, ended);
@@ -1033,10 +1135,30 @@ public static class SpellRules
     {
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        var freeCasts = character.Spellcasting.FreeCastUses is null
+            ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, int>(character.Spellcasting.FreeCastUses, StringComparer.OrdinalIgnoreCase);
+        foreach (var grant in effects.FreeCastSpells)
+        {
+            var key = $"spell:{grant.SpellId}";
+            if (!freeCasts.ContainsKey(key))
+            {
+                freeCasts[key] = 1;
+            }
+
+            if (OptionMechanicsRules.MatchesRest(grant.Recharge, restKind))
+            {
+                freeCasts[key] = 1;
+            }
+        }
+
         var casterClasses = GetCasterClasses(character, content);
         if (casterClasses.Count == 0)
         {
-            return character;
+            return character.Spellcasting.FreeCastUses is null && freeCasts.Count == 0
+                ? character
+                : character with { Spellcasting = character.Spellcasting with { FreeCastUses = freeCasts } };
         }
 
         if (restKind == ProgressionRestKind.LongRest)
@@ -1047,6 +1169,7 @@ public static class SpellRules
                 Spellcasting = character.Spellcasting with
                 {
                     SlotsRemaining = GetMaxSlots(character, content, primary.Id),
+                    FreeCastUses = freeCasts,
                 },
             };
         }
@@ -1054,7 +1177,10 @@ public static class SpellRules
         var pactClass = casterClasses.FirstOrDefault(IsPactMagicClass);
         if (pactClass is null)
         {
-            return character;
+            return character with
+            {
+                Spellcasting = character.Spellcasting with { FreeCastUses = freeCasts },
+            };
         }
 
         var slots = new Dictionary<int, int>(character.Spellcasting.SlotsRemaining);
@@ -1065,8 +1191,107 @@ public static class SpellRules
 
         return character with
         {
-            Spellcasting = character.Spellcasting with { SlotsRemaining = slots },
+            Spellcasting = character.Spellcasting with { SlotsRemaining = slots, FreeCastUses = freeCasts },
         };
+    }
+
+    /// <summary>Gets the effective spellbook including spells granted directly by choices/options.</summary>
+    /// <param name="character">Character to inspect.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Spellbook spell ids.</returns>
+    public static IReadOnlySet<string> GetEffectiveSpellbook(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        var book = new HashSet<string>(character.Spellcasting.Spellbook, StringComparer.OrdinalIgnoreCase);
+        book.UnionWith(effects.GrantedSpellbookSpells);
+        return book;
+    }
+
+    /// <summary>Gets effective known cantrips including granted cantrips and level-0 always-prepared spells.</summary>
+    /// <param name="character">Character to inspect.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Cantrip spell ids.</returns>
+    public static IReadOnlySet<string> GetEffectiveCantrips(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        var cantrips = new HashSet<string>(character.Spellcasting.Cantrips, StringComparer.OrdinalIgnoreCase);
+        cantrips.UnionWith(effects.GrantedCantrips);
+        foreach (var prepared in effects.AlwaysPreparedSpells)
+        {
+            if (content.Spells.TryGetValue(prepared, out var spell) && spell.Level == 0)
+            {
+                cantrips.Add(prepared);
+            }
+        }
+
+        return cantrips;
+    }
+
+    /// <summary>Gets effective always-prepared spell ids from state and derived effects.</summary>
+    /// <param name="character">Character to inspect.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Always-prepared spell ids.</returns>
+    public static IReadOnlySet<string> GetEffectiveAlwaysPrepared(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        var prepared = new HashSet<string>(character.Spellcasting.AlwaysPrepared, StringComparer.OrdinalIgnoreCase);
+        prepared.UnionWith(effects.AlwaysPreparedSpells);
+        return prepared;
+    }
+
+    /// <summary>Gets effective casting time for a spell after option overrides (Pact of the Chain Find Familiar).</summary>
+    /// <param name="character">Caster character.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="spell">Spell definition.</param>
+    /// <returns>Casting time.</returns>
+    public static CastingTime GetEffectiveCastingTime(Character character, GameContent content, SpellDefinition spell)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(spell);
+        var effects = CharacterEffectRules.Derive(character, content);
+        return effects.ActionSpellOverrides.Contains(spell.Id)
+            ? new CastingTime(ActionType.Action, 1)
+            : spell.CastingTime;
+    }
+
+    /// <summary>Ensures granted free-cast resources exist in spellcasting state with full uses.</summary>
+    /// <param name="character">Character to update.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Updated character with granted free-cast keys initialized.</returns>
+    public static Character SyncGrantedResources(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        if (effects.FreeCastSpells.Count == 0)
+        {
+            return character;
+        }
+
+        var uses = character.Spellcasting.FreeCastUses is null
+            ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, int>(character.Spellcasting.FreeCastUses, StringComparer.OrdinalIgnoreCase);
+        var changed = character.Spellcasting.FreeCastUses is null;
+        foreach (var grant in effects.FreeCastSpells)
+        {
+            var key = $"spell:{grant.SpellId}";
+            if (!uses.ContainsKey(key))
+            {
+                uses[key] = 1;
+                changed = true;
+            }
+        }
+
+        return changed
+            ? character with { Spellcasting = character.Spellcasting with { FreeCastUses = uses } }
+            : character;
     }
 
     /// <summary>
@@ -1211,20 +1436,37 @@ public static class SpellRules
 
     private static void ValidateComponents(SpellDefinition spell, SpellCastEnvironment environment, List<string> errors)
     {
-        if (spell.Components.Verbal && !environment.CanSpeak)
+        var subtle = environment.Subtle;
+        var costedMaterial = spell.Components.Material && IsCostedMaterial(spell.Components.MaterialDescription);
+        var requiresVerbal = spell.Components.Verbal && (!subtle || costedMaterial);
+        var requiresSomatic = spell.Components.Somatic && (!subtle || costedMaterial);
+        var requiresMaterial = spell.Components.Material && (!subtle || costedMaterial);
+        if (requiresVerbal && !environment.CanSpeak)
         {
             errors.Add($"Spell '{spell.Id}' requires Verbal components but the caster cannot speak.");
         }
 
-        if ((spell.Components.Somatic || spell.Components.Material) && environment.FreeHands < 1)
+        if ((requiresSomatic || requiresMaterial) && environment.FreeHands < 1)
         {
             errors.Add($"Spell '{spell.Id}' requires a free hand for components.");
         }
 
-        if (spell.Components.Material && !environment.HasSpellFocus)
+        if (requiresMaterial && !environment.HasSpellFocus)
         {
             errors.Add($"Spell '{spell.Id}' requires a material component or spellcasting focus.");
         }
+    }
+
+    private static bool IsCostedMaterial(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return false;
+        }
+
+        return description.Contains("gp", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("cost", StringComparison.OrdinalIgnoreCase) ||
+               description.Contains("consumed", StringComparison.OrdinalIgnoreCase);
     }
 
     private static IEnumerable<string> GetFreeCastSourceKeys(string spellId, IReadOnlyDictionary<string, int> freeCasts)
@@ -1285,8 +1527,31 @@ public static class SpellRules
         }
     }
 
-    private static EffectDuration CreateEffectDuration(Duration duration, bool concentration)
+    private static EffectDuration CreateEffectDuration(Duration duration, bool concentration, bool extended = false)
     {
+        if (extended && duration.Value > 0)
+        {
+            if (duration.Type == Engine.Core.Content.DurationType.Round)
+            {
+                return new EffectDuration(Engine.Core.Domain.DurationType.Rounds, duration.Value * 2, DurationBoundary.RoundTick, concentration);
+            }
+
+            var minutes = duration.Type switch
+            {
+                Engine.Core.Content.DurationType.Minute => duration.Value,
+                Engine.Core.Content.DurationType.Hour => duration.Value * 60,
+                Engine.Core.Content.DurationType.Day => duration.Value * 24 * 60,
+                _ => 0,
+            };
+            if (minutes > 0)
+            {
+                var extendedMinutes = Math.Min(24 * 60, minutes * 2);
+                return extendedMinutes >= 60 && extendedMinutes % 60 == 0
+                    ? new EffectDuration(Engine.Core.Domain.DurationType.Hours, extendedMinutes / 60, DurationBoundary.ExplorationClock, concentration)
+                    : new EffectDuration(Engine.Core.Domain.DurationType.Minutes, extendedMinutes, DurationBoundary.ExplorationClock, concentration);
+            }
+        }
+
         var type = duration.Type switch
         {
             Engine.Core.Content.DurationType.Instantaneous => Engine.Core.Domain.DurationType.Instantaneous,

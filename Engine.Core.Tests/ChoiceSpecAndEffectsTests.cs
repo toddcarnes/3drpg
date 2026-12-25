@@ -185,17 +185,22 @@ public sealed class ChoiceSpecAndEffectsTests
         Assert.Equal(effects.SeeInDarknessFeet, sheet.Effects!.SeeInDarknessFeet);
         Assert.Equal(SpellRules.GetSpellAttackBonus(warlock, content), sheet.SpellAttackBonus);
 
-        // Unknown/existing content effect tokens are tolerated and deferred tokens are reported.
+        // Unknown effect tokens remain forward-compatible diagnostics; base content no longer emits deferred tokens.
         var alertCharacter = this.characterFixture.CreateLevelOne("fighter") with
         {
             Progression = this.characterFixture.CreateLevelOne("fighter").Progression with { FeatIds = new[] { "alert" } },
         };
         var alertEffects = CharacterEffectRules.Derive(alertCharacter, content);
         Assert.Contains("initiative-proficiency", alertEffects.UnrecognizedEffects);
-        var deferred = CharacterEffectRules.Derive(
+        var pactWeaponEffects = CharacterEffectRules.Derive(
             warlock with { Spellcasting = SpellcastingState.Empty with { KnownInvocations = new[] { "pact-of-the-blade" } } },
             content);
-        Assert.Contains("deferred:pact-of-the-blade", deferred.DeferredEffects);
+        Assert.Contains("necrotic", pactWeaponEffects.PactWeaponDamageTypes);
+        Assert.Contains("psychic", pactWeaponEffects.PactWeaponDamageTypes);
+        Assert.Contains("radiant", pactWeaponEffects.PactWeaponDamageTypes);
+        Assert.True(pactWeaponEffects.PactWeaponCharismaSubstitution);
+        Assert.True(pactWeaponEffects.PactWeaponSpellcastingFocus);
+        Assert.Empty(pactWeaponEffects.DeferredEffects);
     }
 
     [Fact]

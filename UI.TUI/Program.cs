@@ -4590,11 +4590,14 @@ internal sealed class TuiApplication
                         continue;
                     }
 
+                    var attackOptions = await this.PromptAttackOptionsAsync(gameId);
                     var attack = await this.client.SendAsync(new CombatAttackRequest
                     {
                         PlayerId = this.playerId.Value,
                         GameId = gameId,
                         TargetId = combatTargetId.Value,
+                        OnHitOptions = attackOptions.OnHitOptions,
+                        OptionDamageType = attackOptions.OptionDamageType,
                     });
                     if (attack is GameActionResponse attackAction)
                     {
@@ -5239,6 +5242,72 @@ internal sealed class TuiApplication
                 }
             }
 
+            if (detail.LongRestSwapGroups.Length > 0)
+            {
+                foreach (var group in detail.LongRestSwapGroups)
+                {
+                    if (group.MaxPicks <= 1)
+                    {
+                        ClearScreen();
+                        var currentIndex = Array.FindIndex(group.Options, option => group.CurrentOptionIds.Contains(option.Id, StringComparer.OrdinalIgnoreCase));
+                        var labels = group.Options.Select(option => option.Name).ToArray();
+                        var descriptions = group.Options.Select(option => option.Description).ToArray();
+                        var selectedIndex = ChooseIndex(
+                            $"Long Rest - {group.Title} ({member.Name})",
+                            labels,
+                            descriptions,
+                            allowEscape: true);
+                        if (selectedIndex < 0)
+                        {
+                            return null;
+                        }
+
+                        var selectedId = group.Options[selectedIndex].Id;
+                        var currentId = currentIndex >= 0 ? group.Options[currentIndex].Id : string.Empty;
+                        if (!string.Equals(selectedId, currentId, StringComparison.OrdinalIgnoreCase))
+                        {
+                            choice.ChoiceUpdates ??= new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+                            choice.ChoiceUpdates[group.Key] = new[] { selectedId };
+                            personalLines.Add($"{member.Name}: {group.Title} -> {group.Options[selectedIndex].Name}");
+                        }
+                    }
+                    else
+                    {
+                        var options = group.Options
+                            .Select(option => new CreationOptionMessage
+                            {
+                                Id = option.Id,
+                                Label = option.Name,
+                                Description = option.Description,
+                                Metadata = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                                {
+                                    ["selected"] = group.CurrentOptionIds.Contains(option.Id, StringComparer.OrdinalIgnoreCase) ? "true" : "false",
+                                },
+                            })
+                            .ToArray();
+                        var picked = this.PromptMultiOptions(
+                            options,
+                            $"Long Rest - {group.Title} ({member.Name})",
+                            group.Prompt,
+                            defaultCount: Math.Min(group.CurrentOptionIds.Length, group.Options.Length),
+                            minCount: group.MinPicks,
+                            maxCount: group.MaxPicks,
+                            allowEscape: true);
+                        if (picked is null)
+                        {
+                            return null;
+                        }
+
+                        if (!picked.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(group.CurrentOptionIds))
+                        {
+                            choice.ChoiceUpdates ??= new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase);
+                            choice.ChoiceUpdates[group.Key] = picked.ToArray();
+                            personalLines.Add($"{member.Name}: {group.Title} updated");
+                        }
+                    }
+                }
+            }
+
             choices.Add(choice);
         }
 
@@ -5768,6 +5837,26 @@ internal sealed class TuiApplication
             AnsiConsole.Write(new Panel(featureTable) { Header = new PanelHeader("FEATURES"), Expand = true });
         }
 
+        if (detail.OptionActions.Length > 0)
+        {
+            var optionTable = new Table().AddColumn("Option").AddColumn("Action").AddColumn("Uses").AddColumn("Description");
+            foreach (var option in detail.OptionActions)
+            {
+                var uses = option.MaxUses is { } max ? $"{option.RemainingUses ?? max}/{max}" : "-";
+                var activation = string.Join(" ", new[] { option.Kind, option.Activation, option.Trigger }.Where(text => !string.IsNullOrWhiteSpace(text)));
+                var cost = option.Cost is { } amount && !string.IsNullOrWhiteSpace(option.Resource)
+                    ? $" ({amount} {option.Resource})"
+                    : string.Empty;
+                optionTable.AddRow(
+                    Markup.Escape(option.Name),
+                    Markup.Escape(activation + cost),
+                    uses,
+                    Markup.Escape(option.Description));
+            }
+
+            AnsiConsole.Write(new Panel(optionTable) { Header = new PanelHeader("OPTION ACTIONS"), Expand = true });
+        }
+
         if (detail.SpellSaveDC is not null || detail.Cantrips.Length + detail.PreparedSpells.Length + detail.Spellbook.Length > 0)
         {
             var spellLines = new List<string>();
@@ -5793,6 +5882,238 @@ internal sealed class TuiApplication
 
             AnsiConsole.Write(new Panel(string.Join('\n', spellLines)) { Header = new PanelHeader("SPELLS"), Expand = true });
         }
+    }
+
+    private async Task<(string[]? OnHitOptions, string? OptionDamageType)> PromptAttackOptionsAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return (null, null);
+        }
+
+        var response = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (response is not GameCharacterDetailResponse detail)
+        {
+            return (null, null);
+        }
+
+        var onHitOptions = detail.OptionActions
+            .Where(action =>
+                !string.IsNullOrWhiteSpace(action.Trigger) &&
+                action.Trigger!.Contains("hit-with-pact-weapon", StringComparison.OrdinalIgnoreCase) &&
+                (action.RemainingUses is null || action.RemainingUses > 0))
+            .ToArray();
+        if (onHitOptions.Length == 0)
+        {
+            return (null, null);
+        }
+
+        ClearScreen();
+        var labels = new List<string> { "Standard Attack" };
+        var descriptions = new List<string> { "Attack without triggered pact options." };
+        foreach (var option in onHitOptions)
+        {
+            var cost = option.Resource == "pact-slot"
+                ? "1 Pact slot"
+                : option.Resource == "hit-die"
+                    ? "1 Hit Die"
+                    : option.Resource ?? "no resource";
+            labels.Add(option.Name);
+            descriptions.Add($"{cost} | once per turn | {option.Description}");
+        }
+
+        var index = ChooseIndex("Attack Options", labels.ToArray(), descriptions.ToArray(), allowEscape: true);
+        if (index < 0)
+        {
+            return (null, null);
+        }
+
+        if (index == 0)
+        {
+            return (null, null);
+        }
+
+        var selected = onHitOptions[index - 1];
+        string? damageType = null;
+        if (string.Equals(selected.Id, "lifedrinker", StringComparison.OrdinalIgnoreCase))
+        {
+            ClearScreen();
+            var damageTypes = new[] { "Necrotic", "Psychic", "Radiant" };
+            var damageIndex = ChooseIndex("Lifedrinker Damage Type", damageTypes, null, allowEscape: true);
+            if (damageIndex < 0)
+            {
+                return (null, null);
+            }
+
+            damageType = damageTypes[damageIndex];
+        }
+
+        return (new[] { selected.Id }, damageType);
+    }
+
+    private async Task SendUseCharacterOptionAsync(
+        Guid gameId,
+        string optionId,
+        Guid? targetId,
+        Guid[]? targetIds,
+        string? itemId,
+        string? damageType,
+        List<string> log,
+        Action<GameSnapshotResponse> onSnapshot)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new UseCharacterOptionRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            OptionId = optionId,
+            TargetId = targetId,
+            TargetIds = targetIds,
+            ItemId = itemId,
+            DamageType = damageType,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
+    }
+
+    private async Task HandleCombatOptionActionAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        GameCharacterDetailResponse? detail,
+        string optionId,
+        Guid? targetId,
+        GameCombatantSnapshotMessage[] eligibleAllies,
+        List<string> log,
+        Action<GameSnapshotResponse> onSnapshot)
+    {
+        if (string.Equals(optionId, "pact-of-the-blade", StringComparison.OrdinalIgnoreCase))
+        {
+            var items = detail?.Inventory
+                .Where(entry => entry.Quantity > 0)
+                .GroupBy(entry => entry.ItemId, StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.First())
+                .ToArray() ?? Array.Empty<GameInventoryEntryMessage>();
+            if (items.Length == 0)
+            {
+                log.Add("No inventory weapons available to bond as a pact weapon.");
+                return;
+            }
+
+            ClearScreen();
+            var itemIndex = ChooseIndex("Pact of the Blade Weapon", items.Select(i => i.Name).ToArray(), items.Select(i => i.Description).ToArray(), allowEscape: true);
+            if (itemIndex < 0)
+            {
+                return;
+            }
+
+            var damageChoices = new[] { "Keep weapon damage type", "Necrotic", "Psychic", "Radiant" };
+            ClearScreen();
+            var damageIndex = ChooseIndex("Pact Weapon Damage Type", damageChoices, null, allowEscape: true);
+            if (damageIndex < 0)
+            {
+                return;
+            }
+
+            var damageType = damageIndex == 0 ? null : damageChoices[damageIndex].ToLowerInvariant();
+            await this.SendUseCharacterOptionAsync(gameId, optionId, null, null, items[itemIndex].ItemId, damageType, log, onSnapshot);
+            return;
+        }
+
+        if (string.Equals(optionId, "gaze-of-two-minds", StringComparison.OrdinalIgnoreCase))
+        {
+            if (eligibleAllies.Length == 0)
+            {
+                log.Add("No willing ally is within reach for Gaze of Two Minds.");
+                return;
+            }
+
+            ClearScreen();
+            var allyIndex = ChooseIndex("Gaze of Two Minds Target", eligibleAllies.Select(a => a.Name).ToArray(), eligibleAllies.Select(a => $"HP {a.Hp}/{a.MaxHp}").ToArray(), allowEscape: true);
+            if (allyIndex < 0)
+            {
+                return;
+            }
+
+            await this.SendUseCharacterOptionAsync(gameId, optionId, eligibleAllies[allyIndex].Id, null, null, null, log, onSnapshot);
+            return;
+        }
+
+        if (string.Equals(optionId, "gift-of-the-protectors", StringComparison.OrdinalIgnoreCase))
+        {
+            var partyOptions = snapshot.ActiveParty
+                .Select(member => new CreationOptionMessage
+                {
+                    Id = member.CharacterId.ToString(),
+                    Label = member.Name,
+                    Description = $"HP {member.CurrentHp}/{member.MaxHp}",
+                })
+                .ToArray();
+            if (partyOptions.Length == 0)
+            {
+                log.Add("No party members available to name on the Book of Shadows page.");
+                return;
+            }
+
+            var picked = this.PromptMultiOptions(
+                partyOptions,
+                "Gift of the Protectors",
+                "Choose creatures to name on the Book of Shadows page.",
+                defaultCount: 1,
+                minCount: 1,
+                maxCount: partyOptions.Length,
+                allowEscape: true);
+            if (picked is null)
+            {
+                return;
+            }
+
+            var wardIds = picked.Select(Guid.Parse).ToArray();
+            await this.SendUseCharacterOptionAsync(gameId, optionId, null, wardIds, null, null, log, onSnapshot);
+            return;
+        }
+
+        if (string.Equals(optionId, "familiar-attack", StringComparison.OrdinalIgnoreCase))
+        {
+            var familiarTarget = targetId ?? this.PromptCombatTarget(snapshot, "Familiar Attack Target", includeDefaultTriggerSubject: false);
+            if (familiarTarget is null)
+            {
+                return;
+            }
+
+            await this.SendUseCharacterOptionAsync(gameId, optionId, familiarTarget, null, null, null, log, onSnapshot);
+            return;
+        }
+
+        if (string.Equals(optionId, "investment-resistance", StringComparison.OrdinalIgnoreCase))
+        {
+            var damageTypes = new[] { "Acid", "Bludgeoning", "Cold", "Fire", "Force", "Lightning", "Necrotic", "Piercing", "Poison", "Psychic", "Radiant", "Slashing", "Thunder" };
+            ClearScreen();
+            var damageIndex = ChooseIndex("Familiar Resistance Damage Type", damageTypes, null, allowEscape: true);
+            if (damageIndex < 0)
+            {
+                return;
+            }
+
+            await this.SendUseCharacterOptionAsync(gameId, optionId, null, null, null, damageTypes[damageIndex].ToLowerInvariant(), log, onSnapshot);
+            return;
+        }
+
+        await this.SendUseCharacterOptionAsync(gameId, optionId, targetId, null, null, null, log, onSnapshot);
     }
 
     private async Task<GameSnapshotResponse?> ShowInventoryAsync(Guid gameId)
@@ -6513,6 +6834,9 @@ internal sealed class TuiApplication
                     !combatant.IsDead &&
                     combatant.Hp > 0)
                 .ToArray();
+        var activeDetail = activeCombatant is null
+            ? null
+            : await this.FetchCharacterDetailAsync(gameId, activeCombatant.Id, log);
         var disabledReasons = new Dictionary<int, string>();
         var helpIndex = actionSpecs.Count;
         actionSpecs.Add(("help", "Help Ally", CombatUiText.DescribeSpecialAction("help")));
@@ -6540,6 +6864,20 @@ internal sealed class TuiApplication
         if (activeCombatant?.ReadiedAction is not null)
         {
             disabledReasons[actionSpecs.Count - 1] = "already have a readied action";
+        }
+
+        var activatableOptionIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "pact-of-the-blade", "gaze-of-two-minds", "gift-of-the-protectors", "familiar-attack", "investment-resistance",
+        };
+        foreach (var optionAction in activeDetail?.OptionActions.Where(action => activatableOptionIds.Contains(action.Id)) ?? Array.Empty<GameOptionActionMessage>())
+        {
+            var activation = string.IsNullOrWhiteSpace(optionAction.Activation) ? optionAction.Kind : optionAction.Activation;
+            actionSpecs.Add(("option:" + optionAction.Id, optionAction.Name, $"{activation} | {optionAction.Description}"));
+            if (optionAction.RemainingUses is { } remaining && remaining <= 0)
+            {
+                disabledReasons[actionSpecs.Count - 1] = "no uses remaining";
+            }
         }
 
         ClearScreen();
@@ -6574,6 +6912,20 @@ internal sealed class TuiApplication
                 log.Add(FormatGameError(readyResponse));
             }
 
+            return;
+        }
+
+        if (action.StartsWith("option:", StringComparison.Ordinal))
+        {
+            await this.HandleCombatOptionActionAsync(
+                gameId,
+                snapshot,
+                activeDetail,
+                action["option:".Length..],
+                targetId,
+                eligibleAllies,
+                log,
+                onSnapshot);
             return;
         }
 
@@ -7469,26 +7821,23 @@ internal sealed class TuiApplication
         }
 
         int? selectedSlotLevel = null;
+        var useFeatureCast = false;
         if (spell.Level > 0)
         {
             var availableLevels = CombatTacticalPreview.GetAvailableSlotLevels(detail.SpellSlots, spell.Level);
-            if (availableLevels.Count == 0)
-            {
-                log.Add($"No level {spell.Level}+ spell slots remaining for {spell.Name}.");
-                return;
-            }
-
             var slotLabels = availableLevels
                 .Select(level =>
                 {
                     var suffix = level > spell.Level ? " - upcast" : string.Empty;
                     return $"Level {level} slot ({detail.SpellSlots.GetValueOrDefault(level)} remaining){suffix}";
                 })
+                .Concat(new[] { "Feature cast (Innate / Free / At-will) - no slot" })
                 .ToArray();
             var slotDescriptions = availableLevels
                 .Select(level => level == spell.Level
                     ? $"Cast {spell.Name} at its base level ({level})."
                     : $"Upcast {spell.Name} from level {spell.Level} to level {level}.")
+                .Concat(new[] { $"Use an innate, at-will, or free-cast feature for {spell.Name} without expending a spell slot." })
                 .ToArray();
             ClearScreen();
             var slotIndex = ChooseTableOptionIndex("Cast at slot level", slotLabels, slotDescriptions, allowEscape: true);
@@ -7497,7 +7846,14 @@ internal sealed class TuiApplication
                 return;
             }
 
-            selectedSlotLevel = availableLevels[slotIndex];
+            if (slotIndex == availableLevels.Count)
+            {
+                useFeatureCast = true;
+            }
+            else
+            {
+                selectedSlotLevel = availableLevels[slotIndex];
+            }
         }
 
         Guid? targetId = null;
@@ -7543,6 +7899,95 @@ internal sealed class TuiApplication
             targetId = selectedEnemyId;
         }
 
+        string? summonFormId = null;
+        if (string.Equals(spell.SpellId, "find-familiar", StringComparison.OrdinalIgnoreCase))
+        {
+            var forms = new[] { "raven", "bat", "cat", "frog", "hawk", "lizard", "octopus", "owl", "rat", "spider", "weasel", "imp", "pseudodragon", "quasit", "sprite" };
+            ClearScreen();
+            var formIndex = ChooseIndex("Find Familiar Form", forms, null, allowEscape: true);
+            if (formIndex < 0)
+            {
+                return;
+            }
+
+            summonFormId = forms[formIndex];
+        }
+
+        string[]? metamagicOptions = null;
+        string? metamagicDamageType = null;
+        Guid? metamagicTargetId = null;
+        var metamagicActions = detail.OptionActions
+            .Where(action => string.Equals(action.Resource, "sorcery-points", StringComparison.OrdinalIgnoreCase) &&
+                             (action.RemainingUses is null || action.RemainingUses > 0))
+            .ToArray();
+        if (metamagicActions.Length > 0)
+        {
+            ClearScreen();
+            var metamagicLabels = new List<string> { "No Metamagic" };
+            var metamagicDescriptions = new List<string> { "Cast the spell without applying a Metamagic option." };
+            foreach (var action in metamagicActions)
+            {
+                var cost = action.Cost ?? 1;
+                var remaining = action.RemainingUses is { } left && action.MaxUses is { } max ? $" ({left}/{max} SP)" : string.Empty;
+                metamagicLabels.Add($"{action.Name} - {cost} SP{remaining}");
+                metamagicDescriptions.Add(action.Description);
+            }
+
+            var metamagicIndex = ChooseTableOptionIndex("Metamagic", metamagicLabels.ToArray(), metamagicDescriptions.ToArray(), allowEscape: true);
+            if (metamagicIndex < 0)
+            {
+                return;
+            }
+
+            if (metamagicIndex > 0)
+            {
+                var chosenMetamagic = metamagicActions[metamagicIndex - 1];
+                metamagicOptions = new[] { chosenMetamagic.Id };
+                if (string.Equals(chosenMetamagic.Id, "transmuted-spell", StringComparison.OrdinalIgnoreCase))
+                {
+                    var elements = new[] { "Acid", "Cold", "Fire", "Lightning", "Poison", "Thunder" };
+                    ClearScreen();
+                    var elementIndex = ChooseIndex("Transmuted Spell Damage Type", elements, null, allowEscape: true);
+                    if (elementIndex < 0)
+                    {
+                        return;
+                    }
+
+                    metamagicDamageType = elements[elementIndex].ToLowerInvariant();
+                }
+                else if (string.Equals(chosenMetamagic.Id, "heightened-spell", StringComparison.OrdinalIgnoreCase))
+                {
+                    var candidateIds = targetIds is { Length: > 0 }
+                        ? targetIds
+                        : targetId is { } singleTarget ? new[] { singleTarget } : Array.Empty<Guid>();
+                    var candidateNames = candidateIds
+                        .Select(id => snapshot.Combat?.Combatants.FirstOrDefault(c => c.Id == id)?.Name ?? id.ToString())
+                        .ToArray();
+                    if (candidateNames.Length == 0)
+                    {
+                        log.Add("Heightened Spell requires a spell target.");
+                        return;
+                    }
+
+                    if (candidateIds.Length == 1)
+                    {
+                        metamagicTargetId = candidateIds[0];
+                    }
+                    else
+                    {
+                        ClearScreen();
+                        var targetIndex = ChooseIndex("Heightened Spell Target", candidateNames, null, allowEscape: true);
+                        if (targetIndex < 0)
+                        {
+                            return;
+                        }
+
+                        metamagicTargetId = candidateIds[targetIndex];
+                    }
+                }
+            }
+        }
+
         var castResponse = await this.client.SendAsync(new CombatCastSpellRequest
         {
             PlayerId = this.playerId.Value,
@@ -7554,6 +7999,11 @@ internal sealed class TuiApplication
             OriginX = originX,
             OriginY = originY,
             OriginZ = originZ,
+            UseFeatureCast = useFeatureCast,
+            SummonFormId = summonFormId,
+            MetamagicOptions = metamagicOptions,
+            MetamagicDamageType = metamagicDamageType,
+            MetamagicTargetId = metamagicTargetId,
         });
         if (castResponse is GameActionResponse result)
         {

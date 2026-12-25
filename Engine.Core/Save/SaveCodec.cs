@@ -126,7 +126,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 8;
+    public const int CurrentSchemaVersion = 9;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 2;
@@ -576,7 +576,32 @@ public static class SaveCodec
             .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
             .ToDictionary(kvp => kvp.Key, kvp => kvp.Value.ToList(), StringComparer.Ordinal),
         IsDead = character.IsDead,
+        OptionState = ToOptionStateDto(character.OptionState),
     };
+
+    private static CharacterOptionStateDto ToOptionStateDto(CharacterOptionState state) => new()
+    {
+        PactWeaponItemId = state.PactWeaponItemId,
+        PactWeaponDamageType = state.PactWeaponDamageType,
+        FamiliarFormId = state.FamiliarFormId,
+        GazeTargetId = state.GazeTargetId,
+        ProtectorWardIds = state.ProtectorWardIds.ToList(),
+        FamiliarResistanceDamageType = state.FamiliarResistanceDamageType,
+        FamiliarResistanceRound = state.FamiliarResistanceRound,
+    };
+
+    private static CharacterOptionState FromOptionStateDto(CharacterOptionStateDto? dto) => dto is null
+        ? new CharacterOptionState()
+        : new CharacterOptionState
+        {
+            PactWeaponItemId = dto.PactWeaponItemId,
+            PactWeaponDamageType = dto.PactWeaponDamageType,
+            FamiliarFormId = dto.FamiliarFormId,
+            GazeTargetId = dto.GazeTargetId,
+            ProtectorWardIds = (dto.ProtectorWardIds ?? new List<Guid>()).ToArray(),
+            FamiliarResistanceDamageType = dto.FamiliarResistanceDamageType,
+            FamiliarResistanceRound = dto.FamiliarResistanceRound,
+        };
 
     private static Character FromCharacterDto(CharacterDto dto)
     {
@@ -609,7 +634,8 @@ public static class SaveCodec
             dto.Spellcasting.InnateSpells.ToArray(),
             dto.Spellcasting.FreeCastUses.ToDictionary(e => e.Key, e => e.Value, StringComparer.OrdinalIgnoreCase),
             dto.Spellcasting.ActiveConcentrationSpellId,
-            dto.Spellcasting.ActiveConcentrationDuration is null ? null : FromEffectDurationDto(dto.Spellcasting.ActiveConcentrationDuration));
+            dto.Spellcasting.ActiveConcentrationDuration is null ? null : FromEffectDurationDto(dto.Spellcasting.ActiveConcentrationDuration),
+            dto.Spellcasting.ActiveConcentrationAdvantage);
         return new Character
         {
             Id = dto.Id,
@@ -640,6 +666,7 @@ public static class SaveCodec
                     kvp => (IReadOnlyList<string>)(kvp.Value ?? new List<string>()).ToArray(),
                     StringComparer.Ordinal),
             IsDead = dto.IsDead,
+            OptionState = FromOptionStateDto(dto.OptionState),
         };
     }
 
@@ -711,6 +738,7 @@ public static class SaveCodec
         FreeCastUses = (state.FreeCastUses ?? new Dictionary<string, int>()).OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => new StringIntDto { Key = e.Key, Value = e.Value }).ToList(),
         ActiveConcentrationSpellId = state.ActiveConcentrationSpellId,
         ActiveConcentrationDuration = state.ActiveConcentrationDuration is null ? null : ToEffectDurationDto(state.ActiveConcentrationDuration),
+        ActiveConcentrationAdvantage = state.ActiveConcentrationAdvantage,
     };
 
     private static ActiveEffectDto ToActiveEffectDto(ActiveEffect effect) => new()
@@ -890,6 +918,10 @@ public static class SaveCodec
         HasHelpAdvantage = combatant.HasHelpAdvantage,
         Position = ToPositionDto(combatant.Position),
         ReadiedAction = combatant.ReadiedAction is null ? null : ToReadiedActionDto(combatant.ReadiedAction),
+        UsedTurnOptions = combatant.UsedTurnOptions.ToList(),
+        ExtraAttacksRemaining = combatant.ExtraAttacksRemaining,
+        AttackedThisTurn = combatant.AttackedThisTurn.ToList(),
+        MultiattackDefenseSourceId = combatant.MultiattackDefenseSourceId,
     };
 
     private static CombatState FromCombatDto(CombatDto dto)
@@ -942,6 +974,10 @@ public static class SaveCodec
         HasHelpAdvantage = dto.HasHelpAdvantage,
         Position = FromPositionDto(dto.Position),
         ReadiedAction = dto.ReadiedAction is null ? null : FromReadiedActionDto(dto.ReadiedAction),
+        UsedTurnOptions = (dto.UsedTurnOptions ?? new List<string>()).ToArray(),
+        ExtraAttacksRemaining = dto.ExtraAttacksRemaining,
+        AttackedThisTurn = (dto.AttackedThisTurn ?? new List<Guid>()).ToArray(),
+        MultiattackDefenseSourceId = dto.MultiattackDefenseSourceId,
     };
 
     private static GridPositionDto ToPositionDto(GridPosition position)

@@ -820,7 +820,7 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one",
-                "recharge": "long-rest",
+                "recharge": "short-or-long-rest",
                 "effects": [
                   "damage-bonus"
                 ],
@@ -833,20 +833,36 @@
                       "name": "Colossus Slayer",
                       "description": "When you hit a creature with a weapon while it is missing any hit points, it takes an extra 1d8 damage (once per turn).",
                       "effects": [
-                        "deferred:hunters-prey-colossus-slayer"
-                      ]
+                        "weapon-hit-bonus:colossus-slayer:1d8:weapon:once-per-turn:weapon:target-missing-hp"
+                      ],
+                      "mechanics": {
+                        "kind": "triggered",
+                        "activation": "on-hit",
+                        "trigger": "hit-with-weapon",
+                        "perTurn": 1,
+                        "targeting": "creature",
+                        "damageDice": "1d8",
+                        "damageType": "weapon"
+                      }
                     },
                     {
                       "id": "horde-breaker",
                       "name": "Horde Breaker",
                       "description": "Once per turn when you make a weapon attack, you can attack a different creature within 5 feet of the original target and within weapon range.",
                       "effects": [
-                        "deferred:hunters-prey-horde-breaker"
-                      ]
+                        "horde-breaker"
+                      ],
+                      "mechanics": {
+                        "kind": "triggered",
+                        "trigger": "weapon-attack",
+                        "perTurn": 1,
+                        "targeting": "creature"
+                      }
                     }
                   ],
                   "prompt": "Hunter's Prey: Choose Colossus Slayer or Horde Breaker."
-                }
+                },
+                "restSwappable": true
               }
             }
           ]
@@ -863,7 +879,7 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "Whenever you finish a Short or Long Rest, you can replace the chosen option with the other one",
-                "recharge": "long-rest",
+                "recharge": "short-or-long-rest",
                 "choiceSpec": {
                   "kind": "fixedOptions",
                   "count": 1,
@@ -873,20 +889,32 @@
                       "name": "Escape the Horde",
                       "description": "Opportunity Attacks against you have Disadvantage.",
                       "effects": [
-                        "deferred:defensive-tactics-escape-the-horde"
-                      ]
+                        "opportunity-attack-disadvantage"
+                      ],
+                      "mechanics": {
+                        "kind": "passive",
+                        "trigger": "opportunity-attack-against-self",
+                        "targeting": "self"
+                      }
                     },
                     {
                       "id": "multiattack-defense",
                       "name": "Multiattack Defense",
                       "description": "When a creature hits you with an attack roll, it has Disadvantage on other attack rolls against you this turn.",
                       "effects": [
-                        "deferred:defensive-tactics-multiattack-defense"
-                      ]
+                        "multiattack-defense"
+                      ],
+                      "mechanics": {
+                        "kind": "triggered",
+                        "trigger": "hit-by-attack",
+                        "perTurn": 1,
+                        "targeting": "self"
+                      }
                     }
                   ],
                   "prompt": "Defensive Tactics: Choose Escape the Horde or Multiattack Defense."
-                }
+                },
+                "restSwappable": true
               }
             }
           ]

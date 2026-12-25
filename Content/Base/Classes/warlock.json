@@ -258,8 +258,9 @@
             },
             "effects": [
               "always-prepared:choice",
-              "deferred:mystic-arcanum-free-cast"
-            ]
+              "free-cast:choice:long-rest"
+            ],
+            "restSwappable": true
           }
         }
       ],
@@ -308,8 +309,10 @@
             },
             "effects": [
               "always-prepared:choice",
-              "deferred:mystic-arcanum-free-cast"
-            ]
+              "free-cast:choice:long-rest"
+            ],
+            "recharge": "long-rest",
+            "restSwappable": true
           }
         }
       ],
@@ -358,8 +361,10 @@
             },
             "effects": [
               "always-prepared:choice",
-              "deferred:mystic-arcanum-free-cast"
-            ]
+              "free-cast:choice:long-rest"
+            ],
+            "recharge": "long-rest",
+            "restSwappable": true
           }
         }
       ],
@@ -408,8 +413,10 @@
             },
             "effects": [
               "always-prepared:choice",
-              "deferred:mystic-arcanum-free-cast"
-            ]
+              "free-cast:choice:long-rest"
+            ],
+            "recharge": "long-rest",
+            "restSwappable": true
           }
         }
       ],
@@ -672,11 +679,10 @@
               "mechanics": {
                 "kind": "passive",
                 "trigger": "whenever you finish a Short or Long Rest",
-                "recharge": "long-rest",
+                "recharge": "short-or-long-rest",
                 "effects": [
-                  "resistance",
                   "resistance:choice",
-                  "deferred:fiendish-resilience-rest-swap"
+                  "rest-swap:fiendish-resilience"
                 ],
                 "choiceSpec": {
                   "kind": "damageType",
@@ -696,7 +702,8 @@
                     "thunder"
                   ],
                   "prompt": "Fiendish Resilience: Choose a damage type other than Force."
-                }
+                },
+                "restSwappable": true
               }
             }
           ]
@@ -753,9 +760,13 @@
           }
         ],
         "effects": [
-          "deferred:agonizing-blast-damage-bonus"
+          "spell-damage-bonus:spell:subchoice:charisma-mod"
         ],
-        "deferredMechanics": "Charisma modifier bonus to the chosen cantrip damage rolls is deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "cast-chosen-cantrip",
+          "targeting": "creature"
+        }
       },
       {
         "id": "armor-of-shadows",
@@ -798,9 +809,12 @@
           ]
         },
         "effects": [
-          "deferred:devouring-blade-extra-attacks"
+          "pact-weapon-extra-attacks:2"
         ],
-        "deferredMechanics": "Extra attacks with the pact weapon are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "attack-action-with-pact-weapon"
+        }
       },
       {
         "id": "eldritch-mind",
@@ -821,9 +835,21 @@
           ]
         },
         "effects": [
-          "deferred:eldritch-smite"
+          "pact-weapon-hit:eldritch-smite"
         ],
-        "deferredMechanics": "Eldritch Smite damage and Prone effect are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-hit",
+          "trigger": "hit-with-pact-weapon",
+          "resource": "pact-slot",
+          "cost": 1,
+          "perTurn": 1,
+          "targeting": "creature",
+          "damageDice": "1d8",
+          "damageType": "Force",
+          "conditionId": "prone",
+          "durationRounds": 10
+        }
       },
       {
         "id": "eldritch-spear",
@@ -850,9 +876,13 @@
           }
         ],
         "effects": [
-          "deferred:eldritch-spear-range"
+          "spell-range-bonus:spell:subchoice:30*class-level"
         ],
-        "deferredMechanics": "Cantrip range increase is deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "cast-chosen-cantrip",
+          "targeting": "spell"
+        }
       },
       {
         "id": "fiendish-vigor",
@@ -862,9 +892,14 @@
           "classLevel": 2
         },
         "effects": [
-          "innate:false-life"
+          "innate:false-life",
+          "maximize-temp-hp:false-life"
         ],
-        "deferredMechanics": "Maximizing False Life temporary hit points is deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "cast-false-life",
+          "targeting": "self"
+        }
       },
       {
         "id": "gaze-of-two-minds",
@@ -874,9 +909,14 @@
           "classLevel": 5
         },
         "effects": [
-          "deferred:gaze-of-two-minds"
+          "gaze-of-two-minds"
         ],
-        "deferredMechanics": "Sensory link and shared casting space are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "active",
+          "activation": "bonus-action",
+          "trigger": "maintain-senses-link",
+          "targeting": "creature"
+        }
       },
       {
         "id": "gift-of-the-depths",
@@ -888,9 +928,14 @@
         "effects": [
           "water-breathing",
           "swim-speed:equal",
-          "deferred:gift-of-the-depths-water-breathing"
+          "free-cast:water-breathing:long-rest"
         ],
-        "deferredMechanics": "Once-per-Long-Rest Water Breathing casting is deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "finish-long-rest",
+          "recharge": "long-rest",
+          "targeting": "self"
+        }
       },
       {
         "id": "gift-of-the-protectors",
@@ -903,9 +948,16 @@
           ]
         },
         "effects": [
-          "deferred:gift-of-the-protectors"
+          "ward:gift-of-the-protectors"
         ],
-        "deferredMechanics": "Book of Shadows page and death prevention are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "active",
+          "activation": "free",
+          "trigger": "ally-drops-to-0",
+          "uses": 1,
+          "recharge": "long-rest",
+          "targeting": "creatures"
+        }
       },
       {
         "id": "investment-of-the-chain-master",
@@ -918,9 +970,13 @@
           ]
         },
         "effects": [
-          "deferred:investment-of-the-chain-master"
+          "familiar-enhancement:chain-master"
         ],
-        "deferredMechanics": "Familiar enhancements are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "cast-find-familiar",
+          "targeting": "familiar"
+        }
       },
       {
         "id": "lessons-of-the-first-ones",
@@ -941,7 +997,11 @@
         ],
         "effects": [
           "grant-feat:subchoice"
-        ]
+        ],
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "choose-origin-feat"
+        }
       },
       {
         "id": "lifedrinker",
@@ -954,9 +1014,19 @@
           ]
         },
         "effects": [
-          "deferred:lifedrinker"
+          "pact-weapon-hit:lifedrinker"
         ],
-        "deferredMechanics": "Lifedrinker damage and healing are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "activation": "on-hit",
+          "trigger": "hit-with-pact-weapon",
+          "resource": "hit-die",
+          "cost": 1,
+          "perTurn": 1,
+          "targeting": "creature",
+          "damageDice": "1d6",
+          "damageType": "Necrotic,Psychic,Radiant"
+        }
       },
       {
         "id": "mask-of-many-faces",
@@ -1018,9 +1088,17 @@
         "name": "Pact of the Blade",
         "description": "As a Bonus Action, you can conjure or bond with a Simple or Martial Melee pact weapon. You have proficiency with it, can use it as a Spellcasting Focus, can use Charisma for its attack and damage rolls, and can change its damage type to Necrotic, Psychic, or Radiant.",
         "effects": [
-          "deferred:pact-of-the-blade"
+          "pact-weapon:charisma-substitution",
+          "pact-weapon:proficiency",
+          "pact-weapon:spellcasting-focus",
+          "pact-weapon:damage-types:necrotic,psychic,radiant"
         ],
-        "deferredMechanics": "Pact weapon bonding and Charisma attack/damage substitution are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "active",
+          "activation": "bonus-action",
+          "trigger": "bond-weapon",
+          "targeting": "weapon"
+        }
       },
       {
         "id": "pact-of-the-chain",
@@ -1028,9 +1106,14 @@
         "description": "You learn Find Familiar and can cast it as a Magic action without expending a spell slot. You can choose special familiar forms and can forgo one of your attacks to let your familiar attack with its Reaction.",
         "effects": [
           "innate:find-familiar",
-          "deferred:pact-of-the-chain-familiar-attack"
+          "spell-casting-time:action:find-familiar",
+          "familiar:pact-chain"
         ],
-        "deferredMechanics": "Special familiar forms and familiar Reaction attack are deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "cast-find-familiar",
+          "targeting": "familiar"
+        }
       },
       {
         "id": "pact-of-the-tome",
@@ -1061,10 +1144,17 @@
           }
         ],
         "effects": [
-          "always-prepared:subchoice",
-          "deferred:pact-of-the-tome-rest-swap"
+          "granted-cantrip:subchoice.cantrips",
+          "always-prepared:subchoice.rituals",
+          "pact-tome:book"
         ],
-        "deferredMechanics": "Long Rest spell swap for the Book of Shadows is deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "receive-book-of-shadows",
+          "restSwappable": true,
+          "recharge": "long-rest",
+          "targeting": "self"
+        }
       },
       {
         "id": "repelling-blast",
@@ -1091,9 +1181,13 @@
           }
         ],
         "effects": [
-          "deferred:repelling-blast-push"
+          "spell-push-on-hit:spell:subchoice:10:large"
         ],
-        "deferredMechanics": "Cantrip push effect is deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "triggered",
+          "trigger": "hit-with-chosen-cantrip",
+          "targeting": "creature"
+        }
       },
       {
         "id": "thirsting-blade",
@@ -1106,9 +1200,12 @@
           ]
         },
         "effects": [
-          "deferred:thirsting-blade-extra-attack"
+          "pact-weapon-extra-attacks:1"
         ],
-        "deferredMechanics": "Pact weapon Extra Attack is deferred to the mechanics follow-up ticket."
+        "mechanics": {
+          "kind": "passive",
+          "trigger": "attack-action-with-pact-weapon"
+        }
       },
       {
         "id": "visions-of-distant-realms",

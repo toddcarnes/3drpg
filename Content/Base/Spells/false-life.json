@@ -43,8 +43,10 @@
     },
     "effects": [
       {
-        "kind": "utility",
-        "utilityTag": "utility"
+        "kind": "temp-hp",
+        "dice": "2d4+4",
+        "scalingDice": "1d4",
+        "scalingBaseLevel": 1
       }
     ],
     "unsupported": false

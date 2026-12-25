@@ -173,6 +173,18 @@ public sealed record CharacterSheet(
         ArgumentNullException.ThrowIfNull(content);
         var basic = FromCharacter(character);
         var effects = CharacterEffectRules.Derive(character, content);
+        if (effects.GrantedWeaponProficiencies.Count > 0 || effects.GrantedArmorProficiencies.Count > 0)
+        {
+            var weapons = new HashSet<string>(basic.Proficiencies.Weapons, StringComparer.OrdinalIgnoreCase);
+            weapons.UnionWith(effects.GrantedWeaponProficiencies);
+            var armor = new HashSet<string>(basic.Proficiencies.Armor, StringComparer.OrdinalIgnoreCase);
+            armor.UnionWith(effects.GrantedArmorProficiencies);
+            basic = basic with
+            {
+                Proficiencies = basic.Proficiencies with { Weapons = weapons, Armor = armor },
+            };
+        }
+
         content.Classes.TryGetValue(character.ClassId, out var classDefinition);
         content.Species.TryGetValue(character.SpeciesId, out var species);
         var lineage = species?.Lineages?.FirstOrDefault(l => string.Equals(l.Id, character.LineageId, StringComparison.OrdinalIgnoreCase));
@@ -200,9 +212,9 @@ public sealed record CharacterSheet(
             SpellSaveDC = spellSaveDc,
             SpellAttackBonus = spellAttackBonus,
             SpellSlots = character.Spellcasting.SlotsRemaining,
-            Cantrips = character.Spellcasting.Cantrips,
+            Cantrips = SpellRules.GetEffectiveCantrips(character, content).OrderBy(id => id, StringComparer.Ordinal).ToArray(),
             PreparedSpells = prepared,
-            Spellbook = character.Spellcasting.Spellbook,
+            Spellbook = SpellRules.GetEffectiveSpellbook(character, content).OrderBy(id => id, StringComparer.Ordinal).ToArray(),
             EquipmentItemIds = character.Inventory.Items.Select(i => i.ItemId).ToArray(),
             CurrencyCopper = character.Inventory.Currency.TotalCopper,
             HitDie = classDefinition?.HitDie,
@@ -277,10 +289,15 @@ public sealed record CharacterSheet(
             var isFinesse = weapon.Properties?.Contains(WeaponProperty.Finesse) == true;
             var strMod = character.AbilityScores.Modifier(Ability.Strength);
             var dexMod = character.AbilityScores.Modifier(Ability.Dexterity);
-            var abilityMod = isRanged
-                ? dexMod
-                : (isFinesse ? Math.Max(strMod, dexMod) : strMod);
-            var proficient = SkillRules.IsProficientWithWeapon(basic.Proficiencies, item);
+            var isPactWeapon = string.Equals(character.OptionState.PactWeaponItemId, item.Id, StringComparison.OrdinalIgnoreCase) &&
+                               effects.PactWeaponCharismaSubstitution;
+            var abilityMod = isPactWeapon
+                ? character.AbilityScores.Modifier(Ability.Charisma)
+                : isRanged
+                    ? dexMod
+                    : (isFinesse ? Math.Max(strMod, dexMod) : strMod);
+            var proficient = SkillRules.IsProficientWithWeapon(basic.Proficiencies, item) ||
+                             (isPactWeapon && effects.PactWeaponProficiency);
             var category = isRanged ? "ranged" : "melee";
             var attackBonus = abilityMod + (proficient ? basic.ProficiencyBonus : 0)
                 + GetMapBonus(effects.AttackBonuses, category)
@@ -298,7 +315,9 @@ public sealed record CharacterSheet(
                 : (totalDamageMod > 0
                     ? (string.IsNullOrEmpty(dicePart) ? totalDamageMod.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"+{totalDamageMod}")
                     : totalDamageMod.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            var damageType = weapon.DamageType?.ToString() ?? string.Empty;
+            var damageType = isPactWeapon && !string.IsNullOrWhiteSpace(character.OptionState.PactWeaponDamageType)
+                ? character.OptionState.PactWeaponDamageType!
+                : weapon.DamageType?.ToString() ?? string.Empty;
             var damageSummary = string.IsNullOrWhiteSpace(damageType)
                 ? $"{dicePart}{modSuffix}"
                 : $"{dicePart}{modSuffix} {damageType}";

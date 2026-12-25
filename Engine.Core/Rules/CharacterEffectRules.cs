@@ -10,6 +10,34 @@ using Engine.Core.Abstractions;
 using Engine.Core.Content;
 using Engine.Core.Domain;
 
+/// <summary>Structured cantrip/spell damage bonus rule.</summary>
+/// <param name="Scope">Scope (spell, cantrip-class, damage-type).</param>
+/// <param name="Key">Spell id, class id, or damage type key.</param>
+/// <param name="Ability">Ability whose modifier is added.</param>
+public sealed record SpellDamageBonusRule(string Scope, string Key, Ability Ability);
+
+/// <summary>Structured spell push-on-hit rule.</summary>
+/// <param name="DistanceFeet">Push distance in feet.</param>
+/// <param name="MaxTargetSize">Maximum target size affected.</param>
+public sealed record SpellPushRule(int DistanceFeet, Size MaxTargetSize);
+
+/// <summary>Structured weapon-hit extra damage rule.</summary>
+/// <param name="Id">Rule/option id also used for once-per-turn tracking.</param>
+/// <param name="Dice">Extra damage dice expression.</param>
+/// <param name="DamageTypes">Allowed damage types; empty means the weapon's damage type.</param>
+/// <param name="OncePerTurn">Whether usable only once per turn.</param>
+/// <param name="TargetMissingHpOnly">Whether target must be missing HP.</param>
+/// <param name="PactWeaponOnly">Whether pact weapon required.</param>
+/// <param name="WeaponOrBeastOnly">Whether weapon or beast-form attack required.</param>
+public sealed record WeaponHitBonusRule(
+    string Id,
+    string Dice,
+    IReadOnlyList<DamageType> DamageTypes,
+    bool OncePerTurn,
+    bool TargetMissingHpOnly,
+    bool PactWeaponOnly,
+    bool WeaponOrBeastOnly);
+
 /// <summary>Passive modifiers and spell grants derived from canonical character choices, feats, features, and content.</summary>
 public sealed record CharacterEffectModifiers
 {
@@ -88,6 +116,78 @@ public sealed record CharacterEffectModifiers
     /// <summary>Gets free-cast spell grants as (spellId, recharge) pairs.</summary>
     public IReadOnlyList<(string SpellId, string? Recharge)> FreeCastSpells { get; init; } = Array.Empty<(string, string?)>();
 
+    /// <summary>Gets cantrips granted by structured choices/options.</summary>
+    public IReadOnlySet<string> GrantedCantrips { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets spells castable at will at their lowest level without slots (Spell Mastery).</summary>
+    public IReadOnlySet<string> AtWillSpells { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets cantrip/spell damage bonus rules.</summary>
+    public IReadOnlyList<SpellDamageBonusRule> SpellDamageBonuses { get; init; } = Array.Empty<SpellDamageBonusRule>();
+
+    /// <summary>Gets per-spell range bonuses in feet.</summary>
+    public IReadOnlyDictionary<string, int> SpellRangeBonuses { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets per-class cantrip range bonuses in feet.</summary>
+    public IReadOnlyDictionary<string, int> CantripClassRangeBonuses { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets per-class cantrip range bonuses requiring base range of 10+ feet.</summary>
+    public IReadOnlyDictionary<string, int> CantripClassRangedRangeBonuses { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets spell push-on-hit rules keyed by spell id.</summary>
+    public IReadOnlyDictionary<string, SpellPushRule> SpellPushesOnHit { get; init; } = new Dictionary<string, SpellPushRule>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets weapon-hit extra damage rules.</summary>
+    public IReadOnlyList<WeaponHitBonusRule> WeaponHitBonuses { get; init; } = Array.Empty<WeaponHitBonusRule>();
+
+    /// <summary>Gets whether Horde Breaker is available.</summary>
+    public bool AllowsHordeBreaker { get; init; }
+
+    /// <summary>Gets whether opportunity attacks against the character have Disadvantage.</summary>
+    public bool OpportunityAttackDisadvantage { get; init; }
+
+    /// <summary>Gets whether Multiattack Defense is available.</summary>
+    public bool MultiattackDefense { get; init; }
+
+    /// <summary>Gets extra pact-weapon attacks granted by Thirsting Blade/Devouring Blade.</summary>
+    public int PactWeaponExtraAttacks { get; init; }
+
+    /// <summary>Gets whether Pact of the Blade permits Charisma attack/damage substitution.</summary>
+    public bool PactWeaponCharismaSubstitution { get; init; }
+
+    /// <summary>Gets whether Pact of the Blade grants proficiency with the pact weapon.</summary>
+    public bool PactWeaponProficiency { get; init; }
+
+    /// <summary>Gets whether Pact of the Blade allows the pact weapon as a spellcasting focus.</summary>
+    public bool PactWeaponSpellcastingFocus { get; init; }
+
+    /// <summary>Gets allowed Pact of the Blade damage type overrides.</summary>
+    public IReadOnlySet<string> PactWeaponDamageTypes { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets expanded feats granted by options (for example Lessons of the First Ones).</summary>
+    public IReadOnlySet<string> GrantedFeats { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets weapon proficiency categories or ids granted by option effects.</summary>
+    public IReadOnlySet<string> GrantedWeaponProficiencies { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets armor training categories or ids granted by option effects.</summary>
+    public IReadOnlySet<string> GrantedArmorProficiencies { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets spells added directly to the spellbook by choices (Evocation Savant).</summary>
+    public IReadOnlySet<string> GrantedSpellbookSpells { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets spells whose casting time is overridden to one Action (Pact of the Chain Find Familiar).</summary>
+    public IReadOnlySet<string> ActionSpellOverrides { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets spells whose temporary HP rolls are maximized (Fiendish Vigor False Life).</summary>
+    public IReadOnlySet<string> MaximizeTempHpSpells { get; init; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets general extra-attack count from class features.</summary>
+    public int ExtraAttackCount { get; init; }
+
+    /// <summary>Gets temporary HP ability-modifier multipliers granted on damaging cantrip casts keyed by class id.</summary>
+    public IReadOnlyDictionary<string, int> CantripDamageTempHpBonus { get; init; } = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>Gets recognized deferred-mechanic tokens.</summary>
     public IReadOnlyList<string> DeferredEffects { get; init; } = Array.Empty<string>();
 
@@ -119,20 +219,10 @@ public static class CharacterEffectRules
         ArgumentNullException.ThrowIfNull(character);
         ArgumentNullException.ThrowIfNull(content);
         var acc = new Accumulator();
+        var appliedFeats = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var featId in character.Progression.FeatIds)
         {
-            if (!content.Feats.TryGetValue(featId, out var feat))
-            {
-                continue;
-            }
-
-            foreach (var benefit in feat.Benefits)
-            {
-                foreach (var token in benefit.Mechanics?.Effects ?? Array.Empty<string>())
-                {
-                    ApplyToken(acc, token);
-                }
-            }
+            ApplyFeatEffects(acc, character, content, featId, appliedFeats);
         }
 
         if (content.Species.TryGetValue(character.SpeciesId, out var species))
@@ -141,7 +231,7 @@ public static class CharacterEffectRules
             {
                 foreach (var token in trait.Mechanics?.Effects ?? Array.Empty<string>())
                 {
-                    ApplyToken(acc, token);
+                    ApplyToken(acc, token, character, null);
                 }
             }
 
@@ -152,7 +242,7 @@ public static class CharacterEffectRules
                 {
                     foreach (var token in trait.Mechanics?.Effects ?? Array.Empty<string>())
                     {
-                        ApplyToken(acc, token);
+                        ApplyToken(acc, token, character, null);
                     }
                 }
             }
@@ -170,19 +260,8 @@ public static class CharacterEffectRules
             var specs = ChoiceRules.GetSpecs(mechanics);
             var baseKey = $"class:{unlocked.ClassId}:{feature.Id}";
             var choiceMap = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
-            var context = new ChoiceRuleContext
-            {
-                Character = character,
-                Content = content,
-                ClassId = unlocked.ClassId,
-                ClassLevel = character.Progression.ClassLevels.TryGetValue(unlocked.ClassId, out var classLevel) ? classLevel : 1,
-                KnownOptionIds = ChoiceRules.CollectOptionIds(character.Progression.FeatureChoices),
-                KnownInvocations = character.Spellcasting.Invocations,
-                ProficiencyGrants = character.ProficiencyGrants,
-                WeaponMasteries = character.WeaponMasteries,
-                Languages = character.Languages,
-                ToolProficiencies = SkillRules.DeriveProficiencies(character.ProficiencyGrants).Tools.ToArray(),
-            };
+            var classLevel = character.Progression.ClassLevels.TryGetValue(unlocked.ClassId, out var configuredLevel) ? configuredLevel : 1;
+            var context = OptionMechanicsRules.BuildChoiceContext(character, content, unlocked.ClassId, classLevel);
 
             for (var specIndex = 0; specIndex < specs.Count; specIndex++)
             {
@@ -226,19 +305,28 @@ public static class CharacterEffectRules
                         continue;
                     }
 
-                    var subValues = CollectSubChoiceValues(character, groupKey, definition, instance);
-                    foreach (var rawToken in definition.Effects ?? Array.Empty<string>())
+                    var subValuesByKey = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
+                    var allSubValues = new List<string>();
+                    if (definition.SubChoices is { Count: > 0 })
                     {
-                        if (rawToken.Contains(":subchoice", StringComparison.OrdinalIgnoreCase))
+                        for (var subIndex = 0; subIndex < definition.SubChoices.Count; subIndex++)
                         {
-                            foreach (var value in subValues)
+                            var subSpec = definition.SubChoices[subIndex];
+                            var rawSubKey = string.IsNullOrWhiteSpace(subSpec.Key) ? $"value{subIndex}" : subSpec.Key!;
+                            var subKey = ChoiceRules.GetSubChoiceKey(groupKey, definition.Id, instance, rawSubKey);
+                            if (character.Progression.ChoiceSubSelections.TryGetValue(subKey, out var subSelected))
                             {
-                                ApplyToken(acc, rawToken.Replace("subchoice", value, StringComparison.OrdinalIgnoreCase));
+                                subValuesByKey[rawSubKey] = subSelected;
+                                allSubValues.AddRange(subSelected);
                             }
                         }
-                        else
+                    }
+
+                    foreach (var rawToken in definition.Effects ?? Array.Empty<string>())
+                    {
+                        foreach (var token in ExpandOptionEffectTokens(rawToken, subValuesByKey, allSubValues))
                         {
-                            ApplyToken(acc, rawToken);
+                            ApplyToken(acc, token, character, unlocked.ClassId);
                         }
                     }
                 }
@@ -249,37 +337,135 @@ public static class CharacterEffectRules
                 var resolved = ResolveFeatureToken(rawToken, choiceMap);
                 foreach (var token in resolved)
                 {
-                    ApplyToken(acc, token);
+                    ApplyToken(acc, token, character, unlocked.ClassId);
                 }
             }
+        }
+
+        foreach (var featId in acc.GrantedFeats.ToArray())
+        {
+            ApplyFeatEffects(acc, character, content, featId, appliedFeats);
         }
 
         return acc.ToModifiers();
     }
 
-    private static IReadOnlyList<string> CollectSubChoiceValues(
+    /// <summary>Gets derived skill/ability check modifiers for a character.</summary>
+    /// <param name="character">Character to evaluate.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="skillId">Optional skill id.</param>
+    /// <param name="ability">Optional ability fallback.</param>
+    /// <returns>Modifier contributions.</returns>
+    public static IReadOnlyList<ModifierContribution> GetCheckModifiers(
         Character character,
-        string groupKey,
-        ChoiceOptionDefinition definition,
-        int instance)
+        GameContent content,
+        string? skillId = null,
+        Ability? ability = null)
     {
-        var values = new List<string>();
-        if (definition.SubChoices is not { Count: > 0 })
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var effects = Derive(character, content);
+        var bonus = 0;
+        if (!string.IsNullOrWhiteSpace(skillId) && effects.SkillBonuses.TryGetValue(skillId, out var skillBonus))
         {
-            return values;
+            bonus += skillBonus;
         }
 
-        for (var subIndex = 0; subIndex < definition.SubChoices.Count; subIndex++)
+        if (ability is { } selectedAbility && effects.AbilityCheckBonuses.TryGetValue(selectedAbility.ToString().ToLowerInvariant(), out var abilityBonus))
         {
-            var subSpec = definition.SubChoices[subIndex];
-            var subKey = ChoiceRules.GetSubChoiceKey(groupKey, definition.Id, instance, string.IsNullOrWhiteSpace(subSpec.Key) ? $"value{subIndex}" : subSpec.Key!);
-            if (character.Progression.ChoiceSubSelections.TryGetValue(subKey, out var selected))
+            bonus += abilityBonus;
+        }
+
+        if (effects.SkillBonuses.TryGetValue("*", out var allBonus))
+        {
+            bonus += allBonus;
+        }
+
+        var result = new List<ModifierContribution>();
+        if (bonus != 0)
+        {
+            result.Add(new ModifierContribution("effects", Bonus: bonus));
+        }
+
+        return result;
+    }
+
+    private static void ApplyFeatEffects(
+        Accumulator acc,
+        Character character,
+        GameContent content,
+        string featId,
+        HashSet<string> appliedFeats)
+    {
+        if (!appliedFeats.Add(featId) || !content.Feats.TryGetValue(featId, out var feat))
+        {
+            return;
+        }
+
+        foreach (var benefit in feat.Benefits)
+        {
+            foreach (var token in benefit.Mechanics?.Effects ?? Array.Empty<string>())
             {
-                values.AddRange(selected);
+                ApplyToken(acc, token, character, null);
+            }
+        }
+    }
+
+    private static IReadOnlyList<string> ExpandOptionEffectTokens(
+        string rawToken,
+        IReadOnlyDictionary<string, IReadOnlyList<string>> subValuesByKey,
+        IReadOnlyList<string> allSubValues)
+    {
+        if (!rawToken.Contains("subchoice", StringComparison.OrdinalIgnoreCase))
+        {
+            return new[] { rawToken };
+        }
+
+        var segments = rawToken.Split(':');
+        var expansions = new List<List<string>>();
+        foreach (var segment in segments)
+        {
+            if (string.Equals(segment, "subchoice", StringComparison.OrdinalIgnoreCase))
+            {
+                if (allSubValues.Count == 0)
+                {
+                    return Array.Empty<string>();
+                }
+
+                expansions.Add(allSubValues.ToList());
+            }
+            else if (segment.StartsWith("subchoice.", StringComparison.OrdinalIgnoreCase))
+            {
+                var key = segment["subchoice.".Length..];
+                if (!subValuesByKey.TryGetValue(key, out var values) || values.Count == 0)
+                {
+                    return Array.Empty<string>();
+                }
+
+                expansions.Add(values.ToList());
+            }
+            else
+            {
+                expansions.Add(new List<string> { segment });
             }
         }
 
-        return values;
+        var results = new List<string> { string.Empty };
+        foreach (var expansion in expansions)
+        {
+            var next = new List<string>();
+            foreach (var prefix in results)
+            {
+                foreach (var value in expansion)
+                {
+                    next.Add(prefix.Length == 0 ? value : $"{prefix}:{value}");
+                }
+            }
+
+            results = next;
+        }
+
+        return results;
     }
 
     private static IReadOnlyList<string> ResolveFeatureToken(
@@ -306,7 +492,7 @@ public static class CharacterEffectRules
         return new[] { token };
     }
 
-    private static void ApplyToken(Accumulator acc, string raw)
+    private static void ApplyToken(Accumulator acc, string raw, Character character, string? sourceClassId)
     {
         if (string.IsNullOrWhiteSpace(raw))
         {
@@ -472,22 +658,280 @@ public static class CharacterEffectRules
                 }
 
                 break;
+            case "always-prepared-at-level":
+                if (parts.Length >= 4 &&
+                    int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var minLevel) &&
+                    character.Progression.ClassLevels.TryGetValue(parts[1], out var grantedClassLevel) &&
+                    grantedClassLevel >= minLevel &&
+                    !string.IsNullOrWhiteSpace(parts[3]))
+                {
+                    acc.AlwaysPrepared.Add(parts[3]);
+                }
+
+                break;
+            case "granted-cantrip":
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    acc.GrantedCantrips.Add(parts[1]);
+                }
+
+                break;
+            case "at-will":
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    acc.AtWillSpells.Add(parts[1]);
+                }
+
+                break;
+            case "spellbook-add":
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    acc.GrantedSpellbookSpells.Add(parts[1]);
+                }
+
+                break;
+            case "grant-feat":
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    acc.GrantedFeats.Add(parts[1]);
+                }
+
+                break;
+            case "grant-weapon":
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    acc.GrantedWeaponProficiencies.Add(parts[1]);
+                }
+
+                break;
+            case "grant-armor":
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                {
+                    acc.GrantedArmorProficiencies.Add(parts[1]);
+                }
+
+                break;
+            case "extra-attack":
+                if (parts.Length >= 2 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var extraAttacks))
+                {
+                    acc.ExtraAttackCount = Math.Max(acc.ExtraAttackCount, extraAttacks);
+                }
+
+                break;
+            case "spell-damage-bonus":
+                if (parts.Length >= 4 &&
+                    TryParseAbilityToken(parts[3], out var bonusAbility))
+                {
+                    acc.SpellDamageBonuses.Add(new SpellDamageBonusRule(parts[1].ToLowerInvariant(), parts[2], bonusAbility));
+                }
+
+                break;
+            case "spell-range-bonus":
+                if (parts.Length >= 4 && TryParseRangeFormula(parts[3], character, sourceClassId, out var rangeBonus))
+                {
+                    var rangeScope = parts[1].ToLowerInvariant();
+                    if (rangeScope == "spell")
+                    {
+                        Add(acc.SpellRangeBonuses, parts[2], rangeBonus);
+                    }
+                    else if (rangeScope == "cantrip-class")
+                    {
+                        Add(acc.CantripClassRangeBonuses, parts[2], rangeBonus);
+                    }
+                    else if (rangeScope == "cantrip-class-ranged")
+                    {
+                        Add(acc.CantripClassRangedRangeBonuses, parts[2], rangeBonus);
+                    }
+                }
+
+                break;
+            case "spell-push-on-hit":
+                if (parts.Length >= 5 &&
+                    parts[1].Equals("spell", StringComparison.OrdinalIgnoreCase) &&
+                    int.TryParse(parts[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var pushFeet) &&
+                    Enum.TryParse<Size>(parts[4], ignoreCase: true, out var maxPushSize))
+                {
+                    acc.SpellPushes[parts[2]] = new SpellPushRule(pushFeet, maxPushSize);
+                }
+
+                break;
+            case "weapon-hit-bonus":
+                if (parts.Length >= 5)
+                {
+                    var types = new List<DamageType>();
+                    if (!parts[3].Equals("weapon", StringComparison.OrdinalIgnoreCase))
+                    {
+                        foreach (var rawType in parts[3].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            if (Enum.TryParse<DamageType>(rawType, ignoreCase: true, out var parsedDamage))
+                            {
+                                types.Add(parsedDamage);
+                            }
+                        }
+                    }
+
+                    var flags = parts.Skip(4).ToHashSet(StringComparer.OrdinalIgnoreCase);
+                    acc.WeaponHitBonuses.Add(new WeaponHitBonusRule(
+                        parts[1],
+                        parts[2],
+                        types,
+                        flags.Contains("once-per-turn"),
+                        flags.Contains("target-missing-hp"),
+                        flags.Contains("pact-weapon"),
+                        flags.Contains("weapon-or-beast")));
+                }
+
+                break;
+            case "weapon-hit-bonus-upgrade":
+                if (parts.Length >= 3)
+                {
+                    acc.UpgradeWeaponHitBonus(parts[1], parts[2]);
+                }
+
+                break;
+            case "pact-weapon-extra-attacks":
+                if (parts.Length >= 2 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var pactExtras))
+                {
+                    acc.PactWeaponExtraAttacks = Math.Max(acc.PactWeaponExtraAttacks, pactExtras);
+                }
+
+                break;
+            case "pact-weapon":
+                if (parts.Length >= 2)
+                {
+                    if (parts[1].Equals("charisma-substitution", StringComparison.OrdinalIgnoreCase))
+                    {
+                        acc.PactWeaponCharismaSubstitution = true;
+                    }
+                    else if (parts[1].Equals("proficiency", StringComparison.OrdinalIgnoreCase))
+                    {
+                        acc.PactWeaponProficiency = true;
+                    }
+                    else if (parts[1].Equals("spellcasting-focus", StringComparison.OrdinalIgnoreCase))
+                    {
+                        acc.PactWeaponSpellcastingFocus = true;
+                    }
+                    else if (parts[1].Equals("damage-types", StringComparison.OrdinalIgnoreCase) && parts.Length >= 3)
+                    {
+                        foreach (var damageType in parts[2].Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                        {
+                            acc.PactWeaponDamageTypes.Add(damageType.ToLowerInvariant());
+                        }
+                    }
+                }
+
+                break;
+            case "horde-breaker":
+                acc.AllowsHordeBreaker = true;
+                break;
+            case "opportunity-attack-disadvantage":
+                acc.OpportunityAttackDisadvantage = true;
+                break;
+            case "multiattack-defense":
+                acc.MultiattackDefense = true;
+                break;
+            case "spell-casting-time":
+                if (parts.Length >= 3 && parts[1].Equals("action", StringComparison.OrdinalIgnoreCase))
+                {
+                    acc.ActionSpellOverrides.Add(parts[2]);
+                }
+
+                break;
+            case "maximize-temp-hp":
+                if (parts.Length >= 2)
+                {
+                    acc.MaximizeTempHpSpells.Add(parts[1]);
+                }
+
+                break;
+            case "skill-bonus":
+                if (parts.Length >= 3 && parts[2].Contains("mod", StringComparison.OrdinalIgnoreCase))
+                {
+                    var modifier = OptionMechanicsRules.ResolveAbilityModifier(character, parts[2]);
+                    if (parts[2].Contains("min", StringComparison.OrdinalIgnoreCase))
+                    {
+                        modifier = Math.Max(1, modifier);
+                    }
+
+                    Add(acc.SkillBonuses, parts[1], modifier);
+                }
+
+                break;
+            case "cantrip-damage-temp-hp":
+                if (parts.Length >= 3 && int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var multiplier))
+                {
+                    acc.CantripDamageTempHp[parts[1]] = multiplier;
+                }
+
+                break;
             case "deferred":
+                acc.Deferred.Add(token);
+                break;
             case "metamagic":
             case "sorcery-cost":
-            case "spellbook-add":
             case "prepared-spell-lists":
-            case "grant-feat":
-            case "grant-weapon":
-            case "grant-armor":
             case "ability-score-increase":
-            case "extra-attack":
-                acc.Deferred.Add(token);
+            case "rest-swap":
+            case "free-cast-source":
+            case "invocation":
+            case "pact-weapon-hit":
+            case "familiar":
+            case "familiar-enhancement":
+            case "ward":
+            case "gaze-of-two-minds":
+            case "pact-tome":
+            case "spellbook-add-per-slot-level":
                 break;
             default:
                 acc.Unrecognized.Add(token);
                 break;
         }
+    }
+
+    private static bool TryParseAbilityToken(string token, out Ability ability)
+    {
+        var trimmed = token.Trim();
+        if (trimmed.EndsWith("-mod", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = trimmed[..^4];
+        }
+
+        return Enum.TryParse(trimmed, ignoreCase: true, out ability);
+    }
+
+    private static bool TryParseRangeFormula(string formula, Character character, string? sourceClassId, out int bonusFeet)
+    {
+        bonusFeet = 0;
+        var multiplierIndex = formula.IndexOf('*', StringComparison.Ordinal);
+        if (multiplierIndex < 0)
+        {
+            return int.TryParse(formula, NumberStyles.Integer, CultureInfo.InvariantCulture, out bonusFeet);
+        }
+
+        if (!int.TryParse(formula[..multiplierIndex], NumberStyles.Integer, CultureInfo.InvariantCulture, out var baseAmount))
+        {
+            return false;
+        }
+
+        var factor = formula[(multiplierIndex + 1)..];
+        var level = 1;
+        if (factor.Equals("class-level", StringComparison.OrdinalIgnoreCase))
+        {
+            level = sourceClassId is not null && character.Progression.ClassLevels.TryGetValue(sourceClassId, out var classLevel)
+                ? classLevel
+                : character.Level;
+        }
+        else if (factor.Equals("character-level", StringComparison.OrdinalIgnoreCase))
+        {
+            level = character.Level;
+        }
+        else if (!int.TryParse(factor, NumberStyles.Integer, CultureInfo.InvariantCulture, out level))
+        {
+            return false;
+        }
+
+        bonusFeet = baseAmount * level;
+        return true;
     }
 
     private static bool TryParseSigned(string value, out int result)
@@ -558,9 +1002,66 @@ public static class CharacterEffectRules
 
         public List<(string SpellId, string? Recharge)> FreeCasts { get; } = new();
 
+        public HashSet<string> GrantedCantrips { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<string> AtWillSpells { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public List<SpellDamageBonusRule> SpellDamageBonuses { get; } = new();
+
+        public Dictionary<string, int> SpellRangeBonuses { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Dictionary<string, int> CantripClassRangeBonuses { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Dictionary<string, int> CantripClassRangedRangeBonuses { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Dictionary<string, SpellPushRule> SpellPushes { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public List<WeaponHitBonusRule> WeaponHitBonuses { get; } = new();
+
+        public bool AllowsHordeBreaker { get; set; }
+
+        public bool OpportunityAttackDisadvantage { get; set; }
+
+        public bool MultiattackDefense { get; set; }
+
+        public int PactWeaponExtraAttacks { get; set; }
+
+        public bool PactWeaponCharismaSubstitution { get; set; }
+
+        public bool PactWeaponProficiency { get; set; }
+
+        public bool PactWeaponSpellcastingFocus { get; set; }
+
+        public HashSet<string> PactWeaponDamageTypes { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<string> GrantedFeats { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<string> GrantedWeaponProficiencies { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<string> GrantedArmorProficiencies { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<string> GrantedSpellbookSpells { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<string> ActionSpellOverrides { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public HashSet<string> MaximizeTempHpSpells { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public int ExtraAttackCount { get; set; }
+
+        public Dictionary<string, int> CantripDamageTempHp { get; } = new(StringComparer.OrdinalIgnoreCase);
+
         public List<string> Deferred { get; } = new();
 
         public List<string> Unrecognized { get; } = new();
+
+        public void UpgradeWeaponHitBonus(string id, string dice)
+        {
+            var index = this.WeaponHitBonuses.FindIndex(rule => string.Equals(rule.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0)
+            {
+                this.WeaponHitBonuses[index] = this.WeaponHitBonuses[index] with { Dice = dice };
+            }
+        }
 
         public CharacterEffectModifiers ToModifiers()
             => new()
@@ -590,6 +1091,30 @@ public static class CharacterEffectRules
                 AlwaysPreparedSpells = this.AlwaysPrepared.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 InnateSpells = this.Innate.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 FreeCastSpells = this.FreeCasts.Distinct().ToArray(),
+                GrantedCantrips = this.GrantedCantrips,
+                AtWillSpells = this.AtWillSpells,
+                SpellDamageBonuses = this.SpellDamageBonuses.Distinct().ToArray(),
+                SpellRangeBonuses = this.SpellRangeBonuses,
+                CantripClassRangeBonuses = this.CantripClassRangeBonuses,
+                CantripClassRangedRangeBonuses = this.CantripClassRangedRangeBonuses,
+                SpellPushesOnHit = this.SpellPushes,
+                WeaponHitBonuses = this.WeaponHitBonuses.ToArray(),
+                AllowsHordeBreaker = this.AllowsHordeBreaker,
+                OpportunityAttackDisadvantage = this.OpportunityAttackDisadvantage,
+                MultiattackDefense = this.MultiattackDefense,
+                PactWeaponExtraAttacks = this.PactWeaponExtraAttacks,
+                PactWeaponCharismaSubstitution = this.PactWeaponCharismaSubstitution,
+                PactWeaponProficiency = this.PactWeaponProficiency,
+                PactWeaponSpellcastingFocus = this.PactWeaponSpellcastingFocus,
+                PactWeaponDamageTypes = this.PactWeaponDamageTypes,
+                GrantedFeats = this.GrantedFeats,
+                GrantedWeaponProficiencies = this.GrantedWeaponProficiencies,
+                GrantedArmorProficiencies = this.GrantedArmorProficiencies,
+                GrantedSpellbookSpells = this.GrantedSpellbookSpells,
+                ActionSpellOverrides = this.ActionSpellOverrides,
+                MaximizeTempHpSpells = this.MaximizeTempHpSpells,
+                ExtraAttackCount = this.ExtraAttackCount,
+                CantripDamageTempHpBonus = this.CantripDamageTempHp,
                 DeferredEffects = this.Deferred.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
                 UnrecognizedEffects = this.Unrecognized.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
             };

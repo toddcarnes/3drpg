@@ -643,3 +643,25 @@
 **Bounded Auto-Reconnect**: TUI recovery refinement (TuiRecovery.AutoReconnectAttempts = 3, delays 1s/2s/4s) that attempts connect + authenticate for an active game/lobby with saved credentials while showing Reconnecting... (attempt n/3), then falls back to the existing Connection Recovery menu on failure. Successful reconnect refreshes/resumes the same session/lobby.
 
 **Lobby/System Presence Notices**: Server-authored System chat notices for session join (including in-game spectator joins), leave, disconnect (grace begins), reconnect, grace expiry/removal, kick, and host/session ended where deliverable. Delivered via session event pushes and stored in bounded in-memory chat history visible to session participants.
+
+**Structured Option Mechanics**: Authored metadata on a selectable choice option (`mechanics` on `ChoiceOptionDefinition` or a class feature) declaring its kind, activation and trigger, resource/cost, uses, per-turn limit, recharge, targeting/save/damage/condition primitives, rest-swappable status, and structured effect tokens; the engine resolves these into derived effects and runtime option actions instead of `deferredMechanics` prose.
+
+**Option Action**: An active or triggered chosen option surfaced to clients with activation, trigger, resource/cost, remaining/max uses, recharge, and selected values (for example Pact of the Blade, Gaze of Two Minds, Gift of the Protectors, Eldritch Smite, Lifedrinker, familiar attack, or Metamagic), executable through `UseCharacterOptionRequest`/combat options or spell/attack request fields.
+
+**Class Resource**: A content-defined resource pool scaled by class level and recharge timing (for example Sorcery Points), stored canonically in `Progression.FeatureResourceUses` and restored by matching Short/Long Rests.
+
+**Rest Swap**: A structured option or feature choice that can be replaced atomically during a matching Short or Long Rest through `RestCharacterChoiceMessage.ChoiceUpdates` (Fiendish Resilience, Circle of the Land, Hunter options, Spell Mastery, Pact of the Tome).
+
+**Metamagic**: A Sorcerer option costing Sorcery Points applied to one spell cast (`SpellCastModifiers`): Careful, Distant, Empowered, Extended, Heightened, Quickened, Seeking, Subtle, Transmuted, or Twinned; validated against spell shape and deducted from the Sorcery Points class resource.
+
+**Free Cast**: A granted spell cast that consumes a per-spell use keyed in `SpellcastingState.FreeCastUses` and restores on its grant's recharge timing (Mystic Arcanum Long Rest, Signature Spells Short-or-Long Rest, Gift of the Depths Long Rest), without expending a spell slot.
+
+**At-Will Spell**: A spell cast at its lowest level without expending a slot via Spell Mastery (`SpellCastSourceKind.AtWill`), with its chosen spells swappable on a Long Rest.
+
+**Pact Weapon**: A melee weapon bonded by Pact of the Blade (persisted in `Character.OptionState`), allowing Charisma attack/damage substitution, proficiency, spellcasting focus, optional Necrotic/Psychic/Radiant damage, and Thirsting/Devouring Blade extra attacks plus Eldritch Smite/Lifedrinker on-hit options.
+
+**Protectors Ward**: A willing allied creature named on a Warlock's Gift of the Protectors Book of Shadows page; once per Long Rest the first such ally that would drop to 0 HP without being killed outright instead drops to 1 HP.
+
+**Option State**: Canonical persisted runtime configuration for active options (`Character.OptionState`: Pact weapon bond/damage type, familiar form, Gaze of Two Minds link, Protector wards, familiar resistance), saved in save schema v9.
+
+**Feature Cast**: A spell cast selected with `UseFeatureCast` or an explicit cast source that uses innate, at-will, or free-cast grants without spending a slot; the TUI adds a feature-cast entry to the slot picker and prompts Metamagic/familiar form where relevant.

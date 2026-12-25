@@ -557,6 +557,66 @@ public static partial class ProgressionRules
         ArgumentNullException.ThrowIfNull(content);
         var states = new List<FeatureResourceState>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var classPair in character.Progression.ClassLevels.OrderBy(kvp => kvp.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            if (!content.Classes.TryGetValue(classPair.Key, out var classDefinition) || classDefinition.Resources is null)
+            {
+                continue;
+            }
+
+            foreach (var resource in classDefinition.Resources)
+            {
+                if (!seen.Add(resource.Id) || resource.MaxByLevel is null)
+                {
+                    continue;
+                }
+
+                var max = classPair.Value > 0 && resource.MaxByLevel.TryGetValue(classPair.Value, out var configured) ? Math.Max(0, configured) : 0;
+                if (max <= 0)
+                {
+                    continue;
+                }
+
+                var used = Math.Clamp(character.Progression.FeatureResourceUses.TryGetValue(resource.Id, out var value) ? value : 0, 0, max);
+                states.Add(new FeatureResourceState(
+                    resource.Id,
+                    resource.Name,
+                    classPair.Key,
+                    max,
+                    used,
+                    max - used,
+                    resource.Recharge));
+            }
+        }
+
+        foreach (var option in OptionMechanicsRules.GetChosenOptions(character, content))
+        {
+            var mechanics = option.Mechanics;
+            if (mechanics is null ||
+                string.IsNullOrWhiteSpace(mechanics.Recharge) ||
+                mechanics.Uses is not { } maxUses)
+            {
+                continue;
+            }
+
+            var resourceKey = OptionMechanicsRules.GetOptionResourceKey(option.Option.Id);
+            if (!seen.Add(resourceKey))
+            {
+                continue;
+            }
+
+            var normalizedMax = Math.Max(0, maxUses);
+            var used = Math.Clamp(character.Progression.FeatureResourceUses.TryGetValue(resourceKey, out var value) ? value : 0, 0, normalizedMax);
+            states.Add(new FeatureResourceState(
+                resourceKey,
+                option.Option.Name,
+                option.ClassId,
+                normalizedMax,
+                used,
+                normalizedMax - used,
+                mechanics.Recharge));
+        }
+
         foreach (var unlocked in GetUnlockedFeatures(character, content))
         {
             var featureId = unlocked.Feature.Id;

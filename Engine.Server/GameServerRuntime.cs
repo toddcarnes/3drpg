@@ -468,6 +468,7 @@ public sealed class GameServerRuntime
             CombatCastSpellRequest request => this.HandleCombatCastSpell(request),
             CombatReadyRequest request => this.HandleCombatReady(request),
             CombatReactionRequest request => this.HandleCombatReaction(request),
+            UseCharacterOptionRequest request => this.HandleUseCharacterOption(request),
             UseItemRequest request => this.HandleUseItem(request),
             PickupLootRequest request => this.HandlePickupLoot(request),
             GetLevelUpOptionsRequest request => this.HandleGetLevelUpOptions(request),
@@ -2598,7 +2599,12 @@ public sealed class GameServerRuntime
 
         var (updated, message, success) = this.ApplyCombatAndAdvance(
             state,
-            new CombatAction(CombatActionKind.Attack, actorId, TargetId: request.TargetId == Guid.Empty ? null : request.TargetId));
+            new CombatAction(
+                CombatActionKind.Attack,
+                actorId,
+                TargetId: request.TargetId == Guid.Empty ? null : request.TargetId,
+                OnHitOptions: request.OnHitOptions,
+                OptionDamageType: request.OptionDamageType));
         session.SetState(updated);
         return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
@@ -3343,12 +3349,23 @@ public sealed class GameServerRuntime
     private GameCharacterDetailResponse BuildCharacterDetail(GameState state, Character character)
     {
         var sheet = CharacterSheet.FromCharacter(character, this.Content);
+        var effects = CharacterEffectRules.Derive(character, this.Content);
         var className = this.Content.Classes.TryGetValue(character.ClassId, out var classDefinition) ? classDefinition.Name : character.ClassId;
         var species = this.Content.Species.GetValueOrDefault(character.SpeciesId);
         var backgroundName = this.Content.Backgrounds.TryGetValue(character.BackgroundId, out var background) ? background.Name : character.BackgroundId;
-        var resources = ProgressionRules.GetFeatureResourceStates(character, this.Content)
-            .GroupBy(resource => resource.FeatureId, StringComparer.OrdinalIgnoreCase)
-            .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
+        var resourceStates = ProgressionRules.GetFeatureResourceStates(character, this.Content);
+        var resources = new Dictionary<string, FeatureResourceState>(StringComparer.OrdinalIgnoreCase);
+        foreach (var resourceState in resourceStates)
+        {
+            resources[resourceState.FeatureId] = resourceState;
+            if (this.Content.Classes.TryGetValue(resourceState.ClassId, out var resourceClass) &&
+                resourceClass.Resources?.FirstOrDefault(r => string.Equals(r.Id, resourceState.FeatureId, StringComparison.OrdinalIgnoreCase)) is { FeatureId: { } owningFeatureId } &&
+                !string.IsNullOrWhiteSpace(owningFeatureId))
+            {
+                resources[owningFeatureId] = resourceState;
+            }
+        }
+
         var features = ProgressionRules.GetUnlockedFeatures(character, this.Content)
             .Select(unlocked => new GameFeatureSummaryMessage
             {
@@ -3358,6 +3375,38 @@ public sealed class GameServerRuntime
                 RemainingUses = resources.TryGetValue(unlocked.Feature.Id, out var resource) ? resource.RemainingUses : null,
                 MaxUses = resources.TryGetValue(unlocked.Feature.Id, out var maxResource) ? maxResource.MaxUses : null,
             })
+            .ToArray();
+        var effectiveCantrips = SpellRules.GetEffectiveCantrips(character, this.Content);
+        var effectivePrepared = new HashSet<string>(character.Spellcasting.PreparedSpells, StringComparer.OrdinalIgnoreCase);
+        effectivePrepared.UnionWith(SpellRules.GetEffectiveAlwaysPrepared(character, this.Content));
+        var effectiveSpellbook = SpellRules.GetEffectiveSpellbook(character, this.Content);
+        var castableSpellIds = new HashSet<string>(effectiveCantrips, StringComparer.OrdinalIgnoreCase);
+        castableSpellIds.UnionWith(effectivePrepared);
+        castableSpellIds.UnionWith(character.Spellcasting.Innate);
+        castableSpellIds.UnionWith(effects.InnateSpells);
+        castableSpellIds.UnionWith(effects.AtWillSpells);
+        foreach (var grant in effects.FreeCastSpells)
+        {
+            castableSpellIds.Add(grant.SpellId);
+        }
+
+        if (character.Spellcasting.FreeCastUses is not null)
+        {
+            foreach (var key in character.Spellcasting.FreeCastUses.Keys)
+            {
+                var spellId = key.StartsWith("spell:", StringComparison.OrdinalIgnoreCase) ? key["spell:".Length..] : key;
+                if (this.Content.Spells.ContainsKey(spellId))
+                {
+                    castableSpellIds.Add(spellId);
+                }
+            }
+        }
+
+        var knownSpellIds = new HashSet<string>(castableSpellIds, StringComparer.OrdinalIgnoreCase);
+        knownSpellIds.UnionWith(effectiveSpellbook);
+        var grantedFeatIds = character.Progression.FeatIds
+            .Concat(effects.GrantedFeats)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
         var equippedByEntry = character.Inventory.Equipped
             .GroupBy(item => item.EntryId, StringComparer.Ordinal)
@@ -3424,9 +3473,18 @@ public sealed class GameServerRuntime
             SavingThrows = sheet.Proficiencies.SavingThrows.Select(ability => ability.ToString()).ToArray(),
             Skills = sheet.Proficiencies.Skills.ToArray(),
             Features = features,
-            Cantrips = character.Spellcasting.Cantrips.Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id).ToArray(),
-            PreparedSpells = character.Spellcasting.PreparedSpells.Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id).ToArray(),
-            Spellbook = character.Spellcasting.Spellbook.Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id).ToArray(),
+            Cantrips = effectiveCantrips
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id)
+                .ToArray(),
+            PreparedSpells = effectivePrepared
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id)
+                .ToArray(),
+            Spellbook = effectiveSpellbook
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .Select(id => this.Content.Spells.TryGetValue(id, out var spell) ? spell.Name : id)
+                .ToArray(),
             Inventory = entries.ToArray(),
             Equipped = equipped,
             Currency = new Dictionary<string, int>
@@ -3467,7 +3525,7 @@ public sealed class GameServerRuntime
                 .ToArray(),
             WeaponProficiencies = sheet.Proficiencies.Weapons.OrderBy(w => w, StringComparer.Ordinal).ToArray(),
             ArmorTraining = sheet.Proficiencies.Armor.OrderBy(a => a, StringComparer.Ordinal).ToArray(),
-            Feats = character.Progression.FeatIds
+            Feats = grantedFeatIds
                 .Select(id => this.Content.Feats.TryGetValue(id, out var feat) ? feat.Name : id)
                 .ToArray(),
             Traits = (species?.Traits ?? Array.Empty<TraitDefinition>())
@@ -3477,12 +3535,7 @@ public sealed class GameServerRuntime
             WeaponAttacks = sheet.WeaponAttacks
                 .Select(a => $"{a.WeaponName}: {a.AttackBonus:+0;-0;0} to hit, {a.DamageSummary}" + (a.MasteryProperty is not null ? $" [{a.MasteryProperty}]" : string.Empty))
                 .ToArray(),
-            ExtraSheetRows = character.CustomChoices
-                .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
-                .ToDictionary(
-                    kvp => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(kvp.Key.Replace('-', ' ').Replace(':', ' ')),
-                    kvp => string.Join(", ", kvp.Value),
-                    StringComparer.Ordinal),
+            ExtraSheetRows = this.BuildExtraSheetRows(character, state),
             SpellSlots = new Dictionary<int, int>(character.Spellcasting.SlotsRemaining),
             MaxSpellSlots = sheet.SpellSlots is not null ? new Dictionary<int, int>(sheet.SpellSlots) : new Dictionary<int, int>(),
             InCombat = state.ActiveCombat is not null,
@@ -3495,23 +3548,21 @@ public sealed class GameServerRuntime
             DeathSaveFailures = state.ActiveCombat is not null && state.ActiveCombat.Combatants.TryGetValue(character.Id, out var detailFails)
                 ? detailFails.DeathSaveFailures
                 : 0,
-            CastableSpells = character.Spellcasting.Cantrips
-                .Concat(character.Spellcasting.PreparedSpells)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
+            CastableSpells = castableSpellIds
                 .Where(id => this.Content.Spells.ContainsKey(id))
                 .Select(id => BuildSpellOptionMessage(this.Content.Spells[id], isPrepared: true))
                 .OrderBy(s => s.Level)
                 .ThenBy(s => s.Name, StringComparer.Ordinal)
                 .ToArray(),
-            KnownSpells = character.Spellcasting.Cantrips
-                .Concat(character.Spellcasting.PreparedSpells)
-                .Concat(character.Spellcasting.Spellbook)
-                .Distinct(StringComparer.OrdinalIgnoreCase)
+            KnownSpells = knownSpellIds
                 .Where(id => this.Content.Spells.ContainsKey(id))
                 .Select(id =>
                 {
-                    var isPrepared = character.Spellcasting.Cantrips.Contains(id, StringComparer.OrdinalIgnoreCase) ||
-                                     character.Spellcasting.PreparedSpells.Contains(id, StringComparer.OrdinalIgnoreCase);
+                    var isPrepared = effectiveCantrips.Contains(id) ||
+                                     effectivePrepared.Contains(id) ||
+                                     effects.InnateSpells.Contains(id, StringComparer.OrdinalIgnoreCase) ||
+                                     effects.AtWillSpells.Contains(id) ||
+                                     effects.FreeCastSpells.Any(g => string.Equals(g.SpellId, id, StringComparison.OrdinalIgnoreCase));
                     return BuildSpellOptionMessage(this.Content.Spells[id], isPrepared);
                 })
                 .OrderBy(s => s.Level)
@@ -3533,7 +3584,91 @@ public sealed class GameServerRuntime
             ConcentrationDurationText = character.Spellcasting.ActiveConcentrationDuration is { } concentrationDuration
                 ? FormatEffectDuration(concentrationDuration)
                 : null,
+            OptionActions = OptionMechanicsRules.GetOptionActions(character, this.Content)
+                .Select(action => new GameOptionActionMessage
+                {
+                    Id = action.Id,
+                    Name = action.Name,
+                    Description = action.Description,
+                    Kind = action.Kind,
+                    Activation = action.Activation,
+                    Trigger = action.Trigger,
+                    Resource = action.Resource,
+                    Cost = action.Cost,
+                    PerTurn = action.PerTurn,
+                    Recharge = action.Recharge,
+                    RemainingUses = action.RemainingUses,
+                    MaxUses = action.MaxUses,
+                    SelectedValues = action.SelectedValues.ToArray(),
+                })
+                .ToArray(),
+            ShortRestSwapGroups = this.BuildRestSwapGroupMessages(character, ProgressionRestKind.ShortRest),
+            LongRestSwapGroups = this.BuildRestSwapGroupMessages(character, ProgressionRestKind.LongRest),
         };
+    }
+
+    private GameRestSwapGroupMessage[] BuildRestSwapGroupMessages(Character character, ProgressionRestKind restKind)
+        => OptionMechanicsRules.GetRestSwapGroups(character, this.Content, restKind)
+            .Select(group => new GameRestSwapGroupMessage
+            {
+                Key = group.Key,
+                Title = group.Title,
+                Prompt = group.Prompt,
+                MinPicks = group.MinPicks,
+                MaxPicks = group.MaxPicks,
+                CurrentOptionIds = group.CurrentOptionIds.ToArray(),
+                Options = group.Options
+                    .Select(option => new GameRestSwapOptionMessage
+                    {
+                        Id = option.Id,
+                        Name = option.Name,
+                        Description = option.Description,
+                    })
+                    .ToArray(),
+            })
+            .ToArray();
+
+    private Dictionary<string, string> BuildExtraSheetRows(Character character, GameState state)
+    {
+        var rows = character.CustomChoices
+            .OrderBy(kvp => kvp.Key, StringComparer.Ordinal)
+            .ToDictionary(
+                kvp => System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(kvp.Key.Replace('-', ' ').Replace(':', ' ')),
+                kvp => string.Join(", ", kvp.Value),
+                StringComparer.Ordinal);
+        var optionState = character.OptionState;
+        if (!string.IsNullOrWhiteSpace(optionState.PactWeaponItemId))
+        {
+            var itemName = this.Content.Items.TryGetValue(optionState.PactWeaponItemId, out var weapon) ? weapon.Name : optionState.PactWeaponItemId;
+            rows["Pact Weapon"] = string.IsNullOrWhiteSpace(optionState.PactWeaponDamageType)
+                ? itemName
+                : $"{itemName} ({optionState.PactWeaponDamageType})";
+        }
+
+        if (!string.IsNullOrWhiteSpace(optionState.FamiliarFormId))
+        {
+            var formName = this.Content.Monsters.TryGetValue(optionState.FamiliarFormId, out var monster) ? monster.Name : optionState.FamiliarFormId;
+            rows["Familiar"] = formName;
+        }
+
+        if (optionState.GazeTargetId is { } gazeTargetId)
+        {
+            var targetName = state.Characters.TryGetValue(gazeTargetId, out var linked) ? linked.Name : gazeTargetId.ToString();
+            rows["Gaze of Two Minds"] = targetName;
+        }
+
+        if (optionState.ProtectorWardIds.Count > 0)
+        {
+            rows["Gift of the Protectors Wards"] = string.Join(", ", optionState.ProtectorWardIds
+                .Select(id => state.Characters.TryGetValue(id, out var ward) ? ward.Name : id.ToString()));
+        }
+
+        if (!string.IsNullOrWhiteSpace(optionState.FamiliarResistanceDamageType))
+        {
+            rows["Familiar Resistance"] = optionState.FamiliarResistanceDamageType;
+        }
+
+        return rows;
     }
 
     private ClassDefinition? ResolveCasterClass(Character character)
@@ -6159,6 +6294,11 @@ public sealed class GameServerRuntime
                 }
             }
 
+            if (!this.TryValidateRestChoiceUpdates(character, ProgressionRestKind.ShortRest, choice.ChoiceUpdates, out error))
+            {
+                return false;
+            }
+
             return true;
         }
 
@@ -6215,6 +6355,36 @@ public sealed class GameServerRuntime
             }
         }
 
+        if (!this.TryValidateRestChoiceUpdates(character, ProgressionRestKind.LongRest, choice.ChoiceUpdates, out error))
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private bool TryValidateRestChoiceUpdates(
+        Character character,
+        ProgressionRestKind restKind,
+        Dictionary<string, string[]>? updates,
+        out string error)
+    {
+        error = string.Empty;
+        if (updates is null || updates.Count == 0)
+        {
+            return true;
+        }
+
+        var converted = updates.ToDictionary(
+            pair => pair.Key,
+            pair => (IReadOnlyList<string>)(pair.Value ?? Array.Empty<string>()),
+            StringComparer.OrdinalIgnoreCase);
+        if (!OptionMechanicsRules.ValidateAndApplyRestSwaps(character, this.Content, restKind, converted, out _, out var errors, out _))
+        {
+            error = string.Join(" ", errors);
+            return false;
+        }
+
         return true;
     }
 
@@ -6245,6 +6415,11 @@ public sealed class GameServerRuntime
                 !string.IsNullOrWhiteSpace(choice.SwapInWeaponMasteryId))
             {
                 details.Add($"Weapon Mastery {this.FormatRestWeaponLabel(choice.SwapOutWeaponMasteryId)} -> {this.FormatRestWeaponLabel(choice.SwapInWeaponMasteryId)}");
+            }
+
+            if (choice.ChoiceUpdates is { Count: > 0 })
+            {
+                details.Add("rest feature choices updated");
             }
 
             if (details.Count > 0)
@@ -6664,6 +6839,37 @@ public sealed class GameServerRuntime
         }
 
         var finalState = completed.State;
+        var progressionRestKind = kind == RestKind.ShortRest ? ProgressionRestKind.ShortRest : ProgressionRestKind.LongRest;
+        foreach (var choice in choices)
+        {
+            if (choice.ChoiceUpdates is not { Count: > 0 } ||
+                !finalState.Characters.TryGetValue(choice.CharacterId, out var restSwapCharacter))
+            {
+                continue;
+            }
+
+            var converted = choice.ChoiceUpdates.ToDictionary(
+                pair => pair.Key,
+                pair => (IReadOnlyList<string>)(pair.Value ?? Array.Empty<string>()),
+                StringComparer.OrdinalIgnoreCase);
+            if (!OptionMechanicsRules.ValidateAndApplyRestSwaps(restSwapCharacter, this.Content, progressionRestKind, converted, out var swappedCharacter, out var swapErrors, out var swapSummaries))
+            {
+                return (false, string.Join(" ", swapErrors), null);
+            }
+
+            finalState = finalState with
+            {
+                Characters = new Dictionary<Guid, Character>(finalState.Characters)
+                {
+                    [choice.CharacterId] = swappedCharacter,
+                },
+            };
+            foreach (var swapSummary in swapSummaries)
+            {
+                notes.Add($"{restSwapCharacter.Name}: {swapSummary}");
+            }
+        }
+
         if (kind == RestKind.LongRest)
         {
             foreach (var choice in choices)
@@ -6759,6 +6965,124 @@ public sealed class GameServerRuntime
         return (true, summary, finalState);
     }
 
+    private static SpellCastSource? ResolveRequestedSpellSource(CombatCastSpellRequest request)
+    {
+        if (request.CastSourceKind is { } kindValue && Enum.IsDefined(typeof(SpellCastSourceKind), kindValue))
+        {
+            var kind = (SpellCastSourceKind)kindValue;
+            return new SpellCastSource(kind, request.SlotLevel, request.CastSourceId);
+        }
+
+        return request.SlotLevel is { } level
+            ? new SpellCastSource(SpellCastSourceKind.SpellSlot, level)
+            : null;
+    }
+
+    private object HandleUseCharacterOption(UseCharacterOptionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty || !state.Characters.TryGetValue(actorId, out var character))
+        {
+            return this.ActionResult(false, "No active character available.", this.BuildGameSnapshot(state));
+        }
+
+        if (state.ActiveCombat is not null)
+        {
+            var (updated, message, success) = this.ApplyCombatAndAdvance(
+                state,
+                new CombatAction(
+                    CombatActionKind.UseOption,
+                    actorId,
+                    TargetId: request.TargetId,
+                    TargetIds: request.TargetIds,
+                    OptionId: request.OptionId,
+                    ItemId: request.ItemId,
+                    OptionDamageType: request.DamageType));
+            session.SetState(updated);
+            return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
+        }
+
+        Character updatedCharacter;
+        string error;
+        string actionMessage;
+        var optionId = request.OptionId.Trim().ToLowerInvariant();
+        if (optionId == "pact-of-the-blade")
+        {
+            if (!OptionMechanicsRules.TryConfigurePactWeapon(character, this.Content, request.ItemId, request.DamageType, out updatedCharacter, out error))
+            {
+                return this.ActionResult(false, error, this.BuildGameSnapshot(state));
+            }
+
+            actionMessage = $"{character.Name} bonds {updatedCharacter.OptionState.PactWeaponItemId} as a pact weapon" +
+                            (string.IsNullOrWhiteSpace(updatedCharacter.OptionState.PactWeaponDamageType)
+                                ? "."
+                                : $" ({updatedCharacter.OptionState.PactWeaponDamageType}).");
+        }
+        else if (optionId == "gaze-of-two-minds")
+        {
+            if (!OptionMechanicsRules.HasOption(character, this.Content, "gaze-of-two-minds"))
+            {
+                return this.ActionResult(false, "Gaze of Two Minds is not known.", this.BuildGameSnapshot(state));
+            }
+
+            if (request.TargetId is not { } gazeId ||
+                gazeId == character.Id ||
+                !state.Party.Active.Any(m => m.CharacterId == gazeId && state.Characters.ContainsKey(gazeId)))
+            {
+                return this.ActionResult(false, "Gaze of Two Minds requires a willing allied character.", this.BuildGameSnapshot(state));
+            }
+
+            updatedCharacter = character with
+            {
+                OptionState = character.OptionState with { GazeTargetId = gazeId },
+            };
+            actionMessage = $"{character.Name} links senses with an ally through Gaze of Two Minds.";
+        }
+        else if (optionId == "gift-of-the-protectors")
+        {
+            var wardIds = request.TargetIds ?? (request.TargetId is { } singleWard ? new[] { singleWard } : new[] { character.Id });
+            if (wardIds.Any(id => !state.Party.Active.Any(m => m.CharacterId == id && state.Characters.ContainsKey(id))))
+            {
+                return this.ActionResult(false, "Gift of the Protectors can only name active-party characters.", this.BuildGameSnapshot(state));
+            }
+
+            if (!OptionMechanicsRules.TryNameProtectorWards(character, this.Content, wardIds, out updatedCharacter, out error))
+            {
+                return this.ActionResult(false, error, this.BuildGameSnapshot(state));
+            }
+
+            actionMessage = $"{character.Name} names {wardIds.Length} creature(s) on the Book of Shadows page.";
+        }
+        else if (optionId == "investment-resistance")
+        {
+            if (!OptionMechanicsRules.TryActivateFamiliarResistance(character, this.Content, request.DamageType, round: null, out updatedCharacter, out error))
+            {
+                return this.ActionResult(false, error, this.BuildGameSnapshot(state));
+            }
+
+            actionMessage = $"{character.Name}'s familiar gains resistance to {updatedCharacter.OptionState.FamiliarResistanceDamageType}.";
+        }
+        else
+        {
+            return this.ActionResult(false, $"Unsupported exploration option activation '{request.OptionId}'.", this.BuildGameSnapshot(state));
+        }
+
+        var characters = new Dictionary<Guid, Character>(state.Characters)
+        {
+            [actorId] = updatedCharacter,
+        };
+        var updatedState = state with { Characters = characters };
+        session.SetState(updatedState);
+        return this.ActionResult(true, actionMessage, this.BuildGameSnapshot(updatedState));
+    }
+
     private object HandleCombatCastSpell(CombatCastSpellRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
@@ -6784,9 +7108,22 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, "Spell id is required.", this.BuildGameSnapshot(state));
         }
 
-        SpellCastSource? source = request.SlotLevel is { } level
-            ? new SpellCastSource(SpellCastSourceKind.SpellSlot, level)
-            : null;
+        var castingActor = state.Characters.GetValueOrDefault(actorId);
+        SpellCastSource? source = ResolveRequestedSpellSource(request);
+        if (source is null && request.UseFeatureCast && castingActor is not null)
+        {
+            var featureOptions = SpellRules.GetCastOptions(
+                castingActor,
+                this.Content,
+                request.SpellId,
+                new SpellCastEnvironment(InCombat: true, FreeHands: 2, HasSpellFocus: true));
+            source = featureOptions.Options.FirstOrDefault(o => o.Source.Kind is SpellCastSourceKind.Innate or SpellCastSourceKind.AtWill or SpellCastSourceKind.FreeCast)?.Source;
+            if (source is null)
+            {
+                return this.ActionResult(false, $"{request.SpellId} has no innate, at-will, or free-cast source available.", this.BuildGameSnapshot(state));
+            }
+        }
+
         GridPosition? origin = request.OriginX is not null || request.OriginY is not null || request.OriginZ is not null
             ? new GridPosition(request.OriginX ?? 0, request.OriginY ?? 0, request.OriginZ ?? 0)
             : null;
@@ -6799,7 +7136,11 @@ public sealed class GameServerRuntime
                 SpellId: request.SpellId,
                 SpellSource: source,
                 TargetIds: request.TargetIds,
-                Origin: origin));
+                Origin: origin,
+                MetamagicOptions: request.MetamagicOptions,
+                MetamagicDamageType: request.MetamagicDamageType,
+                MetamagicTargetId: request.MetamagicTargetId,
+                SummonFormId: request.SummonFormId));
         session.SetState(updated);
         return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
@@ -6924,36 +7265,86 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, $"There are no hostile targets to cast {spell.Name} on.", this.BuildGameSnapshot(state));
         }
 
-        var freeHands = InventoryRules.GetFreeHands(actor.Inventory, this.Content.Items);
-        var hasFocus = InventoryRules.HasSpellFocusOrComponentPouch(actor.Inventory, this.Content.Items);
-        var environment = new SpellCastEnvironment(InCombat: false, FreeHands: freeHands, HasSpellFocus: hasFocus);
-        SpellCastSource? source = request.SlotLevel is { } level
-            ? new SpellCastSource(SpellCastSourceKind.SpellSlot, level)
-            : null;
+        var metamagicCharacter = actor;
+        var modifiers = SpellCastModifiers.None;
+        if ((request.MetamagicOptions is { Length: > 0 }) || !string.IsNullOrWhiteSpace(request.MetamagicDamageType))
+        {
+            if (!OptionMechanicsRules.ResolveMetamagic(
+                    actor,
+                    this.Content,
+                    spell,
+                    request.MetamagicOptions,
+                    request.MetamagicDamageType,
+                    out metamagicCharacter,
+                    out modifiers,
+                    out var metamagicError))
+            {
+                return this.ActionResult(false, metamagicError, this.BuildGameSnapshot(state));
+            }
+        }
+
+        var freeHands = InventoryRules.GetFreeHands(metamagicCharacter.Inventory, this.Content.Items);
+        var derivedEffects = CharacterEffectRules.Derive(metamagicCharacter, this.Content);
+        var hasFocus = InventoryRules.HasSpellFocusOrComponentPouch(metamagicCharacter.Inventory, this.Content.Items) ||
+                       (!string.IsNullOrWhiteSpace(metamagicCharacter.OptionState.PactWeaponItemId) && derivedEffects.PactWeaponSpellcastingFocus);
+        var environment = new SpellCastEnvironment(
+            InCombat: false,
+            FreeHands: freeHands,
+            HasSpellFocus: hasFocus,
+            Subtle: modifiers.Has("subtle-spell"));
+        SpellCastSource? source = ResolveRequestedSpellSource(request);
         if (source is null)
         {
-            var options = SpellRules.GetCastOptions(actor, this.Content, spell.Id, environment);
+            var options = SpellRules.GetCastOptions(metamagicCharacter, this.Content, spell.Id, environment);
             if (!options.CanCast)
             {
                 return this.ActionResult(false, options.Errors.FirstOrDefault() ?? $"Cannot cast {spell.Name}.", this.BuildGameSnapshot(state));
             }
 
-            source = options.Options.FirstOrDefault(o => spell.Level == 0 || o.Source.Kind == SpellCastSourceKind.SpellSlot)?.Source ?? options.Options[0].Source;
+            if (request.UseFeatureCast)
+            {
+                source = options.Options.FirstOrDefault(o => o.Source.Kind is SpellCastSourceKind.Innate or SpellCastSourceKind.AtWill or SpellCastSourceKind.FreeCast)?.Source;
+                if (source is null)
+                {
+                    return this.ActionResult(false, $"{spell.Name} has no innate, at-will, or free-cast source available.", this.BuildGameSnapshot(state));
+                }
+            }
+            else
+            {
+                source = options.Options.FirstOrDefault(o => spell.Level == 0 || o.Source.Kind == SpellCastSourceKind.SpellSlot)?.Source ?? options.Options[0].Source;
+            }
+        }
+
+        string? familiarForm = null;
+        if (string.Equals(spell.Id, "find-familiar", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!OptionMechanicsRules.TryResolveFamiliarForm(metamagicCharacter, this.Content, request.SummonFormId, out var resolvedForm, out var formError))
+            {
+                return this.ActionResult(false, formError, this.BuildGameSnapshot(state));
+            }
+
+            familiarForm = resolvedForm;
         }
 
         SpellCastResult cast;
         try
         {
-            cast = SpellRules.CastSpell(actor, this.Content, spell.Id, source, environment);
+            cast = SpellRules.CastSpell(metamagicCharacter, this.Content, spell.Id, source, environment, modifiers);
         }
         catch (InvalidOperationException ex)
         {
             return this.ActionResult(false, ex.Message, this.BuildGameSnapshot(state));
         }
 
+        var castCharacter = familiarForm is null
+            ? cast.Character
+            : cast.Character with
+            {
+                OptionState = cast.Character.OptionState with { FamiliarFormId = familiarForm },
+            };
         var characters = new Dictionary<Guid, Character>(state.Characters)
         {
-            [actorId] = cast.Character,
+            [actorId] = castCharacter,
         };
         var rng = state.Rng;
         var rolled = SpellRules.RollSpellEffects(spell, cast.EffectiveSlotLevel, actor.Level, rng);
@@ -6962,6 +7353,16 @@ public sealed class GameServerRuntime
         var totalHealing = rolled.Effects
             .Where(e => string.Equals(e.Kind, "healing", StringComparison.OrdinalIgnoreCase) && e.Roll is not null)
             .Sum(e => e.Roll!.Value.Total);
+        var tempHpEffect = rolled.Effects.FirstOrDefault(e =>
+            string.Equals(e.Kind, "temp-hp", StringComparison.OrdinalIgnoreCase) && e.Dice is not null);
+        var totalTempHp = 0;
+        if (tempHpEffect is not null && tempHpEffect.Dice is { } tempDice)
+        {
+            var maximize = derivedEffects.MaximizeTempHpSpells.Contains(spell.Id);
+            totalTempHp = maximize
+                ? (tempDice.Count * tempDice.Sides) + tempDice.Modifier
+                : tempHpEffect.Roll?.Total ?? 0;
+        }
 
         string message;
         if (totalHealing > 0)
@@ -6992,6 +7393,13 @@ public sealed class GameServerRuntime
             message = targetId == actorId
                 ? $"{actor.Name} casts {spell.Name}, restoring {restored} HP ({newHp}/{target.MaxHp})."
                 : $"{actor.Name} casts {spell.Name} on {target.Name}, restoring {restored} HP ({newHp}/{target.MaxHp}).";
+        }
+        else if (totalTempHp > 0)
+        {
+            var updatedActor = characters[actorId];
+            var newTempHp = Math.Max(updatedActor.TemporaryHp, totalTempHp);
+            characters[actorId] = updatedActor with { TemporaryHp = newTempHp };
+            message = $"{actor.Name} casts {spell.Name}, gaining {newTempHp - updatedActor.TemporaryHp} Temporary HP ({newTempHp}).";
         }
         else
         {
@@ -8172,6 +8580,18 @@ public sealed class GameServerRuntime
             var langNames = character.Languages
                 .Select(id => this.Content.Languages.TryGetValue(id, out var l) ? l.Name : id);
             pieces.Add($"Languages: {string.Join(", ", langNames)}");
+        }
+
+        var optionMechanics = OptionMechanicsRules.GetChosenOptions(character, this.Content)
+            .Where(option => string.Equals(option.Feature.Id, feature.Id, StringComparison.OrdinalIgnoreCase) &&
+                             option.Mechanics is not null)
+            .Select(option => OptionMechanicsRules.FormatMechanics(option.Mechanics))
+            .Where(text => !string.IsNullOrWhiteSpace(text))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (optionMechanics.Length > 0)
+        {
+            pieces.Add(string.Join(" ", optionMechanics).Trim('[', ']'));
         }
 
         return pieces.Count == 0

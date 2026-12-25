@@ -339,6 +339,18 @@ public sealed record CombatantState
 
     /// <summary>Gets the readied action held by this combatant, if any.</summary>
     public ReadiedAction? ReadiedAction { get; init; }
+
+    /// <summary>Gets option/feature ids already used this turn (once-per-turn mechanics).</summary>
+    public IReadOnlyList<string> UsedTurnOptions { get; init; } = Array.Empty<string>();
+
+    /// <summary>Gets additional pact-weapon attacks remaining in the current Attack action.</summary>
+    public int ExtraAttacksRemaining { get; init; }
+
+    /// <summary>Gets creature ids attacked by this combatant during the current turn.</summary>
+    public IReadOnlyList<Guid> AttackedThisTurn { get; init; } = Array.Empty<Guid>();
+
+    /// <summary>Gets creature id whose hit activated Multiattack Defense against this combatant this turn.</summary>
+    public Guid? MultiattackDefenseSourceId { get; init; }
 }
 
 /// <summary>Combat action kinds.</summary>
@@ -386,6 +398,9 @@ public enum CombatActionKind
     /// <summary>Accept or pass the current pending reaction window.</summary>
     ReactionResponse,
 
+    /// <summary>Activate a structured choice option with active or triggered mechanics.</summary>
+    UseOption,
+
     /// <summary>End current turn and advance initiative.</summary>
     EndTurn,
 }
@@ -417,6 +432,14 @@ public enum CombatActionKind
 /// <param name="ReadiedPayload">Optional readied payload for Ready actions.</param>
 /// <param name="PendingReactionId">Optional pending reaction window id for ReactionResponse actions.</param>
 /// <param name="AcceptReaction">Whether a ReactionResponse accepts the pending reaction.</param>
+/// <param name="MetamagicOptions">Optional chosen Metamagic option ids applied to a spell cast.</param>
+/// <param name="MetamagicDamageType">Optional Transmuted Spell replacement damage type.</param>
+/// <param name="MetamagicTargetId">Optional Heightened Spell target combatant id.</param>
+/// <param name="OnHitOptions">Optional triggered option ids (Eldritch Smite, Lifedrinker) used on a hit.</param>
+/// <param name="OptionDamageType">Optional damage type choice for an on-hit or option activation.</param>
+/// <param name="OptionId">Option id for UseOption actions.</param>
+/// <param name="ItemId">Optional item id for UseOption actions (Pact of the Blade weapon bond).</param>
+/// <param name="SummonFormId">Optional familiar form id when casting Find Familiar.</param>
 public sealed record CombatAction(
     CombatActionKind Kind,
     Guid ActorId,
@@ -443,7 +466,15 @@ public sealed record CombatAction(
     TriggerSpec? Trigger = null,
     ReadiedPayload? ReadiedPayload = null,
     Guid? PendingReactionId = null,
-    bool AcceptReaction = false);
+    bool AcceptReaction = false,
+    IReadOnlyList<string>? MetamagicOptions = null,
+    string? MetamagicDamageType = null,
+    Guid? MetamagicTargetId = null,
+    IReadOnlyList<string>? OnHitOptions = null,
+    string? OptionDamageType = null,
+    string? OptionId = null,
+    string? ItemId = null,
+    string? SummonFormId = null);
 
 /// <summary>Combat context supplied explicitly to pure combat rules.</summary>
 /// <param name="Content">Loaded game content.</param>

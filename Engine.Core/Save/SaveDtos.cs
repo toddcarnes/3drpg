@@ -328,6 +328,43 @@ public sealed class CharacterDto
     /// <summary>Gets or sets whether the character is dead.</summary>
     [Key(23)]
     public bool IsDead { get; set; }
+
+    /// <summary>Gets or sets canonical runtime state for active structured option mechanics.</summary>
+    [Key(24)]
+    public CharacterOptionStateDto OptionState { get; set; } = new();
+}
+
+/// <summary>Canonical runtime state DTO for active structured option mechanics.</summary>
+[MessagePackObject]
+public sealed class CharacterOptionStateDto
+{
+    /// <summary>Gets or sets bonded Pact of the Blade weapon item id.</summary>
+    [Key(0)]
+    public string? PactWeaponItemId { get; set; }
+
+    /// <summary>Gets or sets Pact of the Blade damage type override.</summary>
+    [Key(1)]
+    public string? PactWeaponDamageType { get; set; }
+
+    /// <summary>Gets or sets conjured familiar form/monster id.</summary>
+    [Key(2)]
+    public string? FamiliarFormId { get; set; }
+
+    /// <summary>Gets or sets Gaze of Two Minds linked target id.</summary>
+    [Key(3)]
+    public Guid? GazeTargetId { get; set; }
+
+    /// <summary>Gets or sets Gift of the Protectors warded creature ids.</summary>
+    [Key(4)]
+    public List<Guid> ProtectorWardIds { get; set; } = new();
+
+    /// <summary>Gets or sets Investment of the Chain Master resistance damage type.</summary>
+    [Key(5)]
+    public string? FamiliarResistanceDamageType { get; set; }
+
+    /// <summary>Gets or sets combat round through which familiar resistance applies.</summary>
+    [Key(6)]
+    public int? FamiliarResistanceRound { get; set; }
 }
 
 /// <summary>Ability scores DTO.</summary>
@@ -672,6 +709,10 @@ public sealed class SpellcastingDto
     /// <summary>Gets or sets active concentration duration.</summary>
     [Key(9)]
     public EffectDurationDto? ActiveConcentrationDuration { get; set; }
+
+    /// <summary>Gets or sets whether Extended Spell grants Advantage on active concentration saves.</summary>
+    [Key(10)]
+    public bool ActiveConcentrationAdvantage { get; set; }
 }
 
 /// <summary>Active effect DTO.</summary>
@@ -1095,6 +1136,22 @@ public sealed class CombatantDto
     /// <summary>Gets or sets readied action, if any.</summary>
     [Key(28)]
     public ReadiedActionDto? ReadiedAction { get; set; }
+
+    /// <summary>Gets or sets option ids already used this turn.</summary>
+    [Key(29)]
+    public List<string> UsedTurnOptions { get; set; } = new();
+
+    /// <summary>Gets or sets remaining extra pact-weapon attacks.</summary>
+    [Key(30)]
+    public int ExtraAttacksRemaining { get; set; }
+
+    /// <summary>Gets or sets creature ids attacked this turn.</summary>
+    [Key(31)]
+    public List<Guid> AttackedThisTurn { get; set; } = new();
+
+    /// <summary>Gets or sets Multiattack Defense source creature id.</summary>
+    [Key(32)]
+    public Guid? MultiattackDefenseSourceId { get; set; }
 }
 
 /// <summary>Combatant allowance DTO.</summary>

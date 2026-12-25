@@ -897,6 +897,7 @@ public static class ExplorationRules
 
         var derived = SkillRules.DeriveProficiencies(observer.ProficiencyGrants);
         var context = new CheckContext(observer.AbilityScores, observer.Level, derived);
+        var checkModifiers = CharacterEffectRules.GetCheckModifiers(observer, content, SkillIds.Perception, Ability.Wisdom);
         var currentRng = state.Rng;
         var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase);
         var doors = new Dictionary<string, DoorRuntimeState>(state.Exploration.Doors, StringComparer.OrdinalIgnoreCase);
@@ -908,7 +909,7 @@ public static class ExplorationRules
                 continue;
             }
 
-            var check = SkillRules.RollSkillCheck(context, SkillIds.Perception, trap.DetectionDC, null, currentRng);
+            var check = SkillRules.RollSkillCheck(context, SkillIds.Perception, trap.DetectionDC, checkModifiers, currentRng);
             currentRng = check.NextRngState;
             if (check.Success)
             {
@@ -924,7 +925,7 @@ public static class ExplorationRules
                 continue;
             }
 
-            var check = SkillRules.RollSkillCheck(context, SkillIds.Perception, door.DetectionDC!.Value, null, currentRng);
+            var check = SkillRules.RollSkillCheck(context, SkillIds.Perception, door.DetectionDC!.Value, checkModifiers, currentRng);
             currentRng = check.NextRngState;
             if (check.Success)
             {
@@ -965,10 +966,11 @@ public static class ExplorationRules
         var derived = SkillRules.DeriveProficiencies(observer.ProficiencyGrants);
         var context = new CheckContext(observer.AbilityScores, observer.Level, derived);
         var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, content);
+        var checkModifiers = CharacterEffectRules.GetCheckModifiers(observer, content, skillId, ability ?? Ability.Dexterity);
         CheckResult check;
         if (skillId is not null)
         {
-            check = SkillRules.RollSkillCheck(context, skillId, trap.DisarmDC, null, state.Rng, ability);
+            check = SkillRules.RollSkillCheck(context, skillId, trap.DisarmDC, checkModifiers, state.Rng, ability);
         }
         else if (toolId is not null)
         {
@@ -976,7 +978,7 @@ public static class ExplorationRules
         }
         else
         {
-            check = SkillRules.RollAbilityCheck(context, ability ?? Ability.Dexterity, trap.DisarmDC, null, state.Rng);
+            check = SkillRules.RollAbilityCheck(context, ability ?? Ability.Dexterity, trap.DisarmDC, checkModifiers, state.Rng);
         }
 
         var traps = new Dictionary<string, TrapRuntimeState>(state.Exploration.Traps, StringComparer.OrdinalIgnoreCase);

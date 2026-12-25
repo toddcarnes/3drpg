@@ -687,6 +687,14 @@ public sealed class CombatAttackRequest
     /// <summary>Gets or sets target combatant id.</summary>
     [Key(2)]
     public Guid TargetId { get; set; }
+
+    /// <summary>Gets or sets optional triggered option ids used on a hit (for example eldritch-smite or lifedrinker).</summary>
+    [Key(3)]
+    public string[]? OnHitOptions { get; set; }
+
+    /// <summary>Gets or sets optional damage type choice for an on-hit option or pact weapon attack.</summary>
+    [Key(4)]
+    public string? OptionDamageType { get; set; }
 }
 
 /// <summary>Request moving the current combat actor one or more grid steps.</summary>
@@ -1699,6 +1707,125 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets death save failures.</summary>
     [Key(67)]
     public int DeathSaveFailures { get; set; }
+
+    /// <summary>Gets or sets structured active/triggered option actions with usage metadata.</summary>
+    [Key(68)]
+    public GameOptionActionMessage[] OptionActions { get; set; } = Array.Empty<GameOptionActionMessage>();
+
+    /// <summary>Gets or sets rest-swap groups available on a Short Rest.</summary>
+    [Key(69)]
+    public GameRestSwapGroupMessage[] ShortRestSwapGroups { get; set; } = Array.Empty<GameRestSwapGroupMessage>();
+
+    /// <summary>Gets or sets rest-swap groups available on a Long Rest.</summary>
+    [Key(70)]
+    public GameRestSwapGroupMessage[] LongRestSwapGroups { get; set; } = Array.Empty<GameRestSwapGroupMessage>();
+}
+
+/// <summary>Player-facing summary of an active/triggered chosen option.</summary>
+[MessagePackObject]
+public sealed class GameOptionActionMessage
+{
+    /// <summary>Gets or sets option id.</summary>
+    [Key(0)]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets mechanic kind.</summary>
+    [Key(3)]
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets activation token.</summary>
+    [Key(4)]
+    public string? Activation { get; set; }
+
+    /// <summary>Gets or sets trigger token.</summary>
+    [Key(5)]
+    public string? Trigger { get; set; }
+
+    /// <summary>Gets or sets resource id.</summary>
+    [Key(6)]
+    public string? Resource { get; set; }
+
+    /// <summary>Gets or sets resource cost.</summary>
+    [Key(7)]
+    public int? Cost { get; set; }
+
+    /// <summary>Gets or sets per-turn limit.</summary>
+    [Key(8)]
+    public int? PerTurn { get; set; }
+
+    /// <summary>Gets or sets recharge token.</summary>
+    [Key(9)]
+    public string? Recharge { get; set; }
+
+    /// <summary>Gets or sets remaining owned uses when tracked.</summary>
+    [Key(10)]
+    public int? RemainingUses { get; set; }
+
+    /// <summary>Gets or sets maximum owned uses when tracked.</summary>
+    [Key(11)]
+    public int? MaxUses { get; set; }
+
+    /// <summary>Gets or sets selected option/sub-choice values.</summary>
+    [Key(12)]
+    public string[] SelectedValues { get; set; } = Array.Empty<string>();
+}
+
+/// <summary>One selectable option in a rest-swap group.</summary>
+[MessagePackObject]
+public sealed class GameRestSwapOptionMessage
+{
+    /// <summary>Gets or sets option id.</summary>
+    [Key(0)]
+    public string Id { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets option display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets option description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+}
+
+/// <summary>One rest-swappable choice group with current selection and options.</summary>
+[MessagePackObject]
+public sealed class GameRestSwapGroupMessage
+{
+    /// <summary>Gets or sets canonical group/sub-choice key.</summary>
+    [Key(0)]
+    public string Key { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets title.</summary>
+    [Key(1)]
+    public string Title { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets prompt.</summary>
+    [Key(2)]
+    public string Prompt { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets minimum picks.</summary>
+    [Key(3)]
+    public int MinPicks { get; set; }
+
+    /// <summary>Gets or sets maximum picks.</summary>
+    [Key(4)]
+    public int MaxPicks { get; set; }
+
+    /// <summary>Gets or sets current selection ids.</summary>
+    [Key(5)]
+    public string[] CurrentOptionIds { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets available options.</summary>
+    [Key(6)]
+    public GameRestSwapOptionMessage[] Options { get; set; } = Array.Empty<GameRestSwapOptionMessage>();
 }
 
 /// <summary>Option summary for a Weapon Mastery swap picker.</summary>
@@ -1846,6 +1973,67 @@ public sealed class CombatCastSpellRequest
     /// <summary>Gets or sets optional spell area origin or direction cell z.</summary>
     [Key(8)]
     public int? OriginZ { get; set; }
+
+    /// <summary>Gets or sets optional chosen Metamagic option ids.</summary>
+    [Key(9)]
+    public string[]? MetamagicOptions { get; set; }
+
+    /// <summary>Gets or sets optional Transmuted Spell replacement damage type.</summary>
+    [Key(10)]
+    public string? MetamagicDamageType { get; set; }
+
+    /// <summary>Gets or sets optional Heightened Spell target combatant id.</summary>
+    [Key(11)]
+    public Guid? MetamagicTargetId { get; set; }
+
+    /// <summary>Gets or sets optional familiar form id when casting Find Familiar.</summary>
+    [Key(12)]
+    public string? SummonFormId { get; set; }
+
+    /// <summary>Gets or sets optional explicit spell cast source kind int value (SpellCastSourceKind).</summary>
+    [Key(13)]
+    public int? CastSourceKind { get; set; }
+
+    /// <summary>Gets or sets optional explicit spell cast source id (free cast source key).</summary>
+    [Key(14)]
+    public string? CastSourceId { get; set; }
+
+    /// <summary>Gets or sets whether to prefer a class-feature cast source (innate/at-will/free cast) without a slot.</summary>
+    [Key(15)]
+    public bool UseFeatureCast { get; set; }
+}
+
+/// <summary>Request activating or configuring a structured choice option in combat or exploration.</summary>
+[MessagePackObject]
+public sealed class UseCharacterOptionRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets option id (pact-of-the-blade, gaze-of-two-minds, gift-of-the-protectors, familiar-attack, investment-resistance).</summary>
+    [Key(2)]
+    public string OptionId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional target combatant/character id.</summary>
+    [Key(3)]
+    public Guid? TargetId { get; set; }
+
+    /// <summary>Gets or sets optional target ids for multi-target option activations.</summary>
+    [Key(4)]
+    public Guid[]? TargetIds { get; set; }
+
+    /// <summary>Gets or sets optional item id (Pact of the Blade weapon bond).</summary>
+    [Key(5)]
+    public string? ItemId { get; set; }
+
+    /// <summary>Gets or sets optional damage type choice.</summary>
+    [Key(6)]
+    public string? DamageType { get; set; }
 }
 
 /// <summary>Request using a consumable item (such as a Potion of Healing) in combat or exploration.</summary>
@@ -1905,6 +2093,10 @@ public sealed class RestCharacterChoiceMessage
     /// <summary>Gets or sets optional new weapon item id to master on a Long Rest.</summary>
     [Key(4)]
     public string? SwapInWeaponMasteryId { get; set; }
+
+    /// <summary>Gets or sets optional rest-swap choice updates keyed by canonical feature or sub-choice key.</summary>
+    [Key(5)]
+    public Dictionary<string, string[]>? ChoiceUpdates { get; set; }
 }
 
 /// <summary>Request taking a Short Rest (1 hour, optional party Hit Dice/spell preparation) or Long Rest (8 hours) out of combat.</summary>

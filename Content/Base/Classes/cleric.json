@@ -100,8 +100,27 @@
                   "name": "Thaumaturge",
                   "description": "You know one extra Cleric cantrip and gain a bonus to Intelligence (Arcana or Religion) checks equal to your Wisdom modifier (minimum 1).",
                   "effects": [
-                    "deferred:divine-order-thaumaturge"
-                  ]
+                    "granted-cantrip:subchoice",
+                    "skill-bonus:arcana:wisdom-mod-min1",
+                    "skill-bonus:religion:wisdom-mod-min1"
+                  ],
+                  "subChoices": [
+                    {
+                      "kind": "cantrip",
+                      "count": 1,
+                      "key": "cantrip",
+                      "spellSource": "classList",
+                      "spellLists": [
+                        "cleric"
+                      ],
+                      "prompt": "Choose one extra Cleric cantrip."
+                    }
+                  ],
+                  "mechanics": {
+                    "kind": "passive",
+                    "trigger": "choose-divine-order",
+                    "targeting": "self"
+                  }
                 }
               ],
               "prompt": "Divine Order: Choose Protector or Thaumaturge.",
@@ -291,16 +310,30 @@
                   "name": "Divine Strike",
                   "description": "Once on each of your turns when you hit with a weapon attack, you can deal an extra 1d8 Necrotic or Radiant damage.",
                   "effects": [
-                    "deferred:blessed-strikes-divine-strike"
-                  ]
+                    "weapon-hit-bonus:divine-strike:1d8:necrotic,radiant:once-per-turn:weapon"
+                  ],
+                  "mechanics": {
+                    "kind": "triggered",
+                    "activation": "on-hit",
+                    "trigger": "hit-with-weapon",
+                    "perTurn": 1,
+                    "targeting": "creature",
+                    "damageDice": "1d8",
+                    "damageType": "Necrotic,Radiant"
+                  }
                 },
                 {
                   "id": "potent-spellcasting",
                   "name": "Potent Spellcasting",
                   "description": "Add your Wisdom modifier to the damage you deal with any Cleric cantrip.",
                   "effects": [
-                    "deferred:blessed-strikes-potent-spellcasting"
-                  ]
+                    "spell-damage-bonus:cantrip-class:cleric:wisdom-mod"
+                  ],
+                  "mechanics": {
+                    "kind": "passive",
+                    "trigger": "cast-cleric-cantrip",
+                    "targeting": "creature"
+                  }
                 }
               ],
               "prompt": "Blessed Strikes: Choose Divine Strike or Potent Spellcasting."
@@ -414,7 +447,8 @@
             "kind": "spellcasting",
             "trigger": "When you cast a Cleric cantrip and deal damage to a creature with it, you can give vitality to yourself or another creature with",
             "effects": [
-              "spells"
+              "weapon-hit-bonus-upgrade:divine-strike:2d8",
+              "cantrip-damage-temp-hp:cleric:2"
             ]
           }
         }

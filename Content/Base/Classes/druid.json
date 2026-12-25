@@ -112,8 +112,27 @@
                   "name": "Magician",
                   "description": "You know one extra Druid cantrip and gain a bonus to Intelligence (Arcana or Nature) checks equal to your Wisdom modifier (minimum 1).",
                   "effects": [
-                    "deferred:primal-order-magician"
-                  ]
+                    "granted-cantrip:subchoice",
+                    "skill-bonus:arcana:wisdom-mod-min1",
+                    "skill-bonus:nature:wisdom-mod-min1"
+                  ],
+                  "subChoices": [
+                    {
+                      "kind": "cantrip",
+                      "count": 1,
+                      "key": "cantrip",
+                      "spellSource": "classList",
+                      "spellLists": [
+                        "druid"
+                      ],
+                      "prompt": "Choose one extra Druid cantrip."
+                    }
+                  ],
+                  "mechanics": {
+                    "kind": "passive",
+                    "trigger": "choose-primal-order",
+                    "targeting": "self"
+                  }
                 },
                 {
                   "id": "warden",
@@ -323,16 +342,30 @@
                   "name": "Potent Spellcasting",
                   "description": "Add your Wisdom modifier to the damage you deal with any Druid cantrip.",
                   "effects": [
-                    "deferred:elemental-fury-potent-spellcasting"
-                  ]
+                    "spell-damage-bonus:cantrip-class:druid:wisdom-mod"
+                  ],
+                  "mechanics": {
+                    "kind": "passive",
+                    "trigger": "cast-druid-cantrip",
+                    "targeting": "creature"
+                  }
                 },
                 {
                   "id": "primal-strike",
                   "name": "Primal Strike",
                   "description": "Once per turn when you hit with a weapon or Beast form attack, deal an extra 1d8 Cold, Fire, Lightning, or Thunder damage.",
                   "effects": [
-                    "deferred:elemental-fury-primal-strike"
-                  ]
+                    "weapon-hit-bonus:primal-strike:1d8:cold,fire,lightning,thunder:once-per-turn:weapon-or-beast"
+                  ],
+                  "mechanics": {
+                    "kind": "triggered",
+                    "activation": "on-hit",
+                    "trigger": "hit-with-weapon-or-beast",
+                    "perTurn": 1,
+                    "targeting": "creature",
+                    "damageDice": "1d8",
+                    "damageType": "Cold,Fire,Lightning,Thunder"
+                  }
                 }
               ],
               "prompt": "Elemental Fury: Choose Potent Spellcasting or Primal Strike."
@@ -469,7 +502,8 @@
             "kind": "spellcasting",
             "trigger": "When you cast a Druid cantrip with a range of 10 feet or greater, the spell’s range increases by 300 feet",
             "effects": [
-              "spells"
+              "weapon-hit-bonus-upgrade:primal-strike:2d8",
+              "spell-range-bonus:cantrip-class-ranged:druid:300"
             ]
           }
         }
@@ -920,39 +954,84 @@
                       "name": "Arid Land",
                       "description": "You always have the Arid Land circle spells prepared for your Druid level and lower.",
                       "effects": [
-                        "deferred:circle-of-land-arid"
-                      ]
+                        "always-prepared-at-level:druid:3:blur",
+                        "always-prepared-at-level:druid:3:burning-hands",
+                        "always-prepared-at-level:druid:3:fire-bolt",
+                        "always-prepared-at-level:druid:5:fireball",
+                        "always-prepared-at-level:druid:7:blight",
+                        "always-prepared-at-level:druid:9:wall-of-stone"
+                      ],
+                      "mechanics": {
+                        "kind": "passive",
+                        "trigger": "finish-long-rest",
+                        "recharge": "long-rest",
+                        "targeting": "self"
+                      }
                     },
                     {
                       "id": "polar",
                       "name": "Polar Land",
                       "description": "You always have the Polar Land circle spells prepared for your Druid level and lower.",
                       "effects": [
-                        "deferred:circle-of-land-polar"
-                      ]
+                        "always-prepared-at-level:druid:3:fog-cloud",
+                        "always-prepared-at-level:druid:3:hold-person",
+                        "always-prepared-at-level:druid:3:ray-of-frost",
+                        "always-prepared-at-level:druid:5:sleet-storm",
+                        "always-prepared-at-level:druid:7:ice-storm",
+                        "always-prepared-at-level:druid:9:cone-of-cold"
+                      ],
+                      "mechanics": {
+                        "kind": "passive",
+                        "trigger": "finish-long-rest",
+                        "recharge": "long-rest",
+                        "targeting": "self"
+                      }
                     },
                     {
                       "id": "temperate",
                       "name": "Temperate Land",
                       "description": "You always have the Temperate Land circle spells prepared for your Druid level and lower.",
                       "effects": [
-                        "deferred:circle-of-land-temperate"
-                      ]
+                        "always-prepared-at-level:druid:3:misty-step",
+                        "always-prepared-at-level:druid:3:shocking-grasp",
+                        "always-prepared-at-level:druid:3:sleep",
+                        "always-prepared-at-level:druid:5:lightning-bolt",
+                        "always-prepared-at-level:druid:7:freedom-of-movement",
+                        "always-prepared-at-level:druid:9:tree-stride"
+                      ],
+                      "mechanics": {
+                        "kind": "passive",
+                        "trigger": "finish-long-rest",
+                        "recharge": "long-rest",
+                        "targeting": "self"
+                      }
                     },
                     {
                       "id": "tropical",
                       "name": "Tropical Land",
                       "description": "You always have the Tropical Land circle spells prepared for your Druid level and lower.",
                       "effects": [
-                        "deferred:circle-of-land-tropical"
-                      ]
+                        "always-prepared-at-level:druid:3:acid-splash",
+                        "always-prepared-at-level:druid:3:ray-of-sickness",
+                        "always-prepared-at-level:druid:3:web",
+                        "always-prepared-at-level:druid:5:stinking-cloud",
+                        "always-prepared-at-level:druid:7:polymorph",
+                        "always-prepared-at-level:druid:9:insect-plague"
+                      ],
+                      "mechanics": {
+                        "kind": "passive",
+                        "trigger": "finish-long-rest",
+                        "recharge": "long-rest",
+                        "targeting": "self"
+                      }
                     }
                   ],
                   "prompt": "Circle of the Land Spells: Choose a land type."
                 },
                 "effects": [
-                  "deferred:circle-of-land-rest-swap"
-                ]
+                  "rest-swap:circle-of-the-land"
+                ],
+                "restSwappable": true
               }
             },
             {

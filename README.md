@@ -69,7 +69,7 @@ dotnet run --project Engine.Server
 
 ## Testing & Coverage
 
-Run the full test suite (666 unit, property-based, server, and integration tests):
+Run the full test suite (679 unit, property-based, server, and integration tests):
 
 ```bash
 dotnet test RPGEngine.slnx -c Release --collect:"XPlat Code Coverage" --results-directory TestResults

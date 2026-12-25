@@ -429,8 +429,10 @@
             "effects": [
               "always-prepared:level-1",
               "always-prepared:level-2",
-              "deferred:spell-mastery-free-cast"
-            ]
+              "at-will:level-1",
+              "at-will:level-2"
+            ],
+            "restSwappable": true
           }
         }
       ],
@@ -490,7 +492,7 @@
           "mechanics": {
             "kind": "passive",
             "trigger": "When you do so, you can’t cast them in this way again until you finish a Short or Long Rest",
-            "recharge": "long-rest",
+            "recharge": "short-or-long-rest",
             "choiceSpec": {
               "kind": "spell",
               "count": 2,
@@ -501,7 +503,7 @@
             },
             "effects": [
               "always-prepared:choice",
-              "deferred:signature-spells-free-cast"
+              "free-cast:choice:short-or-long-rest"
             ]
           }
         }
@@ -854,7 +856,7 @@
                 },
                 "effects": [
                   "spellbook-add:choice",
-                  "deferred:evocation-savant-future-additions"
+                  "spellbook-add-per-slot-level:evocation"
                 ]
               }
             },

@@ -72,8 +72,22 @@ public sealed record ClassDefinition(
     IReadOnlyDictionary<int, ClassLevelFeatures> LevelFeatures,
     SpellcastingInfo? Spellcasting = null,
     IReadOnlyList<SubclassDefinition>? Subclasses = null,
-    IReadOnlyDictionary<string, IReadOnlyList<ChoiceOptionDefinition>>? ChoiceOptionSets = null)
+    IReadOnlyDictionary<string, IReadOnlyList<ChoiceOptionDefinition>>? ChoiceOptionSets = null,
+    IReadOnlyList<ClassResourceDefinition>? Resources = null)
     : ContentDefinition(Id, Name, Description);
+
+/// <summary>Content-defined class resource pool scaled by class level (for example Sorcery Points).</summary>
+/// <param name="Id">Canonical resource id used by option mechanics and runtime feature resources.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="FeatureId">Optional owning feature id for sheet display.</param>
+/// <param name="Recharge">Recharge timing token (short-rest, long-rest, short-or-long-rest).</param>
+/// <param name="MaxByLevel">Maximum resource points keyed by class level.</param>
+public sealed record ClassResourceDefinition(
+    string Id,
+    string Name,
+    string? FeatureId = null,
+    string? Recharge = null,
+    IReadOnlyDictionary<int, int>? MaxByLevel = null);
 
 /// <summary>
 /// Features gained at a specific class level
@@ -129,7 +143,43 @@ public sealed record ChoiceOptionDefinition(
     ChoiceOptionPrerequisites? Prerequisites = null,
     IReadOnlyList<string>? Effects = null,
     IReadOnlyList<ChoiceSpec>? SubChoices = null,
-    string? DeferredMechanics = null);
+    string? DeferredMechanics = null,
+    ChoiceOptionMechanicsDefinition? Mechanics = null);
+
+/// <summary>Structured activation, trigger, usage, and effect metadata for a selectable option.</summary>
+/// <param name="Kind">Mechanic kind (passive, active, triggered, modifier, rest-swap).</param>
+/// <param name="Activation">Action cost token (action, bonus-action, reaction, free, rest).</param>
+/// <param name="Trigger">Trigger token (for example hit-with-pact-weapon, on-cast, rest).</param>
+/// <param name="Resource">Optional resource id (sorcery-points, pact-slot, hit-die, option resource).</param>
+/// <param name="Cost">Optional resource cost.</param>
+/// <param name="Uses">Optional per-rest uses when the option owns a resource.</param>
+/// <param name="PerTurn">Optional per-turn use limit.</param>
+/// <param name="Recharge">Optional recharge timing token (short-rest, long-rest, short-or-long-rest, per-turn).</param>
+/// <param name="Targeting">Optional targeting token (self, creature, weapon, spell, ...).</param>
+/// <param name="SaveAbility">Optional saving throw ability for option effects.</param>
+/// <param name="DamageDice">Optional damage dice for option effects.</param>
+/// <param name="DamageType">Optional damage type for option effects.</param>
+/// <param name="ConditionId">Optional condition id applied by the option.</param>
+/// <param name="DurationRounds">Optional condition duration in rounds.</param>
+/// <param name="RestSwappable">Whether this option/sub-choice can be replaced during a matching rest.</param>
+/// <param name="Effects">Structured effect tokens resolved by runtime rules.</param>
+public sealed record ChoiceOptionMechanicsDefinition(
+    string Kind,
+    string? Activation = null,
+    string? Trigger = null,
+    string? Resource = null,
+    int? Cost = null,
+    int? Uses = null,
+    int? PerTurn = null,
+    string? Recharge = null,
+    string? Targeting = null,
+    string? SaveAbility = null,
+    string? DamageDice = null,
+    string? DamageType = null,
+    string? ConditionId = null,
+    int? DurationRounds = null,
+    bool RestSwappable = false,
+    IReadOnlyList<string>? Effects = null);
 
 /// <summary>Unified structured choice specification (feature-level or option-scoped).</summary>
 public sealed record ChoiceSpec(
@@ -230,7 +280,8 @@ public sealed record ClassFeatureMechanics(
     string? ChoiceGrant = null,
     bool SkillReferencesRestricted = false,
     ChoiceSpec? ChoiceSpec = null,
-    IReadOnlyList<ChoiceSpec>? ChoiceSpecs = null);
+    IReadOnlyList<ChoiceSpec>? ChoiceSpecs = null,
+    bool RestSwappable = false);
 
 public enum FeatureType
 {
