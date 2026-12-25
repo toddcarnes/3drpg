@@ -20,7 +20,7 @@ using SRDExtractor.Models;
 internal static class Program
 {
     private static readonly string PdfPath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "docs", "reference", "SRD_CC_v5.2.1.pdf"));
-    private static readonly string OutputRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Content"));
+    private static readonly string DefaultOutputRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "Content", "Base"));
 
     // Schema-compliant serialization: camelCase property names, nulls omitted,
     // PageNumber excluded via [JsonIgnore] on the model
@@ -39,11 +39,18 @@ internal static class Program
     public static async Task<int> Main(string[] args)
     {
         var extractType = args.Length > 0 ? args[0] : "all";
-        var outputDir = args.Length > 1 ? args[1] : OutputRoot;
+        var isDebugMode = extractType.Equals("debug", StringComparison.OrdinalIgnoreCase) ||
+            extractType.Equals("debugfull", StringComparison.OrdinalIgnoreCase) ||
+            extractType.Equals("debugwords", StringComparison.OrdinalIgnoreCase);
+        var outputDir = !isDebugMode && args.Length > 1 ? Path.GetFullPath(args[1]) : DefaultOutputRoot;
 
         Console.WriteLine("SRD 5.2.1 Data Extractor");
         Console.WriteLine($"PDF: {PdfPath}");
-        Console.WriteLine($"Output: {outputDir}");
+        if (!isDebugMode)
+        {
+            Console.WriteLine($"Output: {outputDir}");
+        }
+
         Console.WriteLine($"Mode: {extractType}");
 
         if (!File.Exists(PdfPath))
@@ -60,28 +67,28 @@ internal static class Program
             switch (extractType.ToLowerInvariant())
             {
                 case "classes":
-                    await ExtractClasses(document);
+                    await ExtractClasses(document, outputDir);
                     break;
                 case "spells":
-                    await ExtractSpells(document);
+                    await ExtractSpells(document, outputDir);
                     break;
                 case "monsters":
-                    await ExtractMonsters(document);
+                    await ExtractMonsters(document, outputDir);
                     break;
                 case "species":
-                    await ExtractSpecies(document);
+                    await ExtractSpecies(document, outputDir);
                     break;
                 case "items":
-                    await ExtractItems(document);
+                    await ExtractItems(document, outputDir);
                     break;
                 case "backgrounds":
-                    await ExtractBackgrounds(document);
+                    await ExtractBackgrounds(document, outputDir);
                     break;
                 case "feats":
-                    await ExtractFeats(document);
+                    await ExtractFeats(document, outputDir);
                     break;
                 case "core":
-                    await ExtractCore(document);
+                    await ExtractCore(document, outputDir);
                     break;
                 case "debug":
                     DebugPage(document, args.Length > 1 ? int.Parse(args[1]) : 107);
@@ -94,7 +101,7 @@ internal static class Program
                     break;
                 case "all":
                 default:
-                    await ExtractAll(document);
+                    await ExtractAll(document, outputDir);
                     break;
             }
 
@@ -151,38 +158,38 @@ internal static class Program
         }
     }
 
-    private static async Task ExtractAll(PdfDocument document)
+    private static async Task ExtractAll(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n=== FULL SRD 5.2.1 EXTRACTION ===");
 
-        await ExtractClasses(document);
-        await ExtractSpecies(document);
-        await ExtractSpells(document);
-        await ExtractMonsters(document);
-        await ExtractItems(document);
-        await ExtractBackgrounds(document);
-        await ExtractFeats(document);
+        await ExtractClasses(document, outputRoot);
+        await ExtractSpecies(document, outputRoot);
+        await ExtractSpells(document, outputRoot);
+        await ExtractMonsters(document, outputRoot);
+        await ExtractItems(document, outputRoot);
+        await ExtractBackgrounds(document, outputRoot);
+        await ExtractFeats(document, outputRoot);
 
         Console.WriteLine("\nFull extraction complete!");
     }
 
-    private static async Task ExtractCore(PdfDocument document)
+    private static async Task ExtractCore(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n=== Extracting Core Content (classes + species) ===");
 
-        await ExtractClasses(document);
-        await ExtractSpecies(document);
+        await ExtractClasses(document, outputRoot);
+        await ExtractSpecies(document, outputRoot);
 
         Console.WriteLine("\nCore extraction complete!");
     }
 
-    private static async Task ExtractClasses(PdfDocument document)
+    private static async Task ExtractClasses(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n--- Extracting Classes ---");
         var extractor = new ClassExtractor(document);
         var classes = extractor.ExtractAll();
 
-        var outputDir = Path.Combine(OutputRoot, "Classes");
+        var outputDir = Path.Combine(outputRoot, "Classes");
         Directory.CreateDirectory(outputDir);
 
         foreach (var cls in classes)
@@ -194,13 +201,13 @@ internal static class Program
         }
     }
 
-    private static async Task ExtractSpecies(PdfDocument document)
+    private static async Task ExtractSpecies(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n--- Extracting Species ---");
         var extractor = new SpeciesExtractor(document);
         var species = extractor.ExtractAll();
 
-        var outputDir = Path.Combine(OutputRoot, "Species");
+        var outputDir = Path.Combine(outputRoot, "Species");
         Directory.CreateDirectory(outputDir);
 
         foreach (var entry in species)
@@ -212,13 +219,13 @@ internal static class Program
         }
     }
 
-    private static async Task ExtractSpells(PdfDocument document)
+    private static async Task ExtractSpells(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n--- Extracting All Spells ---");
         var extractor = new SpellExtractor(document);
         var spells = extractor.ExtractAll();
 
-        var outputDir = Path.Combine(OutputRoot, "Spells");
+        var outputDir = Path.Combine(outputRoot, "Spells");
         Directory.CreateDirectory(outputDir);
 
         foreach (var spell in spells)
@@ -232,13 +239,13 @@ internal static class Program
         Console.WriteLine($"  Total spells extracted: {spells.Count}");
     }
 
-    private static async Task ExtractMonsters(PdfDocument document)
+    private static async Task ExtractMonsters(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n--- Extracting All Monsters ---");
         var extractor = new MonsterExtractor(document);
         var monsters = extractor.ExtractAll();
 
-        var outputDir = Path.Combine(OutputRoot, "Monsters");
+        var outputDir = Path.Combine(outputRoot, "Monsters");
         Directory.CreateDirectory(outputDir);
 
         foreach (var monster in monsters)
@@ -252,13 +259,13 @@ internal static class Program
         Console.WriteLine($"  Total monsters extracted: {monsters.Count}");
     }
 
-    private static async Task ExtractItems(PdfDocument document)
+    private static async Task ExtractItems(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n--- Extracting Items ---");
         var extractor = new ItemExtractor(document);
         var items = extractor.ExtractAll();
 
-        var outputDir = Path.Combine(OutputRoot, "Items");
+        var outputDir = Path.Combine(outputRoot, "Items");
         Directory.CreateDirectory(outputDir);
 
         foreach (var item in items)
@@ -270,13 +277,13 @@ internal static class Program
         }
     }
 
-    private static async Task ExtractBackgrounds(PdfDocument document)
+    private static async Task ExtractBackgrounds(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n--- Extracting Backgrounds ---");
         var extractor = new BackgroundFeatExtractor(document);
         var backgrounds = extractor.ExtractBackgrounds();
 
-        var outputDir = Path.Combine(OutputRoot, "Backgrounds");
+        var outputDir = Path.Combine(outputRoot, "Backgrounds");
         Directory.CreateDirectory(outputDir);
 
         foreach (var bg in backgrounds)
@@ -288,13 +295,13 @@ internal static class Program
         }
     }
 
-    private static async Task ExtractFeats(PdfDocument document)
+    private static async Task ExtractFeats(PdfDocument document, string outputRoot)
     {
         Console.WriteLine("\n--- Extracting Feats ---");
         var extractor = new BackgroundFeatExtractor(document);
         var feats = extractor.ExtractFeats();
 
-        var outputDir = Path.Combine(OutputRoot, "Feats");
+        var outputDir = Path.Combine(outputRoot, "Feats");
         Directory.CreateDirectory(outputDir);
 
         foreach (var feat in feats)

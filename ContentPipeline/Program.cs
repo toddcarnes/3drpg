@@ -11,15 +11,13 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Engine.Core.Content;
-using Engine.Core.Rules;
 using MessagePack;
 using NJsonSchema;
 
 namespace ContentPipeline;
 
 /// <summary>
-/// Content Pipeline - compiles JSON content to MessagePack for release builds.
-/// Runs as MSBuild target during build.
+/// Content Pipeline - validates and compiles Content Packs to MessagePack and .3drpgpack archives.
 /// </summary>
 internal static class Program
 {
@@ -145,136 +143,7 @@ internal static class Program
             }
 
             // Multi-pack layout (Content/Base/pack.json, Content/Campaigns/*, Content/Mods/*)
-            var baseManifestPath = Path.Combine(contentRoot, "Base", "pack.json");
-            if (File.Exists(baseManifestPath))
-            {
-                return await RunMultiPackPipelineAsync(contentRoot, outputDir, schemasDir, schemas, devMode);
-            }
-
-            // Process each content type (legacy flat layout)
-            var allContent = new Dictionary<string, JsonElement>();
-            var allErrors = new List<string>();
-
-            foreach (var type in ContentTypes)
-            {
-                var typeDir = Path.Combine(contentRoot, type);
-                if (!Directory.Exists(typeDir))
-                {
-                    Console.WriteLine($"Content directory not found (skipping): {typeDir}");
-                    continue;
-                }
-
-                var files = Directory.GetFiles(typeDir, "*.json");
-                Console.WriteLine($"Processing {files.Length} files in {type}...");
-
-                foreach (var file in files)
-                {
-                    try
-                    {
-                        var json = await File.ReadAllTextAsync(file);
-                        var schema = schemas[type];
-                        var validationErrors = schema.Validate(json);
-
-                        if (validationErrors.Count > 0)
-                        {
-                            foreach (var err in validationErrors)
-                            {
-                                allErrors.Add($"{type}/{Path.GetFileName(file)}: {err.Kind} - {err.Property} - {err}");
-                            }
-
-                            continue;
-                        }
-
-                        // Store for cross-reference validation
-                        var parsed = JsonSerializer.Deserialize<JsonElement>(json);
-                        allContent[$"{type}/{Path.GetFileNameWithoutExtension(file)}"] = parsed;
-                        Console.WriteLine($"  Validated: {Path.GetFileName(file)}");
-                    }
-                    catch (Exception ex)
-                    {
-                        allErrors.Add($"{type}/{Path.GetFileName(file)}: {ex.Message}");
-                    }
-                }
-            }
-
-            // Cross-reference validation
-            Console.WriteLine("Running cross-reference validation...");
-            var crossRefErrors = ValidateCrossReferences(allContent);
-            allErrors.AddRange(crossRefErrors);
-
-            if (allErrors.Count == 0)
-            {
-                Console.WriteLine("Running dialogue, quest graph, world-state, faction/guild, crime/justice, merchant/economy, and procedural content validation...");
-                var loader = new JsonContentLoader(contentRoot);
-                var loadedContent = await loader.LoadAsync();
-                allErrors.AddRange(DialogueQuestContentValidator.Validate(loadedContent));
-                allErrors.AddRange(FactionGuildContentValidator.Validate(loadedContent));
-                allErrors.AddRange(CrimeJusticeContentValidator.Validate(loadedContent));
-                allErrors.AddRange(MerchantEconomyContentValidator.Validate(loadedContent));
-                allErrors.AddRange(ProceduralContentValidator.Validate(loadedContent));
-            }
-
-            if (allErrors.Count > 0)
-            {
-                Console.Error.WriteLine("\nVALIDATION ERRORS:");
-                foreach (var err in allErrors)
-                {
-                    Console.Error.WriteLine($"  {err}");
-                }
-
-                return 1;
-            }
-
-            Console.WriteLine("\nAll validation passed!");
-
-            if (!devMode)
-            {
-                // Compile to MessagePack
-                Console.WriteLine("Compiling to MessagePack...");
-                Directory.CreateDirectory(outputDir);
-
-                // Serialize each content type to MessagePack
-                foreach (var type in ContentTypes)
-                {
-                    var typeContent = allContent
-                        .Where(kvp => kvp.Key.StartsWith(type + "/"))
-                        .ToDictionary(kvp => kvp.Key.Split('/')[1], kvp => (object?)JsonElementToNative(kvp.Value));
-
-                    if (typeContent.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    var outputPath = Path.Combine(outputDir, $"{type.ToLowerInvariant()}.msgpack");
-                    var bytes = MessagePackSerializer.Serialize(typeContent);
-                    await File.WriteAllBytesAsync(outputPath, bytes);
-                    Console.WriteLine($"  Wrote {typeContent.Count} {type} to {outputPath}");
-                }
-
-                // Write manifest
-                var manifest = new
-                {
-                    Version = new { Major = 1, Minor = 0, Patch = 0 },
-                    GeneratedAt = DateTime.UtcNow,
-                    ContentTypes = ContentTypes
-                        .Where(t => allContent.Any(k => k.Key.StartsWith(t + "/")))
-                        .ToArray(),
-                    FileHashes = ContentTypes
-                        .Where(t => File.Exists(Path.Combine(outputDir, $"{t.ToLowerInvariant()}.msgpack")))
-                        .ToDictionary(t => t, t => ComputeHash(Path.Combine(outputDir, $"{t.ToLowerInvariant()}.msgpack")))
-                };
-
-                var manifestPath = Path.Combine(outputDir, "manifest.json");
-                await File.WriteAllTextAsync(manifestPath, JsonSerializer.Serialize(manifest, new JsonSerializerOptions { WriteIndented = true }));
-                Console.WriteLine($"  Wrote manifest to {manifestPath}");
-            }
-            else
-            {
-                Console.WriteLine("Dev mode: skipping MessagePack compilation (hot reload enabled)");
-            }
-
-            Console.WriteLine("\nContent pipeline completed successfully!");
-            return 0;
+            return await RunMultiPackPipelineAsync(contentRoot, outputDir, schemasDir, schemas, devMode);
         }
         catch (Exception ex)
         {

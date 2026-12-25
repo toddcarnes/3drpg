@@ -32,17 +32,8 @@ public sealed class ServerOptions
     /// <summary>Gets or sets TCP port.</summary>
     public int Port { get; set; } = 7777;
 
-    /// <summary>Gets or sets simulation tick rate (Hz).</summary>
-    public int TickRateHz { get; set; } = 20;
-
-    /// <summary>Gets or sets max Players per game.</summary>
-    public int MaxPlayersPerGame { get; set; } = 6;
-
     /// <summary>Gets or sets content directory path.</summary>
     public string ContentPath { get; set; } = "Content";
-
-    /// <summary>Gets or sets dev-mode JSON hot reload flag.</summary>
-    public bool DevMode { get; set; }
 
     /// <summary>Gets or sets optional data root directory override.</summary>
     public string? DataDirectory { get; set; }
@@ -58,12 +49,6 @@ public sealed class ServerOptions
 
     /// <summary>Gets or sets autosave interval.</summary>
     public TimeSpan AutoSaveInterval { get; set; } = TimeSpan.FromMinutes(5);
-
-    /// <summary>Gets or sets HMAC state-message signing flag.</summary>
-    public bool HmacEnabled { get; set; } = true;
-
-    /// <summary>Gets or sets client timeout.</summary>
-    public TimeSpan ClientTimeout { get; set; } = TimeSpan.FromSeconds(30);
 
     /// <summary>Gets or sets optional idle shutdown timeout after the last client disconnects (Zero disables).</summary>
     public TimeSpan IdleShutdownTimeout { get; set; } = TimeSpan.Zero;
