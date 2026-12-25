@@ -766,6 +766,33 @@ internal static class Program
                     }
                 }
             }
+
+            if (mechanics.TryGetProperty("choiceSpec", out var choiceSpec) && choiceSpec.ValueKind == JsonValueKind.Object)
+            {
+                ValidateMechanicsReferences(context, choiceSpec);
+            }
+
+            if (mechanics.TryGetProperty("choiceSpecs", out var choiceSpecs) && choiceSpecs.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var spec in choiceSpecs.EnumerateArray())
+                {
+                    if (spec.ValueKind == JsonValueKind.Object)
+                    {
+                        ValidateMechanicsReferences(context, spec);
+                    }
+                }
+            }
+
+            if (mechanics.TryGetProperty("subChoices", out var subChoices) && subChoices.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var subChoice in subChoices.EnumerateArray())
+                {
+                    if (subChoice.ValueKind == JsonValueKind.Object)
+                    {
+                        ValidateMechanicsReferences(context, subChoice);
+                    }
+                }
+            }
         }
 
         void ValidateToolProficiencyReferences(string context, JsonElement references)
@@ -1212,11 +1239,20 @@ internal static class Program
                 var traitContext = $"{context}/{trait.GetProperty("id").GetString()}";
                 ValidateMechanicsReferences(traitContext, mechanics);
                 if (mechanics.TryGetProperty("kind", out var kindElement) &&
-                    string.Equals(kindElement.GetString(), "skill-proficiency", StringComparison.Ordinal) &&
-                    !mechanics.TryGetProperty("skillReferences", out _) &&
-                    (!mechanics.TryGetProperty("choiceCount", out var choiceElement) || !choiceElement.TryGetInt32(out var choices) || choices < 1))
+                    string.Equals(kindElement.GetString(), "skill-proficiency", StringComparison.Ordinal))
                 {
-                    errors.Add($"{traitContext}: skill-proficiency mechanics requires skillReferences or choiceCount >= 1");
+                    var hasLegacyChoice = mechanics.TryGetProperty("skillReferences", out _) ||
+                        (mechanics.TryGetProperty("choiceCount", out var choiceElement) && choiceElement.TryGetInt32(out var choices) && choices >= 1);
+                    var hasStructuredChoice = mechanics.TryGetProperty("choiceSpec", out var choiceSpec) &&
+                        choiceSpec.ValueKind == JsonValueKind.Object &&
+                        choiceSpec.TryGetProperty("kind", out var specKind) &&
+                        string.Equals(specKind.GetString(), "skill", StringComparison.Ordinal) &&
+                        ((choiceSpec.TryGetProperty("skillReferences", out var specSkillRefs) && specSkillRefs.ValueKind == JsonValueKind.Array && specSkillRefs.GetArrayLength() > 0) ||
+                         (choiceSpec.TryGetProperty("count", out var specCount) && specCount.TryGetInt32(out var specChoices) && specChoices >= 1));
+                    if (!hasLegacyChoice && !hasStructuredChoice)
+                    {
+                        errors.Add($"{traitContext}: skill-proficiency mechanics requires skillReferences, choiceCount >= 1, or a structured skill choiceSpec");
+                    }
                 }
             }
         }

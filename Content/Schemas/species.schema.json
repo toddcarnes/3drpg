@@ -147,12 +147,12 @@
                 }
               },
               "choiceSpec": {
-                "$ref": "#/$defs/choiceSpec"
+                "$ref": "#/definitions/choiceSpec"
               },
               "choiceSpecs": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/$defs/choiceSpec"
+                  "$ref": "#/definitions/choiceSpec"
                 }
               },
               "effects": {
@@ -288,12 +288,12 @@
                       }
                     },
                     "choiceSpec": {
-                      "$ref": "#/$defs/choiceSpec"
+                      "$ref": "#/definitions/choiceSpec"
                     },
                     "choiceSpecs": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/$defs/choiceSpec"
+                        "$ref": "#/definitions/choiceSpec"
                       }
                     },
                     "effects": {
@@ -313,7 +313,7 @@
     }
   },
   "additionalProperties": false,
-  "$defs": {
+  "definitions": {
     "choiceSpec": {
       "type": "object",
       "required": [
@@ -357,7 +357,7 @@
         "options": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/choiceOptionDefinition"
+            "$ref": "#/definitions/choiceOptionDefinition"
           }
         },
         "skillReferences": {
@@ -534,7 +534,7 @@
           "type": "boolean"
         },
         "prerequisites": {
-          "$ref": "#/$defs/choiceOptionPrerequisites"
+          "$ref": "#/definitions/choiceOptionPrerequisites"
         },
         "effects": {
           "type": "array",
@@ -545,7 +545,7 @@
         "subChoices": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/choiceSpec"
+            "$ref": "#/definitions/choiceSpec"
           }
         },
         "deferredMechanics": {
