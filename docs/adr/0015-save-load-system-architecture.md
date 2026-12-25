@@ -89,5 +89,9 @@ The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations,
 ## Addendum (#82/#86 — Save Schema v6/v7 & Protocol Reconciliation)
 
 - **Save schema v6 (#82)**: added persisted merchant buyback ledger state (`MerchantRuntimeSnapshot.Buyback`) per ADR 0027.
-- **Save schema v7 (#86)**: added party-shared tracked quest id (`GameState.TrackedQuestId`) and realized-site visit/clear flags (`RealizedSiteRecord.Visited`/`Cleared`) per ADR 0031. `SaveCodec.CurrentSchemaVersion` is now `7`; older snapshots remain rejected without upcasters.
+- **Save schema v7 (#86)**: added party-shared tracked quest id (`GameState.TrackedQuestId`) and realized-site visit/clear flags (`RealizedSiteRecord.Visited`/`Cleared`) per ADR 0031. `SaveCodec.CurrentSchemaVersion` was `7` at that stage (now `8` per the #92 addendum); older snapshots remain rejected without upcasters.
 - **Protocol reconciliation**: the `FullSnapshot`/`DeltaUpdate`/HMAC protocol wording above is historical design vocabulary; implemented save/load and gameplay traffic uses the typed request/response DTO envelope documented in the Addendum to ADR 0006.
+
+## Addendum (#92 — Save Schema v8 & Interrupted Combat Resolution)
+
+- **Save schema v8**: `CombatantDto` persists `ReadiedAction` (trigger spec, payload, effective slot level) and `CombatDto` persists the full `PendingReactions` stack (window ids, kinds, trigger summaries/subjects, current/remaining reactors, and suspended move/readied-move steps). `SaveCodec.CurrentSchemaVersion` is now `8`; older snapshots are rejected without upcasters. Saves remain allowed during `AwaitingReaction` and restore the exact paused window.

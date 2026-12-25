@@ -69,7 +69,7 @@ dotnet run --project Engine.Server
 
 ## Testing & Coverage
 
-Run the full test suite (657 unit, property-based, server, and integration tests):
+Run the full test suite (665 unit, property-based, server, and integration tests):
 
 ```bash
 dotnet test RPGEngine.slnx -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
@@ -134,7 +134,7 @@ Engine.Server --data-dir D:\Games\3drpg-data
 ## Documentation
 
 - [GLOSSARY.md](GLOSSARY.md) — Shared domain terminology and canonical definitions
-- [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0032)
+- [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0033)
 - [docs/cli-reference.md](docs/cli-reference.md) — Command-line reference for `Engine.Server`, `UI.TUI`, and developer tools
 - [docs/research/](docs/research/) — Research reports (e.g., SRD PDF parsing)
 - [docs/release-notes-template.md](docs/release-notes-template.md) — Release notes template

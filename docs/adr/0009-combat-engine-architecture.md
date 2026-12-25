@@ -76,3 +76,7 @@ A content audit found that structured combat mechanics are missing: monster acti
 ### Neutral
 - Optional rules (flanking, 2014-style surprise, fixed-DC concentration, turn timers, hidden enemy vitals) are deliberately not enabled; they can be added later as content/mod or session options.
 - Full details and rationale are on the `#8` resolution comment.
+
+## Addendum (#92 — Implemented Combat Actions, Reactions & Area Targeting)
+
+The action suite, reaction windows, `TriggerSpec` Ready actions, Search/Study/Utilize, and area/multi-target spell resolution are now implemented as detailed in [ADR 0033](0033-combat-actions-reactions-opportunity-attacks.md). `CombatPhase.AwaitingReaction`, `PendingReaction` stack frames, `ReadiedAction`, typed `TriggerSpec`, and `SpellTargeting.MaxTargets` realize the design above; reaction spells and feature reactions remain extension points for `#89`, and Hide/LOS/surprise remain with `#71`. Save schema v8 persists readied actions and the pending reaction stack.

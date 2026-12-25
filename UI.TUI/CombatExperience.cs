@@ -63,6 +63,23 @@ internal sealed record CombatMovementPreview(
     IReadOnlyList<MovementCellPreview> Reachable,
     IReadOnlyList<MovementCellPreview> Blocked);
 
+/// <summary>Candidate origin/direction cell for an area spell with affected-target preview.</summary>
+/// <param name="X">Cell X (origin for ranged areas, direction cell for self cones/lines).</param>
+/// <param name="Y">Cell Y.</param>
+/// <param name="Z">Cell Z.</param>
+/// <param name="Label">Display label.</param>
+/// <param name="AffectedSummary">Affected combatant names summary.</param>
+/// <param name="HostileCount">Hostile combatants affected.</param>
+/// <param name="AllyCount">Ally/self combatants affected.</param>
+internal sealed record AreaOriginOption(
+    int X,
+    int Y,
+    int Z,
+    string Label,
+    string AffectedSummary,
+    int HostileCount,
+    int AllyCount);
+
 /// <summary>
 /// Pure client-side tactical preview helpers matching the mechanics CombatRules actually enforces
 /// (Chebyshev 5-ft grid distance, destination terrain blocked/difficult, occupied cells, spell range).
@@ -214,6 +231,153 @@ internal static class CombatTacticalPreview
         }
 
         return summary;
+    }
+
+    /// <summary>Builds candidate origin/direction cells for an area spell with affected-target previews.</summary>
+    /// <param name="snapshot">Game snapshot.</param>
+    /// <param name="actor">Casting combatant.</param>
+    /// <param name="spell">Area spell option.</param>
+    /// <param name="maxOptions">Maximum options to return.</param>
+    /// <returns>Ordered candidate options.</returns>
+    public static IReadOnlyList<AreaOriginOption> BuildAreaOriginOptions(
+        GameSnapshotResponse snapshot,
+        GameCombatantSnapshotMessage actor,
+        GameSpellOptionMessage spell,
+        int maxOptions = 24)
+    {
+        if (snapshot.Combat is null)
+        {
+            return Array.Empty<AreaOriginOption>();
+        }
+
+        var shape = string.IsNullOrWhiteSpace(spell.AreaShape) ? "Sphere" : spell.AreaShape;
+        var sizeFeet = spell.AreaSizeFeet ?? 5;
+        var sizeSquares = Math.Max(1, (int)Math.Ceiling(sizeFeet / 5.0));
+        var candidates = new List<(int X, int Y)>();
+        if (spell.RangeKind == "Self" &&
+            (string.Equals(shape, "Cone", StringComparison.OrdinalIgnoreCase) ||
+             string.Equals(shape, "Line", StringComparison.OrdinalIgnoreCase)))
+        {
+            for (var dy = -1; dy <= 1; dy++)
+            {
+                for (var dx = -1; dx <= 1; dx++)
+                {
+                    if (dx != 0 || dy != 0)
+                    {
+                        candidates.Add((actor.X + dx, actor.Y + dy));
+                    }
+                }
+            }
+        }
+        else if (spell.RangeKind == "Self")
+        {
+            candidates.Add((actor.X, actor.Y));
+        }
+        else
+        {
+            var rangeSquares = spell.RangeFeet is { } rangeFeet && rangeFeet > 0 ? Math.Max(1, rangeFeet / 5) : 8;
+            foreach (var combatant in snapshot.Combat.Combatants.Where(c => !c.IsDead && c.Hp > 0))
+            {
+                for (var dy = -sizeSquares; dy <= sizeSquares; dy++)
+                {
+                    for (var dx = -sizeSquares; dx <= sizeSquares; dx++)
+                    {
+                        var x = combatant.X + dx;
+                        var y = combatant.Y + dy;
+                        if (ChebyshevTiles(actor.X, actor.Y, x, y) <= rangeSquares &&
+                            !candidates.Contains((x, y)))
+                        {
+                            candidates.Add((x, y));
+                        }
+                    }
+                }
+            }
+        }
+
+        var options = new List<AreaOriginOption>();
+        foreach (var (x, y) in candidates)
+        {
+            var affected = snapshot.Combat.Combatants
+                .Where(combatant => !combatant.IsDead &&
+                    combatant.Hp > 0 &&
+                    !(combatant.Id == actor.Id &&
+                      spell.RangeKind == "Self" &&
+                      (string.Equals(shape, "Cone", StringComparison.OrdinalIgnoreCase) ||
+                       string.Equals(shape, "Line", StringComparison.OrdinalIgnoreCase))) &&
+                    IsCellInArea(shape, sizeSquares, actor, x, y, combatant.X, combatant.Y))
+                .ToArray();
+            var hostiles = affected.Count(combatant => !string.Equals(combatant.Team, actor.Team, StringComparison.OrdinalIgnoreCase));
+            var allies = affected.Length - hostiles;
+            var names = affected.Length == 0
+                ? "no combatants"
+                : string.Join(", ", affected.Select(combatant =>
+                    $"{combatant.Name} ({(string.Equals(combatant.Team, actor.Team, StringComparison.OrdinalIgnoreCase) ? "ally" : "hostile")})"));
+            options.Add(new AreaOriginOption(
+                x,
+                y,
+                actor.Z,
+                $"({x},{y})",
+                names,
+                hostiles,
+                allies));
+        }
+
+        return options
+            .OrderByDescending(option => option.HostileCount)
+            .ThenBy(option => option.AllyCount)
+            .ThenBy(option => ChebyshevTiles(actor.X, actor.Y, option.X, option.Y))
+            .ThenBy(option => option.Y)
+            .ThenBy(option => option.X)
+            .Take(maxOptions)
+            .ToArray();
+    }
+
+    private static bool IsCellInArea(string shape, int sizeSquares, GameCombatantSnapshotMessage actor, int originX, int originY, int targetX, int targetY)
+    {
+        if (string.Equals(shape, "Sphere", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(shape, "Cylinder", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(shape, "Emanation", StringComparison.OrdinalIgnoreCase))
+        {
+            return ChebyshevTiles(originX, originY, targetX, targetY) <= sizeSquares;
+        }
+
+        if (string.Equals(shape, "Cube", StringComparison.OrdinalIgnoreCase))
+        {
+            return ChebyshevTiles(originX, originY, targetX, targetY) <= sizeSquares / 2.0;
+        }
+
+        if (string.Equals(shape, "Cone", StringComparison.OrdinalIgnoreCase))
+        {
+            var dx = Math.Sign(originX - actor.X);
+            var dy = Math.Sign(originY - actor.Y);
+            var vx = targetX - actor.X;
+            var vy = targetY - actor.Y;
+            if (dx == 0 && dy == 0 || vx == 0 && vy == 0 || ChebyshevTiles(actor.X, actor.Y, targetX, targetY) > sizeSquares)
+            {
+                return false;
+            }
+
+            var length = Math.Sqrt((vx * vx) + (vy * vy));
+            var directionLength = Math.Sqrt((dx * dx) + (dy * dy));
+            var cosine = ((vx * dx) + (vy * dy)) / (length * directionLength);
+            return cosine >= Math.Cos(Math.PI / 4) - 1e-9;
+        }
+
+        if (string.Equals(shape, "Line", StringComparison.OrdinalIgnoreCase))
+        {
+            var dx = Math.Sign(originX - actor.X);
+            var dy = Math.Sign(originY - actor.Y);
+            var vx = targetX - actor.X;
+            var vy = targetY - actor.Y;
+            if (dx == 0 && dy == 0 || vx == 0 && vy == 0 || ChebyshevTiles(actor.X, actor.Y, targetX, targetY) > sizeSquares)
+            {
+                return false;
+            }
+
+            return (vx * dy) - (vy * dx) == 0;
+        }
+
+        return false;
     }
 
     /// <summary>Builds movement destination preview from snapshot terrain codes and combatant positions.</summary>
@@ -486,7 +650,7 @@ internal static class CombatUiText
     {
         "dash" => "Gain extra movement equal to your Speed for the current turn.",
         "dodge" => "Until your next turn, attacks against you have Disadvantage.",
-        "disengage" => "Take the Disengage action and set Disengaged this turn. Opportunity attacks are not yet modeled in combat.",
+        "disengage" => "Take the Disengage action. Your movement does not provoke Opportunity Attacks this turn.",
         "help" => "Grant an ally Advantage on their next attack roll.",
         "shove" => "Use an Unarmed Strike to push the target 5 feet away or knock it Prone.",
         "grapple" => "Use an Unarmed Strike to impose the Grappled condition (Speed becomes 0).",
@@ -500,7 +664,7 @@ internal static class CombatUiText
     {
         "second-wind" => "Regain Hit Points equal to 1d10 + your Fighter level as a Bonus Action.",
         "cunning-dash" => "Take the Dash action as a Bonus Action, gaining extra movement equal to your Speed this turn.",
-        "cunning-disengage" => "Take the Disengage action as a Bonus Action and set Disengaged this turn. Opportunity attacks are not yet modeled in combat.",
+        "cunning-disengage" => "Take the Disengage action as a Bonus Action. Your movement does not provoke Opportunity Attacks this turn.",
         _ => "Class or feature Bonus Action.",
     };
 

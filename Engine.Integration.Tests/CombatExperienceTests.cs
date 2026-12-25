@@ -71,10 +71,10 @@ public sealed class CombatExperienceTests : IDisposable
         Assert.Equal("Targeting: Area Sphere 20 ft", CombatTacticalPreview.FormatSpellTargeting(areaSpell));
         Assert.Contains("vs target (60 ft)", CombatTacticalPreview.FormatSpellRangeDetail(areaSpell, 60, targetIsSelfOrAlly: false, inCombat: true));
 
-        Assert.Contains("not yet modeled", CombatUiText.DescribeSpecialAction("disengage"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Opportunity Attacks", CombatUiText.DescribeSpecialAction("disengage"), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Dexterity saves", CombatUiText.DescribeSpecialAction("dodge"), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Advantage", CombatUiText.DescribeSpecialAction("help"), StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("not yet modeled", CombatUiText.DescribeBonusAction("cunning-disengage"), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Opportunity Attacks", CombatUiText.DescribeBonusAction("cunning-disengage"), StringComparison.OrdinalIgnoreCase);
 
         var actor = new GameCombatantSnapshotMessage
         {
@@ -340,6 +340,204 @@ public sealed class CombatExperienceTests : IDisposable
         }));
         Assert.Equal(0, detailAfterUpcast.SpellSlots.GetValueOrDefault(2));
         Assert.Equal(2, detailAfterUpcast.SpellSlots.GetValueOrDefault(1));
+        await server.StopAsync();
+    }
+
+    [Fact]
+    public async Task CombatActionsReactionsAreaAndUtilityWorkOverTcp()
+    {
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(FindContentRoot()),
+            Path.Combine(this.tempDirectory, "saves-combat-actions"),
+            Path.Combine(this.tempDirectory, "profiles-combat-actions.db"),
+            rng: RngState.Create(91));
+        await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
+        var port = await server.StartAsync();
+        await using var client = new GameServerClient();
+        await client.ConnectAsync("127.0.0.1", port);
+
+        var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "CombatActions", Password = "secret" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationStartRequest { PlayerId = profile.PlayerId }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 1, Id = "wizard" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 2, Ids = new[] { "arcana", "history" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 4, Id = "sage" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 3, Id = "elf", SecondaryId = "elf-highelf" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 5,
+            AbilityScoreMethod = 0,
+            AbilityScores = new Dictionary<string, int> { ["Strength"] = 8, ["Dexterity"] = 14, ["Constitution"] = 13, ["Intelligence"] = 15, ["Wisdom"] = 12, ["Charisma"] = 10 },
+            BackgroundIncreases = new Dictionary<string, int> { ["Intelligence"] = 2, ["Constitution"] = 1 },
+        }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 6, ClassEquipmentOptionId = "a", BackgroundEquipmentOptionId = "a" }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "species:elf:keen-senses", Ids = new[] { "perception" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "standard-languages", Ids = new[] { "draconic", "elvish" } }));
+        Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest
+        {
+            PlayerId = profile.PlayerId,
+            Kind = 7,
+            Cantrips = new[] { "fire-bolt", "light", "minor-illusion" },
+            PreparedSpells = new[] { "magic-missile", "shield", "mage-armor", "detect-magic" },
+            Spellbook = new[] { "magic-missile", "shield", "mage-armor", "detect-magic", "find-familiar", "sleep" },
+        }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Elara", "NeutralGood");
+
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = profile.DisplayName,
+            Settings = new LobbySettingsMessage { Name = "Combat Actions Table", SceneId = "collapsed-watchtower" },
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = created.CharacterId,
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            Ready = true,
+        }));
+        var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            ActivePartyCharacterIds = new[] { created.CharacterId },
+        }));
+
+        var session = runtime.Sessions.Values.Single(state => state.State.GameId == started.GameId);
+        var wizard = session.State.Characters.Values.Single();
+        var wizardInventory = wizard.Inventory;
+        var offhand = wizardInventory.Equipped.FirstOrDefault(equipment => equipment.Slot == EquipmentSlot.OffHand);
+        if (offhand is not null)
+        {
+            wizardInventory = InventoryRules.Unequip(wizardInventory, offhand.EntryId);
+        }
+
+        if (!wizardInventory.Items.Any(item => string.Equals(item.ItemId, "component-pouch", StringComparison.OrdinalIgnoreCase)))
+        {
+            wizardInventory = InventoryRules.AddItem(wizardInventory, runtime.Content.Items, "component-pouch").Inventory;
+        }
+
+        var prepared = wizard.Spellcasting.PreparedSpells.Append("fireball").Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var slots = new Dictionary<int, int>(wizard.Spellcasting.SlotsRemaining) { [3] = 1 };
+        var wizardWithFireball = wizard with
+        {
+            CurrentHp = 50,
+            MaxHp = 50,
+            Inventory = wizardInventory,
+            Spellcasting = wizard.Spellcasting with { PreparedSpells = prepared, SlotsRemaining = slots },
+        };
+        var baseState = session.State with
+        {
+            Characters = new Dictionary<Guid, Character> { [wizardWithFireball.Id] = wizardWithFireball },
+        };
+
+        CombatState BuildCombat(GridPosition[] monsterPositions, out Guid[] monsterIds)
+        {
+            var spawns = monsterPositions
+                .Select(position => new MonsterSpawn("goblin-warrior", position, HpOverride: 50))
+                .ToArray();
+            var startedCombat = CombatRules.StartCombat(baseState, runtime.Content, spawns);
+            var combat = startedCombat.Combat;
+            monsterIds = combat.Combatants.Values.Where(combatant => !combatant.IsPlayerCharacter).Select(combatant => combatant.Id).ToArray();
+            combat = combat.WithCombatant(combat.Combatants[wizardWithFireball.Id] with { Position = new GridPosition(1, 1) });
+            var order = new[] { wizardWithFireball.Id }.Concat(monsterIds).ToArray();
+            return combat with
+            {
+                InitiativeOrder = order,
+                CurrentTurnIndex = 0,
+                Allowances = new Dictionary<Guid, CombatantAllowances>(
+                    order.Select((id, index) => new KeyValuePair<Guid, CombatantAllowances>(
+                        id,
+                        index == 0 ? CombatantAllowances.ForTurn(30) : CombatantAllowances.None with { Reactions = 1 }))),
+                Phase = CombatPhase.Active,
+            };
+        }
+
+        var oaCombat = BuildCombat(new[] { new GridPosition(1, 2) }, out _);
+        oaCombat = oaCombat.WithCombatant(oaCombat.Combatants[wizardWithFireball.Id] with { Position = new GridPosition(2, 2) });
+        session.SetState(baseState with { ActiveCombat = oaCombat }, markDirty: false);
+        var moveResponse = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatMoveRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            Dx = 1,
+            Dy = -1,
+        }));
+        Assert.True(moveResponse.Success, moveResponse.Message);
+        Assert.Null(moveResponse.Snapshot.Combat!.PendingReaction);
+        var movedWizard = moveResponse.Snapshot.Combat.Combatants.Single(combatant => combatant.Id == wizardWithFireball.Id);
+        Assert.Equal(3, movedWizard.X);
+        Assert.Equal(1, movedWizard.Y);
+        Assert.Contains("Opportunity", moveResponse.Message, StringComparison.OrdinalIgnoreCase);
+
+        var readyCombat = BuildCombat(new[] { new GridPosition(2, 0) }, out var readyMonsterIds);
+        session.SetState(baseState with { ActiveCombat = readyCombat }, markDirty: false);
+        var readyResponse = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatReadyRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            TriggerKind = (int)CombatTriggerKind.TurnStarted,
+            TriggerSubject = (int)CombatTriggerSubject.Hostile,
+            PayloadKind = (int)CombatActionKind.Attack,
+            TargetId = readyMonsterIds[0],
+        }));
+        Assert.True(readyResponse.Success, readyResponse.Message);
+        Assert.NotNull(readyResponse.Snapshot.Combat!.Combatants.Single(combatant => combatant.Id == wizardWithFireball.Id).ReadiedAction);
+        var endTurnResponse = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatEndTurnRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(endTurnResponse.Success, endTurnResponse.Message);
+        var pendingReaction = Assert.IsType<GamePendingReactionMessage>(endTurnResponse.Snapshot.Combat!.PendingReaction);
+        Assert.Equal(wizardWithFireball.Id, pendingReaction.ReactorId);
+        var reactionResponse = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatReactionRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            PendingReactionId = pendingReaction.PendingReactionId,
+            Accept = true,
+        }));
+        Assert.True(reactionResponse.Success, reactionResponse.Message);
+        Assert.Null(reactionResponse.Snapshot.Combat!.PendingReaction);
+        Assert.Null(reactionResponse.Snapshot.Combat.Combatants.Single(combatant => combatant.Id == wizardWithFireball.Id).ReadiedAction);
+
+        var areaCombat = BuildCombat(new[] { new GridPosition(6, 0), new GridPosition(7, 0) }, out var areaMonsterIds);
+        session.SetState(baseState with { ActiveCombat = areaCombat }, markDirty: false);
+        var fireballResponse = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatCastSpellRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            SpellId = "fireball",
+            SlotLevel = 3,
+            OriginX = 6,
+            OriginY = 0,
+            OriginZ = 0,
+        }));
+        Assert.True(fireballResponse.Success, fireballResponse.Message);
+        foreach (var monsterId in areaMonsterIds)
+        {
+            Assert.True(fireballResponse.Snapshot.Combat!.Combatants.Single(combatant => combatant.Id == monsterId).Hp < 50);
+        }
+
+        var studyCombat = BuildCombat(new[] { new GridPosition(1, 0) }, out var studyMonsterIds);
+        session.SetState(baseState with { ActiveCombat = studyCombat }, markDirty: false);
+        var studyResponse = Assert.IsType<GameActionResponse>(await client.SendAsync(new CombatSpecialActionRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = started.GameId,
+            Action = "study",
+            TargetId = studyMonsterIds[0],
+            SkillId = "investigation",
+        }));
+        Assert.True(studyResponse.Success, studyResponse.Message);
+        Assert.Contains("studies", studyResponse.Message, StringComparison.OrdinalIgnoreCase);
         await server.StopAsync();
     }
 

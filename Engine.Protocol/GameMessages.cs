@@ -735,9 +735,131 @@ public sealed class CombatSpecialActionRequest
     [Key(2)]
     public string Action { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets optional target combatant id (help/shove/grapple).</summary>
+    /// <summary>Gets or sets optional target combatant id (help/shove/grapple/study).</summary>
     [Key(3)]
     public Guid? TargetId { get; set; }
+
+    /// <summary>Gets or sets optional skill id for search/study.</summary>
+    [Key(4)]
+    public string? SkillId { get; set; }
+
+    /// <summary>Gets or sets optional scene object id for utilize (door:&lt;id&gt;, trap:&lt;id&gt;, loot:&lt;id&gt;).</summary>
+    [Key(5)]
+    public string? ObjectId { get; set; }
+
+    /// <summary>Gets or sets optional utilize operation (open, close, pick, disarm, pickup).</summary>
+    [Key(6)]
+    public string? Operation { get; set; }
+}
+
+/// <summary>Request taking the Ready action with a structured trigger and fixed payload.</summary>
+[MessagePackObject]
+public sealed class CombatReadyRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets trigger kind int value (CombatTriggerKind).</summary>
+    [Key(2)]
+    public int TriggerKind { get; set; }
+
+    /// <summary>Gets or sets trigger subject filter int value (CombatTriggerSubject).</summary>
+    [Key(3)]
+    public int TriggerSubject { get; set; }
+
+    /// <summary>Gets or sets specific trigger subject id when TriggerSubject is Specific.</summary>
+    [Key(4)]
+    public Guid? TriggerSubjectId { get; set; }
+
+    /// <summary>Gets or sets range in feet for entered/left-range triggers.</summary>
+    [Key(5)]
+    public int? TriggerRangeFeet { get; set; }
+
+    /// <summary>Gets or sets optional condition id for condition-applied triggers.</summary>
+    [Key(6)]
+    public string? TriggerConditionId { get; set; }
+
+    /// <summary>Gets or sets attack outcome filter int value (CombatAttackOutcome).</summary>
+    [Key(7)]
+    public int TriggerAttackOutcome { get; set; }
+
+    /// <summary>Gets or sets readied payload action kind int value (CombatActionKind).</summary>
+    [Key(8)]
+    public int PayloadKind { get; set; }
+
+    /// <summary>Gets or sets optional payload target combatant id.</summary>
+    [Key(9)]
+    public Guid? TargetId { get; set; }
+
+    /// <summary>Gets or sets optional payload multiple target ids.</summary>
+    [Key(10)]
+    public Guid[]? TargetIds { get; set; }
+
+    /// <summary>Gets or sets optional payload spell area origin/direction x.</summary>
+    [Key(11)]
+    public int? OriginX { get; set; }
+
+    /// <summary>Gets or sets optional payload spell area origin/direction y.</summary>
+    [Key(12)]
+    public int? OriginY { get; set; }
+
+    /// <summary>Gets or sets optional payload spell area origin/direction z.</summary>
+    [Key(13)]
+    public int? OriginZ { get; set; }
+
+    /// <summary>Gets or sets optional payload movement destination x.</summary>
+    [Key(14)]
+    public int? DestinationX { get; set; }
+
+    /// <summary>Gets or sets optional payload movement destination y.</summary>
+    [Key(15)]
+    public int? DestinationY { get; set; }
+
+    /// <summary>Gets or sets optional payload movement destination z.</summary>
+    [Key(16)]
+    public int? DestinationZ { get; set; }
+
+    /// <summary>Gets or sets optional payload spell id.</summary>
+    [Key(17)]
+    public string? SpellId { get; set; }
+
+    /// <summary>Gets or sets optional payload spell slot level.</summary>
+    [Key(18)]
+    public int? SlotLevel { get; set; }
+
+    /// <summary>Gets or sets optional payload skill id.</summary>
+    [Key(19)]
+    public string? SkillId { get; set; }
+
+    /// <summary>Gets or sets optional payload object id.</summary>
+    [Key(20)]
+    public string? ObjectId { get; set; }
+}
+
+/// <summary>Request accepting or passing the current pending reaction window.</summary>
+[MessagePackObject]
+public sealed class CombatReactionRequest
+{
+    /// <summary>Gets or sets responding player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets pending reaction window id.</summary>
+    [Key(2)]
+    public Guid PendingReactionId { get; set; }
+
+    /// <summary>Gets or sets whether the reactor accepts the reaction.</summary>
+    [Key(3)]
+    public bool Accept { get; set; }
 }
 
 /// <summary>Request a character bonus-action ability during combat.</summary>
@@ -880,6 +1002,72 @@ public sealed class GameCombatantSnapshotMessage
     /// <summary>Gets or sets the best available weapon/monster attack range in feet.</summary>
     [Key(29)]
     public int AttackRangeFeet { get; set; } = 5;
+
+    /// <summary>Gets or sets the combatant's readied action summary, if any.</summary>
+    [Key(30)]
+    public GameReadiedActionMessage? ReadiedAction { get; set; }
+}
+
+/// <summary>Presentation summary of a combatant's readied action.</summary>
+[MessagePackObject]
+public sealed class GameReadiedActionMessage
+{
+    /// <summary>Gets or sets trigger kind int value.</summary>
+    [Key(0)]
+    public int TriggerKind { get; set; }
+
+    /// <summary>Gets or sets player-facing trigger summary.</summary>
+    [Key(1)]
+    public string TriggerSummary { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets payload action kind int value.</summary>
+    [Key(2)]
+    public int PayloadKind { get; set; }
+
+    /// <summary>Gets or sets player-facing payload summary.</summary>
+    [Key(3)]
+    public string PayloadSummary { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional spell id for readied spells.</summary>
+    [Key(4)]
+    public string? SpellId { get; set; }
+}
+
+/// <summary>Presentation summary of the active pending reaction window.</summary>
+[MessagePackObject]
+public sealed class GamePendingReactionMessage
+{
+    /// <summary>Gets or sets pending reaction window id.</summary>
+    [Key(0)]
+    public Guid PendingReactionId { get; set; }
+
+    /// <summary>Gets or sets pending reaction kind int value.</summary>
+    [Key(1)]
+    public int Kind { get; set; }
+
+    /// <summary>Gets or sets player-facing trigger summary.</summary>
+    [Key(2)]
+    public string Summary { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets trigger subject combatant id.</summary>
+    [Key(3)]
+    public Guid TriggerSubjectId { get; set; }
+
+    /// <summary>Gets or sets trigger subject display name.</summary>
+    [Key(4)]
+    public string TriggerSubjectName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets current reactor combatant id.</summary>
+    [Key(5)]
+    public Guid ReactorId { get; set; }
+
+    /// <summary>Gets or sets current reactor display name.</summary>
+    [Key(6)]
+    public string ReactorName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets readied payload summary when Kind is ReadiedAction.</summary>
+    [Key(7)]
+    public string? ReadiedPayloadSummary { get; set; }
 }
 
 /// <summary>Combat state snapshot for the TUI combat view.</summary>
@@ -909,6 +1097,10 @@ public sealed class GameCombatSnapshotMessage
     /// <summary>Gets or sets bonus actions available to the current player actor.</summary>
     [Key(5)]
     public string[] AvailableBonusActions { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets the active pending reaction window, if any.</summary>
+    [Key(6)]
+    public GamePendingReactionMessage? PendingReaction { get; set; }
 }
 
 /// <summary>Request detailed sheet and inventory for a character.</summary>
@@ -1605,6 +1797,10 @@ public sealed class GameSpellOptionMessage
     /// <summary>Gets or sets the area size in feet when the spell targets an area.</summary>
     [Key(19)]
     public int? AreaSizeFeet { get; set; }
+
+    /// <summary>Gets or sets the maximum number of targets for multi-target spells, when capped.</summary>
+    [Key(20)]
+    public int? MaxTargets { get; set; }
 }
 
 /// <summary>Request casting a spell during combat.</summary>
@@ -1630,6 +1826,22 @@ public sealed class CombatCastSpellRequest
     /// <summary>Gets or sets optional spell slot level override.</summary>
     [Key(4)]
     public int? SlotLevel { get; set; }
+
+    /// <summary>Gets or sets optional multiple target combatant ids for area/multi-target spells.</summary>
+    [Key(5)]
+    public Guid[]? TargetIds { get; set; }
+
+    /// <summary>Gets or sets optional spell area origin or direction cell x.</summary>
+    [Key(6)]
+    public int? OriginX { get; set; }
+
+    /// <summary>Gets or sets optional spell area origin or direction cell y.</summary>
+    [Key(7)]
+    public int? OriginY { get; set; }
+
+    /// <summary>Gets or sets optional spell area origin or direction cell z.</summary>
+    [Key(8)]
+    public int? OriginZ { get; set; }
 }
 
 /// <summary>Request using a consumable item (such as a Potion of Healing) in combat or exploration.</summary>

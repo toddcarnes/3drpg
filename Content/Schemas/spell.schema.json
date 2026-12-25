@@ -72,7 +72,8 @@
             "shape": { "type": "string", "enum": ["Sphere", "Cylinder", "Emanation", "Cone", "Cube", "Line"] },
             "sizeFeet": { "type": "integer", "minimum": 0 },
             "canTargetSelf": { "type": "boolean" },
-            "targetFilter": { "type": "string" }
+            "targetFilter": { "type": "string" },
+            "maxTargets": { "type": "integer", "minimum": 1 }
           },
           "additionalProperties": false
         },

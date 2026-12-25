@@ -466,6 +466,8 @@ public sealed class GameServerRuntime
             CombatSpecialActionRequest request => this.HandleCombatSpecialAction(request),
             CombatBonusActionRequest request => this.HandleCombatBonusAction(request),
             CombatCastSpellRequest request => this.HandleCombatCastSpell(request),
+            CombatReadyRequest request => this.HandleCombatReady(request),
+            CombatReactionRequest request => this.HandleCombatReaction(request),
             UseItemRequest request => this.HandleUseItem(request),
             PickupLootRequest request => this.HandlePickupLoot(request),
             GetLevelUpOptionsRequest request => this.HandleGetLevelUpOptions(request),
@@ -3719,6 +3721,7 @@ public sealed class GameServerRuntime
             TargetingKind = targeting?.Kind.ToString() ?? string.Empty,
             AreaShape = targeting?.Shape,
             AreaSizeFeet = targeting?.SizeFeet,
+            MaxTargets = targeting?.MaxTargets,
         };
     }
 
@@ -3904,6 +3907,9 @@ public sealed class GameServerRuntime
             "help" => CombatActionKind.Help,
             "shove" => CombatActionKind.Shove,
             "grapple" => CombatActionKind.Grapple,
+            "search" => CombatActionKind.Search,
+            "study" => CombatActionKind.Study,
+            "utilize" => CombatActionKind.Utilize,
             _ => (CombatActionKind?)null,
         };
         if (kind is null)
@@ -3913,7 +3919,13 @@ public sealed class GameServerRuntime
 
         var (updated, message, success) = this.ApplyCombatAndAdvance(
             state,
-            new CombatAction(kind.Value, actorId, TargetId: request.TargetId));
+            new CombatAction(
+                kind.Value,
+                actorId,
+                TargetId: request.TargetId,
+                ActionName: request.Operation,
+                SkillId: request.SkillId,
+                ObjectId: request.ObjectId));
         session.SetState(updated);
         return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
@@ -4025,10 +4037,7 @@ public sealed class GameServerRuntime
         }
 
         var sessionContent = this.GetContentForGame(state.GameId);
-        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && sessionContent.Scenes.TryGetValue(state.CurrentSceneId, out var found)
-            ? found
-            : null;
-        var result = CombatRules.Apply(state.ActiveCombat, action, new CombatContext(sessionContent, scene), state.Rng);
+        var result = CombatRules.Apply(state.ActiveCombat, action, this.BuildCombatContext(state, sessionContent), state.Rng);
         if (!result.Success)
         {
             return (state, result.Error ?? "Combat action failed.", false);
@@ -4037,9 +4046,12 @@ public sealed class GameServerRuntime
         var messages = new List<string>();
         messages.AddRange(DescribeCombatEvents(result.Events, result.State));
         var updated = ApplyCombatResult(state, result.State, result.Rng);
-        if (result.State.Phase != CombatPhase.Ended)
+        updated = this.ApplyCombatObjectEvents(updated, result.Events);
+        updated = this.ResolveAutomaticCombatReactions(updated, messages);
+        if (updated.ActiveCombat is not null && updated.ActiveCombat.Phase == CombatPhase.Active)
         {
             updated = this.RunAutomaticMonsterTurns(updated, messages);
+            updated = this.ResolveAutomaticCombatReactions(updated, messages);
         }
 
         if (state.ActiveCombat is not null && updated.ActiveCombat is null)
@@ -4101,12 +4113,212 @@ public sealed class GameServerRuntime
         });
     }
 
+    private CombatContext BuildCombatContext(GameState state, GameContent content)
+    {
+        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && content.Scenes.TryGetValue(state.CurrentSceneId, out var found)
+            ? found
+            : null;
+        return new CombatContext(content, scene, state.Exploration, state.GroundLootItems);
+    }
+
+    private GameState ResolveAutomaticCombatReactions(GameState state, List<string> messages)
+    {
+        var sessionContent = this.GetContentForGame(state.GameId);
+        for (var guard = 0; guard < 64; guard++)
+        {
+            var combat = state.ActiveCombat;
+            if (combat is null ||
+                combat.Phase != CombatPhase.AwaitingReaction ||
+                combat.TopPendingReaction is not { } pending ||
+                pending.ReactorId is not { } reactorId)
+            {
+                break;
+            }
+
+            var combatant = combat.Combatants.GetValueOrDefault(reactorId);
+            if (combatant is null)
+            {
+                break;
+            }
+
+            bool accept;
+            if (!combatant.IsPlayerCharacter)
+            {
+                accept = true;
+            }
+            else
+            {
+                var owner = state.Party.Active.FirstOrDefault(member => member.CharacterId == reactorId);
+                if (owner is null || !this.offlinePlayers.ContainsKey(owner.OwnerId))
+                {
+                    break;
+                }
+
+                accept = false;
+            }
+
+            var result = CombatRules.Apply(
+                combat,
+                new CombatAction(
+                    CombatActionKind.ReactionResponse,
+                    reactorId,
+                    PendingReactionId: pending.Id,
+                    AcceptReaction: accept),
+                this.BuildCombatContext(state, sessionContent),
+                state.Rng);
+            if (!result.Success)
+            {
+                break;
+            }
+
+            messages.AddRange(DescribeCombatEvents(result.Events, result.State));
+            state = this.ApplyCombatResult(state, result.State, result.Rng);
+            state = this.ApplyCombatObjectEvents(state, result.Events);
+        }
+
+        return state;
+    }
+
+    private GameState ApplyCombatObjectEvents(GameState state, IReadOnlyList<CombatEvent>? events)
+    {
+        if (events is null || events.Count == 0)
+        {
+            return state;
+        }
+
+        var exploration = state.Exploration ?? ExplorationState.Empty;
+        var traps = new Dictionary<string, TrapRuntimeState>(exploration.Traps, StringComparer.OrdinalIgnoreCase);
+        var doors = new Dictionary<string, DoorRuntimeState>(exploration.Doors, StringComparer.OrdinalIgnoreCase);
+        var explorationChanged = false;
+        var groundLoot = state.GroundLootItems.ToList();
+        var lootChanged = false;
+        Dictionary<Guid, Character>? characters = null;
+        var combat = state.ActiveCombat;
+        var combatChanged = false;
+        foreach (var ev in events)
+        {
+            switch (ev.Kind)
+            {
+                case "trap_detected":
+                    if (!string.IsNullOrWhiteSpace(ev.Message))
+                    {
+                        var existing = traps.GetValueOrDefault(ev.Message) ?? new TrapRuntimeState(ev.Message);
+                        traps[ev.Message] = existing with { Detected = true };
+                        explorationChanged = true;
+                    }
+
+                    break;
+                case "secret_door_discovered":
+                    if (!string.IsNullOrWhiteSpace(ev.Message))
+                    {
+                        var existing = doors.GetValueOrDefault(ev.Message) ?? new DoorRuntimeState(ev.Message);
+                        doors[ev.Message] = existing with { Discovered = true };
+                        explorationChanged = true;
+                    }
+
+                    break;
+                case "door_opened":
+                    if (!string.IsNullOrWhiteSpace(ev.Message))
+                    {
+                        var existing = doors.GetValueOrDefault(ev.Message) ?? new DoorRuntimeState(ev.Message);
+                        doors[ev.Message] = existing with { Open = true };
+                        explorationChanged = true;
+                    }
+
+                    break;
+                case "door_closed":
+                    if (!string.IsNullOrWhiteSpace(ev.Message))
+                    {
+                        var existing = doors.GetValueOrDefault(ev.Message) ?? new DoorRuntimeState(ev.Message);
+                        doors[ev.Message] = existing with { Open = false };
+                        explorationChanged = true;
+                    }
+
+                    break;
+                case "door_unlocked":
+                    if (!string.IsNullOrWhiteSpace(ev.Message))
+                    {
+                        var existing = doors.GetValueOrDefault(ev.Message) ?? new DoorRuntimeState(ev.Message);
+                        doors[ev.Message] = existing with { Unlocked = true };
+                        explorationChanged = true;
+                    }
+
+                    break;
+                case "trap_disarmed":
+                    if (!string.IsNullOrWhiteSpace(ev.Message))
+                    {
+                        var existing = traps.GetValueOrDefault(ev.Message) ?? new TrapRuntimeState(ev.Message);
+                        traps[ev.Message] = existing with { Disarmed = true };
+                        explorationChanged = true;
+                    }
+
+                    break;
+                case "loot_picked_up":
+                    if (ev.ActorId is { } looterId &&
+                        Guid.TryParse(ev.Message, out var lootId) &&
+                        state.Characters.TryGetValue(looterId, out var looter))
+                    {
+                        var index = groundLoot.FindIndex(loot => loot.LootId == lootId);
+                        if (index >= 0)
+                        {
+                            var drop = groundLoot[index];
+                            groundLoot.RemoveAt(index);
+                            lootChanged = true;
+                            var inventory = looter.Inventory;
+                            if (drop.CurrencyCopper > 0)
+                            {
+                                inventory = InventoryRules.AddCurrency(inventory, Currency.FromCopper(drop.CurrencyCopper));
+                            }
+
+                            if (drop.Item is not null && drop.Item.Quantity > 0 && this.Content.Items.ContainsKey(drop.Item.ItemId))
+                            {
+                                inventory = InventoryRules.PickUpItem(inventory, this.Content.Items, drop.Item).Inventory;
+                            }
+
+                            looter = looter with { Inventory = inventory };
+                            characters ??= new Dictionary<Guid, Character>(state.Characters);
+                            characters[looterId] = looter;
+                            if (combat is not null && combat.Combatants.TryGetValue(looterId, out var looterCombatant))
+                            {
+                                combat = combat.WithCombatant(looterCombatant with { Character = looter });
+                                combatChanged = true;
+                            }
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        if (explorationChanged)
+        {
+            state = state with { Exploration = exploration with { Traps = traps, Doors = doors } };
+        }
+
+        if (lootChanged)
+        {
+            state = state with { GroundLoot = groundLoot.ToArray() };
+        }
+
+        if (characters is not null)
+        {
+            state = state with { Characters = characters };
+        }
+
+        if (combatChanged)
+        {
+            state = state with { ActiveCombat = combat };
+        }
+
+        return state;
+    }
+
     private GameState RunAutomaticMonsterTurns(GameState state, List<string> messages)
     {
         for (var guard = 0; guard < 24; guard++)
         {
             var combat = state.ActiveCombat;
-            if (combat is null || combat.Phase == CombatPhase.Ended)
+            if (combat is null || combat.Phase != CombatPhase.Active)
             {
                 break;
             }
@@ -4139,20 +4351,26 @@ public sealed class GameServerRuntime
                 };
                 foreach (var candidate in candidates)
                 {
-                    var moveResult = CombatRules.Apply(combat, new CombatAction(CombatActionKind.Move, actor.Id, Destination: candidate), new CombatContext(this.Content, this.GetScene(state)), state.Rng);
+                    var moveResult = CombatRules.Apply(combat, new CombatAction(CombatActionKind.Move, actor.Id, Destination: candidate), this.BuildCombatContext(state, this.Content), state.Rng);
                     if (moveResult.Success)
                     {
                         messages.AddRange(DescribeCombatEvents(moveResult.Events, moveResult.State));
                         state = this.ApplyCombatResult(state, moveResult.State, moveResult.Rng);
+                        state = this.ApplyCombatObjectEvents(state, moveResult.Events);
                         break;
                     }
                 }
             }
 
             combat = state.ActiveCombat;
-            if (combat is null || combat.Phase == CombatPhase.Ended || combat.CurrentActorId != actorId)
+            if (combat is null || combat.Phase != CombatPhase.Active || combat.CurrentActorId != actorId)
             {
                 if (state.ActiveCombat is null)
+                {
+                    break;
+                }
+
+                if (combat?.Phase == CombatPhase.AwaitingReaction)
                 {
                     break;
                 }
@@ -4176,23 +4394,24 @@ public sealed class GameServerRuntime
                     var attackResult = CombatRules.Apply(
                         combat,
                         new CombatAction(CombatActionKind.Attack, actor.Id, TargetId: target.Id, ActionName: actionId),
-                        new CombatContext(this.Content, this.GetScene(state)),
+                        this.BuildCombatContext(state, this.Content),
                         state.Rng);
                     if (attackResult.Success)
                     {
                         messages.AddRange(DescribeCombatEvents(attackResult.Events, attackResult.State));
                         state = this.ApplyCombatResult(state, attackResult.State, attackResult.Rng);
+                        state = this.ApplyCombatObjectEvents(state, attackResult.Events);
                     }
                 }
             }
 
             combat = state.ActiveCombat;
-            if (combat is null || combat.Phase == CombatPhase.Ended)
+            if (combat is null || combat.Phase != CombatPhase.Active)
             {
                 break;
             }
 
-            var endTurn = CombatRules.Apply(combat, new CombatAction(CombatActionKind.EndTurn, actorId.Value), new CombatContext(this.Content, this.GetScene(state)), state.Rng);
+            var endTurn = CombatRules.Apply(combat, new CombatAction(CombatActionKind.EndTurn, actorId.Value), this.BuildCombatContext(state, this.Content), state.Rng);
             if (!endTurn.Success)
             {
                 break;
@@ -4200,6 +4419,11 @@ public sealed class GameServerRuntime
 
             messages.AddRange(DescribeCombatEvents(endTurn.Events, endTurn.State));
             state = this.ApplyCombatResult(state, endTurn.State, endTurn.Rng);
+            state = this.ApplyCombatObjectEvents(state, endTurn.Events);
+            if (state.ActiveCombat is null || state.ActiveCombat.Phase == CombatPhase.AwaitingReaction)
+            {
+                break;
+            }
         }
 
         return state;
@@ -4252,10 +4476,47 @@ public sealed class GameServerRuntime
                 "combat_started" => "Combat started!",
                 "concentration_started" => $"{actorName} concentrates on {ev.Message}.",
                 "concentration_ended" => $"{actorName} loses concentration on {ev.Message}.",
+                "ready" => $"{actorName} readies {ev.Message}.",
+                "reaction_requested" => $"{actorName} may take a reaction ({ev.Message}) targeting {targetName}.",
+                "reaction_used" => $"{actorName} uses a reaction ({ev.Message}) against {targetName}.",
+                "reaction_passed" => $"{actorName} passes on the reaction ({ev.Message}).",
+                "reaction_auto_passed" => $"{actorName} automatically passes on the reaction.",
+                "readied_action_expired" => $"{actorName}'s readied action expires ({ev.Message}).",
+                "readied_action_lost" => $"{actorName} loses readied spell {ev.Message}.",
+                "move_cancelled" => $"{actorName}'s movement is cancelled{(ev.Message is null ? "." : $": {ev.Message}")}",
+                "skill_check" => FormatSkillCheckMessage(actorName, ev.Amount, ev.Message),
+                "studied" => string.Equals(ev.Message, "failure", StringComparison.OrdinalIgnoreCase)
+                    ? $"{actorName} studies {targetName} but learns nothing."
+                    : $"{actorName} studies {targetName}: {ev.Message}.",
+                "search_complete" => ev.Message == "nothing_new"
+                    ? $"{actorName} finds nothing new to search for."
+                    : $"{actorName} searches but finds nothing.",
+                "trap_detected" => $"{actorName} detects trap {ev.Message}.",
+                "secret_door_discovered" => $"{actorName} discovers secret door {ev.Message}.",
+                "door_opened" => $"{actorName} opens door {ev.Message}.",
+                "door_closed" => $"{actorName} closes door {ev.Message}.",
+                "door_unlocked" => $"{actorName} unlocks door {ev.Message}.",
+                "door_pick_failed" => $"{actorName} fails to pick door {ev.Message}.",
+                "trap_disarmed" => $"{actorName} disarms trap {ev.Message}.",
+                "loot_picked_up" => $"{actorName} picks up loot.",
                 _ => $"{actorName}: {ev.Kind}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
             };
             yield return message;
         }
+    }
+
+    private static string FormatSkillCheckMessage(string actorName, int? total, string? message)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return $"{actorName} makes a skill check ({total}).";
+        }
+
+        var parts = message.Split(':', StringSplitOptions.RemoveEmptyEntries);
+        var skill = parts.Length > 0 ? parts[0] : "skill";
+        var dc = parts.Length > 1 ? parts[1] : "?";
+        var outcome = parts.Length > 2 ? parts[2] : "resolved";
+        return $"{actorName} makes a {skill} check: {total} vs DC {dc} ({outcome}).";
     }
 
     private object HandleExplorationDisarmTrap(ExplorationDisarmTrapRequest request)
@@ -5110,6 +5371,7 @@ public sealed class GameServerRuntime
                 DeathSaveSuccesses = combatant.DeathSaveSuccesses,
                 DeathSaveFailures = combatant.DeathSaveFailures,
                 AttackRangeFeet = this.GetCombatantAttackRangeFeet(combatant),
+                ReadiedAction = combatant.ReadiedAction is null ? null : BuildReadiedActionMessage(combatant.ReadiedAction),
             });
         }
 
@@ -5121,8 +5383,87 @@ public sealed class GameServerRuntime
             CurrentActorId = combat.CurrentActorId,
             Combatants = combatants.ToArray(),
             AvailableBonusActions = bonusActions.ToArray(),
+            PendingReaction = BuildPendingReactionMessage(combat),
         };
     }
+
+    private static GameReadiedActionMessage BuildReadiedActionMessage(ReadiedAction readied) => new()
+    {
+        TriggerKind = (int)readied.Trigger.Kind,
+        TriggerSummary = DescribeTriggerSpec(readied.Trigger),
+        PayloadKind = (int)readied.Payload.Kind,
+        PayloadSummary = DescribeReadiedPayload(readied.Payload),
+        SpellId = readied.Payload.SpellId,
+    };
+
+    private static GamePendingReactionMessage? BuildPendingReactionMessage(CombatState combat)
+    {
+        if (combat.TopPendingReaction is not { } pending || pending.ReactorId is not { } reactorId)
+        {
+            return null;
+        }
+
+        var subjectName = combat.Combatants.TryGetValue(pending.TriggerSubjectId, out var subject) ? subject.Name : "target";
+        var reactorName = combat.Combatants.TryGetValue(reactorId, out var reactor) ? reactor.Name : "combatant";
+        string? payloadSummary = null;
+        if (pending.Kind == PendingReactionKind.ReadiedAction &&
+            combat.Combatants.TryGetValue(reactorId, out var reactorCombatant) &&
+            reactorCombatant.ReadiedAction is { } readied)
+        {
+            payloadSummary = DescribeReadiedPayload(readied.Payload);
+        }
+
+        return new GamePendingReactionMessage
+        {
+            PendingReactionId = pending.Id,
+            Kind = (int)pending.Kind,
+            Summary = pending.Summary,
+            TriggerSubjectId = pending.TriggerSubjectId,
+            TriggerSubjectName = subjectName,
+            ReactorId = reactorId,
+            ReactorName = reactorName,
+            ReadiedPayloadSummary = payloadSummary,
+        };
+    }
+
+    private static string DescribeTriggerSpec(TriggerSpec trigger)
+    {
+        var subject = trigger.Subject switch
+        {
+            CombatTriggerSubject.Self => "self",
+            CombatTriggerSubject.Ally => "ally",
+            CombatTriggerSubject.Hostile => "hostile",
+            CombatTriggerSubject.Specific => trigger.SubjectId?.ToString() ?? "creature",
+            _ => "any creature",
+        };
+        return trigger.Kind switch
+        {
+            CombatTriggerKind.EnteredRange => $"{subject} enters {trigger.RangeFeet} ft",
+            CombatTriggerKind.LeftRange => $"{subject} leaves {trigger.RangeFeet} ft",
+            CombatTriggerKind.Attacked => $"{subject} is attacked",
+            CombatTriggerKind.Damaged => $"{subject} takes damage",
+            CombatTriggerKind.SpellCast => $"{subject} casts a spell",
+            CombatTriggerKind.ConditionApplied => $"{subject} gains a condition",
+            CombatTriggerKind.Dropped => $"{subject} drops",
+            CombatTriggerKind.TurnStarted => $"{subject} turn starts",
+            CombatTriggerKind.TurnEnded => $"{subject} turn ends",
+            _ => trigger.Kind.ToString(),
+        };
+    }
+
+    private static string DescribeReadiedPayload(ReadiedPayload payload) => payload.Kind switch
+    {
+        CombatActionKind.Attack => "Attack",
+        CombatActionKind.Grapple => "Grapple",
+        CombatActionKind.Shove => "Shove",
+        CombatActionKind.Help => "Help",
+        CombatActionKind.CastSpell => $"Cast {payload.SpellId ?? "spell"}",
+        CombatActionKind.Move => payload.Destination is { } destination ? $"Move to ({destination.X},{destination.Y})" : "Move",
+        CombatActionKind.Search => $"Search ({payload.SkillId ?? "perception"})",
+        CombatActionKind.Study => $"Study ({payload.SkillId ?? "investigation"})",
+        CombatActionKind.Utilize => $"Utilize {payload.ObjectId ?? "object"}",
+        _ => payload.Kind.ToString(),
+    };
 
     private int GetCombatantAttackRangeFeet(CombatantState combatant)
     {
@@ -6379,6 +6720,9 @@ public sealed class GameServerRuntime
         SpellCastSource? source = request.SlotLevel is { } level
             ? new SpellCastSource(SpellCastSourceKind.SpellSlot, level)
             : null;
+        GridPosition? origin = request.OriginX is not null || request.OriginY is not null || request.OriginZ is not null
+            ? new GridPosition(request.OriginX ?? 0, request.OriginY ?? 0, request.OriginZ ?? 0)
+            : null;
         var (updated, message, success) = this.ApplyCombatAndAdvance(
             state,
             new CombatAction(
@@ -6386,7 +6730,103 @@ public sealed class GameServerRuntime
                 actorId,
                 TargetId: request.TargetId,
                 SpellId: request.SpellId,
-                SpellSource: source));
+                SpellSource: source,
+                TargetIds: request.TargetIds,
+                Origin: origin));
+        session.SetState(updated);
+        return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleCombatReady(CombatReadyRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        if (state.ActiveCombat is null)
+        {
+            return this.ActionResult(false, "No active combat.", this.BuildGameSnapshot(state));
+        }
+
+        var actorId = GetControlledCharacterId(state, request.PlayerId);
+        if (actorId == Guid.Empty)
+        {
+            return this.ActionResult(false, "No active character available to ready an action.", this.BuildGameSnapshot(state));
+        }
+
+        var trigger = new TriggerSpec(
+            (CombatTriggerKind)request.TriggerKind,
+            (CombatTriggerSubject)request.TriggerSubject,
+            request.TriggerSubjectId,
+            request.TriggerRangeFeet,
+            request.TriggerConditionId,
+            (CombatAttackOutcome)request.TriggerAttackOutcome);
+        GridPosition? origin = request.OriginX is not null || request.OriginY is not null || request.OriginZ is not null
+            ? new GridPosition(request.OriginX ?? 0, request.OriginY ?? 0, request.OriginZ ?? 0)
+            : null;
+        GridPosition? destination = request.DestinationX is not null || request.DestinationY is not null || request.DestinationZ is not null
+            ? new GridPosition(request.DestinationX ?? 0, request.DestinationY ?? 0, request.DestinationZ ?? 0)
+            : null;
+        SpellCastSource? spellSource = request.SlotLevel is { } slotLevel
+            ? new SpellCastSource(SpellCastSourceKind.SpellSlot, slotLevel)
+            : null;
+        var payload = new ReadiedPayload(
+            (CombatActionKind)request.PayloadKind,
+            request.TargetId,
+            request.TargetIds,
+            origin,
+            destination,
+            request.SpellId,
+            spellSource,
+            request.SkillId,
+            request.ObjectId);
+        var (updated, message, success) = this.ApplyCombatAndAdvance(
+            state,
+            new CombatAction(
+                CombatActionKind.Ready,
+                actorId,
+                Trigger: trigger,
+                ReadiedPayload: payload));
+        session.SetState(updated);
+        return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
+    }
+
+    private object HandleCombatReaction(CombatReactionRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var combat = state.ActiveCombat;
+        if (combat is null || combat.Phase != CombatPhase.AwaitingReaction || combat.TopPendingReaction is not { } pending || pending.ReactorId is not { } reactorId)
+        {
+            return this.ActionResult(false, "No pending reaction window.", this.BuildGameSnapshot(state));
+        }
+
+        if (request.PendingReactionId != Guid.Empty && request.PendingReactionId != pending.Id)
+        {
+            return this.ActionResult(false, "Pending reaction window is no longer active.", this.BuildGameSnapshot(state));
+        }
+
+        var ownsReactor = state.Party.Active.Any(member => member.CharacterId == reactorId && member.OwnerId == request.PlayerId);
+        if (!ownsReactor)
+        {
+            return this.ActionResult(false, "You do not control the reacting combatant.", this.BuildGameSnapshot(state));
+        }
+
+        var (updated, message, success) = this.ApplyCombatAndAdvance(
+            state,
+            new CombatAction(
+                CombatActionKind.ReactionResponse,
+                reactorId,
+                PendingReactionId: pending.Id,
+                AcceptReaction: request.Accept));
         session.SetState(updated);
         return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }

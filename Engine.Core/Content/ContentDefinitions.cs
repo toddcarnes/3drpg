@@ -372,7 +372,8 @@ public sealed record SpellTargeting(
     string? Shape = null,
     int? SizeFeet = null,
     bool CanTargetSelf = false,
-    string? TargetFilter = null);
+    string? TargetFilter = null,
+    int? MaxTargets = null);
 
 public enum SpellResolutionKind
 {

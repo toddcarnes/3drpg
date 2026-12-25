@@ -15,9 +15,182 @@ public enum CombatPhase
     /// <summary>Combat is active and accepting actions.</summary>
     Active,
 
+    /// <summary>Combat is paused awaiting a reaction response (ADR 0009).</summary>
+    AwaitingReaction,
+
     /// <summary>Combat has ended.</summary>
     Ended,
 }
+
+/// <summary>Perceivable combat trigger kinds for Ready actions and reaction hooks.</summary>
+public enum CombatTriggerKind
+{
+    /// <summary>A combatant's turn starts.</summary>
+    TurnStarted,
+
+    /// <summary>A combatant's turn ends.</summary>
+    TurnEnded,
+
+    /// <summary>A creature enters the reactor's configured range.</summary>
+    EnteredRange,
+
+    /// <summary>A creature leaves the reactor's configured range.</summary>
+    LeftRange,
+
+    /// <summary>A creature is attacked (subject is the attack target).</summary>
+    Attacked,
+
+    /// <summary>A creature takes damage.</summary>
+    Damaged,
+
+    /// <summary>A creature casts or releases a spell.</summary>
+    SpellCast,
+
+    /// <summary>A condition is applied to a creature.</summary>
+    ConditionApplied,
+
+    /// <summary>A creature drops to 0 hit points or dies.</summary>
+    Dropped,
+}
+
+/// <summary>Subject filter for a combat trigger.</summary>
+public enum CombatTriggerSubject
+{
+    /// <summary>Any creature.</summary>
+    Any,
+
+    /// <summary>The readied creature itself.</summary>
+    Self,
+
+    /// <summary>A creature on the readied creature's team (excluding itself).</summary>
+    Ally,
+
+    /// <summary>A creature on a different team.</summary>
+    Hostile,
+
+    /// <summary>One specific combatant id.</summary>
+    Specific,
+}
+
+/// <summary>Attack outcome filter for <see cref="CombatTriggerKind.Attacked"/> triggers.</summary>
+public enum CombatAttackOutcome
+{
+    /// <summary>Any attack outcome.</summary>
+    Any,
+
+    /// <summary>Attack hit.</summary>
+    Hit,
+
+    /// <summary>Attack missed.</summary>
+    Miss,
+
+    /// <summary>Attack scored a critical hit.</summary>
+    Critical,
+}
+
+/// <summary>Structured trigger predicate shared by Ready actions and reaction hooks (ADR 0009).</summary>
+/// <param name="Kind">Trigger event kind.</param>
+/// <param name="Subject">Subject filter.</param>
+/// <param name="SubjectId">Specific subject id when <paramref name="Subject"/> is <see cref="CombatTriggerSubject.Specific"/>.</param>
+/// <param name="RangeFeet">Range in feet for entered/left-range triggers.</param>
+/// <param name="ConditionId">Optional condition content id for condition-applied triggers.</param>
+/// <param name="AttackOutcome">Optional attack outcome filter for attacked triggers.</param>
+public sealed record TriggerSpec(
+    CombatTriggerKind Kind,
+    CombatTriggerSubject Subject = CombatTriggerSubject.Any,
+    Guid? SubjectId = null,
+    int? RangeFeet = null,
+    string? ConditionId = null,
+    CombatAttackOutcome AttackOutcome = CombatAttackOutcome.Any);
+
+/// <summary>Fixed payload chosen when taking the Ready action.</summary>
+/// <param name="Kind">Payload action kind.</param>
+/// <param name="TargetId">Optional single target combatant id.</param>
+/// <param name="TargetIds">Optional multiple target combatant ids for area/multi-target spells.</param>
+/// <param name="Origin">Optional spell area origin or direction cell.</param>
+/// <param name="Destination">Optional movement destination.</param>
+/// <param name="SpellId">Optional spell content id for CastSpell payloads.</param>
+/// <param name="SpellSource">Optional explicit spell cast source captured at Ready time.</param>
+/// <param name="SkillId">Optional skill id for Search/Study payloads.</param>
+/// <param name="ObjectId">Optional scene object id for Utilize payloads.</param>
+public sealed record ReadiedPayload(
+    CombatActionKind Kind,
+    Guid? TargetId = null,
+    IReadOnlyList<Guid>? TargetIds = null,
+    GridPosition? Origin = null,
+    GridPosition? Destination = null,
+    string? SpellId = null,
+    SpellCastSource? SpellSource = null,
+    string? SkillId = null,
+    string? ObjectId = null);
+
+/// <summary>Readied action held by a combatant until its trigger fires or it expires.</summary>
+/// <param name="Trigger">Trigger predicate.</param>
+/// <param name="Payload">Readied payload.</param>
+/// <param name="EffectiveSlotLevel">Spell slot level used when the readied spell was cast.</param>
+public sealed record ReadiedAction(
+    TriggerSpec Trigger,
+    ReadiedPayload Payload,
+    int? EffectiveSlotLevel = null);
+
+/// <summary>Kind of pending reaction window.</summary>
+public enum PendingReactionKind
+{
+    /// <summary>Opportunity attack triggered by leaving reach.</summary>
+    OpportunityAttack,
+
+    /// <summary>Readied action triggered by a combat event.</summary>
+    ReadiedAction,
+}
+
+/// <summary>Kind of suspended combat step resumed after pending reactions resolve.</summary>
+public enum SuspendedStepKind
+{
+    /// <summary>No suspended step.</summary>
+    None,
+
+    /// <summary>Complete one voluntary move step after opportunity attacks resolve.</summary>
+    CompleteMove,
+
+    /// <summary>Continue a readied multi-step movement path.</summary>
+    ReadiedMove,
+}
+
+/// <summary>Combat step suspended while pending reactions resolve.</summary>
+/// <param name="Kind">Suspended step kind.</param>
+/// <param name="ActorId">Acting combatant id.</param>
+/// <param name="Destination">Move destination for single-step moves.</param>
+/// <param name="Path">Ordered path cells for readied movement.</param>
+/// <param name="StepIndex">Next path index to process.</param>
+/// <param name="CostFeet">Movement cost for single-step moves.</param>
+/// <param name="BudgetFeet">Remaining readied movement budget in feet.</param>
+/// <param name="OaChecked">Whether opportunity attacks for the current path step were already opened.</param>
+public sealed record SuspendedCombatStep(
+    SuspendedStepKind Kind,
+    Guid ActorId,
+    GridPosition? Destination = null,
+    IReadOnlyList<GridPosition>? Path = null,
+    int StepIndex = 0,
+    int CostFeet = 0,
+    int BudgetFeet = 0,
+    bool OaChecked = false);
+
+/// <summary>One persisted pending reaction window on the combat reaction stack.</summary>
+/// <param name="Id">Unique pending window id.</param>
+/// <param name="Kind">Window kind.</param>
+/// <param name="Summary">Player-facing trigger summary.</param>
+/// <param name="TriggerSubjectId">Trigger subject combatant id.</param>
+/// <param name="ReactorId">Current reactor id, or null when this frame is awaiting nested resolution/continuation.</param>
+/// <param name="RemainingReactorIds">Remaining eligible reactor ids after the current reactor.</param>
+/// <param name="SuspendedStep">Optional suspended step resumed after all reactors resolve.</param>
+public sealed record PendingReaction(
+    Guid Id,
+    PendingReactionKind Kind,
+    string Summary,
+    Guid TriggerSubjectId,
+    Guid? ReactorId,
+    IReadOnlyList<Guid> RemainingReactorIds,
+    SuspendedCombatStep? SuspendedStep = null);
 
 /// <summary>Per-creature action allowance ledger for the current turn.</summary>
 /// <param name="Actions">Remaining Actions.</param>
@@ -163,6 +336,9 @@ public sealed record CombatantState
 
     /// <summary>Gets grid position.</summary>
     public GridPosition Position { get; init; }
+
+    /// <summary>Gets the readied action held by this combatant, if any.</summary>
+    public ReadiedAction? ReadiedAction { get; init; }
 }
 
 /// <summary>Combat action kinds.</summary>
@@ -195,6 +371,21 @@ public enum CombatActionKind
     /// <summary>Cast a spell through SpellRules.</summary>
     CastSpell,
 
+    /// <summary>Ready an action or movement for a perceivable trigger.</summary>
+    Ready,
+
+    /// <summary>Search the scene for hidden features using a Wisdom skill.</summary>
+    Search,
+
+    /// <summary>Study a target or observable effect using an Intelligence skill.</summary>
+    Study,
+
+    /// <summary>Use a nearby nonmagical object.</summary>
+    Utilize,
+
+    /// <summary>Accept or pass the current pending reaction window.</summary>
+    ReactionResponse,
+
     /// <summary>End current turn and advance initiative.</summary>
     EndTurn,
 }
@@ -218,6 +409,14 @@ public enum CombatActionKind
 /// <param name="ConditionId">Optional condition applied on failure/hit.</param>
 /// <param name="Conditions">Optional multiple conditions applied on failure/hit.</param>
 /// <param name="DurationRounds">Optional condition duration in rounds.</param>
+/// <param name="TargetIds">Optional multiple target combatant ids for area/multi-target spells.</param>
+/// <param name="Origin">Optional spell area origin or direction cell.</param>
+/// <param name="SkillId">Optional skill id for Search/Study actions.</param>
+/// <param name="ObjectId">Optional scene object id for Utilize actions.</param>
+/// <param name="Trigger">Optional trigger spec for Ready actions.</param>
+/// <param name="ReadiedPayload">Optional readied payload for Ready actions.</param>
+/// <param name="PendingReactionId">Optional pending reaction window id for ReactionResponse actions.</param>
+/// <param name="AcceptReaction">Whether a ReactionResponse accepts the pending reaction.</param>
 public sealed record CombatAction(
     CombatActionKind Kind,
     Guid ActorId,
@@ -236,12 +435,26 @@ public sealed record CombatAction(
     int? RangeFeet = null,
     string? ConditionId = null,
     IReadOnlyList<string>? Conditions = null,
-    int? DurationRounds = null);
+    int? DurationRounds = null,
+    IReadOnlyList<Guid>? TargetIds = null,
+    GridPosition? Origin = null,
+    string? SkillId = null,
+    string? ObjectId = null,
+    TriggerSpec? Trigger = null,
+    ReadiedPayload? ReadiedPayload = null,
+    Guid? PendingReactionId = null,
+    bool AcceptReaction = false);
 
 /// <summary>Combat context supplied explicitly to pure combat rules.</summary>
 /// <param name="Content">Loaded game content.</param>
 /// <param name="Scene">Optional scene for grid movement/terrain.</param>
-public sealed record CombatContext(GameContent Content, SceneDefinition? Scene = null);
+/// <param name="Exploration">Optional exploration state snapshot for scene object/search interactions.</param>
+/// <param name="GroundLoot">Optional ground-loot snapshot for Utilize interactions.</param>
+public sealed record CombatContext(
+    GameContent Content,
+    SceneDefinition? Scene = null,
+    ExplorationState? Exploration = null,
+    IReadOnlyList<GroundLoot>? GroundLoot = null);
 
 /// <summary>Monster spawn request for starting combat.</summary>
 /// <param name="MonsterId">Monster content id.</param>
@@ -324,12 +537,30 @@ public sealed record CombatState(Guid CombatId)
     /// <summary>Gets allowance ledgers keyed by combatant id.</summary>
     public IReadOnlyDictionary<Guid, CombatantAllowances> Allowances { get; init; } = new Dictionary<Guid, CombatantAllowances>();
 
+    /// <summary>Gets persisted pending reaction stack; the last entry is the active/top frame.</summary>
+    public IReadOnlyList<PendingReaction> PendingReactions { get; init; } = Array.Empty<PendingReaction>();
+
+    /// <summary>Gets the active pending reaction window when the top frame has a current reactor.</summary>
+    public PendingReaction? TopPendingReaction
+    {
+        get
+        {
+            if (this.PendingReactions.Count == 0)
+            {
+                return null;
+            }
+
+            var top = this.PendingReactions[^1];
+            return top.ReactorId is null ? null : top;
+        }
+    }
+
     /// <summary>Gets current actor id, or null when ended.</summary>
     public Guid? CurrentActorId
     {
         get
         {
-            if (this.Phase == CombatPhase.Ended || this.CurrentTurnIndex < 0 || this.CurrentTurnIndex >= this.InitiativeOrder.Count)
+            if (this.Phase == CombatPhase.Ended || this.Phase == CombatPhase.AwaitingReaction || this.CurrentTurnIndex < 0 || this.CurrentTurnIndex >= this.InitiativeOrder.Count)
             {
                 return null;
             }

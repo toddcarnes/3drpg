@@ -213,7 +213,7 @@ public sealed class CharacterManagementRulesTests
         Assert.Equal(2, restoredLoot.Item.Charges);
         Assert.Equal(new[] { wizard.Id }, decoded.State.Exploration!.SpellPreparationCharacters);
         Assert.Equal(SaveCodec.CurrentSchemaVersion, decoded.Envelope.SchemaVersion);
-        Assert.Equal(7, SaveCodec.CurrentSchemaVersion);
+        Assert.Equal(8, SaveCodec.CurrentSchemaVersion);
 
         var previousSchema = SaveCodec.Serialize(state, schemaVersion: SaveCodec.CurrentSchemaVersion - 1);
         Assert.Throws<InvalidDataException>(() => SaveCodec.Decode(previousSchema));

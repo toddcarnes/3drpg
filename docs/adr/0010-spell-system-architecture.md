@@ -63,6 +63,11 @@ Content audit: 339 spells exist, but 174 have empty `effect.data` and only `Dama
 - Explicitly unsupported spells can later gain deterministic primitives or a tabletop-adjudication mode via content/extensions.
 
 
+## Addendum (#92 — Area/Multi-Target Combat Resolution & Readied Spells)
+
+- Combat `Area` and `MultipleCreatures` targeting are implemented per [ADR 0033](0033-combat-actions-reactions-opportunity-attacks.md): explicit target lists and `SpellTargeting.MaxTargets` (optional content cap), grid origin/direction placement with Chebyshev shapes, per-target saves/attacks/conditions/concentration, friendly fire for areas, and initiative-ordered resolution. `Location`/`Object` utility spells retain their existing combat behavior.
+- Readied spells must have an Action casting time; casting at Ready time consumes the slot/source and requires Concentration while held (dissipating on broken concentration); releasing on trigger uses the Reaction without re-spending resources.
+
 ## Addendum (#76 - Prepared-Spell Management & Post-Rest Window)
 
 - **Long Rest preparation**: The Long Rest flow (including Long Rest + Weapon Mastery swap) accepts an optional prepared-spell id list for the initiating player's controlled character on `ExplorationRestRequest`. The server validates and applies the list atomically with the rest through `SpellRules.PrepareSpells`; an invalid list rejects the entire rest with no time or resource changes. The TUI preselects the current list in a multi-select (candidate spells from the class list, or the Wizard spellbook, excluding cantrips and always-prepared spells) and allows `0..limit` selections.

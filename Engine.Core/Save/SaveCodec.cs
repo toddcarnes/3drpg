@@ -126,7 +126,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 7;
+    public const int CurrentSchemaVersion = 8;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 2;
@@ -761,7 +761,103 @@ public static class SaveCodec
             MovementFeet = e.Value.MovementFeet,
             FreeObjectInteraction = e.Value.FreeObjectInteraction,
         }).ToList(),
+        PendingReactions = combat.PendingReactions.Select(ToPendingReactionDto).ToList(),
     };
+
+    private static PendingReactionDto ToPendingReactionDto(PendingReaction frame) => new()
+    {
+        Id = frame.Id,
+        Kind = (int)frame.Kind,
+        Summary = frame.Summary,
+        TriggerSubjectId = frame.TriggerSubjectId,
+        ReactorId = frame.ReactorId,
+        RemainingReactorIds = frame.RemainingReactorIds.ToList(),
+        SuspendedStep = frame.SuspendedStep is null ? null : ToSuspendedStepDto(frame.SuspendedStep),
+    };
+
+    private static PendingReaction FromPendingReactionDto(PendingReactionDto dto) => new(
+        dto.Id,
+        (PendingReactionKind)dto.Kind,
+        dto.Summary,
+        dto.TriggerSubjectId,
+        dto.ReactorId,
+        dto.RemainingReactorIds ?? new List<Guid>(),
+        dto.SuspendedStep is null ? null : FromSuspendedStepDto(dto.SuspendedStep));
+
+    private static SuspendedCombatStepDto ToSuspendedStepDto(SuspendedCombatStep step) => new()
+    {
+        Kind = (int)step.Kind,
+        ActorId = step.ActorId,
+        Destination = step.Destination is null ? null : ToPositionDto(step.Destination.Value),
+        Path = step.Path?.Select(ToPositionDto).ToList(),
+        StepIndex = step.StepIndex,
+        CostFeet = step.CostFeet,
+        BudgetFeet = step.BudgetFeet,
+        OaChecked = step.OaChecked,
+    };
+
+    private static SuspendedCombatStep FromSuspendedStepDto(SuspendedCombatStepDto dto) => new(
+        (SuspendedStepKind)dto.Kind,
+        dto.ActorId,
+        dto.Destination is null ? null : FromPositionDto(dto.Destination),
+        dto.Path?.Select(FromPositionDto).ToArray(),
+        dto.StepIndex,
+        dto.CostFeet,
+        dto.BudgetFeet,
+        dto.OaChecked);
+
+    private static ReadiedActionDto ToReadiedActionDto(ReadiedAction readied) => new()
+    {
+        Trigger = new TriggerSpecDto
+        {
+            Kind = (int)readied.Trigger.Kind,
+            Subject = (int)readied.Trigger.Subject,
+            SubjectId = readied.Trigger.SubjectId,
+            RangeFeet = readied.Trigger.RangeFeet,
+            ConditionId = readied.Trigger.ConditionId,
+            AttackOutcome = (int)readied.Trigger.AttackOutcome,
+        },
+        Payload = new ReadiedPayloadDto
+        {
+            Kind = (int)readied.Payload.Kind,
+            TargetId = readied.Payload.TargetId,
+            TargetIds = readied.Payload.TargetIds?.ToList(),
+            Origin = readied.Payload.Origin is null ? null : ToPositionDto(readied.Payload.Origin.Value),
+            Destination = readied.Payload.Destination is null ? null : ToPositionDto(readied.Payload.Destination.Value),
+            SpellId = readied.Payload.SpellId,
+            SpellSourceKind = readied.Payload.SpellSource is null ? null : (int)readied.Payload.SpellSource.Kind,
+            SpellSourceSlotLevel = readied.Payload.SpellSource?.SlotLevel,
+            SpellSourceId = readied.Payload.SpellSource?.SourceId,
+            SkillId = readied.Payload.SkillId,
+            ObjectId = readied.Payload.ObjectId,
+        },
+        EffectiveSlotLevel = readied.EffectiveSlotLevel,
+    };
+
+    private static ReadiedAction FromReadiedActionDto(ReadiedActionDto dto) => new(
+        new TriggerSpec(
+            (CombatTriggerKind)dto.Trigger.Kind,
+            (CombatTriggerSubject)dto.Trigger.Subject,
+            dto.Trigger.SubjectId,
+            dto.Trigger.RangeFeet,
+            dto.Trigger.ConditionId,
+            (CombatAttackOutcome)dto.Trigger.AttackOutcome),
+        new ReadiedPayload(
+            (CombatActionKind)dto.Payload.Kind,
+            dto.Payload.TargetId,
+            dto.Payload.TargetIds,
+            dto.Payload.Origin is null ? null : FromPositionDto(dto.Payload.Origin),
+            dto.Payload.Destination is null ? null : FromPositionDto(dto.Payload.Destination),
+            dto.Payload.SpellId,
+            dto.Payload.SpellSourceKind is null
+                ? null
+                : new SpellCastSource(
+                    (SpellCastSourceKind)dto.Payload.SpellSourceKind.Value,
+                    dto.Payload.SpellSourceSlotLevel,
+                    dto.Payload.SpellSourceId),
+            dto.Payload.SkillId,
+            dto.Payload.ObjectId),
+        dto.EffectiveSlotLevel);
 
     private static CombatantDto ToCombatantDto(CombatantState combatant) => new()
     {
@@ -793,6 +889,7 @@ public static class SaveCodec
         IsDisengaged = combatant.IsDisengaged,
         HasHelpAdvantage = combatant.HasHelpAdvantage,
         Position = ToPositionDto(combatant.Position),
+        ReadiedAction = combatant.ReadiedAction is null ? null : ToReadiedActionDto(combatant.ReadiedAction),
     };
 
     private static CombatState FromCombatDto(CombatDto dto)
@@ -810,6 +907,7 @@ public static class SaveCodec
             Phase = (CombatPhase)dto.Phase,
             Combatants = combatants,
             Allowances = allowances,
+            PendingReactions = (dto.PendingReactions ?? new List<PendingReactionDto>()).Select(FromPendingReactionDto).ToArray(),
         };
     }
 
@@ -843,6 +941,7 @@ public static class SaveCodec
         IsDisengaged = dto.IsDisengaged,
         HasHelpAdvantage = dto.HasHelpAdvantage,
         Position = FromPositionDto(dto.Position),
+        ReadiedAction = dto.ReadiedAction is null ? null : FromReadiedActionDto(dto.ReadiedAction),
     };
 
     private static GridPositionDto ToPositionDto(GridPosition position)

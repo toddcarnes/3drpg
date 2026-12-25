@@ -805,6 +805,175 @@ public sealed class CombatDto
     /// <summary>Gets or sets allowances.</summary>
     [Key(7)]
     public List<CombatantAllowanceDto> Allowances { get; set; } = new();
+
+    /// <summary>Gets or sets the persisted pending reaction stack.</summary>
+    [Key(8)]
+    public List<PendingReactionDto> PendingReactions { get; set; } = new();
+}
+
+/// <summary>Structured trigger predicate DTO.</summary>
+[MessagePackObject]
+public sealed class TriggerSpecDto
+{
+    /// <summary>Gets or sets trigger kind int value.</summary>
+    [Key(0)]
+    public int Kind { get; set; }
+
+    /// <summary>Gets or sets subject filter int value.</summary>
+    [Key(1)]
+    public int Subject { get; set; }
+
+    /// <summary>Gets or sets specific subject id.</summary>
+    [Key(2)]
+    public Guid? SubjectId { get; set; }
+
+    /// <summary>Gets or sets range in feet.</summary>
+    [Key(3)]
+    public int? RangeFeet { get; set; }
+
+    /// <summary>Gets or sets condition id.</summary>
+    [Key(4)]
+    public string? ConditionId { get; set; }
+
+    /// <summary>Gets or sets attack outcome filter int value.</summary>
+    [Key(5)]
+    public int AttackOutcome { get; set; }
+}
+
+/// <summary>Readied payload DTO.</summary>
+[MessagePackObject]
+public sealed class ReadiedPayloadDto
+{
+    /// <summary>Gets or sets payload action kind int value.</summary>
+    [Key(0)]
+    public int Kind { get; set; }
+
+    /// <summary>Gets or sets optional target id.</summary>
+    [Key(1)]
+    public Guid? TargetId { get; set; }
+
+    /// <summary>Gets or sets optional multiple target ids.</summary>
+    [Key(2)]
+    public List<Guid>? TargetIds { get; set; }
+
+    /// <summary>Gets or sets optional origin cell.</summary>
+    [Key(3)]
+    public GridPositionDto? Origin { get; set; }
+
+    /// <summary>Gets or sets optional destination cell.</summary>
+    [Key(4)]
+    public GridPositionDto? Destination { get; set; }
+
+    /// <summary>Gets or sets optional spell id.</summary>
+    [Key(5)]
+    public string? SpellId { get; set; }
+
+    /// <summary>Gets or sets optional spell source kind int value.</summary>
+    [Key(6)]
+    public int? SpellSourceKind { get; set; }
+
+    /// <summary>Gets or sets optional spell source slot level.</summary>
+    [Key(7)]
+    public int? SpellSourceSlotLevel { get; set; }
+
+    /// <summary>Gets or sets optional spell source id.</summary>
+    [Key(8)]
+    public string? SpellSourceId { get; set; }
+
+    /// <summary>Gets or sets optional skill id.</summary>
+    [Key(9)]
+    public string? SkillId { get; set; }
+
+    /// <summary>Gets or sets optional object id.</summary>
+    [Key(10)]
+    public string? ObjectId { get; set; }
+}
+
+/// <summary>Readied action DTO.</summary>
+[MessagePackObject]
+public sealed class ReadiedActionDto
+{
+    /// <summary>Gets or sets trigger predicate.</summary>
+    [Key(0)]
+    public TriggerSpecDto Trigger { get; set; } = new();
+
+    /// <summary>Gets or sets readied payload.</summary>
+    [Key(1)]
+    public ReadiedPayloadDto Payload { get; set; } = new();
+
+    /// <summary>Gets or sets effective spell slot level.</summary>
+    [Key(2)]
+    public int? EffectiveSlotLevel { get; set; }
+}
+
+/// <summary>Pending reaction window DTO.</summary>
+[MessagePackObject]
+public sealed class PendingReactionDto
+{
+    /// <summary>Gets or sets pending reaction id.</summary>
+    [Key(0)]
+    public Guid Id { get; set; }
+
+    /// <summary>Gets or sets pending reaction kind int value.</summary>
+    [Key(1)]
+    public int Kind { get; set; }
+
+    /// <summary>Gets or sets player-facing trigger summary.</summary>
+    [Key(2)]
+    public string Summary { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets trigger subject combatant id.</summary>
+    [Key(3)]
+    public Guid TriggerSubjectId { get; set; }
+
+    /// <summary>Gets or sets current reactor id.</summary>
+    [Key(4)]
+    public Guid? ReactorId { get; set; }
+
+    /// <summary>Gets or sets remaining reactor ids.</summary>
+    [Key(5)]
+    public List<Guid> RemainingReactorIds { get; set; } = new();
+
+    /// <summary>Gets or sets optional suspended combat step.</summary>
+    [Key(6)]
+    public SuspendedCombatStepDto? SuspendedStep { get; set; }
+}
+
+/// <summary>Suspended combat step DTO.</summary>
+[MessagePackObject]
+public sealed class SuspendedCombatStepDto
+{
+    /// <summary>Gets or sets suspended step kind int value.</summary>
+    [Key(0)]
+    public int Kind { get; set; }
+
+    /// <summary>Gets or sets acting combatant id.</summary>
+    [Key(1)]
+    public Guid ActorId { get; set; }
+
+    /// <summary>Gets or sets optional move destination.</summary>
+    [Key(2)]
+    public GridPositionDto? Destination { get; set; }
+
+    /// <summary>Gets or sets optional readied movement path.</summary>
+    [Key(3)]
+    public List<GridPositionDto>? Path { get; set; }
+
+    /// <summary>Gets or sets next path index.</summary>
+    [Key(4)]
+    public int StepIndex { get; set; }
+
+    /// <summary>Gets or sets single-step movement cost.</summary>
+    [Key(5)]
+    public int CostFeet { get; set; }
+
+    /// <summary>Gets or sets remaining readied movement budget.</summary>
+    [Key(6)]
+    public int BudgetFeet { get; set; }
+
+    /// <summary>Gets or sets whether opportunity attacks for the current step were opened.</summary>
+    [Key(7)]
+    public bool OaChecked { get; set; }
 }
 
 /// <summary>Combatant DTO.</summary>
@@ -922,6 +1091,10 @@ public sealed class CombatantDto
     /// <summary>Gets or sets position.</summary>
     [Key(27)]
     public GridPositionDto Position { get; set; } = new();
+
+    /// <summary>Gets or sets readied action, if any.</summary>
+    [Key(28)]
+    public ReadiedActionDto? ReadiedAction { get; set; }
 }
 
 /// <summary>Combatant allowance DTO.</summary>

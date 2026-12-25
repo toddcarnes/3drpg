@@ -35,7 +35,8 @@
   "description": "Up to six creatures of your choice that you can see within range regain Hit Points equal to 2d4 plus your spellcasting ability modifier.",
   "mechanics": {
     "targeting": {
-      "kind": "MultipleCreatures"
+      "kind": "MultipleCreatures",
+      "maxTargets": 6
     },
     "resolution": {
       "kind": "Automatic"

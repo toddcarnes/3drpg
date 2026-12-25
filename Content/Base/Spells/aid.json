@@ -39,7 +39,8 @@
   "description": "Choose up to three creatures within range. Each target’s Hit Point maximum and current Hit Points increase by 5 for the duration.",
   "mechanics": {
     "targeting": {
-      "kind": "MultipleCreatures"
+      "kind": "MultipleCreatures",
+      "maxTargets": 3
     },
     "resolution": {
       "kind": "Automatic"

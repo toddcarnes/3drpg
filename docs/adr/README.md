@@ -36,3 +36,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0030](0030-rest-defeat-recovery-flow.md) | Rest, Defeat & Recovery Flow |
 | [0031](0031-quest-guidance-overland-travel-clarity.md) | Quest Guidance & Overland Travel Clarity |
 | [0032](0032-multiplayer-communication-presence.md) | Multiplayer Communication & Presence |
+| [0033](0033-combat-actions-reactions-opportunity-attacks.md) | Combat Actions, Reactions, Opportunity Attacks & Area Targeting |

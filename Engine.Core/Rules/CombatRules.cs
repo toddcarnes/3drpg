@@ -13,7 +13,7 @@ using Engine.Core.Domain;
 /// <summary>
 /// Pure SRD 5.2.1 combat rules: initiative, turns, allowances, attacks, saves, damage, conditions, death, spells, and grid movement (ADR 0009).
 /// </summary>
-public static class CombatRules
+public static partial class CombatRules
 {
     /// <summary>
     /// Starts a combat encounter from the active party and spawned monsters, rolling initiative deterministically.
@@ -82,7 +82,7 @@ public static class CombatRules
             .ThenBy(c => c.Id)
             .Select(c => c.Id)
             .ToArray();
-        var allowances = combatants.Keys.ToDictionary(id => id, _ => CombatantAllowances.None);
+        var allowances = combatants.Keys.ToDictionary(id => id, _ => CombatantAllowances.None with { Reactions = 1 });
         var firstActor = combatants[ordered[0]];
         allowances[firstActor.Id] = CombatantAllowances.ForTurn(EffectiveSpeed(firstActor, content));
         var combat = new CombatState(Guid.NewGuid())
@@ -121,6 +121,16 @@ public static class CombatRules
             return Fail(state, rng, "Combat has ended.");
         }
 
+        if (state.Phase == CombatPhase.AwaitingReaction)
+        {
+            return ResolveReactionResponse(state, action, context, rng);
+        }
+
+        if (action.Kind == CombatActionKind.ReactionResponse)
+        {
+            return Fail(state, rng, "No pending reaction window.");
+        }
+
         if (!state.Combatants.TryGetValue(action.ActorId, out var actor))
         {
             return Fail(state, rng, $"Unknown combatant '{action.ActorId}'.");
@@ -133,7 +143,10 @@ public static class CombatRules
                 return Fail(state, rng, "It is not this combatant's turn.");
             }
 
-            return AdvanceTurn(state, context.Content, rng);
+            var advanced = AdvanceTurn(state, context.Content, rng);
+            return advanced.Success && advanced.State.Phase == CombatPhase.Active
+                ? OpenReadyWindowsAfterResolution(state, advanced, context)
+                : advanced;
         }
 
         if (state.CurrentActorId != action.ActorId)
@@ -146,7 +159,8 @@ public static class CombatRules
             return Fail(state, rng, "Actor cannot take actions.");
         }
 
-        return action.Kind switch
+        var previousState = state;
+        var result = action.Kind switch
         {
             CombatActionKind.Attack => ResolveAttack(state, actor, action, context, rng),
             CombatActionKind.Move => ResolveMove(state, actor, action, context, rng),
@@ -157,8 +171,15 @@ public static class CombatRules
             CombatActionKind.Grapple => ResolveGrappleOrShove(state, actor, action, context, rng, prone: false),
             CombatActionKind.Shove => ResolveGrappleOrShove(state, actor, action, context, rng, prone: true),
             CombatActionKind.CastSpell => ResolveCastSpell(state, actor, action, context, rng),
+            CombatActionKind.Ready => ResolveReady(state, actor, action, context, rng),
+            CombatActionKind.Search => ResolveSearch(state, actor, action, context, rng),
+            CombatActionKind.Study => ResolveStudy(state, actor, action, context, rng),
+            CombatActionKind.Utilize => ResolveUtilize(state, actor, action, context, rng),
             _ => Fail(state, rng, "Unsupported combat action."),
         };
+        return result.Success && result.State.Phase == CombatPhase.Active && result.State.PendingReactions.Count == 0
+            ? OpenReadyWindowsAfterResolution(previousState, result, context)
+            : result;
     }
 
     /// <summary>
@@ -273,11 +294,14 @@ public static class CombatRules
         CombatantState actor,
         CombatAction action,
         CombatContext context,
-        RngState rng)
+        RngState rng,
+        bool consumeAction = true,
+        bool meleeOnly = false)
     {
-        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.Actions < 1)
+        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) ||
+            (consumeAction ? allowances.Actions < 1 : allowances.Reactions < 1))
         {
-            return Fail(state, rng, "No Action remaining.");
+            return Fail(state, rng, consumeAction ? "No Action remaining." : "No Reaction remaining.");
         }
 
         if (action.TargetId is not { } targetId || !state.Combatants.TryGetValue(targetId, out var target))
@@ -317,12 +341,22 @@ public static class CombatRules
             conditions.AddRange(action.Conditions);
         }
 
-        if (!string.IsNullOrWhiteSpace(action.ActionName))
+        var actionName = action.ActionName;
+        if (meleeOnly && string.IsNullOrWhiteSpace(actionName) && actor.MonsterId is not null &&
+            content.Monsters.TryGetValue(actor.MonsterId, out var monsterForMelee))
         {
-            var monsterAction = ResolveMonsterAction(actor, action.ActionName, content);
+            var meleeAction = monsterForMelee.Actions.FirstOrDefault(a =>
+                a.Mechanics?.AttackBonus is not null && a.Mechanics.RangeNormalFeet is null)
+                ?? monsterForMelee.Actions.FirstOrDefault(a => a.Mechanics?.AttackBonus is not null);
+            actionName = meleeAction?.Id;
+        }
+
+        if (!string.IsNullOrWhiteSpace(actionName))
+        {
+            var monsterAction = ResolveMonsterAction(actor, actionName, content);
             if (monsterAction?.Mechanics is null)
             {
-                return Fail(state, rng, $"Unknown or unstructured monster action '{action.ActionName}'.");
+                return Fail(state, rng, $"Unknown or unstructured monster action '{actionName}'.");
             }
 
             var mechanics = monsterAction.Mechanics;
@@ -366,6 +400,12 @@ public static class CombatRules
         if (actor.Character is not null && attackBonus is null && saveDc is null && damageParts.Count == 0)
         {
             var weapon = InventoryRules.GetEquippedWeapon(actor.Character.Inventory, content.Items);
+            if (meleeOnly && weapon is not null &&
+                (weapon.Definition.Mechanics?.Weapon?.Category?.Contains("Ranged", StringComparison.OrdinalIgnoreCase) == true))
+            {
+                weapon = null;
+            }
+
             if (weapon is not null)
             {
                 activeWeaponDef = weapon.Definition;
@@ -409,7 +449,9 @@ public static class CombatRules
             return Fail(state, rng, $"Target is out of range ({distanceFeet} ft > {maxRange} ft).");
         }
 
-        allowances = allowances with { Actions = allowances.Actions - 1 };
+        allowances = consumeAction
+            ? allowances with { Actions = allowances.Actions - 1 }
+            : allowances with { Reactions = allowances.Reactions - 1 };
         state = WithAllowances(state, actor.Id, allowances);
         if (saveDc is { } dc && saveAbility is { } ability)
         {
@@ -657,10 +699,38 @@ public static class CombatRules
             return Fail(state, rng, "Insufficient movement remaining.");
         }
 
-        allowances = allowances with { MovementFeet = allowances.MovementFeet - costFeet };
-        state = WithAllowances(state, actor.Id, allowances);
-        state = ReplaceCombatant(state, actor with { Position = destination, IsDisengaged = false });
-        return new CombatResult(state, rng, true, null, new[] { new CombatEvent("moved", actor.Id, null, costFeet, $"({destination.X},{destination.Y})") });
+        var opportunityReactors = FindOpportunityAttackReactors(state, actor.Id, actor.Position, destination, context);
+        if (opportunityReactors.Count > 0)
+        {
+            var suspended = new SuspendedCombatStep(
+                SuspendedStepKind.CompleteMove,
+                actor.Id,
+                Destination: destination,
+                CostFeet: costFeet);
+            var frame = new PendingReaction(
+                Guid.NewGuid(),
+                PendingReactionKind.OpportunityAttack,
+                $"Opportunity attack against {actor.Name}",
+                actor.Id,
+                opportunityReactors[0],
+                opportunityReactors.Skip(1).ToArray(),
+                suspended);
+            state = state with
+            {
+                Phase = CombatPhase.AwaitingReaction,
+                PendingReactions = state.PendingReactions.Append(frame).ToArray(),
+            };
+            return new CombatResult(
+                state,
+                rng,
+                true,
+                null,
+                new[] { new CombatEvent("reaction_requested", opportunityReactors[0], actor.Id, null, "opportunity_attack") });
+        }
+
+        var moveEvents = new List<CombatEvent>();
+        state = CompleteMoveStep(state, actor.Id, destination, costFeet, context.Content, moveEvents);
+        return new CombatResult(state, rng, true, null, moveEvents);
     }
 
     private static CombatResult ResolveDash(CombatState state, CombatantState actor, RngState rng)
@@ -699,11 +769,12 @@ public static class CombatRules
         return new CombatResult(state, rng, true, null, new[] { new CombatEvent("dodging", actor.Id) });
     }
 
-    private static CombatResult ResolveHelp(CombatState state, CombatantState actor, CombatAction action, RngState rng)
+    private static CombatResult ResolveHelp(CombatState state, CombatantState actor, CombatAction action, RngState rng, bool consumeAction = true)
     {
-        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.Actions < 1)
+        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) ||
+            (consumeAction ? allowances.Actions < 1 : allowances.Reactions < 1))
         {
-            return Fail(state, rng, "No Action remaining.");
+            return Fail(state, rng, consumeAction ? "No Action remaining." : "No Reaction remaining.");
         }
 
         if (action.TargetId is not { } targetId || !state.Combatants.TryGetValue(targetId, out var target) || target.IsDead)
@@ -721,7 +792,10 @@ public static class CombatRules
             return Fail(state, rng, "Help target must be an ally.");
         }
 
-        state = WithAllowances(state, actor.Id, allowances with { Actions = allowances.Actions - 1 });
+        allowances = consumeAction
+            ? allowances with { Actions = allowances.Actions - 1 }
+            : allowances with { Reactions = allowances.Reactions - 1 };
+        state = WithAllowances(state, actor.Id, allowances);
         state = ReplaceCombatant(state, target with { HasHelpAdvantage = true });
         return new CombatResult(state, rng, true, null, new[] { new CombatEvent("helped", actor.Id, target.Id) });
     }
@@ -732,11 +806,13 @@ public static class CombatRules
         CombatAction action,
         CombatContext context,
         RngState rng,
-        bool prone)
+        bool prone,
+        bool consumeAction = true)
     {
-        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.Actions < 1)
+        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) ||
+            (consumeAction ? allowances.Actions < 1 : allowances.Reactions < 1))
         {
-            return Fail(state, rng, "No Action remaining.");
+            return Fail(state, rng, consumeAction ? "No Action remaining." : "No Reaction remaining.");
         }
 
         if (action.TargetId is not { } targetId || !state.Combatants.TryGetValue(targetId, out var target) || target.IsDead)
@@ -746,7 +822,10 @@ public static class CombatRules
 
         var dc = 8 + ProficiencyBonus.ForLevel(actor.Character?.Level ?? 1) + actor.AbilityScores.Modifier(Ability.Strength);
         var saveAbility = action.SaveAbility ?? Ability.Strength;
-        state = WithAllowances(state, actor.Id, allowances with { Actions = allowances.Actions - 1 });
+        allowances = consumeAction
+            ? allowances with { Actions = allowances.Actions - 1 }
+            : allowances with { Reactions = allowances.Reactions - 1 };
+        state = WithAllowances(state, actor.Id, allowances);
         var save = RollSavingThrow(target, saveAbility, dc, context.Content, rng);
         var events = new List<CombatEvent>
         {
@@ -767,224 +846,17 @@ public static class CombatRules
         return new CombatResult(state, save.Rng, true, null, events);
     }
 
-    private static CombatResult ResolveCastSpell(
-        CombatState state,
-        CombatantState actor,
-        CombatAction action,
-        CombatContext context,
-        RngState rng)
-    {
-        if (actor.Character is null || string.IsNullOrWhiteSpace(action.SpellId))
-        {
-            return Fail(state, rng, "Caster combatant and spell id are required.");
-        }
-
-        var content = context.Content;
-        if (!content.Spells.TryGetValue(action.SpellId, out var spell))
-        {
-            return Fail(state, rng, $"Unknown spell '{action.SpellId}'.");
-        }
-
-        Guid? targetId = action.TargetId;
-        if (targetId is null && spell.Mechanics?.Targeting.Kind is SpellTargetKind.Self or SpellTargetKind.Touch)
-        {
-            targetId = actor.Id;
-        }
-
-        var needsTarget = spell.Mechanics?.Effects.Any(e => e.Kind is "damage" or "healing" or "condition") == true;
-        if (needsTarget && targetId is null)
-        {
-            return Fail(state, rng, "Spell requires a target.");
-        }
-
-        if (targetId is not null)
-        {
-            if (!state.Combatants.TryGetValue(targetId.Value, out var spellTarget))
-            {
-                return Fail(state, rng, "Spell target is invalid.");
-            }
-
-            var rangeError = ValidateSpellRange(spell, actor, spellTarget);
-            if (rangeError is not null)
-            {
-                return Fail(state, rng, rangeError);
-            }
-        }
-
-        var allowanceKind = spell.CastingTime.Type switch
-        {
-            ActionType.BonusAction => "bonus",
-            ActionType.Reaction => "reaction",
-            _ => "action",
-        };
-        if (!state.Allowances.TryGetValue(actor.Id, out var allowances))
-        {
-            return Fail(state, rng, "No action allowances available.");
-        }
-
-        if ((allowanceKind == "action" && allowances.Actions < 1) ||
-            (allowanceKind == "bonus" && allowances.BonusActions < 1) ||
-            (allowanceKind == "reaction" && allowances.Reactions < 1))
-        {
-            return Fail(state, rng, $"No {allowanceKind} allowance remaining.");
-        }
-
-        var freeHands = InventoryRules.GetFreeHands(actor.Character.Inventory, content.Items);
-        var hasFocus = InventoryRules.HasSpellFocusOrComponentPouch(actor.Character.Inventory, content.Items);
-        var environment = new SpellCastEnvironment(InCombat: true, FreeHands: freeHands, HasSpellFocus: hasFocus, BonusActionSpellCastThisTurn: actor.CastBonusActionSpellThisTurn);
-        SpellCastSource? source = action.SpellSource;
-        if (source is null)
-        {
-            var options = SpellRules.GetCastOptions(actor.Character, content, spell.Id, environment);
-            if (!options.CanCast)
-            {
-                return Fail(state, rng, options.Errors.FirstOrDefault() ?? "Cannot cast spell.");
-            }
-
-            source = options.Options.FirstOrDefault(o => spell.Level == 0 || o.Source.Kind == SpellCastSourceKind.SpellSlot)?.Source ?? options.Options[0].Source;
-        }
-
-        SpellCastResult cast;
-        try
-        {
-            cast = SpellRules.CastSpell(actor.Character, content, spell.Id, source, environment);
-        }
-        catch (InvalidOperationException ex)
-        {
-            return Fail(state, rng, ex.Message);
-        }
-
-        allowances = allowanceKind switch
-        {
-            "bonus" => allowances with { BonusActions = allowances.BonusActions - 1 },
-            "reaction" => allowances with { Reactions = allowances.Reactions - 1 },
-            _ => allowances with { Actions = allowances.Actions - 1 },
-        };
-        state = WithAllowances(state, actor.Id, allowances);
-        var updatedActor = actor with
-        {
-            Character = cast.Character,
-            CastBonusActionSpellThisTurn = actor.CastBonusActionSpellThisTurn || allowanceKind == "bonus",
-        };
-        state = ReplaceCombatant(state, updatedActor);
-        var events = new List<CombatEvent> { new("spell_cast", actor.Id, action.TargetId, cast.EffectiveSlotLevel, spell.Id) };
-        if (cast.StartedConcentration)
-        {
-            events.Add(new CombatEvent("concentration_started", actor.Id, null, null, spell.Id));
-        }
-
-        if (cast.EndedConcentrationSpellId is not null)
-        {
-            events.Add(new CombatEvent("concentration_ended", actor.Id, null, null, cast.EndedConcentrationSpellId));
-        }
-
-        foreach (var effect in cast.Effects)
-        {
-            switch (effect.Kind.ToLowerInvariant())
-            {
-                case "damage":
-                    if (targetId is null || !state.Combatants.TryGetValue(targetId.Value, out var damageTarget))
-                    {
-                        return Fail(state, rng, "Damage spell requires a target.");
-                    }
-
-                    ResolveSpellDamage(updatedActor, damageTarget, spell, effect, content, ref state, events, ref rng);
-                    break;
-                case "healing":
-                    if (targetId is null || !state.Combatants.TryGetValue(targetId.Value, out var healTarget))
-                    {
-                        return Fail(state, rng, "Healing spell requires a target.");
-                    }
-
-                    var heal = effect.Dice is { } healDice ? RollDice(ref rng, healDice) : 0;
-                    state = ReplaceCombatant(state, HealCombatant(healTarget, heal));
-                    events.Add(new CombatEvent("healed", actor.Id, healTarget.Id, heal));
-                    break;
-                case "condition":
-                    if (targetId is null || !state.Combatants.TryGetValue(targetId.Value, out var conditionTarget) || string.IsNullOrWhiteSpace(effect.ConditionId))
-                    {
-                        return Fail(state, rng, "Condition spell requires a target and condition.");
-                    }
-
-                    state = ReplaceCombatant(state, ApplyCondition(conditionTarget, effect.ConditionId, actor.Id, GetSpellDurationRounds(spell), content));
-                    events.Add(new CombatEvent("condition_applied", actor.Id, conditionTarget.Id, null, effect.ConditionId));
-                    break;
-                default:
-                    events.Add(new CombatEvent("spell_effect", actor.Id, targetId, null, effect.Kind));
-                    break;
-            }
-        }
-
-        state = CheckCombatEnd(state);
-        return new CombatResult(state, rng, true, null, events);
-    }
-
-    private static void ResolveSpellDamage(
-        CombatantState actor,
-        CombatantState target,
-        SpellDefinition spell,
-        ScaledSpellEffect effect,
-        GameContent content,
-        ref CombatState updatedState,
-        List<CombatEvent> events,
-        ref RngState rng)
-    {
-        if (effect.Dice is not { } dice)
-        {
-            return;
-        }
-
-        var resolution = spell.Mechanics?.Resolution;
-        var damageType = effect.DamageType ?? DamageType.Force;
-        var damage = 0;
-        if (resolution?.Kind == SpellResolutionKind.SavingThrow && resolution.SaveAbility is { } saveAbility)
-        {
-            var dc = SpellRules.GetSpellSaveDC(actor.Character!, content);
-            var save = RollSavingThrow(target, saveAbility, dc, content, rng);
-            rng = save.Rng;
-            events.Add(new CombatEvent("saving_throw", target.Id, null, save.Total, save.Success ? "success" : "failure"));
-            if (!save.Success || resolution.HalfOnSuccess)
-            {
-                var rolled = RollDice(ref rng, dice);
-                damage = save.Success ? rolled / 2 : rolled;
-                updatedState = ApplyDamageToState(updatedState, target.Id, damage, damageType, content, out var taken);
-                events.Add(new CombatEvent("damage", actor.Id, target.Id, taken, damageType.ToString()));
-            }
-        }
-        else if (resolution?.Kind == SpellResolutionKind.AttackRoll)
-        {
-            var bonus = SpellRules.GetSpellAttackBonus(actor.Character!, content);
-            var advantage = GetAttackAdvantage(actor, target, content);
-            var (roll, afterRoll) = rng.RollD20(advantage, bonus);
-            rng = afterRoll;
-            var natural = roll.Rolls[0];
-            var hit = natural != 1 && (natural == 20 || roll.Total >= target.ArmorClass);
-            events.Add(new CombatEvent("spell_attack_roll", actor.Id, target.Id, roll.Total, hit ? (natural == 20 ? "critical" : "hit") : "miss"));
-            if (hit)
-            {
-                var crit = natural == 20;
-                var expression = crit ? dice with { Count = dice.Count * 2 } : dice;
-                damage = RollDice(ref rng, expression);
-                updatedState = ApplyDamageToState(updatedState, target.Id, damage, damageType, content, out var taken);
-                events.Add(new CombatEvent("damage", actor.Id, target.Id, taken, damageType.ToString()));
-            }
-        }
-        else
-        {
-            damage = RollDice(ref rng, dice);
-            updatedState = ApplyDamageToState(updatedState, target.Id, damage, damageType, content, out var taken);
-            events.Add(new CombatEvent("damage", actor.Id, target.Id, taken, damageType.ToString()));
-        }
-
-        updatedState = CheckConcentrationOnDamage(updatedState, target.Id, damage, content, ref rng, events);
-    }
-
     private static CombatResult AdvanceTurn(CombatState state, GameContent content, RngState rng)
     {
         var events = new List<CombatEvent>();
         var order = state.InitiativeOrder;
         var index = state.CurrentTurnIndex;
         var round = state.Round;
+        if (state.CurrentActorId is { } endingActorId)
+        {
+            events.Add(new CombatEvent("turn_ended", endingActorId));
+        }
+
         CombatState updated = state;
         for (var attempts = 0; attempts < order.Count + 1; attempts++)
         {
@@ -1011,6 +883,20 @@ public static class CombatRules
                 UsedNickThisTurn = false,
                 CastBonusActionSpellThisTurn = false,
             };
+            if (startActor.ReadiedAction is { } expiredReadied)
+            {
+                startActor = startActor with { ReadiedAction = null };
+                events.Add(new CombatEvent("readied_action_expired", startActor.Id, null, null, expiredReadied.Payload.SpellId ?? expiredReadied.Payload.Kind.ToString()));
+                if (startActor.Character is not null &&
+                    expiredReadied.Payload.Kind == CombatActionKind.CastSpell &&
+                    string.Equals(startActor.Character.Spellcasting.ActiveConcentrationSpellId, expiredReadied.Payload.SpellId, StringComparison.OrdinalIgnoreCase))
+                {
+                    var (endedCharacter, endedSpellId) = SpellRules.EndConcentration(startActor.Character);
+                    startActor = startActor with { Character = endedCharacter };
+                    events.Add(new CombatEvent("concentration_ended", startActor.Id, null, null, endedSpellId));
+                }
+            }
+
             updated = ClearMasteryDebuffsFromSource(updated, startActor.Id);
             if (!startActor.IsDead && startActor.Hp <= 0 && !startActor.IsStable && startActor.IsPlayerCharacter)
             {
@@ -1147,6 +1033,11 @@ public static class CombatRules
         }
 
         updated = BreakConcentrationIfIncapacitatedOrDead(updated, content);
+        if (updated.IsDead || updated.Hp <= 0)
+        {
+            updated = updated with { ReadiedAction = null };
+        }
+
         return ReplaceCombatant(state, updated);
     }
 
@@ -1221,7 +1112,13 @@ public static class CombatRules
             Stacking = EffectStacking.NoStack,
         };
         var updated = target with { ActiveEffects = ActiveEffectRules.Apply(target.ActiveEffects, effect) };
-        return BreakConcentrationIfIncapacitatedOrDead(updated, content);
+        updated = BreakConcentrationIfIncapacitatedOrDead(updated, content);
+        if (IsIncapacitated(updated, content))
+        {
+            updated = updated with { ReadiedAction = null };
+        }
+
+        return updated;
     }
 
     private static CombatantState RemoveCondition(CombatantState target, string conditionId)
@@ -1427,7 +1324,14 @@ public static class CombatRules
         events.Add(new CombatEvent("concentration_check", target.Id, null, check.Total, check.Maintained ? "maintained" : "broken"));
         if (!check.Maintained)
         {
-            state = ReplaceCombatant(state, target with { Character = check.Character });
+            var updatedTarget = target with { Character = check.Character };
+            if (updatedTarget.ReadiedAction is { Payload.Kind: CombatActionKind.CastSpell } lostReadied)
+            {
+                updatedTarget = updatedTarget with { ReadiedAction = null };
+                events.Add(new CombatEvent("readied_action_lost", target.Id, null, null, lostReadied.Payload.SpellId ?? "readied_spell"));
+            }
+
+            state = ReplaceCombatant(state, updatedTarget);
         }
 
         return state;

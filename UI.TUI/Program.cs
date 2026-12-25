@@ -4148,6 +4148,13 @@ internal sealed class TuiApplication
 
             ClearScreen();
             this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId);
+            if (await this.TryHandlePendingCombatReactionAsync(gameId, snapshot, next => snapshot = next, log))
+            {
+                logScroll = 0;
+                TrimGameLog(log);
+                continue;
+            }
+
             if (!inCombat && snapshot.PartyAllIncapacitated)
             {
                 if (snapshot.PartyDefeated)
@@ -5638,6 +5645,11 @@ internal sealed class TuiApplication
             parts.Add("Help");
         }
 
+        if (combatant.ReadiedAction is { } readiedAction)
+        {
+            parts.Add($"Readied: {readiedAction.TriggerSummary}");
+        }
+
         return string.Join(", ", parts);
     }
 
@@ -6402,6 +6414,64 @@ internal sealed class TuiApplication
         }
     }
 
+    private async Task<bool> TryHandlePendingCombatReactionAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null || snapshot.Combat?.PendingReaction is not { } pending)
+        {
+            return false;
+        }
+
+        var ownsReactor = snapshot.ActiveParty.Any(member => member.CharacterId == pending.ReactorId && member.OwnerId == this.playerId.Value);
+        if (!ownsReactor)
+        {
+            return false;
+        }
+
+        var title = pending.Kind == 0 ? "Opportunity Attack" : "Readied Action";
+        var detail = string.IsNullOrWhiteSpace(pending.ReadiedPayloadSummary)
+            ? pending.Summary
+            : $"{pending.Summary} — {pending.ReadiedPayloadSummary}";
+        var labels = new[]
+        {
+            pending.Kind == 0 ? "Make Opportunity Attack" : $"Use Readied Action ({pending.ReadiedPayloadSummary ?? "action"})",
+            "Pass",
+        };
+        var descriptions = new[]
+        {
+            $"{detail} (target: {pending.TriggerSubjectName})",
+            "Decline this reaction.",
+        };
+        ClearScreen();
+        var idx = ChooseTableOptionIndex(title, labels, descriptions, allowEscape: true);
+        if (idx < 0)
+        {
+            idx = 1;
+        }
+
+        var response = await this.client.SendAsync(new CombatReactionRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            PendingReactionId = pending.PendingReactionId,
+            Accept = idx == 0,
+        });
+        if (response is GameActionResponse result)
+        {
+            onSnapshot(result.Snapshot);
+            log.Add(result.Message);
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+        }
+
+        return true;
+    }
+
     private async Task HandleCombatSpecialActionAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
@@ -6436,17 +6506,33 @@ internal sealed class TuiApplication
                     !combatant.IsDead &&
                     combatant.Hp > 0)
                 .ToArray();
+        var disabledReasons = new Dictionary<int, string>();
+        var helpIndex = actionSpecs.Count;
         actionSpecs.Add(("help", "Help Ally", CombatUiText.DescribeSpecialAction("help")));
+        if (eligibleAllies.Length == 0)
+        {
+            disabledReasons[helpIndex] = "no eligible ally";
+        }
+
         if (targetId is not null)
         {
             actionSpecs.Add(("shove", "Shove Target", CombatUiText.DescribeSpecialAction("shove")));
             actionSpecs.Add(("grapple", "Grapple Target", CombatUiText.DescribeSpecialAction("grapple")));
         }
 
-        var disabledReasons = new Dictionary<int, string>();
-        if (eligibleAllies.Length == 0)
+        actionSpecs.Add(("search", "Search Area", "Use a Wisdom skill (Insight/Medicine/Perception/Survival) to find hidden traps and secret doors."));
+        actionSpecs.Add(("study", "Study Target", "Use an Intelligence skill (Arcana/History/Investigation/Nature/Religion) to analyze a target (DC 15)."));
+        var utilizeOptions = BuildUtilizeObjectOptions(snapshot, activeCombatant);
+        actionSpecs.Add(("utilize", "Utilize Object", "Use a nearby door, detected trap, or ground loot."));
+        if (utilizeOptions.Count == 0)
         {
-            disabledReasons[3] = "no eligible ally";
+            disabledReasons[actionSpecs.Count - 1] = "no nearby objects";
+        }
+
+        actionSpecs.Add(("ready", "Ready Action", "Prepare an action or movement for a perceivable trigger using your Reaction."));
+        if (activeCombatant?.ReadiedAction is not null)
+        {
+            disabledReasons[actionSpecs.Count - 1] = "already have a readied action";
         }
 
         ClearScreen();
@@ -6462,6 +6548,95 @@ internal sealed class TuiApplication
         }
 
         var action = actionSpecs[idx].Id;
+        if (action == "ready")
+        {
+            var readyRequest = await this.PromptReadyRequestAsync(gameId, snapshot, targetId, log);
+            if (readyRequest is null)
+            {
+                return;
+            }
+
+            var readyResponse = await this.client.SendAsync(readyRequest);
+            if (readyResponse is GameActionResponse readyResult)
+            {
+                onSnapshot(readyResult.Snapshot);
+                log.Add(readyResult.Message);
+            }
+            else
+            {
+                log.Add(FormatGameError(readyResponse));
+            }
+
+            return;
+        }
+
+        if (action == "search")
+        {
+            var skillId = this.PromptSkillChoice("Search Skill", new[]
+            {
+                ("insight", "Insight (Wisdom)"),
+                ("medicine", "Medicine (Wisdom)"),
+                ("perception", "Perception (Wisdom)"),
+                ("survival", "Survival (Wisdom)"),
+            });
+            if (skillId is null)
+            {
+                return;
+            }
+
+            await this.SendCombatSpecialActionAsync(gameId, "search", skillId, null, null, null, log, onSnapshot);
+            return;
+        }
+
+        if (action == "study")
+        {
+            var skillId = this.PromptSkillChoice("Study Skill", new[]
+            {
+                ("arcana", "Arcana (Intelligence)"),
+                ("history", "History (Intelligence)"),
+                ("investigation", "Investigation (Intelligence)"),
+                ("nature", "Nature (Intelligence)"),
+                ("religion", "Religion (Intelligence)"),
+            });
+            if (skillId is null)
+            {
+                return;
+            }
+
+            var target = this.PromptCombatTarget(snapshot, "Study Target", includeDefaultTriggerSubject: false);
+            if (target is null)
+            {
+                return;
+            }
+
+            await this.SendCombatSpecialActionAsync(gameId, "study", skillId, target.Value, null, null, log, onSnapshot);
+            return;
+        }
+
+        if (action == "utilize")
+        {
+            if (utilizeOptions.Count == 0)
+            {
+                log.Add("No nearby objects to utilize.");
+                return;
+            }
+
+            ClearScreen();
+            var objectIndex = ChooseTableOptionIndex(
+                "Utilize Object",
+                utilizeOptions.Select(option => option.Label).ToArray(),
+                utilizeOptions.Select(option => option.Description).ToArray(),
+                allowEscape: true);
+            if (objectIndex < 0)
+            {
+                return;
+            }
+
+            var selected = utilizeOptions[objectIndex];
+            await this.SendCombatSpecialActionAsync(gameId, "utilize", null, null, selected.ObjectId, selected.Operation, log, onSnapshot);
+            return;
+        }
+
         Guid? requestTargetId = null;
         if (action == "help")
         {
@@ -6487,12 +6662,33 @@ internal sealed class TuiApplication
             requestTargetId = targetId;
         }
 
+        await this.SendCombatSpecialActionAsync(gameId, action, null, requestTargetId, null, null, log, onSnapshot);
+    }
+
+    private async Task SendCombatSpecialActionAsync(
+        Guid gameId,
+        string action,
+        string? skillId,
+        Guid? targetId,
+        string? objectId,
+        string? operation,
+        List<string> log,
+        Action<GameSnapshotResponse> onSnapshot)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
         var response = await this.client.SendAsync(new CombatSpecialActionRequest
         {
             PlayerId = this.playerId.Value,
             GameId = gameId,
             Action = action,
-            TargetId = requestTargetId,
+            TargetId = targetId,
+            SkillId = skillId,
+            ObjectId = objectId,
+            Operation = operation,
         });
         if (response is GameActionResponse result)
         {
@@ -6503,6 +6699,553 @@ internal sealed class TuiApplication
         {
             log.Add(FormatGameError(response));
         }
+    }
+
+    private string? PromptSkillChoice(string title, IReadOnlyList<(string Id, string Label)> skills)
+    {
+        ClearScreen();
+        var index = ChooseTableOptionIndex(
+            title,
+            skills.Select(skill => skill.Label).ToArray(),
+            skills.Select(skill => $"Roll {skill.Label}.").ToArray(),
+            allowEscape: true);
+        return index < 0 ? null : skills[index].Id;
+    }
+
+    private Guid? PromptCombatTarget(
+        GameSnapshotResponse snapshot,
+        string title,
+        bool includeDefaultTriggerSubject)
+    {
+        if (snapshot.Combat is null)
+        {
+            return null;
+        }
+
+        var targets = snapshot.Combat.Combatants.Where(c => !c.IsDead && c.Hp > 0).ToArray();
+        if (targets.Length == 0)
+        {
+            return null;
+        }
+
+        var labels = new List<string>();
+        var descriptions = new List<string>();
+        var ids = new List<Guid?>();
+        if (includeDefaultTriggerSubject)
+        {
+            labels.Add("Trigger subject (default)");
+            descriptions.Add("Use the creature that triggered the readied action.");
+            ids.Add(null);
+        }
+
+        foreach (var target in targets)
+        {
+            var status = FormatCombatantStatusSummary(target);
+            labels.Add(target.Name);
+            descriptions.Add($"HP {target.Hp}/{target.MaxHp} | AC {target.ArmorClass} | Team {target.Team}{(string.IsNullOrWhiteSpace(status) ? string.Empty : $" | {status}")}");
+            ids.Add(target.Id);
+        }
+
+        ClearScreen();
+        var index = ChooseTableOptionIndex(title, labels, descriptions, allowEscape: true);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        return ids[index];
+    }
+
+    private List<(string ObjectId, string Operation, string Label, string Description)> BuildUtilizeObjectOptions(
+        GameSnapshotResponse snapshot,
+        GameCombatantSnapshotMessage? actor)
+    {
+        var options = new List<(string ObjectId, string Operation, string Label, string Description)>();
+        if (actor is null)
+        {
+            return options;
+        }
+
+        foreach (var door in snapshot.Doors)
+        {
+            if (door.Secret && !door.Discovered)
+            {
+                continue;
+            }
+
+            var distance = CombatTacticalPreview.ChebyshevTiles(actor.X, actor.Y, door.X, door.Y);
+            var state = door.Open ? "open" : door.Locked && !door.Unlocked ? $"locked (DC {door.UnlockDC})" : "closed";
+            if (door.Locked && !door.Unlocked)
+            {
+                options.Add(($"door:{door.DoorId}", "pick", $"Door {door.DoorId} ({door.X},{door.Y}) — pick lock", $"Pick lock (Sleight of Hand) | distance {distance * 5} ft | {state}"));
+            }
+            else
+            {
+                var operation = door.Open ? "close" : "open";
+                options.Add(($"door:{door.DoorId}", operation, $"Door {door.DoorId} ({door.X},{door.Y}) — {operation}", $"{operation} door | distance {distance * 5} ft | {state}"));
+            }
+        }
+
+        foreach (var trap in snapshot.Traps)
+        {
+            if (!trap.Detected || trap.Disarmed)
+            {
+                continue;
+            }
+
+            var distance = trap.X >= 0 && trap.Y >= 0 ? CombatTacticalPreview.ChebyshevTiles(actor.X, actor.Y, trap.X, trap.Y) : -1;
+            var distanceText = distance >= 0 ? $"{distance * 5} ft" : "unknown";
+            options.Add(($"trap:{trap.TrapId}", "disarm", $"Trap {trap.Name} ({trap.TrapId}) — disarm", $"Disarm trap (DC {trap.DisarmDC}) | distance {distanceText}"));
+        }
+
+        foreach (var loot in snapshot.Loot)
+        {
+            var distance = CombatTacticalPreview.ChebyshevTiles(actor.X, actor.Y, loot.X, loot.Y);
+            options.Add(($"loot:{loot.LootId}", "pickup", $"Loot {loot.Label} ({loot.X},{loot.Y}) — pick up", $"Pick up {loot.Label} | distance {distance * 5} ft"));
+        }
+
+        return options
+            .OrderBy(option => option.Label, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private async Task<CombatReadyRequest?> PromptReadyRequestAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Guid? selectedEnemyId,
+        List<string> log)
+    {
+        if (this.playerId is null || snapshot.Combat is null)
+        {
+            return null;
+        }
+
+        var triggerKinds = new[]
+        {
+            (Kind: 2, Label: "Creature enters range", Description: "Trigger when a creature enters the chosen range."),
+            (Kind: 3, Label: "Creature leaves range", Description: "Trigger when a creature leaves the chosen range."),
+            (Kind: 4, Label: "Creature is attacked", Description: "Trigger when a creature is attacked."),
+            (Kind: 5, Label: "Creature takes damage", Description: "Trigger when a creature takes damage."),
+            (Kind: 6, Label: "Creature casts a spell", Description: "Trigger when a creature casts or releases a spell."),
+            (Kind: 7, Label: "Creature gains a condition", Description: "Trigger when a condition is applied to a creature."),
+            (Kind: 8, Label: "Creature drops to 0 HP", Description: "Trigger when a creature drops to 0 HP or dies."),
+            (Kind: 0, Label: "Turn starts", Description: "Trigger when a turn starts."),
+            (Kind: 1, Label: "Turn ends", Description: "Trigger when a turn ends."),
+        };
+        ClearScreen();
+        var triggerIndex = ChooseTableOptionIndex(
+            "Ready Trigger",
+            triggerKinds.Select(item => item.Label).ToArray(),
+            triggerKinds.Select(item => item.Description).ToArray(),
+            allowEscape: true);
+        if (triggerIndex < 0)
+        {
+            return null;
+        }
+
+        var triggerKind = triggerKinds[triggerIndex].Kind;
+        var subjects = new[]
+        {
+            (Subject: 2, Label: "Hostile creature"),
+            (Subject: 1, Label: "Self"),
+            (Subject: 3, Label: "Ally"),
+            (Subject: 0, Label: "Any creature"),
+            (Subject: 4, Label: "Specific combatant..."),
+        };
+        ClearScreen();
+        var subjectIndex = ChooseTableOptionIndex(
+            "Trigger Subject",
+            subjects.Select(item => item.Label).ToArray(),
+            subjects.Select(item => $"Trigger on {item.Label.ToLowerInvariant()}.").ToArray(),
+            allowEscape: true);
+        if (subjectIndex < 0)
+        {
+            return null;
+        }
+
+        var triggerSubject = subjects[subjectIndex].Subject;
+        Guid? triggerSubjectId = null;
+        if (triggerSubject == 4)
+        {
+            triggerSubjectId = this.PromptCombatTarget(snapshot, "Specific Trigger Subject", includeDefaultTriggerSubject: false);
+            if (triggerSubjectId is null)
+            {
+                return null;
+            }
+        }
+
+        int? triggerRangeFeet = null;
+        if (triggerKind is 2 or 3)
+        {
+            var ranges = new[] { 5, 10, 15, 20, 30, 60, 120 };
+            ClearScreen();
+            var rangeIndex = ChooseTableOptionIndex(
+                "Trigger Range",
+                ranges.Select(range => $"{range} ft").ToArray(),
+                ranges.Select(range => $"Trigger when range crosses {range} feet.").ToArray(),
+                allowEscape: true);
+            if (rangeIndex < 0)
+            {
+                return null;
+            }
+
+            triggerRangeFeet = ranges[rangeIndex];
+        }
+
+        var triggerAttackOutcome = 0;
+        if (triggerKind == 4)
+        {
+            var outcomes = new[] { (Value: 0, Label: "Any outcome"), (Value: 1, Label: "Hit only"), (Value: 2, Label: "Miss only"), (Value: 3, Label: "Critical only") };
+            ClearScreen();
+            var outcomeIndex = ChooseTableOptionIndex(
+                "Attack Outcome Filter",
+                outcomes.Select(item => item.Label).ToArray(),
+                outcomes.Select(item => item.Label).ToArray(),
+                allowEscape: true);
+            if (outcomeIndex < 0)
+            {
+                return null;
+            }
+
+            triggerAttackOutcome = outcomes[outcomeIndex].Value;
+        }
+
+        var payloadKinds = new[]
+        {
+            (Kind: 0, Label: "Attack", Description: "Make one weapon or unarmed attack."),
+            (Kind: 1, Label: "Grapple", Description: "Attempt to grapple the target."),
+            (Kind: 2, Label: "Shove", Description: "Attempt to shove the target Prone."),
+            (Kind: 3, Label: "Help", Description: "Grant an ally Advantage on their next attack."),
+            (Kind: 4, Label: "Cast Spell", Description: "Cast a spell with a casting time of one Action (held with Concentration)."),
+            (Kind: 5, Label: "Move", Description: "Move up to your Speed to a chosen destination."),
+            (Kind: 6, Label: "Search", Description: "Search the scene with a Wisdom skill."),
+            (Kind: 7, Label: "Study", Description: "Study a target with an Intelligence skill."),
+            (Kind: 8, Label: "Utilize", Description: "Use a nearby scene object."),
+        };
+        ClearScreen();
+        var payloadIndex = ChooseTableOptionIndex(
+            "Readied Payload",
+            payloadKinds.Select(item => item.Label).ToArray(),
+            payloadKinds.Select(item => item.Description).ToArray(),
+            allowEscape: true);
+        if (payloadIndex < 0)
+        {
+            return null;
+        }
+
+        var payloadKind = payloadKinds[payloadIndex].Kind;
+        Guid? payloadTargetId = null;
+        Guid[]? payloadTargetIds = null;
+        int? originX = null;
+        int? originY = null;
+        int? originZ = null;
+        int? destinationX = null;
+        int? destinationY = null;
+        int? destinationZ = null;
+        string? spellId = null;
+        int? slotLevel = null;
+        string? skillId = null;
+        string? objectId = null;
+        if (payloadKind is 0 or 1 or 2 or 3)
+        {
+            payloadTargetId = this.PromptCombatTarget(snapshot, "Readied Target", includeDefaultTriggerSubject: true);
+            if (payloadTargetId is null)
+            {
+                // Trigger subject default is represented by null target id; keep null.
+                payloadTargetId = null;
+            }
+        }
+        else if (payloadKind == 4)
+        {
+            var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+            });
+            if (detailResponse is not GameCharacterDetailResponse detail)
+            {
+                log.Add(FormatGameError(detailResponse));
+                return null;
+            }
+
+            var spells = detail.CastableSpells
+                .Where(spell => string.Equals(spell.CastingTime, "Action", StringComparison.OrdinalIgnoreCase) && !spell.Unsupported)
+                .ToArray();
+            if (spells.Length == 0)
+            {
+                log.Add("No Action-casting-time spells available to ready.");
+                return null;
+            }
+
+            ClearScreen();
+            var spellIndex = ChooseTableOptionIndex(
+                "Ready Spell",
+                spells.Select(spell => spell.Name).ToArray(),
+                spells.Select(spell => $"{spell.CastingTime} | {spell.Range} | {CombatTacticalPreview.FormatSpellTargeting(spell)}").ToArray(),
+                spells.Select(spell => spell.Description).ToArray(),
+                allowEscape: true);
+            if (spellIndex < 0)
+            {
+                return null;
+            }
+
+            var spell = spells[spellIndex];
+            spellId = spell.SpellId;
+            if (spell.Level > 0)
+            {
+                var availableLevels = CombatTacticalPreview.GetAvailableSlotLevels(detail.SpellSlots, spell.Level);
+                if (availableLevels.Count == 0)
+                {
+                    log.Add($"No level {spell.Level}+ spell slots remaining for {spell.Name}.");
+                    return null;
+                }
+
+                ClearScreen();
+                var slotIndex = ChooseTableOptionIndex(
+                    "Ready Spell Slot",
+                    availableLevels.Select(level => $"Level {level} slot ({detail.SpellSlots.GetValueOrDefault(level)} remaining)").ToArray(),
+                    availableLevels.Select(level => $"Hold {spell.Name} at level {level}.").ToArray(),
+                    allowEscape: true);
+                if (slotIndex < 0)
+                {
+                    return null;
+                }
+
+                slotLevel = availableLevels[slotIndex];
+            }
+
+            var actor = snapshot.Combat.Combatants.FirstOrDefault(combatant => combatant.IsCurrentTurn);
+            if (actor is null)
+            {
+                return null;
+            }
+
+            var targeting = await this.PromptSpellTargetingSelectionAsync(snapshot, actor, detail, spell, selectedEnemyId, log);
+            if (targeting is not { } selectedTargeting)
+            {
+                return null;
+            }
+
+            payloadTargetId = selectedTargeting.TargetId;
+            payloadTargetIds = selectedTargeting.TargetIds;
+            originX = selectedTargeting.OriginX;
+            originY = selectedTargeting.OriginY;
+            originZ = selectedTargeting.OriginZ;
+        }
+        else if (payloadKind == 5)
+        {
+            var actor = snapshot.Combat.Combatants.FirstOrDefault(combatant => combatant.IsCurrentTurn);
+            if (actor is null)
+            {
+                return null;
+            }
+
+            var movement = CombatTacticalPreview.BuildMovementPreview(snapshot, actor, maxReachable: 16, maxBlocked: 0);
+            if (movement.Reachable.Count == 0)
+            {
+                log.Add("No reachable readied movement destinations.");
+                return null;
+            }
+
+            ClearScreen();
+            var destIndex = ChooseTableOptionIndex(
+                "Readied Movement Destination",
+                movement.Reachable.Select(cell => $"({cell.X},{cell.Y}) cost {cell.CostFeet} ft").ToArray(),
+                movement.Reachable.Select(cell => $"Distance {cell.DistanceFeet} ft{(cell.IsDifficult ? " | difficult terrain" : string.Empty)} | route {cell.Route}").ToArray(),
+                allowEscape: true);
+            if (destIndex < 0)
+            {
+                return null;
+            }
+
+            destinationX = movement.Reachable[destIndex].X;
+            destinationY = movement.Reachable[destIndex].Y;
+            destinationZ = actor.Z;
+        }
+        else if (payloadKind == 6)
+        {
+            skillId = this.PromptSkillChoice("Readied Search Skill", new[]
+            {
+                ("perception", "Perception (Wisdom)"),
+                ("insight", "Insight (Wisdom)"),
+                ("medicine", "Medicine (Wisdom)"),
+                ("survival", "Survival (Wisdom)"),
+            });
+            if (skillId is null)
+            {
+                return null;
+            }
+        }
+        else if (payloadKind == 7)
+        {
+            skillId = this.PromptSkillChoice("Readied Study Skill", new[]
+            {
+                ("investigation", "Investigation (Intelligence)"),
+                ("arcana", "Arcana (Intelligence)"),
+                ("history", "History (Intelligence)"),
+                ("nature", "Nature (Intelligence)"),
+                ("religion", "Religion (Intelligence)"),
+            });
+            if (skillId is null)
+            {
+                return null;
+            }
+
+            payloadTargetId = this.PromptCombatTarget(snapshot, "Readied Study Target", includeDefaultTriggerSubject: true);
+        }
+        else if (payloadKind == 8)
+        {
+            var actor = snapshot.Combat.Combatants.FirstOrDefault(combatant => combatant.IsCurrentTurn);
+            var options = this.BuildUtilizeObjectOptions(snapshot, actor);
+            if (options.Count == 0)
+            {
+                log.Add("No nearby objects to utilize.");
+                return null;
+            }
+
+            ClearScreen();
+            var objectIndex = ChooseTableOptionIndex(
+                "Readied Utilize Object",
+                options.Select(option => option.Label).ToArray(),
+                options.Select(option => option.Description).ToArray(),
+                allowEscape: true);
+            if (objectIndex < 0)
+            {
+                return null;
+            }
+
+            objectId = options[objectIndex].ObjectId;
+        }
+
+        return new CombatReadyRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            TriggerKind = triggerKind,
+            TriggerSubject = triggerSubject,
+            TriggerSubjectId = triggerSubjectId,
+            TriggerRangeFeet = triggerRangeFeet,
+            TriggerAttackOutcome = triggerAttackOutcome,
+            PayloadKind = payloadKind,
+            TargetId = payloadTargetId,
+            TargetIds = payloadTargetIds,
+            OriginX = originX,
+            OriginY = originY,
+            OriginZ = originZ,
+            DestinationX = destinationX,
+            DestinationY = destinationY,
+            DestinationZ = destinationZ,
+            SpellId = spellId,
+            SlotLevel = slotLevel,
+            SkillId = skillId,
+            ObjectId = objectId,
+        };
+    }
+
+    private async Task<(Guid? TargetId, Guid[]? TargetIds, int? OriginX, int? OriginY, int? OriginZ)?> PromptSpellTargetingSelectionAsync(
+        GameSnapshotResponse snapshot,
+        GameCombatantSnapshotMessage actor,
+        GameCharacterDetailResponse detail,
+        GameSpellOptionMessage spell,
+        Guid? selectedEnemyId,
+        List<string> log)
+    {
+        if (string.Equals(spell.TargetingKind, "MultipleCreatures", StringComparison.OrdinalIgnoreCase))
+        {
+            var eligible = snapshot.Combat!.Combatants
+                .Where(combatant => !combatant.IsDead && combatant.Hp > 0)
+                .Select(combatant =>
+                {
+                    var distance = CombatTacticalPreview.DistanceFeet(actor, combatant);
+                    var isSelfOrAlly = string.Equals(combatant.Team, actor.Team, StringComparison.OrdinalIgnoreCase);
+                    var check = CombatTacticalPreview.CheckSpellRange(spell, distance, isSelfOrAlly);
+                    return (Combatant: combatant, Distance: distance, Check: check, IsSelfOrAlly: isSelfOrAlly);
+                })
+                .Where(item => item.Check.Verdict is SpellRangeVerdict.InRange or SpellRangeVerdict.Unrestricted)
+                .ToArray();
+            if (eligible.Length == 0)
+            {
+                log.Add($"{spell.Name} has no eligible targets in range.");
+                return null;
+            }
+
+            var options = eligible.Select(item => new CreationOptionMessage
+            {
+                Id = item.Combatant.Id.ToString(),
+                Label = $"{item.Combatant.Name} ({(item.IsSelfOrAlly ? "ally" : "hostile")})",
+                Description = $"HP {item.Combatant.Hp}/{item.Combatant.MaxHp} | AC {item.Combatant.ArmorClass} | {item.Distance} ft",
+            }).ToArray();
+            var maxCount = spell.MaxTargets is { } cap ? Math.Min(cap, options.Length) : options.Length;
+            ClearScreen();
+            var picked = this.PromptMultiOptions(
+                options,
+                $"Targets for {spell.Name} (up to {maxCount})",
+                $"Choose 1-{maxCount} targets for {spell.Name}.",
+                defaultCount: 1,
+                minCount: 1,
+                maxCount: maxCount,
+                allowEscape: true);
+            if (picked is null)
+            {
+                return null;
+            }
+
+            var ids = picked.Select(Guid.Parse).ToArray();
+            return (null, ids, null, null, null);
+        }
+
+        if (string.Equals(spell.TargetingKind, "Area", StringComparison.OrdinalIgnoreCase))
+        {
+            var originOptions = CombatTacticalPreview.BuildAreaOriginOptions(snapshot, actor, spell);
+            if (originOptions.Count == 0)
+            {
+                log.Add($"{spell.Name} has no valid origin cells.");
+                return null;
+            }
+
+            ClearScreen();
+            var labels = originOptions
+                .Select(option => $"{option.Label} — hit {option.HostileCount} hostile, {option.AllyCount} ally")
+                .ToArray();
+            var descriptions = originOptions
+                .Select(option => $"Affected: {option.AffectedSummary}")
+                .ToArray();
+            var details = originOptions
+                .Select(option => $"Affected: {option.AffectedSummary}{(option.AllyCount > 0 ? "\nWARNING: includes ally/self (friendly fire)." : string.Empty)}")
+                .ToArray();
+            var index = ChooseTableOptionIndex($"Area origin/direction for {spell.Name}", labels, descriptions, details, allowEscape: true);
+            if (index < 0)
+            {
+                return null;
+            }
+
+            var selected = originOptions[index];
+            return (null, null, selected.X, selected.Y, selected.Z);
+        }
+
+        if (spell.TargetsSelfOrAlly)
+        {
+            var targetId = detail.CharacterId;
+            if (snapshot.ActiveParty.Length > 1)
+            {
+                ClearScreen();
+                var partyLabels = snapshot.ActiveParty.Select(member => member.Name).ToArray();
+                var partyDescriptions = snapshot.ActiveParty
+                    .Select(member => $"HP {member.CurrentHp}/{member.MaxHp} | AC {member.ArmorClass} | {member.ClassId} {member.Level}")
+                    .ToArray();
+                var targetIndex = ChooseTableOptionIndex($"Target for {spell.Name}", partyLabels, partyDescriptions, allowEscape: true);
+                if (targetIndex < 0)
+                {
+                    return null;
+                }
+
+                targetId = snapshot.ActiveParty[targetIndex].CharacterId;
+            }
+
+            return (targetId, null, null, null, null);
+        }
+
+        return (selectedEnemyId, null, null, null, null);
     }
 
     private void ShowCombatPreview(GameSnapshotResponse snapshot, Guid? selectedTargetId)
@@ -6665,7 +7408,9 @@ internal sealed class TuiApplication
                 var lvl = s.Level == 0
                     ? "Cantrip"
                     : $"Level {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots left)";
-                var target = s.TargetsSelfOrAlly ? "Self/Ally" : "Enemy";
+                var target = s.TargetingKind is "Area" or "MultipleCreatures"
+                    ? s.TargetingKind
+                    : s.TargetsSelfOrAlly ? "Self/Ally" : "Enemy";
                 return $"{lvl} | {s.CastingTime} | {s.Range} | Target: {target} | {CombatTacticalPreview.FormatSpellTargeting(s)}";
             })
             .ToArray();
@@ -6687,9 +7432,15 @@ internal sealed class TuiApplication
                 {
                     detailLines.Add($"UNSUPPORTED: {s.UnsupportedReason ?? "not implemented in this engine"}");
                 }
-                else if (s.TargetingKind is "Area" or "MultipleCreatures")
+                else if (s.TargetingKind == "MultipleCreatures")
                 {
-                    detailLines.Add("Area/multi-target spells currently resolve against a single target.");
+                    detailLines.Add(s.MaxTargets is { } maxTargets
+                        ? $"Multi-target: choose up to {maxTargets} creatures."
+                        : "Multi-target: choose any number of eligible creatures.");
+                }
+                else if (s.TargetingKind == "Area")
+                {
+                    detailLines.Add("Area: choose an origin/direction cell; affects all combatants in the area (friendly fire possible).");
                 }
 
                 detailLines.Add(s.Description);
@@ -6742,8 +7493,26 @@ internal sealed class TuiApplication
             selectedSlotLevel = availableLevels[slotIndex];
         }
 
-        Guid? targetId;
-        if (spell.TargetsSelfOrAlly)
+        Guid? targetId = null;
+        Guid[]? targetIds = null;
+        int? originX = null;
+        int? originY = null;
+        int? originZ = null;
+        if (inCombat && actorCombatant is not null)
+        {
+            var targeting = await this.PromptSpellTargetingSelectionAsync(snapshot, actorCombatant, detail, spell, selectedEnemyId, log);
+            if (targeting is not { } selectedTargeting)
+            {
+                return;
+            }
+
+            targetId = selectedTargeting.TargetId;
+            targetIds = selectedTargeting.TargetIds;
+            originX = selectedTargeting.OriginX;
+            originY = selectedTargeting.OriginY;
+            originZ = selectedTargeting.OriginZ;
+        }
+        else if (spell.TargetsSelfOrAlly)
         {
             targetId = detail.CharacterId;
             if (snapshot.ActiveParty.Length > 1)
@@ -6774,6 +7543,10 @@ internal sealed class TuiApplication
             SpellId = spell.SpellId,
             TargetId = targetId,
             SlotLevel = selectedSlotLevel,
+            TargetIds = targetIds,
+            OriginX = originX,
+            OriginY = originY,
+            OriginZ = originZ,
         });
         if (castResponse is GameActionResponse result)
         {
@@ -10665,10 +11438,17 @@ internal sealed class TuiApplication
         var viewportLayout = layoutSpec.ShowSidePanels ? root["Center"]["Viewport"] : root["Viewport"];
         var logLayout = layoutSpec.ShowSidePanels ? root["Center"]["Log"] : root["Log"];
         var pendingTravel = snapshot.PendingTravel ?? this.overlandMap?.PendingTravel;
+        var pendingReaction = combat?.PendingReaction;
+        var reactionHeader = pendingReaction is null
+            ? string.Empty
+            : this.playerId is { } reactionPlayerId &&
+              snapshot.ActiveParty.Any(member => member.CharacterId == pendingReaction.ReactorId && member.OwnerId == reactionPlayerId)
+                ? $"  •  [bold yellow]REACTION NEEDED ({Markup.Escape(pendingReaction.ReactorName)})[/]"
+                : $"  •  [yellow]Waiting for {Markup.Escape(pendingReaction.ReactorName)} to react[/]";
         var headerText = combat is not null
-            ? this.IsMyCombatTurn(snapshot, out _)
+            ? (this.IsMyCombatTurn(snapshot, out _)
                 ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  [bold green]YOUR TURN ({Markup.Escape(currentCombatant?.Name ?? "-")})[/]"
-                : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "-")}"
+                : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "-")}") + reactionHeader
             : isOverland
                 ? $"[bold green]OVERLAND[/]  ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
                 : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [Enter][/]" : string.Empty);
@@ -11051,6 +11831,11 @@ internal sealed class TuiApplication
             }
 
             actionLines.Add(string.Empty);
+            if (combat.PendingReaction is { } pendingReactionLine)
+            {
+                actionLines.Add($"[bold yellow]REACTION WINDOW[/] {Markup.Escape(pendingReactionLine.Summary)} — waiting for {Markup.Escape(pendingReactionLine.ReactorName)}");
+            }
+
             if (this.IsMyCombatTurn(snapshot, out var turnOwner))
             {
                 var bonusText = combat.AvailableBonusActions.Length == 0
@@ -11071,7 +11856,7 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
             actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
             actionLines.Add($"Attack target: {this.KeyLabel(KeyActions.Attack)} or Enter");
-            actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Help/Shove/Grapple)");
+            actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Help/Shove/Grapple/Ready/Search/Study/Utilize)");
             actionLines.Add($"Bonus action: {this.KeyLabel(KeyActions.BonusAction)}  |  Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}");
             actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}  |  Tactical Preview: {this.KeyLabel(KeyActions.CombatPreview)}");
             actionLines.Add($"End turn: {this.KeyLabel(KeyActions.EndTurn)}");

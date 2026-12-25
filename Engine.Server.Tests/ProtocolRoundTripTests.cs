@@ -81,6 +81,7 @@ public sealed class ProtocolRoundTripTests
             TargetingKind = "Area",
             AreaShape = "Sphere",
             AreaSizeFeet = 20,
+            MaxTargets = 3,
         };
         var spellResult = RoundTrip(spell);
         Assert.True(spellResult.Unsupported);
@@ -90,17 +91,104 @@ public sealed class ProtocolRoundTripTests
         Assert.Equal("Area", spellResult.TargetingKind);
         Assert.Equal("Sphere", spellResult.AreaShape);
         Assert.Equal(20, spellResult.AreaSizeFeet);
+        Assert.Equal(3, spellResult.MaxTargets);
 
-        var combatant = new GameCombatantSnapshotMessage { Id = Guid.NewGuid(), Name = "Archer", AttackRangeFeet = 30 };
-        Assert.Equal(30, RoundTrip(combatant).AttackRangeFeet);
+        var combatant = new GameCombatantSnapshotMessage
+        {
+            Id = Guid.NewGuid(),
+            Name = "Archer",
+            AttackRangeFeet = 30,
+            ReadiedAction = new GameReadiedActionMessage
+            {
+                TriggerKind = 2,
+                TriggerSummary = "hostile enters 5 ft",
+                PayloadKind = 0,
+                PayloadSummary = "Attack",
+            },
+        };
+        var combatantResult = RoundTrip(combatant);
+        Assert.Equal(30, combatantResult.AttackRangeFeet);
+        Assert.NotNull(combatantResult.ReadiedAction);
+        Assert.Equal("hostile enters 5 ft", combatantResult.ReadiedAction!.TriggerSummary);
+
+        var combatSnapshot = new GameCombatSnapshotMessage
+        {
+            PendingReaction = new GamePendingReactionMessage
+            {
+                PendingReactionId = Guid.NewGuid(),
+                Kind = 0,
+                Summary = "Opportunity attack against Hero",
+                TriggerSubjectId = Guid.NewGuid(),
+                TriggerSubjectName = "Hero",
+                ReactorId = Guid.NewGuid(),
+                ReactorName = "Goblin",
+            },
+        };
+        var combatSnapshotResult = RoundTrip(combatSnapshot);
+        Assert.NotNull(combatSnapshotResult.PendingReaction);
+        Assert.Equal("Opportunity attack against Hero", combatSnapshotResult.PendingReaction!.Summary);
 
         var snapshot = new GameSnapshotResponse { TerrainCodes = new[] { ".~#", "..." } };
         Assert.Equal(new[] { ".~#", "..." }, RoundTrip(snapshot).TerrainCodes);
 
-        var action = new CombatSpecialActionRequest { PlayerId = Guid.NewGuid(), GameId = Guid.NewGuid(), Action = "help", TargetId = Guid.NewGuid() };
+        var action = new CombatSpecialActionRequest
+        {
+            PlayerId = Guid.NewGuid(),
+            GameId = Guid.NewGuid(),
+            Action = "utilize",
+            TargetId = Guid.NewGuid(),
+            SkillId = "perception",
+            ObjectId = "door:test-door",
+            Operation = "open",
+        };
         var actionResult = RoundTrip(action);
-        Assert.Equal("help", actionResult.Action);
+        Assert.Equal("utilize", actionResult.Action);
         Assert.Equal(action.TargetId, actionResult.TargetId);
+        Assert.Equal("perception", actionResult.SkillId);
+        Assert.Equal("door:test-door", actionResult.ObjectId);
+        Assert.Equal("open", actionResult.Operation);
+
+        var cast = new CombatCastSpellRequest
+        {
+            PlayerId = Guid.NewGuid(),
+            GameId = Guid.NewGuid(),
+            SpellId = "fireball",
+            SlotLevel = 3,
+            TargetIds = new[] { Guid.NewGuid(), Guid.NewGuid() },
+            OriginX = 3,
+            OriginY = 4,
+            OriginZ = 0,
+        };
+        var castResult = RoundTrip(cast);
+        Assert.Equal(2, castResult.TargetIds!.Length);
+        Assert.Equal(3, castResult.OriginX);
+        Assert.Equal(4, castResult.OriginY);
+
+        var ready = new CombatReadyRequest
+        {
+            PlayerId = Guid.NewGuid(),
+            GameId = Guid.NewGuid(),
+            TriggerKind = 2,
+            TriggerSubject = 2,
+            TriggerRangeFeet = 5,
+            PayloadKind = 0,
+            TargetId = Guid.NewGuid(),
+        };
+        var readyResult = RoundTrip(ready);
+        Assert.Equal(2, readyResult.TriggerKind);
+        Assert.Equal(5, readyResult.TriggerRangeFeet);
+        Assert.Equal(ready.TargetId, readyResult.TargetId);
+
+        var reaction = new CombatReactionRequest
+        {
+            PlayerId = Guid.NewGuid(),
+            GameId = Guid.NewGuid(),
+            PendingReactionId = Guid.NewGuid(),
+            Accept = true,
+        };
+        var reactionResult = RoundTrip(reaction);
+        Assert.True(reactionResult.Accept);
+        Assert.Equal(reaction.PendingReactionId, reactionResult.PendingReactionId);
     }
 
     [Fact]
