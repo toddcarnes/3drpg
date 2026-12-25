@@ -95,7 +95,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         var detailsStep = Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
         Assert.Equal("Details", detailsStep.StepName);
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Aria", Id = "Aria", SecondaryId = "LawfulGood" }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Aria", "LawfulGood");
         Assert.Equal("Aria", created.Name);
         Assert.Equal(12, created.MaxHp);
         Assert.Equal(17, created.ArmorClass);
@@ -484,7 +484,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Fallen", Id = "Fallen", SecondaryId = "Neutral" }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Fallen", "Neutral");
 
         var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Downed Test", SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
@@ -572,7 +572,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Rested", Id = "Rested", SecondaryId = "Neutral" }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Rested", "Neutral");
 
         var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Rest Table", SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
@@ -694,7 +694,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             PreparedSpells = new[] { "magic-missile", "shield", "mage-armor", "detect-magic" },
             Spellbook = new[] { "magic-missile", "shield", "mage-armor", "detect-magic", "find-familiar", "sleep" },
         }));
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Elara", Id = "Elara", SecondaryId = "NeutralGood" }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Elara", "NeutralGood");
 
         var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Mage Table", SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
@@ -804,7 +804,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
             Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
             Assert.IsType<CreationStepResponse>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-            return Assert.IsType<CharacterCreatedMessage>(await c.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 0, CharacterName = name, Id = name, SecondaryId = "Neutral" }));
+            return await c.CompleteCreationAsync(playerId, name, "Neutral");
         }
 
         var hostChar = await CreateFighterOverTcpAsync(hostClient, host.PlayerId, "HostHero");
@@ -958,7 +958,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Conan", Id = "Conan", SecondaryId = "ChaoticGood" }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Conan", "ChaoticGood");
 
         var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Loot Table", SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
@@ -1089,7 +1089,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 0, CharacterName = "Bram", Id = "Bram", SecondaryId = "LawfulGood" }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Bram", "LawfulGood");
 
         var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest
         {

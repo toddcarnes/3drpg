@@ -198,14 +198,7 @@ public sealed class WorldExportProtocolAndTuiTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = playerId,
-            Kind = 0,
-            CharacterName = characterName,
-            Id = characterName,
-            SecondaryId = "LawfulGood",
-        }));
+        var created = await client.CompleteCreationAsync(playerId, characterName, "LawfulGood");
         Assert.Equal(characterName, created.Name);
     }
 

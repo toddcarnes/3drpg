@@ -728,14 +728,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        var created = Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = profile.PlayerId,
-            Kind = 0,
-            CharacterName = "Tori",
-            Id = "Tori",
-            SecondaryId = "LawfulGood",
-        }));
+        var created = await client.CompleteCreationAsync(profile.PlayerId, "Tori", "LawfulGood");
         var started = await StartSoloSessionAsync(client, profile, created.CharacterId, "Phase 1 Recovery");
         var rest = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRestRequest
         {
@@ -827,14 +820,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        return Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = playerId,
-            Kind = 0,
-            CharacterName = name,
-            Id = name,
-            SecondaryId = "LawfulGood",
-        }));
+        return await client.CompleteCreationAsync(playerId, name, "LawfulGood");
     }
 
     private static async Task<CharacterCreatedMessage> CreateWizardOverTcpAsync(GameServerClient client, Guid playerId, string name)
@@ -881,14 +867,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
             Spellbook = new[] { "alarm", "burning-hands", "charm-person", "chromatic-orb", "color-spray", "comprehend-languages" },
             Invocations = Array.Empty<string>(),
         }));
-        return Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = playerId,
-            Kind = 0,
-            CharacterName = name,
-            Id = name,
-            SecondaryId = "LawfulGood",
-        }));
+        return await client.CompleteCreationAsync(playerId, name, "LawfulGood");
     }
 
     private static async Task<LobbyStartedEvent> StartSoloSessionAsync(

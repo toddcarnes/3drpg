@@ -284,7 +284,9 @@ public sealed class LevelUpServiceTests : IDisposable
                 Spellbook: new[] { "alarm", "burning-hands", "charm-person", "chromatic-orb", "color-spray", "comprehend-languages" },
                 Invocations: Array.Empty<string>()));
         Assert.True(spells.Success, spells.Error?.Message);
-        var final = await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        var review = await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        Assert.True(review.Success, review.Error?.Message);
+        var final = await service.FinalizeAsync(ownerId);
         Assert.True(final.Success, final.Error?.Message);
         var built = service.State.Characters.Values.Single();
         var created = await this.runtime.Vault.CreateAsync(ownerId, built);

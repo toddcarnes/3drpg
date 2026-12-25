@@ -294,14 +294,7 @@ public sealed class LevelUpFlowTuiTests : IDisposable
             Assert.IsType<CreationStepResponse>(spells);
         }
 
-        return Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = playerId,
-            Kind = 0,
-            CharacterName = name,
-            Id = name,
-            SecondaryId = "LawfulGood",
-        }));
+        return await client.CompleteCreationAsync(playerId, name, "LawfulGood");
     }
 
     private static async Task<LobbyStartedEvent> StartSoloSessionAsync(GameServerClient client, CreateProfileResponse profile, Guid characterId)

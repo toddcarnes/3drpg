@@ -150,7 +150,7 @@ public sealed class CharacterCreationTests
         Assert.Equal(CreationStep.Details, state.CurrentStep);
         state = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.SetName, Id: "Aria", SecondaryId: "Lawful Good"), content)).State;
         Assert.True(state.IsReadyToComplete);
-        Assert.Equal(CreationStep.Details, state.CurrentStep);
+        Assert.Equal(CreationStep.Review, state.CurrentStep);
 
         var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
         var character = completed.Character!;
@@ -400,7 +400,7 @@ public sealed class CharacterCreationTests
         Assert.Equal("invalid_step", wrongStep.Error!.Code);
 
         var back = AssertSuccess(Apply(state, new CreationChoice(CreationChoiceKind.NavigateBack), content)).State;
-        Assert.Equal(CreationStep.Spells, back.CurrentStep);
+        Assert.Equal(CreationStep.Details, back.CurrentStep);
         var toAbility = AssertSuccess(Apply(back, new CreationChoice(CreationChoiceKind.NavigateToStep, TargetStep: CreationStep.AbilityScores), content)).State;
         Assert.Equal(CreationStep.AbilityScores, toAbility.CurrentStep);
         var forward = Apply(toAbility, new CreationChoice(CreationChoiceKind.NavigateToStep, TargetStep: CreationStep.Spells), content);
@@ -649,5 +649,51 @@ public sealed class CharacterCreationTests
         var loadedProf = SkillRules.DeriveProficiencies(loaded.ProficiencyGrants);
         Assert.Contains("Martial weapons", loadedProf.Weapons);
         Assert.Contains("Heavy", loadedProf.Armor);
+    }
+
+    [Fact]
+    public async Task PreviewAndReview_ExposeDerivedStatsMatchingCompletion()
+    {
+        var content = await this.LoadContentAsync();
+        var state = CreateFighterDraft(content, Guid.NewGuid());
+        Assert.Equal(CreationStep.Review, state.CurrentStep);
+        Assert.True(state.IsReadyToComplete);
+
+        var reviewOptions = CharacterCreationRules.GetStepOptions(state, content);
+        Assert.Equal(9, reviewOptions.StepNumber);
+        Assert.Equal("Review", reviewOptions.StepName);
+        Assert.Equal("true", reviewOptions.Metadata!["canFinalize"]);
+
+        var preview = CharacterCreationRules.BuildPreview(state, content);
+        var completed = AssertSuccess(CharacterCreationRules.Complete(state, content, characterId: Guid.NewGuid()));
+        var sheet = completed.Sheet!;
+        Assert.True(preview.IsComplete);
+        Assert.Equal("Aria", preview.Name);
+        Assert.Equal("Lawful Good", preview.Alignment);
+        Assert.Equal(sheet.MaxHp, preview.MaxHp);
+        Assert.Equal(sheet.ArmorClass, preview.ArmorClass);
+        Assert.Equal(sheet.Initiative, preview.Initiative);
+        Assert.Equal(sheet.PassivePerception, preview.PassivePerception);
+        Assert.Equal(sheet.AbilityScores.Strength, preview.AbilityScores[Ability.Strength]);
+        Assert.Equal(sheet.AbilityScores.Modifier(Ability.Strength), preview.AbilityModifiers[Ability.Strength]);
+        Assert.Contains(preview.Skills, skill => skill.SkillId == SkillIds.Athletics && skill.Proficient);
+        Assert.Contains(preview.WeaponAttacks, attack => attack.ItemId == "greatsword");
+        Assert.Contains("greatsword", preview.EquipmentItemIds);
+        Assert.Contains("common", preview.Languages);
+        Assert.NotEmpty(preview.FeatureIds);
+
+        var partial = CharacterCreationRules.CreateDraft(Guid.NewGuid());
+        partial = AssertSuccess(Apply(partial, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"), content)).State;
+        partial = AssertSuccess(Apply(partial, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }), content)).State;
+        partial = AssertSuccess(Apply(partial, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"), content)).State;
+        partial = AssertSuccess(Apply(partial, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"), content)).State;
+        partial = AssertSuccess(Apply(partial, new CreationChoice(CreationChoiceKind.SetAbilityScores, AbilityScoreMethod: AbilityScoreMethod.StandardArray, AbilityScores: StandardArrayAssignment(), BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 }), content)).State;
+        var partialPreview = CharacterCreationRules.BuildPreview(partial, content);
+        Assert.False(partialPreview.IsComplete);
+        Assert.True(partialPreview.HasAbilityScores);
+        Assert.NotNull(partialPreview.MaxHp);
+        Assert.Null(partialPreview.ArmorClass);
+        Assert.Empty(partialPreview.WeaponAttacks);
+        Assert.Contains(partialPreview.Skills, skill => skill.SkillId == SkillIds.Athletics && skill.Proficient);
     }
 }

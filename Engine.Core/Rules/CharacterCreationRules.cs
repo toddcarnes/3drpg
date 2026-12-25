@@ -203,6 +203,21 @@ public static class CharacterCreationRules
                 break;
             case CreationStep.AbilityScores:
                 prompt = "Choose an ability score method.";
+                metadata = new Dictionary<string, string>
+                {
+                    ["abilityOrder"] = string.Join(",", Enum.GetValues<Ability>()),
+                    ["abilityScoreMethod"] = state.AbilityScoreMethod?.ToString() ?? string.Empty,
+                    ["primaryAbility"] = !string.IsNullOrWhiteSpace(state.ClassId) &&
+                        content.Classes.TryGetValue(state.ClassId, out var classForPrimary)
+                        ? classForPrimary.PrimaryAbility.ToString()
+                        : string.Empty,
+                    ["baseScores"] = FormatAbilityMap(state.BaseAbilityScores),
+                    ["backgroundIncreases"] = FormatAbilityMap(state.BackgroundAbilityIncreases),
+                    ["backgroundAbilities"] = !string.IsNullOrWhiteSpace(state.BackgroundId) &&
+                        content.Backgrounds.TryGetValue(state.BackgroundId, out var backgroundForAbilities)
+                        ? string.Join(",", backgroundForAbilities.AbilityScores.Select(ability => ability.ToString()))
+                        : "Strength,Dexterity,Constitution",
+                };
                 foreach (var method in Enum.GetValues<AbilityScoreMethod>().OrderBy(m => m.ToString(), StringComparer.Ordinal))
                 {
                     var desc = method switch
@@ -319,6 +334,15 @@ public static class CharacterCreationRules
                 }
 
                 break;
+            case CreationStep.Review:
+                prompt = "Review your character and confirm to create it.";
+                minSelections = 0;
+                maxSelections = 0;
+                metadata = new Dictionary<string, string>
+                {
+                    ["canFinalize"] = "true",
+                };
+                break;
         }
 
         var orderedOptions = step == CreationStep.Details
@@ -335,6 +359,11 @@ public static class CharacterCreationRules
             maxSelections,
             metadata);
     }
+
+    private static string FormatAbilityMap(IReadOnlyDictionary<Ability, int>? values)
+        => values is null || values.Count == 0
+            ? string.Empty
+            : string.Join(",", Enum.GetValues<Ability>().Select(ability => $"{ability}:{values.GetValueOrDefault(ability)}"));
 
     /// <summary>
     /// Applies and validates a creation choice/command, advancing steps when complete.
@@ -659,6 +688,302 @@ public static class CharacterCreationRules
 
         var sheet = CharacterSheet.FromCharacter(tempCharacter, content);
         return new CreationResult(true, state, null, rng, tempCharacter, sheet);
+    }
+
+    /// <summary>
+    /// Builds a non-mutating preview of the draft using the same rules as final completion where prerequisites exist.
+    /// </summary>
+    /// <param name="state">Creation draft.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Server-derived preview with unavailable values left null.</returns>
+    public static CreationPreview BuildPreview(CreationState state, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        var providedBase = state.BaseAbilityScores is not null;
+        var abilityMap = BuildPreviewAbilityMap(state, content);
+        var abilities = new AbilityScores(
+            abilityMap[Ability.Strength],
+            abilityMap[Ability.Dexterity],
+            abilityMap[Ability.Constitution],
+            abilityMap[Ability.Intelligence],
+            abilityMap[Ability.Wisdom],
+            abilityMap[Ability.Charisma]);
+        var abilityScores = Enum.GetValues<Ability>().ToDictionary(ability => ability, ability => abilities[ability]);
+        var abilityModifiers = Enum.GetValues<Ability>().ToDictionary(ability => ability, abilities.Modifier);
+        content.Classes.TryGetValue(state.ClassId ?? string.Empty, out var classDefinition);
+        content.Species.TryGetValue(state.SpeciesId ?? string.Empty, out var species);
+        content.Backgrounds.TryGetValue(state.BackgroundId ?? string.Empty, out var background);
+        var lineage = !string.IsNullOrWhiteSpace(state.LineageId)
+            ? species?.Lineages?.FirstOrDefault(l => string.Equals(l.Id, state.LineageId, StringComparison.OrdinalIgnoreCase))
+            : null;
+        var traitIds = new List<string>();
+        traitIds.AddRange((species?.Traits ?? Array.Empty<TraitDefinition>()).Select(trait => trait.Id));
+        traitIds.AddRange((lineage?.Traits ?? Array.Empty<TraitDefinition>()).Select(trait => trait.Id));
+        var languages = new List<string>();
+        var featureIds = new List<string>();
+        var featIds = new List<string>();
+        var weaponMasteries = new List<string>();
+        var weaponAttacks = new List<WeaponAttackSummary>();
+        var equipmentIds = new List<string>();
+        var skillPreviews = new List<CreationSkillPreview>();
+        var cantrips = (state.Cantrips ?? Array.Empty<string>()).ToList();
+        var preparedSpells = (state.PreparedSpells ?? Array.Empty<string>()).ToList();
+        var spellbook = (state.Spellbook ?? Array.Empty<string>()).ToList();
+        int? hitDie = classDefinition?.HitDie;
+        int? maxHp = null;
+        int? proficiencyBonus = 2;
+        int? armorClass = null;
+        int? initiative = null;
+        int? passivePerception = null;
+        int? spellSaveDc = null;
+        int? spellAttackBonus = null;
+        long? currencyCopper = null;
+
+        try
+        {
+            var previewCharacter = new Character
+            {
+                Id = Guid.Empty,
+                OwnerId = state.PlayerId,
+                Name = string.IsNullOrWhiteSpace(state.CharacterName) ? "Draft" : state.CharacterName!,
+                Alignment = state.Alignment ?? CharacterAlignment.Neutral,
+                ClassId = classDefinition?.Id ?? "fighter",
+                SpeciesId = species?.Id ?? "human",
+                BackgroundId = background?.Id ?? "soldier",
+                AbilityScores = abilities,
+                Progression = ProgressionInputs.LevelOne(classDefinition?.Id ?? "fighter"),
+            };
+            if (classDefinition is not null && classDefinition.Spellcasting is not null)
+            {
+                spellSaveDc = SpellRules.GetSpellSaveDC(previewCharacter, content, classDefinition.Id);
+                spellAttackBonus = SpellRules.GetSpellAttackBonus(previewCharacter, content, classDefinition.Id);
+            }
+
+            var snapshot = BuildCreationDraftSnapshot(state, content);
+            if (snapshot is not null)
+            {
+                var character = snapshot.Character with { AbilityScores = abilities };
+                var equipmentChosen = false;
+                var inventoryResult = TryBuildPreviewInventory(state, classDefinition, background, content);
+                if (inventoryResult.Success)
+                {
+                    equipmentChosen = true;
+                    character = character with { Inventory = inventoryResult.Inventory };
+                }
+
+                maxHp = ProgressionRules.CalculateMaxHp(character.Progression, abilities);
+                character = character with { MaxHp = maxHp.Value, CurrentHp = maxHp.Value };
+                if (classDefinition?.Spellcasting is not null &&
+                    (state.Cantrips is not null || state.PreparedSpells is not null || state.Spellbook is not null))
+                {
+                    try
+                    {
+                        var finalInvocations = snapshot.Invocations
+                            .Concat(state.Invocations ?? Array.Empty<string>())
+                            .Distinct(StringComparer.OrdinalIgnoreCase)
+                            .ToArray();
+                        character = SpellRules.InitializeSpellcasting(
+                            character,
+                            content,
+                            classDefinition.Id,
+                            state.Cantrips ?? Array.Empty<string>(),
+                            state.PreparedSpells ?? Array.Empty<string>(),
+                            state.Spellbook,
+                            finalInvocations);
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+                    {
+                    }
+                }
+
+                var sheet = CharacterSheet.FromCharacter(character, content);
+                initiative = sheet.Initiative ?? abilities.Modifier(Ability.Dexterity);
+                passivePerception = sheet.PassivePerception;
+                spellSaveDc ??= sheet.SpellSaveDC;
+                spellAttackBonus ??= sheet.SpellAttackBonus;
+                if (equipmentChosen)
+                {
+                    armorClass = sheet.ArmorClass;
+                    weaponAttacks.AddRange(sheet.WeaponAttacks);
+                    equipmentIds.AddRange(sheet.EquipmentItemIds ?? Array.Empty<string>());
+                    currencyCopper = sheet.CurrencyCopper;
+                }
+
+                languages.AddRange(character.Languages);
+                featIds.AddRange(character.Progression.FeatIds);
+                weaponMasteries.AddRange(character.WeaponMasteries);
+                cantrips = (sheet.Cantrips ?? character.Spellcasting.Cantrips ?? cantrips).ToList();
+                preparedSpells = (sheet.PreparedSpells ?? character.Spellcasting.PreparedSpells ?? preparedSpells).ToList();
+                spellbook = (sheet.Spellbook ?? character.Spellcasting.Spellbook ?? spellbook).ToList();
+                try
+                {
+                    featureIds.AddRange(ProgressionRules.GetUnlockedFeatures(character, content)
+                        .Select(unlocked => unlocked.Feature.Id)
+                        .Distinct(StringComparer.OrdinalIgnoreCase));
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+                {
+                }
+
+                foreach (var skill in content.Skills.Values.OrderBy(skill => skill.Id, StringComparer.Ordinal))
+                {
+                    var proficient = sheet.Proficiencies.Skills.Contains(skill.Id);
+                    var expertise = sheet.Proficiencies.ExpertiseSkills.Contains(skill.Id);
+                    var bonus = abilities.Modifier(skill.DefaultAbility)
+                        + (expertise ? (proficiencyBonus ?? 2) * 2 : proficient ? proficiencyBonus ?? 2 : 0);
+                    skillPreviews.Add(new CreationSkillPreview(
+                        skill.Id,
+                        skill.Name,
+                        skill.DefaultAbility.ToString(),
+                        bonus,
+                        proficient,
+                        expertise));
+                }
+            }
+            else
+            {
+                initiative = providedBase || species is not null ? abilities.Modifier(Ability.Dexterity) : null;
+            }
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or KeyNotFoundException)
+        {
+        }
+
+        return new CreationPreview(
+            string.IsNullOrWhiteSpace(state.CharacterName) ? null : state.CharacterName!.Trim(),
+            state.Alignment is { } alignment ? CharacterAlignmentFormatting.ToDisplayName(alignment) : null,
+            classDefinition?.Id,
+            species?.Id,
+            lineage?.Id ?? state.LineageId,
+            background?.Id,
+            providedBase,
+            abilityScores,
+            abilityModifiers,
+            hitDie,
+            maxHp,
+            proficiencyBonus,
+            armorClass,
+            initiative,
+            passivePerception,
+            spellSaveDc,
+            spellAttackBonus,
+            skillPreviews,
+            weaponAttacks,
+            equipmentIds,
+            currencyCopper,
+            languages.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            featureIds,
+            featIds.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            traitIds.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            cantrips,
+            preparedSpells,
+            spellbook,
+            weaponMasteries.Distinct(StringComparer.OrdinalIgnoreCase).ToArray(),
+            state.IsReadyToComplete && state.CurrentStep == CreationStep.Review);
+    }
+
+    private static Dictionary<Ability, int> BuildPreviewAbilityMap(CreationState state, GameContent content)
+    {
+        var values = Enum.GetValues<Ability>().ToDictionary(ability => ability, _ => 10);
+        if (state.BaseAbilityScores is not null)
+        {
+            foreach (var ability in Enum.GetValues<Ability>())
+            {
+                values[ability] = state.BaseAbilityScores.GetValueOrDefault(ability, 10);
+            }
+        }
+
+        if (state.BackgroundAbilityIncreases is not null)
+        {
+            foreach (var kvp in state.BackgroundAbilityIncreases)
+            {
+                values[kvp.Key] = values.GetValueOrDefault(kvp.Key) + kvp.Value;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.SpeciesId) &&
+            content.Species.TryGetValue(state.SpeciesId, out var species))
+        {
+            foreach (var kvp in species.AbilityScoreIncreases)
+            {
+                values[kvp.Key] = values.GetValueOrDefault(kvp.Key) + kvp.Value;
+            }
+
+            if (!string.IsNullOrWhiteSpace(state.LineageId) &&
+                species.Lineages?.FirstOrDefault(l => string.Equals(l.Id, state.LineageId, StringComparison.OrdinalIgnoreCase)) is { } lineage)
+            {
+                foreach (var kvp in lineage.AbilityScoreIncreases)
+                {
+                    values[kvp.Key] = values.GetValueOrDefault(kvp.Key) + kvp.Value;
+                }
+            }
+        }
+
+        return values;
+    }
+
+    private static (InventoryState Inventory, bool Success) TryBuildPreviewInventory(
+        CreationState state,
+        ClassDefinition? classDefinition,
+        BackgroundDefinition? background,
+        GameContent content)
+    {
+        if (classDefinition is null || background is null)
+        {
+            return (InventoryState.Empty, false);
+        }
+
+        var classOption = classDefinition.StartingEquipment.FirstOrDefault(o => string.Equals(o.Id, state.ClassEquipmentOptionId, StringComparison.OrdinalIgnoreCase));
+        var backgroundOption = background.StartingEquipment.FirstOrDefault(o => string.Equals(o.Id, state.BackgroundEquipmentOptionId, StringComparison.OrdinalIgnoreCase));
+        if (classOption is null || backgroundOption is null)
+        {
+            return (InventoryState.Empty, false);
+        }
+
+        var inventory = InventoryState.Empty;
+        foreach (var item in classOption.Items.Concat(backgroundOption.Items))
+        {
+            if (!content.Items.ContainsKey(item.ItemId))
+            {
+                return (InventoryState.Empty, false);
+            }
+
+            inventory = InventoryRules.AddItem(inventory, content.Items, item.ItemId, item.Quantity).Inventory;
+        }
+
+        inventory = InventoryRules.AddCurrency(inventory, Currency.FromCopper(classOption.CurrencyCp + backgroundOption.CurrencyCp));
+        foreach (var entry in inventory.Items.ToList())
+        {
+            if (entry.InstanceId is null || !content.Items.TryGetValue(entry.ItemId, out var definition))
+            {
+                continue;
+            }
+
+            foreach (var slot in InventoryRules.GetAllowedEquipmentSlots(definition))
+            {
+                if (slot == EquipmentSlot.OffHand && classDefinition.Spellcasting is not null && definition.Type == ItemType.Weapon)
+                {
+                    continue;
+                }
+
+                if (slot != EquipmentSlot.Container && inventory.Equipped.Any(e => e.Slot == slot))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    inventory = InventoryRules.Equip(inventory, content.Items, entry.InstanceId, slot);
+                    break;
+                }
+                catch (InvalidOperationException)
+                {
+                }
+            }
+        }
+
+        return (inventory, true);
     }
 
     private static CreationResult ApplyName(CreationState state, CreationChoice choice, RngState rng)

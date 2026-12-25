@@ -360,6 +360,10 @@ public sealed class GameServerRuntime
             CreationStartRequest request => this.HandleCreationStart(request),
             CreationChoiceRequest request => await this.HandleCreationChoiceAsync(request, cancellationToken),
             CreationCancelRequest request => this.HandleCreationCancel(request),
+            PreviewCreationRequest request => this.HandleCreationPreview(request),
+            CreationRollScoresRequest request => this.HandleCreationRollScores(request),
+            CreationNameSuggestionsRequest request => this.HandleCreationNameSuggestions(request),
+            CreationFinalizeRequest request => await this.HandleCreationFinalizeAsync(request, cancellationToken),
             AuthenticateProfileRequest request => await this.HandleAuthenticateProfileAsync(request, cancellationToken),
             SendFriendRequestMessage request => await this.HandleSendFriendRequestAsync(request, cancellationToken),
             RespondFriendRequestMessage request => await this.HandleRespondFriendRequestAsync(request, cancellationToken),
@@ -823,42 +827,7 @@ public sealed class GameServerRuntime
             return new CreationErrorResponse { Code = "no_active_creation", Message = "No active character creation draft." };
         }
 
-        var kind = (CreationChoiceKind)request.Kind;
-        var id = request.Id;
-        if (kind == CreationChoiceKind.SetName && string.IsNullOrWhiteSpace(id))
-        {
-            id = request.CharacterName;
-        }
-
-        AbilityScoreMethod? method = request.AbilityScoreMethod is { } methodValue ? (AbilityScoreMethod)methodValue : null;
-        IReadOnlyDictionary<Ability, int>? abilities = null;
-        if (request.AbilityScores is not null)
-        {
-            abilities = request.AbilityScores.ToDictionary(pair => Enum.Parse<Ability>(pair.Key, true), pair => pair.Value);
-        }
-
-        IReadOnlyDictionary<Ability, int>? increases = null;
-        if (request.BackgroundIncreases is not null)
-        {
-            increases = request.BackgroundIncreases.ToDictionary(pair => Enum.Parse<Ability>(pair.Key, true), pair => pair.Value);
-        }
-
-        CreationStep? target = request.TargetStep is { } targetValue ? (CreationStep)targetValue : null;
-        var choice = new CreationChoice(
-            kind,
-            id,
-            request.Ids,
-            request.SecondaryId,
-            method,
-            abilities,
-            increases,
-            request.ClassEquipmentOptionId,
-            request.BackgroundEquipmentOptionId,
-            request.Cantrips,
-            request.PreparedSpells,
-            request.Spellbook,
-            request.Invocations,
-            target);
+        var choice = CreationPreviewMapper.ToChoice(request);
         var applied = CharacterCreationRules.ApplyChoice(draft, choice, this.Content, this.rng);
         this.rng = applied.Rng;
         if (!applied.Success)
@@ -870,34 +839,134 @@ public sealed class GameServerRuntime
             };
         }
 
-        if (applied.State.IsReadyToComplete && !string.IsNullOrWhiteSpace(applied.State.CharacterName))
-        {
-            var completed = CharacterCreationRules.Complete(applied.State, this.Content, this.rng, Guid.NewGuid());
-            if (!completed.Success || completed.Character is null || completed.Sheet is null)
-            {
-                return new CreationErrorResponse
-                {
-                    Code = completed.Error?.Code ?? "completion_failed",
-                    Message = completed.Error?.Message ?? "Creation could not be completed.",
-                };
-            }
-
-            var stored = await this.Vault.CreateAsync(request.PlayerId, completed.Character, cancellationToken);
-            if (!stored.Success || stored.Character is null || stored.Summary is null)
-            {
-                return new CreationErrorResponse
-                {
-                    Code = stored.Code.ToString().ToLowerInvariant(),
-                    Message = stored.Error ?? "Could not store created character in vault.",
-                };
-            }
-
-            this.creationDrafts.Remove(request.PlayerId);
-            return BuildCreatedMessage(completed.Sheet, stored.Character);
-        }
-
         this.creationDrafts[request.PlayerId] = applied.State;
         return this.BuildCreationStepResponse(request.PlayerId, applied.State);
+    }
+
+    private object HandleCreationPreview(PreviewCreationRequest request)
+    {
+        if (!this.creationDrafts.TryGetValue(request.PlayerId, out var draft))
+        {
+            return new PreviewCreationResponse { Success = false, Code = "no_active_creation", Message = "No active character creation draft." };
+        }
+
+        var state = draft;
+        if (request.Choice is not null)
+        {
+            var candidate = CreationPreviewMapper.ToChoice(request.Choice);
+            var applied = CharacterCreationRules.ApplyChoice(draft, candidate, this.Content, this.rng);
+            if (!applied.Success)
+            {
+                return new PreviewCreationResponse
+                {
+                    Success = false,
+                    Code = applied.Error?.Code ?? "invalid_selection",
+                    Message = applied.Error?.Message ?? "Invalid creation choice.",
+                };
+            }
+
+            state = applied.State;
+        }
+
+        return new PreviewCreationResponse
+        {
+            Success = true,
+            Preview = CreationPreviewMapper.ToMessage(CharacterCreationRules.BuildPreview(state, this.Content)),
+        };
+    }
+
+    private object HandleCreationRollScores(CreationRollScoresRequest request)
+    {
+        if (!this.creationDrafts.TryGetValue(request.PlayerId, out var draft))
+        {
+            return new CreationRollScoresResponse { Success = false, Code = "no_active_creation", Message = "No active character creation draft." };
+        }
+
+        if (draft.CurrentStep != CreationStep.AbilityScores)
+        {
+            return new CreationRollScoresResponse { Success = false, Code = "invalid_step", Message = "Ability score rolling is only available during ability score selection." };
+        }
+
+        var rolled = CharacterCreationRules.RollAbilityScores(this.rng);
+        this.rng = rolled.Rng;
+        return new CreationRollScoresResponse
+        {
+            Success = true,
+            Scores = rolled.Scores.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
+        };
+    }
+
+    private object HandleCreationNameSuggestions(CreationNameSuggestionsRequest request)
+    {
+        if (!this.creationDrafts.TryGetValue(request.PlayerId, out var draft))
+        {
+            return new CreationNameSuggestionsResponse { Success = false, Code = "no_active_creation", Message = "No active character creation draft." };
+        }
+
+        var namingContent = this.ResolveCreationNamingContent();
+        var (seedValue, nextRng) = this.rng.NextInt(0, int.MaxValue);
+        this.rng = nextRng;
+        var names = CreationPreviewMapper.SuggestNames(draft, namingContent, 6, (ulong)(uint)seedValue);
+        return new CreationNameSuggestionsResponse { Success = true, Names = names };
+    }
+
+    private GameContent ResolveCreationNamingContent()
+    {
+        if (this.PackRegistry.Packs.Count > 0)
+        {
+            var campaignPacks = this.PackRegistry.Packs
+                .Where(pack => pack.Kind == PackKind.Campaign)
+                .ToArray();
+            var preferred = campaignPacks.FirstOrDefault(pack =>
+                    pack.Manifest.Campaign?.Tags?.Any(tag => string.Equals(tag, "tutorial", StringComparison.OrdinalIgnoreCase)) != true)
+                ?? campaignPacks.FirstOrDefault();
+            if (preferred is not null)
+            {
+                var composed = this.PackRegistry.ResolveAndCompose(preferred.Id, Array.Empty<string>(), validateDomainRules: false);
+                if (composed.Success && composed.Content is not null)
+                {
+                    return composed.Content;
+                }
+            }
+        }
+
+        return this.Content;
+    }
+
+    private async Task<object> HandleCreationFinalizeAsync(CreationFinalizeRequest request, CancellationToken cancellationToken)
+    {
+        if (!this.creationDrafts.TryGetValue(request.PlayerId, out var draft))
+        {
+            return new CreationErrorResponse { Code = "no_active_creation", Message = "No active character creation draft." };
+        }
+
+        if (!draft.IsReadyToComplete || draft.CurrentStep != CreationStep.Review || string.IsNullOrWhiteSpace(draft.CharacterName))
+        {
+            return new CreationErrorResponse { Code = "review_required", Message = "Complete the review step before creating the character." };
+        }
+
+        var completed = CharacterCreationRules.Complete(draft, this.Content, this.rng, Guid.NewGuid());
+        if (!completed.Success || completed.Character is null || completed.Sheet is null)
+        {
+            return new CreationErrorResponse
+            {
+                Code = completed.Error?.Code ?? "completion_failed",
+                Message = completed.Error?.Message ?? "Creation could not be completed.",
+            };
+        }
+
+        var stored = await this.Vault.CreateAsync(request.PlayerId, completed.Character, cancellationToken);
+        if (!stored.Success || stored.Character is null || stored.Summary is null)
+        {
+            return new CreationErrorResponse
+            {
+                Code = stored.Code.ToString().ToLowerInvariant(),
+                Message = stored.Error ?? "Could not store created character in vault.",
+            };
+        }
+
+        this.creationDrafts.Remove(request.PlayerId);
+        return BuildCreatedMessage(completed.Sheet, stored.Character);
     }
 
     private object HandleCreationCancel(CreationCancelRequest request)
@@ -928,6 +997,7 @@ public sealed class GameServerRuntime
             MinSelections = options.MinSelections,
             MaxSelections = options.MaxSelections,
             Metadata = options.Metadata is null ? null : new Dictionary<string, string>(options.Metadata),
+            Preview = CreationPreviewMapper.ToMessage(CharacterCreationRules.BuildPreview(state, this.Content)),
         };
     }
 

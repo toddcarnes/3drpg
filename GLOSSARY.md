@@ -86,7 +86,11 @@
 
 **Alignment**: A creature's moral and ethical outlook on the nine-point SRD grid (Lawful, Neutral, or Chaotic paired with Good, Neutral, or Evil), chosen for a character during creation.
 
-**Character Creation Flow**: The server-driven, eight-step SRD 5.2.1 process for building a level-1 character: class → background → species → ability scores → equipment → features & languages → spells → details (alignment & name).
+**Character Creation Flow**: The server-driven, menu-guided SRD 5.2.1 process for building a level-1 character: class -> background -> species -> ability scores -> equipment -> features & languages -> spells -> details (alignment, name, suggestions) -> review; creation previews, rolled-score rerolls, name suggestions, and the final commit are server-authoritative, and only explicit Confirm & Create finalizes the character.
+
+**Guided Solo Entry**: The streamlined `Play Solo` flow: choose or inline-create a vault character -> compact defaulted World Setup (Start Game, Change Campaign, Customize World) -> validate load order, create/stage/ready/start the solo lobby directly into gameplay without the lobby menu. Co-op lobby ceremony is unchanged.
+
+**Tutorial Campaign**: A Campaign pack tagged `tutorial` in campaign metadata; excluded from default solo World Setup selection and clearly marked `[Tutorial]` in campaign menus. Watchtower Frontier is temporarily tagged tutorial pending #90.
 
 **Language**: A spoken, signed, or secret tongue from the SRD Standard or Rare language tables; every character begins with Common plus two Standard languages, with additional languages granted by features or backgrounds.
 

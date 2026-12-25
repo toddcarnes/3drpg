@@ -66,11 +66,12 @@ public sealed class CharacterCreationServiceTests
         await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
         await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
         await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
-        return await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        return await service.FinalizeAsync(playerId);
     }
 
     [Fact]
-    public async Task FullCreation_AutoCompletesSavesImmediatelyAndPlacesInActiveParty()
+    public async Task FullCreation_ExplicitReviewFinalizeSavesImmediatelyAndPlacesInActiveParty()
     {
         var playerId = Guid.NewGuid();
         var save = new FakeSaveManager();
@@ -179,12 +180,86 @@ public sealed class CharacterCreationServiceTests
             await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
             await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
             await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
-            return await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SetName, Id: $"Player-{player:N}", SecondaryId: "Neutral"));
+            await service.SubmitChoiceAsync(player, new CreationChoice(CreationChoiceKind.SetName, Id: $"Player-{player:N}", SecondaryId: "Neutral"));
+            return await service.FinalizeAsync(player);
         }).ToArray();
         var results = await Task.WhenAll(steps);
         Assert.All(results, r => Assert.True(r.Success, r.Error?.Message));
         Assert.Equal(3, service.State.Characters.Count);
         Assert.Equal(0, service.DraftCount);
+    }
+
+    [Fact]
+    public async Task GuidedCreation_PreviewRollsSuggestionsReviewAndFinalize()
+    {
+        var playerId = Guid.NewGuid();
+        var service = this.CreateService();
+        await service.StartCreationAsync(playerId);
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"));
+        var speciesStep = await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"));
+        Assert.True(speciesStep.Success, speciesStep.Error?.Message);
+        Assert.Equal("AbilityScores", speciesStep.Step!.StepName);
+        Assert.NotNull(speciesStep.Step.Preview);
+        Assert.False(speciesStep.Step.Preview!.HasAbilityScores);
+
+        var suggestions = await service.SuggestNamesAsync(playerId);
+        Assert.True(suggestions.Success);
+        Assert.Equal(6, suggestions.Names.Length);
+        Assert.Equal(6, suggestions.Names.Distinct(StringComparer.OrdinalIgnoreCase).Count());
+
+        var rollA = await service.RollAbilityScoresAsync(playerId);
+        var rollB = await service.RollAbilityScoresAsync(playerId);
+        Assert.True(rollA.Success);
+        Assert.True(rollB.Success);
+        Assert.Equal(6, rollA.Scores.Count);
+        Assert.NotEqual(
+            string.Join(",", rollA.Scores.OrderBy(kvp => kvp.Key).Select(kvp => kvp.Value)),
+            string.Join(",", rollB.Scores.OrderBy(kvp => kvp.Key).Select(kvp => kvp.Value)));
+        Assert.True(service.HasDraft(playerId));
+        var currentPreview = await service.PreviewAsync(playerId);
+        Assert.True(currentPreview.Success);
+        Assert.False(currentPreview.Preview!.HasAbilityScores);
+
+        var rolledCandidate = new CreationChoice(
+            CreationChoiceKind.SetAbilityScores,
+            AbilityScoreMethod: AbilityScoreMethod.Rolled4d6,
+            AbilityScores: rollB.Scores.ToDictionary(kvp => Enum.Parse<Ability>(kvp.Key), kvp => kvp.Value),
+            BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 });
+        var preview = await service.PreviewAsync(playerId, rolledCandidate);
+        Assert.True(preview.Success);
+        Assert.NotNull(preview.Preview);
+        Assert.True(preview.Preview!.HasAbilityScores);
+        Assert.NotNull(preview.Preview.MaxHp);
+
+        var premature = await service.FinalizeAsync(playerId);
+        Assert.False(premature.Success);
+        Assert.Equal("review_required", premature.Error!.Code);
+
+        await service.SubmitChoiceAsync(playerId, rolledCandidate);
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
+        await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
+        var review = await service.SubmitChoiceAsync(playerId, new CreationChoice(CreationChoiceKind.SetName, Id: "Rowan", SecondaryId: "Neutral"));
+        Assert.True(review.Success, review.Error?.Message);
+        Assert.Null(review.Created);
+        Assert.Equal("Review", review.Step!.StepName);
+        Assert.True(review.Step.IsComplete);
+        Assert.True(review.Step.Preview!.IsComplete);
+        Assert.Equal("Rowan", review.Step.Preview.Name);
+        Assert.NotEmpty(review.Step.Preview.WeaponAttacks);
+        Assert.Empty(service.State.Characters);
+
+        var finalized = await service.FinalizeAsync(playerId);
+        Assert.True(finalized.Success, finalized.Error?.Message);
+        Assert.NotNull(finalized.Created);
+        Assert.Equal("Rowan", finalized.Created!.Name);
+        Assert.False(service.HasDraft(playerId));
     }
 
     private sealed class FakeSaveManager : ISaveManager

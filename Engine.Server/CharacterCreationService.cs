@@ -151,50 +151,6 @@ public sealed class CharacterCreationService
             }
 
             this.drafts[playerId] = result.State;
-            if (result.State.IsReadyToComplete && !string.IsNullOrWhiteSpace(result.State.CharacterName))
-            {
-                var completed = CharacterCreationRules.Complete(result.State, content, this.rng, Guid.NewGuid());
-                if (!completed.Success || completed.Character is null || completed.Sheet is null)
-                {
-                    return new CharacterCreationUpdate(
-                        false,
-                        false,
-                        null,
-                        null,
-                        null,
-                        new CreationErrorResponse { Code = completed.Error?.Code ?? "completion_failed", Message = completed.Error?.Message ?? "Creation could not be completed." },
-                        null,
-                        this.State);
-                }
-
-                var character = completed.Character;
-                var placement = PartyRules.PlaceNewCharacter(this.State.Party, character.Id, playerId, this.isSolo);
-                var characters = new Dictionary<Guid, Character>(this.State.Characters)
-                {
-                    [character.Id] = character,
-                };
-                this.State = this.State with
-                {
-                    Party = placement.Party,
-                    Characters = characters,
-                };
-                if (this.saveManager is not null)
-                {
-                    await this.saveManager.SaveAsync(this.State, cancellationToken);
-                }
-
-                this.drafts.Remove(playerId);
-                return new CharacterCreationUpdate(
-                    true,
-                    false,
-                    null,
-                    null,
-                    BuildCreatedMessage(completed.Sheet),
-                    null,
-                    BuildPartyMessage(placement.Party, character.Id),
-                    this.State);
-            }
-
             var advanced = result.State.CurrentStep != previousStep ||
                            result.State.Completed.Count > draft.Completed.Count;
             var confirmation = new CreationSelectionConfirmed
@@ -215,6 +171,188 @@ public sealed class CharacterCreationService
                 null,
                 null,
                 this.State);
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Explicitly finalizes a reviewed draft, creating, placing, and saving the character.
+    /// </summary>
+    /// <param name="playerId">Creating player id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Creation update with created character/party when successful.</returns>
+    public async Task<CharacterCreationUpdate> FinalizeAsync(Guid playerId, CancellationToken cancellationToken = default)
+    {
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (this.IsCombatActive)
+            {
+                return this.ErrorResult("combat_active", "Character creation is blocked during combat.");
+            }
+
+            if (!this.drafts.TryGetValue(playerId, out var draft))
+            {
+                return this.ErrorResult("no_active_creation", "No active creation draft for this player.");
+            }
+
+            if (!draft.IsReadyToComplete || draft.CurrentStep != CreationStep.Review || string.IsNullOrWhiteSpace(draft.CharacterName))
+            {
+                return this.ErrorResult("review_required", "Complete the review step before creating the character.");
+            }
+
+            var content = await this.contentLoader.LoadAsync(cancellationToken);
+            var completed = CharacterCreationRules.Complete(draft, content, this.rng, Guid.NewGuid());
+            if (!completed.Success || completed.Character is null || completed.Sheet is null)
+            {
+                return new CharacterCreationUpdate(
+                    false,
+                    false,
+                    null,
+                    null,
+                    null,
+                    new CreationErrorResponse { Code = completed.Error?.Code ?? "completion_failed", Message = completed.Error?.Message ?? "Creation could not be completed." },
+                    null,
+                    this.State);
+            }
+
+            var character = completed.Character;
+            var placement = PartyRules.PlaceNewCharacter(this.State.Party, character.Id, playerId, this.isSolo);
+            var characters = new Dictionary<Guid, Character>(this.State.Characters)
+            {
+                [character.Id] = character,
+            };
+            this.State = this.State with
+            {
+                Party = placement.Party,
+                Characters = characters,
+            };
+            if (this.saveManager is not null)
+            {
+                await this.saveManager.SaveAsync(this.State, cancellationToken);
+            }
+
+            this.drafts.Remove(playerId);
+            return new CharacterCreationUpdate(
+                true,
+                false,
+                null,
+                null,
+                BuildCreatedMessage(completed.Sheet),
+                null,
+                BuildPartyMessage(placement.Party, character.Id),
+                this.State);
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Builds a non-mutating preview for the current draft or a candidate choice.
+    /// </summary>
+    /// <param name="playerId">Creating player id.</param>
+    /// <param name="candidate">Optional candidate choice.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Preview response.</returns>
+    public async Task<PreviewCreationResponse> PreviewAsync(Guid playerId, CreationChoice? candidate = null, CancellationToken cancellationToken = default)
+    {
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!this.drafts.TryGetValue(playerId, out var draft))
+            {
+                return new PreviewCreationResponse { Success = false, Code = "no_active_creation", Message = "No active character creation draft." };
+            }
+
+            var content = await this.contentLoader.LoadAsync(cancellationToken);
+            var state = draft;
+            if (candidate is not null)
+            {
+                var applied = CharacterCreationRules.ApplyChoice(draft, candidate, content, this.rng);
+                if (!applied.Success)
+                {
+                    return new PreviewCreationResponse
+                    {
+                        Success = false,
+                        Code = applied.Error?.Code ?? "invalid_selection",
+                        Message = applied.Error?.Message ?? "Invalid creation choice.",
+                    };
+                }
+
+                state = applied.State;
+            }
+
+            var preview = CharacterCreationRules.BuildPreview(state, content);
+            return new PreviewCreationResponse { Success = true, Preview = CreationPreviewMapper.ToMessage(preview) };
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Rolls a server-side 4d6-drop-lowest ability score set for preview/reroll without changing the draft.
+    /// </summary>
+    /// <param name="playerId">Creating player id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Roll response with rolled scores.</returns>
+    public async Task<CreationRollScoresResponse> RollAbilityScoresAsync(Guid playerId, CancellationToken cancellationToken = default)
+    {
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!this.drafts.TryGetValue(playerId, out var draft))
+            {
+                return new CreationRollScoresResponse { Success = false, Code = "no_active_creation", Message = "No active character creation draft." };
+            }
+
+            if (draft.CurrentStep != CreationStep.AbilityScores)
+            {
+                return new CreationRollScoresResponse { Success = false, Code = "invalid_step", Message = "Ability score rolling is only available during ability score selection." };
+            }
+
+            var rolled = CharacterCreationRules.RollAbilityScores(this.rng);
+            this.rng = rolled.Rng;
+            return new CreationRollScoresResponse
+            {
+                Success = true,
+                Scores = rolled.Scores.ToDictionary(kvp => kvp.Key.ToString(), kvp => kvp.Value),
+            };
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Generates content-aware character name suggestions for the active draft.
+    /// </summary>
+    /// <param name="playerId">Creating player id.</param>
+    /// <param name="count">Suggestion count.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Name suggestion response.</returns>
+    public async Task<CreationNameSuggestionsResponse> SuggestNamesAsync(Guid playerId, int count = 6, CancellationToken cancellationToken = default)
+    {
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!this.drafts.TryGetValue(playerId, out var draft))
+            {
+                return new CreationNameSuggestionsResponse { Success = false, Code = "no_active_creation", Message = "No active character creation draft." };
+            }
+
+            var content = await this.contentLoader.LoadAsync(cancellationToken);
+            var (seedValue, nextRng) = this.rng.NextInt(0, int.MaxValue);
+            this.rng = nextRng;
+            var names = CreationPreviewMapper.SuggestNames(draft, content, count, (ulong)(uint)seedValue);
+            return new CreationNameSuggestionsResponse { Success = true, Names = names };
         }
         finally
         {
@@ -297,6 +435,7 @@ public sealed class CharacterCreationService
             MinSelections = options.MinSelections,
             MaxSelections = options.MaxSelections,
             Metadata = options.Metadata is null ? null : new Dictionary<string, string>(options.Metadata),
+            Preview = CreationPreviewMapper.ToMessage(CharacterCreationRules.BuildPreview(state, content)),
         };
     }
 

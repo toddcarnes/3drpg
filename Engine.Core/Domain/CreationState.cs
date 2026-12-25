@@ -31,8 +31,11 @@ public enum CreationStep
     /// <summary>Choose cantrips/spells for spellcasting classes.</summary>
     Spells,
 
-    /// <summary>Choose alignment and character name to finalize the character.</summary>
+    /// <summary>Choose alignment and character name, then review and confirm.</summary>
     Details,
+
+    /// <summary>Review the complete character preview and explicitly finalize creation.</summary>
+    Review,
 }
 
 /// <summary>Supported ability score generation methods.</summary>
@@ -147,9 +150,12 @@ public sealed record CreationState(
     private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> EmptyFeatureChoices
         = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
 
-    /// <summary>Gets whether all creation steps are complete and the draft is ready for final validation.</summary>
+    /// <summary>Gets whether all creation choices are complete and the draft is ready for review/finalization.</summary>
     public bool IsReadyToComplete
-        => Enum.GetValues<CreationStep>().All(step => this.Completed.Contains(step));
+        => Enum.GetValues<CreationStep>()
+            .Where(step => step != CreationStep.Review)
+            .All(step => this.Completed.Contains(step))
+           && this.Completed.Contains(CreationStep.Details);
 }
 
 /// <summary>Client choice submitted for a creation step or navigation command.</summary>
@@ -202,6 +208,84 @@ public sealed record CreationResult(
     RngState Rng,
     Character? Character = null,
     CharacterSheet? Sheet = null);
+
+/// <summary>Server-derived preview of one skill for character creation.</summary>
+/// <param name="SkillId">Skill id.</param>
+/// <param name="Name">Skill display name.</param>
+/// <param name="Ability">Default ability name.</param>
+/// <param name="Bonus">Total skill modifier.</param>
+/// <param name="Proficient">Whether the draft grants proficiency.</param>
+/// <param name="Expertise">Whether the draft grants expertise.</param>
+public sealed record CreationSkillPreview(
+    string SkillId,
+    string Name,
+    string Ability,
+    int Bonus,
+    bool Proficient,
+    bool Expertise);
+
+/// <summary>Server-derived, non-mutating preview of the current character creation draft.</summary>
+/// <param name="Name">Chosen character name, if any.</param>
+/// <param name="Alignment">Alignment display name, if chosen.</param>
+/// <param name="ClassId">Chosen class id.</param>
+/// <param name="SpeciesId">Chosen species id.</param>
+/// <param name="LineageId">Chosen lineage id.</param>
+/// <param name="BackgroundId">Chosen background id.</param>
+/// <param name="HasAbilityScores">Whether base ability scores have been assigned.</param>
+/// <param name="AbilityScores">Preview final ability scores keyed by ability.</param>
+/// <param name="AbilityModifiers">Preview ability modifiers keyed by ability.</param>
+/// <param name="HitDie">Class hit die size when a class is selected.</param>
+/// <param name="MaxHp">Preview maximum HP when a class is selected.</param>
+/// <param name="ProficiencyBonus">Preview level-1 proficiency bonus.</param>
+/// <param name="ArmorClass">Preview AC once equipment has been selected.</param>
+/// <param name="Initiative">Preview initiative modifier.</param>
+/// <param name="PassivePerception">Preview passive Perception.</param>
+/// <param name="SpellSaveDC">Preview spell save DC for spellcasting classes.</param>
+/// <param name="SpellAttackBonus">Preview spell attack bonus for spellcasting classes.</param>
+/// <param name="Skills">Preview skills.</param>
+/// <param name="WeaponAttacks">Preview weapon attack lines once equipment has been selected.</param>
+/// <param name="EquipmentItemIds">Preview equipment item ids once equipment has been selected.</param>
+/// <param name="CurrencyCopper">Preview total currency once equipment has been selected.</param>
+/// <param name="Languages">Preview languages.</param>
+/// <param name="FeatureIds">Preview unlocked feature ids.</param>
+/// <param name="FeatIds">Preview feat ids.</param>
+/// <param name="TraitIds">Preview species/lineage trait ids.</param>
+/// <param name="Cantrips">Preview cantrip ids.</param>
+/// <param name="PreparedSpells">Preview prepared spell ids.</param>
+/// <param name="Spellbook">Preview spellbook spell ids.</param>
+/// <param name="WeaponMasteries">Preview weapon mastery ids.</param>
+/// <param name="IsComplete">Whether the draft has completed all choice steps and is on Review.</param>
+public sealed record CreationPreview(
+    string? Name,
+    string? Alignment,
+    string? ClassId,
+    string? SpeciesId,
+    string? LineageId,
+    string? BackgroundId,
+    bool HasAbilityScores,
+    IReadOnlyDictionary<Ability, int> AbilityScores,
+    IReadOnlyDictionary<Ability, int> AbilityModifiers,
+    int? HitDie,
+    int? MaxHp,
+    int? ProficiencyBonus,
+    int? ArmorClass,
+    int? Initiative,
+    int? PassivePerception,
+    int? SpellSaveDC,
+    int? SpellAttackBonus,
+    IReadOnlyList<CreationSkillPreview> Skills,
+    IReadOnlyList<WeaponAttackSummary> WeaponAttacks,
+    IReadOnlyList<string> EquipmentItemIds,
+    long? CurrencyCopper,
+    IReadOnlyList<string> Languages,
+    IReadOnlyList<string> FeatureIds,
+    IReadOnlyList<string> FeatIds,
+    IReadOnlyList<string> TraitIds,
+    IReadOnlyList<string> Cantrips,
+    IReadOnlyList<string> PreparedSpells,
+    IReadOnlyList<string> Spellbook,
+    IReadOnlyList<string> WeaponMasteries,
+    bool IsComplete);
 
 /// <summary>One selectable option exposed for a creation step.</summary>
 /// <param name="Id">Option id.</param>

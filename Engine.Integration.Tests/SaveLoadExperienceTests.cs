@@ -409,14 +409,7 @@ public sealed class SaveLoadExperienceTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "background:soldier:tool:0", Ids = new[] { "dragonchess" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:fighting-style-1", Ids = new[] { "defense" } }));
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = playerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
-        return Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = playerId,
-            Kind = 0,
-            CharacterName = name,
-            Id = name,
-            SecondaryId = "LawfulGood",
-        }));
+        return await client.CompleteCreationAsync(playerId, name, "LawfulGood");
     }
 
     private static async Task<LobbyStartedEvent> StartSoloSessionAsync(GameServerClient client, CreateProfileResponse profile, Guid characterId, string name)

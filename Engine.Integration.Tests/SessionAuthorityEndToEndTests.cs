@@ -305,13 +305,6 @@ public sealed class SessionAuthorityEndToEndTests : IDisposable
             Spellbook = new[] { "alarm", "burning-hands", "charm-person", "chromatic-orb", "color-spray", "comprehend-languages" },
             Invocations = Array.Empty<string>(),
         }));
-        return Assert.IsType<CharacterCreatedMessage>(await client.SendAsync(new CreationChoiceRequest
-        {
-            PlayerId = playerId,
-            Kind = 0,
-            CharacterName = name,
-            Id = name,
-            SecondaryId = "LawfulGood",
-        }));
+        return await client.CompleteCreationAsync(playerId, name, "LawfulGood");
     }
 }

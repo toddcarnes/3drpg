@@ -635,63 +635,118 @@ internal sealed class TuiApplication
         }
     }
 
-    private async Task RunCreationWizardAsync()
+    private async Task<CharacterCreatedMessage?> RunCreationWizardAsync()
     {
         if (this.playerId is null)
         {
-            return;
+            return null;
         }
 
         ClearScreen();
         this.creationClassId = null;
-        var start = await this.client.SendAsync(new CreationStartRequest { PlayerId = this.playerId.Value });
-        if (start is not CreationStepResponse currentStep)
+        this.backgroundAbilities = Array.Empty<string>();
+        var controller = new CreationFlowController(this.playerId.Value, new ClientCreationTransport(this.client));
+        if (!await controller.StartAsync())
         {
-            this.ShowError(start);
-            return;
+            this.pendingNotice = $"[red]{Markup.Escape(controller.ErrorMessage ?? "Could not start character creation.")}[/]";
+            this.RenderPendingNotice();
+            Pause();
+            return null;
         }
 
         while (true)
         {
+            if (controller.CurrentStep is not { } step)
+            {
+                this.pendingNotice = "[red]Character creation ended unexpectedly.[/]";
+                return null;
+            }
+
             ClearScreen();
             this.RenderPendingNotice();
-            this.RenderCreationStep(currentStep);
-            var request = this.BuildCreationChoiceRequest(currentStep);
-            if (request is null)
+            this.RenderCreationStep(step);
+            this.RenderCreationPreview(controller.Preview, fullReview: controller.IsReview);
+            if (controller.IsReview)
             {
-                if (Confirm("Cancel character creation?"))
+                var reviewAction = Choose("Review Character", new[] { "Confirm & Create", "Back to Edit", "Cancel Creation" });
+                if (reviewAction == "Confirm & Create")
                 {
-                    await this.client.SendAsync(new CreationCancelRequest { PlayerId = this.playerId.Value });
+                    if (await controller.FinalizeAsync() && controller.Created is { } created)
+                    {
+                        this.ShowCreated(created);
+                        Pause();
+                        return created;
+                    }
+
+                    this.pendingNotice = $"[red]{Markup.Escape(controller.ErrorMessage ?? "Character creation failed.")}[/]";
+                    continue;
+                }
+
+                if (reviewAction == "Back to Edit")
+                {
+                    var editSteps = new (string Label, int Value)[]
+                    {
+                        ("Class", 0),
+                        ("Background", 1),
+                        ("Species", 2),
+                        ("Ability Scores", 3),
+                        ("Equipment", 4),
+                        ("Features & Languages", 5),
+                        ("Spells", 6),
+                        ("Details", 7),
+                    };
+                    var picked = Choose("Edit Creation Step", editSteps.Select(entry => entry.Label).Append("Back").ToList());
+                    var target = editSteps.FirstOrDefault(entry => entry.Label == picked);
+                    if (!string.IsNullOrEmpty(target.Label))
+                    {
+                        if (!await controller.NavigateToStepAsync(target.Value))
+                        {
+                            this.pendingNotice = $"[red]{Markup.Escape(controller.ErrorMessage ?? "Could not return to that step.")}[/]";
+                        }
+                    }
+
+                    continue;
+                }
+
+                if (reviewAction == "Cancel Creation" && Confirm("Cancel character creation?"))
+                {
+                    await controller.CancelAsync();
                     this.pendingNotice = "[grey]Character creation cancelled.[/]";
-                    return;
+                    return null;
                 }
 
                 continue;
             }
 
-            var response = await this.client.SendAsync(request);
-            if (response is CreationStepResponse nextStep)
+            var request = await this.BuildCreationChoiceRequestAsync(step, controller);
+            if (request is null)
             {
-                currentStep = nextStep;
+                if (Confirm("Cancel character creation?"))
+                {
+                    await controller.CancelAsync();
+                    this.pendingNotice = "[grey]Character creation cancelled.[/]";
+                    return null;
+                }
+
                 continue;
             }
 
-            if (response is CharacterCreatedMessage created)
+            if (!await controller.SubmitAsync(request))
             {
-                this.ShowCreated(created);
-                Pause();
-                return;
+                this.pendingNotice = $"[red]{Markup.Escape(controller.ErrorMessage ?? "Creation choice was rejected.")}[/]";
+                continue;
             }
 
-            this.ShowError(response);
-            if (response is CreationCancelledMessage)
+            if (controller.Created is { } completed)
             {
-                return;
+                this.ShowCreated(completed);
+                Pause();
+                return completed;
             }
         }
     }
 
-    private CreationChoiceRequest? BuildCreationChoiceRequest(CreationStepResponse step)
+    private async Task<CreationChoiceRequest?> BuildCreationChoiceRequestAsync(CreationStepResponse step, CreationFlowController controller)
     {
         if (this.playerId is null)
         {
@@ -765,7 +820,7 @@ internal sealed class TuiApplication
                     }
 
                     ClearScreen();
-                    AnsiConsole.Write(new Rule($"[yellow]Step 3/8: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
+                    AnsiConsole.Write(new Rule($"[yellow]Step 3/9: Species — {Markup.Escape(species.Label)} Lineage[/]").LeftJustified());
                     AnsiConsole.MarkupLine($"[bold]Choose a {Markup.Escape(species.Label)} lineage.[/]");
                     var lineageIndex = ChooseIndex(string.Empty, lineageLabels, null, allowEscape: true);
                     if (lineageIndex < 0)
@@ -841,7 +896,7 @@ internal sealed class TuiApplication
                 }
 
             case "AbilityScores":
-                return this.BuildAbilityScoreRequest(step);
+                return await this.BuildAbilityScoreRequestAsync(step, controller);
 
             case "Equipment":
                 var classOption = this.PromptOption(step.Options.Where(o => o.Metadata?.GetValueOrDefault("source") == "class").ToArray(), "Class Equipment", allowEscape: true);
@@ -923,93 +978,668 @@ internal sealed class TuiApplication
                 };
 
             case "Details":
-                var alignment = this.PromptOption(step.Options, "Alignment", allowEscape: true);
-                if (alignment is null)
-                {
-                    return backRequest;
-                }
-
-                var characterName = AskText("Character name (blank to go back):").Trim();
-                if (string.IsNullOrWhiteSpace(characterName))
-                {
-                    return backRequest;
-                }
-
-                return new CreationChoiceRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    Kind = 0,
-                    CharacterName = characterName,
-                    Id = characterName,
-                    SecondaryId = alignment.Id,
-                };
+                return await this.BuildDetailsRequestAsync(step, controller);
 
             default:
                 return null;
         }
     }
 
-    private CreationChoiceRequest? BuildAbilityScoreRequest(CreationStepResponse step)
+    private async Task<CreationChoiceRequest?> BuildDetailsRequestAsync(CreationStepResponse step, CreationFlowController controller)
     {
-        var methodName = Choose("Ability score method (Esc to go back)", new[] { "StandardArray", "PointBuy", "Rolled4d6", "Back to Previous Step", "Cancel Creation" }, allowEscape: true);
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var backRequest = new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
+        var alignment = this.PromptOption(step.Options, "Alignment", allowEscape: true);
+        if (alignment is null)
+        {
+            return backRequest;
+        }
+
+        var suggestions = await controller.SuggestNamesAsync();
+        var names = suggestions.Success ? suggestions.Names : Array.Empty<string>();
+        while (true)
+        {
+            ClearScreen();
+            this.RenderCreationStep(step);
+            this.RenderCreationPreview(controller.Preview, fullReview: false);
+            if (names.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[cyan]Suggested names:[/] {Markup.Escape(string.Join(", ", names))}");
+            }
+            else if (!suggestions.Success)
+            {
+                AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(suggestions.Message ?? "No name suggestions available.")}[/]");
+            }
+
+            var nameOptions = new List<string>();
+            nameOptions.AddRange(names.Select(name => $"Use {name}"));
+            nameOptions.Add("Type Custom Name");
+            nameOptions.Add("Suggest Another");
+            nameOptions.Add("Back");
+            var pick = Choose("Character Name", nameOptions);
+            if (pick == "Back")
+            {
+                return backRequest;
+            }
+
+            if (pick == "Suggest Another")
+            {
+                suggestions = await controller.SuggestNamesAsync();
+                names = suggestions.Success ? suggestions.Names : Array.Empty<string>();
+                continue;
+            }
+
+            string characterName;
+            if (pick == "Type Custom Name")
+            {
+                characterName = AskText("Character name (blank to go back):", names.FirstOrDefault() ?? string.Empty).Trim();
+                if (string.IsNullOrWhiteSpace(characterName))
+                {
+                    return backRequest;
+                }
+            }
+            else if (pick.StartsWith("Use ", StringComparison.Ordinal))
+            {
+                characterName = pick[4..].Trim();
+            }
+            else
+            {
+                continue;
+            }
+
+            return new CreationChoiceRequest
+            {
+                PlayerId = this.playerId.Value,
+                Kind = 0,
+                CharacterName = characterName,
+                Id = characterName,
+                SecondaryId = alignment.Id,
+            };
+        }
+    }
+
+    private async Task<CreationChoiceRequest?> BuildAbilityScoreRequestAsync(CreationStepResponse step, CreationFlowController controller)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var abilityOrder = GetAbilityOrder(step);
+        var methodName = Choose("Ability score method (Esc to go back)", new[] { "Standard Array", "Point Buy", "Rolled 4d6", "Back to Previous Step", "Cancel Creation" }, allowEscape: true);
         if (string.IsNullOrEmpty(methodName) || methodName == "Back to Previous Step")
         {
-            return new CreationChoiceRequest { PlayerId = this.playerId!.Value, Kind = 8 };
+            return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
         }
 
         if (methodName == "Cancel Creation")
         {
             return null;
         }
-        var method = methodName switch { "StandardArray" => 0, "PointBuy" => 1, _ => 2 };
-        Dictionary<string, int>? baseScores = null;
-        if (method != 2)
+
+        var method = methodName == "Standard Array" ? 0 : methodName == "Point Buy" ? 1 : 2;
+        var allowed = step.Metadata?.GetValueOrDefault("backgroundAbilities") is { Length: > 0 } encodedAllowed
+            ? encodedAllowed.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            : this.backgroundAbilities.Count >= 2 ? this.backgroundAbilities : new[] { "Strength", "Dexterity", "Constitution" };
+        var existingBase = ParseAbilityMetadata(step, "baseScores");
+        var existingIncreases = ParseAbilityMetadata(step, "backgroundIncreases");
+        var existingMethod = step.Metadata?.GetValueOrDefault("abilityScoreMethod") ?? string.Empty;
+        var increases = PromptBackgroundIncreases(allowed, existingIncreases);
+        if (increases is null)
         {
-            const string defaultScores = "15,14,13,12,10,8";
+            return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
+        }
+
+        Dictionary<string, int>? baseScores;
+        if (method == 2)
+        {
+            Dictionary<string, int> rolledScores;
+            var useExistingRolled = string.Equals(existingMethod, "Rolled4d6", StringComparison.OrdinalIgnoreCase) &&
+                TryValidateAbilityScores(2, existingBase);
+            if (useExistingRolled)
+            {
+                rolledScores = new Dictionary<string, int>(existingBase, StringComparer.OrdinalIgnoreCase);
+            }
+            else
+            {
+                var roll = await controller.RollScoresAsync();
+                if (!roll.Success)
+                {
+                    AnsiConsole.MarkupLine($"[red]{Markup.Escape(roll.Message ?? "Could not roll ability scores.")}[/]");
+                    Pause();
+                    return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
+                }
+
+                rolledScores = new Dictionary<string, int>(roll.Scores, StringComparer.OrdinalIgnoreCase);
+            }
+
             while (true)
             {
-                var raw = AskText("Ability scores (Str,Dex,Con,Int,Wis,Cha):", defaultScores);
-                if (TuiInputValidation.TryParseBaseAbilityScores(method, raw, out var parsedScores, out var scoreError))
+                ClearScreen();
+                this.RenderCreationStep(step);
+                AnsiConsole.MarkupLine($"[yellow]Rolled 4d6:[/] {Markup.Escape(FormatAbilityScores(AbilityOrder, rolledScores))}");
+                var candidate = new CreationChoiceRequest
                 {
-                    baseScores = parsedScores;
+                    PlayerId = this.playerId.Value,
+                    Kind = 5,
+                    AbilityScoreMethod = 2,
+                    AbilityScores = new Dictionary<string, int>(rolledScores, StringComparer.OrdinalIgnoreCase),
+                    BackgroundIncreases = new Dictionary<string, int>(increases, StringComparer.OrdinalIgnoreCase),
+                };
+                var preview = await controller.PreviewChoiceAsync(candidate);
+                this.RenderCreationPreview(preview.Success ? preview.Preview : null, fullReview: false);
+                var action = Choose("Rolled 4d6", new[] { "Accept Scores", "Reroll", "Back to Method" });
+                if (action == "Accept Scores")
+                {
+                    baseScores = new Dictionary<string, int>(rolledScores, StringComparer.OrdinalIgnoreCase);
                     break;
                 }
 
-                AnsiConsole.MarkupLine($"[red]{Markup.Escape(scoreError!)}[/]");
+                if (action == "Back to Method")
+                {
+                    return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
+                }
+
+                var roll = await controller.RollScoresAsync();
+                if (!roll.Success)
+                {
+                    AnsiConsole.MarkupLine($"[red]{Markup.Escape(roll.Message ?? "Could not roll ability scores.")}[/]");
+                    Pause();
+                    return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
+                }
+
+                rolledScores = new Dictionary<string, int>(roll.Scores, StringComparer.OrdinalIgnoreCase);
             }
         }
-
-        if (method == 2)
+        else
         {
-            AnsiConsole.MarkupLine("[yellow]Rolled4d6:[/] The server will roll 4d6 drop lowest for each ability when you continue.");
-            AnsiConsole.MarkupLine("[grey]There are no base scores to enter. Just choose your background ability increases below.[/]");
-        }
-
-        var allowed = this.backgroundAbilities.Count >= 2 ? this.backgroundAbilities : new[] { "Strength", "Dexterity", "Constitution" };
-        var allowedText = string.Join(", ", allowed);
-        var defaultIncreases = $"{allowed[0]}:2,{allowed[1]}:1";
-        var increasePrompt = $"Background increases for {allowedText} (+2/+1 or +1/+1/+1, Ability:Amount)";
-        Dictionary<string, int> increases;
-        while (true)
-        {
-            var increaseRaw = AskText(increasePrompt, defaultIncreases);
-            if (TuiInputValidation.TryParseBackgroundIncreases(increaseRaw, allowed, out increases, out var increaseError))
+            var useExisting = string.Equals(existingMethod, method == 0 ? "StandardArray" : "PointBuy", StringComparison.OrdinalIgnoreCase) &&
+                TryValidateAbilityScores(method, existingBase);
+            baseScores = useExisting
+                ? new Dictionary<string, int>(existingBase, StringComparer.OrdinalIgnoreCase)
+                : method == 0
+                    ? BuildDefaultStandardArray(step.Metadata?.GetValueOrDefault("primaryAbility"))
+                    : BuildDefaultPointBuy(step.Metadata?.GetValueOrDefault("primaryAbility"));
+            while (true)
             {
-                break;
-            }
+                ClearScreen();
+                this.RenderCreationStep(step);
+                if (method == 0)
+                {
+                    var remaining = StandardArrayValues.Except(baseScores.Values).ToArray();
+                    AnsiConsole.MarkupLine($"[cyan]Standard Array remaining:[/] {(remaining.Length == 0 ? "none" : string.Join(", ", remaining))}");
+                }
+                else
+                {
+                    var cost = baseScores.Values.Sum(PointBuyCost);
+                    AnsiConsole.MarkupLine($"[cyan]Point Buy:[/] {cost}/27 points spent, {27 - cost} remaining");
+                }
 
-            AnsiConsole.MarkupLine($"[red]{Markup.Escape(increaseError!)}[/]");
+                AnsiConsole.MarkupLine($"[cyan]Background increases:[/] {Markup.Escape(FormatAbilityIncreases(increases))}");
+                var candidate = new CreationChoiceRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    Kind = 5,
+                    AbilityScoreMethod = method,
+                    AbilityScores = new Dictionary<string, int>(baseScores, StringComparer.OrdinalIgnoreCase),
+                    BackgroundIncreases = new Dictionary<string, int>(increases, StringComparer.OrdinalIgnoreCase),
+                };
+                var preview = await controller.PreviewChoiceAsync(candidate);
+                this.RenderCreationPreview(preview.Success ? preview.Preview : null, fullReview: false);
+                var valid = TuiInputValidation.TryParseBaseAbilityScores(
+                    method,
+                    string.Join(",", AbilityOrder.Select(ability => baseScores[ability].ToString(CultureInfo.InvariantCulture))),
+                    out _,
+                    out var validationError);
+                var actions = AbilityOrder.Select(ability => $"{ability}: {baseScores[ability]}").ToList();
+                actions.Add("Confirm Ability Scores");
+                actions.Add("Back to Method");
+                actions.Add("Cancel Creation");
+                var action = Choose("Edit Ability Scores", actions, disabledIndices: valid ? null : new HashSet<int> { AbilityOrder.Length });
+                if (action == "Confirm Ability Scores")
+                {
+                    if (!valid)
+                    {
+                        AnsiConsole.MarkupLine($"[red]{Markup.Escape(validationError ?? "Ability scores are not valid yet.")}[/]");
+                        Pause();
+                        continue;
+                    }
+
+                    break;
+                }
+
+                if (action == "Back to Method")
+                {
+                    return new CreationChoiceRequest { PlayerId = this.playerId.Value, Kind = 8 };
+                }
+
+                if (action == "Cancel Creation")
+                {
+                    return null;
+                }
+
+                var abilityIndex = Array.IndexOf(AbilityOrder, action.Split(':', 2)[0]);
+                if (abilityIndex < 0)
+                {
+                    continue;
+                }
+
+                var ability = AbilityOrder[abilityIndex];
+                if (method == 0)
+                {
+                    var valueChoices = StandardArrayValues.Select(value => value.ToString(CultureInfo.InvariantCulture)).ToArray();
+                    var valueIndex = ChooseIndex($"Standard Array value for {ability}", valueChoices, allowEscape: true);
+                    if (valueIndex < 0)
+                    {
+                        continue;
+                    }
+
+                    var value = StandardArrayValues[valueIndex];
+                    var other = baseScores.FirstOrDefault(kvp => kvp.Value == value && !string.Equals(kvp.Key, ability, StringComparison.OrdinalIgnoreCase));
+                    if (!string.IsNullOrEmpty(other.Key))
+                    {
+                        baseScores[other.Key] = baseScores[ability];
+                    }
+
+                    baseScores[ability] = value;
+                }
+                else
+                {
+                    var valueLabels = Enumerable.Range(8, 8).Select(value =>
+                    {
+                        var nextCost = baseScores.Values.Sum(PointBuyCost) - PointBuyCost(baseScores[ability]) + PointBuyCost(value);
+                        return $"{value} (cost {PointBuyCost(value)}, total {nextCost}/27)";
+                    }).ToArray();
+                    var disabled = new HashSet<int>();
+                    for (var value = 8; value <= 15; value++)
+                    {
+                        var nextCost = baseScores.Values.Sum(PointBuyCost) - PointBuyCost(baseScores[ability]) + PointBuyCost(value);
+                        if (nextCost > 27)
+                        {
+                            disabled.Add(value - 8);
+                        }
+                    }
+
+                    var valueIndex = ChooseIndex($"Point Buy score for {ability}", valueLabels, allowEscape: true, disabledIndices: disabled);
+                    if (valueIndex >= 0)
+                    {
+                        baseScores[ability] = 8 + valueIndex;
+                    }
+                }
+            }
         }
 
         return new CreationChoiceRequest
         {
-            PlayerId = this.playerId!.Value,
+            PlayerId = this.playerId.Value,
             Kind = 5,
             AbilityScoreMethod = method,
             AbilityScores = baseScores,
             BackgroundIncreases = increases,
         };
     }
+
+    private static readonly string[] AbilityOrder = { "Strength", "Dexterity", "Constitution", "Intelligence", "Wisdom", "Charisma" };
+
+    private static readonly int[] StandardArrayValues = { 15, 14, 13, 12, 10, 8 };
+
+    private static string[] GetAbilityOrder(CreationStepResponse step)
+        => step.Metadata?.GetValueOrDefault("abilityOrder") is { Length: > 0 } encoded
+            ? encoded.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            : AbilityOrder;
+
+    private static Dictionary<string, int> ParseAbilityMetadata(CreationStepResponse step, string key)
+    {
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        if (step.Metadata?.GetValueOrDefault(key) is not { Length: > 0 } encoded)
+        {
+            return result;
+        }
+
+        foreach (var token in encoded.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = token.Split(':', 2);
+            if (parts.Length == 2 && int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var value))
+            {
+                result[parts[0].Trim()] = value;
+            }
+        }
+
+        return result;
+    }
+
+    private static bool TryValidateAbilityScores(int method, IReadOnlyDictionary<string, int> scores)
+    {
+        if (scores.Count != AbilityOrder.Length || AbilityOrder.Any(ability => !scores.ContainsKey(ability)))
+        {
+            return false;
+        }
+
+        return TuiInputValidation.TryParseBaseAbilityScores(
+            method,
+            string.Join(",", AbilityOrder.Select(ability => scores[ability].ToString(CultureInfo.InvariantCulture))),
+            out _,
+            out _);
+    }
+
+    private static Dictionary<string, int>? PromptBackgroundIncreases(IReadOnlyList<string> allowed, IReadOnlyDictionary<string, int>? initial = null)
+    {
+        Dictionary<string, int>? current = null;
+        if (initial is { Count: > 0 })
+        {
+            var encoded = string.Join(",", initial.Select(kvp => $"{kvp.Key}:{kvp.Value}"));
+            if (TuiInputValidation.TryParseBackgroundIncreases(encoded, allowed, out var parsed, out _))
+            {
+                current = parsed;
+            }
+        }
+
+        while (true)
+        {
+            AnsiConsole.MarkupLine($"[cyan]Background ability increases:[/] eligible {Markup.Escape(string.Join(", ", allowed))}");
+            var choices = new List<string>();
+            if (current is not null)
+            {
+                choices.Add($"Keep current ({FormatAbilityIncreases(current)})");
+            }
+
+            choices.Add("+2 / +1");
+            choices.Add("+1 / +1 / +1");
+            choices.Add("Back");
+            var pattern = Choose("Background Increase Pattern", choices, allowEscape: true);
+            if (string.IsNullOrEmpty(pattern) || pattern == "Back")
+            {
+                return null;
+            }
+
+            if (pattern.StartsWith("Keep current", StringComparison.Ordinal) && current is not null)
+            {
+                return new Dictionary<string, int>(current, StringComparer.OrdinalIgnoreCase);
+            }
+
+            if (pattern == "+2 / +1")
+            {
+                var plusTwoIndex = ChooseIndex("Ability for +2", allowed, allowEscape: true);
+                if (plusTwoIndex < 0)
+                {
+                    continue;
+                }
+
+                var plusTwo = allowed[plusTwoIndex];
+                var remaining = allowed.Where(ability => !string.Equals(ability, plusTwo, StringComparison.OrdinalIgnoreCase)).ToArray();
+                if (remaining.Length == 0)
+                {
+                    AnsiConsole.MarkupLine("[red]No eligible ability remains for +1.[/]");
+                    continue;
+                }
+
+                var plusOneIndex = ChooseIndex("Ability for +1", remaining, allowEscape: true);
+                if (plusOneIndex < 0)
+                {
+                    continue;
+                }
+
+                return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+                {
+                    [plusTwo] = 2,
+                    [remaining[plusOneIndex]] = 1,
+                };
+            }
+
+            if (allowed.Count < 3)
+            {
+                AnsiConsole.MarkupLine("[red]This background does not have three eligible abilities for +1 / +1 / +1.[/]");
+                continue;
+            }
+
+            var firstIndex = ChooseIndex("First ability for +1", allowed, allowEscape: true);
+            if (firstIndex < 0)
+            {
+                continue;
+            }
+
+            var first = allowed[firstIndex];
+            var secondChoices = allowed.Where(ability => !string.Equals(ability, first, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var secondIndex = ChooseIndex("Second ability for +1", secondChoices, allowEscape: true);
+            if (secondIndex < 0)
+            {
+                continue;
+            }
+
+            var second = secondChoices[secondIndex];
+            var thirdChoices = secondChoices.Where(ability => !string.Equals(ability, second, StringComparison.OrdinalIgnoreCase)).ToArray();
+            var thirdIndex = ChooseIndex("Third ability for +1", thirdChoices, allowEscape: true);
+            if (thirdIndex < 0)
+            {
+                continue;
+            }
+
+            return new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
+            {
+                [first] = 1,
+                [second] = 1,
+                [thirdChoices[thirdIndex]] = 1,
+            };
+        }
+    }
+
+    private static Dictionary<string, int> BuildDefaultStandardArray(string? primaryAbility)
+    {
+        var priority = BuildAbilityPriority(primaryAbility);
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < priority.Count; i++)
+        {
+            result[priority[i]] = StandardArrayValues[i];
+        }
+
+        return result;
+    }
+
+    private static Dictionary<string, int> BuildDefaultPointBuy(string? primaryAbility)
+    {
+        var priority = BuildAbilityPriority(primaryAbility);
+        var targets = new[] { 15, 14, 14, 12, 8, 8 };
+        var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 0; i < priority.Count; i++)
+        {
+            result[priority[i]] = targets[i];
+        }
+
+        return result;
+    }
+
+    private static List<string> BuildAbilityPriority(string? primaryAbility)
+    {
+        var primary = AbilityOrder.FirstOrDefault(ability => string.Equals(ability, primaryAbility, StringComparison.OrdinalIgnoreCase)) ?? "Strength";
+        var priority = new List<string> { primary };
+        foreach (var fallback in new[] { "Dexterity", "Constitution", "Wisdom", "Intelligence", "Charisma" })
+        {
+            if (!priority.Contains(fallback, StringComparer.OrdinalIgnoreCase))
+            {
+                priority.Add(fallback);
+            }
+        }
+
+        foreach (var ability in AbilityOrder)
+        {
+            if (!priority.Contains(ability, StringComparer.OrdinalIgnoreCase))
+            {
+                priority.Add(ability);
+            }
+        }
+
+        return priority;
+    }
+
+    private static int PointBuyCost(int score) => score switch
+    {
+        8 => 0,
+        9 => 1,
+        10 => 2,
+        11 => 3,
+        12 => 4,
+        13 => 5,
+        14 => 7,
+        15 => 9,
+        _ => 0,
+    };
+
+    private static string FormatAbilityScores(IReadOnlyList<string> order, IReadOnlyDictionary<string, int> scores)
+        => string.Join(", ", order.Where(scores.ContainsKey).Select(ability => $"{ability} {scores[ability]}"));
+
+    private static string FormatAbilityIncreases(IReadOnlyDictionary<string, int> increases)
+        => increases.Count == 0
+            ? "none"
+            : string.Join(", ", AbilityOrder.Where(increases.ContainsKey).Select(ability => $"{ability} +{increases[ability]}"));
+
+    private void RenderCreationPreview(CreationPreviewMessage? preview, bool fullReview)
+    {
+        if (preview is null)
+        {
+            return;
+        }
+
+        if (fullReview)
+        {
+            var summary = new Table()
+                .Title("[yellow]Final Review[/]")
+                .AddColumn("Field")
+                .AddColumn("Value");
+            summary.AddRow("Name", Markup.Escape(preview.Name ?? "(not set)"));
+            summary.AddRow("Alignment", Markup.Escape(preview.Alignment ?? "(not set)"));
+            summary.AddRow("Class", Markup.Escape(preview.ClassId ?? "(not set)"));
+            summary.AddRow("Species", Markup.Escape(preview.SpeciesId ?? "(not set)"));
+            summary.AddRow("Lineage", Markup.Escape(preview.LineageId ?? "-"));
+            summary.AddRow("Background", Markup.Escape(preview.BackgroundId ?? "(not set)"));
+            AnsiConsole.Write(summary);
+        }
+
+        if (preview.HasAbilityScores)
+        {
+            var abilities = AbilityOrder
+                .Where(preview.AbilityScores.ContainsKey)
+                .Select(ability =>
+                {
+                    var modifier = preview.AbilityModifiers.GetValueOrDefault(ability);
+                    return $"{FormatAbilityAbbreviation(ability)} {preview.AbilityScores[ability]} ({FormatSigned(modifier)})";
+                });
+            AnsiConsole.MarkupLine($"[cyan]Abilities:[/] {Markup.Escape(string.Join(", ", abilities))}");
+        }
+        else
+        {
+            AnsiConsole.MarkupLine("[cyan]Abilities:[/] [grey]not assigned yet[/]");
+        }
+
+        var derived = new List<string>();
+        if (preview.MaxHp is { } maxHp)
+        {
+            derived.Add($"HP {maxHp}");
+        }
+
+        derived.Add($"AC {(preview.ArmorClass is { } ac ? ac.ToString(CultureInfo.InvariantCulture) : "— (after equipment)")}");
+        if (preview.Initiative is { } initiative)
+        {
+            derived.Add($"Init {FormatSigned(initiative)}");
+        }
+
+        if (preview.ProficiencyBonus is { } proficiency)
+        {
+            derived.Add($"Prof {FormatSigned(proficiency)}");
+        }
+
+        if (preview.PassivePerception is { } passive)
+        {
+            derived.Add($"Passive Perception {passive}");
+        }
+
+        if (preview.SpellSaveDC is { } dc)
+        {
+            derived.Add($"Spell DC {dc}");
+        }
+
+        if (preview.SpellAttackBonus is { } spellAttack)
+        {
+            derived.Add($"Spell Attack {FormatSigned(spellAttack)}");
+        }
+
+        if (derived.Count > 0)
+        {
+            AnsiConsole.MarkupLine($"[cyan]Derived:[/] {Markup.Escape(string.Join(" | ", derived))}");
+        }
+
+        var proficientSkills = preview.Skills
+            .Where(skill => skill.Proficient)
+            .Select(skill => $"{skill.Name} {FormatSigned(skill.Bonus)}{(skill.Expertise ? " (expertise)" : string.Empty)}")
+            .ToArray();
+        if (proficientSkills.Length > 0)
+        {
+            AnsiConsole.MarkupLine($"[cyan]Proficient Skills:[/] {Markup.Escape(string.Join(", ", proficientSkills))}");
+        }
+
+        if (preview.WeaponAttacks.Length > 0)
+        {
+            var attacks = preview.WeaponAttacks.Select(attack => $"{attack.WeaponName} {FormatSigned(attack.AttackBonus)} ({attack.DamageSummary})");
+            AnsiConsole.MarkupLine($"[cyan]Attacks:[/] {Markup.Escape(string.Join("; ", attacks))}");
+        }
+
+        if (preview.EquipmentItemIds.Length > 0 || preview.CurrencyCopper is not null)
+        {
+            var gear = preview.EquipmentItemIds.Length == 0 ? "none" : string.Join(", ", preview.EquipmentItemIds);
+            var currency = preview.CurrencyCopper is { } copper ? $"; {copper} cp" : string.Empty;
+            AnsiConsole.MarkupLine($"[cyan]Equipment:[/] {Markup.Escape(gear + currency)}");
+        }
+
+        if (fullReview)
+        {
+            if (preview.Languages.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[cyan]Languages:[/] {Markup.Escape(string.Join(", ", preview.Languages))}");
+            }
+
+            if (preview.FeatIds.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[cyan]Feats:[/] {Markup.Escape(string.Join(", ", preview.FeatIds))}");
+            }
+
+            if (preview.FeatureIds.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[cyan]Features:[/] {Markup.Escape(string.Join(", ", preview.FeatureIds))}");
+            }
+
+            if (preview.TraitIds.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[cyan]Traits:[/] {Markup.Escape(string.Join(", ", preview.TraitIds))}");
+            }
+
+            if (preview.WeaponMasteries.Length > 0)
+            {
+                AnsiConsole.MarkupLine($"[cyan]Weapon Masteries:[/] {Markup.Escape(string.Join(", ", preview.WeaponMasteries))}");
+            }
+
+            if (preview.Cantrips.Length > 0 || preview.PreparedSpells.Length > 0 || preview.Spellbook.Length > 0)
+            {
+                AnsiConsole.MarkupLine(
+                    $"[cyan]Spells:[/] {Markup.Escape($"Cantrips: {(preview.Cantrips.Length == 0 ? "none" : string.Join(", ", preview.Cantrips))}; Prepared: {(preview.PreparedSpells.Length == 0 ? "none" : string.Join(", ", preview.PreparedSpells))}; Spellbook: {(preview.Spellbook.Length == 0 ? "none" : string.Join(", ", preview.Spellbook))}")}");
+            }
+        }
+    }
+
+    private static string FormatAbilityAbbreviation(string ability) => ability switch
+    {
+        "Strength" => "Str",
+        "Dexterity" => "Dex",
+        "Constitution" => "Con",
+        "Intelligence" => "Int",
+        "Wisdom" => "Wis",
+        "Charisma" => "Cha",
+        _ => ability,
+    };
+
+    private static string FormatSigned(int value) => value >= 0 ? $"+{value}" : value.ToString(CultureInfo.InvariantCulture);
 
     internal static LobbySettingsMessage CreateSoloLobbySettings(
         string? displayName,
@@ -1072,16 +1702,7 @@ internal sealed class TuiApplication
 
         ClearScreen();
         AnsiConsole.Write(new Rule("[yellow]Select Campaign[/]").LeftJustified());
-        var campaignLabels = campaigns.Select(c =>
-        {
-            var modeTag = string.Equals(c.WorldMode, "procedural", StringComparison.OrdinalIgnoreCase)
-                ? "Generator Pack - Procedural World"
-                : c.WorldMode ?? "authored";
-            var lvl = c.RecommendedLevelMin.HasValue && c.RecommendedLevelMax.HasValue
-                ? $" | Lv {c.RecommendedLevelMin}-{c.RecommendedLevelMax}"
-                : string.Empty;
-            return $"{c.Name} (v{c.Version} | {modeTag}{lvl}) — {c.Description}";
-        }).Append("Back").ToList();
+        var campaignLabels = campaigns.Select(SoloEntryDefaults.FormatCampaignLabel).Append("Back").ToList();
 
         var pickedLabel = Choose("Choose a Campaign", campaignLabels);
         if (pickedLabel == "Back")
@@ -1480,31 +2101,249 @@ internal sealed class TuiApplication
             return;
         }
 
-        var selection = await this.SelectCampaignAndModsAsync();
-        if (selection is null)
+        var characterId = await this.SelectOrCreateSoloCharacterAsync();
+        if (characterId is null)
+        {
+            return;
+        }
+
+        var worldSettings = await this.PromptSoloWorldSetupAsync();
+        if (worldSettings is null)
+        {
+            return;
+        }
+
+        await this.StartSoloGameAsync(characterId.Value, worldSettings);
+    }
+
+    private async Task<Guid?> SelectOrCreateSoloCharacterAsync()
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var list = await this.client.SendAsync(new ListVaultCharactersRequest { PlayerId = this.playerId.Value });
+        if (list is not VaultListResponse vault)
+        {
+            this.ShowError(list);
+            Pause();
+            return null;
+        }
+
+        if (vault.Characters.Length == 0)
+        {
+            var created = await this.RunCreationWizardAsync();
+            return created?.CharacterId;
+        }
+
+        var options = vault.Characters
+            .Select(character => $"{character.Name} (L{character.Level} {character.ClassId}, {character.SpeciesId})")
+            .Append("Create New Character")
+            .Append("Back")
+            .ToList();
+        var choice = Choose("Choose Character", options);
+        if (choice == "Back" || string.IsNullOrEmpty(choice))
+        {
+            return null;
+        }
+
+        if (choice == "Create New Character")
+        {
+            var created = await this.RunCreationWizardAsync();
+            return created?.CharacterId;
+        }
+
+        var index = options.IndexOf(choice);
+        return index >= 0 && index < vault.Characters.Length
+            ? vault.Characters[index].VaultCharacterId
+            : null;
+    }
+
+    private async Task<WorldCreationSettingsMessage?> PromptSoloWorldSetupAsync()
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var packsResponse = await this.client.SendAsync(new ListContentPacksRequest { PlayerId = this.playerId.Value });
+        if (packsResponse is not ListContentPacksResponse packList)
+        {
+            this.ShowError(packsResponse);
+            Pause();
+            return null;
+        }
+
+        var campaigns = packList.Packs
+            .Where(pack => string.Equals(pack.Kind, "campaign", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (campaigns.Length == 0)
+        {
+            this.pendingNotice = "[red]No campaigns are installed on the server.[/]";
+            return null;
+        }
+
+        var selectedCampaign = SoloEntryDefaults.PickDefaultCampaign(campaigns)!;
+        var draft = SoloEntryDefaults.CreateDefaultDraft(selectedCampaign);
+        while (true)
+        {
+            ClearScreen();
+            this.RenderPendingNotice();
+            AnsiConsole.Write(new Rule("[bold yellow]World Setup[/]").LeftJustified());
+            RenderWorldSetupSummary("Solo World", WorldSetupSummary.Describe(draft.ToWorldCreationMessage(), selectedCampaign));
+            var action = Choose("World Setup", new[] { "Start Game", "Change Campaign", "Customize World", "Back" });
+            switch (action)
+            {
+                case "Start Game":
+                    if (!await this.ValidateSelectedLoadOrderAsync(selectedCampaign.Id, draft.ModPackIds ?? Array.Empty<string>()))
+                    {
+                        Pause();
+                        continue;
+                    }
+
+                    return draft.ToWorldCreationMessage();
+                case "Change Campaign":
+                    var campaignLabels = campaigns.Select(SoloEntryDefaults.FormatCampaignLabel).Append("Back").ToList();
+                    var picked = Choose("Change Campaign", campaignLabels);
+                    if (picked == "Back" || string.IsNullOrEmpty(picked))
+                    {
+                        continue;
+                    }
+
+                    var campaignIndex = campaignLabels.IndexOf(picked);
+                    if (campaignIndex >= 0 && campaignIndex < campaigns.Length)
+                    {
+                        selectedCampaign = campaigns[campaignIndex];
+                        draft = SoloEntryDefaults.CreateDefaultDraft(selectedCampaign);
+                    }
+
+                    continue;
+                case "Customize World":
+                    var custom = await this.SelectCampaignAndModsAsync();
+                    if (custom is not null)
+                    {
+                        draft = WorldSetupDraft.FromWorldCreation(custom);
+                        selectedCampaign = WorldCreationValidation.FindPack(campaigns, draft.CampaignId) ?? selectedCampaign;
+                    }
+
+                    continue;
+                case "Back":
+                    return null;
+                default:
+                    return null;
+            }
+        }
+    }
+
+    private async Task StartSoloGameAsync(Guid characterId, WorldCreationSettingsMessage worldSettings)
+    {
+        if (this.playerId is null)
         {
             return;
         }
 
         ClearScreen();
+        this.RenderPendingNotice();
         var response = await this.client.SendAsync(new CreateLobbyRequest
         {
             PlayerId = this.playerId.Value,
             DisplayName = this.displayName ?? "Player",
-            Settings = CreateSoloLobbySettings(this.displayName, selection),
+            Settings = CreateSoloLobbySettings(this.displayName, worldSettings),
         });
-        if (response is LobbyStateUpdatedEvent updated)
-        {
-            this.currentLobby = updated.Lobby;
-            var campaignId = selection.CampaignId ?? string.Empty;
-            var label = !string.IsNullOrWhiteSpace(selection.WorldName) ? $"{selection.WorldName} ({campaignId})" : campaignId;
-            this.pendingNotice = $"[yellow]Solo game ready ({Markup.Escape(label)}). Stage a character and start when ready.[/]";
-            await this.LobbyMenuAsync();
-        }
-        else
+        if (response is not LobbyStateUpdatedEvent createdLobby)
         {
             this.ShowError(response);
+            Pause();
+            return;
         }
+
+        this.currentLobby = createdLobby.Lobby;
+        var assigned = await this.client.SendAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+            TargetPlayerId = this.playerId.Value,
+            CharacterId = characterId,
+        });
+        if (assigned is LobbyErrorEvent assignmentError &&
+            string.Equals(assignmentError.Code, "character_incomplete", StringComparison.Ordinal))
+        {
+            AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(assignmentError.Message)}[/]");
+            if (Confirm("Repair this character now?"))
+            {
+                var repaired = await this.RepairVaultCharacterAsync(characterId);
+                if (repaired)
+                {
+                    assigned = await this.client.SendAsync(new AssignLobbyCharacterRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        LobbyId = this.currentLobby.LobbyId,
+                        TargetPlayerId = this.playerId.Value,
+                        CharacterId = characterId,
+                    });
+                }
+            }
+        }
+
+        if (assigned is not LobbyStateUpdatedEvent stagedLobby)
+        {
+            this.ShowError(assigned);
+            await this.CleanupSoloLobbyAsync();
+            Pause();
+            return;
+        }
+
+        this.currentLobby = stagedLobby.Lobby;
+        var ready = await this.client.SendAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+            Ready = true,
+        });
+        if (ready is not LobbyStateUpdatedEvent readyLobby)
+        {
+            this.ShowError(ready);
+            await this.CleanupSoloLobbyAsync();
+            Pause();
+            return;
+        }
+
+        this.currentLobby = readyLobby.Lobby;
+        var started = await this.client.SendAsync(new StartLobbyRequest
+        {
+            PlayerId = this.playerId.Value,
+            LobbyId = this.currentLobby.LobbyId,
+            ActivePartyCharacterIds = new[] { characterId },
+        });
+        if (started is LobbyStartedEvent startedEvent)
+        {
+            this.currentLobby = startedEvent.Lobby;
+            this.activeGameId = startedEvent.GameId;
+            this.activeSaveId = startedEvent.SaveId;
+            await this.RunGameAsync(startedEvent.GameId);
+            return;
+        }
+
+        this.ShowError(started);
+        await this.CleanupSoloLobbyAsync();
+        Pause();
+    }
+
+    private async Task CleanupSoloLobbyAsync()
+    {
+        if (this.playerId is not null && this.currentLobby is not null)
+        {
+            await this.client.SendAsync(new LeaveLobbyRequest
+            {
+                PlayerId = this.playerId.Value,
+                LobbyId = this.currentLobby.LobbyId,
+            });
+        }
+
+        this.currentLobby = null;
+        this.activeGameId = null;
+        this.activeSaveId = null;
     }
 
     private async Task CreateLobbyAsync()
@@ -8605,7 +9444,7 @@ internal sealed class TuiApplication
 
     private void RenderCreationStep(CreationStepResponse step)
     {
-        AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/8: {Markup.Escape(step.StepName)}[/]").LeftJustified());
+        AnsiConsole.Write(new Rule($"[yellow]Step {step.StepNumber}/9: {Markup.Escape(step.StepName)}[/]").LeftJustified());
         if (!string.IsNullOrWhiteSpace(step.Prompt))
         {
             AnsiConsole.MarkupLine($"[bold]{Markup.Escape(step.Prompt)}[/]");

@@ -514,7 +514,9 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
         await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }));
         await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }));
         await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }));
-        var final = await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        var review = await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        Assert.True(review.Success, review.Error?.Message);
+        var final = await service.FinalizeAsync(ownerId);
         Assert.True(final.Success, final.Error?.Message);
         var built = service.State.Characters.Values.Single();
         var created = await runtime.Vault.CreateAsync(ownerId, built);

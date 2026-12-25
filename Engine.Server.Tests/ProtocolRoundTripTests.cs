@@ -350,6 +350,93 @@ public sealed class ProtocolRoundTripTests
     }
 
     [Fact]
+    public void GuidedCreationPreviewRollSuggestionAndFinalizeMessages_RoundTrip()
+    {
+        var playerId = Guid.NewGuid();
+        var preview = new CreationPreviewMessage
+        {
+            Name = "Aria",
+            Alignment = "Lawful Good",
+            ClassId = "fighter",
+            SpeciesId = "human",
+            BackgroundId = "soldier",
+            HasAbilityScores = true,
+            AbilityScores = new Dictionary<string, int> { ["Strength"] = 17, ["Dexterity"] = 14 },
+            AbilityModifiers = new Dictionary<string, int> { ["Strength"] = 3, ["Constitution"] = 1 },
+            HitDie = 10,
+            MaxHp = 12,
+            ProficiencyBonus = 2,
+            ArmorClass = 17,
+            Initiative = 2,
+            PassivePerception = 12,
+            Skills = new[]
+            {
+                new CreationSkillPreviewMessage
+                {
+                    SkillId = "athletics",
+                    Name = "Athletics",
+                    Ability = "Strength",
+                    Bonus = 5,
+                    Proficient = true,
+                },
+            },
+            WeaponAttacks = new[]
+            {
+                new CreationWeaponAttackMessage
+                {
+                    ItemId = "greatsword",
+                    WeaponName = "Greatsword",
+                    AttackBonus = 5,
+                    DamageSummary = "2d6+3 Slashing",
+                    Proficient = true,
+                },
+            },
+            EquipmentItemIds = new[] { "greatsword", "shield" },
+            CurrencyCopper = 400,
+            Languages = new[] { "common", "dwarvish" },
+            FeatureIds = new[] { "second-wind" },
+            FeatIds = new[] { "savage-attacker" },
+            TraitIds = new[] { "human-resourceful" },
+            Cantrips = Array.Empty<string>(),
+            PreparedSpells = Array.Empty<string>(),
+            Spellbook = Array.Empty<string>(),
+            WeaponMasteries = new[] { "greatsword" },
+            IsComplete = true,
+        };
+
+        var previewRequest = RoundTrip(new PreviewCreationRequest
+        {
+            PlayerId = playerId,
+            Choice = new CreationChoiceRequest { PlayerId = playerId, Kind = 5, AbilityScoreMethod = 0 },
+        });
+        Assert.Equal(playerId, previewRequest.PlayerId);
+        Assert.Equal(5, previewRequest.Choice!.Kind);
+        var previewResponse = RoundTrip(new PreviewCreationResponse { Success = true, Preview = preview });
+        Assert.True(previewResponse.Success);
+        Assert.Equal("Aria", previewResponse.Preview!.Name);
+        Assert.Equal(5, previewResponse.Preview.Skills[0].Bonus);
+        Assert.Equal("greatsword", previewResponse.Preview.WeaponAttacks[0].ItemId);
+        Assert.True(previewResponse.Preview.IsComplete);
+
+        var roll = RoundTrip(new CreationRollScoresResponse
+        {
+            Success = true,
+            Scores = new Dictionary<string, int> { ["Strength"] = 16, ["Dexterity"] = 12 },
+        });
+        Assert.Equal(16, roll.Scores["Strength"]);
+        var suggestions = RoundTrip(new CreationNameSuggestionsResponse
+        {
+            Success = true,
+            Names = new[] { "Alder", "Briar" },
+        });
+        Assert.Equal(new[] { "Alder", "Briar" }, suggestions.Names);
+        Assert.Equal(playerId, RoundTrip(new CreationFinalizeRequest { PlayerId = playerId }).PlayerId);
+
+        var step = RoundTrip(new CreationStepResponse { StepName = "Review", IsComplete = true, Preview = preview });
+        Assert.Equal("Aria", step.Preview!.Name);
+    }
+
+    [Fact]
     public void Messages_TolerateUnknownFields()
     {
         var playerId = Guid.NewGuid();
