@@ -235,7 +235,7 @@ internal static class TuiHelpSurface
         }
 
         lines.Add(string.Empty);
-        lines.Add("Rebind keys in Settings > Controls (Keybindings). Esc, Enter, arrows, F1, PgUp/PgDn/Home/End, and digits stay fixed.");
+        lines.Add("Rebind keys in Settings > Controls (Keybindings). Esc, Enter, arrows, F1, PgUp/PgDn/Home/End stay fixed; digits stay fixed in menus but can be assigned to gameplay actions.");
         return lines;
     }
 }

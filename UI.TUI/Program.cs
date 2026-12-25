@@ -10394,7 +10394,7 @@ internal sealed class TuiApplication
             AnsiConsole.Write(new Rule($"[bold yellow]Rebind: {Markup.Escape(definition.Label)}[/]").LeftJustified());
             AnsiConsole.MarkupLine($"[grey]Current key: {Markup.Escape(this.keyBindings.FormatKey(definition.Id))}[/]");
             AnsiConsole.MarkupLine("[white]Press a key (Esc cancels, Delete resets this action). If another action uses the key, bindings swap automatically.[/]");
-            AnsiConsole.MarkupLine("[grey]Reserved fixed keys cannot be assigned: arrows, Enter, Esc, F1, PgUp/PgDn/Home/End, digits.[/]");
+            AnsiConsole.MarkupLine("[grey]Reserved fixed keys cannot be assigned: arrows, Enter, Esc, F1, PgUp/PgDn/Home/End. Digits 0-9 are bindable in gameplay and stay fixed in choice menus.[/]");
             if (Console.IsInputRedirected || Console.IsOutputRedirected)
             {
                 AnsiConsole.MarkupLine("[yellow]Key capture requires an interactive terminal.[/]");

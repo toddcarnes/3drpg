@@ -164,7 +164,7 @@
 
 **Pause Menu**: In-game system menu opened by the rebindable Pause action (`Q` default) or fixed `Esc`, offering Resume, Save Game, Help & Controls, Settings, and Leave Game (Stop Watching for observers); leaving uses the existing confirmation/autosave/exit-safety flow.
 
-**Keybinding Context**: Mode-scoped action context (local scene, combat, overland) used to validate key conflicts; actions whose contexts do not overlap may share a key (for example `P` for local map renderer cycling and overland pace cycling). Reserved system keys (arrows, Enter, Esc, F1, PgUp/PgDn/Home/End, digits) cannot be assigned; conflicts swap bindings atomically.
+**Keybinding Context**: Mode-scoped action context (local scene, combat, overland) used to validate key conflicts; actions whose contexts do not overlap may share a key (for example `P` for local map renderer cycling and overland pace cycling). Reserved system keys (arrows, Enter, Esc, F1, PgUp/PgDn/Home/End) cannot be assigned; digit keys 0-9 are bindable to gameplay actions while staying fixed in modal choice menus/prompts; conflicts swap bindings atomically.
 
 **Help & Controls Overlay**: Context-sensitive help surface (`?`/`F1`, pause menu, or main-menu Help & Controls) listing current-mode actions using active bindings plus fixed global/menu keys.
 

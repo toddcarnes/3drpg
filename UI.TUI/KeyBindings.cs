@@ -246,6 +246,11 @@ internal sealed class KeyBindingSet
                 continue;
             }
 
+            if (token.Length == 2 && token[0] == 'D' && char.IsDigit(token[1]))
+            {
+                token = token[1].ToString();
+            }
+
             if (this.FindConflictingOwner(pair.Key, token) is not null)
             {
                 continue;
@@ -272,11 +277,21 @@ internal sealed class KeyBindingSet
     /// <param name="token">Canonical token.</param>
     /// <returns>Player-facing label.</returns>
     public static string FormatToken(string token)
-        => token switch
+    {
+        if (string.Equals(token, "Spacebar", StringComparison.Ordinal))
         {
-            "Spacebar" => "Space",
-            _ => token,
-        };
+            return "Space";
+        }
+
+        var parts = token.Split('+');
+        if (parts.Length > 1 && parts[^1].Length == 2 && parts[^1][0] == 'D' && char.IsDigit(parts[^1][1]))
+        {
+            parts[^1] = parts[^1][1].ToString();
+            return string.Join('+', parts);
+        }
+
+        return token;
+    }
 
     /// <summary>Returns only overrides that differ from defaults, for persistence.</summary>
     /// <returns>Override dictionary.</returns>
@@ -407,7 +422,7 @@ internal sealed class KeyBindingSet
         => KeyActions.Find(actionId) is not null && MatchesToken(this.bindings[actionId], keyInfo);
 
     private static bool IsReserved(ConsoleKeyInfo keyInfo)
-        => IsReservedKey(keyInfo.Key) || char.IsDigit(keyInfo.KeyChar);
+        => IsReservedKey(keyInfo.Key);
 
     private static bool TryCreateToken(ConsoleKeyInfo keyInfo, out string token, out string? error)
     {
@@ -415,7 +430,7 @@ internal sealed class KeyBindingSet
         error = null;
         if (IsReserved(keyInfo))
         {
-            error = "That key is reserved for menus/system controls (arrows, Enter, Esc, F1, PgUp/PgDn/Home/End, digits).";
+            error = "That key is reserved for menus/system controls (arrows, Enter, Esc, F1, PgUp/PgDn/Home/End).";
             return false;
         }
 
@@ -426,7 +441,13 @@ internal sealed class KeyBindingSet
             return true;
         }
 
-        if (char.IsLetterOrDigit(keyInfo.KeyChar))
+        if (char.IsDigit(keyInfo.KeyChar))
+        {
+            token = keyInfo.KeyChar.ToString(CultureInfo.InvariantCulture);
+            return true;
+        }
+
+        if (char.IsLetter(keyInfo.KeyChar))
         {
             token = keyInfo.Key.ToString();
             return true;
@@ -511,7 +532,7 @@ internal sealed class KeyBindingSet
 
         if (token.Length == 1)
         {
-            return !char.IsWhiteSpace(token[0]) && !char.IsDigit(token[0]);
+            return !char.IsWhiteSpace(token[0]);
         }
 
         return Enum.TryParse<ConsoleKey>(token, ignoreCase: true, out var namedKey) && !IsReservedKey(namedKey);
@@ -521,9 +542,7 @@ internal sealed class KeyBindingSet
         => key is ConsoleKey.Escape or ConsoleKey.Enter or
             ConsoleKey.UpArrow or ConsoleKey.DownArrow or ConsoleKey.LeftArrow or ConsoleKey.RightArrow or
             ConsoleKey.Home or ConsoleKey.End or ConsoleKey.PageUp or ConsoleKey.PageDown or
-            ConsoleKey.F1 or
-            ConsoleKey.D0 or ConsoleKey.D1 or ConsoleKey.D2 or ConsoleKey.D3 or ConsoleKey.D4 or
-            ConsoleKey.D5 or ConsoleKey.D6 or ConsoleKey.D7 or ConsoleKey.D8 or ConsoleKey.D9;
+            ConsoleKey.F1;
 
     private static bool MatchesToken(string token, ConsoleKeyInfo keyInfo)
     {
@@ -562,7 +581,13 @@ internal sealed class KeyBindingSet
 
         if (token.Length == 1)
         {
-            if (char.IsLetterOrDigit(token[0]))
+            if (char.IsDigit(token[0]))
+            {
+                return (keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt)) == 0 &&
+                    keyInfo.KeyChar == token[0];
+            }
+
+            if (char.IsLetter(token[0]))
             {
                 if ((keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt)) != 0)
                 {

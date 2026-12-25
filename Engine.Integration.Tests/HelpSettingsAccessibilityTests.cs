@@ -100,7 +100,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         {
             MapRenderMode = MapRenderMode.DawnLikeZoom8,
             HighContrast = true,
-            KeyBindings = new Dictionary<string, string> { [KeyActions.Inventory] = "H" },
+            KeyBindings = new Dictionary<string, string> { [KeyActions.Inventory] = "1" },
             WelcomeSeen = true,
         };
         Assert.True(store.TrySave(settings, out _));
@@ -113,7 +113,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Equal(MapRenderMode.DawnLikeZoom8, app.Settings.MapRenderMode);
         Assert.True(app.Settings.HighContrast);
         Assert.True(app.Settings.WelcomeSeen);
-        Assert.Equal("H", app.KeyBindings.FormatKey(KeyActions.Inventory));
+        Assert.Equal("1", app.KeyBindings.FormatKey(KeyActions.Inventory));
         Assert.Equal("W", app.KeyBindings.FormatKey(KeyActions.MoveUp));
     }
 
@@ -146,7 +146,6 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
             Key('\r', ConsoleKey.Enter),
             Key('\0', ConsoleKey.F1),
             Key('\0', ConsoleKey.UpArrow),
-            Key('1', ConsoleKey.D1),
         })
         {
             var result = bindings.Bind(KeyActions.MoveUp, reserved);
@@ -155,6 +154,14 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         }
 
         Assert.Equal("W", bindings.FormatKey(KeyActions.MoveUp));
+
+        var digit = bindings.Bind(KeyActions.UseItem, Key('1', ConsoleKey.D1));
+        Assert.True(digit.Success);
+        Assert.Equal("1", digit.AssignedKey);
+        Assert.Equal(KeyActions.UseItem, bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.LocalScene));
+        Assert.Equal(KeyActions.UseItem, bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.Combat));
+        Assert.Null(bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.Overland));
+        bindings.Reset(KeyActions.UseItem);
     }
 
     [Fact]
@@ -187,6 +194,12 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.True(modified.Success);
         Assert.Equal("Ctrl+K", modified.AssignedKey);
         Assert.Equal(KeyActions.Inventory, bindings.MatchAction(new ConsoleKeyInfo('\u000b', ConsoleKey.K, shift: false, alt: false, control: true), KeyContext.Overland));
+
+        var modifiedDigit = bindings.Bind(KeyActions.UseItem, new ConsoleKeyInfo('\u0001', ConsoleKey.D1, shift: false, alt: false, control: true));
+        Assert.True(modifiedDigit.Success);
+        Assert.Equal("Ctrl+1", modifiedDigit.AssignedKey);
+        Assert.Equal(KeyActions.UseItem, bindings.MatchAction(new ConsoleKeyInfo('\u0001', ConsoleKey.D1, shift: false, alt: false, control: true), KeyContext.LocalScene));
+        Assert.NotEqual(KeyActions.UseItem, bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.LocalScene));
 
         var overrides = bindings.ToOverridesDictionary();
         Assert.Equal("H", overrides[KeyActions.MoveUp]);
