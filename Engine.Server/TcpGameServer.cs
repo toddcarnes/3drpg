@@ -40,6 +40,7 @@ public sealed class TcpGameServer : IAsyncDisposable
         this.runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         this.options = options ?? throw new ArgumentNullException(nameof(options));
         this.runtime.SessionEventProduced += this.OnSessionEventProduced;
+        this.runtime.LobbyStateChanged += this.OnLobbyStateChanged;
     }
 
     /// <summary>Gets bound port after startup.</summary>
@@ -135,6 +136,7 @@ public sealed class TcpGameServer : IAsyncDisposable
         }
 
         this.runtime.SessionEventProduced -= this.OnSessionEventProduced;
+        this.runtime.LobbyStateChanged -= this.OnLobbyStateChanged;
         this.cts?.Dispose();
         this.cts = null;
         this.listener = null;
@@ -245,6 +247,7 @@ public sealed class TcpGameServer : IAsyncDisposable
             var expiredEvents = this.runtime.Lobbies.ExpireDisconnectedMembers();
             foreach (var expired in expiredEvents)
             {
+                this.runtime.NotifyLobbyMemberExpired(expired.LobbyId, expired.PlayerId);
                 if (expired.Lobby is not null)
                 {
                     foreach (var member in expired.Lobby.Members)
@@ -258,6 +261,8 @@ public sealed class TcpGameServer : IAsyncDisposable
                     }
                 }
             }
+
+            this.runtime.RefreshPresenceStates();
 
             var lastTicks = Interlocked.Read(ref this.lastClientDisconnectedTicks);
             if (this.hasHadClient &&
@@ -465,12 +470,53 @@ public sealed class TcpGameServer : IAsyncDisposable
                 break;
             }
 
+            case GameChatMessageEvent chat when chat.GameId != Guid.Empty:
+            {
+                var recipients = this.runtime.GetGameChatRecipientIds(chat.GameId, chat);
+                var payload = ProtocolPacketCodec.Pack(chat, Guid.Empty);
+                await this.PushToPlayersAsync(recipients, sender.ClientId, payload, cancellationToken);
+                break;
+            }
+
             case LobbyClosedEvent closed:
             {
                 var payload = ProtocolPacketCodec.Pack(closed, Guid.Empty);
                 await this.PushToAllExceptAsync(sender.ClientId, payload, cancellationToken);
                 break;
             }
+        }
+    }
+
+    private void OnLobbyStateChanged(Guid lobbyId)
+    {
+        _ = this.PushLobbyStateAsync(lobbyId);
+    }
+
+    private async Task PushLobbyStateAsync(Guid lobbyId)
+    {
+        try
+        {
+            var lobby = this.runtime.Lobbies.GetLobby(lobbyId);
+            if (lobby is null)
+            {
+                return;
+            }
+
+            var token = this.cts?.Token ?? CancellationToken.None;
+            foreach (var member in lobby.Members)
+            {
+                var tailored = this.runtime.GetLobbyStateForPlayer(lobbyId, member.PlayerId);
+                if (tailored is null)
+                {
+                    continue;
+                }
+
+                var payload = ProtocolPacketCodec.Pack(new LobbyStateUpdatedEvent { Lobby = tailored }, Guid.Empty);
+                await this.PushToPlayersAsync(new[] { member.PlayerId }, -1, payload, token);
+            }
+        }
+        catch (Exception)
+        {
         }
     }
 

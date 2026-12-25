@@ -289,6 +289,10 @@ public sealed class LobbyMemberMessage
     /// <summary>Gets or sets staged character level.</summary>
     [Key(12)]
     public int? StagedCharacterLevel { get; set; }
+
+    /// <summary>Gets or sets presence status (Online/Away/Disconnected).</summary>
+    [Key(13)]
+    public GamePresenceStatus PresenceStatus { get; set; } = GamePresenceStatus.Online;
 }
 
 /// <summary>Full lobby state DTO.</summary>

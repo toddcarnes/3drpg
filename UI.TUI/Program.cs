@@ -5,6 +5,7 @@
 
 namespace UI.TUI;
 
+using System.Diagnostics;
 using System.Globalization;
 using System.Net.Sockets;
 using System.Text;
@@ -141,6 +142,8 @@ internal sealed class TuiApplication
     private readonly string? profilesPath;
     private readonly OverlandPlayController overlandController = new();
     private readonly SaveStatusTracker saveStatus = new();
+    private readonly List<GameChatMessageEvent> chatLog = new();
+    private readonly HashSet<Guid> seenChatMessageIds = new();
     private readonly ClientSettingsStore settingsStore;
     private ClientSettings settings;
     private KeyBindingSet keyBindings;
@@ -160,6 +163,10 @@ internal sealed class TuiApplication
     private string? creationClassId;
     private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
     private PendingFriendRequestMessage[] pendingFriendRequests = Array.Empty<PendingFriendRequestMessage>();
+    private int unreadChatCount;
+    private int? lastLatencyMs;
+    private bool latencyLost;
+    private DateTime nextPingUtc = DateTime.MinValue;
     private string? pendingNotice;
 
     public TuiApplication(
@@ -252,6 +259,48 @@ internal sealed class TuiApplication
     private async Task<bool> HandleRecoveryAsync(Exception initialException)
     {
         var failure = initialException;
+        var hasCredentials = !string.IsNullOrWhiteSpace(this.loginUsername) && !string.IsNullOrWhiteSpace(this.loginPassword);
+        if (TuiRecovery.ShouldAutoReconnect(this.activeGameId is not null, this.currentLobby is not null, hasCredentials))
+        {
+            for (var attempt = 1; attempt <= TuiRecovery.AutoReconnectAttempts; attempt++)
+            {
+                ClearScreen();
+                AnsiConsole.Write(new Panel(
+                    $"{Markup.Escape(TuiRecovery.DescribeAutoReconnect(attempt))}\n\n" +
+                    $"[grey]{Markup.Escape(failure.Message)}[/]")
+                {
+                    Header = new PanelHeader("RECONNECTING"),
+                    Border = BoxBorder.Rounded,
+                    BorderStyle = new Style(Color.Yellow),
+                    Expand = true,
+                });
+                await Task.Delay(TuiRecovery.GetAutoReconnectDelay(attempt));
+                var result = await TuiRecovery.ReconnectAndAuthenticateAsync(
+                    this.client,
+                    this.host,
+                    this.port,
+                    this.loginUsername,
+                    this.loginPassword);
+                if (result.Success && result.Authenticated)
+                {
+                    this.playerId = result.PlayerId;
+                    this.displayName = result.DisplayName;
+                    this.friendTag = result.FriendTag;
+                    this.latencyLost = false;
+                    this.pendingNotice = "[green]Reconnected.[/]";
+                    return true;
+                }
+
+                if (!result.ConnectionFailed)
+                {
+                    this.pendingNotice = $"[red]{Markup.Escape(result.ErrorMessage ?? "Could not log in again.")}[/]";
+                    break;
+                }
+
+                failure = new IOException(result.ErrorMessage ?? "Could not reconnect to the server.");
+            }
+        }
+
         while (true)
         {
             var inActiveGame = this.activeGameId is not null;
@@ -387,6 +436,261 @@ internal sealed class TuiApplication
         {
             await this.RunGameAsync(gameId);
         }
+    }
+
+    private void ResetSessionCommunicationState()
+    {
+        this.chatLog.Clear();
+        this.seenChatMessageIds.Clear();
+        this.unreadChatCount = 0;
+        this.lastLatencyMs = null;
+        this.latencyLost = false;
+        this.nextPingUtc = DateTime.MinValue;
+    }
+
+    private bool ApplyChatMessage(GameChatMessageEvent message, bool countUnread)
+    {
+        if (!this.seenChatMessageIds.Add(message.MessageId))
+        {
+            return false;
+        }
+
+        this.chatLog.Add(message);
+        if (this.chatLog.Count > 200)
+        {
+            this.chatLog.RemoveRange(0, this.chatLog.Count - 200);
+        }
+
+        if (countUnread &&
+            message.Channel != GameChatChannel.System &&
+            message.SenderId != (this.playerId ?? Guid.Empty))
+        {
+            this.unreadChatCount++;
+        }
+
+        return true;
+    }
+
+    private void AppendLocalChatNotice(string text)
+    {
+        var message = new GameChatMessageEvent
+        {
+            MessageId = Guid.NewGuid(),
+            GameId = this.activeGameId ?? Guid.Empty,
+            SenderId = Guid.Empty,
+            SenderName = "System",
+            SenderRole = 2,
+            Channel = GameChatChannel.System,
+            Text = text,
+            TimestampUtcTicks = DateTime.UtcNow.Ticks,
+            IsSystem = true,
+        };
+        this.ApplyChatMessage(message, countUnread: false);
+    }
+
+    private async Task LoadChatHistoryAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var response = await this.client.SendAsync(
+                new GetGameChatRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                },
+                timeout: TimeSpan.FromSeconds(5));
+            if (response is GameChatHistoryResponse history)
+            {
+                foreach (var message in history.Messages ?? Array.Empty<GameChatMessageEvent>())
+                {
+                    this.ApplyChatMessage(message, countUnread: false);
+                }
+            }
+        }
+        catch (Exception ex) when (TuiRecovery.IsConnectionException(ex))
+        {
+            throw;
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private static string PromptGameChatInput(string prompt)
+    {
+        Console.Write(prompt);
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+        {
+            return Console.ReadLine() ?? string.Empty;
+        }
+
+        var builder = new System.Text.StringBuilder();
+        while (true)
+        {
+            var key = Console.ReadKey(intercept: true);
+            if (key.Key == ConsoleKey.Escape)
+            {
+                Console.WriteLine();
+                return string.Empty;
+            }
+
+            if (key.Key == ConsoleKey.Enter)
+            {
+                Console.WriteLine();
+                return builder.ToString();
+            }
+
+            if (key.Key == ConsoleKey.Backspace)
+            {
+                if (builder.Length > 0)
+                {
+                    builder.Length--;
+                    Console.Write("\b \b");
+                }
+
+                continue;
+            }
+
+            if (!char.IsControl(key.KeyChar))
+            {
+                builder.Append(key.KeyChar);
+                Console.Write(key.KeyChar);
+            }
+        }
+    }
+
+    private async Task OpenGameChatAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        _ = onUpdated;
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        this.unreadChatCount = 0;
+        var names = (snapshot.SessionParticipants ?? Array.Empty<GameSessionParticipantMessage>())
+            .Select(participant => participant.DisplayName)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToArray();
+        var raw = PromptGameChatInput("Chat (Party; /help): ");
+        var command = CommunicationExperience.ParseChatInput(raw, names);
+        switch (command.Kind)
+        {
+            case ChatInputKind.Cancel:
+                return;
+            case ChatInputKind.Help:
+                foreach (var line in CommunicationExperience.BuildChatHelpLines())
+                {
+                    this.AppendLocalChatNotice(line);
+                }
+
+                return;
+            case ChatInputKind.Error:
+                this.AppendLocalChatNotice(command.Error ?? "Invalid chat input.");
+                return;
+            case ChatInputKind.SetAway:
+            case ChatInputKind.SetBack:
+                {
+                    var response = await this.client.SendAsync(new SetPresenceRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        Away = command.Kind == ChatInputKind.SetAway,
+                    });
+                    if (response is GamePresenceUpdatedEvent updated)
+                    {
+                        this.AppendLocalChatNotice($"Presence set to {CommunicationExperience.FormatPresence(updated.PresenceStatus)}.");
+                    }
+                    else
+                    {
+                        var error = FormatGameError(response);
+                        log.Add(error);
+                        this.AppendLocalChatNotice(error);
+                    }
+
+                    return;
+                }
+            case ChatInputKind.SendParty:
+            case ChatInputKind.SendWhisper:
+                {
+                    var response = await this.client.SendAsync(new GameChatRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        Channel = command.Kind == ChatInputKind.SendWhisper ? GameChatChannel.Whisper : GameChatChannel.Party,
+                        RecipientName = command.RecipientName,
+                        Text = command.Text,
+                    });
+                    if (response is GameChatMessageEvent sent)
+                    {
+                        this.ApplyChatMessage(sent, countUnread: false);
+                    }
+                    else
+                    {
+                        var error = FormatGameError(response);
+                        log.Add(error);
+                        this.AppendLocalChatNotice(error);
+                    }
+
+                    return;
+                }
+        }
+    }
+
+    private void RecordLatencySample(long startTimestamp)
+    {
+        var elapsed = Stopwatch.GetTimestamp() - startTimestamp;
+        var milliseconds = (int)Math.Round(elapsed * 1000.0 / Stopwatch.Frequency, MidpointRounding.AwayFromZero);
+        this.lastLatencyMs = milliseconds;
+        this.latencyLost = false;
+    }
+
+    private async Task<bool> PingIfDueAsync(Guid gameId)
+    {
+        if (this.playerId is null || DateTime.UtcNow < this.nextPingUtc)
+        {
+            return false;
+        }
+
+        var previousLatency = this.lastLatencyMs;
+        var previousLost = this.latencyLost;
+        this.nextPingUtc = DateTime.UtcNow.AddSeconds(5);
+        var started = Stopwatch.GetTimestamp();
+        try
+        {
+            var response = await this.client.SendAsync(
+                new PingRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    ClientUtcTicks = DateTime.UtcNow.Ticks,
+                },
+                timeout: TimeSpan.FromSeconds(3));
+            if (response is PingResponse)
+            {
+                this.RecordLatencySample(started);
+            }
+            else
+            {
+                this.latencyLost = true;
+            }
+        }
+        catch (TimeoutException)
+        {
+            this.latencyLost = true;
+            this.lastLatencyMs = null;
+        }
+
+        return this.lastLatencyMs != previousLatency || this.latencyLost != previousLost;
     }
 
     private void ResetConnectionToMainMenu()
@@ -3003,6 +3307,7 @@ internal sealed class TuiApplication
         var installedPacks = await this.GetInstalledContentPacksAsync();
         while (this.currentLobby is not null)
         {
+            var lobbyRequestStarted = Stopwatch.GetTimestamp();
             var latestLobby = await this.client.SendAsync(new GetLobbyStateRequest
             {
                 PlayerId = this.playerId.Value,
@@ -3010,6 +3315,7 @@ internal sealed class TuiApplication
             });
             if (latestLobby is LobbyStateUpdatedEvent refreshed)
             {
+                this.RecordLatencySample(lobbyRequestStarted);
                 this.currentLobby = refreshed.Lobby;
                 if (refreshed.Lobby.ActiveGameId is not null)
                 {
@@ -3753,6 +4059,7 @@ internal sealed class TuiApplication
         this.overlandController.Reset();
         this.overlandMap = null;
         this.saveStatus.Reset();
+        this.ResetSessionCommunicationState();
         var initial = await this.client.SendAsync(new GetGameSnapshotRequest
         {
             PlayerId = this.playerId.Value,
@@ -3778,6 +4085,7 @@ internal sealed class TuiApplication
             await this.EnsureOverlandMapAsync(gameId);
         }
 
+        await this.LoadChatHistoryAsync(gameId);
         if (!this.settings.GameplayHintSeen)
         {
             this.ShowOnboardingPanel("FIRST TIME IN GAME", TuiOnboardingText.BuildGameplayHintLines(this.keyBindings));
@@ -3912,6 +4220,14 @@ internal sealed class TuiApplication
                     return;
                 }
 
+                logScroll = 0;
+                TrimGameLog(log);
+                continue;
+            }
+
+            if (boundAction == KeyActions.OpenChat)
+            {
+                await this.OpenGameChatAsync(gameId, snapshot, next => snapshot = next, log);
                 logScroll = 0;
                 TrimGameLog(log);
                 continue;
@@ -9582,6 +9898,7 @@ internal sealed class TuiApplication
         }
 
         this.saveStatus.Reset();
+        this.ResetSessionCommunicationState();
         var initial = await this.client.SendAsync(new GetGameSnapshotRequest
         {
             PlayerId = this.playerId.Value,
@@ -9602,6 +9919,7 @@ internal sealed class TuiApplication
             return;
         }
 
+        await this.LoadChatHistoryAsync(gameId);
         var log = new List<string>();
         var syncedSharedCount = 0;
         SyncSharedLog(log, snapshot, ref syncedSharedCount);
@@ -9655,6 +9973,12 @@ internal sealed class TuiApplication
                 continue;
             }
 
+            if (observerBoundAction == KeyActions.OpenChat)
+            {
+                await this.OpenGameChatAsync(gameId, snapshot, next => snapshot = next, log);
+                continue;
+            }
+
             if (key.Key == ConsoleKey.F)
             {
                 if (this.currentLobby is null)
@@ -9703,7 +10027,8 @@ internal sealed class TuiApplication
             ? (string.IsNullOrWhiteSpace(snapshot.SceneName) ? "Overland Map" : snapshot.SceneName)
             : (string.IsNullOrWhiteSpace(snapshot.SceneName) ? "No Scene" : snapshot.SceneName);
         var clock = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss");
-        AnsiConsole.Write(new Rule($"[bold yellow]OBSERVER MODE[/] - {Markup.Escape(sceneTitle)} - Clock {clock}").LeftJustified());
+        var netBadgeMarkup = CommunicationExperience.FormatNetMarkup(this.lastLatencyMs, reconnecting: false, lost: this.latencyLost);
+        AnsiConsole.Write(new Rule($"[bold yellow]OBSERVER MODE[/] - {Markup.Escape(sceneTitle)} - Clock {clock} - {netBadgeMarkup}").LeftJustified());
         AnsiConsole.Write(new Panel("[bold yellow]You are watching as a Spectator.[/] Gameplay actions are disabled. Follow targets are presentation focus only.")
         {
             Header = new PanelHeader("OBSERVER"),
@@ -9744,20 +10069,37 @@ internal sealed class TuiApplication
             Border = BoxBorder.Rounded,
             Expand = true,
         });
+        var sessionRosterLines = CommunicationExperience.BuildSessionRosterLines(snapshot);
+        if (sessionRosterLines.Count > 0)
+        {
+            AnsiConsole.Write(new Panel(string.Join('\n', sessionRosterLines.Select(Markup.Escape)))
+            {
+                Header = new PanelHeader("SESSION"),
+                Border = BoxBorder.Rounded,
+                Expand = true,
+            });
+        }
 
         if (snapshot.PendingSharedTimeAction is { } pending)
         {
             this.RenderPendingSharedTimePanel(pending, viewerPlayerId: null, observer: true);
         }
 
-        var logLines = log.Count == 0 ? "[grey]No shared log entries yet.[/]" : string.Join('\n', log.TakeLast(10).Select(Markup.Escape));
+        var logLinesBuilder = new List<string>(log.TakeLast(10).Select(Markup.Escape));
+        foreach (var chat in this.chatLog.TakeLast(10))
+        {
+            var color = CommunicationExperience.GetChatColor(chat);
+            logLinesBuilder.Add($"[{color}]{Markup.Escape(CommunicationExperience.FormatChatLine(chat, this.playerId ?? Guid.Empty))}[/]");
+        }
+
+        var logLines = logLinesBuilder.Count == 0 ? "[grey]No shared log entries yet.[/]" : string.Join('\n', logLinesBuilder);
         AnsiConsole.Write(new Panel(logLines)
         {
-            Header = new PanelHeader("SHARED LOG"),
+            Header = new PanelHeader(CommunicationExperience.BuildLogHeader(this.unreadChatCount)),
             Border = BoxBorder.Rounded,
             Expand = true,
         });
-        AnsiConsole.Write(new Panel("[bold]F[/] Change follow target  |  [bold]Q / Esc[/] Stop watching")
+        AnsiConsole.Write(new Panel($"[bold]F[/] Change follow target  |  [bold]{Markup.Escape(this.keyBindings.FormatKey(KeyActions.OpenChat))}[/] Chat/Whisper  |  [bold]Q / Esc[/] Stop watching")
         {
             Border = BoxBorder.Rounded,
             Expand = true,
@@ -10205,6 +10547,13 @@ internal sealed class TuiApplication
                 {
                     latestSnapshot = snapshot;
                 }
+                else if (pushed is GameChatMessageEvent chat && chat.GameId == gameId)
+                {
+                    if (this.ApplyChatMessage(chat, countUnread: true))
+                    {
+                        refreshRequested = true;
+                    }
+                }
                 else if (this.TryApplySavePush(pushed, log))
                 {
                     refreshRequested = true;
@@ -10224,6 +10573,11 @@ internal sealed class TuiApplication
             if (Console.KeyAvailable)
             {
                 return new GamePollResult(Console.ReadKey(intercept: true), null, false);
+            }
+
+            if (await this.PingIfDueAsync(gameId))
+            {
+                return new GamePollResult(null, null, true);
             }
 
             await Task.Delay(50);
@@ -10342,7 +10696,8 @@ internal sealed class TuiApplication
             snapshot,
             this.overlandController.Pace,
             narrow: !layoutSpec.ShowSidePanels);
-        root["Header"].Update(new Panel(this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]    Clock {clock}    {headerText}\n{trackedHudMarkup}"))
+        var netBadgeMarkup = CommunicationExperience.FormatNetMarkup(this.lastLatencyMs, reconnecting: false, lost: this.latencyLost);
+        root["Header"].Update(new Panel(this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]    Clock {clock}    {netBadgeMarkup}    {headerText}\n{trackedHudMarkup}"))
         {
             Border = BoxBorder.Rounded,
             BorderStyle = this.ThemeBorder(Color.Grey),
@@ -10386,6 +10741,17 @@ internal sealed class TuiApplication
             }
         }
 
+        var sessionRosterLines = CommunicationExperience.BuildSessionRosterLines(snapshot);
+        if (layoutSpec.ShowSidePanels && sessionRosterLines.Count > 0)
+        {
+            partyLines.Add(string.Empty);
+            partyLines.Add("[bold]SESSION[/]");
+            foreach (var line in sessionRosterLines)
+            {
+                partyLines.Add($"[grey]{Markup.Escape(line)}[/]");
+            }
+        }
+
         if (layoutSpec.ShowSidePanels)
         {
             root["Party"].Update(new Panel(this.ThemeMarkup(string.Join('\n', partyLines)))
@@ -10399,7 +10765,7 @@ internal sealed class TuiApplication
         else
         {
             var stripText = partyStripParts.Count == 0 ? "No active party members." : string.Join("  |  ", partyStripParts);
-            var headerLine = this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]    Clock {clock}    {headerText}");
+            var headerLine = this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]    Clock {clock}    {netBadgeMarkup}    {headerText}");
             root["Header"].Update(new Panel(headerLine + "\n" + this.ThemeMarkup(Markup.Escape(stripText)) + "\n" + trackedHudMarkup)
             {
                 Border = BoxBorder.Rounded,
@@ -10502,54 +10868,76 @@ internal sealed class TuiApplication
         });
 
         var logInnerWidth = Math.Max(20, consoleWidth - mapSideWidth);
-        var wrappedAll = new List<string>();
+        var displayLines = new List<(string Plain, string? Color)>();
         foreach (var entry in log)
         {
             var wrapped = WrapText(entry, logInnerWidth);
             if (wrapped.Count == 0)
             {
-                wrappedAll.Add(string.Empty);
+                displayLines.Add((string.Empty, null));
             }
             else
             {
-                wrappedAll.AddRange(wrapped);
+                displayLines.AddRange(wrapped.Select(line => (line, (string?)null)));
             }
         }
 
+        foreach (var chat in this.chatLog)
+        {
+            var plain = CommunicationExperience.FormatChatLine(chat, this.playerId ?? Guid.Empty);
+            var color = CommunicationExperience.GetChatColor(chat);
+            var wrapped = WrapText(plain, logInnerWidth);
+            if (wrapped.Count == 0)
+            {
+                continue;
+            }
+
+            displayLines.AddRange(wrapped.Select(line => (line, (string?)color)));
+        }
+
         var visibleLines = new List<string>();
-        if (wrappedAll.Count == 0)
+        if (displayLines.Count == 0)
         {
             visibleLines.Add("[grey]No events yet.[/]");
         }
         else
         {
-            var maxScroll = Math.Max(0, wrappedAll.Count - GameLogVisibleLines);
+            var maxScroll = Math.Max(0, displayLines.Count - GameLogVisibleLines);
             var offset = Math.Clamp(logScroll, 0, maxScroll);
-            var start = Math.Max(0, wrappedAll.Count - GameLogVisibleLines - offset);
-            var slice = wrappedAll.Skip(start).Take(GameLogVisibleLines).ToList();
+            var start = Math.Max(0, displayLines.Count - GameLogVisibleLines - offset);
+            var slice = displayLines.Skip(start).Take(GameLogVisibleLines).ToList();
             for (var i = slice.Count; i < GameLogVisibleLines; i++)
             {
                 visibleLines.Add(string.Empty);
             }
 
-            visibleLines.AddRange(slice.Select(line => Markup.Escape(line)));
+            visibleLines.AddRange(slice.Select(item => item.Color is null
+                ? Markup.Escape(item.Plain)
+                : $"[{item.Color}]{Markup.Escape(item.Plain)}[/]"));
         }
 
-        var maxScrollValue = Math.Max(0, wrappedAll.Count - GameLogVisibleLines);
+        var maxScrollValue = Math.Max(0, displayLines.Count - GameLogVisibleLines);
         var clampedScroll = Math.Clamp(logScroll, 0, maxScrollValue);
-        var firstShown = wrappedAll.Count == 0 ? 0 : Math.Max(1, wrappedAll.Count - GameLogVisibleLines - clampedScroll + 1);
-        var lastShown = wrappedAll.Count == 0 ? 0 : Math.Min(wrappedAll.Count, firstShown + GameLogVisibleLines - 1);
+        var firstShown = displayLines.Count == 0 ? 0 : Math.Max(1, displayLines.Count - GameLogVisibleLines - clampedScroll + 1);
+        var lastShown = displayLines.Count == 0 ? 0 : Math.Min(displayLines.Count, firstShown + GameLogVisibleLines - 1);
         var scrollLabel = clampedScroll > 0 ? $"scrolled up {clampedScroll} line(s)" : "showing newest";
-        visibleLines.Add($"[grey]Log {firstShown}-{lastShown} of {wrappedAll.Count} • {scrollLabel} • PgUp/PgDn scroll • End newest[/]");
+        visibleLines.Add($"[grey]Log {firstShown}-{lastShown} of {displayLines.Count}   {scrollLabel}   PgUp/PgDn scroll   End newest[/]");
         logLayout.Update(new Panel(this.ThemeMarkup(string.Join('\n', visibleLines)))
         {
-            Header = new PanelHeader("LOG"),
+            Header = new PanelHeader(CommunicationExperience.BuildLogHeader(this.unreadChatCount)),
             Border = BoxBorder.Rounded,
             BorderStyle = this.ThemeBorder(Color.Grey),
             Expand = true,
         });
 
         var actionLines = new List<string>();
+        if (!layoutSpec.ShowSidePanels && sessionRosterLines.Count > 0)
+        {
+            actionLines.Add("[bold]SESSION[/]");
+            actionLines.AddRange(sessionRosterLines.Select(line => $"[grey]{Markup.Escape(line)}[/]"));
+            actionLines.Add(string.Empty);
+        }
+
         string commandText;
         if (isOverland)
         {
@@ -10608,7 +10996,7 @@ internal sealed class TuiApplication
             }
 
             actionLines.Add(string.Empty);
-            actionLines.Add($"Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}");
+            actionLines.Add($"Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Save: {this.KeyLabel(KeyActions.Save)}  |  Export: {this.KeyLabel(KeyActions.Export)}  |  Pause: {this.KeyLabel(KeyActions.Pause)}/Esc");
             commandText = $"[bold]Overland[/]: [[WASD/Arrows]] Explore [[{this.KeyLabel(KeyActions.OverlandTravel)}]] Travel [[{this.KeyLabel(KeyActions.EnterSite)}]] Enter Site [[{this.KeyLabel(KeyActions.DropIn)}]] Drop In [[{this.KeyLabel(KeyActions.CyclePace)}]] Pace [[Enter]] Continue [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
@@ -10688,7 +11076,7 @@ internal sealed class TuiApplication
             actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}  |  Tactical Preview: {this.KeyLabel(KeyActions.CombatPreview)}");
             actionLines.Add($"End turn: {this.KeyLabel(KeyActions.EndTurn)}");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
-            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1");
+            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             commandText = $"[bold]Combat[/]: [[Arrows/WASD]] Move  [[{this.KeyLabel(KeyActions.Attack)}/Enter]] Attack  [[{this.KeyLabel(KeyActions.CastSpell)}]] Cast  [[{this.KeyLabel(KeyActions.UseItem)}]] Item  [[{this.KeyLabel(KeyActions.CombatAction)}]] Actions  [[{this.KeyLabel(KeyActions.BonusAction)}]] Bonus  [[{this.KeyLabel(KeyActions.CycleTarget)}]] Target  [[{this.KeyLabel(KeyActions.EndTurn)}]] End Turn  [[{this.KeyLabel(KeyActions.CombatPreview)}]] Preview  [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
         else
@@ -10698,7 +11086,7 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
             actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
             actionLines.Add($"Interact with door: {this.KeyLabel(KeyActions.DoorInteraction)}  |  Trap: {this.KeyLabel(KeyActions.TrapInteraction)}  |  Search: {this.KeyLabel(KeyActions.Search)}");
-            actionLines.Add($"Talk: {this.KeyLabel(KeyActions.Talk)}  |  Shop: {this.KeyLabel(KeyActions.Shop)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}");
+            actionLines.Add($"Talk: {this.KeyLabel(KeyActions.Talk)}  |  Shop: {this.KeyLabel(KeyActions.Shop)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}  |  Rest: {this.KeyLabel(KeyActions.Rest)}  |  Save: {this.KeyLabel(KeyActions.Save)}");
             actionLines.Add($"Loot: {this.KeyLabel(KeyActions.Loot)}  |  Level Up: {this.KeyLabel(KeyActions.LevelUp)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Export: {this.KeyLabel(KeyActions.Export)}");
             actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1");
@@ -11736,8 +12124,9 @@ internal sealed class TuiApplication
 
     private void RenderLobby(LobbyStateMessage lobby, IReadOnlyList<ContentPackSummaryMessage>? installedPacks = null)
     {
+        var netBadgeMarkup = CommunicationExperience.FormatNetMarkup(this.lastLatencyMs, reconnecting: false, lost: this.latencyLost);
         AnsiConsole.Write(new Rule($"[yellow]Lobby: {Markup.Escape(lobby.Settings.Name)} ({Markup.Escape(lobby.JoinCode)})[/]").LeftJustified());
-        AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  LobbyId: {lobby.LobbyId}");
+        AnsiConsole.MarkupLine($"Status: [green]{(lobby.Status == 0 ? "PreGame" : lobby.Status == 1 ? "InGame" : "Closed")}[/]  {netBadgeMarkup}  LobbyId: {lobby.LobbyId}");
         this.RenderPendingFriendRequestIndicator();
         var table = new Table()
             .Title("[yellow]Players in Lobby[/]")
@@ -11745,7 +12134,7 @@ internal sealed class TuiApplication
             .AddColumn("Role")
             .AddColumn("Ready")
             .AddColumn("Host")
-            .AddColumn("Online")
+            .AddColumn("Status")
             .AddColumn("Character");
         foreach (var member in lobby.Members)
         {
@@ -11754,12 +12143,18 @@ internal sealed class TuiApplication
                 : member.StagedCharacterId is null
                     ? "-"
                     : member.StagedCharacterId.Value.ToString()[..8];
+            var presence = member.PresenceStatus;
+            if (!member.IsOnline && presence == GamePresenceStatus.Online)
+            {
+                presence = GamePresenceStatus.Disconnected;
+            }
+
             table.AddRow(
                 Markup.Escape(member.DisplayName),
                 member.Role == 0 ? "Player" : member.Role == 1 ? "Spectator" : "LobbyOnly",
                 member.IsReady ? "[green]Yes[/]" : "[grey]No[/]",
                 member.IsHost ? "Yes" : "No",
-                member.IsOnline ? "[green]Yes[/]" : "[grey]No[/]",
+                $"[{CommunicationExperience.GetPresenceColor(presence)}]{Markup.Escape(CommunicationExperience.FormatLobbyMemberStatus(member))}[/]",
                 Markup.Escape(staged));
         }
 

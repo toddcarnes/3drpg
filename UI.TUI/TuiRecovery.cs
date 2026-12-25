@@ -14,6 +14,33 @@ internal sealed record RecoveryReconnectResult(
 
 internal static class TuiRecovery
 {
+    /// <summary>Number of automatic reconnect attempts before falling back to the recovery menu.</summary>
+    public const int AutoReconnectAttempts = 3;
+
+    /// <summary>Returns the backoff delay for an automatic reconnect attempt (1s, 2s, 4s).</summary>
+    /// <param name="attemptNumber">One-based attempt number.</param>
+    /// <returns>Delay before the attempt.</returns>
+    public static TimeSpan GetAutoReconnectDelay(int attemptNumber)
+    {
+        var exponent = Math.Clamp(attemptNumber - 1, 0, 2);
+        return TimeSpan.FromSeconds(1 << exponent);
+    }
+
+    /// <summary>Determines whether bounded auto-reconnect should be attempted.</summary>
+    /// <param name="inActiveGame">True when an active game id is tracked.</param>
+    /// <param name="inLobby">True when a lobby is active.</param>
+    /// <param name="hasCredentials">True when saved username/password are available.</param>
+    /// <returns>True to attempt automatic reconnect.</returns>
+    public static bool ShouldAutoReconnect(bool inActiveGame, bool inLobby, bool hasCredentials)
+        => (inActiveGame || inLobby) && hasCredentials;
+
+    /// <summary>Formats the attempt status line shown during bounded auto-reconnect.</summary>
+    /// <param name="attemptNumber">One-based attempt number.</param>
+    /// <param name="totalAttempts">Total attempt count.</param>
+    /// <returns>Status text.</returns>
+    public static string DescribeAutoReconnect(int attemptNumber, int totalAttempts = AutoReconnectAttempts)
+        => $"Reconnecting... (attempt {attemptNumber}/{totalAttempts})";
+
     public static bool IsConnectionException(Exception ex)
         => ex is IOException
             or SocketException

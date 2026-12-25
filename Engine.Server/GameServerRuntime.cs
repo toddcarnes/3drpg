@@ -161,6 +161,9 @@ public sealed class GameServerRuntime
     private readonly ConcurrentDictionary<Guid, byte> sessionEventsWired = new();
     private readonly Dictionary<Guid, CreationState> creationDrafts = new();
     private readonly Dictionary<(Guid PlayerId, Guid VaultCharacterId), (Character Draft, int BaseVersion, string[] AutoSummaries)> repairDrafts = new();
+    private readonly SessionCommunicationStore sessionCommunication = new();
+    private readonly PresenceTracker presenceTracker;
+    private readonly Func<DateTime> utcClock;
     private RngState rng;
 
     /// <summary>
@@ -200,9 +203,11 @@ public sealed class GameServerRuntime
             this.StoragePaths.PacksDirectory);
         this.saveManager = new SaveManager(savesDirectory, this.Content);
         this.Vault = new CharacterVault(profileDatabasePath, this.Content);
-        this.Social = new SocialService(profileDatabasePath, utcClock);
+        this.utcClock = utcClock ?? (() => DateTime.UtcNow);
+        this.presenceTracker = new PresenceTracker(this.utcClock);
+        this.Social = new SocialService(profileDatabasePath, this.utcClock);
         this.Lobbies = new LobbyService(
-            utcClock: utcClock,
+            utcClock: this.utcClock,
             sessionFactory: this.CreateSessionFromLobby,
             settingsValidator: this.ValidateLobbyPackSettings);
     }
@@ -212,6 +217,13 @@ public sealed class GameServerRuntime
 
     /// <summary>Gets or sets real-time timeout for pending shared-time action votes.</summary>
     public TimeSpan SharedTimeVoteTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Gets or sets idle duration before a connected player is shown as Away.</summary>
+    public TimeSpan PresenceAwayThreshold
+    {
+        get => this.presenceTracker.AwayThreshold;
+        set => this.presenceTracker.AwayThreshold = value > TimeSpan.Zero ? value : TimeSpan.FromMinutes(5);
+    }
 
     /// <summary>Gets loaded content.</summary>
     public GameContent Content { get; }
@@ -240,6 +252,9 @@ public sealed class GameServerRuntime
     /// <summary>Raised when a session produces an unsolicited protocol event (for example autosave status) for its players.</summary>
     public event Action<Guid, object>? SessionEventProduced;
 
+    /// <summary>Raised when a lobby's presence/state should be pushed to its members.</summary>
+    public event Action<Guid>? LobbyStateChanged;
+
     /// <summary>Gets running game sessions keyed by session id.</summary>
     public IReadOnlyDictionary<Guid, GameSession> Sessions => this.sessions;
 
@@ -255,10 +270,24 @@ public sealed class GameServerRuntime
     /// <param name="playerId">Connected player id.</param>
     public void NotifyPlayerConnected(Guid playerId)
     {
-        if (playerId != Guid.Empty)
+        if (playerId == Guid.Empty)
         {
-            this.offlinePlayers.TryRemove(playerId, out _);
+            return;
         }
+
+        this.offlinePlayers.TryRemove(playerId, out _);
+        var transition = this.presenceTracker.MarkConnected(playerId);
+        if (transition.WasDisconnected)
+        {
+            var gameId = this.FindGameIdForPlayer(playerId);
+            if (gameId != Guid.Empty)
+            {
+                var lobby = this.FindLobbyForGame(gameId);
+                this.AddGameSystemNotice(gameId, $"{this.GetPlayerDisplayName(playerId, lobby)} reconnected.");
+            }
+        }
+
+        this.PublishPresenceChanged(playerId);
     }
 
     /// <summary>Marks a player disconnected, cancelling initiated votes and removing them from pending electorates.</summary>
@@ -271,6 +300,7 @@ public sealed class GameServerRuntime
         }
 
         this.offlinePlayers[playerId] = 1;
+        var transition = this.presenceTracker.MarkDisconnected(playerId);
         Guid[] gameIds;
         lock (this.sharedTimeLock)
         {
@@ -285,6 +315,52 @@ public sealed class GameServerRuntime
         {
             this.HandleSharedTimeParticipantUnavailable(gameId, playerId, notify: true);
         }
+
+        if (transition.Previous != GamePresenceStatus.Disconnected)
+        {
+            var gameId = this.FindGameIdForPlayer(playerId);
+            if (gameId != Guid.Empty)
+            {
+                var lobby = this.FindLobbyForGame(gameId);
+                this.AddGameSystemNotice(gameId, $"{this.GetPlayerDisplayName(playerId, lobby)} disconnected. Their slot is held for 90 seconds.");
+            }
+        }
+
+        this.PublishPresenceChanged(playerId);
+    }
+
+    /// <summary>Recomputes idle presence and publishes auto-Away transitions.</summary>
+    /// <returns>Number of status transitions applied.</returns>
+    public int RefreshPresenceStates()
+    {
+        var transitions = this.presenceTracker.RefreshStatuses();
+        foreach (var (playerId, _) in transitions)
+        {
+            this.PublishPresenceChanged(playerId);
+        }
+
+        return transitions.Count;
+    }
+
+    /// <summary>Handles a lobby member whose rejoin grace expired.</summary>
+    /// <param name="lobbyId">Lobby id.</param>
+    /// <param name="playerId">Expired player id.</param>
+    public void NotifyLobbyMemberExpired(Guid lobbyId, Guid playerId)
+    {
+        if (!this.lobbyGameIds.TryGetValue(lobbyId, out var gameId))
+        {
+            return;
+        }
+
+        if (!this.sessionParticipants.TryGetValue(gameId, out var participants) ||
+            !participants.TryRemove(playerId, out _))
+        {
+            return;
+        }
+
+        var lobby = this.Lobbies.GetLobby(lobbyId);
+        this.AddGameSystemNotice(gameId, $"{this.GetPlayerDisplayName(playerId, lobby)}'s reconnection grace expired and they were removed from the session.");
+        this.NotifyGameSnapshot(gameId);
     }
 
     /// <summary>Gets the current lobby state tailored for a specific member, or null if not found.</summary>
@@ -345,6 +421,12 @@ public sealed class GameServerRuntime
     public async Task<object?> HandleAsync(object message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
+        var activityPlayerId = GetRequestPlayerId(message);
+        if (activityPlayerId != Guid.Empty && !IsReadOnlyPresenceRequest(message))
+        {
+            this.RecordPlayerActivity(activityPlayerId);
+        }
+
         if (this.TryBuildPreDispatchRejection(message, out var rejection))
         {
             return rejection;
@@ -380,6 +462,10 @@ public sealed class GameServerRuntime
             StartLobbyRequest request => this.HandleStartLobby(request),
             GetLobbyStateRequest request => this.HandleGetLobbyState(request),
             GetGameSnapshotRequest request => this.HandleGetGameSnapshot(request),
+            PingRequest request => this.HandlePing(request),
+            GameChatRequest request => await this.HandleGameChatAsync(request, cancellationToken),
+            GetGameChatRequest request => this.HandleGetGameChat(request),
+            SetPresenceRequest request => this.HandleSetPresence(request),
             ExplorationMoveRequest request => this.HandleExplorationMove(request),
             ExplorationSearchRequest request => this.HandleExplorationSearch(request),
             ExplorationDoorActionRequest request => this.HandleExplorationDoorAction(request),
@@ -1193,8 +1279,30 @@ public sealed class GameServerRuntime
         var result = request.LobbyId is { } lobbyId && lobbyId != Guid.Empty
             ? this.Lobbies.JoinLobby(lobbyId, request.PlayerId, request.DisplayName, role, request.Password)
             : this.Lobbies.JoinLobbyByCode(request.JoinCode ?? string.Empty, request.PlayerId, request.DisplayName, role, request.Password);
+        if (result.Success && result.Lobby is not null &&
+            result.Lobby.Status == LobbyStatus.InGame &&
+            this.lobbyGameIds.TryGetValue(result.Lobby.LobbyId, out var gameId) &&
+            this.sessionParticipants.TryGetValue(gameId, out var participants))
+        {
+            if (role == LobbyRole.Spectator)
+            {
+                participants[request.PlayerId] = SessionParticipantRole.Spectator;
+            }
+            else if (role == LobbyRole.LobbyOnly)
+            {
+                participants.TryRemove(request.PlayerId, out _);
+            }
+
+            var member = result.Lobby.Members.FirstOrDefault(candidate => candidate.PlayerId == request.PlayerId);
+            if (member is not null)
+            {
+                this.AddGameSystemNotice(gameId, $"{member.DisplayName} joined the session as {(member.Role == LobbyRole.Spectator ? "Spectator" : member.Role.ToString())}.");
+                this.NotifyGameSnapshot(gameId);
+            }
+        }
+
         return result.Success && result.Lobby is not null
-            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
+            ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby, request.PlayerId) }
             : Error(result.ErrorCode ?? "join_rejected", result.Error);
     }
 
@@ -1560,6 +1668,316 @@ public sealed class GameServerRuntime
         }
 
         return new LobbyStateUpdatedEvent { Lobby = this.ToMessage(lobby, request.PlayerId) };
+    }
+
+    private void RecordPlayerActivity(Guid playerId)
+    {
+        var transition = this.presenceTracker.RecordActivity(playerId);
+        if (transition.Changed)
+        {
+            this.PublishPresenceChanged(playerId);
+        }
+    }
+
+    private void PublishPresenceChanged(Guid playerId)
+    {
+        var gameId = this.FindGameIdForPlayer(playerId);
+        if (gameId != Guid.Empty)
+        {
+            this.NotifyGameSnapshot(gameId);
+        }
+
+        var lobby = this.Lobbies.FindLobbyForPlayer(playerId);
+        if (lobby is not null)
+        {
+            this.LobbyStateChanged?.Invoke(lobby.LobbyId);
+        }
+    }
+
+    private GamePresenceStatus GetPresenceStatusForPlayer(Guid playerId, bool? fallbackOnline = null)
+        => this.presenceTracker.GetStatus(playerId, fallbackOnline);
+
+    private static bool IsReadOnlyPresenceRequest(object message)
+        => message is GetGameSnapshotRequest
+            or GetCharacterDetailRequest
+            or GetQuestJournalRequest
+            or GetOverlandMapRequest
+            or OverlandTravelPreviewRequest
+            or GetMerchantInventoryRequest
+            or GetFactionsAndBountyRequest
+            or GetLevelUpOptionsRequest
+            or PreviewLevelUpRequest
+            or GetLobbyStateRequest
+            or GetGameChatRequest
+            or PingRequest
+            or SetPresenceRequest;
+
+    private object HandlePing(PingRequest request)
+    {
+        if (request.GameId != Guid.Empty &&
+            (!this.sessionParticipants.TryGetValue(request.GameId, out var participants) ||
+             !participants.ContainsKey(request.PlayerId)))
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        return new PingResponse
+        {
+            PlayerId = request.PlayerId,
+            ClientUtcTicks = request.ClientUtcTicks,
+            ServerUtcTicks = this.utcClock().Ticks,
+        };
+    }
+
+    private async Task<object> HandleGameChatAsync(GameChatRequest request, CancellationToken cancellationToken)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null ||
+            !this.sessionParticipants.TryGetValue(request.GameId, out var participants) ||
+            !participants.TryGetValue(request.PlayerId, out var senderRole))
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        if (request.Channel == GameChatChannel.System)
+        {
+            return Error("chat_rejected", "System messages are server-generated.");
+        }
+
+        var lobby = this.FindLobbyForGame(request.GameId);
+        var senderName = this.GetPlayerDisplayName(request.PlayerId, lobby);
+        Guid? recipientId = null;
+        string? recipientName = null;
+        if (request.Channel == GameChatChannel.Party)
+        {
+            if (senderRole != SessionParticipantRole.Player)
+            {
+                return Error("chat_rejected", "Spectators cannot send Party chat.");
+            }
+        }
+        else if (request.Channel == GameChatChannel.Whisper)
+        {
+            var resolved = await this.ResolveWhisperRecipientAsync(request.GameId, request.PlayerId, request.RecipientName, cancellationToken);
+            if (resolved.ErrorCode is not null)
+            {
+                return Error(resolved.ErrorCode, resolved.Error);
+            }
+
+            recipientId = resolved.RecipientId;
+            recipientName = resolved.RecipientName;
+        }
+        else
+        {
+            return Error("chat_rejected", $"Unsupported chat channel '{request.Channel}'.");
+        }
+
+        var text = SessionCommunicationStore.SanitizeText(request.Text);
+        if (text.Length == 0)
+        {
+            return Error("chat_rejected", "Message cannot be empty.");
+        }
+
+        if (text.Length > SessionCommunicationStore.MaxChatLength)
+        {
+            return Error("chat_rejected", $"Message exceeds {SessionCommunicationStore.MaxChatLength} characters.");
+        }
+
+        var now = this.utcClock();
+        if (!this.sessionCommunication.TryConsumeRate(request.GameId, request.PlayerId, now))
+        {
+            return Error("chat_rejected", "Chat rate limit exceeded.");
+        }
+
+        var message = new GameChatMessageEvent
+        {
+            MessageId = Guid.NewGuid(),
+            GameId = request.GameId,
+            SenderId = request.PlayerId,
+            SenderName = senderName,
+            SenderRole = senderRole == SessionParticipantRole.Player ? 0 : 1,
+            Channel = request.Channel,
+            RecipientId = recipientId,
+            RecipientName = recipientName,
+            Text = text,
+            GameElapsedSeconds = session.State.Clock.ElapsedSeconds,
+            TimestampUtcTicks = now.Ticks,
+            IsSystem = false,
+        };
+        this.sessionCommunication.AddMessage(request.GameId, message);
+        return message;
+    }
+
+    private async Task<(Guid? RecipientId, string? RecipientName, string? ErrorCode, string? Error)> ResolveWhisperRecipientAsync(
+        Guid gameId,
+        Guid senderId,
+        string? requestedName,
+        CancellationToken cancellationToken)
+    {
+        var name = requestedName?.Trim() ?? string.Empty;
+        if (name.Length == 0)
+        {
+            return (null, null, "whisper_target_not_found", "Whisper requires a session participant display name.");
+        }
+
+        var participants = this.sessionParticipants.TryGetValue(gameId, out var map)
+            ? map.Keys.ToArray()
+            : Array.Empty<Guid>();
+        var lobby = this.FindLobbyForGame(gameId);
+        var matches = participants
+            .Select(id => (Id: id, Name: this.GetPlayerDisplayName(id, lobby)))
+            .Where(candidate => string.Equals(candidate.Name.Trim(), name, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        if (matches.Length == 0)
+        {
+            return (null, null, "whisper_target_not_found", $"No session participant named '{name}'.");
+        }
+
+        if (matches.Length > 1)
+        {
+            var candidates = string.Join(", ", matches.Select(match => $"{match.Name} ({match.Id.ToString()[..8]})"));
+            return (null, null, "whisper_target_ambiguous", $"Multiple session participants match '{name}': {candidates}.");
+        }
+
+        var target = matches[0];
+        if (target.Id == senderId)
+        {
+            return (null, null, "whisper_self", "You cannot whisper yourself.");
+        }
+
+        if (await this.Social.HasBlockBetweenAsync(senderId, target.Id, cancellationToken))
+        {
+            return (null, null, "whisper_blocked", "Cannot whisper that player.");
+        }
+
+        return (target.Id, target.Name, null, null);
+    }
+
+    private object HandleGetGameChat(GetGameChatRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null ||
+            !this.sessionParticipants.TryGetValue(request.GameId, out var participants) ||
+            !participants.TryGetValue(request.PlayerId, out var viewerRole))
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var messages = this.sessionCommunication.GetVisibleHistory(
+            request.GameId,
+            request.PlayerId,
+            viewerRole == SessionParticipantRole.Player);
+        return new GameChatHistoryResponse { Messages = messages.ToArray() };
+    }
+
+    private object HandleSetPresence(SetPresenceRequest request)
+    {
+        if (!this.sessionParticipants.TryGetValue(request.GameId, out var participants) ||
+            !participants.ContainsKey(request.PlayerId))
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var transition = this.presenceTracker.SetManualAway(request.PlayerId, request.Away);
+        if (transition.Changed)
+        {
+            this.PublishPresenceChanged(request.PlayerId);
+        }
+
+        var lobby = this.FindLobbyForGame(request.GameId);
+        return new GamePresenceUpdatedEvent
+        {
+            PlayerId = request.PlayerId,
+            GameId = request.GameId,
+            DisplayName = this.GetPlayerDisplayName(request.PlayerId, lobby),
+            PresenceStatus = this.presenceTracker.GetStatus(request.PlayerId),
+            UpdatedAtTicks = this.utcClock().Ticks,
+        };
+    }
+
+    private void AddGameSystemNotice(Guid gameId, string text)
+    {
+        if (gameId == Guid.Empty || string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        var session = this.sessions.Values.FirstOrDefault(candidate => candidate.State.GameId == gameId);
+        var message = new GameChatMessageEvent
+        {
+            MessageId = Guid.NewGuid(),
+            GameId = gameId,
+            SenderId = Guid.Empty,
+            SenderName = "System",
+            SenderRole = 2,
+            Channel = GameChatChannel.System,
+            Text = text,
+            GameElapsedSeconds = session?.State.Clock.ElapsedSeconds ?? 0,
+            TimestampUtcTicks = this.utcClock().Ticks,
+            IsSystem = true,
+        };
+        this.sessionCommunication.AddMessage(gameId, message);
+        this.SessionEventProduced?.Invoke(gameId, message);
+    }
+
+    /// <summary>Gets authorized recipient player ids for a chat message push.</summary>
+    /// <param name="gameId">Game id.</param>
+    /// <param name="message">Chat message.</param>
+    /// <returns>Recipient player ids.</returns>
+    public IReadOnlyCollection<Guid> GetGameChatRecipientIds(Guid gameId, GameChatMessageEvent message)
+    {
+        if (!this.sessionParticipants.TryGetValue(gameId, out var participants))
+        {
+            return Array.Empty<Guid>();
+        }
+
+        return message.Channel switch
+        {
+            GameChatChannel.System => participants.Keys.ToArray(),
+            GameChatChannel.Party => participants
+                .Where(pair => pair.Value == SessionParticipantRole.Player)
+                .Select(pair => pair.Key)
+                .ToArray(),
+            GameChatChannel.Whisper => message.RecipientId is { } recipientId &&
+                                       recipientId != message.SenderId &&
+                                       participants.ContainsKey(recipientId)
+                ? new[] { recipientId }
+                : Array.Empty<Guid>(),
+            _ => Array.Empty<Guid>(),
+        };
+    }
+
+    /// <summary>Builds the authoritative participant/presence roster for a game session.</summary>
+    /// <param name="gameId">Game id.</param>
+    /// <returns>Participant DTOs.</returns>
+    public GameSessionParticipantMessage[] BuildSessionParticipantMessages(Guid gameId)
+    {
+        if (!this.sessionParticipants.TryGetValue(gameId, out var participants))
+        {
+            return Array.Empty<GameSessionParticipantMessage>();
+        }
+
+        var lobby = this.FindLobbyForGame(gameId);
+        var session = this.sessions.Values.FirstOrDefault(candidate => candidate.State.GameId == gameId);
+        var lobbyOrder = lobby?.Members
+            .Select((member, index) => (member.PlayerId, Order: index))
+            .ToDictionary(item => item.PlayerId, item => item.Order) ?? new Dictionary<Guid, int>();
+        return participants
+            .Select(pair =>
+            {
+                var member = lobby?.Members.FirstOrDefault(candidate => candidate.PlayerId == pair.Key);
+                return new GameSessionParticipantMessage
+                {
+                    PlayerId = pair.Key,
+                    DisplayName = member?.DisplayName ?? this.GetPlayerDisplayName(pair.Key, lobby),
+                    Role = pair.Value == SessionParticipantRole.Player ? 0 : 1,
+                    PresenceStatus = this.GetPresenceStatusForPlayer(pair.Key, member?.IsOnline),
+                    IsHost = member?.IsHost == true || session?.HostPlayerId == pair.Key,
+                };
+            })
+            .OrderBy(participant => participant.Role)
+            .ThenBy(participant => lobbyOrder.GetValueOrDefault(participant.PlayerId, int.MaxValue))
+            .ThenBy(participant => participant.DisplayName, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
     }
 
     private object HandleGetGameSnapshot(GetGameSnapshotRequest request)
@@ -4062,7 +4480,12 @@ public sealed class GameServerRuntime
     }
 
     private static bool IsSpectatorAllowedRequest(object message)
-        => message is GetGameSnapshotRequest or LeaveGameRequest;
+        => message is GetGameSnapshotRequest
+            or LeaveGameRequest
+            or PingRequest
+            or GameChatRequest
+            or GetGameChatRequest
+            or SetPresenceRequest;
 
     private static bool IsAllowedWhileSharedTimePending(object message)
         => message is GetGameSnapshotRequest
@@ -4078,7 +4501,11 @@ public sealed class GameServerRuntime
             or GetMerchantInventoryRequest
             or GetFactionsAndBountyRequest
             or GetLevelUpOptionsRequest
-            or PreviewLevelUpRequest;
+            or PreviewLevelUpRequest
+            or PingRequest
+            or GameChatRequest
+            or GetGameChatRequest
+            or SetPresenceRequest;
 
     private static bool IsControlledCharacterOptionalRequest(object message)
         => message is GetGameSnapshotRequest
@@ -4094,7 +4521,11 @@ public sealed class GameServerRuntime
             or GetMerchantInventoryRequest
             or GetFactionsAndBountyRequest
             or GetLevelUpOptionsRequest
-            or PreviewLevelUpRequest;
+            or PreviewLevelUpRequest
+            or PingRequest
+            or GameChatRequest
+            or GetGameChatRequest
+            or SetPresenceRequest;
 
     private static Guid GetRequestPlayerId(object message)
     {
@@ -4326,6 +4757,7 @@ public sealed class GameServerRuntime
         var sessionContent = this.GetContentForGame(state.GameId);
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
         snapshot.TrackedQuest = this.BuildTrackedQuestMessage(state, sessionContent, world);
+        snapshot.SessionParticipants = this.BuildSessionParticipantMessages(state.GameId);
         if (state.ProceduralWorld is not null)
         {
             snapshot.ViewMode = string.IsNullOrWhiteSpace(state.CurrentSceneId) ? GameViewMode.Overland : GameViewMode.LocalScene;
@@ -4796,7 +5228,21 @@ public sealed class GameServerRuntime
 
     private object HandleKickLobbyMember(KickLobbyMemberRequest request)
     {
+        var previousLobby = this.Lobbies.GetLobby(request.LobbyId);
+        var kickedName = previousLobby?.Members
+            .FirstOrDefault(member => member.PlayerId == request.TargetPlayerId)?.DisplayName;
         var result = this.Lobbies.KickMember(request.LobbyId, request.PlayerId, request.TargetPlayerId);
+        if (result.Success && result.Lobby is not null &&
+            result.Lobby.Status == LobbyStatus.InGame &&
+            this.lobbyGameIds.TryGetValue(result.Lobby.LobbyId, out var gameId) &&
+            this.sessionParticipants.TryGetValue(gameId, out var participants))
+        {
+            participants.TryRemove(request.TargetPlayerId, out _);
+            this.HandleSharedTimeParticipantUnavailable(gameId, request.TargetPlayerId, notify: false);
+            this.AddGameSystemNotice(gameId, $"{kickedName ?? "A player"} was removed from the session.");
+            this.NotifyGameSnapshot(gameId);
+        }
+
         return result.Success && result.Lobby is not null
             ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
@@ -5141,6 +5587,7 @@ public sealed class GameServerRuntime
                     StagedCharacterClassId = charClass,
                     StagedCharacterSpeciesId = charSpecies,
                     StagedCharacterLevel = charLevel,
+                    PresenceStatus = this.GetPresenceStatusForPlayer(m.PlayerId, m.IsOnline),
                 };
             }).ToArray(),
             ActiveGameId = this.lobbyGameIds.TryGetValue(lobby.LobbyId, out var gameId) ? gameId : null,
@@ -5677,10 +6124,14 @@ public sealed class GameServerRuntime
         else
         {
             this.sessionParticipants[request.GameId] = participants;
-            if (pendingChanged)
-            {
-                this.NotifyGameSnapshot(request.GameId);
-            }
+            this.AddGameSystemNotice(request.GameId, $"{this.GetPlayerDisplayName(request.PlayerId, lobby)} left the session.");
+            _ = pendingChanged;
+            this.NotifyGameSnapshot(request.GameId);
+        }
+
+        if (endsSession)
+        {
+            this.sessionCommunication.Clear(request.GameId);
         }
 
         var sessionEnded = endsSession || !this.sessionParticipants.TryGetValue(request.GameId, out var remaining) || remaining.IsEmpty;

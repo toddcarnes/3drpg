@@ -94,6 +94,9 @@ internal static class KeyActions
     /// <summary>Continue interrupted travel.</summary>
     public const string ContinueTravel = "continue_travel";
 
+    /// <summary>Open in-game chat input.</summary>
+    public const string OpenChat = "open_chat";
+
     /// <summary>Open the quest journal.</summary>
     public const string Journal = "journal";
 
@@ -181,6 +184,7 @@ internal static class KeyActions
         new KeyActionDefinition(DropIn, "Drop into Wilderness", "Overland", KeyContext.Overland, "X"),
         new KeyActionDefinition(CyclePace, "Cycle Travel Pace", "Overland", KeyContext.Overland, "P"),
         new KeyActionDefinition(ContinueTravel, "Continue Interrupted Travel", "Overland", KeyContext.Overland, "T"),
+        new KeyActionDefinition(OpenChat, "Open In-Game Chat", "Shared", AllPlay, "/"),
         new KeyActionDefinition(Journal, "Quest Journal", "Shared", AllPlay, "J"),
         new KeyActionDefinition(Factions, "Factions & Law", "Shared", AllPlay, "K"),
         new KeyActionDefinition(Save, "Save Game", "Shared", AllPlay, "V"),

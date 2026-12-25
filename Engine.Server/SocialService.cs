@@ -675,6 +675,36 @@ public sealed class SocialService
         }
     }
 
+    /// <summary>Checks whether either player has blocked the other.</summary>
+    /// <param name="a">First player id.</param>
+    /// <param name="b">Second player id.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>True when a block exists in either direction.</returns>
+    public async Task<bool> HasBlockBetweenAsync(Guid a, Guid b, CancellationToken cancellationToken = default)
+    {
+        if (a == b || string.IsNullOrWhiteSpace(this.databasePath))
+        {
+            return false;
+        }
+
+        await this.gate.WaitAsync(cancellationToken);
+        try
+        {
+            if (!File.Exists(this.databasePath))
+            {
+                return false;
+            }
+
+            await using var connection = await OpenAsync(this.databasePath, cancellationToken);
+            await EnsureSchemaAsync(connection, cancellationToken);
+            return await IsBlockedEitherWayAsync(connection, a, b, cancellationToken);
+        }
+        finally
+        {
+            this.gate.Release();
+        }
+    }
+
     /// <summary>Removes a block relationship.</summary>
     /// <param name="playerId">Blocking player id.</param>
     /// <param name="targetId">Blocked player id.</param>

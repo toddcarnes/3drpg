@@ -200,6 +200,34 @@ public sealed class LobbyService
         }
     }
 
+    /// <summary>Finds the active lobby containing a player, if any.</summary>
+    /// <param name="playerId">Player id.</param>
+    /// <returns>Lobby state or null.</returns>
+    public LobbyState? FindLobbyForPlayer(Guid playerId)
+    {
+        lock (this.gate)
+        {
+            return this.lobbies.Values
+                .Where(runtime => runtime.State.Status != LobbyStatus.Closed &&
+                                  runtime.State.Members.Any(member => member.PlayerId == playerId))
+                .Select(runtime => runtime.State)
+                .FirstOrDefault();
+        }
+    }
+
+    /// <summary>Gets snapshots of all active (non-closed) lobbies.</summary>
+    /// <returns>Active lobby states.</returns>
+    public IReadOnlyList<LobbyState> GetActiveLobbies()
+    {
+        lock (this.gate)
+        {
+            return this.lobbies.Values
+                .Where(runtime => runtime.State.Status != LobbyStatus.Closed)
+                .Select(runtime => runtime.State)
+                .ToArray();
+        }
+    }
+
     /// <summary>Gets a lobby state by id.</summary>
     /// <param name="lobbyId">Lobby id.</param>
     /// <returns>Lobby state, or null.</returns>

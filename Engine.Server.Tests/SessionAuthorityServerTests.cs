@@ -742,6 +742,323 @@ public sealed class SessionAuthorityServerTests : IDisposable
         Assert.DoesNotContain(this.runtime.Sessions.Values, candidate => candidate.State.GameId == coop.GameId);
     }
 
+    [Fact]
+    public async Task GameChat_EnforcesChannelsPrivacySanitizationBlocksPresenceAndSystemNotices()
+    {
+        var coop = await this.StartCoopAsync("chat", withSpectator: true, withLobbyOnly: true);
+        var host = coop.Host;
+        var guest = coop.Guest;
+        var spectator = coop.Spectator!;
+
+        var party = Assert.IsType<GameChatMessageEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "  hello\u0007 world  ",
+        }));
+        Assert.Equal("hello world", party.Text);
+        Assert.Equal(host.PlayerId, party.SenderId);
+        Assert.Equal(host.DisplayName, party.SenderName);
+        Assert.Equal(0, party.SenderRole);
+        Assert.Equal(GameChatChannel.Party, party.Channel);
+        Assert.False(party.IsSystem);
+
+        var guestHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(guestHistory.Messages, message => message.MessageId == party.MessageId);
+        var spectatorHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = spectator.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.DoesNotContain(spectatorHistory.Messages, message => message.MessageId == party.MessageId);
+
+        var spectatorParty = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = spectator.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "not allowed",
+        }));
+        Assert.Equal("chat_rejected", spectatorParty.Code);
+
+        var whisper = Assert.IsType<GameChatMessageEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = spectator.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Whisper,
+            RecipientName = guest.DisplayName,
+            Text = "psst",
+        }));
+        Assert.Equal(guest.PlayerId, whisper.RecipientId);
+        Assert.Equal(guest.DisplayName, whisper.RecipientName);
+        Assert.Equal(1, whisper.SenderRole);
+        Assert.Equal(GameChatChannel.Whisper, whisper.Channel);
+
+        var hostHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.DoesNotContain(hostHistory.Messages, message => message.MessageId == whisper.MessageId);
+        guestHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(guestHistory.Messages, message => message.MessageId == whisper.MessageId);
+        spectatorHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = spectator.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(spectatorHistory.Messages, message => message.MessageId == whisper.MessageId);
+
+        var selfWhisper = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Whisper,
+            RecipientName = host.DisplayName,
+            Text = "me",
+        }));
+        Assert.Equal("whisper_self", selfWhisper.Code);
+        var unknownWhisper = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Whisper,
+            RecipientName = "Nobody",
+            Text = "hi",
+        }));
+        Assert.Equal("whisper_target_not_found", unknownWhisper.Code);
+        var systemChat = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.System,
+            Text = "fake system",
+        }));
+        Assert.Equal("chat_rejected", systemChat.Code);
+        var emptyChat = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "   ",
+        }));
+        Assert.Equal("chat_rejected", emptyChat.Code);
+        var longChat = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = new string('x', 501),
+        }));
+        Assert.Equal("chat_rejected", longChat.Code);
+
+        await this.runtime.HandleAsync(new BlockPlayerMessage
+        {
+            PlayerId = guest.PlayerId,
+            TargetPlayerId = host.PlayerId,
+        });
+        var blocked = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Whisper,
+            RecipientName = host.DisplayName,
+            Text = "blocked attempt",
+        }));
+        Assert.Equal("whisper_blocked", blocked.Code);
+        Assert.Equal("Cannot whisper that player.", blocked.Message);
+
+        var snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Equal(3, snapshot.SessionParticipants.Length);
+        Assert.Contains(snapshot.SessionParticipants, participant =>
+            participant.PlayerId == host.PlayerId &&
+            participant.Role == 0 &&
+            participant.IsHost &&
+            participant.PresenceStatus == GamePresenceStatus.Online);
+        Assert.Contains(snapshot.SessionParticipants, participant =>
+            participant.PlayerId == spectator.PlayerId &&
+            participant.Role == 1 &&
+            participant.PresenceStatus == GamePresenceStatus.Online);
+
+        var away = Assert.IsType<GamePresenceUpdatedEvent>(await this.runtime.HandleAsync(new SetPresenceRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Away = true,
+        }));
+        Assert.Equal(GamePresenceStatus.Away, away.PresenceStatus);
+        var awaySnapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Equal(GamePresenceStatus.Away, awaySnapshot.SessionParticipants.Single(participant => participant.PlayerId == host.PlayerId).PresenceStatus);
+        var awayLobby = Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new GetLobbyStateRequest
+        {
+            PlayerId = guest.PlayerId,
+            LobbyId = coop.LobbyId,
+        }));
+        Assert.Equal(GamePresenceStatus.Away, awayLobby.Lobby.Members.Single(member => member.PlayerId == host.PlayerId).PresenceStatus);
+
+        // Read-only requests do not clear Away; a real chat/gameplay action does.
+        _ = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Equal(GamePresenceStatus.Away, snapshot.SessionParticipants.Single(participant => participant.PlayerId == host.PlayerId).PresenceStatus);
+        _ = Assert.IsType<GameChatMessageEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "back",
+        }));
+        snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Equal(GamePresenceStatus.Online, snapshot.SessionParticipants.Single(participant => participant.PlayerId == host.PlayerId).PresenceStatus);
+
+        // Auto-Away after idle threshold.
+        this.runtime.PresenceAwayThreshold = TimeSpan.FromMilliseconds(20);
+        await Task.Delay(80);
+        Assert.True(this.runtime.RefreshPresenceStates() >= 1);
+        snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Equal(GamePresenceStatus.Away, snapshot.SessionParticipants.Single(participant => participant.PlayerId == host.PlayerId).PresenceStatus);
+        this.runtime.PresenceAwayThreshold = TimeSpan.FromMinutes(5);
+        _ = Assert.IsType<GameChatMessageEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "online again",
+        }));
+
+        // Disconnect/reconnect system notices and presence.
+        this.runtime.NotifyPlayerDisconnected(guest.PlayerId);
+        snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Equal(GamePresenceStatus.Disconnected, snapshot.SessionParticipants.Single(participant => participant.PlayerId == guest.PlayerId).PresenceStatus);
+        hostHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(hostHistory.Messages, message => message.IsSystem && message.Text.Contains("disconnected", StringComparison.OrdinalIgnoreCase));
+        this.runtime.NotifyPlayerConnected(guest.PlayerId);
+        snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Equal(GamePresenceStatus.Online, snapshot.SessionParticipants.Single(participant => participant.PlayerId == guest.PlayerId).PresenceStatus);
+        hostHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(hostHistory.Messages, message => message.IsSystem && message.Text.Contains("reconnected", StringComparison.OrdinalIgnoreCase));
+
+        // Late spectator join in InGame emits a system notice and registers presence.
+        var late = await this.CreateProfileAsync("chat-late");
+        Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new JoinLobbyRequest
+        {
+            PlayerId = late.PlayerId,
+            LobbyId = coop.LobbyId,
+            DisplayName = late.DisplayName,
+            Role = 1,
+        }));
+        snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(snapshot.SessionParticipants, participant => participant.PlayerId == late.PlayerId && participant.Role == 1);
+        hostHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(hostHistory.Messages, message => message.IsSystem && message.Text.Contains("joined the session as Spectator", StringComparison.OrdinalIgnoreCase));
+        this.runtime.NotifyLobbyMemberExpired(coop.LobbyId, late.PlayerId);
+        hostHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(hostHistory.Messages, message => message.IsSystem && message.Text.Contains("grace expired", StringComparison.OrdinalIgnoreCase));
+
+        // Rate limit (20 per rolling minute).
+        for (var i = 0; i < 20; i++)
+        {
+            Assert.IsType<GameChatMessageEvent>(await this.runtime.HandleAsync(new GameChatRequest
+            {
+                PlayerId = guest.PlayerId,
+                GameId = coop.GameId,
+                Channel = GameChatChannel.Party,
+                Text = $"msg {i}",
+            }));
+        }
+
+        var rateLimited = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GameChatRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "one too many",
+        }));
+        Assert.Equal("chat_rejected", rateLimited.Code);
+        Assert.Contains("rate limit", rateLimited.Message, StringComparison.OrdinalIgnoreCase);
+
+        // Leaving emits a system notice to remaining participants.
+        var guestLeave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.True(guestLeave.Success);
+        Assert.False(guestLeave.SessionEnded);
+        hostHistory = Assert.IsType<GameChatHistoryResponse>(await this.runtime.HandleAsync(new GetGameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.Contains(hostHistory.Messages, message => message.IsSystem && message.Text.Contains("left the session", StringComparison.OrdinalIgnoreCase));
+        snapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        }));
+        Assert.DoesNotContain(snapshot.SessionParticipants, participant => participant.PlayerId == guest.PlayerId);
+    }
+
     private async Task<GameSnapshotResponse> WaitForNoPendingAsync(Guid playerId, Guid gameId)
     {
         GameSnapshotResponse? snapshot = null;

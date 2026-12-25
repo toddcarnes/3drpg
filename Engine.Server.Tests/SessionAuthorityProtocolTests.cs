@@ -146,6 +146,86 @@ public sealed class SessionAuthorityProtocolTests
     }
 
     [Fact]
+    public void GameCommunicationMessages_RoundTrip()
+    {
+        var playerId = Guid.NewGuid();
+        var gameId = Guid.NewGuid();
+        var recipientId = Guid.NewGuid();
+
+        var request = RoundTrip(new GameChatRequest
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            Channel = GameChatChannel.Whisper,
+            RecipientName = "Mira",
+            Text = "hello",
+        });
+        Assert.Equal(GameChatChannel.Whisper, request.Channel);
+        Assert.Equal("Mira", request.RecipientName);
+        Assert.Equal("hello", request.Text);
+
+        var chat = RoundTrip(new GameChatMessageEvent
+        {
+            MessageId = Guid.NewGuid(),
+            GameId = gameId,
+            SenderId = playerId,
+            SenderName = "Aria",
+            SenderRole = 0,
+            Channel = GameChatChannel.Whisper,
+            RecipientId = recipientId,
+            RecipientName = "Mira",
+            Text = "psst",
+            GameElapsedSeconds = 42,
+            TimestampUtcTicks = 1234567,
+        });
+        Assert.Equal(recipientId, chat.RecipientId);
+        Assert.Equal("Mira", chat.RecipientName);
+        Assert.Equal(42, chat.GameElapsedSeconds);
+
+        var history = RoundTrip(new GameChatHistoryResponse { Messages = new[] { chat } });
+        Assert.Single(history.Messages);
+        Assert.Equal(gameId, RoundTrip(new GetGameChatRequest { PlayerId = playerId, GameId = gameId }).GameId);
+
+        var presence = RoundTrip(new SetPresenceRequest { PlayerId = playerId, GameId = gameId, Away = true });
+        Assert.True(presence.Away);
+        var presenceEvent = RoundTrip(new GamePresenceUpdatedEvent
+        {
+            PlayerId = playerId,
+            GameId = gameId,
+            DisplayName = "Aria",
+            PresenceStatus = GamePresenceStatus.Away,
+            UpdatedAtTicks = 99,
+        });
+        Assert.Equal(GamePresenceStatus.Away, presenceEvent.PresenceStatus);
+
+        var ping = RoundTrip(new PingRequest { PlayerId = playerId, GameId = gameId, ClientUtcTicks = 111 });
+        Assert.Equal(111, ping.ClientUtcTicks);
+        var pong = RoundTrip(new PingResponse { PlayerId = playerId, ClientUtcTicks = 111, ServerUtcTicks = 222 });
+        Assert.Equal(222, pong.ServerUtcTicks);
+
+        var participant = RoundTrip(new GameSessionParticipantMessage
+        {
+            PlayerId = playerId,
+            DisplayName = "Aria",
+            Role = 1,
+            PresenceStatus = GamePresenceStatus.Disconnected,
+            IsHost = true,
+        });
+        Assert.Equal(GamePresenceStatus.Disconnected, participant.PresenceStatus);
+        Assert.True(participant.IsHost);
+        var snapshot = RoundTrip(new GameSnapshotResponse { SessionParticipants = new[] { participant } });
+        Assert.Single(snapshot.SessionParticipants);
+
+        var lobbyMember = RoundTrip(new LobbyMemberMessage
+        {
+            PlayerId = playerId,
+            DisplayName = "Aria",
+            PresenceStatus = GamePresenceStatus.Away,
+        });
+        Assert.Equal(GamePresenceStatus.Away, lobbyMember.PresenceStatus);
+    }
+
+    [Fact]
     public void QuestGuidanceAndTravelPreviewMessages_RoundTrip()
     {
         var playerId = Guid.NewGuid();

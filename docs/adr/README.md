@@ -35,3 +35,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0029](0029-combat-action-wiring-feedback-parity.md) | Combat Action Wiring and Feedback Parity |
 | [0030](0030-rest-defeat-recovery-flow.md) | Rest, Defeat & Recovery Flow |
 | [0031](0031-quest-guidance-overland-travel-clarity.md) | Quest Guidance & Overland Travel Clarity |
+| [0032](0032-multiplayer-communication-presence.md) | Multiplayer Communication & Presence |

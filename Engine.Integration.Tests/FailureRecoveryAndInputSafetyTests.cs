@@ -217,6 +217,65 @@ public sealed class FailureRecoveryAndInputSafetyTests : IDisposable
         }));
         Assert.Equal(started.GameId, resumedSnapshot.GameId);
         Assert.Equal(2, resumedSnapshot.ActiveParty.Length);
+
+        var partyChat = Assert.IsType<GameChatMessageEvent>(await resumedHost.SendAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = started.GameId,
+            Channel = GameChatChannel.Party,
+            Text = "welcome back",
+        }));
+        Assert.Equal("welcome back", partyChat.Text);
+        var pushedParty = await WaitForChatPushAsync(guestClient, chat => chat.MessageId == partyChat.MessageId);
+        Assert.NotNull(pushedParty);
+        var guestHistory = Assert.IsType<GameChatHistoryResponse>(await guestClient.SendAsync(new GetGameChatRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Contains(guestHistory.Messages, chat => chat.MessageId == partyChat.MessageId);
+
+        var whisper = Assert.IsType<GameChatMessageEvent>(await resumedHost.SendAsync(new GameChatRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = started.GameId,
+            Channel = GameChatChannel.Whisper,
+            RecipientName = guest.DisplayName,
+            Text = "private",
+        }));
+        Assert.Equal(guest.PlayerId, whisper.RecipientId);
+        var pushedWhisper = await WaitForChatPushAsync(guestClient, chat => chat.MessageId == whisper.MessageId);
+        Assert.NotNull(pushedWhisper);
+        Assert.Contains(guestHistory.Messages, chat => chat.MessageId == partyChat.MessageId);
+
+        var pong = Assert.IsType<PingResponse>(await resumedHost.SendAsync(new PingRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = started.GameId,
+            ClientUtcTicks = 123,
+        }));
+        Assert.Equal(123, pong.ClientUtcTicks);
+        Assert.NotEqual(0, pong.ServerUtcTicks);
+    }
+
+    private static async Task<GameChatMessageEvent?> WaitForChatPushAsync(
+        GameServerClient client,
+        Func<GameChatMessageEvent, bool> predicate)
+    {
+        for (var i = 0; i < 80; i++)
+        {
+            while (client.TryDequeuePush(out var pushed))
+            {
+                if (pushed is GameChatMessageEvent chat && predicate(chat))
+                {
+                    return chat;
+                }
+            }
+
+            await Task.Delay(25);
+        }
+
+        return null;
     }
 
     private static async Task<LobbyStateMessage?> WaitForLobbyPushAsync(

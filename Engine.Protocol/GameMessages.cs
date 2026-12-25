@@ -451,6 +451,10 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets server-computed tracked quest guidance summary, if any.</summary>
     [Key(33)]
     public GameTrackedQuestMessage? TrackedQuest { get; set; }
+
+    /// <summary>Gets or sets session participants with roles and presence status.</summary>
+    [Key(34)]
+    public GameSessionParticipantMessage[] SessionParticipants { get; set; } = Array.Empty<GameSessionParticipantMessage>();
 }
 
 /// <summary>Compact tracked-quest guidance summary embedded in game snapshots.</summary>

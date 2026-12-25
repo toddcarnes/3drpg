@@ -188,6 +188,7 @@ internal static class TuiHelpSurface
             "GLOBAL KEYS",
             $"  Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 (fixed)",
             $"  Pause / System Menu: {bindings.FormatKey(KeyActions.Pause)} or Esc (fixed in gameplay)",
+            $"  In-game Chat: {bindings.FormatKey(KeyActions.OpenChat)} (default Party; type /help for whisper/away commands)",
             "  Menu navigation (fixed): Up/Down or number keys + Enter; Esc closes/cancels",
             string.Empty,
         };
@@ -231,6 +232,7 @@ internal static class TuiHelpSurface
             case TuiHelpContext.Observer:
                 lines.Add("SPECTATOR / OBSERVER");
                 lines.Add("  F (fixed): change follow target");
+                lines.Add($"  In-game Chat: {bindings.FormatKey(KeyActions.OpenChat)} (whisper session participants; /help for commands)");
                 lines.Add("  Pause menu: change settings, open help, or stop watching.");
                 break;
         }
@@ -287,6 +289,7 @@ internal static class TuiOnboardingText
             $"Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 | Pause menu: {bindings.FormatKey(KeyActions.Pause)} or Esc",
             "The pause menu can Save Game, open Settings/Help, or Leave Game safely (autosave/exit safety).",
             "Use the ACTIONS panel for current controls; arrow keys or WASD move in local scenes and overland.",
+            $"Open in-game chat with {bindings.FormatKey(KeyActions.OpenChat)} (Party text, /w Name message whisper, /help commands).",
             "Your character is saved to the vault and game progress autosaves as you play. Defeat is never saved; the host can retry from the latest checkpoint.",
         };
 }
