@@ -128,8 +128,10 @@ public sealed class ProtocolRoundTripTests
         Assert.NotNull(combatSnapshotResult.PendingReaction);
         Assert.Equal("Opportunity attack against Hero", combatSnapshotResult.PendingReaction!.Summary);
 
-        var snapshot = new GameSnapshotResponse { TerrainCodes = new[] { ".~#", "..." } };
-        Assert.Equal(new[] { ".~#", "..." }, RoundTrip(snapshot).TerrainCodes);
+        var snapshot = new GameSnapshotResponse { TerrainCodes = new[] { ".~#", "..." }, IsTutorialCampaign = true };
+        var snapshotResult = RoundTrip(snapshot);
+        Assert.Equal(new[] { ".~#", "..." }, snapshotResult.TerrainCodes);
+        Assert.True(snapshotResult.IsTutorialCampaign);
 
         var action = new CombatSpecialActionRequest
         {

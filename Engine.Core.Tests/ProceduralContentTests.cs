@@ -348,7 +348,7 @@ public sealed class ProceduralContentTests
         var contentRoot = ResolveContentRoot();
         var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
         var proceduralDir = Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId);
-        var authoredDir = Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId);
+        var authoredDir = Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId);
 
         var proceduralPack = ContentPackLoader.ReadDescriptor(proceduralDir, isBuiltIn: true);
         var authoredPack = ContentPackLoader.ReadDescriptor(authoredDir, isBuiltIn: true);

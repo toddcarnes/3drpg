@@ -58,7 +58,7 @@ public sealed class LevelUpServiceTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Level Up Table", SceneId = "watchtower-village" },
+            Settings = new LobbySettingsMessage { Name = "Level Up Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village" },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new AssignLobbyCharacterRequest
         {

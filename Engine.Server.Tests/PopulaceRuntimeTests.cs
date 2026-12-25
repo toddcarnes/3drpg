@@ -167,7 +167,7 @@ public sealed class PopulaceRuntimeTests : IDisposable
             {
                 var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(candidate, "Base"), isBuiltIn: true);
                 var authoredPack = ContentPackLoader.ReadDescriptor(
-                    Path.Combine(candidate, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId),
+                    Path.Combine(candidate, "Campaigns", CoreProtectedContent.TutorialCampaignId),
                     isBuiltIn: true);
                 var composed = ContentPackLoader.Compose(new[] { basePack, authoredPack }, validateDomainRules: true);
                 if (!composed.Success || composed.Content is null)

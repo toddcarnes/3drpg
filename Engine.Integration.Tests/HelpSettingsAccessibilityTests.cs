@@ -47,6 +47,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.False(defaults.WelcomeSeen);
         Assert.False(defaults.SoloCreationHintSeen);
         Assert.False(defaults.GameplayHintSeen);
+        Assert.False(defaults.TutorialBriefingSeen);
 
         var customized = new ClientSettings
         {
@@ -61,6 +62,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
             WelcomeSeen = true,
             SoloCreationHintSeen = true,
             GameplayHintSeen = true,
+            TutorialBriefingSeen = true,
         };
         Assert.True(store.TrySave(customized, out var saveError), saveError);
         Assert.True(File.Exists(settingsPath));
@@ -79,6 +81,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.True(reloaded.WelcomeSeen);
         Assert.True(reloaded.SoloCreationHintSeen);
         Assert.True(reloaded.GameplayHintSeen);
+        Assert.True(reloaded.TutorialBriefingSeen);
 
         File.WriteAllText(settingsPath, "{ not valid json");
         var corrupt = store.Load();

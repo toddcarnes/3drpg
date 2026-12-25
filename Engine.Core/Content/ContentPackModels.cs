@@ -106,7 +106,8 @@ public sealed record CampaignMetadata(
     bool AllowVaultImport = true,
     LevelRange? AllowedImportLevelRange = null,
     IReadOnlyList<string>? Tags = null,
-    GeneratedWorldOriginDefinition? GeneratedWorldOrigin = null);
+    GeneratedWorldOriginDefinition? GeneratedWorldOrigin = null,
+    IReadOnlyList<string>? StartingQuestIds = null);
 
 /// <summary>Mod-specific compatibility metadata inside pack.json (optional, allowed only when Kind == Mod).</summary>
 /// <param name="CompatibleWorldModes">Optional list of world modes this mod supports. When null or empty, compatible with all world modes unless restricted by target campaigns or campaign dependencies.</param>
@@ -203,11 +204,14 @@ public static class CoreProtectedContent
     /// <summary>Default built-in Base Rules pack id.</summary>
     public const string DefaultBasePackId = "base-srd";
 
-    /// <summary>Default built-in authored starter campaign id.</summary>
-    public const string DefaultStarterCampaignId = "watchtower-frontier";
+    /// <summary>Default built-in authored tutorial campaign id.</summary>
+    public const string TutorialCampaignId = "watchtower-frontier";
 
     /// <summary>Default built-in procedural roguelike campaign id.</summary>
     public const string DefaultProceduralCampaignId = "endless-frontier";
+
+    /// <summary>Default main-game campaign id (procedural Endless Frontier).</summary>
+    public const string DefaultCampaignId = DefaultProceduralCampaignId;
 
     /// <summary>The 18 built-in SRD skill IDs protected from removal.</summary>
     public static readonly IReadOnlySet<string> ProtectedSkillIds = new HashSet<string>(StringComparer.Ordinal)

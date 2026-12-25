@@ -130,8 +130,8 @@ public sealed class JsonContentLoader : IContentLoader
         }
 
         // Multi-pack Content root (Content/Base/pack.json + optional Campaigns/watchtower-frontier):
-        // compose Base + default starter campaign so legacy callers and tests loading "Content"
-        // transparently get the full composed content stack.
+        // compose Base + the authored tutorial campaign so legacy callers and tests loading "Content"
+        // transparently get the authored content stack. This is a legacy/test convenience, not the main-game default.
         var basePackManifest = Path.Combine(this.contentRoot, "Base", "pack.json");
         if (File.Exists(basePackManifest) && !Directory.Exists(Path.Combine(this.contentRoot, "Classes")))
         {
@@ -139,7 +139,7 @@ public sealed class JsonContentLoader : IContentLoader
             {
                 ContentPackLoader.ReadDescriptor(Path.Combine(this.contentRoot, "Base"), isBuiltIn: true),
             };
-            var defaultCampaignDir = Path.Combine(this.contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId);
+            var defaultCampaignDir = Path.Combine(this.contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId);
             if (File.Exists(Path.Combine(defaultCampaignDir, "pack.json")))
             {
                 packs.Add(ContentPackLoader.ReadDescriptor(defaultCampaignDir, isBuiltIn: true));

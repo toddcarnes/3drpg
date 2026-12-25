@@ -433,7 +433,7 @@ public sealed class InventoryMerchantServerTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = username + " Table", SceneId = "watchtower-village" },
+            Settings = new LobbySettingsMessage { Name = username + " Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village" },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new AssignLobbyCharacterRequest
         {

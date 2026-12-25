@@ -90,7 +90,9 @@
 
 **Guided Solo Entry**: The streamlined `Play Solo` flow: choose or inline-create a vault character -> compact defaulted World Setup (Start Game, Change Campaign, Customize World) -> validate load order, create/stage/ready/start the solo lobby directly into gameplay without the lobby menu. Co-op lobby ceremony is unchanged.
 
-**Tutorial Campaign**: A Campaign pack tagged `tutorial` in campaign metadata; excluded from default solo World Setup selection and clearly marked `[Tutorial]` in campaign menus. Watchtower Frontier is temporarily tagged tutorial pending #90.
+**Tutorial Campaign**: A Campaign pack tagged `tutorial` in campaign metadata; excluded from default solo World Setup selection and clearly marked as Tutorial in campaign menus. Watchtower Frontier Tutorial (`watchtower-frontier`) is the built-in guided Tutorial campaign, with authored onboarding objectives and an auto-started tracked tutorial quest.
+**Starting Quest**: An authored quest id listed in a Campaign pack's `startingQuestIds` metadata; the server starts and (when none is tracked) tracks it at session start using the existing quest runtime and persists it in the world-runtime snapshot.
+**Guided Tutorial Quest**: The auto-tracked `watchtower-tutorial` quest (“Welcome to Watchtower Village”) that walks through meeting Captain Bren, accepting the watchtower job, preparing in the village, clearing the Collapsed Watchtower (with an optional ledger search), reporting back, and completing the tutorial; it preserves the separate Clear the Collapsed Watchtower job quest and its rewards.
 
 **Language**: A spoken, signed, or secret tongue from the SRD Standard or Rare language tables; every character begins with Common plus two Standard languages, with additional languages granted by features or backgrounds.
 

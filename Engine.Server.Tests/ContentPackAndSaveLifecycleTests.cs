@@ -347,7 +347,7 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
         Assert.DoesNotContain(procMods, m => m.Id == "watchtower-expansion");
         Assert.DoesNotContain(procMods, m => m.Id == "watchtower-submod");
 
-        var authoredMods = registry.GetCompatibleMods(CoreProtectedContent.DefaultStarterCampaignId);
+        var authoredMods = registry.GetCompatibleMods(CoreProtectedContent.TutorialCampaignId);
         Assert.Contains(authoredMods, m => m.Id == "universal-relics");
         Assert.Contains(authoredMods, m => m.Id == "watchtower-expansion");
         Assert.Contains(authoredMods, m => m.Id == "watchtower-submod");
@@ -402,7 +402,7 @@ public sealed class ContentPackAndSaveLifecycleTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             KindFilter = "mod",
-            CompatibleWithCampaignId = CoreProtectedContent.DefaultStarterCampaignId,
+            CompatibleWithCampaignId = CoreProtectedContent.TutorialCampaignId,
         }));
         Assert.Contains(authoredModsResp.Packs, p => p.Id == "universal-gear");
         Assert.Contains(authoredModsResp.Packs, p => p.Id == "watchtower-only" && p.TargetCampaignIds.Contains("watchtower-frontier"));

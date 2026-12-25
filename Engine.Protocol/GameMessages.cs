@@ -455,6 +455,10 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets session participants with roles and presence status.</summary>
     [Key(34)]
     public GameSessionParticipantMessage[] SessionParticipants { get; set; } = Array.Empty<GameSessionParticipantMessage>();
+
+    /// <summary>Gets or sets whether the active campaign is tagged as a tutorial.</summary>
+    [Key(35)]
+    public bool IsTutorialCampaign { get; set; }
 }
 
 /// <summary>Compact tracked-quest guidance summary embedded in game snapshots.</summary>

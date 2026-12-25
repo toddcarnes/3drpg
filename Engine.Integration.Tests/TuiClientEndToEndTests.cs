@@ -107,7 +107,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "TUI Table", SceneId = "collapsed-watchtower" },
+            Settings = new LobbySettingsMessage { Name = "TUI Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" },
         }));
         var lobbyId = lobby.Lobby.LobbyId;
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
@@ -321,7 +321,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Repair Table", SceneId = "collapsed-watchtower" },
+            Settings = new LobbySettingsMessage { Name = "Repair Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" },
         }));
 
         // Staging incomplete legacy character is blocked with character_incomplete
@@ -486,7 +486,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
         var created = await client.CompleteCreationAsync(profile.PlayerId, "Fallen", "Neutral");
 
-        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Downed Test", SceneId = "collapsed-watchtower" } }));
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Downed Test", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
         var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
@@ -588,7 +588,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
         var created = await client.CompleteCreationAsync(profile.PlayerId, "Rested", "Neutral");
 
-        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Rest Table", SceneId = "collapsed-watchtower" } }));
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Rest Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
         var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
@@ -724,7 +724,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         }));
         var created = await client.CompleteCreationAsync(profile.PlayerId, "Elara", "NeutralGood");
 
-        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Mage Table", SceneId = "collapsed-watchtower" } }));
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Mage Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
         var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
@@ -842,7 +842,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         {
             PlayerId = host.PlayerId,
             DisplayName = host.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Push Coop", SceneId = "collapsed-watchtower", Visibility = 0, MaxPlayers = 4 },
+            Settings = new LobbySettingsMessage { Name = "Push Coop", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower", Visibility = 0, MaxPlayers = 4 },
         }));
         var lobbyId = createdLobby.Lobby.LobbyId;
         Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new JoinLobbyRequest
@@ -988,7 +988,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<CreationStepResponse>(await client.SendAsync(new CreationChoiceRequest { PlayerId = profile.PlayerId, Kind = 10, Id = "class:fighter:weapon-mastery-1", Ids = new[] { "greatsword", "flail", "javelin" } }));
         var created = await client.CompleteCreationAsync(profile.PlayerId, "Conan", "ChaoticGood");
 
-        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Loot Table", SceneId = "collapsed-watchtower" } }));
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new CreateLobbyRequest { PlayerId = profile.PlayerId, DisplayName = profile.DisplayName, Settings = new LobbySettingsMessage { Name = "Loot Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" } }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
         var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, ActivePartyCharacterIds = new[] { created.CharacterId } }));
@@ -1129,12 +1129,21 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));
         var started = Assert.IsType<LobbyStartedEvent>(await client.SendAsync(new StartLobbyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId }));
 
-        // 1. Starts in Watchtower Village with NPCs, Merchants, and Exit
+        // 1. Starts in Watchtower Village with NPCs, Merchants, Exit, and the auto-tracked tutorial quest
         var snap = Assert.IsType<GameSnapshotResponse>(await client.SendAsync(new GetGameSnapshotRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
         Assert.Equal("watchtower-village", snap.SceneId);
+        Assert.True(snap.IsTutorialCampaign);
+        Assert.NotNull(snap.TrackedQuest);
+        Assert.Equal("watchtower-tutorial", snap.TrackedQuest!.QuestId);
+        Assert.Equal("Meet Captain Bren", snap.TrackedQuest.StageName);
         Assert.Contains(snap.Npcs, n => n.NpcId == "captain-bren");
         Assert.Contains(snap.Merchants, m => m.MerchantId == "watchtower-quartermaster");
         Assert.Contains(snap.Exits, e => e.TargetSceneId == "collapsed-watchtower");
+        var initialJournal = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        var initialTutorial = Assert.Single(initialJournal.Quests, q => q.QuestId == "watchtower-tutorial");
+        Assert.Equal("Active", initialTutorial.Status);
+        Assert.True(initialTutorial.IsTracked);
+        Assert.Equal("Meet Captain Bren", initialTutorial.StageName);
 
         // 1b. Verify adjacency enforcement & NPC collision
         var tooFarTalk = Assert.IsType<LobbyErrorEvent>(await client.SendAsync(new StartDialogueRequest { PlayerId = profile.PlayerId, GameId = started.GameId, NpcId = "captain-bren" }));
@@ -1167,16 +1176,21 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var dlg3 = Assert.IsType<DialogueStateResponse>(await client.SendAsync(new ChooseDialogueOptionRequest { PlayerId = profile.PlayerId, GameId = started.GameId, DialogueId = dlg2.DialogueId, ChoiceId = "accept-standard" }));
         Assert.Contains(dlg3.Feedback, f => f.Contains("Clear the Collapsed Watchtower", StringComparison.OrdinalIgnoreCase));
 
-        // 3. Quest Journal shows active quest
+        // 3. Quest Journal shows active job quest and tutorial advanced to village preparation
         var journal = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
         var quest = Assert.Single(journal.Quests, q => q.QuestId == "clear-the-watchtower");
         Assert.Equal("Active", quest.Status);
+        var tutorialPrepared = Assert.Single(journal.Quests, q => q.QuestId == "watchtower-tutorial");
+        Assert.Equal("Prepare in the Village", tutorialPrepared.StageName);
 
-        // 4. Merchant inventory & buy item
+        // 4. Merchant inventory & buy item (also records the optional tutorial Quartermaster visit)
         var shop = Assert.IsType<MerchantInventoryResponse>(await client.SendAsync(new GetMerchantInventoryRequest { PlayerId = profile.PlayerId, GameId = started.GameId, MerchantId = "watchtower-quartermaster" }));
         Assert.Contains(shop.Stock, s => s.ItemId == "torch");
         var buy = Assert.IsType<GameActionResponse>(await client.SendAsync(new MerchantTradeRequest { PlayerId = profile.PlayerId, GameId = started.GameId, MerchantId = "watchtower-quartermaster", Action = "buy", TargetId = "torch", Quantity = 1 }));
         Assert.True(buy.Success, buy.Message);
+        var journalAfterShop = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        var tutorialShop = Assert.Single(journalAfterShop.Quests, q => q.QuestId == "watchtower-tutorial");
+        Assert.Equal(1, tutorialShop.Objectives.Single(o => o.ObjectiveId == "visit-quartermaster").CurrentCount);
 
         // 5. Factions & Law status
         var factions = Assert.IsType<FactionsAndBountyResponse>(await client.SendAsync(new GetFactionsAndBountyRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
@@ -1192,6 +1206,9 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.True(travel.Success, travel.Message);
         Assert.Equal("collapsed-watchtower", travel.Snapshot.SceneId);
         Assert.True(travel.Snapshot.InCombat);
+        var journalAfterTravel = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        var tutorialTravel = Assert.Single(journalAfterTravel.Quests, q => q.QuestId == "watchtower-tutorial");
+        Assert.Equal("Clear the Collapsed Watchtower", tutorialTravel.StageName);
 
         // Weaken the Goblin Warrior to 1 HP adjacent so one attack defeats it and advances the quest
         var session = runtime.Sessions.Values.Single(s => s.State.GameId == started.GameId);
@@ -1218,10 +1235,13 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var search = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationSearchRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
         Assert.Contains("Garrison Ledger", search.Message, StringComparison.OrdinalIgnoreCase);
 
-        // 9. Quest journal shows stage advanced to Report to Captain Bren
+        // 9. Quest journal shows stage advanced to Report to Captain Bren (both job quest and tutorial)
         var journalMid = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
         var qMid = Assert.Single(journalMid.Quests, q => q.QuestId == "clear-the-watchtower");
         Assert.Equal("Report to Captain Bren", qMid.StageName);
+        var tutorialMid = Assert.Single(journalMid.Quests, q => q.QuestId == "watchtower-tutorial");
+        Assert.Equal("Report to Captain Bren", tutorialMid.StageName);
+        Assert.Equal(0, tutorialMid.Objectives.Single(o => o.ObjectiveId == "report-victory").CurrentCount);
 
         // 10. Return to Watchtower Village, move adjacent to Captain Bren, and turn in quest
         var ret = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationTravelRequest { PlayerId = profile.PlayerId, GameId = started.GameId, TargetSceneId = "watchtower-village" }));
@@ -1244,6 +1264,14 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var journalDone = Assert.IsType<QuestJournalResponse>(await client.SendAsync(new GetQuestJournalRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
         var qDone = Assert.Single(journalDone.Quests, q => q.QuestId == "clear-the-watchtower");
         Assert.Equal("Completed", qDone.Status);
+        var tutorialDone = Assert.Single(journalDone.Quests, q => q.QuestId == "watchtower-tutorial");
+        Assert.Equal("Completed", tutorialDone.Status);
+        Assert.Equal("Tutorial Complete", tutorialDone.StageName);
+        Assert.Null(journalDone.TrackedQuestId);
+        Assert.Null(journalDone.Snapshot!.TrackedQuest);
+        Assert.True(journalDone.Snapshot.IsTutorialCampaign);
+        var doneSnapshot = Assert.IsType<GameSnapshotResponse>(await client.SendAsync(new GetGameSnapshotRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.True(doneSnapshot.IsTutorialCampaign);
 
         await server.StopAsync();
     }

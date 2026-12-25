@@ -544,9 +544,9 @@ public sealed class GameServerRuntime
         var worldCreation = lobby.Settings.EffectiveWorldCreation;
         var campaignId = worldCreation.CampaignId;
         if (string.IsNullOrWhiteSpace(campaignId) &&
-            this.PackRegistry.GetPack(CoreProtectedContent.DefaultStarterCampaignId) is not null)
+            this.PackRegistry.GetPack(CoreProtectedContent.DefaultCampaignId) is not null)
         {
-            campaignId = CoreProtectedContent.DefaultStarterCampaignId;
+            campaignId = CoreProtectedContent.DefaultCampaignId;
         }
 
         var modPackIds = worldCreation.ModPackIds ?? Array.Empty<string>();
@@ -606,6 +606,8 @@ public sealed class GameServerRuntime
         var sessionRng = worldSeed.HasValue ? new RngState(worldSeed.Value, 0) : CreateRandomRng();
         var initialWorldState = SeedWorldState(effectiveContent, campaignMeta?.InitialWorldStateId);
         SessionWorldRuntime? proceduralRuntime = null;
+        SessionWorldRuntime? authoredRuntime = null;
+        var initialQuestFeedback = new List<string>();
         OverlandMap? proceduralMap = null;
         GameState state;
         string? startingSceneId;
@@ -720,6 +722,36 @@ public sealed class GameServerRuntime
                     }
                 }
             }
+
+            if (campaignMeta?.StartingQuestIds is { Count: > 0 } startingQuestIds)
+            {
+                authoredRuntime = SessionWorldRuntime.Create(effectiveContent);
+                var questActor = active
+                    .Select(member => characters.GetValueOrDefault(member.CharacterId))
+                    .FirstOrDefault(character => character is not null);
+                if (questActor is not null)
+                {
+                    foreach (var questId in startingQuestIds.Where(id => effectiveContent.Quests.ContainsKey(id)))
+                    {
+                        (state, questActor) = authoredRuntime.ApplyEffects(
+                            new[] { new EffectAction(EffectKind.StartQuest, TargetId: questId) },
+                            state,
+                            questActor,
+                            effectiveContent,
+                            initialQuestFeedback);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(startingSceneId))
+                    {
+                        (state, questActor) = authoredRuntime.RecordSceneVisited(
+                            startingSceneId,
+                            state,
+                            questActor,
+                            effectiveContent,
+                            initialQuestFeedback);
+                    }
+                }
+            }
         }
 
         var hostPlayerId = lobby.Members.FirstOrDefault(m => m.IsHost)?.PlayerId;
@@ -747,11 +779,20 @@ public sealed class GameServerRuntime
         {
             this.sessionWorlds[created.State.GameId] = proceduralRuntime;
         }
+        else if (authoredRuntime is not null)
+        {
+            this.sessionWorlds[created.State.GameId] = authoredRuntime;
+        }
 
         this.AttachRuntimePersistence(created);
         _ = created.SaveAsync().GetAwaiter().GetResult();
         this.sessions[created.SessionId] = created;
         this.RegisterLobbyParticipants(created.State.GameId, lobby);
+        foreach (var line in initialQuestFeedback)
+        {
+            this.AppendSessionLog(created.State.GameId, line);
+        }
+
         return created;
     }
 
@@ -1393,7 +1434,7 @@ public sealed class GameServerRuntime
                 if (lobbyForCheck is not null && this.PackRegistry.Packs.Count > 0)
                 {
                     var activeWorld = lobbyForCheck.Settings.EffectiveWorldCreation;
-                    var activeCampaignId = activeWorld.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
+                    var activeCampaignId = activeWorld.CampaignId ?? CoreProtectedContent.DefaultCampaignId;
                     var activeMods = activeWorld.ModPackIds ?? Array.Empty<string>();
                     var composed = this.PackRegistry.ResolveAndCompose(activeCampaignId, activeMods, validateDomainRules: false);
                     if (composed.Success && composed.Content is not null)
@@ -2383,7 +2424,11 @@ public sealed class GameServerRuntime
                     WorldState = (updatedState.WorldState ?? new WorldState()) with { Flags = flags },
                 };
                 var world = this.GetWorldRuntime(updatedState.GameId, sessionContent);
-                world.SyncWorldFlagObjectives(updatedState, sessionContent);
+                if (updatedState.Characters.TryGetValue(characterId, out var ledgerActor))
+                {
+                    (updatedState, _) = world.SyncQuestProgress(updatedState, ledgerActor, sessionContent, searchFeedback);
+                }
+
                 foundItems.Add("Watchtower Garrison Ledger (quest objective completed)");
             }
         }
@@ -4999,6 +5044,7 @@ public sealed class GameServerRuntime
             Rest = this.BuildRestStatusMessage(state),
             PartyDefeated = ExplorationRules.IsPartyDefeated(state),
             PartyAllIncapacitated = ExplorationRules.IsPartyAllIncapacitated(state),
+            IsTutorialCampaign = this.IsTutorialCampaignSession(state.GameId),
         };
         var sessionContent = this.GetContentForGame(state.GameId);
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
@@ -5733,8 +5779,8 @@ public sealed class GameServerRuntime
         {
             var effectiveCampaignId = !string.IsNullOrWhiteSpace(campaignId)
                 ? campaignId
-                : this.PackRegistry.GetPack(CoreProtectedContent.DefaultStarterCampaignId) is not null
-                    ? CoreProtectedContent.DefaultStarterCampaignId
+                : this.PackRegistry.GetPack(CoreProtectedContent.DefaultCampaignId) is not null
+                    ? CoreProtectedContent.DefaultCampaignId
                     : null;
 
             foreach (var modId in modPackIds.Where(id => !string.IsNullOrWhiteSpace(id)))
@@ -6681,6 +6727,27 @@ public sealed class GameServerRuntime
                             notes.Add(message);
                         }
                     }
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(finalState.CurrentSceneId) &&
+            this.Content.Scenes.TryGetValue(finalState.CurrentSceneId, out var restScene))
+        {
+            var restTrigger = restScene.Triggers?.FirstOrDefault(trigger =>
+                string.Equals(trigger.Event, "interact-rest", StringComparison.OrdinalIgnoreCase) &&
+                trigger.Condition is not null &&
+                trigger.Condition.StartsWith("location:", StringComparison.OrdinalIgnoreCase));
+            if (restTrigger?.Condition is { } restCondition)
+            {
+                var restTarget = restCondition["location:".Length..];
+                var restActor = finalState.Party.Active
+                    .Select(member => finalState.Characters.GetValueOrDefault(member.CharacterId))
+                    .FirstOrDefault(character => character is not null);
+                if (restActor is not null && !string.IsNullOrWhiteSpace(restTarget))
+                {
+                    var restWorld = this.GetWorldRuntime(finalState.GameId, this.Content);
+                    (finalState, _) = restWorld.RecordNpcInteracted(restTarget, finalState, restActor, this.Content, notes);
                 }
             }
         }
@@ -8568,7 +8635,7 @@ public sealed class GameServerRuntime
         PackDescriptor? campaignPack = null;
         if (this.PackRegistry.Packs.Count > 0)
         {
-            var effectiveCampaignId = campaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
+            var effectiveCampaignId = campaignId ?? CoreProtectedContent.DefaultCampaignId;
             var modPackIds = meta.ModPackIds ?? Array.Empty<string>();
             var composed = this.PackRegistry.ResolveAndCompose(effectiveCampaignId, modPackIds, validateDomainRules: false);
             if (!composed.Success || composed.Content is null)
@@ -8903,7 +8970,7 @@ public sealed class GameServerRuntime
 
         if (this.PackRegistry.Packs.Count > 0)
         {
-            var campaignId = meta.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId;
+            var campaignId = meta.CampaignId ?? CoreProtectedContent.DefaultCampaignId;
             var composed = this.PackRegistry.ResolveAndCompose(campaignId, requestedMods, validateDomainRules: false);
             if (!composed.Success || composed.Content is null)
             {
@@ -9315,7 +9382,7 @@ public sealed class GameServerRuntime
         if (this.PackRegistry.Packs.Count > 0)
         {
             var composed = this.PackRegistry.ResolveAndCompose(
-                worldCreation.CampaignId ?? CoreProtectedContent.DefaultStarterCampaignId,
+                worldCreation.CampaignId ?? CoreProtectedContent.DefaultCampaignId,
                 modPackIds,
                 validateDomainRules: false);
             if (!composed.Success || composed.Content is null)
@@ -9467,6 +9534,18 @@ public sealed class GameServerRuntime
 
     private SessionWorldRuntime GetWorldRuntime(Guid gameId, GameContent content)
         => this.sessionWorlds.GetOrAdd(gameId, _ => SessionWorldRuntime.Create(content));
+
+    private bool IsTutorialCampaignSession(Guid gameId)
+    {
+        var session = this.sessions.Values.FirstOrDefault(candidate => candidate.State.GameId == gameId);
+        if (session?.CampaignId is not { Length: > 0 } campaignId)
+        {
+            return false;
+        }
+
+        var pack = this.PackRegistry.GetPack(campaignId);
+        return pack?.Manifest.Campaign?.Tags?.Any(tag => string.Equals(tag, "tutorial", StringComparison.OrdinalIgnoreCase)) == true;
+    }
 
     private void AttachSessionEvents(GameSession session)
     {
@@ -10816,7 +10895,12 @@ public sealed class GameServerRuntime
             (journalState, journalActor) = world.SyncRadiantInventory(journalState, journalActor, sessionContent, syncFeedback);
         }
 
-        world.SyncWorldFlagObjectives(journalState, sessionContent);
+        if (journalActor is not null)
+        {
+            var journalFeedback = new List<string>();
+            (journalState, _) = world.SyncQuestProgress(journalState, journalActor, sessionContent, journalFeedback);
+        }
+
         foreach (var entry in world.Quests.Values.Where(q => string.Equals(q.Status, "Active", StringComparison.OrdinalIgnoreCase)).ToArray())
         {
             if (sessionContent.Quests.TryGetValue(entry.QuestId, out var questDef))

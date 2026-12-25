@@ -52,4 +52,8 @@ All creation entry points (inline solo creation and Character Vault creation) us
 
 - **Positive:** Fewer steps from main menu to play for new solo players; no dead-end empty-vault loop; consistent, testable guided creation with authoritative previews, rerolls, names, and review; existing co-op lobby protocol remains intact.
 - **Trade-offs / Risks:** Creation protocol/state now has a breaking Review/finalize contract and all tests/clients were migrated; preview builder must stay aligned with new creation mechanics; `watchtower-frontier` temporary `tutorial` tagging and fallback constants need resolution in #90.
+
+## Addendum (#90 — Tutorial Campaign Finalized)
+
+[ADR 0034](0034-watchtower-tutorial-campaign-and-starting-quests.md) resolves the interim state: `watchtower-frontier` is permanently positioned as **Watchtower Frontier Tutorial** with a guided auto-started tutorial quest, `CoreProtectedContent.DefaultCampaignId`/`TuiSaveSlots.DefaultCampaignId` now point to `endless-frontier` for main-game fallbacks, and `TutorialCampaignId` identifies the authored tutorial pack (legacy `Content`-root composition remains a documented authored-test convenience).
 - **Tests:** Core preview/review tests, server service preview/roll/suggestion/finalize tests, protocol round-trip tests, and real-TCP TUI controller/solo-entry tests cover the new flow.

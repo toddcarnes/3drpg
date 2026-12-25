@@ -2932,7 +2932,7 @@ internal sealed class TuiApplication
 
             if (action == "Load with Mod Changes...")
             {
-                var campaignId = selected.CampaignId ?? TuiSaveSlots.DefaultStarterCampaignId;
+                var campaignId = selected.CampaignId ?? TuiSaveSlots.DefaultCampaignId;
                 var packsResponse = await this.client.SendAsync(new ListContentPacksRequest
                 {
                     PlayerId = this.playerId.Value,
@@ -4090,6 +4090,13 @@ internal sealed class TuiApplication
         {
             this.ShowOnboardingPanel("FIRST TIME IN GAME", TuiOnboardingText.BuildGameplayHintLines(this.keyBindings));
             this.settings.GameplayHintSeen = true;
+            this.PersistSettings();
+        }
+
+        if (snapshot.IsTutorialCampaign && !this.settings.TutorialBriefingSeen)
+        {
+            this.ShowOnboardingPanel("TUTORIAL CAMPAIGN", TuiOnboardingText.BuildTutorialBriefingLines(this.keyBindings, snapshot.TrackedQuest));
+            this.settings.TutorialBriefingSeen = true;
             this.PersistSettings();
         }
 
@@ -11452,6 +11459,11 @@ internal sealed class TuiApplication
             : isOverland
                 ? $"[bold green]OVERLAND[/]  ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
                 : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [Enter][/]" : string.Empty);
+        if (snapshot.IsTutorialCampaign)
+        {
+            headerText += "  •  [bold cyan]TUTORIAL[/]";
+        }
+
         if (!string.IsNullOrWhiteSpace(snapshot.Rest?.ActiveRestKind))
         {
             var activeRestLabel = snapshot.Rest!.ActiveRestKind switch
@@ -11715,6 +11727,18 @@ internal sealed class TuiApplication
         {
             actionLines.Add("[bold]SESSION[/]");
             actionLines.AddRange(sessionRosterLines.Select(line => $"[grey]{Markup.Escape(line)}[/]"));
+            actionLines.Add(string.Empty);
+        }
+
+        if (snapshot.IsTutorialCampaign && snapshot.TrackedQuest is { } tutorialQuest)
+        {
+            actionLines.Add("[bold cyan]TUTORIAL STEP[/]");
+            actionLines.Add($"[cyan]{Markup.Escape(tutorialQuest.StageName)}[/]");
+            if (!string.IsNullOrWhiteSpace(tutorialQuest.ObjectiveText))
+            {
+                actionLines.Add($"[grey]{Markup.Escape(tutorialQuest.ObjectiveText)}[/]");
+            }
+
             actionLines.Add(string.Empty);
         }
 

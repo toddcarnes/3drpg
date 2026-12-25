@@ -53,6 +53,9 @@ internal sealed class ClientSettings
     /// <summary>Gets or sets a value indicating whether the one-time first-gameplay hint has been shown.</summary>
     public bool GameplayHintSeen { get; set; }
 
+    /// <summary>Gets or sets a value indicating whether the one-time tutorial campaign briefing has been shown.</summary>
+    public bool TutorialBriefingSeen { get; set; }
+
     /// <summary>Gets the current display/accessibility toggle state.</summary>
     public TuiDisplayOptions DisplayOptions => new(this.HighContrast, this.ColorBlindSafe, this.CompactLayout);
 
@@ -77,6 +80,7 @@ internal sealed class ClientSettings
             WelcomeSeen = this.WelcomeSeen,
             SoloCreationHintSeen = this.SoloCreationHintSeen,
             GameplayHintSeen = this.GameplayHintSeen,
+            TutorialBriefingSeen = this.TutorialBriefingSeen,
         };
     }
 }

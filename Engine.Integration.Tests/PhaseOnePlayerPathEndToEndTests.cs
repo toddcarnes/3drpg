@@ -448,7 +448,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         {
             PlayerId = host.PlayerId,
             DisplayName = host.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Phase 1 Authority", SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
+            Settings = new LobbySettingsMessage { Name = "Phase 1 Authority", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
         }));
         var lobbyId = lobby.Lobby.LobbyId;
         Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new JoinLobbyRequest
@@ -895,7 +895,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = lobbyName, SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 1 },
+            Settings = new LobbySettingsMessage { Name = lobbyName, WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 1 },
         }));
         var lobbyId = lobby.Lobby.LobbyId;
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest

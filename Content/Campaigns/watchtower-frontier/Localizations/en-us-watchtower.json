@@ -24,6 +24,22 @@
     "watchtower.quest.obj.speak_with_bren": "Report the cleared watchtower to Captain Bren.",
     "watchtower.quest.stage.completed_heroic": "You cleared the Collapsed Watchtower without haggling over coin, earning the Watch Guard's lasting gratitude.",
     "watchtower.quest.stage.completed_pragmatic": "You cleared the Collapsed Watchtower and collected the negotiated hazard pay from Captain Bren.",
-    "watchtower.quest.stage.abandoned": "The watchtower was left to the goblin raiders."
+    "watchtower.quest.stage.abandoned": "The watchtower was left to the goblin raiders.",
+    "watchtower.tutorial.title": "Welcome to Watchtower Village",
+    "watchtower.tutorial.stage.meet_bren": "Meet Captain Bren",
+    "watchtower.tutorial.stage.accept_job": "Accept the Watchtower Job",
+    "watchtower.tutorial.stage.prepare_village": "Prepare in the Village",
+    "watchtower.tutorial.stage.clear_ruins": "Clear the Collapsed Watchtower",
+    "watchtower.tutorial.stage.report_bren": "Report to Captain Bren",
+    "watchtower.tutorial.stage.completed": "Tutorial Complete",
+    "watchtower.tutorial.obj.talk_bren": "Talk to Captain Bren at the watchpost.",
+    "watchtower.tutorial.obj.ask_situation": "Ask Captain Bren what happened to the watchtower.",
+    "watchtower.tutorial.obj.visit_quartermaster": "(Optional) Visit the Garrison Quartermaster.",
+    "watchtower.tutorial.obj.visit_apothecary": "(Optional) Visit the Watchtower Apothecary.",
+    "watchtower.tutorial.obj.rest_inn": "(Optional) Rest at the Hearthstone Inn.",
+    "watchtower.tutorial.obj.travel_watchtower": "Travel through the north gate to the Collapsed Watchtower.",
+    "watchtower.tutorial.obj.defeat_goblin_patrol": "Defeat the goblin patrol occupying the watchtower.",
+    "watchtower.tutorial.obj.recover_ledger": "(Optional) Search the ruins and recover the garrison ledger.",
+    "watchtower.tutorial.obj.report_victory": "Tell Captain Bren the watchtower is clear."
   }
 }

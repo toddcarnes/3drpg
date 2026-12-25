@@ -1099,7 +1099,10 @@ public sealed class SessionWorldRuntime
         Character actor,
         GameContent content,
         List<string> feedback)
-        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.SiteVisited, sceneId), state, actor, content, feedback);
+    {
+        (state, actor) = this.ProgressAuthoredObjectives(state, actor, content, feedback, QuestObjectiveKind.Visit, sceneId);
+        return this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.SiteVisited, sceneId), state, actor, content, feedback);
+    }
 
     /// <summary>Records an investigation interaction for radiant Investigate objectives.</summary>
     /// <param name="targetId">Investigated site/scene id.</param>
@@ -1173,7 +1176,10 @@ public sealed class SessionWorldRuntime
         Character actor,
         GameContent content,
         List<string> feedback)
-        => this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, targetId), state, actor, content, feedback);
+    {
+        (state, actor) = this.ProgressAuthoredObjectives(state, actor, content, feedback, QuestObjectiveKind.Interact, targetId);
+        return this.ApplyRadiantEvent(new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, targetId), state, actor, content, feedback);
+    }
 
     /// <summary>Synchronizes radiant Collect objectives against current party inventories.</summary>
     /// <param name="state">Current game state.</param>
@@ -1937,6 +1943,63 @@ public sealed class SessionWorldRuntime
             case EffectKind.Conditional:
                 var branch = this.EvaluateCondition(effect.Condition, state, actor) ? effect.ThenEffects : effect.ElseEffects;
                 return this.ApplyEffects(branch, state, actor, content, feedback);
+        }
+
+        return (state, actor);
+    }
+
+    /// <summary>Synchronizes authored world-flag objectives and evaluates quest stage transitions.</summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="actor">Acting character.</param>
+    /// <param name="content">Composed content.</param>
+    /// <param name="feedback">Feedback sink.</param>
+    /// <returns>Updated state and actor.</returns>
+    public (GameState State, Character Actor) SyncQuestProgress(
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback)
+        => this.EvaluateAllQuestTransitions(state, actor, content, feedback);
+
+    private (GameState State, Character Actor) ProgressAuthoredObjectives(
+        GameState state,
+        Character actor,
+        GameContent content,
+        List<string> feedback,
+        QuestObjectiveKind kind,
+        string targetId)
+    {
+        var changed = false;
+        foreach (var entry in this.Quests.Values.Where(q => string.Equals(q.Status, "Active", StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            if (!content.Quests.TryGetValue(entry.QuestId, out var questDef))
+            {
+                continue;
+            }
+
+            var stage = questDef.Stages.FirstOrDefault(s => string.Equals(s.Id, entry.StageId, StringComparison.OrdinalIgnoreCase));
+            if (stage?.Objectives is null)
+            {
+                continue;
+            }
+
+            foreach (var obj in stage.Objectives.Where(o =>
+                o.Kind == kind && string.Equals(o.TargetId, targetId, StringComparison.OrdinalIgnoreCase)))
+            {
+                var current = entry.ObjectiveCounts.GetValueOrDefault(obj.Id);
+                var next = Math.Min(obj.RequiredCount, current + 1);
+                if (next > current)
+                {
+                    entry.ObjectiveCounts[obj.Id] = next;
+                    feedback.Add($"Quest Updated [{questDef.Name}]: {obj.Description} ({next}/{obj.RequiredCount})");
+                    changed = true;
+                }
+            }
+        }
+
+        if (changed)
+        {
+            (state, actor) = this.EvaluateAllQuestTransitions(state, actor, content, feedback);
         }
 
         return (state, actor);

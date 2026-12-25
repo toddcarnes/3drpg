@@ -54,7 +54,7 @@ public sealed class CharacterManagementEndToEndTests : IDisposable
         {
             PlayerId = host.PlayerId,
             DisplayName = host.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Prep Co-op", SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
+            Settings = new LobbySettingsMessage { Name = "Prep Co-op", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
         }));
         var lobbyId = lobby.Lobby.LobbyId;
         Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new JoinLobbyRequest
@@ -166,7 +166,7 @@ public sealed class CharacterManagementEndToEndTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Management Table", SceneId = "watchtower-village" },
+            Settings = new LobbySettingsMessage { Name = "Management Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village" },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, TargetPlayerId = profile.PlayerId, CharacterId = created.CharacterId }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new SetLobbyReadyRequest { PlayerId = profile.PlayerId, LobbyId = lobby.Lobby.LobbyId, Ready = true }));

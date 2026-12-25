@@ -1,9 +1,9 @@
 {
   "id": "watchtower-frontier",
-  "name": "Watchtower Frontier",
-  "description": "Standalone frontier test campaign beginning in Watchtower Village with Captain Bren, merchants, an inn, and the nearby Collapsed Watchtower.",
+  "name": "Watchtower Frontier Tutorial",
+  "description": "Guided tutorial campaign: learn exploration, dialogue, merchants, resting, searching, combat, and quests in Watchtower Village and the Collapsed Watchtower.",
   "kind": "campaign",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minEngineVersion": "1.0.0",
   "author": "3DRPG Core",
   "dependencies": [
@@ -16,6 +16,7 @@
     "worldMode": "authored",
     "startingSceneId": "watchtower-village",
     "initialWorldStateId": "watchtower-world",
+    "startingQuestIds": ["watchtower-tutorial"],
     "recommendedLevelRange": {
       "min": 1,
       "max": 3
@@ -31,6 +32,6 @@
       "min": 1,
       "max": 5
     },
-    "tags": ["tutorial", "authored", "frontier", "village"]
+    "tags": ["tutorial", "onboarding", "authored", "frontier", "village"]
   }
 }

@@ -6,6 +6,7 @@
 namespace UI.TUI;
 
 using System.Text.RegularExpressions;
+using Engine.Protocol;
 using Spectre.Console;
 
 /// <summary>Display/accessibility toggles persisted in client settings.</summary>
@@ -292,4 +293,38 @@ internal static class TuiOnboardingText
             $"Open in-game chat with {bindings.FormatKey(KeyActions.OpenChat)} (Party text, /w Name message whisper, /help commands).",
             "Your character is saved to the vault and game progress autosaves as you play. Defeat is never saved; the host can retry from the latest checkpoint.",
         };
+
+    /// <summary>Builds the one-time tutorial campaign briefing lines.</summary>
+    /// <param name="bindings">Active keybindings.</param>
+    /// <param name="trackedQuest">Current tracked tutorial quest, when available.</param>
+    /// <returns>Plain-text lines.</returns>
+    public static IReadOnlyList<string> BuildTutorialBriefingLines(
+        KeyBindingSet bindings,
+        GameTrackedQuestMessage? trackedQuest)
+    {
+        var lines = new List<string>
+        {
+            "Tutorial Campaign",
+            "This guided campaign teaches the basics of exploring, talking, shopping, resting, searching, combat, and quests.",
+            "Follow the TUTORIAL STEP panel and tracked quest in the HUD; open the Journal for objectives and locations.",
+            string.Empty,
+        };
+        if (trackedQuest is not null)
+        {
+            lines.Add($"Current step: {trackedQuest.StageName}");
+            if (!string.IsNullOrWhiteSpace(trackedQuest.ObjectiveText))
+            {
+                lines.Add($"Objective: {trackedQuest.ObjectiveText}");
+            }
+
+            lines.Add(string.Empty);
+        }
+
+        lines.Add("Controls:");
+        lines.Add($"  Move: arrows or {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)}");
+        lines.Add($"  Talk: {bindings.FormatKey(KeyActions.Talk)} | Shop: {bindings.FormatKey(KeyActions.Shop)} | Search: {bindings.FormatKey(KeyActions.Search)} | Rest: {bindings.FormatKey(KeyActions.Rest)}");
+        lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)} | Door: {bindings.FormatKey(KeyActions.DoorInteraction)} | Travel: {bindings.FormatKey(KeyActions.TravelExit)} | Help: {bindings.FormatKey(KeyActions.Help)} or F1");
+        lines.Add("In combat: Space/Enter attacks, Z casts, X opens Combat Actions, E ends your turn, H shows tactical preview.");
+        return lines;
+    }
 }

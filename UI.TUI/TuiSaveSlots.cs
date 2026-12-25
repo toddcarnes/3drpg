@@ -15,7 +15,7 @@ internal enum SaveSlotFilter
 /// <summary>Pure save/load formatting, filtering, and request helpers shared by the TUI flows and tests.</summary>
 internal static class TuiSaveSlots
 {
-    public const string DefaultStarterCampaignId = "watchtower-frontier";
+    public const string DefaultCampaignId = "endless-frontier";
 
     public static IReadOnlyList<SaveSlotFilter> Filters { get; } = new[]
     {

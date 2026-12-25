@@ -303,7 +303,7 @@ public sealed class LevelUpFlowTuiTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Level Up TUI", SceneId = "watchtower-village" },
+            Settings = new LobbySettingsMessage { Name = "Level Up TUI", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village" },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
         {

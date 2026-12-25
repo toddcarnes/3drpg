@@ -483,7 +483,7 @@ public sealed class CharacterManagementServerTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = username + " Table", SceneId = sceneId },
+            Settings = new LobbySettingsMessage { Name = username + " Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = sceneId },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new AssignLobbyCharacterRequest
         {

@@ -1,0 +1,224 @@
+{
+  "id": "watchtower-tutorial",
+  "name": "Welcome to Watchtower Village",
+  "description": "A guided tour of the basics: meet Captain Bren, accept the watchtower job, prepare in the village, clear the Collapsed Watchtower, and report back.",
+  "localizationKey": "watchtower.tutorial.title",
+  "entryStageId": "meet-bren",
+  "repeatable": false,
+  "stages": [
+    {
+      "id": "meet-bren",
+      "name": "Meet Captain Bren",
+      "description": "Move next to Captain Bren at the watchpost (2,2) and press Talk (N) to introduce yourself.",
+      "localizationKey": "watchtower.tutorial.stage.meet_bren",
+      "locationSceneId": "watchtower-village",
+      "objectives": [
+        {
+          "id": "talk-bren",
+          "description": "Talk to Captain Bren at the watchpost.",
+          "localizationKey": "watchtower.tutorial.obj.talk_bren",
+          "kind": "Interact",
+          "targetId": "captain-bren",
+          "requiredCount": 1,
+          "optional": false,
+          "blocking": true
+        }
+      ],
+      "transitions": [
+        {
+          "toStageId": "accept-job",
+          "condition": {
+            "kind": "ObjectiveComplete",
+            "targetId": "watchtower-tutorial",
+            "secondaryId": "talk-bren"
+          }
+        }
+      ]
+    },
+    {
+      "id": "accept-job",
+      "name": "Accept the Watchtower Job",
+      "description": "Ask Captain Bren what happened to the watchtower, then accept the job (you can try to negotiate hazard pay too).",
+      "localizationKey": "watchtower.tutorial.stage.accept_job",
+      "locationSceneId": "watchtower-village",
+      "objectives": [
+        {
+          "id": "ask-situation",
+          "description": "Ask Captain Bren what happened to the watchtower.",
+          "localizationKey": "watchtower.tutorial.obj.ask_situation",
+          "kind": "DialogueChoice",
+          "targetId": "ask-situation",
+          "requiredCount": 1,
+          "optional": false,
+          "blocking": true
+        }
+      ],
+      "transitions": [
+        {
+          "toStageId": "prepare-village",
+          "condition": {
+            "kind": "And",
+            "children": [
+              {
+                "kind": "ObjectiveComplete",
+                "targetId": "watchtower-tutorial",
+                "secondaryId": "ask-situation"
+              },
+              {
+                "kind": "QuestStatus",
+                "targetId": "clear-the-watchtower",
+                "stringValue": "Active"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "prepare-village",
+      "name": "Prepare in the Village",
+      "description": "Visit the Quartermaster or Apothecary, rest at the Hearthstone Inn if needed, then take the north gate to the Collapsed Watchtower.",
+      "localizationKey": "watchtower.tutorial.stage.prepare_village",
+      "locationSceneId": "watchtower-village",
+      "objectives": [
+        {
+          "id": "visit-quartermaster",
+          "description": "(Optional) Visit the Garrison Quartermaster.",
+          "localizationKey": "watchtower.tutorial.obj.visit_quartermaster",
+          "kind": "Interact",
+          "targetId": "watchtower-quartermaster",
+          "requiredCount": 1,
+          "optional": true,
+          "blocking": false
+        },
+        {
+          "id": "visit-apothecary",
+          "description": "(Optional) Visit the Watchtower Apothecary.",
+          "localizationKey": "watchtower.tutorial.obj.visit_apothecary",
+          "kind": "Interact",
+          "targetId": "watchtower-apothecary",
+          "requiredCount": 1,
+          "optional": true,
+          "blocking": false
+        },
+        {
+          "id": "rest-inn",
+          "description": "(Optional) Rest at the Hearthstone Inn.",
+          "localizationKey": "watchtower.tutorial.obj.rest_inn",
+          "kind": "Interact",
+          "targetId": "hearthstone-inn",
+          "requiredCount": 1,
+          "optional": true,
+          "blocking": false
+        },
+        {
+          "id": "travel-watchtower",
+          "description": "Travel through the north gate to the Collapsed Watchtower.",
+          "localizationKey": "watchtower.tutorial.obj.travel_watchtower",
+          "kind": "Visit",
+          "targetId": "collapsed-watchtower",
+          "requiredCount": 1,
+          "optional": false,
+          "blocking": true
+        }
+      ],
+      "transitions": [
+        {
+          "toStageId": "clear-ruins",
+          "condition": {
+            "kind": "ObjectiveComplete",
+            "targetId": "watchtower-tutorial",
+            "secondaryId": "travel-watchtower"
+          }
+        }
+      ]
+    },
+    {
+      "id": "clear-ruins",
+      "name": "Clear the Collapsed Watchtower",
+      "description": "Defeat the goblin patrol inside the ruins. Searching the ruins can also recover the garrison ledger.",
+      "localizationKey": "watchtower.tutorial.stage.clear_ruins",
+      "locationSceneId": "collapsed-watchtower",
+      "objectives": [
+        {
+          "id": "defeat-goblin-warrior",
+          "description": "Defeat the goblin patrol occupying the watchtower.",
+          "localizationKey": "watchtower.tutorial.obj.defeat_goblin_patrol",
+          "kind": "Kill",
+          "targetId": "goblin-warrior",
+          "requiredCount": 1,
+          "optional": false,
+          "blocking": true
+        },
+        {
+          "id": "recover-ledger",
+          "description": "(Optional) Search the ruins and recover the garrison ledger.",
+          "localizationKey": "watchtower.tutorial.obj.recover_ledger",
+          "kind": "WorldFlag",
+          "targetId": "watchtower.ledger_recovered",
+          "requiredCount": 1,
+          "optional": true,
+          "blocking": false
+        }
+      ],
+      "transitions": [
+        {
+          "toStageId": "report-bren",
+          "condition": {
+            "kind": "ObjectiveComplete",
+            "targetId": "watchtower-tutorial",
+            "secondaryId": "defeat-goblin-warrior"
+          }
+        }
+      ]
+    },
+    {
+      "id": "report-bren",
+      "name": "Report to Captain Bren",
+      "description": "Return to Watchtower Village, speak with Captain Bren, and tell him the watchtower is clear.",
+      "localizationKey": "watchtower.tutorial.stage.report_bren",
+      "locationSceneId": "watchtower-village",
+      "objectives": [
+        {
+          "id": "report-victory",
+          "description": "Tell Captain Bren the watchtower is clear.",
+          "localizationKey": "watchtower.tutorial.obj.report_victory",
+          "kind": "DialogueChoice",
+          "targetId": "report-victory",
+          "requiredCount": 1,
+          "optional": false,
+          "blocking": true
+        }
+      ],
+      "transitions": [
+        {
+          "toStageId": "completed",
+          "condition": {
+            "kind": "ObjectiveComplete",
+            "targetId": "watchtower-tutorial",
+            "secondaryId": "report-victory"
+          }
+        }
+      ]
+    },
+    {
+      "id": "completed",
+      "name": "Tutorial Complete",
+      "description": "You cleared the Collapsed Watchtower and learned the basics of adventuring in Watchtower Village.",
+      "localizationKey": "watchtower.tutorial.stage.completed",
+      "isTerminal": true,
+      "outcome": "Completed",
+      "onEnterEffects": [
+        {
+          "kind": "SetFlag",
+          "key": "watchtower.tutorial_completed",
+          "boolValue": true
+        },
+        {
+          "kind": "EmitMessage",
+          "stringValue": "Tutorial complete! You cleared the Collapsed Watchtower and learned the basics of exploring, preparing, and questing."
+        }
+      ]
+    }
+  ]
+}

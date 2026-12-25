@@ -569,6 +569,20 @@ public static class ContentPackLoader
                     campaignPack.Id));
             }
 
+            if (campaign.StartingQuestIds is { Count: > 0 })
+            {
+                foreach (var questId in campaign.StartingQuestIds)
+                {
+                    if (!content.Quests.ContainsKey(questId))
+                    {
+                        errors.Add(new PackValidationError(
+                            "missing_starting_quest",
+                            $"Campaign '{campaignPack.Id}' startingQuestId '{questId}' was not found in composed quests.",
+                            campaignPack.Id));
+                    }
+                }
+            }
+
             if (campaign.WorldgenThemeIds is not null)
             {
                 foreach (var themeId in campaign.WorldgenThemeIds)

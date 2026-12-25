@@ -62,7 +62,9 @@ internal static class SoloEntryDefaults
         var level = campaign.RecommendedLevelMin.HasValue && campaign.RecommendedLevelMax.HasValue
             ? $" | Lv {campaign.RecommendedLevelMin}-{campaign.RecommendedLevelMax}"
             : string.Empty;
-        var tutorial = IsTutorial(campaign) ? " [Tutorial]" : string.Empty;
+        var tutorial = IsTutorial(campaign) && !campaign.Name.Contains("tutorial", StringComparison.OrdinalIgnoreCase)
+            ? " [Tutorial]"
+            : string.Empty;
         return $"{campaign.Name}{tutorial} (v{campaign.Version} | {modeTag}{level}) — {campaign.Description}";
     }
 }

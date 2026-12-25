@@ -145,7 +145,7 @@ public sealed class FailureRecoveryAndInputSafetyTests : IDisposable
         {
             PlayerId = host.PlayerId,
             DisplayName = host.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Recovery Table", SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
+            Settings = new LobbySettingsMessage { Name = "Recovery Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
         }));
         var lobbyId = lobby.Lobby.LobbyId;
         Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new JoinLobbyRequest

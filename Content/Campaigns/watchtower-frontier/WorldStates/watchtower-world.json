@@ -28,6 +28,12 @@
       "description": "True if the party recovered the watchtower garrison ledger.",
       "defaultValue": false,
       "visibility": "Party"
+    },
+    {
+      "key": "watchtower.tutorial_completed",
+      "description": "True once the guided Watchtower Frontier tutorial has been completed.",
+      "defaultValue": false,
+      "visibility": "Party"
     }
   ],
   "counters": [
@@ -45,7 +51,12 @@
       "key": "watchtower.outcome",
       "description": "Recorded resolution of the Collapsed Watchtower crisis.",
       "defaultValue": "unresolved",
-      "allowedValues": ["unresolved", "cleared_heroic", "cleared_pragmatic", "abandoned"],
+      "allowedValues": [
+        "unresolved",
+        "cleared_heroic",
+        "cleared_pragmatic",
+        "abandoned"
+      ],
       "visibility": "Public"
     }
   ],
@@ -97,8 +108,15 @@
       "id": "watchtower-outskirts",
       "name": "Watchtower Outskirts",
       "defaultState": "contested",
-      "allowedStates": ["contested", "secured", "overrun"],
-      "sceneIds": ["watchtower-village", "collapsed-watchtower"]
+      "allowedStates": [
+        "contested",
+        "secured",
+        "overrun"
+      ],
+      "sceneIds": [
+        "watchtower-village",
+        "collapsed-watchtower"
+      ]
     }
   ],
   "discoveries": [

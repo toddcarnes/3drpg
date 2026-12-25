@@ -175,7 +175,7 @@ public sealed class CombatExperienceTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Combat Metadata Table", SceneId = "collapsed-watchtower" },
+            Settings = new LobbySettingsMessage { Name = "Combat Metadata Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
         {
@@ -387,7 +387,7 @@ public sealed class CombatExperienceTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Combat Actions Table", SceneId = "collapsed-watchtower" },
+            Settings = new LobbySettingsMessage { Name = "Combat Actions Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
         {

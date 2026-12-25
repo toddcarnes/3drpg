@@ -161,7 +161,18 @@ public sealed class SoloEntryAndCreationFlowTests : IDisposable
         var watchtower = Assert.Single(campaigns, campaign => campaign.Id == "watchtower-frontier");
         Assert.Contains("tutorial", watchtower.Tags, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("starter", watchtower.Tags, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("[Tutorial]", SoloEntryDefaults.FormatCampaignLabel(watchtower));
+        Assert.Contains("Tutorial", SoloEntryDefaults.FormatCampaignLabel(watchtower), StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Tutorial [Tutorial]", SoloEntryDefaults.FormatCampaignLabel(watchtower), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("Watchtower Frontier Tutorial", watchtower.Name);
+        var briefingLines = TuiOnboardingText.BuildTutorialBriefingLines(
+            new KeyBindingSet(),
+            new GameTrackedQuestMessage { QuestId = "watchtower-tutorial", StageName = "Meet Captain Bren", ObjectiveText = "Talk to Captain Bren at the watchpost. (0/1)" });
+        var briefingText = string.Join('\n', briefingLines);
+        Assert.Contains("Tutorial Campaign", briefingText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Meet Captain Bren", briefingText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Talk to Captain Bren", briefingText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Talk:", briefingText, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Journal:", briefingText, StringComparison.OrdinalIgnoreCase);
 
         var defaultCampaign = SoloEntryDefaults.PickDefaultCampaign(campaigns);
         Assert.NotNull(defaultCampaign);

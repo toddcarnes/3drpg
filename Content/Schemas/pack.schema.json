@@ -140,6 +140,11 @@
         "tags": {
           "type": "array",
           "items": { "type": "string" }
+        },
+        "startingQuestIds": {
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "uniqueItems": true
         }
       },
       "additionalProperties": false

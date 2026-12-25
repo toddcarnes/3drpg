@@ -49,21 +49,46 @@ public sealed class ContentPackLoaderTests : IDisposable
         var contentRoot = ResolveContentRoot();
         var packs = ContentPackLoader.DiscoverBuiltInPacks(contentRoot);
         Assert.Contains(packs, p => p.Id == CoreProtectedContent.DefaultBasePackId && p.Kind == PackKind.Base);
-        Assert.Contains(packs, p => p.Id == CoreProtectedContent.DefaultStarterCampaignId && p.Kind == PackKind.Campaign);
+        Assert.Contains(packs, p => p.Id == CoreProtectedContent.TutorialCampaignId && p.Kind == PackKind.Campaign);
         Assert.Contains(packs, p => p.Id == CoreProtectedContent.DefaultProceduralCampaignId && p.Kind == PackKind.Campaign);
 
+        Assert.Equal(CoreProtectedContent.DefaultProceduralCampaignId, CoreProtectedContent.DefaultCampaignId);
         var basePack = packs.Single(p => p.Id == CoreProtectedContent.DefaultBasePackId);
-        var watchtower = packs.Single(p => p.Id == CoreProtectedContent.DefaultStarterCampaignId);
+        var watchtower = packs.Single(p => p.Id == CoreProtectedContent.TutorialCampaignId);
         Assert.Equal(WorldMode.Authored, watchtower.Manifest.Campaign!.WorldMode);
         Assert.Equal("watchtower-village", watchtower.Manifest.Campaign.StartingSceneId);
         Assert.Equal("watchtower-world", watchtower.Manifest.Campaign.InitialWorldStateId);
+        Assert.Equal("Watchtower Frontier Tutorial", watchtower.Manifest.Name);
+        Assert.Contains("tutorial", watchtower.Manifest.Campaign.Tags ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("onboarding", watchtower.Manifest.Campaign.Tags ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(new[] { "watchtower-tutorial" }, watchtower.Manifest.Campaign.StartingQuestIds);
 
         var composed = ContentPackLoader.Compose(new[] { basePack, watchtower }, validateDomainRules: true);
         Assert.True(composed.Success, string.Join("; ", composed.Errors.Select(e => e.Message)));
         Assert.NotNull(composed.Content);
         Assert.Contains("watchtower-village", composed.Content!.Scenes.Keys);
         Assert.Contains("collapsed-watchtower", composed.Content.Scenes.Keys);
+        Assert.Contains("watchtower-tutorial", composed.Content.Quests.Keys);
         Assert.Empty(composed.Content.WorldgenThemes); // Standalone authored campaign: no procedural overworld!
+    }
+
+    [Fact]
+    public void Compose_RejectsUnknownStartingQuestId()
+    {
+        var contentRoot = ResolveContentRoot();
+        var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
+        var watchtower = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId), isBuiltIn: true);
+        var broken = watchtower with
+        {
+            Manifest = watchtower.Manifest with
+            {
+                Campaign = watchtower.Manifest.Campaign! with { StartingQuestIds = new[] { "missing-tutorial-quest" } },
+            },
+        };
+
+        var composed = ContentPackLoader.Compose(new[] { basePack, broken }, validateDomainRules: false);
+        Assert.False(composed.Success);
+        Assert.Contains(composed.Errors, error => error.Code == "missing_starting_quest" && error.Message.Contains("missing-tutorial-quest", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -235,7 +260,7 @@ public sealed class ContentPackLoaderTests : IDisposable
         var contentRoot = ResolveContentRoot();
         var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
         var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
-        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId), isBuiltIn: true);
 
         var modDir = Path.Combine(this.tempDir, "watchtower-addon");
         Directory.CreateDirectory(modDir);
@@ -268,7 +293,7 @@ public sealed class ContentPackLoaderTests : IDisposable
         var contentRoot = ResolveContentRoot();
         var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
         var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
-        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId), isBuiltIn: true);
 
         var authoredOnlyDir = Path.Combine(this.tempDir, "authored-only-mod");
         Directory.CreateDirectory(authoredOnlyDir);
@@ -301,7 +326,7 @@ public sealed class ContentPackLoaderTests : IDisposable
         var contentRoot = ResolveContentRoot();
         var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
         var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
-        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId), isBuiltIn: true);
 
         var universalDir = Path.Combine(this.tempDir, "universal-gear");
         Directory.CreateDirectory(Path.Combine(universalDir, "LightSources"));
@@ -336,7 +361,7 @@ public sealed class ContentPackLoaderTests : IDisposable
         var contentRoot = ResolveContentRoot();
         var basePack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Base"), isBuiltIn: true);
         var proceduralPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId), isBuiltIn: true);
-        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.DefaultStarterCampaignId), isBuiltIn: true);
+        var authoredPack = ContentPackLoader.ReadDescriptor(Path.Combine(contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId), isBuiltIn: true);
 
         var modADir = Path.Combine(this.tempDir, "mod-a");
         Directory.CreateDirectory(modADir);

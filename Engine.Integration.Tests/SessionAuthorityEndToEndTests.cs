@@ -58,7 +58,7 @@ public sealed class SessionAuthorityEndToEndTests : IDisposable
         {
             PlayerId = host.PlayerId,
             DisplayName = host.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Authority Co-op", SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
+            Settings = new LobbySettingsMessage { Name = "Authority Co-op", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "watchtower-village", Visibility = 0, MaxPlayers = 4 },
         }));
         var lobbyId = lobby.Lobby.LobbyId;
         Assert.IsType<LobbyStateUpdatedEvent>(await guestClient.SendAsync(new JoinLobbyRequest

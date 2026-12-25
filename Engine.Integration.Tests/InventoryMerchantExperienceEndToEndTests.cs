@@ -433,7 +433,7 @@ public sealed class InventoryMerchantExperienceEndToEndTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
-            Settings = new LobbySettingsMessage { Name = "Inventory Table", SceneId = sceneId },
+            Settings = new LobbySettingsMessage { Name = "Inventory Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = sceneId },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
         {
