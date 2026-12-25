@@ -22,7 +22,7 @@ Single-context layout (GLOSSARY.md + docs/adr/ at repo root). See `docs/agents/d
 
 ### Grilling
 
-**One question at a time**: When running the `grilling` skill, present questions **one at a time** (not the full frontier). Wait for the user's answer before asking the next question.
+**One question at a time, with real choices**: When running the `grilling` skill, present questions **one at a time** (not the full frontier). Each question must offer 2-4 numbered options with trade-offs and one marked recommended; never present a single-option question. Wait for the user's answer and settle the current question before asking the next.
 
 ### Session Protocol
 
@@ -30,6 +30,12 @@ Single-context layout (GLOSSARY.md + docs/adr/ at repo root). See `docs/agents/d
 
 **Permission required**: Never proceed to the next ticket without explicit user permission. Always wait for confirmation after the status report.
 
+**Plan requests are read-only**: When asked to propose, recommend, or present a plan, present it and wait for explicit approval before editing code or tracker state.
+
 **Commit after each ticket**: Always commit changes after completing a ticket. Use descriptive commit messages referencing the ticket number.
+
+### Standing preferences
+
+**Pre-release breaking changes**: Breaking changes are authorized and preferred over compatibility shims. Do not add backward-compatibility layers or preserve obsolete payload shapes.
 
 Today's date: Thu Dec 17 2026

@@ -4,7 +4,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 ## Conventions
 
-- **Create an issue**: `gh issue create --title "..." --body "..."`. Use a heredoc for multi-line bodies.
+- **Create an issue**: `gh issue create --title "..." --body "..."`. Use `--body-file` with a UTF-8 Markdown file for multi-line bodies (see **Editing issue bodies safely** below).
 - **Read an issue**: `gh issue view <number> --json number,title,body,labels,comments`.
 - **List issues**: `gh issue list --state open --json number,title,body,labels,comments --jq '[.[] | {number, title, body, labels: [.labels[].name], comments: [.comments[].body]}]'` with appropriate `--label` and `--state` filters.
 - **Make an issue a sub-issue of a parent**: `gh issue create --parent <parent> ...`, or `gh issue edit <parent> --add-sub-issue <child>` afterwards (`gh` 2.94+). Older `gh`: `gh api --method POST repos/<owner>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<child-db-id>` (database id, as in **Blocking** below). Without sub-issues, put `Part of #<parent>` at the top of the child body.
@@ -15,6 +15,18 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
+
+## Editing issue bodies safely (Windows/UTF-8)
+
+Write Markdown to a UTF-8 file and pass it with `--body-file`; keep PowerShell here-strings ASCII-only because non-ASCII characters in inline bodies have corrupted issue text with nested CP437/UTF-8 mojibake. Prefer the `write` tool or Python with explicit `encoding="utf-8"`. On Windows, run Python with `-X utf8` (or set `$env:PYTHONUTF8 = "1"`) and write non-ASCII output to a file instead of printing it to the console. PowerShell can decode `gh` output with the console code page; before reading non-ASCII issue text in a PowerShell pipeline, run `[Console]::OutputEncoding = [Text.UTF8Encoding]::new()`, or use the helper scripts below (they set UTF-8 encoding themselves).
+
+After editing bodies, scan for mojibake:
+
+```powershell
+./scripts/check-issue-text.ps1 -Issues 73
+```
+
+Without `-Issues`, the script scans all open issues. It exits non-zero when it finds known mojibake signatures or replacement characters.
 
 File issues only into the user's own repo. Never file into `mattpocock/skills` (the repo these skills come from) unless the user owns it. In a fork, `gh` can default to the upstream parent, so before the first `gh issue create` of a session, check the target with `gh repo view --json nameWithOwner` and confirm it with the user if it is not their repo.
 
@@ -48,3 +60,10 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open sub-issues with no assignee and no open blocker, in map order; the first wins. `gh api --paginate repos/{owner}/{repo}/issues/<map>/sub_issues --jq '.[] | select(.state == "open" and (.assignees | length) == 0 and .issue_dependencies_summary.blocked_by == 0) | "#\(.number) \(.title)"'`. Without sub-issues, read the children from the map's task list instead, and drop any with an assignee or an open blocker in its `Blocked by` line.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then add a context pointer (gist + link) under the map's `## Decisions so far` heading.
+- **Verify the graph after mutations**: After creating, moving, or closing tickets, inspect every touched issue before reporting. Check `parent` (owning map or intentionally standalone), `wayfinder:*` labels, `blocked_by`, and reverse `blocking` edges:
+
+  ```powershell
+  ./scripts/issue-graph.ps1 -Issues 66,70,71,89,90,91,92,72,73
+  ```
+
+  The script prints state, title, labels, parent, blockers, and blocked issues for each requested issue.
