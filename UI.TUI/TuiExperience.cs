@@ -1,0 +1,286 @@
+// <copyright file="TuiExperience.cs" company="toddcarnes">
+// Copyright c 2026
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace UI.TUI;
+
+using System.Text.RegularExpressions;
+using Spectre.Console;
+
+/// <summary>Display/accessibility toggles persisted in client settings.</summary>
+/// <param name="HighContrast">Whether high-contrast text/borders are enabled.</param>
+/// <param name="ColorBlindSafe">Whether colorblind-safe palette and labels are enabled.</param>
+/// <param name="CompactLayout">Whether compact spacing/layout is enabled.</param>
+internal readonly record struct TuiDisplayOptions(bool HighContrast, bool ColorBlindSafe, bool CompactLayout);
+
+/// <summary>Help screen contexts.</summary>
+internal enum TuiHelpContext
+{
+    /// <summary>Main menu help.</summary>
+    MainMenu,
+
+    /// <summary>Local exploration help.</summary>
+    LocalScene,
+
+    /// <summary>Combat help.</summary>
+    Combat,
+
+    /// <summary>Overland help.</summary>
+    Overland,
+
+    /// <summary>Spectator/observer help.</summary>
+    Observer,
+}
+
+/// <summary>Terminal layout dimensions derived from current console size and display options.</summary>
+/// <param name="IsTooSmall">True below the hard minimum floor.</param>
+/// <param name="IsNarrow">True below the wide-layout threshold.</param>
+/// <param name="ShowSidePanels">Whether party/actions side panels fit.</param>
+/// <param name="PartyWidth">Party side panel width in wide layout.</param>
+/// <param name="ActionsWidth">Actions side panel width in wide layout.</param>
+/// <param name="LogVisibleLines">Visible log rows.</param>
+internal readonly record struct TuiDashboardLayout(
+    bool IsTooSmall,
+    bool IsNarrow,
+    bool ShowSidePanels,
+    int PartyWidth,
+    int ActionsWidth,
+    int LogVisibleLines);
+
+/// <summary>Pure terminal size policy: adaptive narrow layout and a hard minimum floor.</summary>
+internal static class TuiDisplayPolicy
+{
+    /// <summary>Minimum supported terminal width.</summary>
+    public const int MinWidth = 60;
+
+    /// <summary>Minimum supported terminal height.</summary>
+    public const int MinHeight = 20;
+
+    /// <summary>Width at/above which side panels render.</summary>
+    public const int WideMinWidth = 100;
+
+    /// <summary>Returns whether the terminal is below the hard minimum.</summary>
+    /// <param name="width">Terminal columns.</param>
+    /// <param name="height">Terminal rows.</param>
+    /// <returns>True when a resize notice should replace the screen.</returns>
+    public static bool IsTooSmall(int width, int height) => width < MinWidth || height < MinHeight;
+
+    /// <summary>Builds the resize notice text for an unsupported terminal size.</summary>
+    /// <param name="width">Current width.</param>
+    /// <param name="height">Current height.</param>
+    /// <returns>Notice text.</returns>
+    public static string BuildTooSmallNotice(int width, int height)
+        => $"Terminal too small ({width}x{height}). Resize to at least {MinWidth}x{MinHeight} to continue. The game is paused while the terminal is too small.";
+
+    /// <summary>Computes dashboard layout for a terminal size and compact setting.</summary>
+    /// <param name="width">Terminal columns.</param>
+    /// <param name="height">Terminal rows.</param>
+    /// <param name="compact">Whether compact layout is enabled.</param>
+    /// <returns>Layout policy result.</returns>
+    public static TuiDashboardLayout ComputeDashboard(int width, int height, bool compact)
+    {
+        var tooSmall = IsTooSmall(width, height);
+        var narrow = width < WideMinWidth;
+        if (narrow)
+        {
+            return new TuiDashboardLayout(tooSmall, true, false, 0, 0, compact ? 4 : 6);
+        }
+
+        return new TuiDashboardLayout(
+            tooSmall,
+            false,
+            true,
+            compact ? 28 : 32,
+            compact ? 30 : 34,
+            compact ? 5 : 8);
+    }
+
+    /// <summary>Returns the visible log line count for the compact setting.</summary>
+    /// <param name="compact">Whether compact layout is enabled.</param>
+    /// <returns>Visible log lines.</returns>
+    public static int GetLogVisibleLines(bool compact) => compact ? 5 : 8;
+}
+
+/// <summary>High-contrast and colorblind-safe rendering helpers.</summary>
+internal static class TuiTheme
+{
+    private static readonly Regex DimColorTag = new(
+        @"\[(?:grey|gray|dim)(?=[\s\]])",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>Gets or sets a value indicating whether the active client session uses high contrast.</summary>
+    public static bool HighContrastActive { get; set; }
+
+    /// <summary>Rewrites dim/grey markup tags to high-contrast white when enabled.</summary>
+    /// <param name="markup">Spectre markup string.</param>
+    /// <param name="highContrast">Whether high contrast is enabled.</param>
+    /// <returns>Adjusted markup.</returns>
+    public static string ApplyHighContrast(string markup, bool highContrast)
+        => highContrast ? DimColorTag.Replace(markup, "[white") : markup;
+
+    /// <summary>Returns the HP color tag for the active accessibility mode.</summary>
+    /// <param name="current">Current hit points.</param>
+    /// <param name="max">Maximum hit points.</param>
+    /// <param name="options">Display options.</param>
+    /// <returns>Spectre color tag name.</returns>
+    public static string HealthColor(int current, int max, TuiDisplayOptions options)
+    {
+        if (options.ColorBlindSafe)
+        {
+            if (current <= 0)
+            {
+                return "bold magenta";
+            }
+
+            return max > 0 && current * 2 <= max ? "bold yellow" : "bold cyan";
+        }
+
+        var color = current <= 0 ? "red" : "green";
+        return options.HighContrast ? $"bold {color}" : color;
+    }
+
+    /// <summary>Returns an explicit health state label when colorblind-safe mode is enabled.</summary>
+    /// <param name="current">Current hit points.</param>
+    /// <param name="max">Maximum hit points.</param>
+    /// <param name="isDead">Whether the creature is dead.</param>
+    /// <param name="colorBlindSafe">Whether colorblind-safe mode is enabled.</param>
+    /// <returns>Label suffix, or empty string.</returns>
+    public static string HealthStateSuffix(int current, int max, bool isDead, bool colorBlindSafe)
+    {
+        if (!colorBlindSafe)
+        {
+            return string.Empty;
+        }
+
+        if (isDead)
+        {
+            return " [DEAD]";
+        }
+
+        if (current <= 0)
+        {
+            return " [DOWN]";
+        }
+
+        return max > 0 && current * 2 <= max ? " [HURT]" : " [OK]";
+    }
+
+    /// <summary>Returns a border style honoring high contrast.</summary>
+    /// <param name="highContrast">Whether high contrast is enabled.</param>
+    /// <param name="defaultColor">Default border color.</param>
+    /// <returns>Style.</returns>
+    public static Style BorderStyle(bool highContrast, Color defaultColor)
+        => new(highContrast ? Color.White : defaultColor);
+}
+
+/// <summary>Builds context-sensitive help/controls text using active keybindings.</summary>
+internal static class TuiHelpSurface
+{
+    /// <summary>Builds plain-text help lines for a context.</summary>
+    /// <param name="context">Current help context.</param>
+    /// <param name="bindings">Active keybindings.</param>
+    /// <returns>Ordered plain-text lines.</returns>
+    public static IReadOnlyList<string> BuildLines(TuiHelpContext context, KeyBindingSet bindings)
+    {
+        var lines = new List<string>
+        {
+            "GLOBAL KEYS",
+            $"  Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 (fixed)",
+            $"  Pause / System Menu: {bindings.FormatKey(KeyActions.Pause)} or Esc (fixed in gameplay)",
+            "  Menu navigation (fixed): Up/Down or number keys + Enter; Esc closes/cancels",
+            string.Empty,
+        };
+
+        switch (context)
+        {
+            case TuiHelpContext.MainMenu:
+                lines.Add("MAIN MENU");
+                lines.Add("  Continue resumes your newest save; Play Solo starts a guided solo game.");
+                lines.Add("  Load / Resume Game Save browses saves; Settings edits display, controls, and storage.");
+                lines.Add("  Help & Controls (this screen) is always available from the main menu.");
+                break;
+            case TuiHelpContext.LocalScene:
+                lines.Add("EXPLORATION (LOCAL SCENE)");
+                lines.Add($"  Move: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
+                lines.Add($"  Door: {bindings.FormatKey(KeyActions.DoorInteraction)}  Trap: {bindings.FormatKey(KeyActions.TrapInteraction)}  Search: {bindings.FormatKey(KeyActions.Search)}  Talk: {bindings.FormatKey(KeyActions.Talk)}");
+                lines.Add($"  Shop: {bindings.FormatKey(KeyActions.Shop)}  Travel: {bindings.FormatKey(KeyActions.TravelExit)}  Loot: {bindings.FormatKey(KeyActions.Loot)}  Rest: {bindings.FormatKey(KeyActions.Rest)}");
+                lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Level Up: {bindings.FormatKey(KeyActions.LevelUp)}");
+                lines.Add($"  Renderer: {bindings.FormatKey(KeyActions.CycleMapRenderer)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}");
+                lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Save: {bindings.FormatKey(KeyActions.Save)}  Export: {bindings.FormatKey(KeyActions.Export)}");
+                lines.Add("  Log scroll (fixed): PgUp/PgDn/Home/End");
+                break;
+            case TuiHelpContext.Combat:
+                lines.Add("COMBAT");
+                lines.Add($"  Move: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
+                lines.Add($"  Attack: {bindings.FormatKey(KeyActions.Attack)} or Enter (fixed alias)  Cycle Target: {bindings.FormatKey(KeyActions.CycleTarget)}");
+                lines.Add($"  Action: {bindings.FormatKey(KeyActions.CombatAction)}  Bonus Action: {bindings.FormatKey(KeyActions.BonusAction)}  End Turn: {bindings.FormatKey(KeyActions.EndTurn)}");
+                lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}");
+                lines.Add($"  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Journal: {bindings.FormatKey(KeyActions.Journal)}  Save: {bindings.FormatKey(KeyActions.Save)}");
+                lines.Add("  Log scroll (fixed): PgUp/PgDn/Home/End");
+                break;
+            case TuiHelpContext.Overland:
+                lines.Add("OVERLAND");
+                lines.Add($"  Explore: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
+                lines.Add($"  Travel to Site: {bindings.FormatKey(KeyActions.OverlandTravel)}  Enter Site: {bindings.FormatKey(KeyActions.EnterSite)}  Drop In: {bindings.FormatKey(KeyActions.DropIn)}");
+                lines.Add($"  Travel Pace: {bindings.FormatKey(KeyActions.CyclePace)}  Continue Travel: {bindings.FormatKey(KeyActions.ContinueTravel)} or Enter (fixed alias)");
+                lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}");
+                lines.Add($"  Save: {bindings.FormatKey(KeyActions.Save)}  Export: {bindings.FormatKey(KeyActions.Export)}");
+                break;
+            case TuiHelpContext.Observer:
+                lines.Add("SPECTATOR / OBSERVER");
+                lines.Add("  F (fixed): change follow target");
+                lines.Add("  Pause menu: change settings, open help, or stop watching.");
+                break;
+        }
+
+        lines.Add(string.Empty);
+        lines.Add("Rebind keys in Settings > Controls (Keybindings). Esc, Enter, arrows, F1, PgUp/PgDn/Home/End, and digits stay fixed.");
+        return lines;
+    }
+}
+
+/// <summary>Builds one-time onboarding panel text.</summary>
+internal static class TuiOnboardingText
+{
+    /// <summary>Builds first-run main menu welcome lines.</summary>
+    /// <returns>Plain-text lines.</returns>
+    public static IReadOnlyList<string> BuildWelcomeLines()
+        => new[]
+        {
+            "Welcome to RPG Engine!",
+            string.Empty,
+            "Quick start:",
+            "  - Continue loads your newest save.",
+            "  - Play Solo walks through character selection/creation and world setup.",
+            "  - Load / Resume Game Save lets you browse manual and autosaves.",
+            "  - Settings has display/accessibility toggles, key rebinding, and storage paths.",
+            string.Empty,
+            "In game: ? or F1 opens Help & Controls; Q or Esc opens the pause menu.",
+            "You can replay these tips from Help & Controls at any time.",
+        };
+
+    /// <summary>Builds the first character-creation hint lines.</summary>
+    /// <returns>Plain-text lines.</returns>
+    public static IReadOnlyList<string> BuildCreationHintLines()
+        => new[]
+        {
+            "Character Creation",
+            "Pick options with Up/Down or number keys then Enter; Esc goes back.",
+            "Rolled scores can be accepted, rerolled, or edited before confirming.",
+            "Nothing is saved to your vault until you confirm the final review step.",
+        };
+
+    /// <summary>Builds the first-gameplay hint lines.</summary>
+    /// <param name="bindings">Active keybindings.</param>
+    /// <returns>Plain-text lines.</returns>
+    public static IReadOnlyList<string> BuildGameplayHintLines(KeyBindingSet bindings)
+        => new[]
+        {
+            "You are in the game!",
+            $"Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 | Pause menu: {bindings.FormatKey(KeyActions.Pause)} or Esc",
+            "The pause menu can Save Game, open Settings/Help, or Leave Game safely (autosave/exit safety).",
+            "Use the ACTIONS panel for current controls; arrow keys or WASD move in local scenes and overland.",
+            "Your character is saved to the vault and game progress autosaves as you play.",
+        };
+}

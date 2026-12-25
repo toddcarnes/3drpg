@@ -160,6 +160,22 @@
 
 **Trade Confirmation**: Explicit confirmation required for merchant trades with quantity greater than one, total value of at least 10 gp, sale of equipped or attuned items, or any service purchase; single cheap trades execute after the quantity prompt.
 
+**Client Settings**: Versioned client-local `settings.json` document holding storage directory overrides, map renderer selection, display/accessibility toggles (High Contrast, Colorblind-Safe, Compact Layout), keybinding overrides, and onboarding-seen flags; loaded once at startup with safe defaults and saved atomically.
+
+**Pause Menu**: In-game system menu opened by the rebindable Pause action (`Q` default) or fixed `Esc`, offering Resume, Save Game, Help & Controls, Settings, and Leave Game (Stop Watching for observers); leaving uses the existing confirmation/autosave/exit-safety flow.
+
+**Keybinding Context**: Mode-scoped action context (local scene, combat, overland) used to validate key conflicts; actions whose contexts do not overlap may share a key (for example `P` for local map renderer cycling and overland pace cycling). Reserved system keys (arrows, Enter, Esc, F1, PgUp/PgDn/Home/End, digits) cannot be assigned; conflicts swap bindings atomically.
+
+**Help & Controls Overlay**: Context-sensitive help surface (`?`/`F1`, pause menu, or main-menu Help & Controls) listing current-mode actions using active bindings plus fixed global/menu keys.
+
+**Onboarding Hints**: Persisted one-time first-run panels: main-menu welcome, first character-creation hint, and first-gameplay hint; seen flags live in Client Settings.
+
+**Colorblind-Safe Mode**: Display toggle that pairs a colorblind-friendly health/danger palette with explicit state labels (`[OK]`, `[HURT]`, `[DOWN]`, `[DEAD]`) so color is never the sole cue.
+
+**Compact Layout**: Display density toggle that removes blank action lines and reduces visible log rows; narrow terminals below 100 columns use a stacked layout with hidden side panels, and terminals below 60×20 show a resize notice until enlarged.
+
+**Lobby Rule Variants**: The four lobby-level optional rules (`MulticlassingEnabled`, `MilestoneLeveling`, `EncumbranceVariant`, `WeightlessCoins`) exposed in the TUI's Rules & Variants editor for solo World Setup and by co-op hosts, with read-only display in the lobby summary for all members.
+
 **Currency**: Coins in copper, silver, electrum, gold, and platinum pieces with SRD conversion rates; 50 coins weigh 1 lb unless the Weightless Coins variant is enabled.
 
 **Carrying Capacity**: The maximum weight a creature can carry based on size and Strength; dragging, lifting, or pushing weight above it limits Speed to 5 feet.

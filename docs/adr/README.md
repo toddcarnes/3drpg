@@ -31,3 +31,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0025](0025-procedural-world-runtime-state-lazy-realization-and-export.md) | Procedural World Runtime State, Lazy Realization & Export |
 | [0026](0026-streamlined-solo-entry-and-guided-character-creation.md) | Streamlined Solo Entry and Guided Character Creation |
 | [0027](0027-inventory-equipment-merchant-experience.md) | Inventory, Equipment, and Merchant Experience |
+| [0028](0028-help-settings-onboarding-accessibility.md) | Help, Pause/Settings, Onboarding, and Accessibility |

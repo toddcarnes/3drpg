@@ -122,7 +122,6 @@ internal static class Program
 /// <summary>Interactive TUI application state machine.</summary>
 internal sealed class TuiApplication
 {
-    private const int GameLogVisibleLines = 8;
     private const int LobbyChatVisibleLines = 5;
     private static readonly string[] PartyColors =
     {
@@ -142,6 +141,9 @@ internal sealed class TuiApplication
     private readonly string? profilesPath;
     private readonly OverlandPlayController overlandController = new();
     private readonly SaveStatusTracker saveStatus = new();
+    private readonly ClientSettingsStore settingsStore;
+    private ClientSettings settings;
+    private KeyBindingSet keyBindings;
     private InventoryViewState inventoryViewState = InventoryViewState.Default;
     private MapRenderMode mapRenderMode = MapRenderMode.DawnLikeNative16;
     private OverlandMapSnapshotMessage? overlandMap;
@@ -167,7 +169,8 @@ internal sealed class TuiApplication
         string? savesPath = null,
         string? profilesPath = null,
         bool autoStartServer = true,
-        int idleShutdownSeconds = 60)
+        int idleShutdownSeconds = 60,
+        string? settingsPath = null)
     {
         this.host = host;
         this.port = port;
@@ -175,11 +178,22 @@ internal sealed class TuiApplication
         this.savesPath = savesPath;
         this.profilesPath = profilesPath;
         this.localServer = autoStartServer ? new LocalGameServerHost(idleShutdownSeconds) : null;
+        this.settingsStore = new ClientSettingsStore(settingsPath);
+        this.settings = this.settingsStore.Load();
+        this.keyBindings = new KeyBindingSet(this.settings.KeyBindings);
+        this.mapRenderMode = this.settings.MapRenderMode;
+        TuiTheme.HighContrastActive = this.settings.HighContrast;
     }
 
     internal GameServerClient Client => this.client;
 
     internal bool IsHostingLocalServer => this.localServer?.IsRunning == true;
+
+    internal ClientSettings Settings => this.settings;
+
+    internal KeyBindingSet KeyBindings => this.keyBindings;
+
+    private int GameLogVisibleLines => TuiDisplayPolicy.GetLogVisibleLines(this.settings.CompactLayout);
 
     public async Task RunAsync()
     {
@@ -548,13 +562,20 @@ internal sealed class TuiApplication
             ClearScreen();
             this.RenderHeader();
             this.RenderPendingNotice();
+            if (this.playerId is not null && !this.settings.WelcomeSeen)
+            {
+                this.ShowOnboardingPanel("WELCOME", TuiOnboardingText.BuildWelcomeLines());
+                this.settings.WelcomeSeen = true;
+                this.PersistSettings();
+            }
+
             var mainMenu = new List<string> { "Continue", "Play Solo", "Load / Resume Game Save", "Join Co-op Game", "Host Co-op Game" };
             if (this.currentLobby is not null)
             {
                 mainMenu.Add("Return to Current Lobby");
             }
 
-            mainMenu.AddRange(new[] { "Character Vault", "Campaigns & Mods", "Friends", "Settings", "Quit" });
+            mainMenu.AddRange(new[] { "Character Vault", "Campaigns & Mods", "Friends", "Help & Controls", "Settings", "Quit" });
             var isConnectedAndSignedIn = this.client.IsConnected && this.playerId is not null;
             HashSet<int>? disabledIndices = null;
             if (!isConnectedAndSignedIn)
@@ -627,6 +648,9 @@ internal sealed class TuiApplication
                 case "Friends":
                     await this.FriendsMenuAsync();
                     break;
+                case "Help & Controls":
+                    this.ShowHelpOverlay(TuiHelpContext.MainMenu);
+                    break;
                 case "Settings":
                     await this.SettingsMenuAsync();
                     break;
@@ -641,6 +665,13 @@ internal sealed class TuiApplication
         if (this.playerId is null)
         {
             return null;
+        }
+
+        if (!this.settings.SoloCreationHintSeen)
+        {
+            this.ShowOnboardingPanel("CHARACTER CREATION", TuiOnboardingText.BuildCreationHintLines());
+            this.settings.SoloCreationHintSeen = true;
+            this.PersistSettings();
         }
 
         ClearScreen();
@@ -1644,11 +1675,12 @@ internal sealed class TuiApplication
 
     internal static LobbySettingsMessage CreateSoloLobbySettings(
         string? displayName,
-        WorldCreationSettingsMessage worldCreation)
+        WorldCreationSettingsMessage worldCreation,
+        LobbyRuleOptions? rules = null)
     {
         ArgumentNullException.ThrowIfNull(worldCreation);
         var worldName = worldCreation.WorldName;
-        return new()
+        var settings = new LobbySettingsMessage
         {
             Name = !string.IsNullOrWhiteSpace(worldName)
                 ? worldName
@@ -1658,6 +1690,8 @@ internal sealed class TuiApplication
             MaxSpectators = 0,
             WorldCreation = worldCreation,
         };
+        (rules ?? LobbyRuleOptions.Default).ApplyTo(settings);
+        return settings;
     }
 
     internal static LobbySettingsMessage CreateSoloLobbySettings(
@@ -2108,13 +2142,13 @@ internal sealed class TuiApplication
             return;
         }
 
-        var worldSettings = await this.PromptSoloWorldSetupAsync();
-        if (worldSettings is null)
+        var worldSelection = await this.PromptSoloWorldSetupAsync();
+        if (worldSelection is null)
         {
             return;
         }
 
-        await this.StartSoloGameAsync(characterId.Value, worldSettings);
+        await this.StartSoloGameAsync(characterId.Value, worldSelection);
     }
 
     private async Task<Guid?> SelectOrCreateSoloCharacterAsync()
@@ -2161,7 +2195,7 @@ internal sealed class TuiApplication
             : null;
     }
 
-    private async Task<WorldCreationSettingsMessage?> PromptSoloWorldSetupAsync()
+    private async Task<SoloWorldSetupSelection?> PromptSoloWorldSetupAsync()
     {
         if (this.playerId is null)
         {
@@ -2187,13 +2221,15 @@ internal sealed class TuiApplication
 
         var selectedCampaign = SoloEntryDefaults.PickDefaultCampaign(campaigns)!;
         var draft = SoloEntryDefaults.CreateDefaultDraft(selectedCampaign);
+        var rules = LobbyRuleOptions.Default;
         while (true)
         {
             ClearScreen();
             this.RenderPendingNotice();
             AnsiConsole.Write(new Rule("[bold yellow]World Setup[/]").LeftJustified());
             RenderWorldSetupSummary("Solo World", WorldSetupSummary.Describe(draft.ToWorldCreationMessage(), selectedCampaign));
-            var action = Choose("World Setup", new[] { "Start Game", "Change Campaign", "Customize World", "Back" });
+            AnsiConsole.MarkupLine($"[grey]Rules: {Markup.Escape(rules.Describe())}[/]");
+            var action = Choose("World Setup", new[] { "Start Game", "Change Campaign", "Customize World", "Rules & Variants", "Back" });
             switch (action)
             {
                 case "Start Game":
@@ -2203,7 +2239,10 @@ internal sealed class TuiApplication
                         continue;
                     }
 
-                    return draft.ToWorldCreationMessage();
+                    return new SoloWorldSetupSelection(draft.ToWorldCreationMessage(), rules);
+                case "Rules & Variants":
+                    rules = this.PromptRuleVariants(rules);
+                    continue;
                 case "Change Campaign":
                     var campaignLabels = campaigns.Select(SoloEntryDefaults.FormatCampaignLabel).Append("Back").ToList();
                     var picked = Choose("Change Campaign", campaignLabels);
@@ -2237,7 +2276,7 @@ internal sealed class TuiApplication
         }
     }
 
-    private async Task StartSoloGameAsync(Guid characterId, WorldCreationSettingsMessage worldSettings)
+    private async Task StartSoloGameAsync(Guid characterId, SoloWorldSetupSelection worldSelection)
     {
         if (this.playerId is null)
         {
@@ -2250,7 +2289,7 @@ internal sealed class TuiApplication
         {
             PlayerId = this.playerId.Value,
             DisplayName = this.displayName ?? "Player",
-            Settings = CreateSoloLobbySettings(this.displayName, worldSettings),
+            Settings = CreateSoloLobbySettings(this.displayName, worldSelection.WorldCreation, worldSelection.Rules),
         });
         if (response is not LobbyStateUpdatedEvent createdLobby)
         {
@@ -3000,6 +3039,9 @@ internal sealed class TuiApplication
                 this.currentLobby.Status == 0 &&
                 WorldCreationValidation.IsProceduralPack(selectedPack) &&
                 string.IsNullOrWhiteSpace(this.currentLobby.Settings.ResumeSaveId);
+            var canEditRuleVariants = isHost &&
+                this.currentLobby.Status == 0 &&
+                string.IsNullOrWhiteSpace(this.currentLobby.Settings.ResumeSaveId);
             string[] lobbyOptions;
             if (this.currentLobby.Status == 1 && this.activeGameId is not null)
             {
@@ -3020,6 +3062,11 @@ internal sealed class TuiApplication
                 if (canEditWorldSettings)
                 {
                     hostOptions.Add("Edit World Settings");
+                }
+
+                if (canEditRuleVariants)
+                {
+                    hostOptions.Add("Edit Rules & Variants");
                 }
 
                 hostOptions.AddRange(new[] { "Send Chat", "Friends", "Refresh", "Start Game", "Leave Lobby", "Back to Main Menu" });
@@ -3075,6 +3122,9 @@ internal sealed class TuiApplication
                 case "Edit World Settings":
                     await this.EditLobbyWorldSettingsAsync(installedPacks);
                     break;
+                case "Edit Rules & Variants":
+                    await this.EditLobbyRulesAsync();
+                    break;
                 case "Send Chat":
                     await this.SendChatAsync();
                     break;
@@ -3127,6 +3177,51 @@ internal sealed class TuiApplication
             : Array.Empty<ContentPackSummaryMessage>();
     }
 
+    private async Task EditLobbyRulesAsync()
+    {
+        if (this.playerId is null || this.currentLobby is null)
+        {
+            return;
+        }
+
+        var original = this.currentLobby.Settings;
+        var currentRules = LobbyRuleOptions.FromSettings(original);
+        var updatedRules = this.PromptRuleVariants(currentRules);
+        if (updatedRules == currentRules)
+        {
+            this.pendingNotice = "[grey]No rule variants changed.[/]";
+            return;
+        }
+
+        var updatedSettings = new LobbySettingsMessage
+        {
+            Name = original.Name,
+            Visibility = original.Visibility,
+            MaxPlayers = original.MaxPlayers,
+            MaxSpectators = original.MaxSpectators,
+            Password = original.Password,
+            SceneId = original.SceneId,
+            MulticlassingEnabled = original.MulticlassingEnabled,
+            MilestoneLeveling = original.MilestoneLeveling,
+            EncumbranceVariant = original.EncumbranceVariant,
+            WeightlessCoins = original.WeightlessCoins,
+            WorldCreation = original.WorldCreation,
+            ResumeSaveId = original.ResumeSaveId,
+        };
+        updatedRules.ApplyTo(updatedSettings);
+        var response = await this.client.SendAsync(
+            LobbySettingsBuilder.CreateUpdateRequest(this.playerId.Value, this.currentLobby.LobbyId, updatedSettings));
+        if (response is LobbyStateUpdatedEvent updated)
+        {
+            this.currentLobby = updated.Lobby;
+            this.pendingNotice = "[green]Rule variants updated.[/]";
+            return;
+        }
+
+        this.ShowError(response);
+        Pause();
+    }
+
     private async Task EditLobbyWorldSettingsAsync(IReadOnlyList<ContentPackSummaryMessage> installedPacks)
     {
         if (this.playerId is null || this.currentLobby is null)
@@ -3143,12 +3238,15 @@ internal sealed class TuiApplication
 
         var originalDraft = WorldSetupDraft.FromWorldCreation(originalSettings.WorldCreation);
         var draft = WorldSetupDraft.FromWorldCreation(originalSettings.WorldCreation);
+        var originalRules = LobbyRuleOptions.FromSettings(originalSettings);
+        var rules = originalRules;
         while (true)
         {
             ClearScreen();
             this.RenderPendingNotice();
             AnsiConsole.Write(new Rule("[bold yellow]Edit World Settings[/]").LeftJustified());
             RenderWorldSetupSummary("World Setup (Draft)", WorldSetupSummary.Describe(draft.ToWorldCreationMessage(), pack));
+            AnsiConsole.MarkupLine($"[grey]Rules: {Markup.Escape(rules.Describe())}[/]");
             var action = Choose(
                 "Edit World Settings",
                 new[]
@@ -3160,11 +3258,15 @@ internal sealed class TuiApplication
                     "Edit World Size",
                     "Edit Generation Options",
                     "Edit Mods",
+                    "Edit Rules & Variants",
                     "Save Changes",
                     "Cancel",
                 });
             switch (action)
             {
+                case "Edit Rules & Variants":
+                    rules = this.PromptRuleVariants(rules);
+                    continue;
                 case "Edit Preset":
                     PromptPresetSelection(draft, pack);
                     break;
@@ -3188,7 +3290,7 @@ internal sealed class TuiApplication
                     draft.ModPackIds = PromptModLoadOrderEditor(availableMods, draft.ModPackIds);
                     break;
                 case "Save Changes":
-                    if (draft.HasSameSetup(originalDraft))
+                    if (draft.HasSameSetup(originalDraft) && rules == originalRules)
                     {
                         this.pendingNotice = "[grey]No world settings changed.[/]";
                         return;
@@ -3201,6 +3303,7 @@ internal sealed class TuiApplication
                     }
 
                     var updatedSettings = LobbySettingsBuilder.ApplyWorldSetup(originalSettings, draft);
+                    rules.ApplyTo(updatedSettings);
                     var request = LobbySettingsBuilder.CreateUpdateRequest(
                         this.playerId.Value,
                         this.currentLobby.LobbyId,
@@ -3434,7 +3537,7 @@ internal sealed class TuiApplication
                     var topBorder = $"┌{headerLabel}{new string('─', topBarFill)}┐";
                     var botBorder = $"└{new string('─', Math.Max(0, width - 2))}┘";
                     Console.SetCursorPosition(0, chatTop);
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.ForegroundColor = TuiTheme.HighContrastActive ? ConsoleColor.White : ConsoleColor.DarkGray;
                     Console.Write(FitLine(topBorder, width));
                     Console.ResetColor();
 
@@ -3470,7 +3573,7 @@ internal sealed class TuiApplication
                     }
 
                     Console.SetCursorPosition(0, chatTop + 1 + chatMaxBodyLines);
-                    Console.ForegroundColor = ConsoleColor.DarkGray;
+                    Console.ForegroundColor = TuiTheme.HighContrastActive ? ConsoleColor.White : ConsoleColor.DarkGray;
                     Console.Write(FitLine(botBorder, width));
                     Console.ResetColor();
                 }
@@ -3675,6 +3778,13 @@ internal sealed class TuiApplication
             await this.EnsureOverlandMapAsync(gameId);
         }
 
+        if (!this.settings.GameplayHintSeen)
+        {
+            this.ShowOnboardingPanel("FIRST TIME IN GAME", TuiOnboardingText.BuildGameplayHintLines(this.keyBindings));
+            this.settings.GameplayHintSeen = true;
+            this.PersistSettings();
+        }
+
         var log = new List<string>();
         var syncedSharedCount = 0;
         SyncSharedLog(log, snapshot, ref syncedSharedCount);
@@ -3683,6 +3793,19 @@ internal sealed class TuiApplication
         while (true)
         {
             SyncSharedLog(log, snapshot, ref syncedSharedCount);
+            if (TuiDisplayPolicy.IsTooSmall(GetConsoleWidth(), GetConsoleWindowHeight()))
+            {
+                ClearScreen();
+                AnsiConsole.Write(new Panel(Markup.Escape(TuiDisplayPolicy.BuildTooSmallNotice(GetConsoleWidth(), GetConsoleWindowHeight())))
+                {
+                    Header = new PanelHeader("RESIZE TERMINAL"),
+                    Border = BoxBorder.Rounded,
+                    BorderStyle = TuiTheme.BorderStyle(this.settings.HighContrast, Color.Yellow),
+                    Expand = true,
+                });
+                await Task.Delay(200);
+                continue;
+            }
             if (snapshot.ViewMode == GameViewMode.Overland && this.overlandMap is null)
             {
                 await this.EnsureOverlandMapAsync(gameId);
@@ -3808,9 +3931,25 @@ internal sealed class TuiApplication
                 continue;
             }
 
-            if (key.Key is ConsoleKey.Q or ConsoleKey.Escape)
+            var keyContext = snapshot.ViewMode == GameViewMode.Overland
+                ? KeyContext.Overland
+                : inCombat ? KeyContext.Combat : KeyContext.LocalScene;
+            var boundAction = this.keyBindings.MatchAction(key, keyContext);
+            var helpContext = snapshot.ViewMode == GameViewMode.Overland
+                ? TuiHelpContext.Overland
+                : inCombat ? TuiHelpContext.Combat : TuiHelpContext.LocalScene;
+            if (key.Key == ConsoleKey.F1 || boundAction == KeyActions.Help)
             {
-                if (await this.TryLeaveGameAsync(gameId, log))
+                this.ShowHelpOverlay(helpContext);
+                logScroll = 0;
+                TrimGameLog(log);
+                continue;
+            }
+
+            if (key.Key == ConsoleKey.Escape || boundAction == KeyActions.Pause)
+            {
+                var pauseResult = await this.PauseMenuAsync(gameId, log, helpContext, isObserver: false);
+                if (pauseResult == PauseMenuResult.Leave)
                 {
                     return;
                 }
@@ -3886,7 +4025,20 @@ internal sealed class TuiApplication
 
             if (snapshot.ViewMode == GameViewMode.Overland)
             {
-                var overlandAction = OverlandPlayController.ResolveKey(key.Key);
+                if (boundAction == KeyActions.Export)
+                {
+                    await this.PromptExportProceduralWorldAsync(
+                        gameId,
+                        null,
+                        "Active Game Session",
+                        $"Game {gameId}",
+                        log);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                }
+
+                var overlandAction = ResolveOverlandAction(boundAction, key);
                 switch (overlandAction.Kind)
                 {
                     case OverlandKeyActionKind.Explore:
@@ -3971,40 +4123,123 @@ internal sealed class TuiApplication
                     case OverlandKeyActionKind.Inventory:
                         snapshot = await this.ShowInventoryAsync(gameId) ?? snapshot;
                         continue;
-                    case OverlandKeyActionKind.Quit:
-                        return;
-                    default:
-                        if (key.Key == ConsoleKey.Y)
-                        {
-                            await this.PromptExportProceduralWorldAsync(
-                                gameId,
-                                null,
-                                "Active Game Session",
-                                $"Game {gameId}",
-                                log);
-                            logScroll = 0;
-                            TrimGameLog(log);
-                            continue;
-                        }
-
-                        if (key.Key != ConsoleKey.PageUp &&
-                            key.Key != ConsoleKey.PageDown &&
-                            key.Key != ConsoleKey.Home &&
-                            key.Key != ConsoleKey.End)
-                        {
-                            continue;
-                        }
-
-                        break;
                 }
+
+                if (key.Key == ConsoleKey.PageUp)
+                {
+                    logScroll = Math.Min(Math.Max(0, log.Count - GameLogVisibleLines), logScroll + GameLogVisibleLines);
+                    continue;
+                }
+
+                if (key.Key == ConsoleKey.PageDown)
+                {
+                    logScroll = Math.Max(0, logScroll - GameLogVisibleLines);
+                    continue;
+                }
+
+                if (key.Key == ConsoleKey.Home)
+                {
+                    logScroll = Math.Max(0, log.Count - GameLogVisibleLines);
+                    continue;
+                }
+
+                if (key.Key == ConsoleKey.End)
+                {
+                    logScroll = 0;
+                }
+
+                continue;
             }
 
             var dx = 0;
             var dy = 0;
-            switch (key.Key)
+            if (boundAction is null && key.Key == ConsoleKey.Enter && inCombat)
             {
-                case ConsoleKey.Spacebar:
-                case ConsoleKey.Enter:
+                boundAction = KeyActions.Attack;
+            }
+
+            if (boundAction is null)
+            {
+                boundAction = key.Key switch
+                {
+                    ConsoleKey.UpArrow => KeyActions.MoveUp,
+                    ConsoleKey.DownArrow => KeyActions.MoveDown,
+                    ConsoleKey.LeftArrow => KeyActions.MoveLeft,
+                    ConsoleKey.RightArrow => KeyActions.MoveRight,
+                    _ => null,
+                };
+            }
+
+            if (boundAction is null)
+            {
+                if (key.Key == ConsoleKey.PageUp)
+                {
+                    if (!inCombat &&
+                        snapshot.ViewMode == GameViewMode.LocalScene &&
+                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, 1) is { } upRequest)
+                    {
+                        var upResponse = await this.client.SendAsync(upRequest);
+                        if (upResponse is GameActionResponse upAction)
+                        {
+                            snapshot = upAction.Snapshot;
+                            log.Add(upAction.Success ? upAction.Message : $"Blocked: {upAction.Message}");
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(upResponse));
+                        }
+
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
+                    logScroll = Math.Min(Math.Max(0, log.Count - GameLogVisibleLines), logScroll + GameLogVisibleLines);
+                    continue;
+                }
+
+                if (key.Key == ConsoleKey.PageDown)
+                {
+                    if (!inCombat &&
+                        snapshot.ViewMode == GameViewMode.LocalScene &&
+                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, -1) is { } downRequest)
+                    {
+                        var downResponse = await this.client.SendAsync(downRequest);
+                        if (downResponse is GameActionResponse downAction)
+                        {
+                            snapshot = downAction.Snapshot;
+                            log.Add(downAction.Success ? downAction.Message : $"Blocked: {downAction.Message}");
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(downResponse));
+                        }
+
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    }
+
+                    logScroll = Math.Max(0, logScroll - GameLogVisibleLines);
+                    continue;
+                }
+
+                if (key.Key == ConsoleKey.Home)
+                {
+                    logScroll = Math.Max(0, log.Count - GameLogVisibleLines);
+                    continue;
+                }
+
+                if (key.Key == ConsoleKey.End)
+                {
+                    logScroll = 0;
+                    continue;
+                }
+            }
+
+            switch (boundAction)
+            {
+                case KeyActions.Attack:
                     if (!inCombat || combatTargetId is null)
                     {
                         continue;
@@ -4029,7 +4264,7 @@ internal sealed class TuiApplication
                     logScroll = 0;
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.Tab:
+                case KeyActions.CycleTarget:
                     if (inCombat && enemies.Length > 1)
                     {
                         var currentIndex = Array.FindIndex(enemies, enemy => enemy.Id == combatTargetId);
@@ -4037,75 +4272,19 @@ internal sealed class TuiApplication
                     }
 
                     continue;
-                case ConsoleKey.UpArrow:
-                case ConsoleKey.W:
+                case KeyActions.MoveUp:
                     dy = -1;
                     break;
-                case ConsoleKey.DownArrow:
-                case ConsoleKey.S:
+                case KeyActions.MoveDown:
                     dy = 1;
                     break;
-                case ConsoleKey.LeftArrow:
-                case ConsoleKey.A:
+                case KeyActions.MoveLeft:
                     dx = -1;
                     break;
-                case ConsoleKey.RightArrow:
-                case ConsoleKey.D:
+                case KeyActions.MoveRight:
                     dx = 1;
                     break;
-                case ConsoleKey.PageUp:
-                    if (!inCombat &&
-                        snapshot.ViewMode == GameViewMode.LocalScene &&
-                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, 1) is { } upRequest)
-                    {
-                        var upResponse = await this.client.SendAsync(upRequest);
-                        if (upResponse is GameActionResponse upAction)
-                        {
-                            snapshot = upAction.Snapshot;
-                            log.Add(upAction.Success ? upAction.Message : $"Blocked: {upAction.Message}");
-                        }
-                        else
-                        {
-                            log.Add(FormatGameError(upResponse));
-                        }
-
-                        logScroll = 0;
-                        TrimGameLog(log);
-                        continue;
-                    }
-
-                    logScroll = Math.Min(Math.Max(0, log.Count - GameLogVisibleLines), logScroll + GameLogVisibleLines);
-                    continue;
-                case ConsoleKey.PageDown:
-                    if (!inCombat &&
-                        snapshot.ViewMode == GameViewMode.LocalScene &&
-                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, -1) is { } downRequest)
-                    {
-                        var downResponse = await this.client.SendAsync(downRequest);
-                        if (downResponse is GameActionResponse downAction)
-                        {
-                            snapshot = downAction.Snapshot;
-                            log.Add(downAction.Success ? downAction.Message : $"Blocked: {downAction.Message}");
-                        }
-                        else
-                        {
-                            log.Add(FormatGameError(downResponse));
-                        }
-
-                        logScroll = 0;
-                        TrimGameLog(log);
-                        continue;
-                    }
-
-                    logScroll = Math.Max(0, logScroll - GameLogVisibleLines);
-                    continue;
-                case ConsoleKey.Home:
-                    logScroll = Math.Max(0, log.Count - GameLogVisibleLines);
-                    continue;
-                case ConsoleKey.End:
-                    logScroll = 0;
-                    continue;
-                case ConsoleKey.X:
+                case KeyActions.CombatAction:
                     if (!inCombat)
                     {
                         continue;
@@ -4118,12 +4297,9 @@ internal sealed class TuiApplication
                     });
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.B:
+                case KeyActions.BonusAction:
                     if (!inCombat)
                     {
-                        await this.PromptMerchantMenuAsync(gameId, snapshot, next => snapshot = next, log);
-                        logScroll = 0;
-                        TrimGameLog(log);
                         continue;
                     }
 
@@ -4134,7 +4310,17 @@ internal sealed class TuiApplication
                     });
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.N:
+                case KeyActions.Shop:
+                    if (inCombat)
+                    {
+                        continue;
+                    }
+
+                    await this.PromptMerchantMenuAsync(gameId, snapshot, next => snapshot = next, log);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                case KeyActions.Talk:
                     if (inCombat)
                     {
                         log.Add("Cannot talk to NPCs during combat.");
@@ -4147,7 +4333,7 @@ internal sealed class TuiApplication
                     logScroll = 0;
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.O:
+                case KeyActions.TravelExit:
                     if (inCombat)
                     {
                         log.Add("Cannot travel during combat.");
@@ -4160,18 +4346,18 @@ internal sealed class TuiApplication
                     logScroll = 0;
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.J:
+                case KeyActions.Journal:
                     await this.ShowQuestJournalAsync(gameId);
                     continue;
-                case ConsoleKey.K:
+                case KeyActions.Factions:
                     await this.ShowFactionsAndLawAsync(gameId);
                     continue;
-                case ConsoleKey.V:
+                case KeyActions.Save:
                     await this.PromptSaveGameAsync(gameId, log);
                     logScroll = 0;
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.Y:
+                case KeyActions.Export:
                     if (inCombat)
                     {
                         log.Add("Cannot export a world during combat.");
@@ -4189,7 +4375,7 @@ internal sealed class TuiApplication
                     logScroll = 0;
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.P:
+                case KeyActions.CycleMapRenderer:
                     if (this.dawnLikeRenderer is not null)
                     {
                         this.mapRenderMode = this.mapRenderMode switch
@@ -4198,13 +4384,15 @@ internal sealed class TuiApplication
                             MapRenderMode.DawnLikeZoom8 => MapRenderMode.ClassicAscii,
                             _ => MapRenderMode.DawnLikeNative16,
                         };
+                        this.settings.MapRenderMode = this.mapRenderMode;
+                        this.PersistSettings();
                         log.Add($"Map renderer: {this.mapRenderMode}.");
                         logScroll = 0;
                         TrimGameLog(log);
                     }
 
                     continue;
-                case ConsoleKey.E:
+                case KeyActions.EndTurn:
                     if (inCombat)
                     {
                         var endTurn = await this.client.SendAsync(new CombatEndTurnRequest { PlayerId = this.playerId.Value, GameId = gameId });
@@ -4223,6 +4411,13 @@ internal sealed class TuiApplication
                         continue;
                     }
 
+                    continue;
+                case KeyActions.DoorInteraction:
+                    if (inCombat)
+                    {
+                        continue;
+                    }
+
                     await this.HandleDoorInteractionAsync(gameId, snapshot, log, updated =>
                     {
                         snapshot = updated;
@@ -4230,7 +4425,7 @@ internal sealed class TuiApplication
                     });
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.T:
+                case KeyActions.TrapInteraction:
                     if (inCombat)
                     {
                         log.Add("Cannot disarm traps during combat.");
@@ -4246,7 +4441,7 @@ internal sealed class TuiApplication
                     });
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.F:
+                case KeyActions.Search:
                     if (inCombat)
                     {
                         log.Add("Cannot search during combat.");
@@ -4269,7 +4464,7 @@ internal sealed class TuiApplication
                     logScroll = 0;
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.C:
+                case KeyActions.CharacterSheet:
                     var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
                     {
                         PlayerId = this.playerId.Value,
@@ -4288,16 +4483,16 @@ internal sealed class TuiApplication
 
                     TrimGameLog(log);
                     continue;
-                case ConsoleKey.I:
+                case KeyActions.Inventory:
                     snapshot = await this.ShowInventoryAsync(gameId) ?? snapshot;
                     continue;
-                case ConsoleKey.M:
+                case KeyActions.Spellbook:
                     await this.ShowSpellbookAsync(gameId, log);
                     continue;
-                case ConsoleKey.G:
+                case KeyActions.Loot:
                     await this.PromptAndPickupLootAsync(gameId, snapshot, next => snapshot = next, log);
                     continue;
-                case ConsoleKey.L:
+                case KeyActions.LevelUp:
                     if (inCombat)
                     {
                         log.Add("Cannot level up during combat.");
@@ -4306,7 +4501,7 @@ internal sealed class TuiApplication
 
                     await this.PromptAndLevelUpAsync(gameId, snapshot, next => snapshot = next, log);
                     continue;
-                case ConsoleKey.Z:
+                case KeyActions.CastSpell:
                     if (inCombat && !this.IsMyCombatTurn(snapshot, out var spellTurnActor))
                     {
                         log.Add($"It is currently {spellTurnActor}'s turn.");
@@ -4315,7 +4510,7 @@ internal sealed class TuiApplication
 
                     await this.PromptAndCastSpellAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
                     continue;
-                case ConsoleKey.U:
+                case KeyActions.UseItem:
                     if (inCombat && !this.IsMyCombatTurn(snapshot, out var itemTurnActor))
                     {
                         log.Add($"It is currently {itemTurnActor}'s turn.");
@@ -4324,7 +4519,7 @@ internal sealed class TuiApplication
 
                     await this.PromptAndUseItemAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
                     continue;
-                case ConsoleKey.R:
+                case KeyActions.Rest:
                     if (inCombat)
                     {
                         log.Add("Cannot rest during combat.");
@@ -4454,9 +4649,6 @@ internal sealed class TuiApplication
                     }
 
                     continue;
-                case ConsoleKey.Q:
-                case ConsoleKey.Escape:
-                    return;
                 default:
                     continue;
             }
@@ -8325,6 +8517,109 @@ internal sealed class TuiApplication
         }
     }
 
+    private enum PauseMenuResult
+    {
+        Resume,
+        Leave,
+    }
+
+    private static OverlandKeyAction ResolveOverlandAction(string? boundAction, ConsoleKeyInfo key)
+    {
+        if (boundAction is not null)
+        {
+            OverlandKeyAction? resolved = boundAction switch
+            {
+                KeyActions.MoveUp => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, -1),
+                KeyActions.MoveDown => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, 1),
+                KeyActions.MoveLeft => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 0),
+                KeyActions.MoveRight => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 0),
+                KeyActions.OverlandTravel => new OverlandKeyAction(OverlandKeyActionKind.Travel),
+                KeyActions.EnterSite => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
+                KeyActions.DropIn => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
+                KeyActions.CyclePace => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
+                KeyActions.ContinueTravel => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
+                KeyActions.Journal => new OverlandKeyAction(OverlandKeyActionKind.Journal),
+                KeyActions.Factions => new OverlandKeyAction(OverlandKeyActionKind.Factions),
+                KeyActions.Save => new OverlandKeyAction(OverlandKeyActionKind.Save),
+                KeyActions.CharacterSheet => new OverlandKeyAction(OverlandKeyActionKind.CharacterSheet),
+                KeyActions.Inventory => new OverlandKeyAction(OverlandKeyActionKind.Inventory),
+                _ => (OverlandKeyAction?)null,
+            };
+            if (resolved is not null)
+            {
+                return resolved.Value;
+            }
+        }
+
+        return key.Key switch
+        {
+            ConsoleKey.UpArrow => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, -1),
+            ConsoleKey.DownArrow => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, 1),
+            ConsoleKey.LeftArrow => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 0),
+            ConsoleKey.RightArrow => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 0),
+            ConsoleKey.Enter => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
+            _ => new OverlandKeyAction(OverlandKeyActionKind.None),
+        };
+    }
+
+    private async Task<PauseMenuResult> PauseMenuAsync(
+        Guid gameId,
+        List<string> log,
+        TuiHelpContext helpContext,
+        bool isObserver)
+    {
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[bold yellow]PAUSED[/]").LeftJustified());
+            AnsiConsole.MarkupLine("[grey]Game paused. Autosave and exit safety remain active; resume when ready.[/]");
+            var options = isObserver
+                ? new[] { "Resume", "Help & Controls", "Settings", "Stop Watching" }
+                : new[] { "Resume", "Save Game", "Help & Controls", "Settings", "Leave Game" };
+            var choice = Choose("Paused", options, allowEscape: true);
+            if (string.IsNullOrEmpty(choice) || choice == "Resume")
+            {
+                return PauseMenuResult.Resume;
+            }
+
+            if (choice == "Save Game")
+            {
+                await this.PromptSaveGameAsync(gameId, log);
+                continue;
+            }
+
+            if (choice == "Help & Controls")
+            {
+                this.ShowHelpOverlay(helpContext);
+                continue;
+            }
+
+            if (choice == "Settings")
+            {
+                await this.SettingsMenuAsync();
+                continue;
+            }
+
+            if (choice == "Leave Game")
+            {
+                if (await this.TryLeaveGameAsync(gameId, log))
+                {
+                    return PauseMenuResult.Leave;
+                }
+
+                continue;
+            }
+
+            if (choice == "Stop Watching")
+            {
+                if (await this.TryPlayerLeaveAsync(gameId, log, "Stop Watching"))
+                {
+                    return PauseMenuResult.Leave;
+                }
+            }
+        }
+    }
+
     private async Task RunObserverGameAsync(Guid gameId)
     {
         if (this.playerId is null)
@@ -8359,6 +8654,20 @@ internal sealed class TuiApplication
         while (true)
         {
             SyncSharedLog(log, snapshot, ref syncedSharedCount);
+            if (TuiDisplayPolicy.IsTooSmall(GetConsoleWidth(), GetConsoleWindowHeight()))
+            {
+                ClearScreen();
+                AnsiConsole.Write(new Panel(Markup.Escape(TuiDisplayPolicy.BuildTooSmallNotice(GetConsoleWidth(), GetConsoleWindowHeight())))
+                {
+                    Header = new PanelHeader("RESIZE TERMINAL"),
+                    Border = BoxBorder.Rounded,
+                    BorderStyle = TuiTheme.BorderStyle(this.settings.HighContrast, Color.Yellow),
+                    Expand = true,
+                });
+                await Task.Delay(200);
+                continue;
+            }
+
             ClearScreen();
             this.RenderObserverDashboard(snapshot, log);
             var polled = await this.ReadGameKeyOrPollAsync(gameId, snapshot, log);
@@ -8370,6 +8679,25 @@ internal sealed class TuiApplication
 
             if (polled.RefreshRequested || polled.Key is not { } key)
             {
+                continue;
+            }
+
+            var observerContext = snapshot.ViewMode == GameViewMode.Overland ? KeyContext.Overland : KeyContext.LocalScene;
+            var observerBoundAction = this.keyBindings.MatchAction(key, observerContext);
+            if (key.Key == ConsoleKey.F1 || observerBoundAction == KeyActions.Help)
+            {
+                this.ShowHelpOverlay(TuiHelpContext.Observer);
+                continue;
+            }
+
+            if (key.Key == ConsoleKey.Escape || observerBoundAction == KeyActions.Pause)
+            {
+                var observerPause = await this.PauseMenuAsync(gameId, log, TuiHelpContext.Observer, isObserver: true);
+                if (observerPause == PauseMenuResult.Leave)
+                {
+                    return;
+                }
+
                 continue;
             }
 
@@ -8411,14 +8739,6 @@ internal sealed class TuiApplication
                 }
 
                 continue;
-            }
-
-            if (key.Key is ConsoleKey.Q or ConsoleKey.Escape)
-            {
-                if (await this.TryPlayerLeaveAsync(gameId, log, "Stop Watching"))
-                {
-                    return;
-                }
             }
         }
     }
@@ -8981,6 +9301,15 @@ internal sealed class TuiApplication
         }
     }
 
+    private string KeyLabel(string actionId)
+        => Markup.Escape(this.keyBindings.FormatKey(actionId));
+
+    private string ThemeMarkup(string markup)
+        => TuiTheme.ApplyHighContrast(markup, this.settings.HighContrast);
+
+    private Style ThemeBorder(Color defaultColor)
+        => TuiTheme.BorderStyle(this.settings.HighContrast, defaultColor);
+
     private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log, int logScroll, Guid? selectedTargetId)
     {
         var isOverland = snapshot.ViewMode == GameViewMode.Overland;
@@ -8992,17 +9321,34 @@ internal sealed class TuiApplication
         var clock = TimeSpan.FromSeconds(snapshot.ElapsedSeconds).ToString(@"hh\:mm\:ss");
         var combat = snapshot.Combat;
         var currentCombatant = combat?.Combatants.FirstOrDefault(c => c.IsCurrentTurn);
-        var root = new Layout("Root")
-            .SplitRows(
+        var consoleWidth = GetConsoleWidth();
+        var consoleHeight = GetConsoleWindowHeight();
+        var layoutSpec = TuiDisplayPolicy.ComputeDashboard(consoleWidth, consoleHeight, this.settings.CompactLayout);
+        var root = new Layout("Root");
+        if (layoutSpec.ShowSidePanels)
+        {
+            root.SplitRows(
                 new Layout("Header").Size(3),
                 new Layout("Body"),
                 new Layout("CommandBar").Size(3));
-        root["Body"].SplitColumns(
-            new Layout("Party").Size(32),
-            new Layout("Center").SplitRows(
+            root["Body"].SplitColumns(
+                new Layout("Party").Size(layoutSpec.PartyWidth),
+                new Layout("Center").SplitRows(
+                    new Layout("Viewport"),
+                    new Layout("Log").Size(layoutSpec.LogVisibleLines + 3)),
+                new Layout("Actions").Size(layoutSpec.ActionsWidth));
+        }
+        else
+        {
+            root.SplitRows(
+                new Layout("Header").Size(4),
                 new Layout("Viewport"),
-                new Layout("Log").Size(11)),
-            new Layout("Actions").Size(34));
+                new Layout("Log").Size(layoutSpec.LogVisibleLines + 3),
+                new Layout("CommandBar").Size(3));
+        }
+
+        var viewportLayout = layoutSpec.ShowSidePanels ? root["Center"]["Viewport"] : root["Viewport"];
+        var logLayout = layoutSpec.ShowSidePanels ? root["Center"]["Log"] : root["Log"];
         var pendingTravel = snapshot.PendingTravel ?? this.overlandMap?.PendingTravel;
         var headerText = combat is not null
             ? this.IsMyCombatTurn(snapshot, out _)
@@ -9017,23 +9363,27 @@ internal sealed class TuiApplication
             headerText += $"  •  {saveStatusMarkup}";
         }
 
-        root["Header"].Update(new Panel($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  {headerText}")
+        root["Header"].Update(new Panel(this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]  •  Clock {clock}  •  {headerText}"))
         {
             Border = BoxBorder.Rounded,
+            BorderStyle = this.ThemeBorder(Color.Grey),
             Expand = true,
         });
 
         var partyLines = new List<string>();
+        var partyStripParts = new List<string>();
         for (var i = 0; i < snapshot.ActiveParty.Length; i++)
         {
             var member = snapshot.ActiveParty[i];
             var color = PartyColors[i % PartyColors.Length];
-            var hpColor = member.CurrentHp <= 0 ? "red" : "green";
+            var hpColor = TuiTheme.HealthColor(member.CurrentHp, member.MaxHp, this.settings.DisplayOptions);
+            var hpSuffix = TuiTheme.HealthStateSuffix(member.CurrentHp, member.MaxHp, member.IsDead, this.settings.ColorBlindSafe);
             var statusTag = member.IsDead ? " [bold red](DEAD)[/]" : member.CurrentHp <= 0 ? " [yellow](0 HP)[/]" : string.Empty;
-            var levelUpTag = member.PendingLevelUps > 0 ? " [bold green]LEVEL UP! [[L]][/]" : string.Empty;
+            var levelUpTag = member.PendingLevelUps > 0 ? $" [bold green]LEVEL UP! [[{this.KeyLabel(KeyActions.LevelUp)}]][/]" : string.Empty;
             partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] - {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
             var tempHpTag = member.TemporaryHp > 0 ? $" (+{member.TemporaryHp} temp)" : string.Empty;
-            partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}{tempHpTag}   AC {member.ArmorClass}");
+            partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}{tempHpTag}{Markup.Escape(hpSuffix)}   AC {member.ArmorClass}");
+            partyStripParts.Add($"{member.Name} {member.CurrentHp}/{member.MaxHp}{hpSuffix}");
             var partyStatus = FormatPartyStatusSummary(member);
             if (!string.IsNullOrWhiteSpace(partyStatus))
             {
@@ -9044,22 +9394,42 @@ internal sealed class TuiApplication
             partyLines.Add(isOverland
                 ? $"[grey]Overland ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0}, {snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})[/]"
                 : $"[grey]Position ({member.X}, {member.Y}, Z:{member.Z})[/]");
-            partyLines.Add(string.Empty);
+            if (!this.settings.CompactLayout)
+            {
+                partyLines.Add(string.Empty);
+            }
         }
 
-        root["Party"].Update(new Panel(string.Join('\n', partyLines))
+        if (layoutSpec.ShowSidePanels)
         {
-            Header = new PanelHeader("PARTY"),
-            Border = BoxBorder.Rounded,
-            Expand = true,
-        });
+            root["Party"].Update(new Panel(this.ThemeMarkup(string.Join('\n', partyLines)))
+            {
+                Header = new PanelHeader("PARTY"),
+                Border = BoxBorder.Rounded,
+                BorderStyle = this.ThemeBorder(Color.Grey),
+                Expand = true,
+            });
+        }
+        else
+        {
+            var stripText = partyStripParts.Count == 0 ? "No active party members." : string.Join("  |  ", partyStripParts);
+            var headerLine = this.ThemeMarkup($"[bold yellow]{Markup.Escape(sceneTitle)}[/]    Clock {clock}    {headerText}");
+            root["Header"].Update(new Panel(headerLine + "\n" + this.ThemeMarkup(Markup.Escape(stripText)))
+            {
+                Border = BoxBorder.Rounded,
+                BorderStyle = this.ThemeBorder(Color.Grey),
+                Expand = true,
+            });
+        }
 
         LocalSceneSliceView? sliceView = null;
         var mapLines = new List<string>();
+        var mapSideWidth = layoutSpec.ShowSidePanels ? layoutSpec.PartyWidth + layoutSpec.ActionsWidth + 4 : 4;
+        var mapReservedRows = layoutSpec.ShowSidePanels ? 3 : 4;
         if (isOverland)
         {
-            var overlandCols = Math.Max(20, GetConsoleWidth() - 32 - 34 - 4);
-            var overlandRows = Math.Max(8, Console.WindowHeight - 3 - 3 - GameLogVisibleLines - 6);
+            var overlandCols = Math.Max(20, consoleWidth - mapSideWidth);
+            var overlandRows = Math.Max(4, consoleHeight - mapReservedRows - 3 - GameLogVisibleLines - 6);
             if (this.overlandMap is null)
             {
                 mapLines.Add("[grey]Overland map unavailable.[/]");
@@ -9079,8 +9449,8 @@ internal sealed class TuiApplication
             var grid = sliceView.Grid;
             if (this.mapRenderMode != MapRenderMode.ClassicAscii && this.dawnLikeRenderer is not null)
             {
-                var viewportCols = Math.Max(32, GetConsoleWidth() - 32 - 34 - 4);
-                var viewportRows = Math.Max(16, Console.WindowHeight - 3 - 3 - GameLogVisibleLines - 6);
+                var viewportCols = Math.Max(20, consoleWidth - mapSideWidth);
+                var viewportRows = Math.Max(4, consoleHeight - mapReservedRows - 3 - GameLogVisibleLines - 6);
                 var focusMember = LocalScenePresenter.GetFocusMember(snapshot, this.playerId);
                 var centerX = focusMember?.X ?? (grid.Length > 0 ? grid[0].Length / 2 : 0);
                 var centerY = focusMember?.Y ?? (grid.Length / 2);
@@ -9127,12 +9497,13 @@ internal sealed class TuiApplication
                 }
             }
         }
+        var rendererKey = Markup.Escape(this.keyBindings.FormatKey(KeyActions.CycleMapRenderer));
         var renderModeTag = this.dawnLikeRenderer is null || this.mapRenderMode == MapRenderMode.ClassicAscii
-            ? "ASCII • [[P]] DawnLike 16x16"
+            ? $"ASCII [[{rendererKey}]] DawnLike 16x16"
             : this.mapRenderMode == MapRenderMode.DawnLikeNative16
-                ? "DawnLike 16x16 • [[P]] 8x8"
-                : "DawnLike 8x8 • [[P]] ASCII";
-        root["Center"]["Viewport"].Update(new Panel(new Align(new Markup(string.Join('\n', mapLines)), HorizontalAlignment.Center, VerticalAlignment.Middle))
+                ? $"DawnLike 16x16 [[{rendererKey}]] 8x8"
+                : $"DawnLike 8x8 [[{rendererKey}]] ASCII";
+        viewportLayout.Update(new Panel(new Align(new Markup(this.ThemeMarkup(string.Join('\n', mapLines))), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(isOverland
                 ? "OVERLAND MAP  -  @ party  S settlement  C camp  D dungeon  R ruin  V cave  + shrine  * landmark  ~ water  \" forest  ^ hills  = bridge  r river  - road"
@@ -9140,10 +9511,11 @@ internal sealed class TuiApplication
                     ? $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap  |  {LocalScenePresenter.BuildConnectorLegend()}"
                     : $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  $ loot  a-z enemies"),
             Border = BoxBorder.Rounded,
+            BorderStyle = this.ThemeBorder(Color.Grey),
             Expand = true,
         });
 
-        var logInnerWidth = Math.Max(20, GetConsoleWidth() - 32 - 34 - 4);
+        var logInnerWidth = Math.Max(20, consoleWidth - mapSideWidth);
         var wrappedAll = new List<string>();
         foreach (var entry in log)
         {
@@ -9183,10 +9555,11 @@ internal sealed class TuiApplication
         var lastShown = wrappedAll.Count == 0 ? 0 : Math.Min(wrappedAll.Count, firstShown + GameLogVisibleLines - 1);
         var scrollLabel = clampedScroll > 0 ? $"scrolled up {clampedScroll} line(s)" : "showing newest";
         visibleLines.Add($"[grey]Log {firstShown}-{lastShown} of {wrappedAll.Count} • {scrollLabel} • PgUp/PgDn scroll • End newest[/]");
-        root["Center"]["Log"].Update(new Panel(string.Join('\n', visibleLines))
+        logLayout.Update(new Panel(this.ThemeMarkup(string.Join('\n', visibleLines)))
         {
             Header = new PanelHeader("LOG"),
             Border = BoxBorder.Rounded,
+            BorderStyle = this.ThemeBorder(Color.Grey),
             Expand = true,
         });
 
@@ -9214,9 +9587,9 @@ internal sealed class TuiApplication
             }
 
             actionLines.Add(string.Empty);
-            actionLines.Add($"Move/Explore: arrows or W/A/S/D  |  Pace: {OverlandPlayController.FormatPace(this.overlandController.Pace)} (P)");
-            actionLines.Add("Travel to discovered site: O");
-            actionLines.Add("Enter site here: E  |  Drop into wilderness here: X");
+            actionLines.Add($"Move/Explore: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}  |  Pace: {OverlandPlayController.FormatPace(this.overlandController.Pace)} ({this.KeyLabel(KeyActions.CyclePace)})");
+            actionLines.Add($"Travel to discovered site: {this.KeyLabel(KeyActions.OverlandTravel)}");
+            actionLines.Add($"Enter site here: {this.KeyLabel(KeyActions.EnterSite)}  |  Drop into wilderness here: {this.KeyLabel(KeyActions.DropIn)}");
             var currentSite = OverlandPlayController.FindCurrentSite(this.overlandMap);
             if (currentSite is not null)
             {
@@ -9227,7 +9600,7 @@ internal sealed class TuiApplication
             {
                 actionLines.Add(string.Empty);
                 actionLines.Add($"[bold yellow]INTERRUPTED TRAVEL[/] -> {Markup.Escape(DescribePendingTravel(pendingTravel))}");
-                actionLines.Add("Continue travel: Enter");
+                actionLines.Add($"Continue travel: Enter or {this.KeyLabel(KeyActions.ContinueTravel)}");
             }
 
             if (this.overlandMap is not null)
@@ -9236,7 +9609,7 @@ internal sealed class TuiApplication
                 if (entries.Count > 0)
                 {
                     actionLines.Add(string.Empty);
-                    actionLines.Add("[bold yellow]DISCOVERED SITES (O)[/]");
+                    actionLines.Add($"[bold yellow]DISCOVERED SITES ({this.KeyLabel(KeyActions.OverlandTravel)})[/]");
                     foreach (var entry in entries)
                     {
                         var marker = entry.IsCurrent ? "*" : " ";
@@ -9246,9 +9619,9 @@ internal sealed class TuiApplication
             }
 
             actionLines.Add(string.Empty);
-            actionLines.Add("Quests: J  |  Factions: K  |  Sheet: C  |  Inv: I");
-            actionLines.Add("Save: V  |  Export: Y  |  Leave: Q/Esc");
-            commandText = "[bold]Overland[/]: [[WASD/Arrows]] Explore [[O]] Travel [[E]] Enter Site [[X]] Drop In [[P]] Pace [[Enter]] Continue [[J]] Quests [[V]] Save [[Y]] Export [[Q]] Leave";
+            actionLines.Add($"Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}");
+            actionLines.Add($"Save: {this.KeyLabel(KeyActions.Save)}  |  Export: {this.KeyLabel(KeyActions.Export)}  |  Pause: {this.KeyLabel(KeyActions.Pause)}/Esc");
+            commandText = $"[bold]Overland[/]: [[WASD/Arrows]] Explore [[{this.KeyLabel(KeyActions.OverlandTravel)}]] Travel [[{this.KeyLabel(KeyActions.EnterSite)}]] Enter Site [[{this.KeyLabel(KeyActions.DropIn)}]] Drop In [[{this.KeyLabel(KeyActions.CyclePace)}]] Pace [[Enter]] Continue [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
         else if (combat is not null)
         {
@@ -9258,7 +9631,8 @@ internal sealed class TuiApplication
             foreach (var combatant in combat.Combatants)
             {
                 var marker = combatant.IsCurrentTurn ? "[bold yellow]>[/]" : " ";
-                var vitals = combatant.IsDead ? "[grey]dead[/]" : $"{combatant.Hp}/{combatant.MaxHp} HP";
+                var hpSuffix = Markup.Escape(TuiTheme.HealthStateSuffix(combatant.Hp, combatant.MaxHp, combatant.IsDead, this.settings.ColorBlindSafe));
+                var vitals = combatant.IsDead ? $"[grey]dead[/]{hpSuffix}" : $"{combatant.Hp}/{combatant.MaxHp} HP{hpSuffix}";
                 var tags = FormatCombatantStatusSummary(combatant);
                 var tagText = string.IsNullOrWhiteSpace(tags) ? string.Empty : $" [yellow][{Markup.Escape(tags)}][/]";
                 actionLines.Add($"{marker} {combatant.Initiative,2} {Markup.Escape(combatant.Name)} ({Markup.Escape(combatant.Team)}) {vitals}{tagText}");
@@ -9278,7 +9652,8 @@ internal sealed class TuiApplication
             var target = combat.Combatants.FirstOrDefault(combatant => combatant.Id == selectedTargetId);
             if (target is not null)
             {
-                actionLines.Add($"[bold]TARGET (Tab)[/] {Markup.Escape(target.Name)}  HP {target.Hp}/{target.MaxHp}  AC {target.ArmorClass}");
+                var targetHpSuffix = Markup.Escape(TuiTheme.HealthStateSuffix(target.Hp, target.MaxHp, target.IsDead, this.settings.ColorBlindSafe));
+                actionLines.Add($"[bold]TARGET ({this.KeyLabel(KeyActions.CycleTarget)})[/] {Markup.Escape(target.Name)}  HP {target.Hp}/{target.MaxHp}{targetHpSuffix}  AC {target.ArmorClass}");
                 var targetTags = FormatCombatantStatusSummary(target);
                 if (!string.IsNullOrWhiteSpace(targetTags))
                 {
@@ -9298,34 +9673,34 @@ internal sealed class TuiApplication
                         "cunning-disengage" => "Cunning Action: Disengage",
                         _ => id,
                     }));
-                actionLines.Add($"[bold]BONUS ACTION (B)[/] {Markup.Escape(bonusText)}");
+                actionLines.Add($"[bold]BONUS ACTION ({this.KeyLabel(KeyActions.BonusAction)})[/] {Markup.Escape(bonusText)}");
             }
             else
             {
                 actionLines.Add($"[grey]Waiting for {Markup.Escape(turnOwner)}'s turn...[/]");
             }
             actionLines.Add(string.Empty);
-            actionLines.Add("Move: arrows or W/A/S/D");
-            actionLines.Add("Attack target: Space or Enter");
-            actionLines.Add("Combat actions: X (Dash/Dodge/Disengage/Shove/Grapple)");
-            actionLines.Add("Bonus action: B  |  Cast: Z  |  Spellbook: M  |  Item: U");
-            actionLines.Add("Cycle target: Tab");
-            actionLines.Add("End turn: E");
+            actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
+            actionLines.Add($"Attack target: {this.KeyLabel(KeyActions.Attack)} or Enter");
+            actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Shove/Grapple)");
+            actionLines.Add($"Bonus action: {this.KeyLabel(KeyActions.BonusAction)}  |  Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}");
+            actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}");
+            actionLines.Add($"End turn: {this.KeyLabel(KeyActions.EndTurn)}");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
-            actionLines.Add("Leave game: Q / Esc");
-            commandText = "[bold]Combat[/]: [[Arrows/WASD]] Move  [[Space/Enter]] Attack  [[Z]] Cast  [[U]] Item  [[X]] Actions  [[B]] Bonus  [[Tab]] Target  [[E]] End Turn  [[Q/Esc]] Leave";
+            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1");
+            commandText = $"[bold]Combat[/]: [[Arrows/WASD]] Move  [[{this.KeyLabel(KeyActions.Attack)}/Enter]] Attack  [[{this.KeyLabel(KeyActions.CastSpell)}]] Cast  [[{this.KeyLabel(KeyActions.UseItem)}]] Item  [[{this.KeyLabel(KeyActions.CombatAction)}]] Actions  [[{this.KeyLabel(KeyActions.BonusAction)}]] Bonus  [[{this.KeyLabel(KeyActions.CycleTarget)}]] Target  [[{this.KeyLabel(KeyActions.EndTurn)}]] End Turn  [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
         else
         {
             var localSlice = sliceView ?? LocalScenePresenter.BuildSliceView(snapshot);
             actionLines.Add("[bold yellow]EXPLORATION[/]");
             actionLines.Add(string.Empty);
-            actionLines.Add("Move: arrows or W/A/S/D");
-            actionLines.Add("Interact with door: E  |  Trap: T  |  Search: F");
-            actionLines.Add("Talk: N  |  Shop: B  |  Travel: O  |  Quests: J  |  Factions: K");
-            actionLines.Add("Cast: Z  |  Spellbook: M  |  Item: U  |  Rest: R  |  Save: V");
-            actionLines.Add("Loot: G  |  Level Up: L  |  Sheet: C  |  Inv: I  |  Export: Y");
-            actionLines.Add("Leave: Q/Esc");
+            actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
+            actionLines.Add($"Interact with door: {this.KeyLabel(KeyActions.DoorInteraction)}  |  Trap: {this.KeyLabel(KeyActions.TrapInteraction)}  |  Search: {this.KeyLabel(KeyActions.Search)}");
+            actionLines.Add($"Talk: {this.KeyLabel(KeyActions.Talk)}  |  Shop: {this.KeyLabel(KeyActions.Shop)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}");
+            actionLines.Add($"Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}  |  Rest: {this.KeyLabel(KeyActions.Rest)}  |  Save: {this.KeyLabel(KeyActions.Save)}");
+            actionLines.Add($"Loot: {this.KeyLabel(KeyActions.Loot)}  |  Level Up: {this.KeyLabel(KeyActions.LevelUp)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Export: {this.KeyLabel(KeyActions.Export)}");
+            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1");
             actionLines.Add(string.Empty);
             actionLines.Add($"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]");
             actionLines.Add(string.Empty);
@@ -9342,13 +9717,13 @@ internal sealed class TuiApplication
             {
                 actionLines.Add(string.Empty);
                 actionLines.Add($"[bold yellow]INTERRUPTED TRAVEL[/] -> {Markup.Escape(DescribePendingTravel(pendingTravel))}");
-                actionLines.Add("Continue travel: Enter");
+                actionLines.Add($"Continue travel: Enter or {this.KeyLabel(KeyActions.ContinueTravel)}");
             }
 
             if (localSlice.Npcs.Count > 0)
             {
                 actionLines.Add(string.Empty);
-                actionLines.Add("[bold cyan]NPCS (N)[/]");
+                actionLines.Add($"[bold cyan]NPCS ({this.KeyLabel(KeyActions.Talk)})[/]");
                 foreach (var npc in localSlice.Npcs)
                 {
                     var title = string.IsNullOrWhiteSpace(npc.Title) ? string.Empty : $", {npc.Title}";
@@ -9360,7 +9735,7 @@ internal sealed class TuiApplication
             if (localSlice.Merchants.Count > 0)
             {
                 actionLines.Add(string.Empty);
-                actionLines.Add("[bold green]MERCHANTS (B)[/]");
+                actionLines.Add($"[bold green]MERCHANTS ({this.KeyLabel(KeyActions.Shop)})[/]");
                 foreach (var m in localSlice.Merchants)
                 {
                     var pos = m.X >= 0 && m.Y >= 0 ? $" ({m.X},{m.Y},{m.Z})" : string.Empty;
@@ -9371,7 +9746,7 @@ internal sealed class TuiApplication
             if (localSlice.Exits.Count > 0)
             {
                 actionLines.Add(string.Empty);
-                actionLines.Add("[bold yellow]EXITS (O)[/]");
+                actionLines.Add($"[bold yellow]EXITS ({this.KeyLabel(KeyActions.TravelExit)})[/]");
                 foreach (var ex in localSlice.Exits)
                 {
                     var pos = ex.X >= 0 && ex.Y >= 0 ? $" ({ex.X},{ex.Y},{ex.Z})" : string.Empty;
@@ -9410,27 +9785,34 @@ internal sealed class TuiApplication
             if (localSlice.Loot.Count > 0)
             {
                 actionLines.Add(string.Empty);
-                actionLines.Add("[bold gold1]LOOT (G)[/]");
+                actionLines.Add($"[bold gold1]LOOT ({this.KeyLabel(KeyActions.Loot)})[/]");
                 foreach (var drop in localSlice.Loot.Take(4))
                 {
                     actionLines.Add($"  {Markup.Escape(drop.Label)} ({drop.X},{drop.Y},{drop.Z})");
                 }
             }
 
-            commandText = "[bold]Explore[/]: [[WASD]] Move [[N]] Talk [[B]] Shop [[O]] Travel [[J]] Quests [[K]] Factions [[E]] Door [[F]] Search [[R]] Rest [[C]] Sheet [[I]] Inv [[V]] Save [[Y]] Export [[Q]] Leave";
+            commandText = $"[bold]Explore[/]: [[WASD]] Move [[{this.KeyLabel(KeyActions.Talk)}]] Talk [[{this.KeyLabel(KeyActions.Shop)}]] Shop [[{this.KeyLabel(KeyActions.TravelExit)}]] Travel [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Factions)}]] Factions [[{this.KeyLabel(KeyActions.DoorInteraction)}]] Door [[{this.KeyLabel(KeyActions.Search)}]] Search [[{this.KeyLabel(KeyActions.Rest)}]] Rest [[{this.KeyLabel(KeyActions.CharacterSheet)}]] Sheet [[{this.KeyLabel(KeyActions.Inventory)}]] Inv [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
 
-        root["Actions"].Update(new Panel(string.Join('\n', actionLines))
+        var actionContent = string.Join('\n', this.settings.CompactLayout
+            ? actionLines.Where(line => !string.IsNullOrEmpty(line))
+            : actionLines);
+        if (layoutSpec.ShowSidePanels)
         {
-            Header = new PanelHeader("ACTIONS"),
-            Border = BoxBorder.Rounded,
-            BorderStyle = new Style(Color.Grey),
-            Expand = true,
-        });
+            root["Actions"].Update(new Panel(this.ThemeMarkup(actionContent))
+            {
+                Header = new PanelHeader("ACTIONS"),
+                Border = BoxBorder.Rounded,
+                BorderStyle = this.ThemeBorder(Color.Grey),
+                Expand = true,
+            });
+        }
 
-        root["CommandBar"].Update(new Panel(commandText)
+        root["CommandBar"].Update(new Panel(this.ThemeMarkup(commandText))
         {
             Border = BoxBorder.Rounded,
+            BorderStyle = this.ThemeBorder(Color.Grey),
             Expand = true,
         });
         AnsiConsole.Write(root);
@@ -9858,84 +10240,285 @@ internal sealed class TuiApplication
         {
             ClearScreen();
             this.ShowSettings();
-            var choice = Choose("Settings", new[] { "Configure Storage Directories (Data / Saves / Packs)", "Back" });
-            if (choice == "Back")
+            var choice = Choose(
+                "Settings",
+                new[]
+                {
+                    "Display & Accessibility",
+                    "Controls (Keybindings)",
+                    "Configure Storage Directories (Data / Saves / Packs)",
+                    "Reset All Settings",
+                    "Back",
+                });
+            switch (choice)
+            {
+                case "Display & Accessibility":
+                    this.DisplayAccessibilityMenu();
+                    break;
+                case "Controls (Keybindings)":
+                    this.KeyBindingsMenu();
+                    break;
+                case "Configure Storage Directories (Data / Saves / Packs)":
+                    var dataDir = AskText("Custom Data Directory (blank for OS default)", this.settings.DataDirectory ?? string.Empty).Trim();
+                    var savesDir = AskText("Custom Saves Directory (blank for Data/saves)", this.settings.SavesDirectory ?? string.Empty).Trim();
+                    var packsDir = AskText("Custom Packs Directory (blank for Data/packs)", this.settings.PacksDirectory ?? string.Empty).Trim();
+                    this.settings.DataDirectory = string.IsNullOrWhiteSpace(dataDir) ? null : dataDir;
+                    this.settings.SavesDirectory = string.IsNullOrWhiteSpace(savesDir) ? null : savesDir;
+                    this.settings.PacksDirectory = string.IsNullOrWhiteSpace(packsDir) ? null : packsDir;
+                    this.PersistSettings();
+                    AnsiConsole.MarkupLine($"[green]Saved settings to {Markup.Escape(this.settingsStore.Path)}. Restart local server to apply storage directory changes.[/]");
+                    Pause();
+                    break;
+                case "Reset All Settings":
+                    var reset = Choose("Reset All Settings", new[] { "Cancel", "Reset All Settings" }, allowEscape: true);
+                    if (reset == "Reset All Settings")
+                    {
+                        this.settings = new ClientSettings();
+                        this.keyBindings.ResetAll();
+                        this.mapRenderMode = this.settings.MapRenderMode;
+                        this.PersistSettings();
+                        AnsiConsole.MarkupLine("[green]All client settings reset to defaults.[/]");
+                        Pause();
+                    }
+
+                    break;
+                case "Back":
+                case "":
+                    return;
+            }
+        }
+    }
+
+    private void DisplayAccessibilityMenu()
+    {
+        while (true)
+        {
+            ClearScreen();
+            this.ShowSettings();
+            var width = GetConsoleWidth();
+            var height = GetConsoleWindowHeight();
+            var layout = TuiDisplayPolicy.ComputeDashboard(width, height, this.settings.CompactLayout);
+            var terminalSummary = layout.IsTooSmall
+                ? TuiDisplayPolicy.BuildTooSmallNotice(width, height)
+                : $"Terminal {width}x{height}: {(layout.IsNarrow ? "narrow layout (side panels hidden)" : "wide layout")}, log rows {layout.LogVisibleLines}";
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(terminalSummary)}[/]");
+            var choice = Choose(
+                "Display & Accessibility",
+                new[]
+                {
+                    $"High Contrast: {FormatOnOff(this.settings.HighContrast)}",
+                    $"Colorblind-Safe Mode: {FormatOnOff(this.settings.ColorBlindSafe)}",
+                    $"Compact Layout: {FormatOnOff(this.settings.CompactLayout)}",
+                    $"Map Renderer: {this.settings.MapRenderMode}",
+                    "UI Scale Info (terminal zoom)",
+                    "Back",
+                },
+                allowEscape: true);
+            if (choice is "" or "Back")
             {
                 return;
             }
 
-            var settingsPath = GetLocalStorageSettingsPath();
-            var current = LoadLocalStorageSettings(settingsPath);
-            var dataDir = AskText("Custom Data Directory (blank for OS default)", current.DataDirectory ?? string.Empty).Trim();
-            var savesDir = AskText("Custom Saves Directory (blank for Data/saves)", current.SavesDirectory ?? string.Empty).Trim();
-            var packsDir = AskText("Custom Packs Directory (blank for Data/packs)", current.PacksDirectory ?? string.Empty).Trim();
-            var updated = new LocalStorageSettings
+            if (choice.StartsWith("High Contrast:", StringComparison.Ordinal))
             {
-                DataDirectory = string.IsNullOrWhiteSpace(dataDir) ? null : dataDir,
-                SavesDirectory = string.IsNullOrWhiteSpace(savesDir) ? null : savesDir,
-                PacksDirectory = string.IsNullOrWhiteSpace(packsDir) ? null : packsDir,
-            };
-            var dir = Path.GetDirectoryName(settingsPath);
-            if (!string.IsNullOrEmpty(dir))
+                this.settings.HighContrast = !this.settings.HighContrast;
+                this.PersistSettings();
+            }
+            else if (choice.StartsWith("Colorblind-Safe Mode:", StringComparison.Ordinal))
             {
-                Directory.CreateDirectory(dir);
+                this.settings.ColorBlindSafe = !this.settings.ColorBlindSafe;
+                this.PersistSettings();
+            }
+            else if (choice.StartsWith("Compact Layout:", StringComparison.Ordinal))
+            {
+                this.settings.CompactLayout = !this.settings.CompactLayout;
+                this.PersistSettings();
+            }
+            else if (choice.StartsWith("Map Renderer:", StringComparison.Ordinal))
+            {
+                var choices = Enum.GetNames<MapRenderMode>().Append("Back").ToArray();
+                var picked = Choose("Map Renderer", choices, allowEscape: true);
+                if (!string.IsNullOrEmpty(picked) &&
+                    !string.Equals(picked, "Back", StringComparison.OrdinalIgnoreCase) &&
+                    Enum.TryParse<MapRenderMode>(picked, ignoreCase: true, out var parsed))
+                {
+                    this.settings.MapRenderMode = parsed;
+                    this.mapRenderMode = parsed;
+                    this.PersistSettings();
+                }
+            }
+            else if (choice.StartsWith("UI Scale Info", StringComparison.Ordinal))
+            {
+                ClearScreen();
+                AnsiConsole.Write(new Rule("[bold yellow]UI Scale[/]").LeftJustified());
+                AnsiConsole.MarkupLine("[white]In a terminal UI, text scale is controlled by your terminal emulator's font zoom.[/]");
+                AnsiConsole.MarkupLine("[grey]Use your terminal's zoom in/out keys (commonly Ctrl+= / Ctrl+-) to adjust size. Compact Layout reduces spacing and log rows in-app.[/]");
+                AnsiConsole.MarkupLine("[grey]Narrow terminals below 100 columns hide side panels; below 60x20 the game shows a resize notice until enlarged.[/]");
+                Pause();
+            }
+        }
+    }
+
+    private void KeyBindingsMenu()
+    {
+        while (true)
+        {
+            ClearScreen();
+            this.ShowSettings();
+            var labels = KeyActions.All
+                .Select(definition => $"{definition.Group} | {definition.Label}: {this.keyBindings.FormatKey(definition.Id)}")
+                .ToList();
+            labels.Add("Reset All to Defaults");
+            labels.Add("Back");
+            var picked = ChooseIndex("Controls (Keybindings) - Enter to rebind an action", labels, null, allowEscape: true);
+            if (picked < 0 || picked >= KeyActions.All.Count + 1)
+            {
+                return;
             }
 
-            await File.WriteAllTextAsync(settingsPath, System.Text.Json.JsonSerializer.Serialize(updated, new System.Text.Json.JsonSerializerOptions { WriteIndented = true }));
-            AnsiConsole.MarkupLine($"[green]Saved storage settings to {Markup.Escape(settingsPath)}. Restart local server to apply.[/]");
+            if (picked == KeyActions.All.Count)
+            {
+                var confirm = Choose("Reset All Keybindings", new[] { "Cancel", "Reset All to Defaults" }, allowEscape: true);
+                if (confirm == "Reset All to Defaults")
+                {
+                    this.keyBindings.ResetAll();
+                    this.PersistSettings();
+                    this.pendingNotice = "[green]All keybindings reset to defaults.[/]";
+                }
+
+                continue;
+            }
+
+            var definition = KeyActions.All[picked];
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold yellow]Rebind: {Markup.Escape(definition.Label)}[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[grey]Current key: {Markup.Escape(this.keyBindings.FormatKey(definition.Id))}[/]");
+            AnsiConsole.MarkupLine("[white]Press a key (Esc cancels, Delete resets this action). If another action uses the key, bindings swap automatically.[/]");
+            AnsiConsole.MarkupLine("[grey]Reserved fixed keys cannot be assigned: arrows, Enter, Esc, F1, PgUp/PgDn/Home/End, digits.[/]");
+            if (Console.IsInputRedirected || Console.IsOutputRedirected)
+            {
+                AnsiConsole.MarkupLine("[yellow]Key capture requires an interactive terminal.[/]");
+                Pause();
+                continue;
+            }
+
+            Console.Write("Key: ");
+            var captured = Console.ReadKey(intercept: true);
+            Console.WriteLine();
+            if (captured.Key == ConsoleKey.Escape)
+            {
+                continue;
+            }
+
+            if (captured.Key == ConsoleKey.Delete)
+            {
+                this.keyBindings.Reset(definition.Id);
+                this.PersistSettings();
+                this.pendingNotice = $"[green]{Markup.Escape(definition.Label)} reset to {Markup.Escape(this.keyBindings.FormatKey(definition.Id))}.[/]";
+                Pause();
+                continue;
+            }
+
+            var result = this.keyBindings.Bind(definition.Id, captured);
+            if (!result.Success)
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(result.Error ?? "Could not bind key.")}[/]");
+                Pause();
+                continue;
+            }
+
+            this.PersistSettings();
+            if (result.SwappedActionId is not null)
+            {
+                var swappedLabel = KeyActions.Find(result.SwappedActionId)?.Label ?? result.SwappedActionId;
+                AnsiConsole.MarkupLine($"[green]{Markup.Escape(definition.Label)} bound to {Markup.Escape(result.AssignedKey ?? string.Empty)}; swapped {Markup.Escape(swappedLabel)} to {Markup.Escape(result.SwappedKey ?? string.Empty)}.[/]");
+            }
+            else
+            {
+                AnsiConsole.MarkupLine($"[green]{Markup.Escape(definition.Label)} bound to {Markup.Escape(result.AssignedKey ?? string.Empty)}.[/]");
+            }
+
             Pause();
-        }
-    }
-
-    private static string GetLocalStorageSettingsPath()
-    {
-        var baseDir = OperatingSystem.IsWindows()
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "3drpg")
-            : OperatingSystem.IsMacOS()
-                ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Application Support", "3drpg")
-                : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share", "3drpg");
-        return Path.Combine(baseDir, "settings.json");
-    }
-
-    private static LocalStorageSettings LoadLocalStorageSettings(string settingsPath)
-    {
-        if (!File.Exists(settingsPath))
-        {
-            return new LocalStorageSettings();
-        }
-
-        try
-        {
-            return System.Text.Json.JsonSerializer.Deserialize<LocalStorageSettings>(File.ReadAllText(settingsPath))
-                ?? new LocalStorageSettings();
-        }
-        catch (Exception)
-        {
-            return new LocalStorageSettings();
         }
     }
 
     private void ShowSettings()
     {
-        var settingsPath = GetLocalStorageSettingsPath();
-        var storage = LoadLocalStorageSettings(settingsPath);
         var table = new Table().AddColumn("Setting").AddColumn("Value");
         table.AddRow("Server", $"{this.host}:{this.port}");
         table.AddRow("Display Name", this.displayName ?? string.Empty);
         table.AddRow("Friend Tag", this.friendTag ?? string.Empty);
-        table.AddRow("Data Directory", storage.DataDirectory ?? "(OS default)");
-        table.AddRow("Saves Directory", storage.SavesDirectory ?? "(Data/saves)");
-        table.AddRow("Packs Directory", storage.PacksDirectory ?? "(Data/packs)");
+        table.AddRow("High Contrast", FormatOnOff(this.settings.HighContrast));
+        table.AddRow("Colorblind-Safe Mode", FormatOnOff(this.settings.ColorBlindSafe));
+        table.AddRow("Compact Layout", FormatOnOff(this.settings.CompactLayout));
+        table.AddRow("Map Renderer", this.settings.MapRenderMode.ToString());
+        table.AddRow("UI Scale", "Use terminal zoom (Compact Layout for density)");
+        table.AddRow("Keybindings", $"{this.keyBindings.ToOverridesDictionary().Count} custom override(s)");
+        table.AddRow("Onboarding Hints", this.settings.WelcomeSeen ? "seen" : "pending");
+        table.AddRow("Data Directory", this.settings.DataDirectory ?? "(OS default)");
+        table.AddRow("Saves Directory", this.settings.SavesDirectory ?? "(Data/saves)");
+        table.AddRow("Packs Directory", this.settings.PacksDirectory ?? "(Data/packs)");
+        table.AddRow("Settings File", this.settingsStore.Path);
         AnsiConsole.Write(table);
     }
 
-    private sealed class LocalStorageSettings
+    private static string FormatOnOff(bool value) => value ? "On" : "Off";
+
+    private void PersistSettings()
     {
-        public string? DataDirectory { get; set; }
+        TuiTheme.HighContrastActive = this.settings.HighContrast;
+        this.settings.KeyBindings = this.keyBindings.ToOverridesDictionary();
+        if (!this.settingsStore.TrySave(this.settings, out var error) && !string.IsNullOrWhiteSpace(error))
+        {
+            this.pendingNotice = $"[yellow]Could not save settings: {Markup.Escape(error)}[/]";
+        }
+    }
 
-        public string? SavesDirectory { get; set; }
+    private void ShowOnboardingPanel(string title, IReadOnlyList<string> lines)
+    {
+        ClearScreen();
+        var content = TuiTheme.ApplyHighContrast(Markup.Escape(string.Join('\n', lines)), this.settings.HighContrast);
+        AnsiConsole.Write(new Panel(content)
+        {
+            Header = new PanelHeader(Markup.Escape(title)),
+            Border = BoxBorder.Rounded,
+            BorderStyle = TuiTheme.BorderStyle(this.settings.HighContrast, Color.Yellow),
+            Expand = true,
+        });
+        Pause();
+    }
 
-        public string? PacksDirectory { get; set; }
+    private void ShowHelpOverlay(TuiHelpContext context)
+    {
+        ClearScreen();
+        var lines = TuiHelpSurface.BuildLines(context, this.keyBindings);
+        var content = TuiTheme.ApplyHighContrast(Markup.Escape(string.Join('\n', lines)), this.settings.HighContrast);
+        AnsiConsole.Write(new Panel(content)
+        {
+            Header = new PanelHeader("HELP & CONTROLS"),
+            Border = BoxBorder.Rounded,
+            BorderStyle = TuiTheme.BorderStyle(this.settings.HighContrast, Color.Cyan),
+            Expand = true,
+        });
+        Pause();
+    }
+
+    private LobbyRuleOptions PromptRuleVariants(LobbyRuleOptions current)
+    {
+        while (true)
+        {
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[bold yellow]Rules & Variants[/]").LeftJustified());
+            AnsiConsole.MarkupLine("[grey]Variant rules apply to this game setup and can be changed again before starting.[/]");
+            AnsiConsole.WriteLine();
+            var picked = ChooseIndex("Rules & Variants", current.BuildMenuLabels(), null, allowEscape: true);
+            if (picked < 0 || picked >= 4)
+            {
+                return current;
+            }
+
+            current = current.ToggleMenuIndex(picked);
+        }
     }
 
     private async Task RefreshPendingFriendRequestsAsync()
@@ -10181,6 +10764,7 @@ internal sealed class TuiApplication
         AnsiConsole.Write(table);
         var pack = WorldCreationValidation.FindPack(installedPacks, lobby.Settings.WorldCreation.CampaignId);
         RenderWorldSetupSummary("World Setup", WorldSetupSummary.Describe(lobby.Settings.WorldCreation, pack));
+        AnsiConsole.MarkupLine($"[grey]Rules: {Markup.Escape(LobbyRuleOptions.FromSettings(lobby.Settings).Describe())}[/]");
     }
 
     private void RenderFriends(FriendProfileMessage[] friends)
@@ -10239,7 +10823,7 @@ internal sealed class TuiApplication
     {
         if (this.pendingNotice is not null)
         {
-            AnsiConsole.MarkupLine(this.pendingNotice);
+            AnsiConsole.MarkupLine(this.ThemeMarkup(this.pendingNotice));
             this.pendingNotice = null;
         }
     }
@@ -10291,9 +10875,10 @@ internal sealed class TuiApplication
         for (var i = 0; i < choices.Count; i++)
         {
             var isDisabled = disabledIndices?.Contains(i) == true;
+            var mutedTag = TuiTheme.HighContrastActive ? "white" : "grey";
             if (isDisabled)
             {
-                AnsiConsole.MarkupLine($"  [grey]{i + 1}. {Markup.Escape(choices[i])} (unavailable until connected)[/]");
+                AnsiConsole.MarkupLine($"  [{mutedTag}]{i + 1}. {Markup.Escape(choices[i])} (unavailable until connected)[/]");
             }
             else
             {
@@ -10304,7 +10889,7 @@ internal sealed class TuiApplication
             {
                 foreach (var line in details[i].Replace("\r\n", "\n").Split('\n'))
                 {
-                    AnsiConsole.MarkupLine($"     [grey]{Markup.Escape(line)}[/]");
+                    AnsiConsole.MarkupLine($"     [{mutedTag}]{Markup.Escape(line)}[/]");
                 }
             }
         }
@@ -10531,7 +11116,7 @@ internal sealed class TuiApplication
                         var lineIndex = detailScroll + row;
                         var text = lineIndex < wrapped.Count ? " " + wrapped[lineIndex] : string.Empty;
                         Console.SetCursorPosition(0, detailTop + row);
-                        Console.ForegroundColor = ConsoleColor.Gray;
+                        Console.ForegroundColor = TuiTheme.HighContrastActive ? ConsoleColor.White : ConsoleColor.Gray;
                         Console.Write(FitLine(text, width));
                         Console.ResetColor();
                     }
@@ -10752,7 +11337,7 @@ internal sealed class TuiApplication
                         var lineIndex = detailScroll + row;
                         var text = lineIndex < wrapped.Count ? " " + wrapped[lineIndex] : string.Empty;
                         Console.SetCursorPosition(0, detailTop + row);
-                        Console.ForegroundColor = ConsoleColor.Gray;
+                        Console.ForegroundColor = TuiTheme.HighContrastActive ? ConsoleColor.White : ConsoleColor.Gray;
                         Console.Write(FitLine(text, width));
                         Console.ResetColor();
                     }
@@ -11038,7 +11623,7 @@ internal sealed class TuiApplication
                     }
                     else if (disabled)
                     {
-                        Console.ForegroundColor = ConsoleColor.DarkGray;
+                        Console.ForegroundColor = TuiTheme.HighContrastActive ? ConsoleColor.White : ConsoleColor.DarkGray;
                         Console.Write(line);
                         Console.ResetColor();
                     }
@@ -11063,7 +11648,7 @@ internal sealed class TuiApplication
                         }
 
                         Console.SetCursorPosition(0, detailTop + 1 + row);
-                        Console.ForegroundColor = ConsoleColor.Gray;
+                        Console.ForegroundColor = TuiTheme.HighContrastActive ? ConsoleColor.White : ConsoleColor.Gray;
                         Console.Write(FitLine(text, width));
                         Console.ResetColor();
                     }
