@@ -419,6 +419,10 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets the pending shared-time action vote, if any.</summary>
     [Key(28)]
     public GamePendingSharedTimeActionMessage? PendingSharedTimeAction { get; set; }
+
+    /// <summary>Gets or sets active-slice terrain movement codes per row ('.' normal, '~' difficult, '#' blocked).</summary>
+    [Key(29)]
+    public string[] TerrainCodes { get; set; } = Array.Empty<string>();
 }
 
 /// <summary>One elevation layer snapshot for <see cref="SceneProjectionMode.Full3D"/> clients.</summary>
@@ -633,11 +637,11 @@ public sealed class CombatSpecialActionRequest
     [Key(1)]
     public Guid GameId { get; set; }
 
-    /// <summary>Gets or sets action: dash, dodge, disengage, shove, or grapple.</summary>
+    /// <summary>Gets or sets action: dash, dodge, disengage, help, shove, or grapple.</summary>
     [Key(2)]
     public string Action { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets optional target combatant id (shove/grapple).</summary>
+    /// <summary>Gets or sets optional target combatant id (help/shove/grapple).</summary>
     [Key(3)]
     public Guid? TargetId { get; set; }
 }
@@ -778,6 +782,10 @@ public sealed class GameCombatantSnapshotMessage
     /// <summary>Gets or sets death save failures.</summary>
     [Key(28)]
     public int DeathSaveFailures { get; set; }
+
+    /// <summary>Gets or sets the best available weapon/monster attack range in feet.</summary>
+    [Key(29)]
+    public int AttackRangeFeet { get; set; } = 5;
 }
 
 /// <summary>Combat state snapshot for the TUI combat view.</summary>
@@ -1463,6 +1471,34 @@ public sealed class GameSpellOptionMessage
     /// <summary>Gets or sets whether this spell can be cast as a Ritual.</summary>
     [Key(12)]
     public bool Ritual { get; set; }
+
+    /// <summary>Gets or sets whether the spell is marked unsupported by content metadata.</summary>
+    [Key(13)]
+    public bool Unsupported { get; set; }
+
+    /// <summary>Gets or sets the reason the spell is unsupported.</summary>
+    [Key(14)]
+    public string? UnsupportedReason { get; set; }
+
+    /// <summary>Gets or sets the spell range kind (Self, Touch, Feet, Miles, Sight, Unlimited, Special).</summary>
+    [Key(15)]
+    public string RangeKind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the maximum combat range in feet when numerically bounded (Self=0).</summary>
+    [Key(16)]
+    public int? RangeFeet { get; set; }
+
+    /// <summary>Gets or sets the spell targeting kind (Self, SingleCreature, MultipleCreatures, Area, Touch, Object, Location).</summary>
+    [Key(17)]
+    public string TargetingKind { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the area shape when the spell targets an area.</summary>
+    [Key(18)]
+    public string? AreaShape { get; set; }
+
+    /// <summary>Gets or sets the area size in feet when the spell targets an area.</summary>
+    [Key(19)]
+    public int? AreaSizeFeet { get; set; }
 }
 
 /// <summary>Request casting a spell during combat.</summary>

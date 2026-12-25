@@ -4483,6 +4483,11 @@ internal sealed class TuiApplication
 
                     TrimGameLog(log);
                     continue;
+                case KeyActions.CombatPreview:
+                    this.ShowCombatPreview(snapshot, combatTargetId);
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
                 case KeyActions.Inventory:
                     snapshot = await this.ShowInventoryAsync(gameId) ?? snapshot;
                     continue;
@@ -5537,14 +5542,31 @@ internal sealed class TuiApplication
 
         var actionSpecs = new List<(string Id, string Label, string Description)>
         {
-            ("dash", "Dash", "Gain extra movement equal to your Speed for the current turn."),
-            ("dodge", "Dodge", "Until your next turn, attacks against you have Disadvantage and you have Advantage on Dexterity saves."),
-            ("disengage", "Disengage", "Your movement doesn't provoke Opportunity Attacks for the rest of the current turn."),
+            ("dash", "Dash", CombatUiText.DescribeSpecialAction("dash")),
+            ("dodge", "Dodge", CombatUiText.DescribeSpecialAction("dodge")),
+            ("disengage", "Disengage", CombatUiText.DescribeSpecialAction("disengage")),
         };
+        var activeCombatant = snapshot.Combat?.Combatants.FirstOrDefault(combatant => combatant.IsCurrentTurn);
+        var eligibleAllies = activeCombatant is null
+            ? Array.Empty<GameCombatantSnapshotMessage>()
+            : snapshot.Combat!.Combatants
+                .Where(combatant =>
+                    combatant.Id != activeCombatant.Id &&
+                    string.Equals(combatant.Team, activeCombatant.Team, StringComparison.OrdinalIgnoreCase) &&
+                    !combatant.IsDead &&
+                    combatant.Hp > 0)
+                .ToArray();
+        actionSpecs.Add(("help", "Help Ally", CombatUiText.DescribeSpecialAction("help")));
         if (targetId is not null)
         {
-            actionSpecs.Add(("shove", "Shove Target", "Use an Unarmed Strike to push the target 5 feet away or knock it Prone."));
-            actionSpecs.Add(("grapple", "Grapple Target", "Use an Unarmed Strike to impose the Grappled condition (Speed becomes 0)."));
+            actionSpecs.Add(("shove", "Shove Target", CombatUiText.DescribeSpecialAction("shove")));
+            actionSpecs.Add(("grapple", "Grapple Target", CombatUiText.DescribeSpecialAction("grapple")));
+        }
+
+        var disabledReasons = new Dictionary<int, string>();
+        if (eligibleAllies.Length == 0)
+        {
+            disabledReasons[3] = "no eligible ally";
         }
 
         ClearScreen();
@@ -5552,19 +5574,45 @@ internal sealed class TuiApplication
             "Combat Actions",
             actionSpecs.Select(a => a.Label).ToArray(),
             actionSpecs.Select(a => a.Description).ToArray(),
-            allowEscape: true);
+            allowEscape: true,
+            disabledReasons: disabledReasons);
         if (idx < 0)
         {
             return;
         }
 
         var action = actionSpecs[idx].Id;
+        Guid? requestTargetId = null;
+        if (action == "help")
+        {
+            ClearScreen();
+            var allyLabels = eligibleAllies.Select(ally => ally.Name).ToArray();
+            var allyDescriptions = eligibleAllies
+                .Select(ally =>
+                {
+                    var status = FormatCombatantStatusSummary(ally);
+                    return $"HP {ally.Hp}/{ally.MaxHp} | AC {ally.ArmorClass}{(string.IsNullOrWhiteSpace(status) ? string.Empty : $" | {status}")}";
+                })
+                .ToArray();
+            var allyIndex = ChooseTableOptionIndex("Help Ally", allyLabels, allyDescriptions, allowEscape: true);
+            if (allyIndex < 0)
+            {
+                return;
+            }
+
+            requestTargetId = eligibleAllies[allyIndex].Id;
+        }
+        else if (action is "shove" or "grapple")
+        {
+            requestTargetId = targetId;
+        }
+
         var response = await this.client.SendAsync(new CombatSpecialActionRequest
         {
             PlayerId = this.playerId.Value,
             GameId = gameId,
             Action = action,
-            TargetId = action is "shove" or "grapple" ? targetId : null,
+            TargetId = requestTargetId,
         });
         if (response is GameActionResponse result)
         {
@@ -5575,6 +5623,34 @@ internal sealed class TuiApplication
         {
             log.Add(FormatGameError(response));
         }
+    }
+
+    private void ShowCombatPreview(GameSnapshotResponse snapshot, Guid? selectedTargetId)
+    {
+        ClearScreen();
+        if (snapshot.Combat is null)
+        {
+            AnsiConsole.MarkupLine("[yellow]No active combat to preview.[/]");
+            Pause();
+            return;
+        }
+
+        var controlled = snapshot.ActiveParty.FirstOrDefault(member => this.playerId is { } playerId && member.OwnerId == playerId)
+            ?? snapshot.ActiveParty.FirstOrDefault();
+        var actorId = controlled?.CharacterId
+            ?? snapshot.Combat.CurrentActorId
+            ?? snapshot.Combat.Combatants.FirstOrDefault()?.Id
+            ?? Guid.Empty;
+        var lines = CombatTacticalPreview.BuildPreviewLines(snapshot, actorId, selectedTargetId);
+        var content = TuiTheme.ApplyHighContrast(Markup.Escape(string.Join('\n', lines)), this.settings.HighContrast);
+        AnsiConsole.Write(new Panel(content)
+        {
+            Header = new PanelHeader("COMBAT TACTICAL PREVIEW"),
+            Border = BoxBorder.Rounded,
+            BorderStyle = this.ThemeBorder(Color.Cyan),
+            Expand = true,
+        });
+        Pause();
     }
 
     private async Task HandleCombatBonusActionAsync(
@@ -5601,15 +5677,9 @@ internal sealed class TuiApplication
             return;
         }
 
-        static (string Label, string Description) DescribeBonusAction(string id) => id switch
-        {
-            "second-wind" => ("Second Wind", "Regain Hit Points equal to 1d10 + your Fighter level as a Bonus Action."),
-            "cunning-dash" => ("Cunning Action: Dash", "Take the Dash action as a Bonus Action, gaining extra movement equal to your Speed this turn."),
-            "cunning-disengage" => ("Cunning Action: Disengage", "Take the Disengage action as a Bonus Action so your movement doesn't provoke Opportunity Attacks this turn."),
-            _ => (id, "Class or feature Bonus Action."),
-        };
-
-        var specs = available.Select(id => (Id: id, Info: DescribeBonusAction(id))).ToArray();
+        var specs = available
+            .Select(id => (Id: id, Info: (Label: CombatUiText.FormatBonusActionLabel(id), Description: CombatUiText.DescribeBonusAction(id))))
+            .ToArray();
         ClearScreen();
         var idx = ChooseTableOptionIndex(
             "Bonus Actions",
@@ -5690,7 +5760,25 @@ internal sealed class TuiApplication
             return;
         }
 
-        var labels = spellList.Select(s => s.Name).ToArray();
+        var actorCombatant = inCombat ? snapshot.Combat!.Combatants.FirstOrDefault(c => c.Id == detail.CharacterId) : null;
+        var targetCombatant = inCombat && selectedEnemyId is { } targetIdValue
+            ? snapshot.Combat!.Combatants.FirstOrDefault(c => c.Id == targetIdValue)
+            : null;
+        int? targetDistanceFeet = actorCombatant is not null && targetCombatant is not null
+            ? CombatTacticalPreview.DistanceFeet(actorCombatant, targetCombatant)
+            : null;
+        var disabledReasons = new Dictionary<int, string>();
+        for (var i = 0; i < spellList.Length; i++)
+        {
+            if (spellList[i].Unsupported)
+            {
+                disabledReasons[i] = spellList[i].UnsupportedReason ?? "not implemented in this engine";
+            }
+        }
+
+        var labels = spellList
+            .Select(s => s.Unsupported ? $"{s.Name} [Unsupported]" : s.Name)
+            .ToArray();
         var descriptions = spellList
             .Select(s =>
             {
@@ -5698,24 +5786,82 @@ internal sealed class TuiApplication
                     ? "Cantrip"
                     : $"Level {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots left)";
                 var target = s.TargetsSelfOrAlly ? "Self/Ally" : "Enemy";
-                return $"{lvl} | {s.CastingTime} | {s.Range} | Target: {target}";
+                return $"{lvl} | {s.CastingTime} | {s.Range} | Target: {target} | {CombatTacticalPreview.FormatSpellTargeting(s)}";
             })
             .ToArray();
         var fullDetails = spellList
             .Select(s =>
             {
                 var lvl = s.Level == 0 ? "Cantrip" : $"Level {s.Level}";
-                return $"{s.Name} ({lvl} {s.School}) — {s.CastingTime} | Range: {s.Range} | Components: {s.Components} | Duration: {s.Duration}\n{s.Description}";
+                var detailLines = new List<string>
+                {
+                    $"{s.Name} ({lvl} {s.School}) - {s.CastingTime} | Components: {s.Components} | Duration: {s.Duration}",
+                    CombatTacticalPreview.FormatSpellTargeting(s),
+                    CombatTacticalPreview.FormatSpellRangeDetail(
+                        s,
+                        s.TargetsSelfOrAlly ? null : targetDistanceFeet,
+                        s.TargetsSelfOrAlly,
+                        inCombat),
+                };
+                if (s.Unsupported)
+                {
+                    detailLines.Add($"UNSUPPORTED: {s.UnsupportedReason ?? "not implemented in this engine"}");
+                }
+                else if (s.TargetingKind is "Area" or "MultipleCreatures")
+                {
+                    detailLines.Add("Area/multi-target spells currently resolve against a single target.");
+                }
+
+                detailLines.Add(s.Description);
+                return string.Join('\n', detailLines);
             })
             .ToArray();
         ClearScreen();
-        var idx = ChooseTableOptionIndex("Cast Spell", labels, descriptions, fullDetails, allowEscape: true);
+        var idx = ChooseTableOptionIndex("Cast Spell", labels, descriptions, fullDetails, allowEscape: true, disabledReasons: disabledReasons);
         if (idx < 0)
         {
             return;
         }
 
         var spell = spellList[idx];
+        if (spell.Unsupported)
+        {
+            log.Add($"Cannot cast {spell.Name}: {spell.UnsupportedReason ?? "not implemented in this engine"}.");
+            return;
+        }
+
+        int? selectedSlotLevel = null;
+        if (spell.Level > 0)
+        {
+            var availableLevels = CombatTacticalPreview.GetAvailableSlotLevels(detail.SpellSlots, spell.Level);
+            if (availableLevels.Count == 0)
+            {
+                log.Add($"No level {spell.Level}+ spell slots remaining for {spell.Name}.");
+                return;
+            }
+
+            var slotLabels = availableLevels
+                .Select(level =>
+                {
+                    var suffix = level > spell.Level ? " - upcast" : string.Empty;
+                    return $"Level {level} slot ({detail.SpellSlots.GetValueOrDefault(level)} remaining){suffix}";
+                })
+                .ToArray();
+            var slotDescriptions = availableLevels
+                .Select(level => level == spell.Level
+                    ? $"Cast {spell.Name} at its base level ({level})."
+                    : $"Upcast {spell.Name} from level {spell.Level} to level {level}.")
+                .ToArray();
+            ClearScreen();
+            var slotIndex = ChooseTableOptionIndex("Cast at slot level", slotLabels, slotDescriptions, allowEscape: true);
+            if (slotIndex < 0)
+            {
+                return;
+            }
+
+            selectedSlotLevel = availableLevels[slotIndex];
+        }
+
         Guid? targetId;
         if (spell.TargetsSelfOrAlly)
         {
@@ -5740,12 +5886,14 @@ internal sealed class TuiApplication
         {
             targetId = selectedEnemyId;
         }
+
         var castResponse = await this.client.SendAsync(new CombatCastSpellRequest
         {
             PlayerId = this.playerId.Value,
             GameId = gameId,
             SpellId = spell.SpellId,
             TargetId = targetId,
+            SlotLevel = selectedSlotLevel,
         });
         if (castResponse is GameActionResponse result)
         {
@@ -5829,7 +5977,8 @@ internal sealed class TuiApplication
                     var status = s.Level == 0
                         ? "[Cantrip]"
                         : s.IsPrepared ? "[Readied]" : "[Not Readied]";
-                    return $"{status} {s.Name}";
+                    var unsupported = s.Unsupported ? " [Unsupported]" : string.Empty;
+                    return $"{status} {s.Name}{unsupported}";
                 })
                 .ToList();
             var descriptions = spells
@@ -5847,7 +5996,10 @@ internal sealed class TuiApplication
                         ? "Always Ready (Cantrip)"
                         : s.IsPrepared ? "Readied (Prepared)" : "In Spellbook (Not Readied)";
                     var ritualTag = s.Ritual ? " | Ritual" : string.Empty;
-                    return $"{s.Name} - {lvl} {s.School} [{readyLabel}]\nCasting Time: {s.CastingTime} | Range: {s.Range} | Components: {s.Components} | Duration: {s.Duration}{ritualTag}\n{s.Description}";
+                    var unsupportedLine = s.Unsupported
+                        ? $"\nUNSUPPORTED: {s.UnsupportedReason ?? "not implemented in this engine"}"
+                        : string.Empty;
+                    return $"{s.Name} - {lvl} {s.School} [{readyLabel}]\nCasting Time: {s.CastingTime} | Range: {s.Range} | Components: {s.Components} | Duration: {s.Duration}{ritualTag}\n{CombatTacticalPreview.FormatSpellTargeting(s)}\n{CombatTacticalPreview.FormatSpellRangeDetail(s, null, targetIsSelfOrAlly: false, inCombat: false)}{unsupportedLine}\n{s.Description}";
                 })
                 .ToList();
             var prepareIndex = -1;
@@ -9641,7 +9793,7 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
             if (currentCombatant is not null)
             {
-                actionLines.Add($"[bold]ACTIVE[/] {Markup.Escape(currentCombatant.Name)}  Action {currentCombatant.Actions}  Bonus {currentCombatant.BonusActions}  Move {currentCombatant.MovementFeet} ft");
+                actionLines.Add($"[bold]ACTIVE[/] {Markup.Escape(currentCombatant.Name)}  Action {currentCombatant.Actions}  |  Bonus {currentCombatant.BonusActions}  |  Reaction {currentCombatant.Reactions}  |  Move {currentCombatant.MovementFeet} ft");
                 var activeTags = FormatCombatantStatusSummary(currentCombatant);
                 if (!string.IsNullOrWhiteSpace(activeTags))
                 {
@@ -9649,11 +9801,23 @@ internal sealed class TuiApplication
                 }
             }
 
+            var controlledParty = snapshot.ActiveParty.FirstOrDefault(member => this.playerId is { } playerId && member.OwnerId == playerId)
+                ?? snapshot.ActiveParty.FirstOrDefault();
+            var controlledCombatant = controlledParty is null
+                ? null
+                : combat.Combatants.FirstOrDefault(combatant => combatant.Id == controlledParty.CharacterId);
             var target = combat.Combatants.FirstOrDefault(combatant => combatant.Id == selectedTargetId);
             if (target is not null)
             {
                 var targetHpSuffix = Markup.Escape(TuiTheme.HealthStateSuffix(target.Hp, target.MaxHp, target.IsDead, this.settings.ColorBlindSafe));
-                actionLines.Add($"[bold]TARGET ({this.KeyLabel(KeyActions.CycleTarget)})[/] {Markup.Escape(target.Name)}  HP {target.Hp}/{target.MaxHp}{targetHpSuffix}  AC {target.ArmorClass}");
+                var rangeActor = controlledCombatant ?? currentCombatant;
+                var distanceTag = rangeActor is null
+                    ? string.Empty
+                    : $"  |  Distance {CombatTacticalPreview.DistanceFeet(rangeActor, target)} ft";
+                var attackRangeTag = rangeActor is null
+                    ? string.Empty
+                    : $"  |  Your attack range {rangeActor.AttackRangeFeet} ft: {CombatTacticalPreview.DescribeAttackRange(CombatTacticalPreview.DistanceFeet(rangeActor, target), rangeActor.AttackRangeFeet)}";
+                actionLines.Add($"[bold]TARGET ({this.KeyLabel(KeyActions.CycleTarget)})[/] {Markup.Escape(target.Name)}  HP {target.Hp}/{target.MaxHp}{targetHpSuffix}  AC {target.ArmorClass}{distanceTag}{attackRangeTag}");
                 var targetTags = FormatCombatantStatusSummary(target);
                 if (!string.IsNullOrWhiteSpace(targetTags))
                 {
@@ -9682,13 +9846,13 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
             actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
             actionLines.Add($"Attack target: {this.KeyLabel(KeyActions.Attack)} or Enter");
-            actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Shove/Grapple)");
+            actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Help/Shove/Grapple)");
             actionLines.Add($"Bonus action: {this.KeyLabel(KeyActions.BonusAction)}  |  Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}");
-            actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}");
+            actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}  |  Tactical Preview: {this.KeyLabel(KeyActions.CombatPreview)}");
             actionLines.Add($"End turn: {this.KeyLabel(KeyActions.EndTurn)}");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
             actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1");
-            commandText = $"[bold]Combat[/]: [[Arrows/WASD]] Move  [[{this.KeyLabel(KeyActions.Attack)}/Enter]] Attack  [[{this.KeyLabel(KeyActions.CastSpell)}]] Cast  [[{this.KeyLabel(KeyActions.UseItem)}]] Item  [[{this.KeyLabel(KeyActions.CombatAction)}]] Actions  [[{this.KeyLabel(KeyActions.BonusAction)}]] Bonus  [[{this.KeyLabel(KeyActions.CycleTarget)}]] Target  [[{this.KeyLabel(KeyActions.EndTurn)}]] End Turn  [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
+            commandText = $"[bold]Combat[/]: [[Arrows/WASD]] Move  [[{this.KeyLabel(KeyActions.Attack)}/Enter]] Attack  [[{this.KeyLabel(KeyActions.CastSpell)}]] Cast  [[{this.KeyLabel(KeyActions.UseItem)}]] Item  [[{this.KeyLabel(KeyActions.CombatAction)}]] Actions  [[{this.KeyLabel(KeyActions.BonusAction)}]] Bonus  [[{this.KeyLabel(KeyActions.CycleTarget)}]] Target  [[{this.KeyLabel(KeyActions.EndTurn)}]] End Turn  [[{this.KeyLabel(KeyActions.CombatPreview)}]] Preview  [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
         else
         {
@@ -10854,7 +11018,13 @@ internal sealed class TuiApplication
         return index >= 0 ? choices[index] : string.Empty;
     }
 
-    private static int ChooseIndex(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details = null, bool allowEscape = false, IReadOnlySet<int>? disabledIndices = null)
+    private static int ChooseIndex(
+        string title,
+        IReadOnlyList<string> choices,
+        IReadOnlyList<string>? details = null,
+        bool allowEscape = false,
+        IReadOnlySet<int>? disabledIndices = null,
+        IReadOnlyDictionary<int, string>? disabledReasons = null)
     {
         if (choices.Count == 0)
         {
@@ -10863,22 +11033,32 @@ internal sealed class TuiApplication
 
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
-            return ChooseIndexLine(title, choices, details, disabledIndices);
+            return ChooseIndexLine(title, choices, details, disabledIndices, disabledReasons);
         }
 
-        return ChooseIndexInteractive(title, choices, details, allowEscape, disabledIndices);
+        return ChooseIndexInteractive(title, choices, details, allowEscape, disabledIndices, disabledReasons);
     }
 
-    private static int ChooseIndexLine(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details, IReadOnlySet<int>? disabledIndices = null)
+    private static int ChooseIndexLine(
+        string title,
+        IReadOnlyList<string> choices,
+        IReadOnlyList<string>? details,
+        IReadOnlySet<int>? disabledIndices = null,
+        IReadOnlyDictionary<int, string>? disabledReasons = null)
     {
         AnsiConsole.MarkupLine($"[cyan]{Markup.Escape(title)}[/]");
+        bool IsDisabled(int idx) => disabledIndices?.Contains(idx) == true || disabledReasons?.ContainsKey(idx) == true;
+        string GetReason(int idx)
+            => disabledReasons is not null && disabledReasons.TryGetValue(idx, out var reason)
+                ? reason
+                : "unavailable until connected";
         for (var i = 0; i < choices.Count; i++)
         {
-            var isDisabled = disabledIndices?.Contains(i) == true;
+            var isDisabled = IsDisabled(i);
             var mutedTag = TuiTheme.HighContrastActive ? "white" : "grey";
             if (isDisabled)
             {
-                AnsiConsole.MarkupLine($"  [{mutedTag}]{i + 1}. {Markup.Escape(choices[i])} (unavailable until connected)[/]");
+                AnsiConsole.MarkupLine($"  [{mutedTag}]{i + 1}. {Markup.Escape(choices[i])} ({Markup.Escape(GetReason(i))})[/]");
             }
             else
             {
@@ -10902,7 +11082,7 @@ internal sealed class TuiApplication
             {
                 for (var i = 0; i < choices.Count; i++)
                 {
-                    if (disabledIndices?.Contains(i) != true)
+                    if (!IsDisabled(i))
                     {
                         return i;
                     }
@@ -10913,9 +11093,9 @@ internal sealed class TuiApplication
 
             if (int.TryParse(raw.Trim(), out var index) && index >= 1 && index <= choices.Count)
             {
-                if (disabledIndices?.Contains(index - 1) == true)
+                if (IsDisabled(index - 1))
                 {
-                    AnsiConsole.MarkupLine("[grey]That option is unavailable until connected to a server.[/]");
+                    AnsiConsole.MarkupLine($"[grey]{Markup.Escape(GetReason(index - 1))}[/]");
                     continue;
                 }
 
@@ -10932,7 +11112,7 @@ internal sealed class TuiApplication
                 }
             }
 
-            if (exactIndex >= 0 && disabledIndices?.Contains(exactIndex) != true)
+            if (exactIndex >= 0 && !IsDisabled(exactIndex))
             {
                 return exactIndex;
             }
@@ -10990,16 +11170,25 @@ internal sealed class TuiApplication
         IReadOnlyList<string> labels,
         IReadOnlyList<string> descriptions,
         IReadOnlyList<string>? fullDetails = null,
-        bool allowEscape = false)
+        bool allowEscape = false,
+        IReadOnlyDictionary<int, string>? disabledReasons = null)
     {
         if (labels.Count == 0)
         {
             return -1;
         }
 
+        bool IsDisabled(int idx) => disabledReasons?.ContainsKey(idx) == true;
+        if (disabledReasons is not null &&
+            labels.Count > 0 &&
+            Enumerable.Range(0, labels.Count).All(IsDisabled))
+        {
+            return -1;
+        }
+
         if (Console.IsInputRedirected || Console.IsOutputRedirected)
         {
-            return ChooseIndexLine(title ?? "Select option", labels, fullDetails ?? descriptions);
+            return ChooseIndexLine(title ?? "Select option", labels, fullDetails ?? descriptions, disabledReasons: disabledReasons);
         }
 
         if (!string.IsNullOrWhiteSpace(title))
@@ -11030,6 +11219,61 @@ internal sealed class TuiApplication
         var detailLines = hasDetails ? Math.Max(2, availableLines - visibleCount) : 0;
         var state = new ChoiceSelection(labels.Count);
         var detailScroll = 0;
+        if (IsDisabled(state.SelectedIndex))
+        {
+            for (var i = 0; i < labels.Count; i++)
+            {
+                if (IsDisabled(i))
+                {
+                    continue;
+                }
+
+                state.MoveFirst();
+                for (var step = 0; step < i; step++)
+                {
+                    state.MoveNext();
+                }
+
+                break;
+            }
+        }
+
+        string GetDisabledReason(int idx)
+            => disabledReasons is not null && disabledReasons.TryGetValue(idx, out var reason) ? reason : "unavailable";
+
+        void SkipDisabled()
+        {
+            if (!IsDisabled(state.SelectedIndex))
+            {
+                return;
+            }
+
+            for (var tries = 0; tries < labels.Count; tries++)
+            {
+                state.MoveNext();
+                if (!IsDisabled(state.SelectedIndex))
+                {
+                    return;
+                }
+            }
+        }
+
+        void SkipDisabledBackward()
+        {
+            if (!IsDisabled(state.SelectedIndex))
+            {
+                return;
+            }
+
+            for (var tries = 0; tries < labels.Count; tries++)
+            {
+                state.MovePrevious();
+                if (!IsDisabled(state.SelectedIndex))
+                {
+                    return;
+                }
+            }
+        }
 
         var hiddenCursor = false;
         try
@@ -11075,19 +11319,27 @@ internal sealed class TuiApplication
                 for (var row = 0; row < visibleCount; row++)
                 {
                     var idx = windowStart + row;
-                    var selected = idx == state.SelectedIndex;
+                    var disabled = IsDisabled(idx);
+                    var selected = idx == state.SelectedIndex && !disabled;
                     var numText = selected
                         ? $">{(idx + 1).ToString(CultureInfo.InvariantCulture).PadLeft(numColWidth - 2)} "
                         : $" {(idx + 1).ToString(CultureInfo.InvariantCulture).PadLeft(numColWidth - 2)} ";
+                    var labelText = disabled ? $"{labels[idx]} ({GetDisabledReason(idx)})" : labels[idx];
                     var singleLineDesc = (idx < descriptions.Count ? descriptions[idx] : string.Empty)
                         .Replace("\r\n", " ")
                         .Replace("\n", " ");
-                    var line = $"│{FitCell(numText, numColWidth)}│{FitCell(" " + labels[idx], labelColWidth)}│{FitCell(" " + singleLineDesc, descColWidth)}│";
+                    var line = $"│{FitCell(numText, numColWidth)}│{FitCell(" " + labelText, labelColWidth)}│{FitCell(" " + singleLineDesc, descColWidth)}│";
                     Console.SetCursorPosition(0, tableTop + 3 + row);
                     if (selected)
                     {
                         Console.BackgroundColor = ConsoleColor.DarkYellow;
                         Console.ForegroundColor = ConsoleColor.Black;
+                        Console.Write(FitLine(line, width));
+                        Console.ResetColor();
+                    }
+                    else if (disabled)
+                    {
+                        Console.ForegroundColor = TuiTheme.HighContrastActive ? ConsoleColor.White : ConsoleColor.DarkGray;
                         Console.Write(FitLine(line, width));
                         Console.ResetColor();
                     }
@@ -11139,15 +11391,19 @@ internal sealed class TuiApplication
                 {
                     case ConsoleKey.UpArrow:
                         state.MovePrevious();
+                        SkipDisabledBackward();
                         break;
                     case ConsoleKey.DownArrow:
                         state.MoveNext();
+                        SkipDisabled();
                         break;
                     case ConsoleKey.Home:
                         state.MoveFirst();
+                        SkipDisabled();
                         break;
                     case ConsoleKey.End:
                         state.MoveLast();
+                        SkipDisabledBackward();
                         break;
                     case ConsoleKey.PageUp:
                         detailScroll = Math.Max(0, detailScroll - Math.Max(1, detailLines - 1));
@@ -11164,6 +11420,11 @@ internal sealed class TuiApplication
                         Console.SetCursorPosition(0, hintTop);
                         return -1;
                     case ConsoleKey.Enter:
+                        if (IsDisabled(state.SelectedIndex))
+                        {
+                            break;
+                        }
+
                         Console.SetCursorPosition(0, hintTop);
                         Console.Write(new string(' ', width));
                         Console.SetCursorPosition(0, hintTop);
@@ -11172,6 +11433,7 @@ internal sealed class TuiApplication
                         if (key.KeyChar is >= '0' and <= '9')
                         {
                             state.AppendDigit(key.KeyChar);
+                            SkipDisabled();
                         }
 
                         break;
@@ -11531,7 +11793,13 @@ internal sealed class TuiApplication
         return text.PadRight(width);
     }
 
-    private static int ChooseIndexInteractive(string title, IReadOnlyList<string> choices, IReadOnlyList<string>? details, bool allowEscape, IReadOnlySet<int>? disabledIndices = null)
+    private static int ChooseIndexInteractive(
+        string title,
+        IReadOnlyList<string> choices,
+        IReadOnlyList<string>? details,
+        bool allowEscape,
+        IReadOnlySet<int>? disabledIndices = null,
+        IReadOnlyDictionary<int, string>? disabledReasons = null)
     {
         if (!string.IsNullOrWhiteSpace(title))
         {
@@ -11540,7 +11808,9 @@ internal sealed class TuiApplication
 
         var listTop = Console.CursorTop;
         var state = new ChoiceSelection(choices.Count);
-        bool IsDisabled(int idx) => disabledIndices?.Contains(idx) == true;
+        bool IsDisabled(int idx) => disabledIndices?.Contains(idx) == true || disabledReasons?.ContainsKey(idx) == true;
+        string GetDisabledLabel(int idx)
+            => disabledReasons is not null && disabledReasons.TryGetValue(idx, out var reason) ? reason : "connect first";
         if (IsDisabled(state.SelectedIndex))
         {
             for (var i = 0; i < choices.Count; i++)
@@ -11611,7 +11881,7 @@ internal sealed class TuiApplication
                     var disabled = IsDisabled(choiceIndex);
                     var selected = choiceIndex == state.SelectedIndex && !disabled;
                     var prefix = selected ? "> " : "  ";
-                    var labelText = disabled ? $"{choices[choiceIndex]} (connect first)" : choices[choiceIndex];
+                    var labelText = disabled ? $"{choices[choiceIndex]} ({GetDisabledLabel(choiceIndex)})" : choices[choiceIndex];
                     var line = FitLine($"{prefix}{choiceIndex + 1}. {labelText}", width);
                     Console.SetCursorPosition(0, listTop + row);
                     if (selected)

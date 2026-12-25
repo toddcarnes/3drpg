@@ -176,6 +176,14 @@
 
 **Lobby Rule Variants**: The four lobby-level optional rules (`MulticlassingEnabled`, `MilestoneLeveling`, `EncumbranceVariant`, `WeightlessCoins`) exposed in the TUI's Rules & Variants editor for solo World Setup and by co-op hosts, with read-only display in the lobby summary for all members.
 
+**Combat Range Validation**: Server-side `CombatRules` check for spell targets (Self self/ally only; Touch 5 ft; Feet bounded by range; Miles × 5280 ft; Sight/Unlimited/Special unbounded) matching existing weapon attack range enforcement; failures return clear out-of-range/invalid-target messages and client previews use server-provided `RangeKind`/`RangeFeet` metadata.
+
+**Combat Tactical Preview**: Rebindable combat action (default `H`) opening a client-side panel built from pure helpers showing action economy, ally/enemy distances, target attack-range verdict, reachable movement destinations with Chebyshev cost/difficult-terrain/blocked/occupied/route warnings, and no cover preview (cover is not modeled).
+
+**Unsupported Spell Entry**: Prepared/known spell marked `Unsupported` with a reason server-side; shown as a disabled `Name [Unsupported]` entry with reason in the Cast Spell picker and flagged in the spellbook, never submitted to the server.
+
+**Upcast Slot Picker**: Post-spell-selection picker listing every available slot level at or above the spell's base level with remaining counts and upcast labels; lowest valid level defaults, cantrips skip the picker, and no-slot selections are refused client-side with a clear message.
+
 **Currency**: Coins in copper, silver, electrum, gold, and platinum pieces with SRD conversion rates; 50 coins weigh 1 lb unless the Weightless Coins variant is enabled.
 
 **Carrying Capacity**: The maximum weight a creature can carry based on size and Strength; dragging, lifting, or pushing weight above it limits Speed to 5 feet.

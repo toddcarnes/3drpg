@@ -32,3 +32,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0026](0026-streamlined-solo-entry-and-guided-character-creation.md) | Streamlined Solo Entry and Guided Character Creation |
 | [0027](0027-inventory-equipment-merchant-experience.md) | Inventory, Equipment, and Merchant Experience |
 | [0028](0028-help-settings-onboarding-accessibility.md) | Help, Pause/Settings, Onboarding, and Accessibility |
+| [0029](0029-combat-action-wiring-feedback-parity.md) | Combat Action Wiring and Feedback Parity |

@@ -467,9 +467,74 @@ public sealed class CombatRulesTests
 
         Assert.NotNull(shove);
         Assert.Contains(shove!.State.Combatants[monsterId].ActiveEffects, e => e.ConditionId == "prone");
-        var help = CombatRules.Apply(combat, new CombatAction(CombatActionKind.Help, fighter.Id, TargetId: fighter.Id), new CombatContext(content), RngState.Create(1));
+        var selfHelp = CombatRules.Apply(combat, new CombatAction(CombatActionKind.Help, fighter.Id, TargetId: fighter.Id), new CombatContext(content), RngState.Create(1));
+        Assert.False(selfHelp.Success);
+        Assert.Contains("ally other than yourself", selfHelp.Error, StringComparison.OrdinalIgnoreCase);
+
+        var allyId = Guid.NewGuid();
+        var withAlly = combat.WithCombatant(new CombatantState
+        {
+            Id = allyId,
+            Name = "Ally",
+            Team = "party",
+            IsPlayerCharacter = true,
+            Hp = 10,
+            MaxHp = 10,
+            ArmorClass = 12,
+            Position = new GridPosition(0, 1),
+        });
+        var help = CombatRules.Apply(withAlly, new CombatAction(CombatActionKind.Help, fighter.Id, TargetId: allyId), new CombatContext(content), RngState.Create(1));
         Assert.True(help.Success);
-        Assert.True(help.State.Combatants[fighter.Id].HasHelpAdvantage);
+        Assert.True(help.State.Combatants[allyId].HasHelpAdvantage);
+    }
+
+    [Fact]
+    public void SpellRangeValidation_EnforcesFeetRangeAndSelfAllyOnly()
+    {
+        var content = Content;
+        var wizard = CreateInitializedWizard(content);
+        var state = CreateGameState(wizard);
+        var combat = CreateCombat(content, state, wizard, new GridPosition(0, 0), "goblin-warrior", new GridPosition(1, 0), out var monsterId, monsterHp: 100);
+        var farMonster = combat.Combatants[monsterId] with { Position = new GridPosition(25, 0) };
+        var farCombat = combat.WithCombatant(farMonster);
+        var outOfRange = CombatRules.Apply(
+            farCombat,
+            new CombatAction(
+                CombatActionKind.CastSpell,
+                wizard.Id,
+                TargetId: monsterId,
+                SpellId: "magic-missile",
+                SpellSource: new SpellCastSource(SpellCastSourceKind.SpellSlot, 1)),
+            new CombatContext(content),
+            RngState.Create(5));
+        Assert.False(outOfRange.Success);
+        Assert.Contains("out of range", outOfRange.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("125 ft > 120 ft", outOfRange.Error);
+
+        var selfOnEnemy = CombatRules.Apply(
+            combat,
+            new CombatAction(
+                CombatActionKind.CastSpell,
+                wizard.Id,
+                TargetId: monsterId,
+                SpellId: "detect-magic",
+                SpellSource: new SpellCastSource(SpellCastSourceKind.SpellSlot, 1)),
+            new CombatContext(content),
+            RngState.Create(5));
+        Assert.False(selfOnEnemy.Success);
+        Assert.Contains("self or an ally", selfOnEnemy.Error, StringComparison.OrdinalIgnoreCase);
+
+        var inRange = CombatRules.Apply(
+            combat,
+            new CombatAction(
+                CombatActionKind.CastSpell,
+                wizard.Id,
+                TargetId: monsterId,
+                SpellId: "magic-missile",
+                SpellSource: new SpellCastSource(SpellCastSourceKind.SpellSlot, 1)),
+            new CombatContext(content),
+            RngState.Create(5));
+        Assert.True(inRange.Success, inRange.Error);
     }
 
     [FsCheck.Xunit.Property(MaxTest = 30)]

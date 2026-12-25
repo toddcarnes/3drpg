@@ -217,6 +217,7 @@ internal static class TuiHelpSurface
                 lines.Add($"  Action: {bindings.FormatKey(KeyActions.CombatAction)}  Bonus Action: {bindings.FormatKey(KeyActions.BonusAction)}  End Turn: {bindings.FormatKey(KeyActions.EndTurn)}");
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}");
                 lines.Add($"  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Journal: {bindings.FormatKey(KeyActions.Journal)}  Save: {bindings.FormatKey(KeyActions.Save)}");
+                lines.Add($"  Tactical Preview: {bindings.FormatKey(KeyActions.CombatPreview)}");
                 lines.Add("  Log scroll (fixed): PgUp/PgDn/Home/End");
                 break;
             case TuiHelpContext.Overland:

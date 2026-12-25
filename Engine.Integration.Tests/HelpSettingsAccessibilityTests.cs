@@ -168,11 +168,11 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
     public void KeyBindingSet_RebindsSwapsDisjointConflictsAndResets()
     {
         var bindings = new KeyBindingSet();
-        var rebound = bindings.Bind(KeyActions.MoveUp, Key('H', ConsoleKey.H));
+        var rebound = bindings.Bind(KeyActions.MoveUp, Key('\0', ConsoleKey.F2));
         Assert.True(rebound.Success);
-        Assert.Equal("H", rebound.AssignedKey);
+        Assert.Equal("F2", rebound.AssignedKey);
         Assert.Null(rebound.SwappedActionId);
-        Assert.Equal(KeyActions.MoveUp, bindings.MatchAction(Key('H', ConsoleKey.H), KeyContext.LocalScene));
+        Assert.Equal(KeyActions.MoveUp, bindings.MatchAction(Key('\0', ConsoleKey.F2), KeyContext.LocalScene));
         Assert.NotEqual(KeyActions.MoveUp, bindings.MatchAction(Key('W', ConsoleKey.W), KeyContext.LocalScene));
 
         var swapped = bindings.Bind(KeyActions.Help, Key('Q', ConsoleKey.Q));
@@ -202,7 +202,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.NotEqual(KeyActions.UseItem, bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.LocalScene));
 
         var overrides = bindings.ToOverridesDictionary();
-        Assert.Equal("H", overrides[KeyActions.MoveUp]);
+        Assert.Equal("F2", overrides[KeyActions.MoveUp]);
         Assert.Equal("Ctrl+K", overrides[KeyActions.Inventory]);
         var reloaded = new KeyBindingSet(overrides);
         Assert.Equal("Ctrl+K", reloaded.FormatKey(KeyActions.Inventory));
@@ -232,7 +232,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
     public void HelpSurface_ReportsContextControlsUsingActiveBindings()
     {
         var bindings = new KeyBindingSet();
-        bindings.Bind(KeyActions.MoveUp, Key('K', ConsoleKey.K));
+        bindings.Bind(KeyActions.MoveUp, Key(';', ConsoleKey.Oem1));
         bindings.Bind(KeyActions.Help, Key('\0', ConsoleKey.F2));
 
         var main = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.MainMenu, bindings));
@@ -242,7 +242,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Contains("Settings", main);
 
         var local = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.LocalScene, bindings));
-        Assert.Contains("K/A/S/D", local);
+        Assert.Contains(";/A/S/D", local);
         Assert.Contains("Door: E", local);
         Assert.Contains("Cast: Z", local);
         Assert.Contains("Menu navigation (fixed)", local);

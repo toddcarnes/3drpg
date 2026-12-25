@@ -142,6 +142,9 @@ internal static class KeyActions
     /// <summary>Take a rest.</summary>
     public const string Rest = "rest";
 
+    /// <summary>Open the combat tactical preview screen.</summary>
+    public const string CombatPreview = "combat_preview";
+
     /// <summary>Cycle the local-scene map renderer.</summary>
     public const string CycleMapRenderer = "cycle_map_renderer";
 
@@ -162,6 +165,7 @@ internal static class KeyActions
         new KeyActionDefinition(CombatAction, "Combat Action (Dash/Dodge/Shove...)", "Combat", KeyContext.Combat, "X"),
         new KeyActionDefinition(BonusAction, "Bonus Action", "Combat", KeyContext.Combat, "B"),
         new KeyActionDefinition(EndTurn, "End Turn", "Combat", KeyContext.Combat, "E"),
+        new KeyActionDefinition(CombatPreview, "Combat Tactical Preview", "Combat", KeyContext.Combat, "H"),
         new KeyActionDefinition(Shop, "Open Merchant", "Exploration", KeyContext.LocalScene, "B"),
         new KeyActionDefinition(Talk, "Talk to NPCs", "Exploration", LocalAndCombat, "N"),
         new KeyActionDefinition(TravelExit, "Travel Through Exit", "Exploration", LocalAndCombat, "O"),

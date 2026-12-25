@@ -68,6 +68,42 @@ public sealed class ProtocolRoundTripTests
     }
 
     [Fact]
+    public void CombatExperienceMessages_RoundTripNewMetadata()
+    {
+        var spell = new GameSpellOptionMessage
+        {
+            SpellId = "fireball",
+            Name = "Fireball",
+            Unsupported = true,
+            UnsupportedReason = "Area damage requires GM adjudication.",
+            RangeKind = "Feet",
+            RangeFeet = 150,
+            TargetingKind = "Area",
+            AreaShape = "Sphere",
+            AreaSizeFeet = 20,
+        };
+        var spellResult = RoundTrip(spell);
+        Assert.True(spellResult.Unsupported);
+        Assert.Equal("Area damage requires GM adjudication.", spellResult.UnsupportedReason);
+        Assert.Equal("Feet", spellResult.RangeKind);
+        Assert.Equal(150, spellResult.RangeFeet);
+        Assert.Equal("Area", spellResult.TargetingKind);
+        Assert.Equal("Sphere", spellResult.AreaShape);
+        Assert.Equal(20, spellResult.AreaSizeFeet);
+
+        var combatant = new GameCombatantSnapshotMessage { Id = Guid.NewGuid(), Name = "Archer", AttackRangeFeet = 30 };
+        Assert.Equal(30, RoundTrip(combatant).AttackRangeFeet);
+
+        var snapshot = new GameSnapshotResponse { TerrainCodes = new[] { ".~#", "..." } };
+        Assert.Equal(new[] { ".~#", "..." }, RoundTrip(snapshot).TerrainCodes);
+
+        var action = new CombatSpecialActionRequest { PlayerId = Guid.NewGuid(), GameId = Guid.NewGuid(), Action = "help", TargetId = Guid.NewGuid() };
+        var actionResult = RoundTrip(action);
+        Assert.Equal("help", actionResult.Action);
+        Assert.Equal(action.TargetId, actionResult.TargetId);
+    }
+
+    [Fact]
     public void CreationStepResponseAndOptions_RoundTrip()
     {
         var playerId = Guid.NewGuid();

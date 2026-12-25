@@ -711,6 +711,11 @@ public static class CombatRules
             return Fail(state, rng, "Help requires a valid ally target.");
         }
 
+        if (target.Id == actor.Id)
+        {
+            return Fail(state, rng, "Help requires an ally other than yourself.");
+        }
+
         if (!string.Equals(target.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
         {
             return Fail(state, rng, "Help target must be an ally.");
@@ -792,9 +797,18 @@ public static class CombatRules
             return Fail(state, rng, "Spell requires a target.");
         }
 
-        if (targetId is not null && !state.Combatants.ContainsKey(targetId.Value))
+        if (targetId is not null)
         {
-            return Fail(state, rng, "Spell target is invalid.");
+            if (!state.Combatants.TryGetValue(targetId.Value, out var spellTarget))
+            {
+                return Fail(state, rng, "Spell target is invalid.");
+            }
+
+            var rangeError = ValidateSpellRange(spell, actor, spellTarget);
+            if (rangeError is not null)
+            {
+                return Fail(state, rng, rangeError);
+            }
         }
 
         var allowanceKind = spell.CastingTime.Type switch
@@ -1801,6 +1815,39 @@ public static class CombatRules
         }
 
         return state;
+    }
+
+    private static string? ValidateSpellRange(SpellDefinition spell, CombatantState actor, CombatantState target)
+    {
+        var distanceFeet = GridDistanceFeet(actor.Position, target.Position);
+        switch (spell.Range.Type)
+        {
+            case RangeType.Self:
+                if (target.Id != actor.Id && !string.Equals(target.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+                {
+                    return "Spell can only target self or an ally.";
+                }
+
+                return null;
+            case RangeType.Touch:
+                return distanceFeet > 5
+                    ? $"Spell target is out of range ({distanceFeet} ft > 5 ft)."
+                    : null;
+            case RangeType.Feet:
+                if (spell.Range.Value > 0 && distanceFeet > spell.Range.Value)
+                {
+                    return $"Spell target is out of range ({distanceFeet} ft > {spell.Range.Value} ft).";
+                }
+
+                return null;
+            case RangeType.Miles:
+                var maxMilesFeet = spell.Range.Value * 5280;
+                return spell.Range.Value > 0 && distanceFeet > maxMilesFeet
+                    ? $"Spell target is out of range ({distanceFeet} ft > {spell.Range.Value} mi)."
+                    : null;
+            default:
+                return null;
+        }
     }
 
     private static int GridDistanceFeet(GridPosition a, GridPosition b)

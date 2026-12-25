@@ -3271,6 +3271,15 @@ public sealed class GameServerRuntime
             RangeType.Miles => $"{spell.Range.Value} mi",
             _ => spell.Range.Type.ToString(),
         };
+        int? rangeFeet = spell.Range.Type switch
+        {
+            RangeType.Self => 0,
+            RangeType.Touch => 5,
+            RangeType.Feet => spell.Range.Value,
+            RangeType.Miles => spell.Range.Value * 5280,
+            _ => null,
+        };
+        var targeting = spell.Mechanics?.Targeting;
         var duration = spell.Duration.Type switch
         {
             Engine.Core.Content.DurationType.Instantaneous => "Instantaneous",
@@ -3292,6 +3301,13 @@ public sealed class GameServerRuntime
             IsPrepared = isPrepared,
             Concentration = spell.Concentration,
             Ritual = spell.Ritual,
+            Unsupported = spell.Mechanics?.Unsupported ?? false,
+            UnsupportedReason = spell.Mechanics?.UnsupportedReason,
+            RangeKind = spell.Range.Type.ToString(),
+            RangeFeet = rangeFeet,
+            TargetingKind = targeting?.Kind.ToString() ?? string.Empty,
+            AreaShape = targeting?.Shape,
+            AreaSizeFeet = targeting?.SizeFeet,
         };
     }
 
@@ -3474,6 +3490,7 @@ public sealed class GameServerRuntime
             "dash" => CombatActionKind.Dash,
             "dodge" => CombatActionKind.Dodge,
             "disengage" => CombatActionKind.Disengage,
+            "help" => CombatActionKind.Help,
             "shove" => CombatActionKind.Shove,
             "grapple" => CombatActionKind.Grapple,
             _ => (CombatActionKind?)null,
@@ -4327,10 +4344,12 @@ public sealed class GameServerRuntime
             {
                 var topDown = SceneProjection.ProjectTopDown(scene);
                 snapshot.TerrainRows = topDown.TerrainRows.ToArray();
+                snapshot.TerrainCodes = BuildTopDownTerrainCodes(topDown);
             }
             else
             {
                 snapshot.TerrainRows = slice.DisplayRows.ToArray();
+                snapshot.TerrainCodes = BuildSliceTerrainCodes(scene, slice.Z);
                 snapshot.DepthHints = slice.DepthHints.Select(h => new SceneDepthHintSnapshotMessage
                 {
                     X = h.X,
@@ -4635,6 +4654,7 @@ public sealed class GameServerRuntime
                 HasHelpAdvantage = combatant.HasHelpAdvantage,
                 DeathSaveSuccesses = combatant.DeathSaveSuccesses,
                 DeathSaveFailures = combatant.DeathSaveFailures,
+                AttackRangeFeet = this.GetCombatantAttackRangeFeet(combatant),
             });
         }
 
@@ -4647,6 +4667,93 @@ public sealed class GameServerRuntime
             Combatants = combatants.ToArray(),
             AvailableBonusActions = bonusActions.ToArray(),
         };
+    }
+
+    private int GetCombatantAttackRangeFeet(CombatantState combatant)
+    {
+        if (combatant.Character is { } character)
+        {
+            var weapon = InventoryRules.GetEquippedWeapon(character.Inventory, this.Content.Items);
+            if (weapon?.Definition.Mechanics?.Weapon is { } weaponMechanics)
+            {
+                if (weaponMechanics.RangeNormalFeet is > 0)
+                {
+                    return weaponMechanics.RangeNormalFeet.Value;
+                }
+
+                if (weaponMechanics.Properties?.Contains(WeaponProperty.Reach) == true)
+                {
+                    return 10;
+                }
+            }
+
+            return 5;
+        }
+
+        if (!string.IsNullOrWhiteSpace(combatant.MonsterId) &&
+            this.Content.Monsters.TryGetValue(combatant.MonsterId, out var monster) &&
+            monster.Actions is { Count: > 0 })
+        {
+            var maxRange = 0;
+            foreach (var action in monster.Actions)
+            {
+                var range = action.Mechanics?.RangeNormalFeet ?? action.Mechanics?.ReachFeet ?? 0;
+                if (range > maxRange)
+                {
+                    maxRange = range;
+                }
+            }
+
+            return maxRange > 0 ? maxRange : 5;
+        }
+
+        return 5;
+    }
+
+    private static string[] BuildSliceTerrainCodes(SceneDefinition scene, int z)
+    {
+        var rows = new string[scene.Height];
+        for (var y = 0; y < scene.Height; y++)
+        {
+            var chars = new char[scene.Width];
+            for (var x = 0; x < scene.Width; x++)
+            {
+                chars[x] = TerrainMovementCode(ExplorationRules.GetCellTerrain(scene, x, y, z));
+            }
+
+            rows[y] = new string(chars);
+        }
+
+        return rows;
+    }
+
+    private static string[] BuildTopDownTerrainCodes(ProjectedTopDownMap topDown)
+    {
+        var grid = new char[topDown.Height][];
+        for (var y = 0; y < topDown.Height; y++)
+        {
+            grid[y] = new string('.', topDown.Width).ToCharArray();
+        }
+
+        foreach (var cell in topDown.Cells)
+        {
+            if (cell.Y >= 0 && cell.Y < topDown.Height && cell.X >= 0 && cell.X < topDown.Width)
+            {
+                grid[cell.Y][cell.X] = TerrainMovementCode(cell.Terrain);
+            }
+        }
+
+        return grid.Select(row => new string(row)).ToArray();
+    }
+
+    private static char TerrainMovementCode(string terrain)
+    {
+        if (ExplorationRules.IsBlockingTerrain(terrain))
+        {
+            return '#';
+        }
+
+        return ExplorationRules.IsDifficultTerrain(terrain) ? '~' : '.';
     }
 
     private object HandleKickLobbyMember(KickLobbyMemberRequest request)
