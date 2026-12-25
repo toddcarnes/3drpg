@@ -150,6 +150,19 @@ internal static class TuiInputValidation
         return true;
     }
 
+    public static bool TryValidateSaveTag(string? raw, out string normalized, out string? error)
+    {
+        normalized = (raw ?? string.Empty).Trim();
+        error = null;
+        if (normalized.Length > 32)
+        {
+            error = "Save tag must be 32 characters or fewer.";
+            return false;
+        }
+
+        return true;
+    }
+
     public static string GenerateSaveSlotId(string displayName, DateTime utcNow, Guid? suffix = null)
     {
         var builder = new System.Text.StringBuilder();

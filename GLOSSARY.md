@@ -452,7 +452,9 @@
 
 **Save Owner**: The single profile recorded as a save's required HostPlayerId; only the Save Owner may list, load, save, or delete the save and host its Co-op Resume Lobby. Unowned saves are hidden and unusable.
 
-**Save Slot**: A named or identified save file representing a campaign branch; autosave writes the active slot, while a manual save-as creates another slot. The TUI presents owned slots through pickers and generates a safe slot id automatically for new saves.
+**Save Slot**: A named or identified save file representing a campaign branch; autosave writes the active slot, while a manual save-as creates or overwrites another slot and becomes the active slot. Save slots carry rich metadata (updated time, playtime, scene, party, world/campaign/seed/mods), a persisted last-save kind (Autosave/Manual), status badges (Current, In use, Corrupt, Recovered, Needs migration), and an optional tag; the TUI provides Continue, newest-first filtered browsing, overwrite confirmation, rename, tag, duplicate, and delete operations while generating safe slot ids automatically for new saves.
+
+**Save Slot Tag**: An optional player-editable label (trimmed, 32 characters max, blank clears) stored as additive save metadata; renaming and tagging are owner-only metadata-only edits that preserve the slot's snapshot and updated timestamp, and Duplicate copies the tag.
 
 **Connection Recovery**: The TUI recovery boundary for connection/timeout failures: a non-fatal panel explaining server autosave behavior and offering Retry (active-game request timeout), Reconnect & Resume (in-memory credential re-authentication, server lobby reconnect, state refresh), or Return to Main Menu (client reset, app kept running).
 

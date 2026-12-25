@@ -19,16 +19,23 @@ public sealed class SaveProtocolTests
     public void SaveRequests_RoundTrip()
     {
         var playerId = Guid.NewGuid();
-        var save = RoundTrip(new SaveGameRequest { PlayerId = playerId, SaveId = "slot-1", DisplayName = "My Campaign" });
+        var save = RoundTrip(new SaveGameRequest { PlayerId = playerId, SaveId = "slot-1", DisplayName = "My Campaign", Tag = "weekly" });
         Assert.Equal(playerId, save.PlayerId);
         Assert.Equal("slot-1", save.SaveId);
         Assert.Equal("My Campaign", save.DisplayName);
+        Assert.Equal("weekly", save.Tag);
 
         var load = RoundTrip(new LoadGameRequest { PlayerId = playerId, SaveId = "slot-1" });
         Assert.Equal("slot-1", load.SaveId);
         Assert.Equal(playerId, RoundTrip(new ListSavesRequest { PlayerId = playerId }).PlayerId);
         var delete = RoundTrip(new DeleteSaveRequest { PlayerId = playerId, SaveId = "slot-2" });
         Assert.Equal("slot-2", delete.SaveId);
+        var rename = RoundTrip(new RenameSaveRequest { PlayerId = playerId, SaveId = "slot-1", DisplayName = "Renamed" });
+        Assert.Equal("Renamed", rename.DisplayName);
+        var tag = RoundTrip(new TagSaveRequest { PlayerId = playerId, SaveId = "slot-1", Tag = "boss" });
+        Assert.Equal("boss", tag.Tag);
+        var duplicate = RoundTrip(new DuplicateSaveRequest { PlayerId = playerId, SaveId = "slot-1", DisplayName = "Copy of My Campaign" });
+        Assert.Equal("slot-1", duplicate.SaveId);
     }
 
     [Fact]
@@ -54,12 +61,27 @@ public sealed class SaveProtocolTests
                     Corrupt = false,
                     Recovered = true,
                     NeedsMigration = false,
+                    LastSaveWasAutosave = true,
+                    Tag = "main",
+                    InUse = true,
                 },
             },
         });
         var slot = Assert.Single(list.Saves);
         Assert.Equal(gameId, slot.GameId);
         Assert.True(slot.Recovered);
+        Assert.True(slot.LastSaveWasAutosave);
+        Assert.Equal("main", slot.Tag);
+        Assert.True(slot.InUse);
+        var operation = RoundTrip(new SaveSlotOperationResponse
+        {
+            Success = true,
+            Message = "Renamed",
+            Slot = slot,
+            Saves = list.Saves,
+        });
+        Assert.True(operation.Success);
+        Assert.Equal("slot-1", operation.Slot!.SaveId);
 
         var completed = RoundTrip(new SaveCompletedEvent { SaveId = "slot-1", DisplayName = "Campaign", ElapsedSeconds = 500, UpdatedAtTicks = 200, AutoSave = true });
         Assert.True(completed.AutoSave);

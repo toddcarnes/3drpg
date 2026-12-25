@@ -36,6 +36,8 @@ using MessagePack;
 /// <param name="WorldgenPresetId">Optional worldgen preset id.</param>
 /// <param name="HostPlayerId">Optional host player id.</param>
 /// <param name="WorldName">Optional player-facing procedural world name.</param>
+/// <param name="LastSaveWasAutosave">Whether the last write to the slot was an autosave.</param>
+/// <param name="Tag">Optional player tag/label for the slot.</param>
 public sealed record SaveMetadata(
     string SaveId,
     string DisplayName,
@@ -58,7 +60,9 @@ public sealed record SaveMetadata(
     ulong? WorldSeed = null,
     string? WorldgenPresetId = null,
     Guid? HostPlayerId = null,
-    string? WorldName = null);
+    string? WorldName = null,
+    bool LastSaveWasAutosave = false,
+    string? Tag = null);
 
 /// <summary>Upcaster migrating a snapshot DTO from an older schema version to a newer one.</summary>
 public interface ISaveUpcaster

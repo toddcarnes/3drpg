@@ -26,6 +26,10 @@ public sealed class SaveGameRequest
     /// <summary>Gets or sets optional running game id (when empty, resolves the requesting player's active session).</summary>
     [Key(3)]
     public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets optional player tag for the saved slot (null preserves an existing tag, blank clears it for a new/selected slot).</summary>
+    [Key(4)]
+    public string? Tag { get; set; }
 }
 
 /// <summary>Host request to load a save slot.</summary>
@@ -85,6 +89,78 @@ public sealed class DeleteSaveRequest
     /// <summary>Gets or sets whether to open a Co-op Resume Lobby instead of launching immediately.</summary>
     [Key(4)]
     public bool ResumeAsLobby { get; set; }
+}
+
+/// <summary>Owner request to rename an owned save slot.</summary>
+[MessagePackObject]
+public sealed class RenameSaveRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets save slot id.</summary>
+    [Key(1)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets new display name.</summary>
+    [Key(2)]
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+/// <summary>Owner request to set or clear an owned save slot's tag.</summary>
+[MessagePackObject]
+public sealed class TagSaveRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets save slot id.</summary>
+    [Key(1)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets tag text; blank clears the tag.</summary>
+    [Key(2)]
+    public string Tag { get; set; } = string.Empty;
+}
+
+/// <summary>Owner request to duplicate an owned save slot into a new slot.</summary>
+[MessagePackObject]
+public sealed class DuplicateSaveRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets source save slot id.</summary>
+    [Key(1)]
+    public string SaveId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional display name for the copy (blank uses 'Copy of ...').</summary>
+    [Key(2)]
+    public string DisplayName { get; set; } = string.Empty;
+}
+
+/// <summary>Result of a save-slot metadata mutation (rename, tag, or duplicate).</summary>
+[MessagePackObject]
+public sealed class SaveSlotOperationResponse
+{
+    /// <summary>Gets or sets whether the operation succeeded.</summary>
+    [Key(0)]
+    public bool Success { get; set; }
+
+    /// <summary>Gets or sets human-readable result message.</summary>
+    [Key(1)]
+    public string Message { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the affected save slot metadata.</summary>
+    [Key(2)]
+    public SaveSlotMessage? Slot { get; set; }
+
+    /// <summary>Gets or sets the refreshed owned save list.</summary>
+    [Key(3)]
+    public SaveSlotMessage[] Saves { get; set; } = Array.Empty<SaveSlotMessage>();
 }
 
 /// <summary>Queryable save slot metadata message.</summary>
@@ -170,6 +246,18 @@ public sealed class SaveSlotMessage
     /// <summary>Gets or sets optional player-facing procedural world name.</summary>
     [Key(19)]
     public string? WorldName { get; set; }
+
+    /// <summary>Gets or sets whether the last write to this slot was an autosave.</summary>
+    [Key(20)]
+    public bool LastSaveWasAutosave { get; set; }
+
+    /// <summary>Gets or sets optional player tag/label for the slot.</summary>
+    [Key(21)]
+    public string? Tag { get; set; }
+
+    /// <summary>Gets or sets whether this slot is currently bound to a live session.</summary>
+    [Key(22)]
+    public bool InUse { get; set; }
 }
 
 /// <summary>Server response listing save slots.</summary>

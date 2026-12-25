@@ -206,18 +206,20 @@ public sealed class GameSession : IAsyncDisposable
     /// <param name="saveId">Optional slot id override.</param>
     /// <param name="displayName">Optional display name override.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
+    /// <param name="tag">Optional tag override; null preserves any existing tag.</param>
     /// <returns>Save operation result.</returns>
     public async Task<SaveOperationResult> SaveAsync(
         string? saveId = null,
         string? displayName = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? tag = null)
     {
         this.ThrowIfDisposed();
         var targetSaveId = string.IsNullOrWhiteSpace(saveId) ? this.SaveId : saveId;
         var targetDisplayName = string.IsNullOrWhiteSpace(displayName) ? this.DisplayName : displayName;
         var state = this.ApplySnapshotDecorator(this.State);
         this.State = state;
-        var metadata = this.BuildMetadata(targetSaveId, targetDisplayName);
+        var metadata = this.BuildMetadata(targetSaveId, targetDisplayName, tag);
         var result = await this.Autosave.TriggerAsync(state, metadata, cancellationToken, autoSave: false);
         if (result.Success)
         {
@@ -295,7 +297,7 @@ public sealed class GameSession : IAsyncDisposable
         await this.ShutdownAsync();
     }
 
-    private SaveMetadata BuildMetadata(string saveId, string displayName)
+    private SaveMetadata BuildMetadata(string saveId, string displayName, string? tag = null)
     {
         var now = DateTime.UtcNow;
         var partySummary = string.Join(
@@ -322,7 +324,8 @@ public sealed class GameSession : IAsyncDisposable
             WorldSeed: this.WorldSeed,
             WorldgenPresetId: this.WorldgenPresetId,
             HostPlayerId: this.HostPlayerId,
-            WorldName: this.WorldName);
+            WorldName: this.WorldName,
+            Tag: tag);
     }
 
     private GameState ApplySnapshotDecorator(GameState state)

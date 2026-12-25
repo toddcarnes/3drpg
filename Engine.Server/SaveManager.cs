@@ -161,6 +161,14 @@ public sealed class SaveManager : ISaveManager
             await SetMetaAsync(connection, transaction, "created_at", existingCreatedAt ?? createdAt.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
             await SetMetaAsync(connection, transaction, "updated_at", updatedAt.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
             await SetMetaAsync(connection, transaction, "display_name", metadata.DisplayName ?? metadata.SaveId, cancellationToken);
+            await SetMetaAsync(connection, transaction, "last_save_was_autosave", metadata.LastSaveWasAutosave ? "true" : "false", cancellationToken);
+            var existingTag = await ReadMetaValueAsync(connection, transaction, "tag", cancellationToken);
+            var tagToWrite = metadata.Tag ?? existingTag;
+            if (tagToWrite is not null)
+            {
+                await SetMetaAsync(connection, transaction, "tag", tagToWrite, cancellationToken);
+            }
+
             await SetMetaAsync(connection, transaction, "scene_id", metadata.SceneId ?? string.Empty, cancellationToken);
             await SetMetaAsync(connection, transaction, "elapsed_seconds", state.Clock.ElapsedSeconds.ToString(CultureInfo.InvariantCulture), cancellationToken);
             await SetMetaAsync(connection, transaction, "party_summary", metadata.PartySummary ?? string.Empty, cancellationToken);
@@ -374,6 +382,180 @@ public sealed class SaveManager : ISaveManager
         {
             gate.Release();
         }
+    }
+
+    /// <summary>
+    /// Renames a save slot's display name without changing its snapshot, tag, or updated timestamp.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="displayName">Validated display name.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>True when the slot was updated.</returns>
+    public async Task<bool> RenameSaveAsync(string saveId, string displayName, CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(saveId) || string.IsNullOrWhiteSpace(displayName))
+        {
+            return false;
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(saveId);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            await SetMetaAsync(connection, transaction, "display_name", displayName, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Sets or clears a save slot's player tag without changing its snapshot or updated timestamp.
+    /// </summary>
+    /// <param name="saveId">Save slot id.</param>
+    /// <param name="tag">Normalized tag, or null/blank to clear.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>True when the slot was updated.</returns>
+    public async Task<bool> SetSaveTagAsync(string saveId, string? tag, CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(saveId))
+        {
+            return false;
+        }
+
+        var gate = this.GetLock(saveId);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            var path = this.GetSavePath(saveId);
+            if (!File.Exists(path))
+            {
+                return false;
+            }
+
+            await using var connection = await OpenConnectionAsync(path, create: false, cancellationToken);
+            await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+            await SetMetaAsync(connection, transaction, "tag", tag ?? string.Empty, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return true;
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Duplicates a save slot into a new slot file, copying the latest snapshot and metadata while
+    /// marking the copy as manual and resetting its timestamps.
+    /// </summary>
+    /// <param name="sourceSaveId">Source save slot id.</param>
+    /// <param name="targetSaveId">New target save slot id.</param>
+    /// <param name="displayName">Display name for the copy.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>Save result containing metadata for the copy.</returns>
+    public async Task<SaveOperationResult> DuplicateSaveAsync(
+        string sourceSaveId,
+        string targetSaveId,
+        string displayName,
+        CancellationToken cancellationToken = default)
+    {
+        if (!SaveIdPattern.IsMatch(sourceSaveId) || !SaveIdPattern.IsMatch(targetSaveId))
+        {
+            return new SaveOperationResult(false, null, SaveErrorCode.Io, "Invalid save id.");
+        }
+
+        byte[]? envelope;
+        Dictionary<string, string> sourceMeta;
+        var sourceGate = this.GetLock(sourceSaveId);
+        await sourceGate.WaitAsync(cancellationToken);
+        try
+        {
+            var sourcePath = this.GetSavePath(sourceSaveId);
+            if (!File.Exists(sourcePath))
+            {
+                return new SaveOperationResult(false, null, SaveErrorCode.NotFound, "Source save slot was not found.");
+            }
+
+            await using var sourceConnection = await OpenConnectionAsync(sourcePath, create: false, cancellationToken);
+            envelope = await ReadLatestEnvelopeAsync(sourceConnection, null, 0, cancellationToken);
+            sourceMeta = await ReadMetaDictionaryAsync(sourceConnection, cancellationToken);
+            if (envelope is null || sourceMeta.Count == 0)
+            {
+                return new SaveOperationResult(false, null, SaveErrorCode.Corrupt, "Source save slot is corrupt and cannot be duplicated.");
+            }
+        }
+        finally
+        {
+            sourceGate.Release();
+        }
+
+        var targetGate = this.GetLock(targetSaveId);
+        await targetGate.WaitAsync(cancellationToken);
+        try
+        {
+            var targetPath = this.GetSavePath(targetSaveId);
+            if (File.Exists(targetPath))
+            {
+                return new SaveOperationResult(false, null, SaveErrorCode.Io, $"Save slot '{targetSaveId}' already exists.");
+            }
+
+            var now = DateTime.UtcNow;
+            await using var targetConnection = await OpenConnectionAsync(targetPath, create: true, cancellationToken);
+            await EnsureSchemaAsync(targetConnection, cancellationToken);
+            await using var transaction = (SqliteTransaction)await targetConnection.BeginTransactionAsync(cancellationToken);
+            await InsertSnapshotAsync(targetConnection, transaction, envelope, now, cancellationToken);
+            foreach (var pair in sourceMeta)
+            {
+                var value = pair.Key switch
+                {
+                    "created_at" => now.ToString("O", CultureInfo.InvariantCulture),
+                    "updated_at" => now.ToString("O", CultureInfo.InvariantCulture),
+                    "display_name" => displayName,
+                    "last_save_was_autosave" => "false",
+                    _ => pair.Value,
+                };
+                await SetMetaAsync(targetConnection, transaction, pair.Key, value, cancellationToken);
+            }
+
+            await SetMetaAsync(targetConnection, transaction, "created_at", now.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
+            await SetMetaAsync(targetConnection, transaction, "updated_at", now.ToString("O", CultureInfo.InvariantCulture), cancellationToken);
+            await SetMetaAsync(targetConnection, transaction, "display_name", displayName, cancellationToken);
+            await SetMetaAsync(targetConnection, transaction, "last_save_was_autosave", "false", cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            return new SaveOperationResult(false, null, SaveErrorCode.Io, ex.Message);
+        }
+        finally
+        {
+            targetGate.Release();
+        }
+
+        var createdMeta = await this.TryReadMetaAsync(targetSaveId, cancellationToken);
+        return createdMeta is null
+            ? new SaveOperationResult(false, null, SaveErrorCode.Io, "Could not read duplicated save metadata.")
+            : new SaveOperationResult(true, createdMeta);
     }
 
     /// <summary>
@@ -654,6 +836,8 @@ public sealed class SaveManager : ISaveManager
             ulong? worldSeed = ulong.TryParse(meta.GetValueOrDefault("world_seed"), CultureInfo.InvariantCulture, out var parsedSeed) ? parsedSeed : null;
             var worldgenPresetId = meta.GetValueOrDefault("worldgen_preset_id");
             var worldName = meta.GetValueOrDefault("world_name");
+            var lastSaveWasAutosave = string.Equals(meta.GetValueOrDefault("last_save_was_autosave"), "true", StringComparison.OrdinalIgnoreCase);
+            var tag = meta.GetValueOrDefault("tag");
             Guid? hostPlayerId = Guid.TryParse(meta.GetValueOrDefault("host_player_id"), out var parsedHost) ? parsedHost : null;
             return new SaveMetadata(
                 saveId,
@@ -674,7 +858,9 @@ public sealed class SaveManager : ISaveManager
                 WorldSeed: worldSeed,
                 WorldgenPresetId: string.IsNullOrWhiteSpace(worldgenPresetId) ? null : worldgenPresetId,
                 HostPlayerId: hostPlayerId,
-                WorldName: string.IsNullOrWhiteSpace(worldName) ? null : worldName);
+                WorldName: string.IsNullOrWhiteSpace(worldName) ? null : worldName,
+                LastSaveWasAutosave: lastSaveWasAutosave,
+                Tag: string.IsNullOrWhiteSpace(tag) ? null : tag);
         }
         catch (Exception)
         {
@@ -744,6 +930,20 @@ public sealed class SaveManager : ISaveManager
         prune.CommandText = "DELETE FROM snapshots WHERE generation NOT IN (SELECT generation FROM snapshots ORDER BY generation DESC LIMIT $keep)";
         prune.Parameters.AddWithValue("$keep", this.backupRetention + 1);
         await prune.ExecuteNonQueryAsync(cancellationToken);
+    }
+
+    private static async Task<Dictionary<string, string>> ReadMetaDictionaryAsync(SqliteConnection connection, CancellationToken cancellationToken)
+    {
+        var meta = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT key, value FROM meta";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            meta[reader.GetString(0)] = reader.GetString(1);
+        }
+
+        return meta;
     }
 
     private static async Task<string?> ReadMetaValueAsync(

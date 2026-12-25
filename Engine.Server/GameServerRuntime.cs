@@ -427,6 +427,9 @@ public sealed class GameServerRuntime
             SaveGameRequest request => await this.HandleSaveGameAsync(request, cancellationToken),
             LoadGameRequest request => await this.HandleLoadGameAsync(request, cancellationToken),
             DeleteSaveRequest request => await this.HandleDeleteSaveAsync(request, cancellationToken),
+            RenameSaveRequest request => await this.HandleRenameSaveAsync(request, cancellationToken),
+            TagSaveRequest request => await this.HandleTagSaveAsync(request, cancellationToken),
+            DuplicateSaveRequest request => await this.HandleDuplicateSaveAsync(request, cancellationToken),
             ExplorationTravelRequest request => this.HandleExplorationTravel(request),
             GetOverlandMapRequest request => this.HandleGetOverlandMap(request),
             OverlandTravelRequest request => this.HandleOverlandTravel(request),
@@ -6854,6 +6857,8 @@ public sealed class GameServerRuntime
             WorldgenThemeId = meta.WorldgenThemeId,
             HostPlayerId = meta.HostPlayerId,
             WorldName = meta.WorldName,
+            LastSaveWasAutosave = meta.LastSaveWasAutosave,
+            Tag = meta.Tag,
         };
 
     private ListContentPacksResponse HandleListContentPacks(ListContentPacksRequest request)
@@ -7394,14 +7399,24 @@ public sealed class GameServerRuntime
 
     private async Task<SaveListResponse> HandleListSavesAsync(ListSavesRequest request, CancellationToken cancellationToken)
     {
-        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
         return new SaveListResponse
         {
-            Saves = saves
-                .Where(save => save.HostPlayerId.HasValue && save.HostPlayerId.Value == request.PlayerId)
-                .Select(ToSaveSlotMessage)
-                .ToArray(),
+            Saves = await this.BuildOwnedSaveSlotsAsync(request.PlayerId, cancellationToken),
         };
+    }
+
+    private async Task<SaveSlotMessage[]> BuildOwnedSaveSlotsAsync(Guid playerId, CancellationToken cancellationToken)
+    {
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        return saves
+            .Where(save => save.HostPlayerId.HasValue && save.HostPlayerId.Value == playerId)
+            .Select(save =>
+            {
+                var message = ToSaveSlotMessage(save);
+                message.InUse = this.IsSaveInUse(save.SaveId);
+                return message;
+            })
+            .ToArray();
     }
 
     private async Task<object> HandleSaveGameAsync(SaveGameRequest request, CancellationToken cancellationToken)
@@ -7444,10 +7459,21 @@ public sealed class GameServerRuntime
             }
         }
 
+        string? normalizedTag = null;
+        if (request.Tag is not null)
+        {
+            normalizedTag = request.Tag.Trim();
+            if (normalizedTag.Length > 32)
+            {
+                return new SaveFailedEvent { Code = "invalid_tag", Message = "Save tag must be 32 characters or fewer." };
+            }
+        }
+
         var result = await session.SaveAsync(
             string.IsNullOrWhiteSpace(request.SaveId) ? null : request.SaveId,
             string.IsNullOrWhiteSpace(request.DisplayName) ? null : request.DisplayName,
-            cancellationToken);
+            cancellationToken,
+            normalizedTag);
         if (!result.Success || result.Metadata is null)
         {
             return new SaveFailedEvent { Code = result.Code.ToString().ToLowerInvariant(), Message = result.Error ?? "Save failed." };
@@ -7700,6 +7726,207 @@ public sealed class GameServerRuntime
         }
 
         return await this.HandleListSavesAsync(new ListSavesRequest { PlayerId = request.PlayerId }, cancellationToken);
+    }
+
+    private async Task<object> HandleRenameSaveAsync(RenameSaveRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SaveId))
+        {
+            return new SaveFailedEvent { Code = "invalid_save_id", Message = "SaveId is required." };
+        }
+
+        var displayName = (request.DisplayName ?? string.Empty).Trim();
+        if (displayName.Length == 0 || displayName.Length > 80)
+        {
+            return new SaveFailedEvent { Code = "invalid_display_name", Message = "Save display name must be between 1 and 80 characters." };
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var meta = saves.FirstOrDefault(save => string.Equals(save.SaveId, request.SaveId, StringComparison.OrdinalIgnoreCase));
+        if (meta is null)
+        {
+            return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
+        }
+
+        if (!meta.HostPlayerId.HasValue || meta.HostPlayerId.Value != request.PlayerId)
+        {
+            return new SaveFailedEvent { Code = "not_owner", Message = "That save slot belongs to another profile." };
+        }
+
+        if (!await this.saveManager.RenameSaveAsync(meta.SaveId, displayName, cancellationToken))
+        {
+            return new SaveFailedEvent { Code = "io_error", Message = "Could not rename the save slot." };
+        }
+
+        foreach (var session in this.sessions.Values.Where(session => string.Equals(session.SaveId, meta.SaveId, StringComparison.OrdinalIgnoreCase)))
+        {
+            session.DisplayName = displayName;
+        }
+
+        var owned = await this.BuildOwnedSaveSlotsAsync(request.PlayerId, cancellationToken);
+        var updated = owned.FirstOrDefault(slot => string.Equals(slot.SaveId, meta.SaveId, StringComparison.OrdinalIgnoreCase));
+        return new SaveSlotOperationResponse
+        {
+            Success = true,
+            Message = $"Renamed save to '{displayName}'.",
+            Slot = updated,
+            Saves = owned,
+        };
+    }
+
+    private async Task<object> HandleTagSaveAsync(TagSaveRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SaveId))
+        {
+            return new SaveFailedEvent { Code = "invalid_save_id", Message = "SaveId is required." };
+        }
+
+        var tag = (request.Tag ?? string.Empty).Trim();
+        if (tag.Length > 32)
+        {
+            return new SaveFailedEvent { Code = "invalid_tag", Message = "Save tag must be 32 characters or fewer." };
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var meta = saves.FirstOrDefault(save => string.Equals(save.SaveId, request.SaveId, StringComparison.OrdinalIgnoreCase));
+        if (meta is null)
+        {
+            return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
+        }
+
+        if (!meta.HostPlayerId.HasValue || meta.HostPlayerId.Value != request.PlayerId)
+        {
+            return new SaveFailedEvent { Code = "not_owner", Message = "That save slot belongs to another profile." };
+        }
+
+        var normalizedTag = tag.Length == 0 ? null : tag;
+        if (!await this.saveManager.SetSaveTagAsync(meta.SaveId, normalizedTag, cancellationToken))
+        {
+            return new SaveFailedEvent { Code = "io_error", Message = "Could not update the save tag." };
+        }
+
+        var owned = await this.BuildOwnedSaveSlotsAsync(request.PlayerId, cancellationToken);
+        var updated = owned.FirstOrDefault(slot => string.Equals(slot.SaveId, meta.SaveId, StringComparison.OrdinalIgnoreCase));
+        return new SaveSlotOperationResponse
+        {
+            Success = true,
+            Message = normalizedTag is null ? "Cleared save tag." : $"Tagged save as '{normalizedTag}'.",
+            Slot = updated,
+            Saves = owned,
+        };
+    }
+
+    private async Task<object> HandleDuplicateSaveAsync(DuplicateSaveRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SaveId))
+        {
+            return new SaveFailedEvent { Code = "invalid_save_id", Message = "SaveId is required." };
+        }
+
+        var saves = await this.saveManager.ListSavesAsync(cancellationToken);
+        var meta = saves.FirstOrDefault(save => string.Equals(save.SaveId, request.SaveId, StringComparison.OrdinalIgnoreCase));
+        if (meta is null)
+        {
+            return new SaveFailedEvent { Code = "not_found", Message = $"Save slot '{request.SaveId}' was not found." };
+        }
+
+        if (!meta.HostPlayerId.HasValue || meta.HostPlayerId.Value != request.PlayerId)
+        {
+            return new SaveFailedEvent { Code = "not_owner", Message = "That save slot belongs to another profile." };
+        }
+
+        if (this.IsSaveInUse(meta.SaveId))
+        {
+            return new SaveFailedEvent { Code = "save_in_use", Message = "That save slot is currently in use by a live session." };
+        }
+
+        if (meta.Corrupt)
+        {
+            return new SaveFailedEvent { Code = "corrupt", Message = "Corrupt save slots cannot be duplicated." };
+        }
+
+        var displayName = string.IsNullOrWhiteSpace(request.DisplayName)
+            ? this.BuildCopyDisplayName(meta.DisplayName)
+            : request.DisplayName.Trim();
+        if (displayName.Length == 0 || displayName.Length > 80)
+        {
+            return new SaveFailedEvent { Code = "invalid_display_name", Message = "Save display name must be between 1 and 80 characters." };
+        }
+
+        var existingIds = saves.Select(save => save.SaveId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var targetSaveId = this.GenerateCopySaveSlotId(displayName, existingIds);
+        var duplicate = await this.saveManager.DuplicateSaveAsync(meta.SaveId, targetSaveId, displayName, cancellationToken);
+        if (!duplicate.Success || duplicate.Metadata is null)
+        {
+            return new SaveFailedEvent
+            {
+                Code = duplicate.Code == SaveErrorCode.NotFound ? "not_found" : duplicate.Code.ToString().ToLowerInvariant(),
+                Message = duplicate.Error ?? "Could not duplicate the save slot.",
+            };
+        }
+
+        var owned = await this.BuildOwnedSaveSlotsAsync(request.PlayerId, cancellationToken);
+        var copied = owned.FirstOrDefault(slot => string.Equals(slot.SaveId, targetSaveId, StringComparison.OrdinalIgnoreCase));
+        return new SaveSlotOperationResponse
+        {
+            Success = true,
+            Message = $"Duplicated '{meta.DisplayName}' as '{displayName}'.",
+            Slot = copied,
+            Saves = owned,
+        };
+    }
+
+    private string BuildCopyDisplayName(string sourceDisplayName)
+    {
+        var trimmed = string.IsNullOrWhiteSpace(sourceDisplayName) ? "Save" : sourceDisplayName.Trim();
+        const string prefix = "Copy of ";
+        var maxSourceLength = 80 - prefix.Length;
+        if (trimmed.Length > maxSourceLength)
+        {
+            trimmed = trimmed[..maxSourceLength];
+        }
+
+        return prefix + trimmed;
+    }
+
+    private string GenerateCopySaveSlotId(string displayName, IReadOnlySet<string> existingIds)
+    {
+        var slugBuilder = new System.Text.StringBuilder();
+        foreach (var character in displayName.Trim().ToLowerInvariant())
+        {
+            if (character is >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '-')
+            {
+                slugBuilder.Append(character);
+            }
+            else if (slugBuilder.Length > 0 && slugBuilder[^1] != '-')
+            {
+                slugBuilder.Append('-');
+            }
+        }
+
+        var slug = slugBuilder.ToString().Trim('-', '.', '_');
+        if (slug.Length == 0)
+        {
+            slug = "save";
+        }
+
+        if (slug.Length > 32)
+        {
+            slug = slug[..32].Trim('-', '.', '_');
+        }
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            var stamp = DateTime.UtcNow.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+            var unique = Guid.NewGuid().ToString("N")[..6];
+            var candidate = $"{slug}-{stamp}-{unique}";
+            if (!existingIds.Contains(candidate))
+            {
+                return candidate;
+            }
+        }
+
+        return Guid.NewGuid().ToString("N");
     }
 
     private GameSession? CreateResumedSessionFromLobby(LobbyState lobby)

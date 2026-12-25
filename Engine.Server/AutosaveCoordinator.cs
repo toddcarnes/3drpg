@@ -286,15 +286,16 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
             }
 
             var pendingSave = request.Value;
+            var saveMetadata = pendingSave.Metadata with { LastSaveWasAutosave = pendingSave.AutoSave };
             if (pendingSave.AutoSave)
             {
-                this.RaiseAutosaveStarted(pendingSave.Metadata);
+                this.RaiseAutosaveStarted(saveMetadata);
             }
 
             SaveOperationResult result;
             try
             {
-                result = await this.saveManager.SaveSlotAsync(pendingSave.State, pendingSave.Metadata, cancellationToken);
+                result = await this.saveManager.SaveSlotAsync(pendingSave.State, saveMetadata, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -313,7 +314,7 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
             }
             catch (Exception ex)
             {
-                result = new SaveOperationResult(false, pendingSave.Metadata, SaveErrorCode.Io, ex.Message);
+                result = new SaveOperationResult(false, saveMetadata, SaveErrorCode.Io, ex.Message);
             }
 
             if (!result.Success && pendingSave.AutoSave)
@@ -335,7 +336,7 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
 
             if (pendingSave.AutoSave)
             {
-                this.RaiseAutosaveFinished(result, pendingSave.Metadata);
+                this.RaiseAutosaveFinished(result, saveMetadata);
             }
 
             return (true, result);
