@@ -3840,81 +3840,39 @@ internal sealed class TuiApplication
 
             ClearScreen();
             this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId);
-            if (!inCombat &&
-                snapshot.ActiveParty.Length > 0 &&
-                snapshot.ActiveParty.All(member => member.CurrentHp <= 0))
+            if (!inCombat && snapshot.PartyAllIncapacitated)
             {
-                var allDead = snapshot.ActiveParty.All(member => member.IsDead);
-                if (allDead)
+                if (snapshot.PartyDefeated)
                 {
-                    AnsiConsole.Write(new Panel("[bold red]All active party members have died.[/]")
+                    if (this.IsCurrentUserHost())
                     {
-                        Header = new PanelHeader("PARTY DEFEATED"),
-                        BorderStyle = new Style(Color.Red),
-                    });
-                    var defeatChoice = Choose("Party Defeated", new[] { "View Character Sheet", "Return to Main Menu" });
-                    if (defeatChoice == "View Character Sheet")
-                    {
-                        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
-                        {
-                            PlayerId = this.playerId.Value,
-                            GameId = gameId,
-                        });
-                        if (detailResponse is GameCharacterDetailResponse detail)
-                        {
-                            this.ShowCharacterSheet(detail);
-                            Pause();
-                        }
+                        await this.HandleHostPartyDefeatAsync(gameId, snapshot, log);
+                        return;
+                    }
 
+                    var nonHostResult = await this.HandleNonHostPartyDefeatAsync(gameId, snapshot, log);
+                    if (nonHostResult.UpdatedSnapshot is not null)
+                    {
+                        snapshot = nonHostResult.UpdatedSnapshot;
                         continue;
                     }
 
                     return;
                 }
 
-                AnsiConsole.Write(new Panel("[bold yellow]Your character is Stable but unconscious at 0 HP. Wait 1d4 hours to regain 1 HP.[/]")
+                var stableResult = await this.HandleAllIncapacitatedStableAsync(gameId, snapshot, log);
+                if (stableResult.Snapshot is not null)
                 {
-                    Header = new PanelHeader("UNCONSCIOUS (STABLE)"),
-                    BorderStyle = new Style(Color.Yellow),
-                });
-                var stableChoice = Choose("Unconscious (Stable)", new[] { "Wait to Regain Consciousness (1d4 hours)", "View Character Sheet", "Return to Main Menu" });
-                if (stableChoice == "Wait to Regain Consciousness (1d4 hours)")
-                {
-                    var recoverResponse = await this.client.SendAsync(new ExplorationRecoverStableRequest
-                    {
-                        PlayerId = this.playerId.Value,
-                        GameId = gameId,
-                    });
-                    if (recoverResponse is GameActionResponse recoverAction)
-                    {
-                        snapshot = recoverAction.Snapshot;
-                        log.Add(recoverAction.Message);
-                    }
-                    else
-                    {
-                        this.ShowError(recoverResponse);
-                    }
-
+                    snapshot = stableResult.Snapshot;
                     continue;
                 }
 
-                if (stableChoice == "View Character Sheet")
+                if (stableResult.LeftGame)
                 {
-                    var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
-                    {
-                        PlayerId = this.playerId.Value,
-                        GameId = gameId,
-                    });
-                    if (detailResponse is GameCharacterDetailResponse detail)
-                    {
-                        this.ShowCharacterSheet(detail);
-                        Pause();
-                    }
-
-                    continue;
+                    return;
                 }
 
-                return;
+                continue;
             }
 
             var polled = await this.ReadGameKeyOrPollAsync(gameId, snapshot, log);
@@ -3970,12 +3928,69 @@ internal sealed class TuiApplication
                     }
                     else
                     {
+                        var approve = key.Key == ConsoleKey.Y;
+                        RestCharacterChoiceMessage[]? voteChoices = null;
+                        if (approve && pendingAction.Kind is "short_rest" or "long_rest")
+                        {
+                            var voterMembers = snapshot.ActiveParty
+                                .Where(member => member.OwnerId == this.playerId.Value && !member.IsDead && member.CurrentHp > 0)
+                                .ToArray();
+                            if (voterMembers.Length > 0)
+                            {
+                                if (pendingAction.Kind == "short_rest")
+                                {
+                                    var selections = await this.PromptShortRestSelectionsAsync(
+                                        gameId,
+                                        snapshot,
+                                        voterMembers,
+                                        includeConfirmation: false,
+                                        coopVote: false,
+                                        log);
+                                    if (selections is null)
+                                    {
+                                        log.Add("Vote cancelled.");
+                                        logScroll = 0;
+                                        TrimGameLog(log);
+                                        continue;
+                                    }
+
+                                    voteChoices = selections
+                                        .Select(selection => new RestCharacterChoiceMessage
+                                        {
+                                            CharacterId = selection.Member.CharacterId,
+                                            HitDiceToSpend = selection.Dice,
+                                        })
+                                        .ToArray();
+                                }
+                                else
+                                {
+                                    var longChoices = await this.PromptLongRestPersonalChoicesAsync(
+                                        gameId,
+                                        snapshot,
+                                        voterMembers,
+                                        showFullConfirmation: false,
+                                        coopVote: false,
+                                        log);
+                                    if (longChoices is null)
+                                    {
+                                        log.Add("Vote cancelled.");
+                                        logScroll = 0;
+                                        TrimGameLog(log);
+                                        continue;
+                                    }
+
+                                    voteChoices = longChoices.ToArray();
+                                }
+                            }
+                        }
+
                         var voteResponse = await this.client.SendAsync(new VoteSharedTimeActionRequest
                         {
                             PlayerId = this.playerId.Value,
                             GameId = gameId,
                             ActionId = pendingAction.ActionId,
-                            Approve = key.Key == ConsoleKey.Y,
+                            Approve = approve,
+                            CharacterChoices = voteChoices,
                         });
                         if (voteResponse is GameActionResponse voteAction)
                         {
@@ -4525,132 +4540,10 @@ internal sealed class TuiApplication
                     await this.PromptAndUseItemAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
                     continue;
                 case KeyActions.Rest:
-                    if (inCombat)
+                    var restUpdated = await this.HandleRestCommandAsync(gameId, snapshot, log);
+                    if (restUpdated is not null)
                     {
-                        log.Add("Cannot rest during combat.");
-                        continue;
-                    }
-
-                    var restLabels = new[]
-                    {
-                        "Short Rest",
-                        "Long Rest",
-                        "Long Rest + Swap Weapon Mastery",
-                    };
-                    var restDescs = new[]
-                    {
-                        "1 hour of light downtime. Spend Hit Point Dice to heal and recharge Short-Rest features.",
-                        "8 hours of rest. Restores all HP, spent Hit Dice, spell slots, and Long-Rest features (16h cooldown).",
-                        "Take a Long Rest and swap one of your mastered weapons for another proficient weapon.",
-                    };
-                    ClearScreen();
-                    var restIdx = ChooseTableOptionIndex("Rest", restLabels, restDescs, allowEscape: true);
-                    if (restIdx < 0)
-                    {
-                        continue;
-                    }
-
-                    var isShortRest = restIdx == 0;
-                    var hitDiceToSpend = 0;
-                    string? swapOutId = null;
-                    string? swapInId = null;
-                    string[]? preparedSpellIds = null;
-                    if (isShortRest)
-                    {
-                        var controlled = snapshot.ActiveParty.FirstOrDefault(m => m.OwnerId == this.playerId) ?? snapshot.ActiveParty.FirstOrDefault();
-                        var available = controlled?.HitDiceRemaining ?? 0;
-                        if (available > 0)
-                        {
-                            var diceOptions = Enumerable.Range(0, available + 1)
-                                .Select(n => n == 0 ? "0 Hit Dice" : $"{n} Hit {(n == 1 ? "Die" : "Dice")}")
-                                .ToArray();
-                            hitDiceToSpend = ChooseIndex($"Spend Hit Dice ({available} remaining)", diceOptions);
-                        }
-                    }
-                    else
-                    {
-                        var restDetailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
-                        {
-                            PlayerId = this.playerId.Value,
-                            GameId = gameId,
-                        });
-                        var restDetail = restDetailResponse as GameCharacterDetailResponse;
-                        if (restDetail is not null &&
-                            restDetail.PreparedSpellLimit > 0 &&
-                            restDetail.PrepareSpellCandidates.Length > 0)
-                        {
-                            ClearScreen();
-                            AnsiConsole.Write(new Rule($"[yellow]Long Rest - Prepare Spells ({Markup.Escape(restDetail.Name)})[/]").LeftJustified());
-                            AnsiConsole.MarkupLine("[grey]Current prepared spells are preselected. Uncheck/check to change them before resting; Esc cancels the rest.[/]");
-                            var chosen = PromptPreparedSpells(restDetail, "Prepared Spells for Long Rest");
-                            if (chosen is null)
-                            {
-                                log.Add("Long Rest cancelled.");
-                                continue;
-                            }
-
-                            preparedSpellIds = chosen;
-                        }
-
-                        if (restIdx == 2)
-                        {
-                            if (restDetail is null)
-                            {
-                                this.ShowError(restDetailResponse);
-                                continue;
-                            }
-
-                            if (restDetail.WeaponMasteryReplaceOptions.Length == 0)
-                            {
-                                log.Add("No Weapon Mastery is available to replace.");
-                                continue;
-                            }
-
-                            if (restDetail.WeaponMasteryLearnOptions.Length == 0)
-                            {
-                                log.Add("No proficient weapon with a Mastery property is available to learn.");
-                                continue;
-                            }
-
-                            var replaceLabels = restDetail.WeaponMasteryReplaceOptions.Select(FormatWeaponMasteryOption).ToArray();
-                            var replaceIndex = ChooseIndex("Weapon Mastery: choose a mastered weapon to replace", replaceLabels, null, true);
-                            if (replaceIndex < 0)
-                            {
-                                log.Add("Long Rest cancelled.");
-                                continue;
-                            }
-
-                            var learnLabels = restDetail.WeaponMasteryLearnOptions.Select(FormatWeaponMasteryOption).ToArray();
-                            var learnIndex = ChooseIndex("Weapon Mastery: choose a proficient weapon to learn", learnLabels, null, true);
-                            if (learnIndex < 0)
-                            {
-                                log.Add("Long Rest cancelled.");
-                                continue;
-                            }
-
-                            swapOutId = restDetail.WeaponMasteryReplaceOptions[replaceIndex].ItemId;
-                            swapInId = restDetail.WeaponMasteryLearnOptions[learnIndex].ItemId;
-                        }
-                    }
-
-                    var restResponse = await this.client.SendAsync(new ExplorationRestRequest
-                    {
-                        PlayerId = this.playerId.Value,
-                        GameId = gameId,
-                        RestKind = isShortRest ? 0 : 1,
-                        HitDiceToSpend = hitDiceToSpend,
-                        SwapOutWeaponMasteryId = swapOutId,
-                        SwapInWeaponMasteryId = swapInId,
-                        PreparedSpellIds = preparedSpellIds,
-                    });
-                    if (restResponse is GameActionResponse restAction)
-                    {
-                        snapshot = restAction.Snapshot;
-                        log.Add(restAction.Message);
-                    }
-                    else
-                    {
-                        this.ShowError(restResponse);
+                        snapshot = restUpdated;
                     }
 
                     continue;
@@ -4697,9 +4590,676 @@ internal sealed class TuiApplication
         }
     }
 
-    internal static string FormatPartyStatusSummary(GamePartyMemberSnapshotMessage member)
+    private bool IsCoopSession()
+        => this.currentLobby is not null &&
+           this.currentLobby.Members.Any(member => member.PlayerId != this.playerId);
+
+    private void RenderLinesPanel(string header, IEnumerable<string> lines, Color borderColor)
+    {
+        AnsiConsole.Write(new Panel(Markup.Escape(string.Join('\n', lines)))
+        {
+            Header = new PanelHeader(header),
+            Border = BoxBorder.Rounded,
+            BorderStyle = this.ThemeBorder(borderColor),
+            Expand = true,
+        });
+    }
+
+    private async Task<GameCharacterDetailResponse?> FetchCharacterDetailAsync(Guid gameId, Guid characterId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var response = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            CharacterId = characterId,
+        });
+        if (response is GameCharacterDetailResponse detail)
+        {
+            return detail;
+        }
+
+        log.Add(FormatGameError(response));
+        return null;
+    }
+
+    private async Task ViewCharacterSheetFromGameAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (response is GameCharacterDetailResponse detail)
+        {
+            this.ShowCharacterSheet(detail);
+            Pause();
+        }
+        else
+        {
+            log.Add(FormatGameError(response));
+            this.ShowError(response);
+        }
+    }
+
+    private async Task<bool> LeaveSessionWithoutSavingAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return true;
+        }
+
+        var response = await this.client.SendAsync(new LeaveGameRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (response is LeaveGameResponse leave && leave.Success)
+        {
+            log.Add(leave.Message);
+            this.ApplyLeaveResult(gameId, leave);
+            return true;
+        }
+
+        log.Add(FormatGameError(response));
+        this.ShowError(response);
+        return false;
+    }
+
+    private async Task<GameSnapshotResponse?> HandleRestCommandAsync(Guid gameId, GameSnapshotResponse snapshot, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var controlled = RestRecoveryExperience.GetControlledMember(snapshot, this.playerId);
+        var availability = RestRecoveryExperience.GetRestAvailability(snapshot, controlled);
+        var labels = new List<string> { "Short Rest", "Long Rest" };
+        var descriptions = new List<string>
+        {
+            "1 hour of light downtime. Spend Hit Dice to heal and recharge Short-Rest features.",
+            "8 hours of rest. Restore HP, spent Hit Dice, spell slots, and Long-Rest features (16h cooldown).",
+        };
+        var disabledReasons = new Dictionary<int, string>();
+        if (!availability.CanShortRest)
+        {
+            disabledReasons[0] = availability.ShortRestReason ?? "unavailable";
+        }
+
+        if (!availability.CanLongRest)
+        {
+            disabledReasons[1] = availability.LongRestReason ?? "unavailable";
+        }
+
+        var waitIndex = -1;
+        if (availability.CanWaitForConsciousness)
+        {
+            waitIndex = labels.Count;
+            labels.Add("Wait to Regain Consciousness (1d4h)");
+            descriptions.Add("Stable at 0 HP out of combat: wait 1d4 hours to regain 1 HP.");
+        }
+
+        if (!availability.CanShortRest && !availability.CanLongRest && waitIndex < 0)
+        {
+            log.Add($"Rest unavailable: {availability.ShortRestReason ?? availability.LongRestReason ?? "unavailable"}.");
+            return null;
+        }
+
+        ClearScreen();
+        var restIndex = ChooseTableOptionIndex("Rest & Recovery", labels, descriptions, allowEscape: true, disabledReasons: disabledReasons);
+        if (restIndex < 0)
+        {
+            return null;
+        }
+
+        if (restIndex == waitIndex && controlled is not null)
+        {
+            ClearScreen();
+            this.RenderLinesPanel(
+                "WAIT TO REGAIN CONSCIOUSNESS",
+                RestRecoveryExperience.BuildWaitRecoveryConfirmationLines(snapshot, controlled),
+                Color.Yellow);
+            if (!Confirm("Wait 1d4 hours to regain consciousness?"))
+            {
+                log.Add("Wait cancelled.");
+                return null;
+            }
+
+            var recoverResponse = await this.client.SendAsync(new ExplorationRecoverStableRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+            });
+            if (recoverResponse is GameActionResponse recoverAction)
+            {
+                log.Add(recoverAction.Message);
+                return recoverAction.Snapshot;
+            }
+
+            log.Add(FormatGameError(recoverResponse));
+            this.ShowError(recoverResponse);
+            return null;
+        }
+
+        var livingControlled = snapshot.ActiveParty
+            .Where(member => member.OwnerId == this.playerId.Value && !member.IsDead && member.CurrentHp > 0)
+            .ToArray();
+        if (livingControlled.Length == 0 && controlled is not null && !controlled.IsDead && controlled.CurrentHp > 0)
+        {
+            livingControlled = new[] { controlled };
+        }
+
+        if (livingControlled.Length == 0)
+        {
+            log.Add("No living controlled character can rest.");
+            return null;
+        }
+
+        return restIndex == 0
+            ? await this.ExecuteShortRestAsync(gameId, snapshot, livingControlled, log)
+            : await this.ExecuteLongRestAsync(gameId, snapshot, livingControlled, log);
+    }
+
+    private async Task<List<ShortRestSelection>?> PromptShortRestSelectionsAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        IReadOnlyList<GamePartyMemberSnapshotMessage> members,
+        bool includeConfirmation,
+        bool coopVote,
+        List<string> log)
+    {
+        var selections = new List<ShortRestSelection>();
+        foreach (var member in members)
+        {
+            var detail = await this.FetchCharacterDetailAsync(gameId, member.CharacterId, log);
+            if (detail is null)
+            {
+                return null;
+            }
+
+            var available = Math.Max(0, member.HitDiceRemaining);
+            var labels = Enumerable.Range(0, available + 1)
+                .Select(count => count == 0 ? "0 Hit Dice" : $"{count} Hit {(count == 1 ? "Die" : "Dice")}")
+                .ToArray();
+            var descriptions = Enumerable.Range(0, available + 1)
+                .Select(count => RestRecoveryExperience.BuildShortRestOptionDescription(member, detail, count))
+                .ToArray();
+            ClearScreen();
+            var picked = ChooseIndex(
+                $"Short Rest - {member.Name}: Spend Hit Dice ({available} remaining)",
+                labels,
+                descriptions,
+                allowEscape: true);
+            if (picked < 0)
+            {
+                return null;
+            }
+
+            selections.Add(new ShortRestSelection(member, detail, picked));
+        }
+
+        if (includeConfirmation)
+        {
+            ClearScreen();
+            this.RenderLinesPanel(
+                "SHORT REST CONFIRMATION",
+                RestRecoveryExperience.BuildShortRestConfirmationLines(snapshot, selections, coopVote),
+                Color.Yellow);
+            if (!Confirm("Take this Short Rest?"))
+            {
+                return null;
+            }
+        }
+
+        return selections;
+    }
+
+    private async Task<List<RestCharacterChoiceMessage>?> PromptLongRestPersonalChoicesAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        IReadOnlyList<GamePartyMemberSnapshotMessage> members,
+        bool showFullConfirmation,
+        bool coopVote,
+        List<string> log)
+    {
+        var choices = new List<RestCharacterChoiceMessage>();
+        var personalLines = new List<string>();
+        foreach (var member in members)
+        {
+            var detail = await this.FetchCharacterDetailAsync(gameId, member.CharacterId, log);
+            if (detail is null)
+            {
+                return null;
+            }
+
+            var choice = new RestCharacterChoiceMessage { CharacterId = member.CharacterId };
+            if (detail.PreparedSpellLimit > 0 && detail.PrepareSpellCandidates.Length > 0)
+            {
+                ClearScreen();
+                AnsiConsole.Write(new Rule($"[yellow]Long Rest - Prepare Spells ({Markup.Escape(member.Name)})[/]").LeftJustified());
+                AnsiConsole.MarkupLine("[grey]Current prepared spells are preselected. Uncheck/check to change them before resting; Esc cancels the rest.[/]");
+                var chosen = PromptPreparedSpells(detail, $"Prepared Spells for Long Rest - {member.Name}");
+                if (chosen is null)
+                {
+                    return null;
+                }
+
+                var currentPrepared = detail.PrepareSpellCandidates
+                    .Where(spell => spell.IsPrepared)
+                    .Select(spell => spell.SpellId)
+                    .ToArray();
+                if (!RestRecoveryExperience.SameSpellSet(currentPrepared, chosen))
+                {
+                    choice.PreparedSpellIds = chosen;
+                    personalLines.Add($"{member.Name}: prepared spells changed");
+                }
+            }
+
+            if (detail.WeaponMasteryReplaceOptions.Length > 0 && detail.WeaponMasteryLearnOptions.Length > 0)
+            {
+                ClearScreen();
+                var swapSelection = Choose(
+                    $"Weapon Mastery for {member.Name}",
+                    new[] { "Keep current Weapon Mastery", "Swap a Weapon Mastery" },
+                    allowEscape: true);
+                if (string.IsNullOrEmpty(swapSelection))
+                {
+                    return null;
+                }
+
+                if (swapSelection == "Swap a Weapon Mastery")
+                {
+                    var replaceLabels = detail.WeaponMasteryReplaceOptions.Select(FormatWeaponMasteryOption).ToArray();
+                    var replaceIndex = ChooseIndex(
+                        $"Weapon Mastery - {member.Name}: choose a mastered weapon to replace",
+                        replaceLabels,
+                        null,
+                        allowEscape: true);
+                    if (replaceIndex < 0)
+                    {
+                        return null;
+                    }
+
+                    var learnLabels = detail.WeaponMasteryLearnOptions.Select(FormatWeaponMasteryOption).ToArray();
+                    var learnIndex = ChooseIndex(
+                        $"Weapon Mastery - {member.Name}: choose a proficient weapon to learn",
+                        learnLabels,
+                        null,
+                        allowEscape: true);
+                    if (learnIndex < 0)
+                    {
+                        return null;
+                    }
+
+                    var oldOption = detail.WeaponMasteryReplaceOptions[replaceIndex];
+                    var newOption = detail.WeaponMasteryLearnOptions[learnIndex];
+                    choice.SwapOutWeaponMasteryId = oldOption.ItemId;
+                    choice.SwapInWeaponMasteryId = newOption.ItemId;
+                    personalLines.Add($"{member.Name}: Weapon Mastery {FormatWeaponMasteryOption(oldOption)} -> {FormatWeaponMasteryOption(newOption)}");
+                }
+            }
+
+            choices.Add(choice);
+        }
+
+        if (showFullConfirmation)
+        {
+            ClearScreen();
+            this.RenderLinesPanel(
+                "LONG REST CONFIRMATION",
+                RestRecoveryExperience.BuildLongRestConfirmationLines(snapshot, personalLines, coopVote),
+                Color.Yellow);
+            if (!Confirm("Take this Long Rest?"))
+            {
+                return null;
+            }
+        }
+        else if (personalLines.Count > 0)
+        {
+            ClearScreen();
+            this.RenderLinesPanel(
+                "LONG REST CHOICES",
+                new[] { "Personal Long-Rest choices:" }.Concat(personalLines),
+                Color.Yellow);
+            if (!Confirm("Submit these Long-Rest choices with your vote?"))
+            {
+                return null;
+            }
+        }
+
+        return choices;
+    }
+
+    private async Task<GameSnapshotResponse?> ExecuteShortRestAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        IReadOnlyList<GamePartyMemberSnapshotMessage> members,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var coop = this.IsCoopSession();
+        var selections = await this.PromptShortRestSelectionsAsync(gameId, snapshot, members, includeConfirmation: true, coopVote: coop, log);
+        if (selections is null)
+        {
+            log.Add("Short Rest cancelled.");
+            return null;
+        }
+
+        var response = await this.client.SendAsync(new ExplorationRestRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            RestKind = 0,
+            CharacterChoices = selections
+                .Select(selection => new RestCharacterChoiceMessage
+                {
+                    CharacterId = selection.Member.CharacterId,
+                    HitDiceToSpend = selection.Dice,
+                })
+                .ToArray(),
+        });
+        if (response is GameActionResponse restAction)
+        {
+            log.Add(restAction.Message);
+            return restAction.Snapshot;
+        }
+
+        log.Add(FormatGameError(response));
+        this.ShowError(response);
+        return null;
+    }
+
+    private async Task<GameSnapshotResponse?> ExecuteLongRestAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        IReadOnlyList<GamePartyMemberSnapshotMessage> members,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        var coop = this.IsCoopSession();
+        var choices = await this.PromptLongRestPersonalChoicesAsync(gameId, snapshot, members, showFullConfirmation: true, coopVote: coop, log);
+        if (choices is null)
+        {
+            log.Add("Long Rest cancelled.");
+            return null;
+        }
+
+        var response = await this.client.SendAsync(new ExplorationRestRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            RestKind = 1,
+            CharacterChoices = choices.ToArray(),
+        });
+        if (response is GameActionResponse restAction)
+        {
+            log.Add(restAction.Message);
+            return restAction.Snapshot;
+        }
+
+        log.Add(FormatGameError(response));
+        this.ShowError(response);
+        return null;
+    }
+
+    private async Task<RecoveryPanelResult> HandleAllIncapacitatedStableAsync(Guid gameId, GameSnapshotResponse snapshot, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return new RecoveryPanelResult(null, false);
+        }
+
+        ClearScreen();
+        var lines = new List<string> { "No active party member can act." };
+        foreach (var member in snapshot.ActiveParty)
+        {
+            var status = RestRecoveryExperience.FormatPartyMemberLifeStatus(member, inCombat: false);
+            lines.Add($"{member.Name}: HP {RestRecoveryExperience.FormatHp(member.CurrentHp, member.MaxHp)}" + (string.IsNullOrWhiteSpace(status) ? string.Empty : $" | {status}"));
+        }
+
+        this.RenderLinesPanel("NO PARTY MEMBER CAN ACT", lines, Color.Yellow);
+        var controlled = RestRecoveryExperience.GetControlledMember(snapshot, this.playerId);
+        var availability = RestRecoveryExperience.GetRestAvailability(snapshot, controlled);
+        var labels = new List<string>();
+        if (availability.CanWaitForConsciousness)
+        {
+            labels.Add("Wait to Regain Consciousness (1d4h)");
+        }
+
+        labels.Add("View Character Sheet");
+        labels.Add("Leave Game");
+        var choice = Choose("No Party Member Can Act", labels);
+        if (choice == "Wait to Regain Consciousness (1d4h)" && controlled is not null)
+        {
+            ClearScreen();
+            this.RenderLinesPanel(
+                "WAIT TO REGAIN CONSCIOUSNESS",
+                RestRecoveryExperience.BuildWaitRecoveryConfirmationLines(snapshot, controlled),
+                Color.Yellow);
+            if (!Confirm("Wait 1d4 hours to regain consciousness?"))
+            {
+                log.Add("Wait cancelled.");
+                return new RecoveryPanelResult(null, false);
+            }
+
+            var recoverResponse = await this.client.SendAsync(new ExplorationRecoverStableRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+            });
+            if (recoverResponse is GameActionResponse recoverAction)
+            {
+                log.Add(recoverAction.Message);
+                return new RecoveryPanelResult(recoverAction.Snapshot, false);
+            }
+
+            log.Add(FormatGameError(recoverResponse));
+            this.ShowError(recoverResponse);
+            return new RecoveryPanelResult(null, false);
+        }
+
+        if (choice == "View Character Sheet")
+        {
+            await this.ViewCharacterSheetFromGameAsync(gameId, log);
+            return new RecoveryPanelResult(null, false);
+        }
+
+        var left = choice == "Leave Game" && await this.TryLeaveGameAsync(gameId, log);
+        return new RecoveryPanelResult(null, left);
+    }
+
+    private async Task HandleHostPartyDefeatAsync(Guid gameId, GameSnapshotResponse snapshot, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var coop = this.IsCoopSession();
+        var listResponse = await this.client.SendAsync(new ListSavesRequest { PlayerId = this.playerId.Value });
+        var saves = listResponse is SaveListResponse saveList ? saveList.Saves : Array.Empty<SaveSlotMessage>();
+        var latest = TuiSaveSlots.PickContinueSlot(saves);
+        while (true)
+        {
+            ClearScreen();
+            this.RenderLinesPanel(
+                "PARTY DEFEATED",
+                RestRecoveryExperience.BuildDefeatSummaryLines(snapshot, latest, isHost: true, isCoop: coop),
+                Color.Red);
+            var labels = new List<string>
+            {
+                "Retry from Last Save",
+                "Load Other Save...",
+                "View Character Sheet",
+                "Return to Main Menu",
+            };
+            var descriptions = new List<string>
+            {
+                coop
+                    ? "End this session cleanly for everyone and open a co-op Resume Lobby for the latest checkpoint."
+                    : "End this session cleanly and reload the latest checkpoint.",
+                "End this session without saving and open the save browser.",
+                "View the controlled character's sheet.",
+                "End the session for all players and return to the main menu. Defeat was not saved.",
+            };
+            var disabledReasons = new Dictionary<int, string>();
+            if (latest is null)
+            {
+                disabledReasons[0] = "no checkpoint save found";
+            }
+
+            var index = ChooseIndex("Party Defeated", labels, descriptions, disabledReasons: disabledReasons);
+            if (index == 0 && latest is not null)
+            {
+                if (!await this.LeaveSessionWithoutSavingAsync(gameId, log))
+                {
+                    continue;
+                }
+
+                _ = await this.ResumeOwnedSaveAsync(latest, resumeAsLobby: coop);
+                return;
+            }
+
+            if (index == 1)
+            {
+                if (!await this.LeaveSessionWithoutSavingAsync(gameId, log))
+                {
+                    continue;
+                }
+
+                await this.LoadGameMenuAsync();
+                return;
+            }
+
+            if (index == 2)
+            {
+                await this.ViewCharacterSheetFromGameAsync(gameId, log);
+                continue;
+            }
+
+            if (index == 3)
+            {
+                if (!Confirm("Return to main menu? This ends the session for all players; defeat was not saved."))
+                {
+                    continue;
+                }
+
+                _ = await this.LeaveSessionWithoutSavingAsync(gameId, log);
+                return;
+            }
+
+            return;
+        }
+    }
+
+    private async Task<NonHostDefeatResult> HandleNonHostPartyDefeatAsync(Guid gameId, GameSnapshotResponse snapshot, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return new NonHostDefeatResult(null);
+        }
+
+        var currentSnapshot = snapshot;
+        while (true)
+        {
+            ClearScreen();
+            this.RenderLinesPanel(
+                "PARTY DEFEATED",
+                RestRecoveryExperience.BuildDefeatSummaryLines(currentSnapshot, null, isHost: false, isCoop: this.IsCoopSession()),
+                Color.Red);
+            if (Console.IsInputRedirected)
+            {
+                var choice = Choose("Party Defeated (waiting for host)", new[] { "View Character Sheet", "Leave Session" });
+                if (choice == "View Character Sheet")
+                {
+                    await this.ViewCharacterSheetFromGameAsync(gameId, log);
+                    continue;
+                }
+
+                await this.LeaveSessionWithoutSavingAsync(gameId, log);
+                return new NonHostDefeatResult(null);
+            }
+
+            AnsiConsole.MarkupLine("[bold]Waiting for the host to reload a save or end the session.[/]");
+            AnsiConsole.MarkupLine("[bold][V][/] View Character Sheet   [bold][L][/] Leave Session");
+            var poll = await this.client.SendAsync(new GetGameSnapshotRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+            });
+            if (poll is LobbyErrorEvent error && error.Code == "game_not_found")
+            {
+                this.currentLobby = null;
+                this.activeGameId = null;
+                this.activeSaveId = null;
+                this.pendingNotice = "[yellow]Session ended by the host. Party defeat was not saved.[/]";
+                return new NonHostDefeatResult(null);
+            }
+
+            if (poll is GameSnapshotResponse refreshed)
+            {
+                if (!refreshed.PartyDefeated)
+                {
+                    return new NonHostDefeatResult(refreshed);
+                }
+
+                currentSnapshot = refreshed;
+            }
+
+            for (var wait = 0; wait < 10; wait++)
+            {
+                if (Console.KeyAvailable)
+                {
+                    var key = Console.ReadKey(intercept: true);
+                    if (key.Key == ConsoleKey.V)
+                    {
+                        await this.ViewCharacterSheetFromGameAsync(gameId, log);
+                    }
+                    else if (key.Key is ConsoleKey.L or ConsoleKey.Q or ConsoleKey.Escape)
+                    {
+                        await this.LeaveSessionWithoutSavingAsync(gameId, log);
+                        return new NonHostDefeatResult(null);
+                    }
+
+                    break;
+                }
+
+                await Task.Delay(50);
+            }
+        }
+    }
+
+    private readonly record struct RecoveryPanelResult(GameSnapshotResponse? Snapshot, bool LeftGame);
+
+    private readonly record struct NonHostDefeatResult(GameSnapshotResponse? UpdatedSnapshot);
+
+    internal static string FormatPartyStatusSummary(GamePartyMemberSnapshotMessage member, bool inCombat = false)
     {
         var parts = new List<string>();
+        var lifeStatus = RestRecoveryExperience.FormatPartyMemberLifeStatus(member, inCombat);
+        if (!string.IsNullOrWhiteSpace(lifeStatus))
+        {
+            parts.Add(lifeStatus);
+        }
+
         if (member.ActiveEffects is { Length: > 0 })
         {
             parts.AddRange(member.ActiveEffects.Select(effect => effect.Name));
@@ -4721,6 +5281,12 @@ internal sealed class TuiApplication
     internal static string FormatCombatantStatusSummary(GameCombatantSnapshotMessage combatant)
     {
         var parts = new List<string>();
+        var lifeStatus = RestRecoveryExperience.FormatCombatantLifeStatus(combatant);
+        if (!string.IsNullOrWhiteSpace(lifeStatus))
+        {
+            parts.Add(lifeStatus);
+        }
+
         if (combatant.ActiveEffects is { Length: > 0 })
         {
             parts.AddRange(combatant.ActiveEffects.Select(effect => effect.Name));
@@ -4741,11 +5307,6 @@ internal sealed class TuiApplication
             parts.Add($"Temp HP {combatant.TemporaryHp}");
         }
 
-        if (combatant.IsStable)
-        {
-            parts.Add("Stable");
-        }
-
         if (combatant.IsDodging)
         {
             parts.Add("Dodging");
@@ -4759,11 +5320,6 @@ internal sealed class TuiApplication
         if (combatant.HasHelpAdvantage)
         {
             parts.Add("Help");
-        }
-
-        if (combatant.DeathSaveSuccesses > 0 || combatant.DeathSaveFailures > 0)
-        {
-            parts.Add($"Death saves {combatant.DeathSaveSuccesses}/{combatant.DeathSaveFailures}");
         }
 
         return string.Join(", ", parts);
@@ -4828,8 +5384,16 @@ internal sealed class TuiApplication
         abilities.AddRow(order.Select(ability => detail.AbilityScores.TryGetValue(ability, out var score) ? score.ToString(CultureInfo.InvariantCulture) : "-").ToArray());
         AnsiConsole.Write(new Panel(abilities) { Header = new PanelHeader("ABILITIES") });
 
+        var sheetLifeStatus = RestRecoveryExperience.FormatLifeStatus(
+            detail.IsDead,
+            detail.CurrentHp,
+            detail.IsStable,
+            detail.DeathSaveSuccesses,
+            detail.DeathSaveFailures,
+            detail.InCombat);
         var statusLines = new List<string>
         {
+            (string.IsNullOrWhiteSpace(sheetLifeStatus) ? string.Empty : $"Life: {sheetLifeStatus}   |   ") +
             $"Exhaustion: {detail.Exhaustion}" + (detail.IsDead ? "   |   [bold red]Dead[/]" : string.Empty) + (detail.TemporaryHp > 0 ? $"   |   Temp HP: {detail.TemporaryHp}" : string.Empty),
             string.IsNullOrWhiteSpace(detail.ConcentrationSpellName)
                 ? "Concentration: -"
@@ -8916,7 +9480,7 @@ internal sealed class TuiApplication
         foreach (var member in snapshot.ActiveParty)
         {
             var isFollowed = followed is not null && member.CharacterId == followed.CharacterId;
-            var status = FormatPartyStatusSummary(member);
+            var status = FormatPartyStatusSummary(member, snapshot.InCombat);
             partyTable.AddRow(
                 isFollowed ? ">" : string.Empty,
                 Markup.Escape(member.Name),
@@ -8977,7 +9541,8 @@ internal sealed class TuiApplication
                 2 => "rejected",
                 _ => "waiting",
             };
-            lines.Add($"  {voter.DisplayName}: {status}");
+            var choiceSummary = string.IsNullOrWhiteSpace(voter.ChoiceSummary) ? string.Empty : $" - {voter.ChoiceSummary}";
+            lines.Add($"  {voter.DisplayName}: {status}{choiceSummary}");
         }
 
         if (includeControls)
@@ -9509,6 +10074,20 @@ internal sealed class TuiApplication
             : isOverland
                 ? $"[bold green]OVERLAND[/]  ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
                 : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [Enter][/]" : string.Empty);
+        if (!string.IsNullOrWhiteSpace(snapshot.Rest?.ActiveRestKind))
+        {
+            var activeRestLabel = snapshot.Rest!.ActiveRestKind switch
+            {
+                "ShortRest" => "Short Rest",
+                "LongRest" => "Long Rest",
+                _ => snapshot.Rest.ActiveRestKind,
+            };
+            var interruptedNote = snapshot.Rest.ActiveRestInterruptions > 0
+                ? $" ({snapshot.Rest.ActiveRestInterruptions} interruption(s))"
+                : string.Empty;
+            headerText += $"  |  [bold yellow]ACTIVE REST: {Markup.Escape(activeRestLabel)}{interruptedNote}[/]";
+        }
+
         var saveStatusMarkup = this.saveStatus.BuildMarkup();
         if (!string.IsNullOrEmpty(saveStatusMarkup))
         {
@@ -9530,13 +10109,20 @@ internal sealed class TuiApplication
             var color = PartyColors[i % PartyColors.Length];
             var hpColor = TuiTheme.HealthColor(member.CurrentHp, member.MaxHp, this.settings.DisplayOptions);
             var hpSuffix = TuiTheme.HealthStateSuffix(member.CurrentHp, member.MaxHp, member.IsDead, this.settings.ColorBlindSafe);
-            var statusTag = member.IsDead ? " [bold red](DEAD)[/]" : member.CurrentHp <= 0 ? " [yellow](0 HP)[/]" : string.Empty;
+            var lifeStatus = RestRecoveryExperience.FormatPartyMemberLifeStatus(member, snapshot.InCombat);
+            var statusTag = string.IsNullOrWhiteSpace(lifeStatus)
+                ? string.Empty
+                : member.IsDead
+                    ? $" [bold red]({Markup.Escape(lifeStatus)})[/]"
+                    : member.IsStable
+                        ? $" [bold yellow]({Markup.Escape(lifeStatus)})[/]"
+                        : $" [yellow]({Markup.Escape(lifeStatus)})[/]";
             var levelUpTag = member.PendingLevelUps > 0 ? $" [bold green]LEVEL UP! [[{this.KeyLabel(KeyActions.LevelUp)}]][/]" : string.Empty;
             partyLines.Add($"[{color}]@ {Markup.Escape(member.Name)}[/] - {Markup.Escape(member.ClassId)} {member.Level}{statusTag}");
             var tempHpTag = member.TemporaryHp > 0 ? $" (+{member.TemporaryHp} temp)" : string.Empty;
             partyLines.Add($"HP [{hpColor}]{member.CurrentHp}[/]/{member.MaxHp}{tempHpTag}{Markup.Escape(hpSuffix)}   AC {member.ArmorClass}");
-            partyStripParts.Add($"{member.Name} {member.CurrentHp}/{member.MaxHp}{hpSuffix}");
-            var partyStatus = FormatPartyStatusSummary(member);
+            partyStripParts.Add($"{member.Name} {member.CurrentHp}/{member.MaxHp}{hpSuffix}" + (string.IsNullOrWhiteSpace(lifeStatus) ? string.Empty : $" [{lifeStatus}]"));
+            var partyStatus = FormatPartyStatusSummary(member, snapshot.InCombat);
             if (!string.IsNullOrWhiteSpace(partyStatus))
             {
                 partyLines.Add($"[yellow]Status: {Markup.Escape(partyStatus)}[/]");

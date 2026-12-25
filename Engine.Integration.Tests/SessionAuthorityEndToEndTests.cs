@@ -101,12 +101,20 @@ public sealed class SessionAuthorityEndToEndTests : IDisposable
         }));
         Assert.Equal("not_a_player", spectatorMove.Code);
 
+        var hostCharacterId = spectatorSnapshot.ActiveParty.Single(member => member.OwnerId == host.PlayerId).CharacterId;
         var proposal = Assert.IsType<GameActionResponse>(await hostClient.SendAsync(new ExplorationRestRequest
         {
             PlayerId = host.PlayerId,
             GameId = gameId,
             RestKind = (int)RestKind.LongRest,
-            PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = hostCharacterId,
+                    PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+                },
+            },
         }));
         Assert.True(proposal.Success, proposal.Message);
         var pending = Assert.IsType<GamePendingSharedTimeActionMessage>(proposal.Snapshot.PendingSharedTimeAction);

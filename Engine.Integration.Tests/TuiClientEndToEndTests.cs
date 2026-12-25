@@ -502,6 +502,15 @@ public sealed class TuiClientEndToEndTests : IDisposable
             },
             markDirty: false);
 
+        var downedSnapshot = Assert.IsType<GameSnapshotResponse>(await client.SendAsync(new GetGameSnapshotRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.True(downedSnapshot.PartyAllIncapacitated);
+        Assert.False(downedSnapshot.PartyDefeated);
+        Assert.True(downedSnapshot.ActiveParty[0].IsStable);
+        Assert.NotNull(downedSnapshot.Rest);
+        var downedDetail = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.True(downedDetail.IsStable);
+        Assert.False(downedDetail.IsDead);
+
         var move = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationMoveRequest { PlayerId = profile.PlayerId, GameId = started.GameId, Dx = 1, Dy = 0 }));
         Assert.False(move.Success);
         Assert.Contains("0 HP", move.Message);
@@ -535,6 +544,11 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var deadRecover = Assert.IsType<GameActionResponse>(await client.SendAsync(new ExplorationRecoverStableRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
         Assert.False(deadRecover.Success);
         Assert.True(deadRecover.Snapshot.ActiveParty[0].IsDead);
+        Assert.True(deadRecover.Snapshot.PartyDefeated);
+        Assert.True(deadRecover.Snapshot.PartyAllIncapacitated);
+        var deadDetail = Assert.IsType<GameCharacterDetailResponse>(await client.SendAsync(new GetCharacterDetailRequest { PlayerId = profile.PlayerId, GameId = started.GameId }));
+        Assert.True(deadDetail.IsDead);
+        Assert.False(deadDetail.IsStable);
     }
 
     [Fact]
@@ -596,7 +610,14 @@ public sealed class TuiClientEndToEndTests : IDisposable
             PlayerId = profile.PlayerId,
             GameId = started.GameId,
             RestKind = 0,
-            HitDiceToSpend = 1,
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = ch.Id,
+                    HitDiceToSpend = 1,
+                },
+            },
         }));
         Assert.True(shortRest.Success, shortRest.Message);
         Assert.True(shortRest.Snapshot.ActiveParty[0].CurrentHp > 4);
@@ -625,8 +646,15 @@ public sealed class TuiClientEndToEndTests : IDisposable
             PlayerId = profile.PlayerId,
             GameId = started.GameId,
             RestKind = 1,
-            SwapOutWeaponMasteryId = "flail",
-            SwapInWeaponMasteryId = "longsword",
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = ch.Id,
+                    SwapOutWeaponMasteryId = "flail",
+                    SwapInWeaponMasteryId = "longsword",
+                },
+            },
         }));
         Assert.True(longRest.Success, longRest.Message);
         Assert.Equal(longRest.Snapshot.ActiveParty[0].MaxHp, longRest.Snapshot.ActiveParty[0].CurrentHp);

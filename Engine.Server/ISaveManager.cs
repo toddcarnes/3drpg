@@ -31,6 +31,9 @@ public enum SaveErrorCode
 
     /// <summary>I/O or SQLite failure.</summary>
     Io,
+
+    /// <summary>Persistence is intentionally unavailable for the current state (for example a defeated party).</summary>
+    Unavailable,
 }
 
 /// <summary>Result of a save operation.</summary>

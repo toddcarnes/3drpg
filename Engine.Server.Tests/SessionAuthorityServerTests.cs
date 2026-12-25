@@ -248,27 +248,21 @@ public sealed class SessionAuthorityServerTests : IDisposable
         }));
         Assert.Equal("not_owner", crossOwnerSave.Code);
 
+        // Host leaving ends the session for everyone so the save slot unlocks and non-hosts return to the menu.
         var hostLeave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
         {
             PlayerId = host.PlayerId,
             GameId = coop.GameId,
         }));
-        Assert.False(hostLeave.SessionEnded);
-        var hostSaveAfterLeave = Assert.IsType<SaveFailedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
-        {
-            PlayerId = host.PlayerId,
-            GameId = coop.GameId,
-            SaveId = "coop-slot",
-        }));
-        Assert.Equal("not_host", hostSaveAfterLeave.Code);
-
-        var guestLeave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        Assert.True(hostLeave.SessionEnded);
+        Assert.Contains("host ended", hostLeave.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(this.runtime.Sessions.Values, candidate => candidate.State.GameId == coop.GameId);
+        var guestAfterHostLeave = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
         {
             PlayerId = guest.PlayerId,
             GameId = coop.GameId,
         }));
-        Assert.True(guestLeave.SessionEnded);
-        Assert.DoesNotContain(this.runtime.Sessions.Values, candidate => candidate.State.GameId == coop.GameId);
+        Assert.Equal("game_not_found", guestAfterHostLeave.Code);
 
         var resumeLobby = Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new LoadGameRequest
         {
@@ -494,7 +488,14 @@ public sealed class SessionAuthorityServerTests : IDisposable
             PlayerId = host.PlayerId,
             GameId = coop.GameId,
             RestKind = (int)RestKind.LongRest,
-            PreparedSpellIds = changedPrepared,
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = hostCharacterId,
+                    PreparedSpellIds = changedPrepared,
+                },
+            },
         }));
         Assert.True(proposed.Success, proposed.Message);
         var pending = Assert.IsType<GamePendingSharedTimeActionMessage>(proposed.Snapshot.PendingSharedTimeAction);
@@ -760,6 +761,223 @@ public sealed class SessionAuthorityServerTests : IDisposable
         }
 
         return snapshot!;
+    }
+
+    [Fact]
+    public async Task PartyWideShortRest_AppliesPerVoterHitDiceAtomicallyAndReturnsRollBreakdown()
+    {
+        var coop = await this.StartCoopAsync("partydice");
+        var host = coop.Host;
+        var guest = coop.Guest;
+        var session = coop.Session;
+        var hostCharacterId = session.State.Party.Active.Single(m => m.OwnerId == host.PlayerId).CharacterId;
+        var guestCharacterId = session.State.Party.Active.Single(m => m.OwnerId == guest.PlayerId).CharacterId;
+        var injuredCharacters = new Dictionary<Guid, Character>(session.State.Characters);
+        foreach (var id in new[] { hostCharacterId, guestCharacterId })
+        {
+            injuredCharacters[id] = injuredCharacters[id] with { CurrentHp = 4 };
+        }
+
+        session.SetState(session.State with { Characters = injuredCharacters }, markDirty: false);
+        var clockBefore = session.State.Clock.ElapsedSeconds;
+
+        var proposed = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new ExplorationRestRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            RestKind = (int)RestKind.ShortRest,
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage { CharacterId = hostCharacterId, HitDiceToSpend = 1 },
+            },
+        }));
+        Assert.True(proposed.Success, proposed.Message);
+        var pending = Assert.IsType<GamePendingSharedTimeActionMessage>(proposed.Snapshot.PendingSharedTimeAction);
+        Assert.Equal("short_rest", pending.Kind);
+        Assert.Contains("HostWizard: 1 Hit Die", pending.Description);
+        Assert.Equal(1, pending.Voters.Single(voter => voter.PlayerId == host.PlayerId).HitDiceToSpend);
+        Assert.Contains("HostWizard: 1 Hit Die", pending.Voters.Single(voter => voter.PlayerId == host.PlayerId).ChoiceSummary);
+
+        // Invalid voter allocation rejects without consuming the vote or changing state.
+        var invalidVote = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new VoteSharedTimeActionRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+            ActionId = pending.ActionId,
+            Approve = true,
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage { CharacterId = guestCharacterId, HitDiceToSpend = 2 },
+            },
+        }));
+        Assert.Equal("invalid_rest_choice", invalidVote.Code);
+        Assert.Equal(clockBefore, session.State.Clock.ElapsedSeconds);
+        Assert.NotNull(Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+        })).PendingSharedTimeAction);
+
+        var approved = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new VoteSharedTimeActionRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+            ActionId = pending.ActionId,
+            Approve = true,
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage { CharacterId = guestCharacterId, HitDiceToSpend = 1 },
+            },
+        }));
+        Assert.True(approved.Success, approved.Message);
+        Assert.Null(approved.Snapshot.PendingSharedTimeAction);
+        Assert.Equal(clockBefore + 3600, session.State.Clock.ElapsedSeconds);
+        Assert.True(session.State.Characters[hostCharacterId].CurrentHp > 4);
+        Assert.True(session.State.Characters[guestCharacterId].CurrentHp > 4);
+        Assert.Equal(0, session.State.Characters[hostCharacterId].Progression.TotalLevel - session.State.Characters[hostCharacterId].Progression.HitDiceSpent.Values.Sum());
+        Assert.Equal(0, session.State.Characters[guestCharacterId].Progression.TotalLevel - session.State.Characters[guestCharacterId].Progression.HitDiceSpent.Values.Sum());
+        Assert.Contains("HostWizard: 1 Hit Die", approved.Message);
+        Assert.Contains("GuestWizard: 1 Hit Die", approved.Message);
+        Assert.Contains("rolled", approved.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("HP 4/", approved.Message);
+        Assert.NotNull(approved.Snapshot.Rest);
+        Assert.False(approved.Snapshot.PartyDefeated);
+        Assert.False(approved.Snapshot.PartyAllIncapacitated);
+    }
+
+    [Fact]
+    public async Task CoopLongRest_AppliesEachVotersPersonalChoicesAndExposesRestCooldownMetadata()
+    {
+        var coop = await this.StartCoopAsync("partylong");
+        var host = coop.Host;
+        var guest = coop.Guest;
+        var session = coop.Session;
+        var hostCharacterId = session.State.Party.Active.Single(m => m.OwnerId == host.PlayerId).CharacterId;
+        var guestCharacterId = session.State.Party.Active.Single(m => m.OwnerId == guest.PlayerId).CharacterId;
+        var hostPrepared = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" };
+        var guestPrepared = new[] { "alarm", "burning-hands", "color-spray", "charm-person" };
+
+        var proposed = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new ExplorationRestRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = coop.GameId,
+            RestKind = (int)RestKind.LongRest,
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage { CharacterId = hostCharacterId, PreparedSpellIds = hostPrepared },
+            },
+        }));
+        Assert.True(proposed.Success, proposed.Message);
+        var pending = Assert.IsType<GamePendingSharedTimeActionMessage>(proposed.Snapshot.PendingSharedTimeAction);
+        Assert.Contains("HostWizard: changes prepared spells", pending.Description);
+
+        var approved = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new VoteSharedTimeActionRequest
+        {
+            PlayerId = guest.PlayerId,
+            GameId = coop.GameId,
+            ActionId = pending.ActionId,
+            Approve = true,
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage { CharacterId = guestCharacterId, PreparedSpellIds = guestPrepared },
+            },
+        }));
+        Assert.True(approved.Success, approved.Message);
+        Assert.Equal(8 * 3600, session.State.Clock.ElapsedSeconds);
+        Assert.Equal(hostPrepared, session.State.Characters[hostCharacterId].Spellcasting.PreparedSpells);
+        Assert.Equal(guestPrepared, session.State.Characters[guestCharacterId].Spellcasting.PreparedSpells);
+        Assert.False(ExplorationRules.HasSpellPreparationWindow(session.State, hostCharacterId));
+        Assert.False(ExplorationRules.HasSpellPreparationWindow(session.State, guestCharacterId));
+        Assert.NotNull(approved.Snapshot.Rest);
+        Assert.Equal(8 * 3600, approved.Snapshot.Rest!.LastLongRestCompletedSeconds);
+        Assert.Equal(24 * 3600, approved.Snapshot.Rest.NextLongRestAvailableSeconds);
+        Assert.Equal(16 * 3600, approved.Snapshot.Rest.LongRestCooldownSeconds);
+        Assert.Null(approved.Snapshot.Rest.ActiveRestKind);
+    }
+
+    [Fact]
+    public async Task PartyDefeat_IsNeverSaved_CheckpointRetained_AndManualSaveRejected()
+    {
+        var owner = await this.CreateProfileAsync("defeated");
+        var started = await this.StartSoloAsync(owner, "FallenWizard", "watchtower-village");
+        var session = this.FindSession(started.GameId);
+        var characterId = session.State.Party.Active[0].CharacterId;
+        var injured = new Dictionary<Guid, Character>(session.State.Characters)
+        {
+            [characterId] = session.State.Characters[characterId] with { CurrentHp = 7 },
+        };
+        session.SetState(session.State with { Characters = injured }, markDirty: false);
+        var checkpointSave = Assert.IsType<SaveCompletedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = owner.PlayerId,
+            GameId = started.GameId,
+            SaveId = "defeat-checkpoint",
+            DisplayName = "Pre-Defeat Checkpoint",
+        }));
+
+        // Entering combat captures a checkpoint autosave; the active save now holds living party state.
+        session.SetState(session.State with { ActiveCombat = new CombatState(Guid.NewGuid()) });
+        var activeCheckpoint = await this.runtime.SaveManager.LoadAsync(session.SaveId);
+        Assert.True(activeCheckpoint.Success, activeCheckpoint.Error);
+        Assert.Equal(7, activeCheckpoint.State!.Characters[characterId].CurrentHp);
+        Assert.False(activeCheckpoint.State.Characters[characterId].IsDead);
+
+        // Defeat (all active party members dead) is never persisted.
+        var dead = new Dictionary<Guid, Character>(session.State.Characters)
+        {
+            [characterId] = session.State.Characters[characterId] with { CurrentHp = 0, IsDead = true },
+        };
+        session.SetState(session.State with { ActiveCombat = null, Characters = dead });
+        var defeatSnapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = owner.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(defeatSnapshot.PartyDefeated);
+        Assert.True(defeatSnapshot.PartyAllIncapacitated);
+        Assert.True(defeatSnapshot.ActiveParty[0].IsDead);
+        Assert.NotNull(defeatSnapshot.Rest);
+        Assert.False(session.Autosave.HasPending);
+        session.RequestAutosave();
+        Assert.False(session.Autosave.HasPending);
+        var flushed = await session.FlushAutosaveAsync();
+        Assert.True(flushed.Success);
+        Assert.False(session.Autosave.HasPending);
+
+        var manualSave = Assert.IsType<SaveFailedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = owner.PlayerId,
+            GameId = started.GameId,
+            SaveId = "defeat-checkpoint",
+            DisplayName = "Should Fail",
+        }));
+        Assert.Equal("party_defeated", manualSave.Code);
+
+        var activeAfterDefeat = await this.runtime.SaveManager.LoadAsync(session.SaveId);
+        Assert.True(activeAfterDefeat.Success, activeAfterDefeat.Error);
+        Assert.False(ExplorationRules.IsPartyDefeated(activeAfterDefeat.State!));
+        Assert.False(activeAfterDefeat.State!.Characters[characterId].IsDead);
+        var manualAfterDefeat = await this.runtime.SaveManager.LoadAsync("defeat-checkpoint");
+        Assert.True(manualAfterDefeat.Success, manualAfterDefeat.Error);
+        Assert.Equal(7, manualAfterDefeat.State!.Characters[characterId].CurrentHp);
+
+        // Host leaving ends the session, unlocks the slot, and still never writes the defeat.
+        var leave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = owner.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leave.SessionEnded);
+        var reloaded = await this.runtime.SaveManager.LoadAsync(session.SaveId);
+        Assert.True(reloaded.Success, reloaded.Error);
+        Assert.False(ExplorationRules.IsPartyDefeated(reloaded.State!));
+        var loaded = Assert.IsType<GameRestoredEvent>(await this.runtime.HandleAsync(new LoadGameRequest
+        {
+            PlayerId = owner.PlayerId,
+            SaveId = session.SaveId,
+        }));
+        Assert.NotEqual(Guid.Empty, loaded.GameId);
+        _ = checkpointSave;
     }
 
     private async Task<CreateProfileResponse> CreateProfileAsync(string username)

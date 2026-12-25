@@ -236,6 +236,11 @@ internal static class TuiHelpSurface
         }
 
         lines.Add(string.Empty);
+        lines.Add("REST, RECOVERY & DEFEAT");
+        lines.Add("  Rest opens Rest & Recovery: Short Rest (preview Hit Dice and pool), Long Rest (time, party effects, prepared spells/Weapon Mastery swap), and Wait to Regain Consciousness when Stable at 0 HP out of combat.");
+        lines.Add("  Rest confirmations state interruption rules: interrupted Short Rests grant no benefits; interrupted Long Rests resume with +1 hour per interruption.");
+        lines.Add("  Statuses show Dying X/Y in combat, Stable 0 HP, Unconscious, and Dead. Party defeat is never auto-saved or manually saved; the host can Retry from Last Save or Load Other Save.");
+        lines.Add(string.Empty);
         lines.Add("Rebind keys in Settings > Controls (Keybindings). Esc, Enter, arrows, F1, PgUp/PgDn/Home/End stay fixed; digits stay fixed in menus but can be assigned to gameplay actions.");
         return lines;
     }
@@ -282,6 +287,6 @@ internal static class TuiOnboardingText
             $"Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 | Pause menu: {bindings.FormatKey(KeyActions.Pause)} or Esc",
             "The pause menu can Save Game, open Settings/Help, or Leave Game safely (autosave/exit safety).",
             "Use the ACTIONS panel for current controls; arrow keys or WASD move in local scenes and overland.",
-            "Your character is saved to the vault and game progress autosaves as you play.",
+            "Your character is saved to the vault and game progress autosaves as you play. Defeat is never saved; the host can retry from the latest checkpoint.",
         };
 }

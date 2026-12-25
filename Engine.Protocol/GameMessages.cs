@@ -298,6 +298,18 @@ public sealed class GamePartyMemberSnapshotMessage
     /// <summary>Gets or sets temporary hit points.</summary>
     [Key(21)]
     public int TemporaryHp { get; set; }
+
+    /// <summary>Gets or sets whether this member is Stable at 0 HP.</summary>
+    [Key(22)]
+    public bool IsStable { get; set; }
+
+    /// <summary>Gets or sets death save successes.</summary>
+    [Key(23)]
+    public int DeathSaveSuccesses { get; set; }
+
+    /// <summary>Gets or sets death save failures.</summary>
+    [Key(24)]
+    public int DeathSaveFailures { get; set; }
 }
 
 /// <summary>Authoritative game snapshot for the TUI game screen.</summary>
@@ -423,6 +435,51 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets active-slice terrain movement codes per row ('.' normal, '~' difficult, '#' blocked).</summary>
     [Key(29)]
     public string[] TerrainCodes { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets server-authoritative rest state and Long Rest cooldown metadata.</summary>
+    [Key(30)]
+    public GameRestStatusMessage? Rest { get; set; }
+
+    /// <summary>Gets or sets whether all active-party members are dead (party defeated).</summary>
+    [Key(31)]
+    public bool PartyDefeated { get; set; }
+
+    /// <summary>Gets or sets whether no active-party member can act (all dead or at 0 HP).</summary>
+    [Key(32)]
+    public bool PartyAllIncapacitated { get; set; }
+}
+
+/// <summary>Snapshot projection of rest progress, Long Rest cooldown, and interruption metadata.</summary>
+[MessagePackObject]
+public sealed class GameRestStatusMessage
+{
+    /// <summary>Gets or sets active rest kind ('ShortRest' or 'LongRest') when a rest is in progress.</summary>
+    [Key(0)]
+    public string? ActiveRestKind { get; set; }
+
+    /// <summary>Gets or sets clock time when the active rest began.</summary>
+    [Key(1)]
+    public long ActiveRestStartedSeconds { get; set; }
+
+    /// <summary>Gets or sets number of interruptions recorded on an active Long Rest.</summary>
+    [Key(2)]
+    public int ActiveRestInterruptions { get; set; }
+
+    /// <summary>Gets or sets whether an interrupted Long Rest already granted Short Rest benefits.</summary>
+    [Key(3)]
+    public bool ActiveRestShortRestBenefitsApplied { get; set; }
+
+    /// <summary>Gets or sets clock time when the last Long Rest completed.</summary>
+    [Key(4)]
+    public long? LastLongRestCompletedSeconds { get; set; }
+
+    /// <summary>Gets or sets clock time when the next Long Rest becomes available.</summary>
+    [Key(5)]
+    public long? NextLongRestAvailableSeconds { get; set; }
+
+    /// <summary>Gets or sets the SRD wait time between Long Rests in seconds.</summary>
+    [Key(6)]
+    public long LongRestCooldownSeconds { get; set; } = 16 * 3600;
 }
 
 /// <summary>One elevation layer snapshot for <see cref="SceneProjectionMode.Full3D"/> clients.</summary>
@@ -1397,6 +1454,18 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets whether the session is currently in active combat.</summary>
     [Key(64)]
     public bool InCombat { get; set; }
+
+    /// <summary>Gets or sets whether this character is Stable at 0 HP.</summary>
+    [Key(65)]
+    public bool IsStable { get; set; }
+
+    /// <summary>Gets or sets death save successes.</summary>
+    [Key(66)]
+    public int DeathSaveSuccesses { get; set; }
+
+    /// <summary>Gets or sets death save failures.</summary>
+    [Key(67)]
+    public int DeathSaveFailures { get; set; }
 }
 
 /// <summary>Option summary for a Weapon Mastery swap picker.</summary>
@@ -1560,7 +1629,32 @@ public sealed class ExplorationRecoverStableRequest
     public Guid GameId { get; set; }
 }
 
-/// <summary>Request taking a Short Rest (1 hour, optional Hit Dice) or Long Rest (8 hours) out of combat.</summary>
+/// <summary>Per-character personal choices applied atomically with a rest.</summary>
+[MessagePackObject]
+public sealed class RestCharacterChoiceMessage
+{
+    /// <summary>Gets or sets character id.</summary>
+    [Key(0)]
+    public Guid CharacterId { get; set; }
+
+    /// <summary>Gets or sets number of Hit Dice to spend during a Short Rest.</summary>
+    [Key(1)]
+    public int HitDiceToSpend { get; set; }
+
+    /// <summary>Gets or sets optional prepared spell ids to apply with a Long Rest.</summary>
+    [Key(2)]
+    public string[]? PreparedSpellIds { get; set; }
+
+    /// <summary>Gets or sets optional mastered weapon item id to replace on a Long Rest.</summary>
+    [Key(3)]
+    public string? SwapOutWeaponMasteryId { get; set; }
+
+    /// <summary>Gets or sets optional new weapon item id to master on a Long Rest.</summary>
+    [Key(4)]
+    public string? SwapInWeaponMasteryId { get; set; }
+}
+
+/// <summary>Request taking a Short Rest (1 hour, optional party Hit Dice/spell preparation) or Long Rest (8 hours) out of combat.</summary>
 [MessagePackObject]
 public sealed class ExplorationRestRequest
 {
@@ -1576,21 +1670,9 @@ public sealed class ExplorationRestRequest
     [Key(2)]
     public int RestKind { get; set; }
 
-    /// <summary>Gets or sets number of Hit Dice to spend during a Short Rest.</summary>
+    /// <summary>Gets or sets per-character choices for characters controlled by the requesting player.</summary>
     [Key(3)]
-    public int HitDiceToSpend { get; set; }
-
-    /// <summary>Gets or sets optional mastered weapon item id to replace on a Long Rest.</summary>
-    [Key(4)]
-    public string? SwapOutWeaponMasteryId { get; set; }
-
-    /// <summary>Gets or sets optional new weapon item id to master on a Long Rest.</summary>
-    [Key(5)]
-    public string? SwapInWeaponMasteryId { get; set; }
-
-    /// <summary>Gets or sets optional prepared spell ids to apply atomically with a Long Rest for the controlled character.</summary>
-    [Key(6)]
-    public string[]? PreparedSpellIds { get; set; }
+    public RestCharacterChoiceMessage[]? CharacterChoices { get; set; }
 }
 
 /// <summary>Request equipping an inventory item.</summary>
@@ -1904,6 +1986,14 @@ public sealed class GamePendingSharedTimeVoterMessage
     /// <summary>Gets or sets vote status (0 = pending, 1 = approve, 2 = reject).</summary>
     [Key(2)]
     public int Status { get; set; }
+
+    /// <summary>Gets or sets requested Hit Dice to spend for this voter's character during a Short Rest.</summary>
+    [Key(3)]
+    public int HitDiceToSpend { get; set; }
+
+    /// <summary>Gets or sets a human-readable summary of this voter's planned personal rest choices.</summary>
+    [Key(4)]
+    public string? ChoiceSummary { get; set; }
 }
 
 /// <summary>Snapshot projection of a pending shared-time action (rest or focused-rest attunement) vote.</summary>
@@ -1970,6 +2060,10 @@ public sealed class VoteSharedTimeActionRequest
     /// <summary>Gets or sets whether the voter approves the action.</summary>
     [Key(3)]
     public bool Approve { get; set; }
+
+    /// <summary>Gets or sets per-character personal rest choices supplied by this voter when approving a rest proposal.</summary>
+    [Key(4)]
+    public RestCharacterChoiceMessage[]? CharacterChoices { get; set; }
 }
 
 /// <summary>Request cancelling a pending shared-time action (initiator only).</summary>

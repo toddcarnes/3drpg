@@ -372,6 +372,44 @@ public sealed class ExplorationRulesTests
     }
 
     [Fact]
+    public void PartyStatusHelpers_DetectDefeatedIncapacitatedAndLongRestCooldown()
+    {
+        var fighter = this.characterFixture.CreateLevelOne("fighter");
+        var wizard = this.characterFixture.CreateLevelOne("wizard");
+        var state = CreateState(fighter, wizard);
+        Assert.False(ExplorationRules.IsPartyDefeated(state));
+        Assert.False(ExplorationRules.IsPartyAllIncapacitated(state));
+        Assert.Null(ExplorationRules.GetNextLongRestAvailableSeconds(state));
+
+        var stableCharacters = new Dictionary<Guid, Character>
+        {
+            [fighter.Id] = fighter with { CurrentHp = 0 },
+            [wizard.Id] = wizard with { CurrentHp = 0 },
+        };
+        var allStable = state with { Characters = stableCharacters };
+        Assert.False(ExplorationRules.IsPartyDefeated(allStable));
+        Assert.True(ExplorationRules.IsPartyAllIncapacitated(allStable));
+
+        var deadCharacters = new Dictionary<Guid, Character>
+        {
+            [fighter.Id] = fighter with { CurrentHp = 0, IsDead = true },
+            [wizard.Id] = wizard with { CurrentHp = 0, IsDead = true },
+        };
+        var defeated = state with { Characters = deadCharacters };
+        Assert.True(ExplorationRules.IsPartyDefeated(defeated));
+        Assert.True(ExplorationRules.IsPartyAllIncapacitated(defeated));
+
+        var cooldownState = state with
+        {
+            Exploration = new ExplorationState { LastLongRestCompletedSeconds = 120 },
+        };
+        Assert.Equal(120 + (16 * 3600), ExplorationRules.GetNextLongRestAvailableSeconds(cooldownState));
+        Assert.Equal(3600, ExplorationRules.ShortRestSeconds);
+        Assert.Equal(8 * 3600, ExplorationRules.LongRestSeconds);
+        Assert.Equal(16 * 3600, ExplorationRules.LongRestWaitSeconds);
+    }
+
+    [Fact]
     public async Task Encounters_AreWeightedDeterministicAndTimeGated()
     {
         var content = await this.LoadContentAsync();

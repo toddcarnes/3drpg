@@ -62,17 +62,27 @@ public sealed class CharacterManagementProtocolTests
         Assert.Equal(2, drop.Quantity);
         Assert.Equal("potion-of-healing#1", drop.EntryId);
 
+        var choice = new RestCharacterChoiceMessage
+        {
+            CharacterId = Guid.NewGuid(),
+            HitDiceToSpend = 1,
+            SwapOutWeaponMasteryId = "flail",
+            SwapInWeaponMasteryId = "longsword",
+            PreparedSpellIds = new[] { "alarm" },
+        };
         var rest = RoundTrip(new ExplorationRestRequest
         {
             PlayerId = playerId,
             GameId = gameId,
             RestKind = 1,
-            HitDiceToSpend = 1,
-            SwapOutWeaponMasteryId = "flail",
-            SwapInWeaponMasteryId = "longsword",
-            PreparedSpellIds = new[] { "alarm" },
+            CharacterChoices = new[] { choice },
         });
-        Assert.Equal(new[] { "alarm" }, rest.PreparedSpellIds);
+        Assert.Single(rest.CharacterChoices!);
+        Assert.Equal(choice.CharacterId, rest.CharacterChoices![0].CharacterId);
+        Assert.Equal(1, rest.CharacterChoices[0].HitDiceToSpend);
+        Assert.Equal("flail", rest.CharacterChoices[0].SwapOutWeaponMasteryId);
+        Assert.Equal("longsword", rest.CharacterChoices[0].SwapInWeaponMasteryId);
+        Assert.Equal(new[] { "alarm" }, rest.CharacterChoices[0].PreparedSpellIds);
     }
 
     [Fact]

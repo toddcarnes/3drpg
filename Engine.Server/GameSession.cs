@@ -7,6 +7,7 @@ namespace Engine.Server;
 
 using Engine.Core.Abstractions;
 using Engine.Core.Domain;
+using Engine.Core.Rules;
 using Engine.Core.Save;
 using Engine.Protocol;
 
@@ -145,12 +146,32 @@ public sealed class GameSession : IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(state);
         this.ThrowIfDisposed();
+        var previous = this.State;
         var decorated = this.ApplySnapshotDecorator(state);
+        var defeated = IsPartyDefeatedState(decorated);
+        var combatStarted = markDirty &&
+                            previous.ActiveCombat is null &&
+                            decorated.ActiveCombat is not null &&
+                            !IsPartyDefeatedState(previous);
         this.State = decorated;
+        if (combatStarted)
+        {
+            // Capture a pre-combat checkpoint so defeat never destroys the retry point.
+            var metadata = this.BuildMetadata(previous, this.SaveId, this.DisplayName);
+            _ = this.Autosave.TriggerAsync(previous, metadata, CancellationToken.None, autoSave: true).GetAwaiter().GetResult();
+        }
+
         this.StateChanged?.Invoke(decorated);
+        if (defeated)
+        {
+            // Defeated state is never persisted; keep the latest pre-defeat checkpoint intact.
+            this.Autosave.ClearPending();
+            return;
+        }
+
         if (markDirty)
         {
-            this.Autosave.NotifyDirty(decorated, this.BuildMetadata(this.SaveId, this.DisplayName));
+            this.Autosave.NotifyDirty(decorated, this.BuildMetadata(decorated, this.SaveId, this.DisplayName));
         }
     }
 
@@ -172,7 +193,13 @@ public sealed class GameSession : IAsyncDisposable
             this.State = this.ApplySnapshotDecorator(this.State);
         }
 
-        this.Autosave.NotifyDirty(this.State, this.BuildMetadata(this.SaveId, this.DisplayName));
+        if (IsPartyDefeatedState(this.State))
+        {
+            this.Autosave.ClearPending();
+            return;
+        }
+
+        this.Autosave.NotifyDirty(this.State, this.BuildMetadata(this.State, this.SaveId, this.DisplayName));
     }
 
     /// <summary>
@@ -183,7 +210,13 @@ public sealed class GameSession : IAsyncDisposable
         this.ThrowIfDisposed();
         var state = this.ApplySnapshotDecorator(this.State);
         this.State = state;
-        this.Autosave.QueueAutosave(state, this.BuildMetadata(this.SaveId, this.DisplayName));
+        if (IsPartyDefeatedState(state))
+        {
+            this.Autosave.ClearPending();
+            return;
+        }
+
+        this.Autosave.QueueAutosave(state, this.BuildMetadata(state, this.SaveId, this.DisplayName));
     }
 
     /// <summary>
@@ -196,7 +229,17 @@ public sealed class GameSession : IAsyncDisposable
         this.ThrowIfDisposed();
         var state = this.ApplySnapshotDecorator(this.State);
         this.State = state;
-        var metadata = this.BuildMetadata(this.SaveId, this.DisplayName);
+        if (IsPartyDefeatedState(state))
+        {
+            this.Autosave.ClearPending();
+            return new SaveOperationResult(
+                false,
+                this.BuildMetadata(state, this.SaveId, this.DisplayName),
+                SaveErrorCode.Unavailable,
+                "Cannot autosave while the party is defeated.");
+        }
+
+        var metadata = this.BuildMetadata(state, this.SaveId, this.DisplayName);
         return await this.Autosave.TriggerAsync(state, metadata, cancellationToken, autoSave: true);
     }
 
@@ -219,7 +262,16 @@ public sealed class GameSession : IAsyncDisposable
         var targetDisplayName = string.IsNullOrWhiteSpace(displayName) ? this.DisplayName : displayName;
         var state = this.ApplySnapshotDecorator(this.State);
         this.State = state;
-        var metadata = this.BuildMetadata(targetSaveId, targetDisplayName, tag);
+        var metadata = this.BuildMetadata(state, targetSaveId, targetDisplayName, tag);
+        if (IsPartyDefeatedState(state))
+        {
+            return new SaveOperationResult(
+                false,
+                metadata,
+                SaveErrorCode.Unavailable,
+                "Cannot save while the party is defeated. Retry from the last checkpoint instead.");
+        }
+
         var result = await this.Autosave.TriggerAsync(state, metadata, cancellationToken, autoSave: false);
         if (result.Success)
         {
@@ -230,7 +282,7 @@ public sealed class GameSession : IAsyncDisposable
         {
             // Keep the current state pending for autosave to the active slot even when a manual save fails,
             // without overwriting a newer dirty snapshot that arrived while the manual save was in flight.
-            this.Autosave.EnsureDirty(state, this.BuildMetadata(this.SaveId, this.DisplayName));
+            this.Autosave.EnsureDirty(state, this.BuildMetadata(state, this.SaveId, this.DisplayName));
         }
 
         return result;
@@ -244,6 +296,12 @@ public sealed class GameSession : IAsyncDisposable
     public async Task<SaveOperationResult> FlushAutosaveAsync(CancellationToken cancellationToken = default)
     {
         this.ThrowIfDisposed();
+        if (IsPartyDefeatedState(this.State))
+        {
+            this.Autosave.ClearPending();
+            return new SaveOperationResult(true, Code: SaveErrorCode.None);
+        }
+
         return await this.Autosave.FlushWithResultAsync(cancellationToken);
     }
 
@@ -286,7 +344,15 @@ public sealed class GameSession : IAsyncDisposable
             return;
         }
 
-        await this.Autosave.FlushWithResultAsync(cancellationToken);
+        if (!IsPartyDefeatedState(this.State))
+        {
+            await this.Autosave.FlushWithResultAsync(cancellationToken);
+        }
+        else
+        {
+            this.Autosave.ClearPending();
+        }
+
         this.disposed = true;
         await this.Autosave.DisposeAsync();
     }
@@ -297,22 +363,25 @@ public sealed class GameSession : IAsyncDisposable
         await this.ShutdownAsync();
     }
 
-    private SaveMetadata BuildMetadata(string saveId, string displayName, string? tag = null)
+    private static bool IsPartyDefeatedState(GameState state)
+        => ExplorationRules.IsPartyDefeated(state);
+
+    private SaveMetadata BuildMetadata(GameState state, string saveId, string displayName, string? tag = null)
     {
         var now = DateTime.UtcNow;
         var partySummary = string.Join(
             ", ",
-            this.State.Party.Active
-                .Where(m => this.State.Characters.ContainsKey(m.CharacterId))
-                .Select(m => $"{this.State.Characters[m.CharacterId].Name} (L{this.State.Characters[m.CharacterId].Level} {this.State.Characters[m.CharacterId].ClassId})"));
+            state.Party.Active
+                .Where(m => state.Characters.ContainsKey(m.CharacterId))
+                .Select(m => $"{state.Characters[m.CharacterId].Name} (L{state.Characters[m.CharacterId].Level} {state.Characters[m.CharacterId].ClassId})"));
         return new SaveMetadata(
             saveId,
             displayName,
             now,
             now,
-            this.State.Clock.ElapsedSeconds,
-            this.State.GameId,
-            this.State.CurrentSceneId,
+            state.Clock.ElapsedSeconds,
+            state.GameId,
+            state.CurrentSceneId,
             partySummary,
             this.contentFingerprint,
             SaveCodec.CurrentSchemaVersion,

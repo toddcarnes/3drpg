@@ -270,14 +270,26 @@ public sealed class CharacterManagementEndToEndTests : IDisposable
     {
         var party = new GamePartyMemberSnapshotMessage
         {
+            CurrentHp = 10,
+            MaxHp = 10,
             ActiveEffects = new[] { new GameActiveEffectMessage { Name = "Prone" }, new GameActiveEffectMessage { Name = "Poisoned" } },
             Exhaustion = 2,
             ConcentrationSpellName = "Bless",
         };
         Assert.Equal("Prone, Poisoned, Exh 2, Conc: Bless", TuiApplication.FormatPartyStatusSummary(party));
 
+        var stablePartyMember = new GamePartyMemberSnapshotMessage
+        {
+            CurrentHp = 0,
+            MaxHp = 10,
+            IsStable = true,
+        };
+        Assert.Equal("Stable 0 HP", TuiApplication.FormatPartyStatusSummary(stablePartyMember, inCombat: true));
+
         var combatant = new GameCombatantSnapshotMessage
         {
+            Hp = 0,
+            MaxHp = 10,
             ActiveEffects = new[] { new GameActiveEffectMessage { Name = "Grappled" } },
             ConcentrationSpellName = "Shield of Faith",
             Exhaustion = 1,
@@ -289,7 +301,17 @@ public sealed class CharacterManagementEndToEndTests : IDisposable
             DeathSaveSuccesses = 1,
             DeathSaveFailures = 2,
         };
-        Assert.Equal("Grappled, Conc: Shield of Faith, Exh 1, Temp HP 5, Stable, Dodging, Disengaged, Help, Death saves 1/2", TuiApplication.FormatCombatantStatusSummary(combatant));
+        Assert.Equal("Stable 0 HP, Grappled, Conc: Shield of Faith, Exh 1, Temp HP 5, Dodging, Disengaged, Help", TuiApplication.FormatCombatantStatusSummary(combatant));
+
+        var dyingCombatant = new GameCombatantSnapshotMessage
+        {
+            Hp = 0,
+            MaxHp = 10,
+            IsStable = false,
+            DeathSaveSuccesses = 1,
+            DeathSaveFailures = 2,
+        };
+        Assert.Equal("Dying 1/2", TuiApplication.FormatCombatantStatusSummary(dyingCombatant));
     }
 
     private GameServerRuntime CreateRuntime(string saveFolder)

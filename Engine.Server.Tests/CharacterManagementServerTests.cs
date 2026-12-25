@@ -81,7 +81,14 @@ public sealed class CharacterManagementServerTests : IDisposable
             PlayerId = profile.PlayerId,
             GameId = gameId,
             RestKind = (int)RestKind.LongRest,
-            PreparedSpellIds = new[] { "cure-wounds" },
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = wizardId,
+                    PreparedSpellIds = new[] { "cure-wounds" },
+                },
+            },
         }));
         Assert.False(invalidRest.Success);
         Assert.Equal(clockBefore, session.State.Clock.ElapsedSeconds);
@@ -92,7 +99,14 @@ public sealed class CharacterManagementServerTests : IDisposable
             PlayerId = profile.PlayerId,
             GameId = gameId,
             RestKind = (int)RestKind.LongRest,
-            PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = wizardId,
+                    PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+                },
+            },
         }));
         Assert.True(changedRest.Success, changedRest.Message);
         Assert.Equal(clockBefore + (8 * 3600), changedRest.Snapshot.ElapsedSeconds);

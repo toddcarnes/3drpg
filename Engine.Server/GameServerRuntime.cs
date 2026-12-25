@@ -106,6 +106,10 @@ internal sealed class PendingSharedTimeVoter
     public string DisplayName { get; }
 
     public SharedTimeVoteStatus Status { get; set; } = SharedTimeVoteStatus.Pending;
+
+    public List<RestCharacterChoiceMessage> RestChoices { get; set; } = new();
+
+    public string? ChoiceSummary { get; set; }
 }
 
 internal sealed class PendingSharedTimeAction
@@ -129,14 +133,6 @@ internal sealed class PendingSharedTimeAction
     public List<PendingSharedTimeVoter> Voters { get; init; } = new();
 
     public long ExpiresAtUtcTicks { get; init; }
-
-    public int HitDiceToSpend { get; init; }
-
-    public string[]? PreparedSpellIds { get; init; }
-
-    public string? SwapOutWeaponMasteryId { get; init; }
-
-    public string? SwapInWeaponMasteryId { get; init; }
 
     public string? EntryId { get; init; }
 
@@ -3037,6 +3033,15 @@ public sealed class GameServerRuntime
             SpellSlots = new Dictionary<int, int>(character.Spellcasting.SlotsRemaining),
             MaxSpellSlots = sheet.SpellSlots is not null ? new Dictionary<int, int>(sheet.SpellSlots) : new Dictionary<int, int>(),
             InCombat = state.ActiveCombat is not null,
+            IsStable = state.ActiveCombat is not null && state.ActiveCombat.Combatants.TryGetValue(character.Id, out var detailCombatant)
+                ? detailCombatant.IsStable
+                : !character.IsDead && character.CurrentHp <= 0 && state.ActiveCombat is null,
+            DeathSaveSuccesses = state.ActiveCombat is not null && state.ActiveCombat.Combatants.TryGetValue(character.Id, out var detailSaves)
+                ? detailSaves.DeathSaveSuccesses
+                : 0,
+            DeathSaveFailures = state.ActiveCombat is not null && state.ActiveCombat.Combatants.TryGetValue(character.Id, out var detailFails)
+                ? detailFails.DeathSaveFailures
+                : 0,
             CastableSpells = character.Spellcasting.Cantrips
                 .Concat(character.Spellcasting.PreparedSpells)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -4135,6 +4140,8 @@ public sealed class GameServerRuntime
                     PlayerId = voter.PlayerId,
                     DisplayName = voter.DisplayName,
                     Status = (int)voter.Status,
+                    HitDiceToSpend = voter.RestChoices.Sum(choice => Math.Max(0, choice.HitDiceToSpend)),
+                    ChoiceSummary = voter.ChoiceSummary,
                 }).ToArray(),
                 EligibleCount = action.Voters.Count,
                 YesVotes = action.Voters.Count(voter => voter.Status == SharedTimeVoteStatus.Approve),
@@ -4305,6 +4312,9 @@ public sealed class GameServerRuntime
             Combat = this.BuildCombatSnapshot(state.ActiveCombat, state),
             ProjectionMode = projectionMode,
             PendingSharedTimeAction = this.BuildPendingSharedTimeActionMessage(state.GameId),
+            Rest = this.BuildRestStatusMessage(state),
+            PartyDefeated = ExplorationRules.IsPartyDefeated(state),
+            PartyAllIncapacitated = ExplorationRules.IsPartyAllIncapacitated(state),
         };
         var sessionContent = this.GetContentForGame(state.GameId);
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
@@ -4573,6 +4583,9 @@ public sealed class GameServerRuntime
                 ConcentrationSpellId = concentrationId,
                 ConcentrationSpellName = concentrationName,
                 TemporaryHp = combatant?.TempHp ?? sheet.TemporaryHp,
+                IsStable = combatant?.IsStable ?? (!character.IsDead && character.CurrentHp <= 0 && state.ActiveCombat is null),
+                DeathSaveSuccesses = combatant?.DeathSaveSuccesses ?? 0,
+                DeathSaveFailures = combatant?.DeathSaveFailures ?? 0,
             });
         }
 
@@ -4580,6 +4593,23 @@ public sealed class GameServerRuntime
         snapshot.Loot = this.BuildGroundLootSnapshot(state);
         snapshot.RecentLog = this.GetOrInitSessionLog(state, snapshot.SceneName, snapshot.SceneDescription, snapshot.Combat);
         return snapshot;
+    }
+
+    private GameRestStatusMessage BuildRestStatusMessage(GameState state)
+    {
+        var exploration = state.Exploration ?? ExplorationState.Empty;
+        var activeRest = exploration.ActiveRest;
+        var nextAvailable = ExplorationRules.GetNextLongRestAvailableSeconds(state);
+        return new GameRestStatusMessage
+        {
+            ActiveRestKind = activeRest?.Kind.ToString(),
+            ActiveRestStartedSeconds = activeRest?.StartElapsedSeconds ?? 0,
+            ActiveRestInterruptions = activeRest?.Interruptions ?? 0,
+            ActiveRestShortRestBenefitsApplied = activeRest?.ShortRestBenefitsApplied ?? false,
+            LastLongRestCompletedSeconds = exploration.LastLongRestCompletedSeconds,
+            NextLongRestAvailableSeconds = nextAvailable,
+            LongRestCooldownSeconds = ExplorationRules.LongRestWaitSeconds,
+        };
     }
 
     private GameCombatSnapshotMessage? BuildCombatSnapshot(CombatState? combat, GameState state)
@@ -5181,37 +5211,18 @@ public sealed class GameServerRuntime
         }
 
         var kind = (RestKind)request.RestKind;
-        string[]? requestedPreparedSpells = null;
-        if (request.PreparedSpellIds is not null)
+        var requestedChoices = request.CharacterChoices ?? Array.Empty<RestCharacterChoiceMessage>();
+        var seenCharacters = new HashSet<Guid>();
+        foreach (var choice in requestedChoices)
         {
-            if (kind != RestKind.LongRest)
+            if (!seenCharacters.Add(choice.CharacterId))
             {
-                return this.ActionResult(false, "Prepared spells can only be changed on a Long Rest.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "Duplicate rest choice for the same character.", this.BuildGameSnapshot(state));
             }
 
-            var casterClass = this.ResolveCasterClass(restCharacter);
-            if (casterClass is null)
+            if (!this.TryValidateRestCharacterChoice(state, request.PlayerId, kind, choice, out var choiceError))
             {
-                return this.ActionResult(false, "Character is not a spellcaster.", this.BuildGameSnapshot(state));
-            }
-
-            try
-            {
-                var validated = SpellRules.PrepareSpells(
-                    restCharacter,
-                    this.Content,
-                    casterClass.Id,
-                    request.PreparedSpellIds,
-                    inCombat: false,
-                    completedLongRest: true);
-                if (!SameSpellSet(restCharacter.Spellcasting.PreparedSpells, validated.Spellcasting.PreparedSpells))
-                {
-                    requestedPreparedSpells = validated.Spellcasting.PreparedSpells.ToArray();
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                return this.ActionResult(false, ex.Message, this.BuildGameSnapshot(state));
+                return this.ActionResult(false, choiceError, this.BuildGameSnapshot(state));
             }
         }
 
@@ -5221,57 +5232,10 @@ public sealed class GameServerRuntime
             return this.ActionResult(false, restPrecheck.Error ?? "Could not start rest.", this.BuildGameSnapshot(state));
         }
 
-        var requestedDice = Math.Max(0, request.HitDiceToSpend);
-        if (kind == RestKind.ShortRest && requestedDice > 0)
-        {
-            if (!this.Content.Classes.TryGetValue(restCharacter.ClassId, out var restClass))
-            {
-                return this.ActionResult(false, "Unknown character class.", this.BuildGameSnapshot(state));
-            }
-
-            var classLevel = restCharacter.Progression.ClassLevels.GetValueOrDefault(restClass.Id);
-            var spentDice = restCharacter.Progression.HitDiceSpent.GetValueOrDefault(restClass.Id);
-            if (requestedDice > Math.Max(0, classLevel - spentDice))
-            {
-                return this.ActionResult(false, "Not enough Hit Dice remaining.", this.BuildGameSnapshot(state));
-            }
-        }
-
-        if (kind == RestKind.LongRest &&
-            !string.IsNullOrWhiteSpace(request.SwapOutWeaponMasteryId) &&
-            !string.IsNullOrWhiteSpace(request.SwapInWeaponMasteryId))
-        {
-            var swapCheck = ExplorationRules.SwapWeaponMastery(
-                restCharacter,
-                request.SwapOutWeaponMasteryId,
-                request.SwapInWeaponMasteryId,
-                this.Content);
-            if (!swapCheck.Success)
-            {
-                return this.ActionResult(false, swapCheck.Error ?? "Could not swap Weapon Mastery.", this.BuildGameSnapshot(state));
-            }
-        }
-
         var label = kind == RestKind.ShortRest ? "Short Rest (1h)" : "Long Rest (8h)";
-        var proposalDetails = new List<string>();
-        if (requestedDice > 0)
-        {
-            proposalDetails.Add($"spend {requestedDice} Hit {(requestedDice == 1 ? "Die" : "Dice")}");
-        }
-
-        if (requestedPreparedSpells is not null)
-        {
-            proposalDetails.Add("change prepared spells");
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.SwapOutWeaponMasteryId) &&
-            !string.IsNullOrWhiteSpace(request.SwapInWeaponMasteryId))
-        {
-            proposalDetails.Add("swap Weapon Mastery");
-        }
-
+        var choiceSummary = this.FormatRestChoiceSummary(state, kind, requestedChoices);
         var description = $"{restCharacter.Name} proposes a {label}" +
-            (proposalDetails.Count > 0 ? $" ({string.Join(", ", proposalDetails)})" : string.Empty) + ".";
+            (string.IsNullOrWhiteSpace(choiceSummary) ? string.Empty : $" ({choiceSummary})") + ".";
         var action = this.CreatePendingSharedTimeAction(
             session,
             state,
@@ -5280,10 +5244,8 @@ public sealed class GameServerRuntime
             restCharacter.Name,
             kind == RestKind.ShortRest ? SharedTimeActionKind.ShortRest : SharedTimeActionKind.LongRest,
             description,
-            requestedDice,
-            requestedPreparedSpells,
-            request.SwapOutWeaponMasteryId,
-            request.SwapInWeaponMasteryId,
+            requestedChoices,
+            choiceSummary,
             entryId: null);
         if (!this.HasOtherEligibleVoter(action))
         {
@@ -5308,6 +5270,176 @@ public sealed class GameServerRuntime
         return this.ActionResult(true, proposalMessage, this.BuildGameSnapshot(state));
     }
 
+    private bool TryValidateRestCharacterChoice(
+        GameState state,
+        Guid ownerPlayerId,
+        RestKind kind,
+        RestCharacterChoiceMessage choice,
+        out string error)
+    {
+        error = string.Empty;
+        if (choice.CharacterId == Guid.Empty ||
+            !state.Characters.TryGetValue(choice.CharacterId, out var character) ||
+            !state.Party.Active.Any(member => member.CharacterId == choice.CharacterId && member.OwnerId == ownerPlayerId))
+        {
+            error = "Rest choice references a character you do not control in the active party.";
+            return false;
+        }
+
+        if (character.IsDead)
+        {
+            error = $"{character.Name} is dead and cannot choose rest benefits.";
+            return false;
+        }
+
+        if (character.CurrentHp <= 0)
+        {
+            error = $"{character.Name} must be conscious to spend Hit Dice or change rest choices.";
+            return false;
+        }
+
+        if (kind == RestKind.ShortRest)
+        {
+            if (choice.PreparedSpellIds is not null ||
+                !string.IsNullOrWhiteSpace(choice.SwapOutWeaponMasteryId) ||
+                !string.IsNullOrWhiteSpace(choice.SwapInWeaponMasteryId))
+            {
+                error = "Prepared spells and Weapon Mastery changes require a Long Rest.";
+                return false;
+            }
+
+            if (choice.HitDiceToSpend < 0)
+            {
+                error = "Hit Dice to spend cannot be negative.";
+                return false;
+            }
+
+            if (choice.HitDiceToSpend > 0)
+            {
+                if (!this.Content.Classes.TryGetValue(character.ClassId, out var restClass))
+                {
+                    error = "Unknown character class.";
+                    return false;
+                }
+
+                var classLevel = character.Progression.ClassLevels.GetValueOrDefault(restClass.Id);
+                var spentDice = character.Progression.HitDiceSpent.GetValueOrDefault(restClass.Id);
+                var available = Math.Max(0, classLevel - spentDice);
+                if (choice.HitDiceToSpend > available)
+                {
+                    error = $"Not enough Hit Dice remaining for {character.Name}.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        if (choice.HitDiceToSpend != 0)
+        {
+            error = "Hit Dice can only be spent during a Short Rest.";
+            return false;
+        }
+
+        if (choice.PreparedSpellIds is not null)
+        {
+            var casterClass = this.ResolveCasterClass(character);
+            if (casterClass is null)
+            {
+                error = $"{character.Name} is not a spellcaster.";
+                return false;
+            }
+
+            try
+            {
+                _ = SpellRules.PrepareSpells(
+                    character,
+                    this.Content,
+                    casterClass.Id,
+                    choice.PreparedSpellIds,
+                    inCombat: false,
+                    completedLongRest: true);
+            }
+            catch (InvalidOperationException ex)
+            {
+                error = ex.Message;
+                return false;
+            }
+        }
+
+        if (string.IsNullOrWhiteSpace(choice.SwapOutWeaponMasteryId) != string.IsNullOrWhiteSpace(choice.SwapInWeaponMasteryId))
+        {
+            error = "Both swap-out and swap-in Weapon Mastery ids are required.";
+            return false;
+        }
+
+        if (!string.IsNullOrWhiteSpace(choice.SwapOutWeaponMasteryId) &&
+            !string.IsNullOrWhiteSpace(choice.SwapInWeaponMasteryId))
+        {
+            var swapCheck = ExplorationRules.SwapWeaponMastery(
+                character,
+                choice.SwapOutWeaponMasteryId,
+                choice.SwapInWeaponMasteryId,
+                this.Content);
+            if (!swapCheck.Success)
+            {
+                error = swapCheck.Error ?? "Could not swap Weapon Mastery.";
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private string FormatRestChoiceSummary(GameState state, RestKind kind, IEnumerable<RestCharacterChoiceMessage> choices)
+    {
+        var lines = new List<string>();
+        foreach (var choice in choices)
+        {
+            if (!state.Characters.TryGetValue(choice.CharacterId, out var character))
+            {
+                continue;
+            }
+
+            var details = new List<string>();
+            if (kind == RestKind.ShortRest && choice.HitDiceToSpend > 0)
+            {
+                details.Add($"{choice.HitDiceToSpend} Hit {(choice.HitDiceToSpend == 1 ? "Die" : "Dice")}");
+            }
+
+            if (kind == RestKind.LongRest && choice.PreparedSpellIds is not null &&
+                !SameSpellSet(character.Spellcasting.PreparedSpells, choice.PreparedSpellIds))
+            {
+                details.Add("changes prepared spells");
+            }
+
+            if (kind == RestKind.LongRest &&
+                !string.IsNullOrWhiteSpace(choice.SwapOutWeaponMasteryId) &&
+                !string.IsNullOrWhiteSpace(choice.SwapInWeaponMasteryId))
+            {
+                details.Add($"Weapon Mastery {this.FormatRestWeaponLabel(choice.SwapOutWeaponMasteryId)} -> {this.FormatRestWeaponLabel(choice.SwapInWeaponMasteryId)}");
+            }
+
+            if (details.Count > 0)
+            {
+                lines.Add($"{character.Name}: {string.Join("; ", details)}");
+            }
+        }
+
+        return string.Join(" | ", lines);
+    }
+
+    private string FormatRestWeaponLabel(string itemId)
+    {
+        if (!this.Content.Items.TryGetValue(itemId, out var item))
+        {
+            return itemId;
+        }
+
+        var mastery = item.Mechanics?.Weapon?.MasteryProperty?.ToString();
+        return string.IsNullOrWhiteSpace(mastery) ? item.Name : $"{item.Name} ({mastery})";
+    }
+
     private PendingSharedTimeAction CreatePendingSharedTimeAction(
         GameSession session,
         GameState state,
@@ -5316,10 +5448,8 @@ public sealed class GameServerRuntime
         string initiatorName,
         SharedTimeActionKind kind,
         string description,
-        int hitDiceToSpend = 0,
-        string[]? preparedSpellIds = null,
-        string? swapOutWeaponMasteryId = null,
-        string? swapInWeaponMasteryId = null,
+        IReadOnlyList<RestCharacterChoiceMessage>? restChoices = null,
+        string? choiceSummary = null,
         string? entryId = null)
     {
         var lobby = this.FindLobbyForGame(state.GameId);
@@ -5334,6 +5464,8 @@ public sealed class GameServerRuntime
         if (initiatorVoter is not null)
         {
             initiatorVoter.Status = SharedTimeVoteStatus.Approve;
+            initiatorVoter.RestChoices = restChoices?.ToList() ?? new List<RestCharacterChoiceMessage>();
+            initiatorVoter.ChoiceSummary = choiceSummary;
         }
 
         var timeout = this.SharedTimeVoteTimeout <= TimeSpan.Zero ? TimeSpan.FromSeconds(60) : this.SharedTimeVoteTimeout;
@@ -5349,10 +5481,6 @@ public sealed class GameServerRuntime
             InitiatorName = initiatorName,
             Voters = voters,
             ExpiresAtUtcTicks = DateTime.UtcNow.Ticks + timeout.Ticks,
-            HitDiceToSpend = hitDiceToSpend,
-            PreparedSpellIds = preparedSpellIds,
-            SwapOutWeaponMasteryId = swapOutWeaponMasteryId,
-            SwapInWeaponMasteryId = swapInWeaponMasteryId,
             EntryId = entryId,
         };
     }
@@ -5388,6 +5516,33 @@ public sealed class GameServerRuntime
             if (voter is null)
             {
                 return Error("not_eligible_voter", "You are not eligible to vote on this proposal.");
+            }
+
+            if (request.Approve && action.Kind is SharedTimeActionKind.ShortRest or SharedTimeActionKind.LongRest)
+            {
+                var restKind = action.Kind == SharedTimeActionKind.ShortRest ? RestKind.ShortRest : RestKind.LongRest;
+                var choices = request.CharacterChoices ?? Array.Empty<RestCharacterChoiceMessage>();
+                var seen = new HashSet<Guid>();
+                foreach (var choice in choices)
+                {
+                    if (!seen.Add(choice.CharacterId))
+                    {
+                        return Error("invalid_rest_choice", "Duplicate rest choice for the same character.");
+                    }
+
+                    if (!this.TryValidateRestCharacterChoice(session.State, request.PlayerId, restKind, choice, out var choiceError))
+                    {
+                        return Error("invalid_rest_choice", choiceError);
+                    }
+                }
+
+                voter.RestChoices = choices.ToList();
+                voter.ChoiceSummary = this.FormatRestChoiceSummary(session.State, restKind, choices);
+            }
+            else
+            {
+                voter.RestChoices = new List<RestCharacterChoiceMessage>();
+                voter.ChoiceSummary = null;
             }
 
             voter.Status = request.Approve ? SharedTimeVoteStatus.Approve : SharedTimeVoteStatus.Reject;
@@ -5467,8 +5622,23 @@ public sealed class GameServerRuntime
 
         var pendingChanged = this.HandleSharedTimeParticipantUnavailable(request.GameId, request.PlayerId, notify: false);
         var lobby = this.FindLobbyForGame(request.GameId);
-        if (participants.IsEmpty)
+        var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == request.GameId);
+        var leavingIsHost = lobby?.Members.Any(member => member.PlayerId == request.PlayerId && member.IsHost) == true ||
+                            session?.HostPlayerId == request.PlayerId;
+        var endsSession = participants.IsEmpty || leavingIsHost;
+        var hostEndedForParty = leavingIsHost && session is not null;
+        if (endsSession)
         {
+            if (hostEndedForParty)
+            {
+                foreach (var remainingPlayerId in participants.Keys.ToArray())
+                {
+                    participants.TryRemove(remainingPlayerId, out _);
+                }
+
+                this.sessionParticipants.TryRemove(request.GameId, out _);
+            }
+
             if (lobby is not null)
             {
                 foreach (var member in lobby.Members.ToArray())
@@ -5484,7 +5654,6 @@ public sealed class GameServerRuntime
                 }
             }
 
-            var session = this.sessions.Values.FirstOrDefault(s => s.State.GameId == request.GameId);
             if (session is not null)
             {
                 await session.ShutdownAsync(cancellationToken);
@@ -5506,12 +5675,13 @@ public sealed class GameServerRuntime
             }
         }
 
+        var sessionEnded = endsSession || !this.sessionParticipants.TryGetValue(request.GameId, out var remaining) || remaining.IsEmpty;
         return new LeaveGameResponse
         {
             GameId = request.GameId,
             Success = true,
-            Message = "Left the game session.",
-            SessionEnded = !this.sessionParticipants.TryGetValue(request.GameId, out var remaining) || remaining.IsEmpty,
+            Message = hostEndedForParty ? "Host ended the game session for all players." : "Left the game session.",
+            SessionEnded = sessionEnded,
         };
     }
 
@@ -5520,14 +5690,11 @@ public sealed class GameServerRuntime
         if (action.Kind is SharedTimeActionKind.ShortRest or SharedTimeActionKind.LongRest)
         {
             var restKind = action.Kind == SharedTimeActionKind.ShortRest ? RestKind.ShortRest : RestKind.LongRest;
-            return this.ExecuteRestAction(
-                state,
-                action.InitiatorCharacterId,
-                restKind,
-                action.HitDiceToSpend,
-                action.PreparedSpellIds,
-                action.SwapOutWeaponMasteryId,
-                action.SwapInWeaponMasteryId);
+            var choices = action.Voters
+                .Where(voter => voter.Status == SharedTimeVoteStatus.Approve)
+                .SelectMany(voter => voter.RestChoices)
+                .ToArray();
+            return this.ExecuteRestAction(state, action.InitiatorCharacterId, restKind, choices);
         }
 
         if (!state.Characters.TryGetValue(action.InitiatorCharacterId, out var character) ||
@@ -5585,13 +5752,31 @@ public sealed class GameServerRuntime
 
     private (bool Success, string Message, GameState? State) ExecuteRestAction(
         GameState state,
-        Guid characterId,
+        Guid initiatorCharacterId,
         RestKind kind,
-        int hitDiceToSpend,
-        string[]? preparedSpellIds,
-        string? swapOutWeaponMasteryId,
-        string? swapInWeaponMasteryId)
+        IReadOnlyList<RestCharacterChoiceMessage> choices)
     {
+        _ = initiatorCharacterId;
+        var seenChoices = new HashSet<Guid>();
+        foreach (var choice in choices)
+        {
+            if (!seenChoices.Add(choice.CharacterId))
+            {
+                return (false, "Duplicate rest choice for the same character.", null);
+            }
+
+            var member = state.Party.Active.FirstOrDefault(candidate => candidate.CharacterId == choice.CharacterId);
+            if (member is null)
+            {
+                return (false, "Rest choice references a character not in the active party.", null);
+            }
+
+            if (!this.TryValidateRestCharacterChoice(state, member.OwnerId, kind, choice, out var choiceError))
+            {
+                return (false, choiceError, null);
+            }
+        }
+
         var started = ExplorationRules.StartRest(state, this.Content, kind);
         if (!started.Success)
         {
@@ -5602,28 +5787,43 @@ public sealed class GameServerRuntime
         var notes = new List<string>();
         if (kind == RestKind.ShortRest)
         {
-            var requestedDice = Math.Max(0, hitDiceToSpend);
-            for (var i = 0; i < requestedDice; i++)
+            foreach (var choice in choices.Where(choice => choice.HitDiceToSpend > 0))
             {
-                var spent = ExplorationRules.SpendHitDie(working, this.Content, characterId);
-                if (!spent.Success)
+                var characterBefore = working.Characters[choice.CharacterId];
+                var remainingBefore = Math.Max(0, characterBefore.Progression.TotalLevel - characterBefore.Progression.HitDiceSpent.Values.Sum());
+                var dieNotes = new List<string>();
+                var spentCount = 0;
+                for (var i = 0; i < choice.HitDiceToSpend; i++)
                 {
-                    break;
+                    var spent = ExplorationRules.SpendHitDie(working, this.Content, choice.CharacterId);
+                    if (!spent.Success)
+                    {
+                        break;
+                    }
+
+                    working = spent.State;
+                    spentCount++;
+                    var detail = spent.Events?.FirstOrDefault()?.Message;
+                    if (!string.IsNullOrWhiteSpace(detail))
+                    {
+                        dieNotes.Add(detail);
+                    }
                 }
 
-                working = spent.State;
-                var detail = spent.Events?.FirstOrDefault()?.Message;
-                if (!string.IsNullOrWhiteSpace(detail))
-                {
-                    notes.Add($"Hit Die: {detail}");
-                }
+                var characterAfter = working.Characters[choice.CharacterId];
+                var remainingAfter = Math.Max(0, characterAfter.Progression.TotalLevel - characterAfter.Progression.HitDiceSpent.Values.Sum());
+                var dieLabel = spentCount == 1 ? "Hit Die" : "Hit Dice";
+                notes.Add(
+                    $"{characterAfter.Name}: {spentCount} {dieLabel} [{string.Join(", ", dieNotes)}]; " +
+                    $"HP {characterBefore.CurrentHp}/{characterBefore.MaxHp} -> {characterAfter.CurrentHp}/{characterAfter.MaxHp}; " +
+                    $"Hit Dice {remainingBefore}->{remainingAfter}");
             }
 
-            working = ExplorationRules.AdvanceTime(working, 3600L);
+            working = ExplorationRules.AdvanceTime(working, ExplorationRules.ShortRestSeconds);
         }
         else
         {
-            working = ExplorationRules.AdvanceTime(working, 8 * 3600L);
+            working = ExplorationRules.AdvanceTime(working, ExplorationRules.LongRestSeconds);
         }
 
         var completed = ExplorationRules.CompleteRest(working, this.Content);
@@ -5635,42 +5835,49 @@ public sealed class GameServerRuntime
         var finalState = completed.State;
         if (kind == RestKind.LongRest)
         {
-            if (preparedSpellIds is not null && finalState.Characters.TryGetValue(characterId, out var preparedCharacter))
+            foreach (var choice in choices)
             {
-                var updatedPreparedCharacter = preparedCharacter with
+                if (!finalState.Characters.TryGetValue(choice.CharacterId, out var selectedCharacter))
                 {
-                    Spellcasting = preparedCharacter.Spellcasting with { PreparedSpells = preparedSpellIds },
-                };
-                finalState = finalState with
-                {
-                    Characters = new Dictionary<Guid, Character>(finalState.Characters) { [characterId] = updatedPreparedCharacter },
-                };
-                finalState = ExplorationRules.ConsumeSpellPreparationWindow(finalState, characterId);
-                notes.Add("Prepared spells updated");
-            }
-
-            if (!string.IsNullOrWhiteSpace(swapOutWeaponMasteryId) &&
-                !string.IsNullOrWhiteSpace(swapInWeaponMasteryId) &&
-                finalState.Characters.TryGetValue(characterId, out var swapTarget))
-            {
-                var swapped = ExplorationRules.SwapWeaponMastery(
-                    swapTarget,
-                    swapOutWeaponMasteryId,
-                    swapInWeaponMasteryId,
-                    this.Content);
-                if (!swapped.Success)
-                {
-                    return (false, swapped.Error ?? "Could not swap Weapon Mastery.", null);
+                    continue;
                 }
 
-                var updatedChars = new Dictionary<Guid, Character>(finalState.Characters)
+                if (choice.PreparedSpellIds is not null &&
+                    !SameSpellSet(selectedCharacter.Spellcasting.PreparedSpells, choice.PreparedSpellIds))
                 {
-                    [characterId] = swapped.Character,
-                };
-                finalState = finalState with { Characters = updatedChars };
-                var oldName = this.Content.Items.TryGetValue(swapOutWeaponMasteryId, out var oldWeapon) ? oldWeapon.Name : swapOutWeaponMasteryId;
-                var newName = this.Content.Items.TryGetValue(swapInWeaponMasteryId, out var newWeapon) ? newWeapon.Name : swapInWeaponMasteryId;
-                notes.Add($"Swapped Weapon Mastery: {oldName} -> {newName}");
+                    var updatedPreparedCharacter = selectedCharacter with
+                    {
+                        Spellcasting = selectedCharacter.Spellcasting with { PreparedSpells = choice.PreparedSpellIds },
+                    };
+                    finalState = finalState with
+                    {
+                        Characters = new Dictionary<Guid, Character>(finalState.Characters) { [choice.CharacterId] = updatedPreparedCharacter },
+                    };
+                    finalState = ExplorationRules.ConsumeSpellPreparationWindow(finalState, choice.CharacterId);
+                    notes.Add($"{selectedCharacter.Name}: prepared spells updated");
+                }
+
+                if (!string.IsNullOrWhiteSpace(choice.SwapOutWeaponMasteryId) &&
+                    !string.IsNullOrWhiteSpace(choice.SwapInWeaponMasteryId) &&
+                    finalState.Characters.TryGetValue(choice.CharacterId, out var swapTarget))
+                {
+                    var swapped = ExplorationRules.SwapWeaponMastery(
+                        swapTarget,
+                        choice.SwapOutWeaponMasteryId,
+                        choice.SwapInWeaponMasteryId,
+                        this.Content);
+                    if (!swapped.Success)
+                    {
+                        return (false, swapped.Error ?? "Could not swap Weapon Mastery.", null);
+                    }
+
+                    var updatedChars = new Dictionary<Guid, Character>(finalState.Characters)
+                    {
+                        [choice.CharacterId] = swapped.Character,
+                    };
+                    finalState = finalState with { Characters = updatedChars };
+                    notes.Add($"{selectedCharacter.Name}: Weapon Mastery {this.FormatRestWeaponLabel(choice.SwapOutWeaponMasteryId)} -> {this.FormatRestWeaponLabel(choice.SwapInWeaponMasteryId)}");
+                }
             }
 
             foreach (var member in finalState.Party.Active)
@@ -7717,6 +7924,15 @@ public sealed class GameServerRuntime
             role != SessionParticipantRole.Player)
         {
             return new SaveFailedEvent { Code = "not_host", Message = "Only the session host can save this game." };
+        }
+
+        if (ExplorationRules.IsPartyDefeated(session.State))
+        {
+            return new SaveFailedEvent
+            {
+                Code = "party_defeated",
+                Message = "Cannot save while the party is defeated. Retry from the last checkpoint instead.",
+            };
         }
 
         if (!string.IsNullOrWhiteSpace(request.SaveId))

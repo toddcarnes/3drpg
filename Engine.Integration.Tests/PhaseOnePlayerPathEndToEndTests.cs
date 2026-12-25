@@ -500,12 +500,20 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         Assert.Equal("not_a_player", spectatorDrop.Code);
 
         // Rejected shared-time proposal changes nothing and clears the pending modal state.
+        var hostCharacterId = spectatorSnapshot.ActiveParty.Single(member => member.OwnerId == host.PlayerId).CharacterId;
         var firstProposal = Assert.IsType<GameActionResponse>(await hostClient.SendAsync(new ExplorationRestRequest
         {
             PlayerId = host.PlayerId,
             GameId = gameId,
             RestKind = (int)RestKind.LongRest,
-            PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = hostCharacterId,
+                    PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+                },
+            },
         }));
         Assert.True(firstProposal.Success, firstProposal.Message);
         var firstPending = Assert.IsType<GamePendingSharedTimeActionMessage>(firstProposal.Snapshot.PendingSharedTimeAction);
@@ -561,7 +569,14 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
             PlayerId = host.PlayerId,
             GameId = gameId,
             RestKind = (int)RestKind.LongRest,
-            PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+            CharacterChoices = new[]
+            {
+                new RestCharacterChoiceMessage
+                {
+                    CharacterId = hostCharacterId,
+                    PreparedSpellIds = new[] { "alarm", "burning-hands", "color-spray", "comprehend-languages" },
+                },
+            },
         }));
         Assert.True(secondProposal.Success, secondProposal.Message);
         var secondPending = Assert.IsType<GamePendingSharedTimeActionMessage>(secondProposal.Snapshot.PendingSharedTimeAction);

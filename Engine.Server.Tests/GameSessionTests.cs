@@ -272,6 +272,51 @@ public sealed class GameSessionTests : IDisposable
         await Assert.ThrowsAsync<ObjectDisposedException>(() => session.LoadAsync("active-slot"));
     }
 
+    [Fact]
+    public async Task GameSession_DefeatSuppressesSavingAndPreservesCombatCheckpoint()
+    {
+        var fake = new FakeSaveManager();
+        var initial = CreateState(10);
+        var characterId = initial.Party.Active[0].CharacterId;
+        var session = new GameSession(Guid.NewGuid(), initial, fake, "active-slot", "Active Campaign", autosaveInterval: TimeSpan.FromHours(1));
+        session.SetState(
+            initial with { Characters = new Dictionary<Guid, Character> { [characterId] = initial.Characters[characterId] with { CurrentHp = 4 } } },
+            markDirty: false);
+
+        // Entering combat saves the living pre-combat state as the checkpoint.
+        session.SetState(session.State with { ActiveCombat = new CombatState(Guid.NewGuid()) });
+        var checkpoint = Assert.Single(fake.SavedStates);
+        Assert.Equal(4, checkpoint.Characters[characterId].CurrentHp);
+        Assert.Null(checkpoint.ActiveCombat);
+
+        // Party defeat is never autosaved, manually saved, triggered, flushed, or written on shutdown.
+        session.SetState(
+            session.State with
+            {
+                ActiveCombat = null,
+                Characters = new Dictionary<Guid, Character>
+                {
+                    [characterId] = session.State.Characters[characterId] with { CurrentHp = 0, IsDead = true },
+                },
+            });
+        Assert.Single(fake.SavedStates);
+        Assert.False(session.Autosave.HasPending);
+        session.RequestAutosave();
+        Assert.False(session.Autosave.HasPending);
+        var manual = await session.SaveAsync("branch-slot", "Branch");
+        Assert.False(manual.Success);
+        Assert.Equal(SaveErrorCode.Unavailable, manual.Code);
+        var triggered = await session.TriggerAutosaveAsync();
+        Assert.False(triggered.Success);
+        Assert.Equal(SaveErrorCode.Unavailable, triggered.Code);
+        var flushed = await session.FlushAutosaveAsync();
+        Assert.True(flushed.Success);
+        Assert.Single(fake.SavedStates);
+        await session.ShutdownAsync();
+        Assert.Single(fake.SavedStates);
+        Assert.Equal(4, fake.SavedStates[0].Characters[characterId].CurrentHp);
+    }
+
     private static SaveMetadata Metadata(string saveId, string displayName)
         => new(saveId, displayName, DateTime.UtcNow, DateTime.UtcNow, 0, Guid.Empty, null, "Aria", "fp", SaveCodec.CurrentSchemaVersion);
 

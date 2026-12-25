@@ -126,9 +126,56 @@ public sealed record HazardApplicationResult(
 /// </summary>
 public static class ExplorationRules
 {
-    private const long ShortRestSeconds = 3600;
-    private const long LongRestSeconds = 8 * 3600;
-    private const long LongRestWaitSeconds = 16 * 3600;
+    /// <summary>SRD Short Rest duration in seconds (1 hour).</summary>
+    public const long ShortRestSeconds = 3600;
+
+    /// <summary>SRD Long Rest base duration in seconds (8 hours).</summary>
+    public const long LongRestSeconds = 8 * 3600;
+
+    /// <summary>SRD minimum clock time between completed Long Rests in seconds (16 hours).</summary>
+    public const long LongRestWaitSeconds = 16 * 3600;
+
+    /// <summary>
+    /// Returns whether every active-party member is dead (party defeated).
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <returns>True when the active party is non-empty and all members are dead.</returns>
+    public static bool IsPartyDefeated(GameState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Party.Active.Count > 0 &&
+               state.Party.Active.All(member =>
+                   state.Characters.TryGetValue(member.CharacterId, out var character) &&
+                   character.IsDead);
+    }
+
+    /// <summary>
+    /// Returns whether no active-party member can act (all dead, at 0 HP, or missing).
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <returns>True when the active party is non-empty and nobody can act.</returns>
+    public static bool IsPartyAllIncapacitated(GameState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Party.Active.Count > 0 &&
+               state.Party.Active.All(member =>
+                   !state.Characters.TryGetValue(member.CharacterId, out var character) ||
+                   character.IsDead ||
+                   character.CurrentHp <= 0);
+    }
+
+    /// <summary>
+    /// Returns the clock time when the next Long Rest becomes available, if one has completed.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <returns>Elapsed seconds of next availability, or null when no Long Rest has completed.</returns>
+    public static long? GetNextLongRestAvailableSeconds(GameState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        return state.Exploration?.LastLongRestCompletedSeconds is { } last
+            ? last + LongRestWaitSeconds
+            : null;
+    }
 
     /// <summary>
     /// Advances the exploration clock by non-negative seconds.
