@@ -19,14 +19,29 @@ public sealed record QuestRuntimeSnapshot(
     string StageId,
     IReadOnlyDictionary<string, int> ObjectiveCounts);
 
-/// <summary>Serializable snapshot of a merchant's runtime wealth and stock.</summary>
+/// <summary>Serializable snapshot of a merchant's runtime wealth, stock, and buyback ledger.</summary>
 /// <param name="MerchantId">Merchant id.</param>
 /// <param name="Copper">Remaining merchant copper.</param>
 /// <param name="Stock">Current stock quantities keyed by item id.</param>
+/// <param name="Buyback">Buyback ledger entries recording exact sold item state.</param>
 public sealed record MerchantRuntimeSnapshot(
     string MerchantId,
     int Copper,
-    IReadOnlyDictionary<string, int> Stock);
+    IReadOnlyDictionary<string, int> Stock,
+    IReadOnlyList<MerchantBuybackRecord>? Buyback = null)
+{
+    /// <summary>Gets buyback ledger entries as a non-null list.</summary>
+    public IReadOnlyList<MerchantBuybackRecord> BuybackEntries => this.Buyback ?? Array.Empty<MerchantBuybackRecord>();
+}
+
+/// <summary>An exact-state item recorded in a merchant's buyback ledger.</summary>
+/// <param name="BuybackId">Stable ledger entry id.</param>
+/// <param name="Entry">Sold item entry snapshot preserving charges, identified flag, and contents.</param>
+/// <param name="UnitPriceCopper">Buyback price per unit in copper pieces (the original sale payout).</param>
+public sealed record MerchantBuybackRecord(
+    string BuybackId,
+    ItemEntry Entry,
+    int UnitPriceCopper);
 
 /// <summary>Serializable snapshot of a jurisdiction's heat and bounty state.</summary>
 /// <param name="JurisdictionId">Jurisdiction id.</param>

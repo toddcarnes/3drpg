@@ -142,6 +142,7 @@ internal sealed class TuiApplication
     private readonly string? profilesPath;
     private readonly OverlandPlayController overlandController = new();
     private readonly SaveStatusTracker saveStatus = new();
+    private InventoryViewState inventoryViewState = InventoryViewState.Default;
     private MapRenderMode mapRenderMode = MapRenderMode.DawnLikeNative16;
     private OverlandMapSnapshotMessage? overlandMap;
     private string host;
@@ -4705,372 +4706,622 @@ internal sealed class TuiApplication
             return null;
         }
 
-        var response = await this.client.SendAsync(new GetCharacterDetailRequest { PlayerId = this.playerId.Value, GameId = gameId });
-        if (response is not GameCharacterDetailResponse detail)
+        var controller = new InventoryFlowController(
+            this.playerId.Value,
+            gameId,
+            new ClientInventoryTransport(this.client),
+            this.inventoryViewState);
+        if (!await controller.LoadAsync())
         {
-            this.ShowError(response);
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(controller.ErrorMessage ?? "Could not load inventory.")}[/]");
+            Pause();
             return null;
         }
 
-        GameSnapshotResponse? latestSnapshot = null;
+        var latestSnapshot = controller.LatestSnapshot;
         while (true)
         {
+            this.inventoryViewState = controller.ViewState;
+            var detail = controller.Detail!;
             ClearScreen();
             AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} - Inventory[/]").LeftJustified());
-            var table = new Table().AddColumn("Item").AddColumn("Qty").AddColumn("Equipped").AddColumn("Attuned").AddColumn("Weight").AddColumn("Charges").AddColumn("Description");
-            foreach (var entry in detail.Inventory)
+            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(controller.GetHeaderSummary())}[/]");
+            var visible = controller.GetVisibleEntries();
+            if (visible.Count == 0)
             {
-                var equipped = entry.EquippedSlot is { } slot ? FormatEquipmentSlot(slot) : "-";
-                table.AddRow(
-                    Markup.Escape(entry.Name),
-                    entry.Quantity.ToString(CultureInfo.InvariantCulture),
-                    equipped,
-                    entry.Attuned ? "Yes" : "No",
-                    $"{entry.Weight:0.##} lb",
-                    entry.Charges > 0 ? entry.Charges.ToString(CultureInfo.InvariantCulture) : "-",
-                    Markup.Escape(entry.Description));
-                foreach (var content in entry.Contents)
-                {
-                    table.AddRow(
-                        Markup.Escape($"  - {content.Name}"),
-                        content.Quantity.ToString(CultureInfo.InvariantCulture),
-                        "-",
-                        content.Attuned ? "Yes" : "No",
-                        $"{content.Weight:0.##} lb",
-                        content.Charges > 0 ? content.Charges.ToString(CultureInfo.InvariantCulture) : "-",
-                        Markup.Escape(content.Description));
-                }
-            }
-
-            AnsiConsole.Write(table);
-            var money = detail.Currency;
-            AnsiConsole.MarkupLine($"[bold]Carried[/] {detail.TotalWeight:0.##}/{detail.CarryCapacity:0.##} lb   [bold]Attuned[/] {detail.AttunedCount}/{detail.MaxAttuned}   [bold]Coins[/] {money.GetValueOrDefault("pp")} pp, {money.GetValueOrDefault("gp")} gp, {money.GetValueOrDefault("ep")} ep, {money.GetValueOrDefault("sp")} sp, {money.GetValueOrDefault("cp")} cp");
-            if (detail.Equipped.Length > 0)
-            {
-                AnsiConsole.MarkupLine("[bold]Equipped:[/] " + Markup.Escape(string.Join(", ", detail.Equipped.Select(item => $"{FormatEquipmentSlot(item.Slot)}: {item.Name}"))));
-            }
-
-            var labels = new List<string>();
-            var actions = new List<(string Kind, GameInventoryEntryMessage Entry)>();
-            foreach (var entry in detail.Inventory)
-            {
-                if (entry.IsContainer)
-                {
-                    labels.Add($"Manage container: {entry.Name} ({entry.Contents.Length} item type(s))");
-                    actions.Add(("container", entry));
-                }
-
-                if (entry.EquippedSlot is not null)
-                {
-                    labels.Add($"Unequip: {entry.Name}");
-                    actions.Add(("unequip", entry));
-                }
-                else if (entry.AllowedSlots.Length > 0)
-                {
-                    labels.Add($"Equip: {entry.Name}");
-                    actions.Add(("equip", entry));
-                }
-
-                if (entry.RequiresAttunement && !entry.Attuned)
-                {
-                    var prerequisite = string.IsNullOrWhiteSpace(entry.AttunementPrerequisite)
-                        ? string.Empty
-                        : $" - requires {entry.AttunementPrerequisite}";
-                    labels.Add($"Attune (Short Rest): {entry.Name}{prerequisite}");
-                    actions.Add(("attune", entry));
-                }
-                else if (entry.Attuned)
-                {
-                    labels.Add($"End Attunement (Short Rest): {entry.Name}" + (entry.IsCursed ? " [Cursed]" : string.Empty));
-                    actions.Add(("end-attune", entry));
-                }
-
-                labels.Add($"Drop: {entry.Name}" + (entry.Quantity > 1 ? $" x{entry.Quantity}" : string.Empty));
-                actions.Add(("drop", entry));
-            }
-
-            labels.Add("Back");
-            var choiceIndex = ChooseIndex("Inventory (Esc backs out)", labels, null, true);
-            if (choiceIndex < 0 || choiceIndex == labels.Count - 1)
-            {
-                return latestSnapshot;
-            }
-
-            var action = actions[choiceIndex];
-            var selected = action.Entry;
-            if (action.Kind == "container")
-            {
-                detail = await this.ShowContainerAsync(gameId, detail, selected.EntryId);
-                continue;
-            }
-
-            if (action.Kind == "attune")
-            {
-                var details = $"Attune to {selected.Name}? This completes a 1-hour Short Rest for the active party (shared time advances and living active party members gain Short Rest recovery). Only {detail.Name} becomes attuned.";
-                if (!string.IsNullOrWhiteSpace(selected.AttunementPrerequisite))
-                {
-                    details += $" Requires {selected.AttunementPrerequisite}.";
-                }
-
-                if (!Confirm(details))
-                {
-                    continue;
-                }
-            }
-            else if (action.Kind == "end-attune")
-            {
-                var details = $"End attunement to {selected.Name}? This completes a 1-hour Short Rest for the active party (shared time advances and living active party members gain Short Rest recovery).";
-                if (selected.IsCursed)
-                {
-                    details += " This item is cursed; voluntary attunement ending may be refused.";
-                }
-
-                if (!Confirm(details))
-                {
-                    continue;
-                }
-            }
-
-            var quantity = 1;
-            if (action.Kind == "drop" && selected.Quantity > 1)
-            {
-                quantity = AskInt($"Quantity to drop (1-{selected.Quantity})", 1, 1, selected.Quantity);
-            }
-
-            object result = action.Kind switch
-            {
-                "attune" => await this.client.SendAsync(new AttuneInventoryItemRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    EntryId = selected.EntryId,
-                }),
-                "end-attune" => await this.client.SendAsync(new EndAttunementInventoryItemRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    EntryId = selected.EntryId,
-                }),
-                "drop" => await this.client.SendAsync(new DropInventoryItemRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    EntryId = selected.EntryId,
-                    Quantity = quantity,
-                }),
-                "equip" => await this.client.SendAsync(new EquipInventoryItemRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    EntryId = selected.EntryId,
-                    Slot = null,
-                }),
-                _ => await this.client.SendAsync(new UnequipInventoryItemRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    EntryId = selected.EntryId,
-                    Slot = selected.EquippedSlot,
-                }),
-            };
-            if (result is GameCharacterManagementResponse managedResponse)
-            {
-                detail = managedResponse.Detail;
-                if (managedResponse.Snapshot.GameId != Guid.Empty)
-                {
-                    latestSnapshot = managedResponse.Snapshot;
-                }
-
-                AnsiConsole.MarkupLine(managedResponse.Success ? $"[green]{Markup.Escape(managedResponse.Message)}[/]" : $"[red]{Markup.Escape(managedResponse.Message)}[/]");
-                Pause();
-            }
-            else if (result is GameInventoryActionResponse actionResponse)
-            {
-                detail = actionResponse.Detail;
-                AnsiConsole.MarkupLine(actionResponse.Success ? $"[green]{Markup.Escape(actionResponse.Message)}[/]" : $"[red]{Markup.Escape(actionResponse.Message)}[/]");
-                Pause();
+                AnsiConsole.MarkupLine("[grey]No items match the current search/filter.[/]");
             }
             else
             {
-                AnsiConsole.MarkupLine($"[red]{Markup.Escape(FormatGameError(result))}[/]");
-                Pause();
+                var table = new Table()
+                    .AddColumn("Item")
+                    .AddColumn("Qty")
+                    .AddColumn("Type")
+                    .AddColumn("Equipped")
+                    .AddColumn("Attuned")
+                    .AddColumn("Charges")
+                    .AddColumn("Weight")
+                    .AddColumn("Value");
+                foreach (var entry in visible)
+                {
+                    table.AddRow(
+                        Markup.Escape(entry.Name + (entry.IsContainer ? " [container]" : string.Empty)),
+                        entry.Quantity.ToString(CultureInfo.InvariantCulture),
+                        Markup.Escape(entry.Detail?.Type ?? "-"),
+                        entry.EquippedSlot is { } slot ? Markup.Escape(InventoryFlowController.FormatSlot(slot)) : "-",
+                        entry.Attuned ? "Yes" : "No",
+                        entry.Charges > 0 ? entry.Charges.ToString(CultureInfo.InvariantCulture) : "-",
+                        $"{entry.Weight:0.##} lb",
+                        Markup.Escape(entry.Detail is null ? "-" : ItemDetailFormatter.FormatCopper(entry.Detail.ValueCopper)));
+                }
+
+                AnsiConsole.Write(table);
+            }
+
+            if (detail.Equipped.Length > 0)
+            {
+                AnsiConsole.MarkupLine("[bold]Equipped:[/] " + Markup.Escape(string.Join(", ", detail.Equipped.Select(item => $"{InventoryFlowController.FormatSlot(item.Slot)}: {item.Name}"))));
+            }
+
+            var labels = new List<string>
+            {
+                $"Search… (current: \"{controller.Search}\")",
+                $"Filter: {InventoryFlowController.GetFilterLabel(controller.Filter)} (change)",
+                $"Sort… (current: {InventoryFlowController.GetSortLabel(controller.Sort)})",
+            };
+            labels.AddRange(visible.Select(FormatInventoryListLabel));
+            labels.Add("Back");
+            var choice = ChooseIndex("Inventory (Esc backs out)", labels, null, true);
+            if (choice < 0)
+            {
+                this.inventoryViewState = controller.ViewState;
+                return latestSnapshot;
+            }
+
+            if (choice == 0)
+            {
+                controller.SetSearch(AskText("Search items (blank clears):", controller.Search));
+                continue;
+            }
+
+            if (choice == 1)
+            {
+                controller.CycleFilter();
+                continue;
+            }
+
+            if (choice == 2)
+            {
+                PromptInventorySort(controller);
+                continue;
+            }
+
+            if (choice == labels.Count - 1)
+            {
+                this.inventoryViewState = controller.ViewState;
+                return latestSnapshot;
+            }
+
+            var selected = visible[choice - 3];
+            await this.ShowInventoryItemDetailAsync(gameId, controller, selected.EntryId);
+            if (controller.LatestSnapshot is not null)
+            {
+                latestSnapshot = controller.LatestSnapshot;
             }
         }
     }
 
-    private async Task<GameCharacterDetailResponse> ShowContainerAsync(Guid gameId, GameCharacterDetailResponse detail, string containerEntryId)
+    private static string FormatInventoryListLabel(GameInventoryEntryMessage entry)
     {
-        if (this.playerId is null)
+        var markers = new List<string>();
+        if (entry.EquippedSlot is { } slot)
         {
-            return detail;
+            markers.Add($"equipped: {InventoryFlowController.FormatSlot(slot)}");
         }
 
+        if (entry.Attuned)
+        {
+            markers.Add("attuned");
+        }
+
+        if (entry.IsContainer)
+        {
+            markers.Add("container");
+        }
+
+        if (entry.Charges > 0)
+        {
+            markers.Add($"{entry.Charges} charges");
+        }
+
+        var suffix = markers.Count > 0 ? $" [{string.Join(", ", markers)}]" : string.Empty;
+        return $"{entry.Name} x{entry.Quantity}{suffix}";
+    }
+
+    private static void PromptInventorySort(InventoryFlowController controller)
+    {
+        var values = Enum.GetValues<InventorySort>();
+        var labels = values.Select(InventoryFlowController.GetSortLabel).ToArray();
+        var idx = ChooseIndex("Sort inventory by", labels, null, true);
+        if (idx >= 0)
+        {
+            controller.SetSort(values[idx]);
+        }
+    }
+
+    private static void PrintInventoryResult(InventoryActionResult result)
+    {
+        AnsiConsole.MarkupLine($"[{(result.Success ? "green" : "red")}]{Markup.Escape(result.Message)}[/]");
+    }
+
+    private static void WriteItemDetailPanels(
+        string? description,
+        IReadOnlyList<string> detailLines,
+        IReadOnlyList<string> comparisonLines)
+    {
+        if (!string.IsNullOrWhiteSpace(description))
+        {
+            AnsiConsole.Write(new Panel(Markup.Escape(description)) { Header = new PanelHeader("DESCRIPTION"), Expand = true });
+        }
+
+        AnsiConsole.Write(new Panel(Markup.Escape(string.Join('\n', detailLines))) { Header = new PanelHeader("DETAIL"), Expand = true });
+        if (comparisonLines.Count > 0)
+        {
+            AnsiConsole.Write(new Panel(Markup.Escape(string.Join('\n', comparisonLines))) { Header = new PanelHeader("COMPARISON"), Expand = true });
+        }
+    }
+
+    private async Task ShowInventoryItemDetailAsync(Guid gameId, InventoryFlowController controller, string entryId)
+    {
         while (true)
         {
-            var container = detail.Inventory.FirstOrDefault(entry => string.Equals(entry.EntryId, containerEntryId, StringComparison.Ordinal));
-            if (container is null)
+            var detail = controller.Detail;
+            if (detail is null)
             {
-                return detail;
+                return;
+            }
+
+            var entry = detail.Inventory.FirstOrDefault(item => string.Equals(item.EntryId, entryId, StringComparison.Ordinal));
+            if (entry is null)
+            {
+                return;
             }
 
             ClearScreen();
-            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} — {Markup.Escape(container.Name)}[/]").LeftJustified());
-            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(container.Description)}[/]");
-            if (container.Contents.Length == 0)
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(entry.Name)}[/]").LeftJustified());
+            var statusParts = new List<string> { $"Quantity: {entry.Quantity}" };
+            if (entry.EquippedSlot is { } equippedSlot)
             {
-                AnsiConsole.MarkupLine("[grey]Container is empty.[/]");
+                statusParts.Add($"Equipped: {InventoryFlowController.FormatSlot(equippedSlot)}");
+            }
+
+            if (entry.Attuned)
+            {
+                statusParts.Add("Attuned");
+            }
+
+            if (entry.RequiresAttunement)
+            {
+                statusParts.Add(string.IsNullOrWhiteSpace(entry.AttunementPrerequisite)
+                    ? "Requires attunement"
+                    : $"Requires attunement ({entry.AttunementPrerequisite})");
+            }
+
+            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(string.Join(" | ", statusParts))}[/]");
+            var detailLines = ItemDetailFormatter.BuildDetailLines(entry.Detail, entry.Quantity, entry.Charges, entry.Attuned, entry.IsCursed);
+            var comparisonLines = ItemDetailFormatter.BuildComparisonLines(detail, entry);
+            WriteItemDetailPanels(entry.Description, detailLines, comparisonLines);
+
+            var actions = controller.GetItemActions(entry);
+            var labels = actions
+                .Select(action => action.Enabled
+                    ? action.Label
+                    : $"{action.Label} — unavailable: {action.DisabledReason}")
+                .Append("Back")
+                .ToList();
+            var choice = ChooseIndex("Item Actions (Esc backs out)", labels, null, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
+            }
+
+            var selectedAction = actions[choice];
+            if (!selectedAction.Enabled)
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(selectedAction.DisabledReason ?? "Action is unavailable.")}[/]");
+                Pause();
+                continue;
+            }
+
+            switch (selectedAction.Kind)
+            {
+                case "equip":
+                {
+                    var slotOptions = controller.GetEquipSlotOptions(entry);
+                    var slotIndex = ChooseIndex(
+                        $"Equip {entry.Name} — choose slot",
+                        slotOptions.Select(option => option.Label).ToArray(),
+                        null,
+                        true);
+                    if (slotIndex >= 0 && slotIndex < slotOptions.Count)
+                    {
+                        var result = await controller.EquipAsync(entry.EntryId, slotOptions[slotIndex].Slot);
+                        PrintInventoryResult(result);
+                        Pause();
+                    }
+
+                    break;
+                }
+
+                case "unequip":
+                {
+                    var result = await controller.UnequipAsync(entry.EntryId, entry.EquippedSlot);
+                    PrintInventoryResult(result);
+                    Pause();
+                    break;
+                }
+
+                case "attune":
+                {
+                    var details = $"Attune to {entry.Name}? This completes a 1-hour Short Rest for the active party (shared time advances and living active party members gain Short Rest recovery). Only {detail.Name} becomes attuned.";
+                    if (!string.IsNullOrWhiteSpace(entry.AttunementPrerequisite))
+                    {
+                        details += $" Requires {entry.AttunementPrerequisite}.";
+                    }
+
+                    if (Confirm(details))
+                    {
+                        var result = await controller.AttuneAsync(entry.EntryId);
+                        PrintInventoryResult(result);
+                        Pause();
+                    }
+
+                    break;
+                }
+
+                case "end-attune":
+                {
+                    var details = $"End attunement to {entry.Name}? This completes a 1-hour Short Rest for the active party (shared time advances and living active party members gain Short Rest recovery).";
+                    if (Confirm(details))
+                    {
+                        var result = await controller.EndAttunementAsync(entry.EntryId);
+                        PrintInventoryResult(result);
+                        Pause();
+                    }
+
+                    break;
+                }
+
+                case "container":
+                    await this.ShowContainerAsync(controller, entry.EntryId);
+                    break;
+
+                case "move-container":
+                    await this.PromptMoveToContainerAsync(controller, entry);
+                    break;
+
+                case "use":
+                    await this.PromptUseInventoryItemAsync(gameId, controller, entry);
+                    break;
+
+                case "drop":
+                {
+                    var quantity = entry.Quantity > 1
+                        ? AskInt($"Quantity to drop (1-{entry.Quantity})", 1, 1, entry.Quantity)
+                        : 1;
+                    var result = await controller.DropAsync(entry.EntryId, quantity);
+                    PrintInventoryResult(result);
+                    Pause();
+                    break;
+                }
+            }
+        }
+    }
+
+    private async Task PromptMoveToContainerAsync(InventoryFlowController controller, GameInventoryEntryMessage entry)
+    {
+        var containers = (controller.Detail?.Inventory ?? Array.Empty<GameInventoryEntryMessage>())
+            .Where(candidate => candidate.IsContainer && !string.Equals(candidate.EntryId, entry.EntryId, StringComparison.Ordinal))
+            .ToArray();
+        if (containers.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[yellow]No containers available.[/]");
+            Pause();
+            return;
+        }
+
+        var labels = containers
+            .Select(container => $"{container.Name} — {InventoryFlowController.GetContainerHeaderText(container)}")
+            .Append("Back")
+            .ToList();
+        var idx = ChooseIndex($"Move {entry.Name} into container", labels, null, true);
+        if (idx < 0 || idx >= containers.Length)
+        {
+            return;
+        }
+
+        var container = containers[idx];
+        if (!entry.IsEligible(container.Detail))
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape($"{container.Name} does not accept {entry.Name}.")}[/]");
+            Pause();
+            return;
+        }
+
+        var max = InventoryFlowController.GetMaxMoveQuantity(container, entry);
+        if (max <= 0)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape($"{container.Name} has no remaining capacity for {entry.Name}.")}[/]");
+            Pause();
+            return;
+        }
+
+        var quantity = AskInt($"Quantity to move (1-{max})", max, 1, max);
+        var result = await controller.MoveIntoContainerAsync(container.EntryId, entry.EntryId, quantity);
+        PrintInventoryResult(result);
+        Pause();
+    }
+
+    private async Task PromptUseInventoryItemAsync(Guid gameId, InventoryFlowController controller, GameInventoryEntryMessage entry)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var snapshotResponse = await this.client.SendAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (snapshotResponse is not GameSnapshotResponse snapshot)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(FormatGameError(snapshotResponse))}[/]");
+            Pause();
+            return;
+        }
+
+        if (entry.TargetsEnemy && !snapshot.InCombat)
+        {
+            AnsiConsole.MarkupLine("[red]Offensive items can only be used in combat.[/]");
+            Pause();
+            return;
+        }
+
+        Guid? targetId;
+        if (entry.TargetsEnemy)
+        {
+            var enemies = snapshot.Combat?.Combatants
+                .Where(combatant => !combatant.IsPlayerCharacter && combatant.Hp > 0)
+                .ToArray() ?? Array.Empty<GameCombatantSnapshotMessage>();
+            if (enemies.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[red]No enemy target is available.[/]");
+                Pause();
+                return;
+            }
+
+            if (enemies.Length == 1)
+            {
+                targetId = enemies[0].Id;
             }
             else
             {
-                var contentsTable = new Table().AddColumn("Contents").AddColumn("Qty").AddColumn("Weight").AddColumn("Description");
-                foreach (var content in container.Contents)
+                var targetIndex = ChooseIndex(
+                    $"Use {entry.Name} on",
+                    enemies.Select(enemy => $"{enemy.Name} (HP {enemy.Hp}/{enemy.MaxHp})").ToArray(),
+                    null,
+                    true);
+                if (targetIndex < 0)
+                {
+                    return;
+                }
+
+                targetId = enemies[targetIndex].Id;
+            }
+        }
+        else if (snapshot.ActiveParty.Length > 1)
+        {
+            var partyLabels = snapshot.ActiveParty.Select(member => member.Name).ToArray();
+            var partyDescriptions = snapshot.ActiveParty
+                .Select(member => $"HP {member.CurrentHp}/{member.MaxHp} | AC {member.ArmorClass} | {member.ClassId} {member.Level}")
+                .ToArray();
+            var targetIndex = ChooseIndex($"Use {entry.Name} on", partyLabels, partyDescriptions, true);
+            if (targetIndex < 0)
+            {
+                return;
+            }
+
+            targetId = snapshot.ActiveParty[targetIndex].CharacterId;
+        }
+        else
+        {
+            targetId = controller.Detail?.CharacterId ?? snapshot.ActiveParty.FirstOrDefault()?.CharacterId;
+        }
+
+        var result = await controller.UseItemAsync(entry.ItemId, targetId);
+        PrintInventoryResult(result);
+        Pause();
+    }
+
+    private async Task ShowContainerAsync(InventoryFlowController controller, string containerEntryId)
+    {
+        var search = string.Empty;
+        while (true)
+        {
+            var container = controller.GetContainerEntry(containerEntryId);
+            if (container is null)
+            {
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(controller.Detail?.Name ?? "Inventory")} - {Markup.Escape(container.Name)}[/]").LeftJustified());
+            if (!string.IsNullOrWhiteSpace(container.Description))
+            {
+                AnsiConsole.MarkupLine($"[grey]{Markup.Escape(container.Description)}[/]");
+            }
+
+            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(InventoryFlowController.GetContainerHeaderText(container))}[/]");
+            var contents = InventoryFlowController.GetVisibleContainerContents(container, search);
+            if (contents.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No container contents match.[/]");
+            }
+            else
+            {
+                var contentsTable = new Table()
+                    .AddColumn("Contents")
+                    .AddColumn("Qty")
+                    .AddColumn("Type")
+                    .AddColumn("Charges")
+                    .AddColumn("Weight");
+                foreach (var content in contents)
                 {
                     contentsTable.AddRow(
                         Markup.Escape(content.Name),
                         content.Quantity.ToString(CultureInfo.InvariantCulture),
-                        $"{content.Weight:0.##} lb",
-                        Markup.Escape(content.Description));
+                        Markup.Escape(content.Detail?.Type ?? "-"),
+                        content.Charges > 0 ? content.Charges.ToString(CultureInfo.InvariantCulture) : "-",
+                        $"{content.Weight:0.##} lb");
                 }
 
                 AnsiConsole.Write(contentsTable);
             }
 
-            var contentGroups = container.Contents
-                .GroupBy(content => content.ItemId, StringComparer.OrdinalIgnoreCase)
-                .Select(group => new
-                {
-                    Name = group.First().Name,
-                    Entries = group.ToList(),
-                    TotalQuantity = group.Sum(content => content.Quantity),
-                })
-                .ToList();
-            var labels = new List<string> { "Put an item into container" };
-            labels.AddRange(contentGroups.Select(group => $"Take out: {group.Name} x{group.TotalQuantity}"));
-            labels.Add("Back");
-            var choiceIndex = ChooseIndex($"Container: {container.Name} (Esc backs out)", labels, null, true);
-            if (choiceIndex < 0 || choiceIndex == labels.Count - 1)
+            var labels = new List<string>
             {
-                return detail;
+                $"Search contents… (current: \"{search}\")",
+                controller.InCombat
+                    ? "Put item into container… — unavailable: Cannot rearrange inventory during combat."
+                    : "Put item into container…",
+            };
+            labels.AddRange(contents.Select(content => $"Inspect / take: {content.Name} x{content.Quantity}"));
+            labels.Add("Back");
+            var choice = ChooseIndex($"Container: {container.Name} (Esc backs out)", labels, null, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
             }
 
-            string? failure = null;
-            var moved = 0;
-            if (choiceIndex == 0)
+            if (choice == 0)
             {
-                var candidateGroups = detail.Inventory
-                    .Where(entry => !string.Equals(entry.EntryId, containerEntryId, StringComparison.Ordinal) && !entry.IsContainer)
-                    .GroupBy(entry => entry.ItemId, StringComparer.OrdinalIgnoreCase)
-                    .Select(group => new
-                    {
-                        Name = group.First().Name,
-                        Entries = group.ToList(),
-                        TotalQuantity = group.Sum(entry => entry.Quantity),
-                    })
-                    .ToList();
-                if (candidateGroups.Count == 0)
+                search = AskText("Search contents (blank clears):", search);
+                continue;
+            }
+
+            if (choice == 1)
+            {
+                if (controller.InCombat)
                 {
-                    AnsiConsole.MarkupLine("[yellow]No top-level items available to put in the container.[/]");
+                    AnsiConsole.MarkupLine("[red]Cannot rearrange inventory during combat.[/]");
                     Pause();
                     continue;
                 }
 
-                var itemIndex = ChooseIndex("Choose item to put in container", candidateGroups.Select(group => $"{group.Name} x{group.TotalQuantity}").ToArray(), null, true);
-                if (itemIndex < 0)
-                {
-                    continue;
-                }
-
-                var selectedGroup = candidateGroups[itemIndex];
-                var quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity, 1, selectedGroup.TotalQuantity);
-
-                var remaining = quantity;
-                foreach (var entry in selectedGroup.Entries)
-                {
-                    if (remaining <= 0)
-                    {
-                        break;
-                    }
-
-                    var take = Math.Min(remaining, entry.Quantity);
-                    var response = await this.client.SendAsync(new InsertIntoContainerRequest
-                    {
-                        PlayerId = this.playerId.Value,
-                        GameId = gameId,
-                        ContainerEntryId = containerEntryId,
-                        ItemEntryId = entry.EntryId,
-                        Quantity = take,
-                    });
-                    if (response is GameInventoryActionResponse actionResponse)
-                    {
-                        detail = actionResponse.Detail;
-                        if (!actionResponse.Success)
-                        {
-                            failure = actionResponse.Message;
-                            break;
-                        }
-
-                        moved += take;
-                        remaining -= take;
-                    }
-                    else
-                    {
-                        failure = FormatGameError(response);
-                        break;
-                    }
-                }
+                await this.PromptPutItemIntoContainerAsync(controller, containerEntryId);
+                continue;
             }
-            else
+
+            var selected = contents[choice - 2];
+            await this.ShowContainerItemAsync(controller, containerEntryId, selected.EntryId);
+        }
+    }
+
+    private async Task ShowContainerItemAsync(InventoryFlowController controller, string containerEntryId, string containedEntryId)
+    {
+        while (true)
+        {
+            var container = controller.GetContainerEntry(containerEntryId);
+            var content = container?.Contents.FirstOrDefault(item => string.Equals(item.EntryId, containedEntryId, StringComparison.Ordinal));
+            if (container is null || content is null)
             {
-                var selectedGroup = contentGroups[choiceIndex - 1];
-                var quantity = AskInt($"Quantity (1-{selectedGroup.TotalQuantity})", selectedGroup.TotalQuantity, 1, selectedGroup.TotalQuantity);
-
-                var remaining = quantity;
-                foreach (var content in selectedGroup.Entries)
-                {
-                    if (remaining <= 0)
-                    {
-                        break;
-                    }
-
-                    var take = Math.Min(remaining, content.Quantity);
-                    var response = await this.client.SendAsync(new ExtractFromContainerRequest
-                    {
-                        PlayerId = this.playerId.Value,
-                        GameId = gameId,
-                        ContainerEntryId = containerEntryId,
-                        ContainedEntryId = content.EntryId,
-                        Quantity = take,
-                    });
-                    if (response is GameInventoryActionResponse actionResponse)
-                    {
-                        detail = actionResponse.Detail;
-                        if (!actionResponse.Success)
-                        {
-                            failure = actionResponse.Message;
-                            break;
-                        }
-
-                        moved += take;
-                        remaining -= take;
-                    }
-                    else
-                    {
-                        failure = FormatGameError(response);
-                        break;
-                    }
-                }
+                return;
             }
 
-            if (failure is not null)
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(container.Name)} - {Markup.Escape(content.Name)}[/]").LeftJustified());
+            var detailLines = ItemDetailFormatter.BuildDetailLines(content.Detail, content.Quantity, content.Charges, content.Attuned, content.IsCursed);
+            var comparisonLines = ItemDetailFormatter.BuildComparisonLines(controller.Detail, content);
+            WriteItemDetailPanels(content.Description, detailLines, comparisonLines);
+            var takeEnabled = !controller.InCombat;
+            var labels = new List<string>
             {
-                AnsiConsole.MarkupLine($"[red]{Markup.Escape(failure)}[/]");
-            }
-            else
+                takeEnabled ? "Take out…" : "Take out… — unavailable: Cannot rearrange inventory during combat.",
+                "Back",
+            };
+            var choice = ChooseIndex("Container Item", labels, null, true);
+            if (choice < 0 || choice == 1)
             {
-                AnsiConsole.MarkupLine($"[green]Moved {moved} item(s).[/]");
+                return;
             }
 
+            if (!takeEnabled)
+            {
+                AnsiConsole.MarkupLine("[red]Cannot rearrange inventory during combat.[/]");
+                Pause();
+                continue;
+            }
+
+            var quantity = content.Quantity > 1
+                ? AskInt($"Quantity to take out (1-{content.Quantity})", content.Quantity, 1, content.Quantity)
+                : 1;
+            var result = await controller.TakeFromContainerAsync(containerEntryId, containedEntryId, quantity);
+            PrintInventoryResult(result);
             Pause();
+            return;
+        }
+    }
+
+    private async Task PromptPutItemIntoContainerAsync(InventoryFlowController controller, string containerEntryId)
+    {
+        var search = string.Empty;
+        while (true)
+        {
+            var container = controller.GetContainerEntry(containerEntryId);
+            if (container is null)
+            {
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]Put item into {Markup.Escape(container.Name)}[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[bold]{Markup.Escape(InventoryFlowController.GetContainerHeaderText(container))}[/]");
+            var eligible = controller.GetEligibleItemsForContainer(container, search);
+            if (eligible.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No eligible top-level items match.[/]");
+            }
+
+            var labels = new List<string> { $"Search items… (current: \"{search}\")" };
+            labels.AddRange(eligible.Select(item => $"{item.Name} x{item.Quantity} ({item.Detail?.Type ?? "?"})"));
+            labels.Add("Back");
+            var choice = ChooseIndex("Choose item to put in container (Esc backs out)", labels, null, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
+            }
+
+            if (choice == 0)
+            {
+                search = AskText("Search items (blank clears):", search);
+                continue;
+            }
+
+            var selected = eligible[choice - 1];
+            var max = InventoryFlowController.GetMaxMoveQuantity(container, selected);
+            if (max <= 0)
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape($"{container.Name} has no remaining capacity for {selected.Name}.")}[/]");
+                Pause();
+                continue;
+            }
+
+            var quantity = AskInt($"Quantity (1-{max})", max, 1, max);
+            var result = await controller.MoveIntoContainerAsync(container.EntryId, selected.EntryId, quantity);
+            PrintInventoryResult(result);
+            Pause();
+            return;
         }
     }
 
@@ -6869,27 +7120,31 @@ internal sealed class TuiApplication
             selected = merchants[labels.IndexOf(pick)];
         }
 
+        var controller = new MerchantFlowController(this.playerId.Value, gameId, new ClientMerchantTransport(this.client));
+        if (!await controller.LoadAsync(selected.MerchantId))
+        {
+            var error = controller.ErrorMessage ?? "Could not load merchant inventory.";
+            log.Add(error);
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
+            Pause();
+            return;
+        }
+
         while (true)
         {
-            var invResp = await this.client.SendAsync(new GetMerchantInventoryRequest
+            var inv = controller.Inventory;
+            if (inv is null)
             {
-                PlayerId = this.playerId.Value,
-                GameId = gameId,
-                MerchantId = selected.MerchantId,
-            });
-            if (invResp is not MerchantInventoryResponse inv)
-            {
-                log.Add(FormatGameError(invResp));
                 return;
             }
 
             ClearScreen();
             AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)}[/]").LeftJustified());
             AnsiConsole.MarkupLine($"[grey]{Markup.Escape(inv.Description)}[/]");
-            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}   [yellow]Merchant Coin:[/] {FormatCopperCoins(inv.MerchantCopper)}");
+            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}   [yellow]Merchant Coin:[/] {FormatCopperCoins(inv.MerchantCopper)}   [grey]Stock {inv.Stock.Length} | Sellable {inv.SellableItems.Length} | Buyback {inv.Buyback.Length}[/]");
             AnsiConsole.WriteLine();
 
-            var mode = Choose("Merchant Actions", new[] { "Buy Items", "Sell Items", "Services", "Leave Shop" });
+            var mode = Choose("Merchant Actions", new[] { "Buy Items", "Sell Items", "Buy Back", "Services", "Leave Shop" });
             if (mode == "Leave Shop")
             {
                 return;
@@ -6897,107 +7152,393 @@ internal sealed class TuiApplication
 
             if (mode == "Buy Items")
             {
-                if (inv.Stock.Length == 0)
-                {
-                    AnsiConsole.MarkupLine("[grey]Nothing currently in stock.[/]");
-                    Pause();
-                    continue;
-                }
-
-                var labels = inv.Stock.Select(s => $"{s.Name} (x{s.Quantity}) — {FormatCopperCoins(s.PriceCopper)}").Append("Back").ToList();
-                var pick = Choose("Buy Item", labels);
-                if (pick == "Back")
-                {
-                    continue;
-                }
-
-                var item = inv.Stock[labels.IndexOf(pick)];
-                var trade = await this.client.SendAsync(new MerchantTradeRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    MerchantId = inv.MerchantId,
-                    Action = "buy",
-                    TargetId = item.ItemId,
-                    Quantity = 1,
-                });
-                if (trade is GameActionResponse act)
-                {
-                    onUpdated(act.Snapshot);
-                    log.Add(act.Message);
-                    AnsiConsole.MarkupLine($"[{(act.Success ? "green" : "red")}]{Markup.Escape(act.Message)}[/]");
-                    Pause();
-                }
+                await this.PromptMerchantBuyAsync(controller, onUpdated, log);
             }
             else if (mode == "Sell Items")
             {
-                if (inv.SellableItems.Length == 0)
-                {
-                    AnsiConsole.MarkupLine("[grey]You have no items to sell.[/]");
-                    Pause();
-                    continue;
-                }
-
-                var labels = inv.SellableItems.Select(s => $"{s.Name} (x{s.Quantity}) — {FormatCopperCoins(s.SellPriceCopper)}").Append("Back").ToList();
-                var pick = Choose("Sell Item", labels);
-                if (pick == "Back")
-                {
-                    continue;
-                }
-
-                var item = inv.SellableItems[labels.IndexOf(pick)];
-                var trade = await this.client.SendAsync(new MerchantTradeRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    MerchantId = inv.MerchantId,
-                    Action = "sell",
-                    TargetId = item.ItemId,
-                    Quantity = 1,
-                });
-                if (trade is GameActionResponse act)
-                {
-                    onUpdated(act.Snapshot);
-                    log.Add(act.Message);
-                    AnsiConsole.MarkupLine($"[{(act.Success ? "green" : "red")}]{Markup.Escape(act.Message)}[/]");
-                    Pause();
-                }
+                await this.PromptMerchantSellAsync(controller, onUpdated, log);
+            }
+            else if (mode == "Buy Back")
+            {
+                await this.PromptMerchantBuybackAsync(controller, onUpdated, log);
             }
             else if (mode == "Services")
             {
-                if (inv.Services.Length == 0)
-                {
-                    AnsiConsole.MarkupLine("[grey]This merchant offers no services.[/]");
-                    Pause();
-                    continue;
-                }
-
-                var labels = inv.Services.Select(s => $"{s.Name} — {FormatCopperCoins(s.CostCopper)} ({s.Description})").Append("Back").ToList();
-                var pick = Choose("Purchase Service", labels);
-                if (pick == "Back")
-                {
-                    continue;
-                }
-
-                var svc = inv.Services[labels.IndexOf(pick)];
-                var trade = await this.client.SendAsync(new MerchantTradeRequest
-                {
-                    PlayerId = this.playerId.Value,
-                    GameId = gameId,
-                    MerchantId = inv.MerchantId,
-                    Action = "service",
-                    TargetId = svc.ServiceId,
-                    Quantity = 1,
-                });
-                if (trade is GameActionResponse act)
-                {
-                    onUpdated(act.Snapshot);
-                    log.Add(act.Message);
-                    AnsiConsole.MarkupLine($"[{(act.Success ? "green" : "red")}]{Markup.Escape(act.Message)}[/]");
-                    Pause();
-                }
+                await this.PromptMerchantServicesAsync(controller, onUpdated, log);
             }
         }
+    }
+
+    private static MerchantSort NextMerchantSort(MerchantSort sort)
+    {
+        var values = Enum.GetValues<MerchantSort>();
+        return values[(Array.IndexOf(values, sort) + 1) % values.Length];
+    }
+
+    private async Task PromptMerchantBuyAsync(
+        MerchantFlowController controller,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        while (true)
+        {
+            var inv = controller.Inventory;
+            if (inv is null)
+            {
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)} - Buy Items[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}   [bold]Search:[/] \"{Markup.Escape(controller.StockSearch)}\"   [bold]Sort:[/] {MerchantFlowController.GetSortLabel(controller.StockSort)}");
+            var visible = controller.GetVisibleStock();
+            if (visible.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]Nothing in stock matches.[/]");
+            }
+
+            var labels = new List<string>
+            {
+                $"Search stock… (current: \"{controller.StockSearch}\")",
+                $"Sort: {MerchantFlowController.GetSortLabel(controller.StockSort)} →",
+            };
+            foreach (var item in visible)
+            {
+                var range = controller.GetBuyRange(item);
+                var suffix = range.MaxQuantity <= 0 ? $" — {range.UnavailableReason}" : string.Empty;
+                labels.Add($"{item.Name} (x{item.Quantity}) — {MerchantFlowController.FormatCopper(item.PriceCopper)}{suffix}");
+            }
+
+            labels.Add("Back");
+            var choice = ChooseIndex("Buy Items (Esc backs out)", labels, null, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
+            }
+
+            if (choice == 0)
+            {
+                controller.SetStockSearch(AskText("Search stock (blank clears):", controller.StockSearch));
+                continue;
+            }
+
+            if (choice == 1)
+            {
+                controller.SetStockSort(NextMerchantSort(controller.StockSort));
+                continue;
+            }
+
+            var selected = visible[choice - 2];
+            await this.ShowMerchantBuyItemAsync(controller, selected, onUpdated, log);
+        }
+    }
+
+    private async Task ShowMerchantBuyItemAsync(
+        MerchantFlowController controller,
+        MerchantStockItemMessage item,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[bold green]Buy {Markup.Escape(item.Name)}[/]").LeftJustified());
+        var detailLines = controller.GetStockDetailLines(item);
+        var comparisonLines = controller.GetStockComparisonLines(item);
+        WriteItemDetailPanels(item.Detail?.Description, detailLines, comparisonLines);
+        var range = controller.GetBuyRange(item);
+        AnsiConsole.MarkupLine($"[yellow]In stock:[/] x{item.Quantity}   [yellow]Unit price:[/] {MerchantFlowController.FormatCopper(item.PriceCopper)}   [yellow]Your Coin:[/] {FormatCopperCoins(controller.Inventory?.PlayerCopper ?? 0)}");
+        if (range.MaxQuantity <= 0)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(range.UnavailableReason ?? "Not available.")}[/]");
+            Pause();
+            return;
+        }
+
+        AnsiConsole.MarkupLine($"[grey]You can buy up to {range.MaxQuantity}.[/]");
+        var quantity = AskInt($"Quantity to buy (1-{range.MaxQuantity})", 1, 1, range.MaxQuantity);
+        var total = (long)item.PriceCopper * quantity;
+        var summary = controller.DescribeBuy(item, quantity);
+        AnsiConsole.MarkupLine($"[bold]{Markup.Escape(summary)}[/]");
+        if (MerchantFlowController.RequiresConfirmation("buy", quantity, total) && !Confirm(summary))
+        {
+            return;
+        }
+
+        var outcome = await controller.BuyAsync(item.ItemId, quantity);
+        ApplyMerchantOutcome(outcome, onUpdated, log);
+    }
+
+    private async Task PromptMerchantSellAsync(
+        MerchantFlowController controller,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        while (true)
+        {
+            var inv = controller.Inventory;
+            if (inv is null)
+            {
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)} - Sell Items[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}   [yellow]Merchant Coin:[/] {FormatCopperCoins(inv.MerchantCopper)}   [bold]Search:[/] \"{Markup.Escape(controller.SellableSearch)}\"   [bold]Sort:[/] {MerchantFlowController.GetSortLabel(controller.SellableSort)}");
+            var visible = controller.GetVisibleSellable();
+            if (visible.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No sellable items match.[/]");
+            }
+
+            var labels = new List<string>
+            {
+                $"Search items… (current: \"{controller.SellableSearch}\")",
+                $"Sort: {MerchantFlowController.GetSortLabel(controller.SellableSort)} →",
+            };
+            foreach (var item in visible)
+            {
+                var markers = new List<string>();
+                if (item.IsEquipped)
+                {
+                    markers.Add("equipped");
+                }
+
+                if (item.IsAttuned)
+                {
+                    markers.Add("attuned");
+                }
+
+                if (!string.IsNullOrWhiteSpace(item.UnsellableReason))
+                {
+                    markers.Add($"unsellable: {item.UnsellableReason}");
+                }
+
+                var markerText = markers.Count > 0 ? $" [{string.Join(", ", markers)}]" : string.Empty;
+                labels.Add($"{item.Name} (x{item.Quantity}) — {MerchantFlowController.FormatCopper(item.SellPriceCopper)}{markerText}");
+            }
+
+            labels.Add("Back");
+            var choice = ChooseIndex("Sell Items (Esc backs out)", labels, null, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
+            }
+
+            if (choice == 0)
+            {
+                controller.SetSellableSearch(AskText("Search items (blank clears):", controller.SellableSearch));
+                continue;
+            }
+
+            if (choice == 1)
+            {
+                controller.SetSellableSort(NextMerchantSort(controller.SellableSort));
+                continue;
+            }
+
+            var selected = visible[choice - 2];
+            await this.ShowMerchantSellItemAsync(controller, selected, onUpdated, log);
+        }
+    }
+
+    private async Task ShowMerchantSellItemAsync(
+        MerchantFlowController controller,
+        MerchantSellableItemMessage item,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[bold green]Sell {Markup.Escape(item.Name)}[/]").LeftJustified());
+        var detailLines = controller.GetSellableDetailLines(item);
+        var comparisonLines = controller.GetSellableComparisonLines(item);
+        WriteItemDetailPanels(item.Detail?.Description, detailLines, comparisonLines);
+        var range = controller.GetSellRange(item);
+        AnsiConsole.MarkupLine($"[yellow]Owned:[/] x{item.Quantity}   [yellow]Offer per unit:[/] {MerchantFlowController.FormatCopper(item.SellPriceCopper)}   [yellow]Merchant Coin:[/] {FormatCopperCoins(controller.Inventory?.MerchantCopper ?? 0)}");
+        if (range.MaxQuantity <= 0)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(range.UnavailableReason ?? "This item cannot be sold.")}[/]");
+            Pause();
+            return;
+        }
+
+        AnsiConsole.MarkupLine($"[grey]You can sell up to {range.MaxQuantity}.[/]");
+        var quantity = AskInt($"Quantity to sell (1-{range.MaxQuantity})", 1, 1, range.MaxQuantity);
+        var total = (long)item.SellPriceCopper * quantity;
+        var summary = controller.DescribeSell(item, quantity);
+        AnsiConsole.MarkupLine($"[bold]{Markup.Escape(summary)}[/]");
+        if (MerchantFlowController.RequiresConfirmation("sell", quantity, total, item.IsEquipped, item.IsAttuned) && !Confirm(summary))
+        {
+            return;
+        }
+
+        var outcome = await controller.SellAsync(item.EntryId, quantity);
+        ApplyMerchantOutcome(outcome, onUpdated, log);
+    }
+
+    private async Task PromptMerchantBuybackAsync(
+        MerchantFlowController controller,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        while (true)
+        {
+            var inv = controller.Inventory;
+            if (inv is null)
+            {
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)} - Buy Back[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}   [bold]Search:[/] \"{Markup.Escape(controller.BuybackSearch)}\"   [bold]Sort:[/] {MerchantFlowController.GetSortLabel(controller.BuybackSort)}");
+            var visible = controller.GetVisibleBuyback();
+            if (visible.Count == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No previously sold items match.[/]");
+            }
+
+            var labels = new List<string>
+            {
+                $"Search buyback… (current: \"{controller.BuybackSearch}\")",
+                $"Sort: {MerchantFlowController.GetSortLabel(controller.BuybackSort)} →",
+            };
+            labels.AddRange(visible.Select(item =>
+            {
+                var range = controller.GetBuybackRange(item);
+                var suffix = range.MaxQuantity <= 0 ? $" — {range.UnavailableReason}" : string.Empty;
+                return $"{item.Name} (x{item.Quantity}) — {MerchantFlowController.FormatCopper(item.UnitPriceCopper)} each{suffix}";
+            }));
+            labels.Add("Back");
+            var choice = ChooseIndex("Buy Back (Esc backs out)", labels, null, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
+            }
+
+            if (choice == 0)
+            {
+                controller.SetBuybackSearch(AskText("Search buyback (blank clears):", controller.BuybackSearch));
+                continue;
+            }
+
+            if (choice == 1)
+            {
+                controller.SetBuybackSort(NextMerchantSort(controller.BuybackSort));
+                continue;
+            }
+
+            var selected = visible[choice - 2];
+            await this.ShowMerchantBuybackItemAsync(controller, selected, onUpdated, log);
+        }
+    }
+
+    private async Task ShowMerchantBuybackItemAsync(
+        MerchantFlowController controller,
+        MerchantBuybackItemMessage item,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[bold green]Buy Back {Markup.Escape(item.Name)}[/]").LeftJustified());
+        var detailLines = controller.GetBuybackDetailLines(item);
+        var comparisonLines = controller.GetBuybackComparisonLines(item);
+        WriteItemDetailPanels(item.Detail?.Description, detailLines, comparisonLines);
+        var range = controller.GetBuybackRange(item);
+        AnsiConsole.MarkupLine($"[yellow]Available:[/] x{item.Quantity}   [yellow]Buyback price:[/] {MerchantFlowController.FormatCopper(item.UnitPriceCopper)} each   [yellow]Your Coin:[/] {FormatCopperCoins(controller.Inventory?.PlayerCopper ?? 0)}");
+        if (range.MaxQuantity <= 0)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(range.UnavailableReason ?? "Not available.")}[/]");
+            Pause();
+            return;
+        }
+
+        AnsiConsole.MarkupLine($"[grey]You can buy back up to {range.MaxQuantity}.[/]");
+        var quantity = AskInt($"Quantity to buy back (1-{range.MaxQuantity})", 1, 1, range.MaxQuantity);
+        var total = (long)item.UnitPriceCopper * quantity;
+        var summary = controller.DescribeBuyback(item, quantity);
+        AnsiConsole.MarkupLine($"[bold]{Markup.Escape(summary)}[/]");
+        if (MerchantFlowController.RequiresConfirmation("buyback", quantity, total) && !Confirm(summary))
+        {
+            return;
+        }
+
+        var outcome = await controller.BuybackAsync(item.BuybackId, quantity);
+        ApplyMerchantOutcome(outcome, onUpdated, log);
+    }
+
+    private async Task PromptMerchantServicesAsync(
+        MerchantFlowController controller,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        while (true)
+        {
+            var inv = controller.Inventory;
+            if (inv is null)
+            {
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)} - Services[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}");
+            if (inv.Services.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]This merchant offers no services.[/]");
+                Pause();
+                return;
+            }
+
+            var labels = new List<string>();
+            foreach (var service in inv.Services)
+            {
+                var reason = controller.GetServiceUnavailableReason(service);
+                labels.Add($"{service.Name} — {MerchantFlowController.FormatCopper(service.CostCopper)}" + (reason is null ? string.Empty : $" (unavailable: {reason})"));
+            }
+
+            labels.Add("Back");
+            var choice = ChooseIndex("Purchase Service (Esc backs out)", labels, null, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
+            }
+
+            var selected = inv.Services[choice];
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(selected.Name)}[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[yellow]Cost:[/] {MerchantFlowController.FormatCopper(selected.CostCopper)}   [yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}");
+            AnsiConsole.Write(new Panel(Markup.Escape(selected.Description)) { Header = new PanelHeader("EFFECT"), Expand = true });
+            var unavailable = controller.GetServiceUnavailableReason(selected);
+            if (unavailable is not null)
+            {
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(unavailable)}[/]");
+                Pause();
+                continue;
+            }
+
+            var summary = $"Purchase service '{selected.Name}' for {MerchantFlowController.FormatCopper(selected.CostCopper)}? {selected.Description}";
+            if (!Confirm(summary))
+            {
+                continue;
+            }
+
+            var outcome = await controller.PurchaseServiceAsync(selected.ServiceId);
+            ApplyMerchantOutcome(outcome, onUpdated, log);
+        }
+    }
+
+    private static void ApplyMerchantOutcome(
+        MerchantTradeOutcome outcome,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (outcome.Snapshot is not null && outcome.Snapshot.GameId != Guid.Empty)
+        {
+            onUpdated(outcome.Snapshot);
+        }
+
+        log.Add(outcome.Message);
+        AnsiConsole.MarkupLine($"[{(outcome.Success ? "green" : "red")}]{Markup.Escape(outcome.Message)}[/]");
+        Pause();
     }
 
     private async Task<OverlandMapSnapshotMessage?> EnsureOverlandMapAsync(Guid gameId, bool force = false)

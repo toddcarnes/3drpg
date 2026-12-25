@@ -339,6 +339,10 @@ public sealed class MerchantStockItemMessage
     /// <summary>Gets or sets buy price in copper pieces.</summary>
     [Key(3)]
     public int PriceCopper { get; set; }
+
+    /// <summary>Gets or sets server-derived item detail for inspection and comparison.</summary>
+    [Key(4)]
+    public GameItemDetailMessage? Detail { get; set; }
 }
 
 /// <summary>One player item eligible to sell to a merchant.</summary>
@@ -360,6 +364,63 @@ public sealed class MerchantSellableItemMessage
     /// <summary>Gets or sets sell price in copper pieces per unit.</summary>
     [Key(3)]
     public int SellPriceCopper { get; set; }
+
+    /// <summary>Gets or sets inventory entry id to sell.</summary>
+    [Key(4)]
+    public string EntryId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets server-derived item detail for inspection and comparison.</summary>
+    [Key(5)]
+    public GameItemDetailMessage? Detail { get; set; }
+
+    /// <summary>Gets or sets whether the entry is currently equipped.</summary>
+    [Key(6)]
+    public bool IsEquipped { get; set; }
+
+    /// <summary>Gets or sets whether the entry is currently attuned.</summary>
+    [Key(7)]
+    public bool IsAttuned { get; set; }
+
+    /// <summary>Gets or sets why the entry cannot be sold, or null when sellable.</summary>
+    [Key(8)]
+    public string? UnsellableReason { get; set; }
+
+    /// <summary>Gets or sets current charges on the entry.</summary>
+    [Key(9)]
+    public int Charges { get; set; }
+}
+
+/// <summary>One previously sold item available to buy back from a merchant.</summary>
+[MessagePackObject]
+public sealed class MerchantBuybackItemMessage
+{
+    /// <summary>Gets or sets buyback ledger entry id.</summary>
+    [Key(0)]
+    public string BuybackId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item id.</summary>
+    [Key(1)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item name.</summary>
+    [Key(2)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets available quantity.</summary>
+    [Key(3)]
+    public int Quantity { get; set; }
+
+    /// <summary>Gets or sets buyback price per unit in copper pieces.</summary>
+    [Key(4)]
+    public int UnitPriceCopper { get; set; }
+
+    /// <summary>Gets or sets preserved charges of the sold item.</summary>
+    [Key(5)]
+    public int Charges { get; set; }
+
+    /// <summary>Gets or sets server-derived item detail for inspection and comparison.</summary>
+    [Key(6)]
+    public GameItemDetailMessage? Detail { get; set; }
 }
 
 /// <summary>One service offered by a merchant (lodging, spellcasting, healing, etc.).</summary>
@@ -418,6 +479,14 @@ public sealed class MerchantInventoryResponse
     /// <summary>Gets or sets services offered by the merchant.</summary>
     [Key(7)]
     public MerchantServiceMessage[] Services { get; set; } = Array.Empty<MerchantServiceMessage>();
+
+    /// <summary>Gets or sets previously sold items available to buy back.</summary>
+    [Key(8)]
+    public MerchantBuybackItemMessage[] Buyback { get; set; } = Array.Empty<MerchantBuybackItemMessage>();
+
+    /// <summary>Gets or sets the shopping character's fresh detail for comparison and affordability.</summary>
+    [Key(9)]
+    public GameCharacterDetailResponse? PlayerDetail { get; set; }
 }
 
 /// <summary>Request to buy an item, sell an item, or purchase a service from a merchant.</summary>
@@ -436,15 +505,15 @@ public sealed class MerchantTradeRequest
     [Key(2)]
     public string MerchantId { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets action: "buy", "sell", or "service".</summary>
+    /// <summary>Gets or sets action: "buy" (item id target), "sell" (inventory entry id target), "buyback" (buyback ledger entry id target), or "service" (service id target).</summary>
     [Key(3)]
     public string Action { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets item id or service id.</summary>
+    /// <summary>Gets or sets item id, inventory entry id, buyback entry id, or service id based on <see cref="Action"/>.</summary>
     [Key(4)]
     public string TargetId { get; set; } = string.Empty;
 
-    /// <summary>Gets or sets quantity (default 1).</summary>
+    /// <summary>Gets or sets quantity; must be positive and within available limits.</summary>
     [Key(5)]
     public int Quantity { get; set; } = 1;
 }

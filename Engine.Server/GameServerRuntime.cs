@@ -2288,15 +2288,29 @@ public sealed class GameServerRuntime
                 }
             }
 
-            var updatedInventory = InventoryRules.Equip(character.Inventory, this.Content.Items, entry.InstanceId, slot);
-            var updatedCharacter = character with { Inventory = updatedInventory };
+            var equipResult = InventoryRules.EquipReplacing(character.Inventory, this.Content.Items, entry.InstanceId, slot);
+            var updatedCharacter = character with { Inventory = equipResult.Inventory };
             var characters = new Dictionary<Guid, Character>(state.Characters) { [character.Id] = updatedCharacter };
             var updatedState = state with { Characters = characters };
             session.SetState(updatedState);
+            var message = $"Equipped {definition.Name} ({slot}).";
+            if (equipResult.Displaced.Count > 0)
+            {
+                var displacedNames = equipResult.Displaced
+                    .Select(displaced => character.Inventory.Items.FirstOrDefault(item => string.Equals(item.InstanceId, displaced.EntryId, StringComparison.Ordinal)))
+                    .Where(item => item is not null)
+                    .Select(item => this.Content.Items.TryGetValue(item!.ItemId, out var displacedDefinition) ? displacedDefinition.Name : item.ItemId)
+                    .ToArray();
+                if (displacedNames.Length > 0)
+                {
+                    message = $"Equipped {definition.Name} ({slot}); unequipped {string.Join(", ", displacedNames)}.";
+                }
+            }
+
             return new GameInventoryActionResponse
             {
                 Success = true,
-                Message = $"Equipped {definition.Name} ({slot}).",
+                Message = message,
                 Detail = this.BuildCharacterDetail(updatedState, updatedCharacter),
             };
         }
@@ -2903,7 +2917,7 @@ public sealed class GameServerRuntime
         for (var i = 0; i < character.Inventory.Items.Count; i++)
         {
             var item = character.Inventory.Items[i];
-            entries.Add(this.BuildInventoryEntryMessage(item, item.InstanceId ?? $"entry-{i}", equippedByEntry, character.Inventory.AttunedIds));
+            entries.Add(this.BuildInventoryEntryMessage(item, item.InstanceId ?? $"entry-{i}", equippedByEntry, character.Inventory.AttunedIds, character));
         }
 
         var equipped = character.Inventory.Equipped
@@ -2918,6 +2932,7 @@ public sealed class GameServerRuntime
                     EntryId = equippedItem.EntryId,
                     ItemId = itemId,
                     Name = definition?.Name ?? itemId,
+                    Detail = definition is null ? null : this.BuildItemDetailMessage(definition, entry ?? new ItemEntry(itemId)),
                 };
             })
             .ToArray();
@@ -3021,6 +3036,7 @@ public sealed class GameServerRuntime
                     StringComparer.Ordinal),
             SpellSlots = new Dictionary<int, int>(character.Spellcasting.SlotsRemaining),
             MaxSpellSlots = sheet.SpellSlots is not null ? new Dictionary<int, int>(sheet.SpellSlots) : new Dictionary<int, int>(),
+            InCombat = state.ActiveCombat is not null,
             CastableSpells = character.Spellcasting.Cantrips
                 .Concat(character.Spellcasting.PreparedSpells)
                 .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -3283,14 +3299,15 @@ public sealed class GameServerRuntime
         ItemEntry item,
         string entryId,
         IReadOnlyDictionary<string, EquipmentSlot> equippedByEntry,
-        IReadOnlyList<string> attunedIds)
+        IReadOnlyList<string> attunedIds,
+        Character? attunementViewer = null)
     {
         var definition = this.Content.Items.GetValueOrDefault(item.ItemId);
         var allowedSlots = definition is null
             ? Array.Empty<int>()
             : InventoryRules.GetAllowedEquipmentSlots(definition).Select(slot => (int)slot).ToArray();
         var contents = (item.Contents ?? Array.Empty<ItemEntry>())
-            .Select((content, index) => this.BuildInventoryEntryMessage(content, content.InstanceId ?? $"{entryId}-content-{index}", equippedByEntry, attunedIds))
+            .Select((content, index) => this.BuildInventoryEntryMessage(content, content.InstanceId ?? $"{entryId}-content-{index}", equippedByEntry, attunedIds, attunementViewer))
             .ToArray();
         var (isUsable, targetsEnemy) = ClassifyUsableItem(definition, item.Charges);
         return new GameInventoryEntryMessage
@@ -3312,7 +3329,83 @@ public sealed class GameServerRuntime
             RequiresAttunement = definition is not null && InventoryRules.RequiresAttunement(definition),
             AttunementPrerequisite = definition is null ? null : InventoryRules.DescribeAttunementPrerequisites(definition, this.Content),
             IsCursed = definition is not null && InventoryRules.IsCursedItem(definition),
+            Detail = definition is null ? null : this.BuildItemDetailMessage(definition, item),
+            AttunementPrerequisitesMet = definition is null || attunementViewer is null || InventoryRules.MeetsAttunementPrerequisites(attunementViewer, definition, this.Content),
         };
+    }
+
+    private GameItemDetailMessage BuildItemDetailMessage(ItemDefinition definition, ItemEntry entry)
+    {
+        var weapon = definition.Mechanics?.Weapon;
+        var armor = definition.Mechanics?.Armor;
+        var properties = definition.Properties;
+        var container = definition.Mechanics?.Container;
+        var magic = definition.Mechanics?.Magic;
+        var containerUsage = container is not null
+            ? InventoryRules.GetContainerUsage(entry, this.Content.Items)
+            : new ContainerUsage(0, 0);
+        DiceExpression? damage = weapon?.Damage ?? properties?.Damage;
+        var damageType = weapon?.DamageType ?? properties?.DamageType;
+        var armorType = armor?.ArmorType ?? properties?.ArmorType?.ToString();
+        var baseArmorClass = armor?.BaseArmorClass ?? properties?.ArmorClass;
+        var strengthRequirement = armor?.StrengthRequirement ?? properties?.StrengthRequirement;
+        var stealthDisadvantage = armor?.StealthDisadvantage ?? properties?.StealthDisadvantage ?? false;
+        var weaponProperties = weapon?.Properties
+            ?? properties?.WeaponProperties
+            ?? Array.Empty<WeaponProperty>();
+        var category = !string.IsNullOrWhiteSpace(weapon?.Category)
+            ? weapon!.Category
+            : armorType ?? definition.Type.ToString();
+        return new GameItemDetailMessage
+        {
+            Type = definition.Type.ToString(),
+            Category = category,
+            Rarity = definition.Rarity.ToString(),
+            ValueCopper = Math.Max(0, definition.Value),
+            Weight = Math.Max(0, definition.Weight),
+            Size = InventoryRules.GetItemSize(definition).ToString(),
+            AllowedSlots = InventoryRules.GetAllowedEquipmentSlots(definition).Select(slot => (int)slot).ToArray(),
+            Damage = damage.HasValue ? FormatDiceExpression(damage.Value) : null,
+            DamageType = damageType?.ToString(),
+            VersatileDamage = weapon?.VersatileDamage,
+            WeaponProperties = weaponProperties.Select(property => property.ToString()).ToArray(),
+            MasteryProperty = weapon?.MasteryProperty?.ToString(),
+            RangeNormalFeet = weapon?.RangeNormalFeet,
+            RangeLongFeet = weapon?.RangeLongFeet,
+            AmmunitionType = weapon?.AmmunitionType,
+            ArmorType = armorType,
+            BaseArmorClass = baseArmorClass,
+            ArmorClassBonus = armor?.ArmorClassBonus,
+            StrengthRequirement = strengthRequirement,
+            StealthDisadvantage = stealthDisadvantage,
+            Effects = (definition.Mechanics?.Effects ?? Array.Empty<string>()).ToArray(),
+            RequiresAttunement = InventoryRules.RequiresAttunement(definition),
+            AttunementPrerequisite = InventoryRules.DescribeAttunementPrerequisites(definition, this.Content),
+            MaxCharges = magic?.MaxCharges,
+            Recharge = magic?.Recharge,
+            ToolCategory = definition.Mechanics?.ToolCategory,
+            IsContainer = container is not null,
+            ContainerCapacityWeightLb = container?.CapacityWeightLb,
+            ContainerUsedWeightLb = containerUsage.UsedWeightLb,
+            ContainerCapacityCount = container?.CapacityCount,
+            ContainerUsedCount = containerUsage.UsedCount,
+            ContainerAllowedItemType = container?.AllowedItemType,
+            ContainerMaxItemSize = container?.MaxItemSize?.ToString(),
+            ContainerExtradimensional = container?.Extradimensional ?? false,
+            ContainerWeightlessContents = container?.WeightlessContents ?? false,
+            SpellId = magic?.SpellId,
+            ChargesPerCast = magic?.ChargesPerCast,
+            SpellCastLevel = magic?.SpellCastLevel,
+            Unsupported = definition.Mechanics?.Unsupported ?? false,
+            UnsupportedReason = definition.Mechanics?.UnsupportedReason,
+            Description = definition.Description,
+        };
+    }
+
+    private static string FormatDiceExpression(DiceExpression expression)
+    {
+        var text = expression.ToString();
+        return text.EndsWith("+0", StringComparison.Ordinal) ? text[..^2] : text;
     }
 
     private static (bool IsUsable, bool TargetsEnemy) ClassifyUsableItem(ItemDefinition? item, int charges)
@@ -9505,27 +9598,61 @@ public sealed class GameServerRuntime
                     Name = item.Name,
                     Quantity = kvp.Value,
                     PriceCopper = price,
+                    Detail = this.BuildItemDetailMessage(item, new ItemEntry(item.Id, kvp.Value)),
                 };
             })
             .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        var sellable = actor.Inventory.Items
-            .Where(e => sessionContent.Items.ContainsKey(e.ItemId))
-            .GroupBy(e => e.ItemId, StringComparer.OrdinalIgnoreCase)
-            .Select(g =>
+        var sellable = new List<MerchantSellableItemMessage>();
+        for (var i = 0; i < actor.Inventory.Items.Count; i++)
+        {
+            var entry = actor.Inventory.Items[i];
+            if (!sessionContent.Items.TryGetValue(entry.ItemId, out var item))
             {
-                var item = sessionContent.Items[g.Key];
-                var sellPrice = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * sellMult));
-                return new MerchantSellableItemMessage
+                continue;
+            }
+
+            var entryId = entry.InstanceId ?? $"entry-{i}";
+            var sellPrice = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * sellMult));
+            sellable.Add(new MerchantSellableItemMessage
+            {
+                ItemId = item.Id,
+                Name = item.Name,
+                Quantity = entry.Quantity,
+                SellPriceCopper = sellPrice,
+                EntryId = entryId,
+                Detail = this.BuildItemDetailMessage(item, entry),
+                IsEquipped = actor.Inventory.Equipped.Any(equipped => string.Equals(equipped.EntryId, entryId, StringComparison.Ordinal)),
+                IsAttuned = actor.Inventory.AttunedIds.Contains(entryId, StringComparer.Ordinal),
+                UnsellableReason = entry.Contents is { Count: > 0 } ? "Empty before selling." : null,
+                Charges = entry.Charges,
+            });
+        }
+
+        sellable = sellable
+            .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(i => i.EntryId, StringComparer.Ordinal)
+            .ToList();
+
+        var buyback = mState.Buyback
+            .Where(entry => entry.Entry.Quantity > 0 && sessionContent.Items.ContainsKey(entry.Entry.ItemId))
+            .Select(entry =>
+            {
+                var item = sessionContent.Items[entry.Entry.ItemId];
+                return new MerchantBuybackItemMessage
                 {
+                    BuybackId = entry.BuybackId,
                     ItemId = item.Id,
                     Name = item.Name,
-                    Quantity = g.Sum(x => x.Quantity),
-                    SellPriceCopper = sellPrice,
+                    Quantity = entry.Entry.Quantity,
+                    UnitPriceCopper = entry.UnitPriceCopper,
+                    Charges = entry.Entry.Charges,
+                    Detail = this.BuildItemDetailMessage(item, entry.Entry),
                 };
             })
             .OrderBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(i => i.BuybackId, StringComparer.Ordinal)
             .ToArray();
 
         var services = (merchant.ServiceIds ?? Array.Empty<string>())
@@ -9551,8 +9678,10 @@ public sealed class GameServerRuntime
             MerchantCopper = mState.Copper,
             PlayerCopper = (int)Math.Min(int.MaxValue, actor.Inventory.Currency.TotalCopper),
             Stock = stock,
-            SellableItems = sellable,
+            SellableItems = sellable.ToArray(),
             Services = services,
+            Buyback = buyback,
+            PlayerDetail = this.BuildCharacterDetail(interactionState, actor),
         };
     }
 
@@ -9590,6 +9719,11 @@ public sealed class GameServerRuntime
             }
         }
 
+        if (request.Quantity < 1)
+        {
+            return this.ActionResult(false, "Quantity must be at least 1.", this.BuildGameSnapshot(state));
+        }
+
         var tradeFeedback = new List<string>();
         (state, actor) = world.RecordNpcInteracted(merchant.Id, state, actor, sessionContent, tradeFeedback);
         (state, actor) = world.SyncRadiantInventory(state, actor, sessionContent, tradeFeedback);
@@ -9603,8 +9737,7 @@ public sealed class GameServerRuntime
         }
 
         var mState = world.GetOrCreateMerchantState(merchant);
-
-        var qty = Math.Max(1, request.Quantity);
+        var qty = request.Quantity;
         var buyMult = merchant.TradePolicy?.BuyPriceMultiplier ?? 1.0;
         var sellMult = merchant.TradePolicy?.SellEquipmentFraction ?? 0.5;
 
@@ -9620,16 +9753,22 @@ public sealed class GameServerRuntime
                 return this.ActionResult(false, $"{merchant.Name} does not have {qty}x {item.Name} in stock.", this.BuildGameSnapshot(state));
             }
 
-            var totalCost = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * buyMult)) * qty;
+            var unitPrice = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * buyMult));
+            var totalCost = (long)unitPrice * qty;
+            if (totalCost > int.MaxValue - mState.Copper)
+            {
+                return this.ActionResult(false, "That purchase would overflow the merchant's coin balance.", this.BuildGameSnapshot(state));
+            }
+
             var payment = InventoryRules.PayCurrency(actor.Inventory, totalCost);
             if (!payment.Success)
             {
-                return this.ActionResult(false, $"Not enough coin to buy {qty}x {item.Name} (need {totalCost} cp).", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, $"Not enough coin to buy {qty}x {item.Name} (need {totalCost} cp; you have {actor.Inventory.Currency.TotalCopper} cp).", this.BuildGameSnapshot(state));
             }
 
             var updatedInv = InventoryRules.AddItem(payment.Inventory, sessionContent.Items, item.Id, qty).Inventory;
             mState.Stock[item.Id] -= qty;
-            mState.Copper += totalCost;
+            mState.Copper += (int)totalCost;
             var updatedActor = actor with { Inventory = updatedInv };
             var updatedChars = new Dictionary<Guid, Character>(state.Characters) { [updatedActor.Id] = updatedActor };
             state = state with { Characters = updatedChars };
@@ -9641,27 +9780,58 @@ public sealed class GameServerRuntime
 
         if (string.Equals(request.Action, "sell", StringComparison.OrdinalIgnoreCase))
         {
-            if (!sessionContent.Items.TryGetValue(request.TargetId, out var item))
+            if (!TryFindTopLevelInventoryEntry(actor.Inventory, request.TargetId, out var entry))
             {
-                return this.ActionResult(false, $"Unknown item '{request.TargetId}'.", this.BuildGameSnapshot(state));
+                return this.ActionResult(false, "Inventory entry was not found.", this.BuildGameSnapshot(state));
             }
 
-            var entry = actor.Inventory.Items.FirstOrDefault(e => string.Equals(e.ItemId, item.Id, StringComparison.OrdinalIgnoreCase) && e.Quantity >= qty);
-            if (entry is null)
+            if (!sessionContent.Items.TryGetValue(entry.ItemId, out var item))
+            {
+                return this.ActionResult(false, $"Unknown item '{entry.ItemId}'.", this.BuildGameSnapshot(state));
+            }
+
+            if (entry.Contents is { Count: > 0 })
+            {
+                return this.ActionResult(false, $"Empty {item.Name} before selling it.", this.BuildGameSnapshot(state));
+            }
+
+            if (qty > entry.Quantity)
             {
                 return this.ActionResult(false, $"You do not have {qty}x {item.Name} to sell.", this.BuildGameSnapshot(state));
             }
 
-            var payout = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * sellMult)) * qty;
-            if (mState.Copper < payout)
+            var unitPayout = Math.Max(1, (int)Math.Round(Math.Max(1, item.Value) * sellMult));
+            var payout = (long)unitPayout * qty;
+            if (payout > mState.Copper)
             {
                 return this.ActionResult(false, $"{merchant.Name} does not have enough coin ({mState.Copper} cp).", this.BuildGameSnapshot(state));
             }
 
-            var removedInv = InventoryRules.RemoveItem(actor.Inventory, sessionContent.Items, entry.InstanceId ?? entry.ItemId, qty);
+            var soldEntryId = entry.InstanceId ?? request.TargetId;
+            InventoryState removedInv;
+            try
+            {
+                removedInv = InventoryRules.RemoveItem(actor.Inventory, sessionContent.Items, soldEntryId, qty);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+            {
+                return this.ActionResult(false, ex.Message, this.BuildGameSnapshot(state));
+            }
+
+            removedInv = removedInv with
+            {
+                Equipment = removedInv.Equipped.Where(equipped => !string.Equals(equipped.EntryId, soldEntryId, StringComparison.Ordinal)).ToArray(),
+                AttunedEntryIds = removedInv.AttunedIds.Where(id => !string.Equals(id, soldEntryId, StringComparison.Ordinal)).ToArray(),
+            };
+            var soldSnapshot = entry with
+            {
+                Quantity = qty,
+                InstanceId = null,
+                AttunementKey = null,
+            };
+            RecordBuybackSale(mState, soldSnapshot, unitPayout);
             var paidInv = InventoryRules.AddCurrency(removedInv, Currency.FromCopper(payout));
-            mState.Copper -= payout;
-            mState.Stock[item.Id] = mState.Stock.GetValueOrDefault(item.Id) + qty;
+            mState.Copper -= (int)payout;
             var updatedActor = actor with { Inventory = paidInv };
             var updatedChars = new Dictionary<Guid, Character>(state.Characters) { [updatedActor.Id] = updatedActor };
             state = state with { Characters = updatedChars };
@@ -9671,8 +9841,60 @@ public sealed class GameServerRuntime
             return this.ActionResult(true, msg, this.BuildGameSnapshot(state));
         }
 
+        if (string.Equals(request.Action, "buyback", StringComparison.OrdinalIgnoreCase))
+        {
+            var ledgerEntry = mState.Buyback.FirstOrDefault(item => string.Equals(item.BuybackId, request.TargetId, StringComparison.Ordinal));
+            if (ledgerEntry is null)
+            {
+                return this.ActionResult(false, "That item is no longer available to buy back.", this.BuildGameSnapshot(state));
+            }
+
+            if (!sessionContent.Items.TryGetValue(ledgerEntry.Entry.ItemId, out var item))
+            {
+                return this.ActionResult(false, $"Unknown item '{ledgerEntry.Entry.ItemId}'.", this.BuildGameSnapshot(state));
+            }
+
+            if (qty > ledgerEntry.Entry.Quantity)
+            {
+                return this.ActionResult(false, $"{merchant.Name} only has {ledgerEntry.Entry.Quantity}x {item.Name} available to buy back.", this.BuildGameSnapshot(state));
+            }
+
+            var totalCost = (long)ledgerEntry.UnitPriceCopper * qty;
+            if (totalCost > int.MaxValue - mState.Copper)
+            {
+                return this.ActionResult(false, "That buyback would overflow the merchant's coin balance.", this.BuildGameSnapshot(state));
+            }
+
+            var payment = InventoryRules.PayCurrency(actor.Inventory, totalCost);
+            if (!payment.Success)
+            {
+                return this.ActionResult(false, $"Not enough coin to buy back {qty}x {item.Name} (need {totalCost} cp; you have {actor.Inventory.Currency.TotalCopper} cp).", this.BuildGameSnapshot(state));
+            }
+
+            var restore = InventoryRules.RestoreItem(payment.Inventory, sessionContent.Items, ledgerEntry.Entry with { Quantity = qty });
+            ledgerEntry.Entry = ledgerEntry.Entry with { Quantity = ledgerEntry.Entry.Quantity - qty };
+            if (ledgerEntry.Entry.Quantity <= 0)
+            {
+                mState.Buyback.Remove(ledgerEntry);
+            }
+
+            mState.Copper += (int)totalCost;
+            var updatedActor = actor with { Inventory = restore.Inventory };
+            var updatedChars = new Dictionary<Guid, Character>(state.Characters) { [updatedActor.Id] = updatedActor };
+            state = state with { Characters = updatedChars };
+            session.SetState(state);
+            var msg = $"Bought back {qty}x {item.Name} from {merchant.Name} for {totalCost} cp.";
+            this.AppendSessionLog(state.GameId, msg);
+            return this.ActionResult(true, msg, this.BuildGameSnapshot(state));
+        }
+
         if (string.Equals(request.Action, "service", StringComparison.OrdinalIgnoreCase))
         {
+            if (qty != 1)
+            {
+                return this.ActionResult(false, "Services can only be purchased one at a time.", this.BuildGameSnapshot(state));
+            }
+
             if (!sessionContent.Services.TryGetValue(request.TargetId, out var svc))
             {
                 return this.ActionResult(false, $"Unknown service '{request.TargetId}'.", this.BuildGameSnapshot(state));
@@ -9701,6 +9923,53 @@ public sealed class GameServerRuntime
         }
 
         return this.ActionResult(false, $"Unknown merchant trade action '{request.Action}'.", this.BuildGameSnapshot(state));
+    }
+
+    private static bool TryFindTopLevelInventoryEntry(InventoryState inventory, string entryId, out ItemEntry entry)
+    {
+        for (var i = 0; i < inventory.Items.Count; i++)
+        {
+            var candidate = inventory.Items[i];
+            var candidateId = candidate.InstanceId ?? $"entry-{i}";
+            if (string.Equals(candidateId, entryId, StringComparison.Ordinal))
+            {
+                entry = candidate;
+                return true;
+            }
+        }
+
+        entry = null!;
+        return false;
+    }
+
+    private static void RecordBuybackSale(MerchantRuntimeState mState, ItemEntry soldSnapshot, int unitPayout)
+    {
+        var existing = mState.Buyback.FirstOrDefault(entry =>
+            entry.UnitPriceCopper == unitPayout
+            && InventoryRules.EntriesHaveSameState(entry.Entry, soldSnapshot));
+        if (existing is not null)
+        {
+            existing.Entry = existing.Entry with { Quantity = existing.Entry.Quantity + soldSnapshot.Quantity };
+            return;
+        }
+
+        var nextSuffix = 1;
+        foreach (var entry in mState.Buyback)
+        {
+            const string prefix = "buyback-";
+            if (entry.BuybackId.StartsWith(prefix, StringComparison.Ordinal)
+                && int.TryParse(entry.BuybackId[prefix.Length..], out var parsed))
+            {
+                nextSuffix = Math.Max(nextSuffix, parsed + 1);
+            }
+        }
+
+        mState.Buyback.Add(new MerchantBuybackRuntimeEntry
+        {
+            BuybackId = $"buyback-{nextSuffix}",
+            Entry = soldSnapshot,
+            UnitPriceCopper = unitPayout,
+        });
     }
 
     private object HandleGetFactionsAndBounty(GetFactionsAndBountyRequest request)

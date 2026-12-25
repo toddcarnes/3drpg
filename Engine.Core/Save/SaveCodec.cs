@@ -126,7 +126,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 5;
+    public const int CurrentSchemaVersion = 6;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 2;
@@ -1079,6 +1079,14 @@ public static class SaveCodec
                     .OrderBy(s => s.Key, StringComparer.Ordinal)
                     .Select(s => new StringIntDto { Key = s.Key, Value = s.Value })
                     .ToList(),
+                Buyback = kvp.Value.BuybackEntries
+                    .Select(entry => new MerchantBuybackEntryDto
+                    {
+                        BuybackId = entry.BuybackId,
+                        Entry = ToItemDto(entry.Entry),
+                        UnitPriceCopper = entry.UnitPriceCopper,
+                    })
+                    .ToList(),
             })
             .ToList(),
         Jurisdictions = state.Jurisdictions
@@ -1201,7 +1209,13 @@ public static class SaveCodec
                 (m.Stock ?? new List<StringIntDto>()).ToDictionary(
                     item => item.Key,
                     item => item.Value,
-                    StringComparer.OrdinalIgnoreCase)),
+                    StringComparer.OrdinalIgnoreCase),
+                (m.Buyback ?? new List<MerchantBuybackEntryDto>())
+                    .Select(entry => new MerchantBuybackRecord(
+                        entry.BuybackId,
+                        FromItemDto(entry.Entry),
+                        entry.UnitPriceCopper))
+                    .ToArray()),
             StringComparer.OrdinalIgnoreCase),
         Jurisdictions = dto.Jurisdictions.ToDictionary(
             j => j.JurisdictionId,

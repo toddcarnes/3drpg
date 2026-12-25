@@ -37,6 +37,16 @@ public sealed record PickUpItemResult(InventoryState Inventory, string EntryId);
 /// <param name="ToEntryIds">Entry ids created or merged into in the target inventory.</param>
 public sealed record TransferItemResult(InventoryState From, InventoryState To, IReadOnlyList<string> ToEntryIds);
 
+/// <summary>Result of equipping an item with atomic replacement of displaced equipment.</summary>
+/// <param name="Inventory">Updated inventory.</param>
+/// <param name="Displaced">Equipped items that were unequipped to make room.</param>
+public sealed record EquipSwapResult(InventoryState Inventory, IReadOnlyList<EquippedItem> Displaced);
+
+/// <summary>Current usage of a container entry.</summary>
+/// <param name="UsedWeightLb">Total weight of stored contents in pounds.</param>
+/// <param name="UsedCount">Total quantity of stored contents.</param>
+public sealed record ContainerUsage(double UsedWeightLb, int UsedCount);
+
 /// <summary>Result of paying currency.</summary>
 /// <param name="Success">Whether payment succeeded.</param>
 /// <param name="Inventory">Updated inventory (unchanged on failure).</param>
@@ -679,6 +689,260 @@ public static class InventoryRules
 
         var equipped = inventory.Equipped.Append(new EquippedItem(slot, entryId)).ToArray();
         return inventory with { Equipment = equipped };
+    }
+
+    /// <summary>
+    /// Equips an inventory entry into a slot, atomically unequipping any displaced occupant(s).
+    /// Displaces an existing occupant of the target slot, an off-hand item when equipping a
+    /// two-handed main-hand weapon, or a two-handed main-hand weapon when equipping an off-hand item.
+    /// </summary>
+    /// <param name="inventory">Current inventory.</param>
+    /// <param name="items">Item content catalog.</param>
+    /// <param name="entryId">Entry instance id.</param>
+    /// <param name="slot">Desired equipment slot.</param>
+    /// <returns>Updated inventory and displaced equipment references.</returns>
+    public static EquipSwapResult EquipReplacing(
+        InventoryState inventory,
+        IReadOnlyDictionary<string, ItemDefinition> items,
+        string entryId,
+        EquipmentSlot slot)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(items);
+        var entry = FindTopLevelEntry(inventory, entryId)
+            ?? throw new InvalidOperationException($"Inventory entry '{entryId}' was not found.");
+        var definition = ResolveItem(items, entry.ItemId);
+        if (!GetAllowedEquipmentSlots(definition).Contains(slot))
+        {
+            throw new InvalidOperationException($"Item '{entry.ItemId}' cannot be equipped in slot '{slot}'.");
+        }
+
+        if (inventory.Equipped.Any(e => e.EntryId == entryId))
+        {
+            throw new InvalidOperationException($"Entry '{entryId}' is already equipped.");
+        }
+
+        var displaced = new List<EquippedItem>();
+        if (slot != EquipmentSlot.Container)
+        {
+            displaced.AddRange(inventory.Equipped.Where(e => e.Slot == slot));
+            if (slot == EquipmentSlot.MainHand && IsTwoHanded(definition))
+            {
+                displaced.AddRange(inventory.Equipped.Where(e => e.Slot == EquipmentSlot.OffHand));
+            }
+            else if (slot == EquipmentSlot.OffHand)
+            {
+                foreach (var candidate in inventory.Equipped.Where(e => e.Slot == EquipmentSlot.MainHand))
+                {
+                    var mainHandDefinition = ResolveEntryItem(inventory, items, candidate.EntryId);
+                    if (IsTwoHanded(mainHandDefinition))
+                    {
+                        displaced.Add(candidate);
+                    }
+                }
+            }
+        }
+
+        var displacedKeys = displaced
+            .Select(item => (item.Slot, item.EntryId))
+            .ToHashSet();
+        var stripped = displacedKeys.Count == 0
+            ? inventory
+            : inventory with
+            {
+                Equipment = inventory.Equipped
+                    .Where(item => !displacedKeys.Contains((item.Slot, item.EntryId)))
+                    .ToArray(),
+            };
+        var equipped = Equip(stripped, items, entryId, slot);
+        return new EquipSwapResult(equipped, displaced);
+    }
+
+    /// <summary>
+    /// Restores a previously removed item entry snapshot into an inventory without altering its state.
+    /// Attunement is cleared and a fresh instance id is assigned; stateful fields such as charges,
+    /// identified flag, and container contents are preserved.
+    /// </summary>
+    /// <param name="inventory">Target inventory.</param>
+    /// <param name="items">Item content catalog.</param>
+    /// <param name="snapshot">Previously captured entry snapshot.</param>
+    /// <returns>Updated inventory and new entry id.</returns>
+    public static PickUpItemResult RestoreItem(
+        InventoryState inventory,
+        IReadOnlyDictionary<string, ItemDefinition> items,
+        ItemEntry snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        if (snapshot.Quantity < 1)
+        {
+            throw new InvalidOperationException("Restored item quantity must be at least 1.");
+        }
+
+        var definition = ResolveItem(items, snapshot.ItemId);
+        ValidateCharges(snapshot.Charges, definition.Mechanics?.Magic?.MaxCharges, nameof(snapshot));
+        var contents = snapshot.Contents is { Count: > 0 }
+            ? RemapContents(snapshot.Contents, inventory)
+            : snapshot.Contents;
+        var clean = snapshot with
+        {
+            AttunementKey = null,
+            InstanceId = null,
+            Contents = contents,
+        };
+        if (IsStackable(definition) && clean.Charges == 0 && (clean.Contents is null || clean.Contents.Count == 0))
+        {
+            var existing = inventory.Items.FirstOrDefault(e =>
+                e.ItemId == clean.ItemId
+                && (e.Contents is null || e.Contents.Count == 0)
+                && e.Charges == 0
+                && e.AttunementKey is null
+                && e.Identified == clean.Identified
+                && e.InstanceId is not null);
+            if (existing?.InstanceId is not null)
+            {
+                var list = inventory.Items.ToList();
+                list[list.IndexOf(existing)] = existing with { Quantity = existing.Quantity + clean.Quantity };
+                return new PickUpItemResult(inventory with { Items = list }, existing.InstanceId);
+            }
+        }
+
+        var newId = NextEntryId(inventory, clean.ItemId);
+        var appended = inventory.Items.Append(clean with { InstanceId = newId }).ToArray();
+        return new PickUpItemResult(inventory with { Items = appended }, newId);
+    }
+
+    /// <summary>
+    /// Gets the item size used for container max-size checks.
+    /// </summary>
+    /// <param name="entry">Inventory entry.</param>
+    /// <param name="items">Item content catalog.</param>
+    /// <returns>Effective item size.</returns>
+    public static ItemSize GetEntrySize(ItemEntry entry, IReadOnlyDictionary<string, ItemDefinition> items)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(items);
+        return GetItemSize(ResolveItem(items, entry.ItemId));
+    }
+
+    /// <summary>
+    /// Gets the carried weight of a single inventory entry, including nested contents.
+    /// </summary>
+    /// <param name="entry">Inventory entry.</param>
+    /// <param name="items">Item content catalog.</param>
+    /// <returns>Weight in pounds.</returns>
+    public static double GetEntryWeight(ItemEntry entry, IReadOnlyDictionary<string, ItemDefinition> items)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        ArgumentNullException.ThrowIfNull(items);
+        return EntryWeight(entry, items);
+    }
+
+    /// <summary>
+    /// Gets the current weight and count usage of a container entry.
+    /// </summary>
+    /// <param name="containerEntry">Container inventory entry.</param>
+    /// <param name="items">Item content catalog.</param>
+    /// <returns>Container usage.</returns>
+    public static ContainerUsage GetContainerUsage(ItemEntry containerEntry, IReadOnlyDictionary<string, ItemDefinition> items)
+    {
+        ArgumentNullException.ThrowIfNull(containerEntry);
+        ArgumentNullException.ThrowIfNull(items);
+        var contents = containerEntry.Contents ?? Array.Empty<ItemEntry>();
+        return new ContainerUsage(
+            contents.Sum(content => SafeEntryWeight(content, items)),
+            contents.Sum(content => content.Quantity));
+    }
+
+    /// <summary>
+    /// Determines whether two item entries carry identical item state for stack/buyback matching,
+    /// ignoring quantity, instance id, and attunement key.
+    /// </summary>
+    /// <param name="first">First entry.</param>
+    /// <param name="second">Second entry.</param>
+    /// <returns>True when item id and stateful fields match.</returns>
+    public static bool EntriesHaveSameState(ItemEntry first, ItemEntry second)
+    {
+        ArgumentNullException.ThrowIfNull(first);
+        ArgumentNullException.ThrowIfNull(second);
+        if (!string.Equals(first.ItemId, second.ItemId, StringComparison.OrdinalIgnoreCase)
+            || first.Charges != second.Charges
+            || first.Identified != second.Identified)
+        {
+            return false;
+        }
+
+        return ContentsEqual(first.Contents, second.Contents);
+    }
+
+    private static bool ContentsEqual(IReadOnlyList<ItemEntry>? first, IReadOnlyList<ItemEntry>? second)
+    {
+        var firstList = first ?? Array.Empty<ItemEntry>();
+        var secondList = second ?? Array.Empty<ItemEntry>();
+        if (firstList.Count != secondList.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < firstList.Count; i++)
+        {
+            if (!EntriesHaveSameState(firstList[i], secondList[i]) || firstList[i].Quantity != secondList[i].Quantity)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static IReadOnlyList<ItemEntry> RemapContents(
+        IReadOnlyList<ItemEntry> contents,
+        InventoryState inventory)
+    {
+        var nextSuffixes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var existing in FlattenEntries(inventory.Items))
+        {
+            TrackEntryId(existing, nextSuffixes);
+        }
+
+        foreach (var existing in contents)
+        {
+            TrackEntryId(existing, nextSuffixes);
+        }
+
+        return contents.Select(content => RemapEntry(content, nextSuffixes)).ToArray();
+
+        static void TrackEntryId(ItemEntry entry, Dictionary<string, int> nextSuffixes)
+        {
+            var prefix = entry.ItemId + "#";
+            if (entry.InstanceId is not null && entry.InstanceId.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                var suffix = int.TryParse(entry.InstanceId[prefix.Length..], out var parsed) ? parsed : 0;
+                nextSuffixes[entry.ItemId] = Math.Max(nextSuffixes.GetValueOrDefault(entry.ItemId), suffix);
+            }
+
+            if (entry.Contents is not null)
+            {
+                foreach (var nested in entry.Contents)
+                {
+                    TrackEntryId(nested, nextSuffixes);
+                }
+            }
+        }
+
+        static ItemEntry RemapEntry(ItemEntry entry, Dictionary<string, int> nextSuffixes)
+        {
+            var next = nextSuffixes.GetValueOrDefault(entry.ItemId) + 1;
+            nextSuffixes[entry.ItemId] = next;
+            var nested = entry.Contents?.Select(content => RemapEntry(content, nextSuffixes)).ToArray();
+            return entry with
+            {
+                InstanceId = $"{entry.ItemId}#{next}",
+                AttunementKey = null,
+                Contents = nested,
+            };
+        }
     }
 
     /// <summary>

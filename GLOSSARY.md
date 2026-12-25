@@ -150,6 +150,16 @@
 
 **Container**: An item that holds other Inventory entries within structured capacity and nesting rules; it may be ordinary or extradimensional.
 
+**Inventory Browser**: Session-scoped TUI inventory view supporting search, filter presets, sorting, item details with equipped comparisons, and contextual item actions; containers open into a dedicated capacity-aware view.
+
+**Item Detail Message**: Server-derived canonical item presentation data (`GameItemDetailMessage`) attached to inventory, equipped, merchant stock, sellable, and buyback entries for inspection, sorting, and comparison without client-side rule derivation.
+
+**Equip Swap**: Atomic equipment replacement performed when equipping into an occupied allowed slot or resolving a two-handed/off-hand conflict; displaced items are unequipped back into inventory and the result is re-validated by Inventory rules.
+
+**Buyback Ledger**: Per-merchant persisted list of sold item entry snapshots (exact charges, identified flag, contents, and other state; attunement cleared) with the original unit payout as buyback price; buying back restores the snapshot verbatim and never refreshes spent or degraded state.
+
+**Trade Confirmation**: Explicit confirmation required for merchant trades with quantity greater than one, total value of at least 10 gp, sale of equipped or attuned items, or any service purchase; single cheap trades execute after the quantity prompt.
+
 **Currency**: Coins in copper, silver, electrum, gold, and platinum pieces with SRD conversion rates; 50 coins weigh 1 lb unless the Weightless Coins variant is enabled.
 
 **Carrying Capacity**: The maximum weight a creature can carry based on size and Strength; dragging, lifting, or pushing weight above it limits Speed to 5 feet.

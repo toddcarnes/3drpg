@@ -37,6 +37,22 @@ public sealed class MerchantRuntimeState
 
     /// <summary>Gets current stock quantities keyed by item id.</summary>
     public Dictionary<string, int> Stock { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Gets buyback ledger entries preserving exact sold item state.</summary>
+    public List<MerchantBuybackRuntimeEntry> Buyback { get; } = new();
+}
+
+/// <summary>Runtime buyback ledger entry for a merchant.</summary>
+public sealed class MerchantBuybackRuntimeEntry
+{
+    /// <summary>Gets or sets stable ledger entry id.</summary>
+    public string BuybackId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets exact sold item entry snapshot.</summary>
+    public ItemEntry Entry { get; set; } = new ItemEntry(string.Empty);
+
+    /// <summary>Gets or sets buyback price per unit in copper pieces.</summary>
+    public int UnitPriceCopper { get; set; }
 }
 
 /// <summary>
@@ -112,7 +128,13 @@ public sealed class SessionWorldRuntime
             merchants[kvp.Key] = new MerchantRuntimeSnapshot(
                 kvp.Value.MerchantId,
                 kvp.Value.Copper,
-                new Dictionary<string, int>(kvp.Value.Stock, StringComparer.OrdinalIgnoreCase));
+                new Dictionary<string, int>(kvp.Value.Stock, StringComparer.OrdinalIgnoreCase),
+                kvp.Value.Buyback
+                    .Select(entry => new MerchantBuybackRecord(
+                        entry.BuybackId,
+                        entry.Entry,
+                        entry.UnitPriceCopper))
+                    .ToArray());
         }
 
         var jurisdictions = new Dictionary<string, JurisdictionRuntimeSnapshot>(StringComparer.OrdinalIgnoreCase);
@@ -225,6 +247,16 @@ public sealed class SessionWorldRuntime
             foreach (var stock in kvp.Value.Stock)
             {
                 merchant.Stock[stock.Key] = stock.Value;
+            }
+
+            foreach (var buyback in kvp.Value.BuybackEntries)
+            {
+                merchant.Buyback.Add(new MerchantBuybackRuntimeEntry
+                {
+                    BuybackId = buyback.BuybackId,
+                    Entry = buyback.Entry,
+                    UnitPriceCopper = buyback.UnitPriceCopper,
+                });
             }
 
             this.Merchants[kvp.Key] = merchant;

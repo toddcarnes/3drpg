@@ -922,6 +922,183 @@ public sealed class GameInventoryEntryMessage
     /// <summary>Gets or sets whether this item is cursed.</summary>
     [Key(16)]
     public bool IsCursed { get; set; }
+
+    /// <summary>Gets or sets server-derived canonical item detail for inspection and comparison.</summary>
+    [Key(17)]
+    public GameItemDetailMessage? Detail { get; set; }
+
+    /// <summary>Gets or sets whether the viewing character meets this item's attunement prerequisites.</summary>
+    [Key(18)]
+    public bool AttunementPrerequisitesMet { get; set; } = true;
+}
+
+/// <summary>Server-derived canonical item detail for inspection, sorting, and comparison.</summary>
+[MessagePackObject]
+public sealed class GameItemDetailMessage
+{
+    /// <summary>Gets or sets item type name (e.g. Weapon, Armor, Potion).</summary>
+    [Key(0)]
+    public string Type { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets item category label (weapon category, armor type, etc.).</summary>
+    [Key(1)]
+    public string Category { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets rarity name.</summary>
+    [Key(2)]
+    public string Rarity { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets value in copper pieces.</summary>
+    [Key(3)]
+    public int ValueCopper { get; set; }
+
+    /// <summary>Gets or sets unit weight in pounds.</summary>
+    [Key(4)]
+    public int Weight { get; set; }
+
+    /// <summary>Gets or sets effective item size name.</summary>
+    [Key(5)]
+    public string Size { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets allowed equipment slot int values.</summary>
+    [Key(6)]
+    public int[] AllowedSlots { get; set; } = Array.Empty<int>();
+
+    /// <summary>Gets or sets weapon damage dice expression.</summary>
+    [Key(7)]
+    public string? Damage { get; set; }
+
+    /// <summary>Gets or sets weapon damage type name.</summary>
+    [Key(8)]
+    public string? DamageType { get; set; }
+
+    /// <summary>Gets or sets versatile weapon damage dice expression.</summary>
+    [Key(9)]
+    public string? VersatileDamage { get; set; }
+
+    /// <summary>Gets or sets weapon property names.</summary>
+    [Key(10)]
+    public string[] WeaponProperties { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets weapon mastery property name.</summary>
+    [Key(11)]
+    public string? MasteryProperty { get; set; }
+
+    /// <summary>Gets or sets normal weapon range in feet.</summary>
+    [Key(12)]
+    public int? RangeNormalFeet { get; set; }
+
+    /// <summary>Gets or sets long weapon range in feet.</summary>
+    [Key(13)]
+    public int? RangeLongFeet { get; set; }
+
+    /// <summary>Gets or sets ammunition type keyword.</summary>
+    [Key(14)]
+    public string? AmmunitionType { get; set; }
+
+    /// <summary>Gets or sets armor type name.</summary>
+    [Key(15)]
+    public string? ArmorType { get; set; }
+
+    /// <summary>Gets or sets base armor class.</summary>
+    [Key(16)]
+    public int? BaseArmorClass { get; set; }
+
+    /// <summary>Gets or sets flat armor class bonus (for shields and similar items).</summary>
+    [Key(17)]
+    public int? ArmorClassBonus { get; set; }
+
+    /// <summary>Gets or sets strength requirement.</summary>
+    [Key(18)]
+    public int? StrengthRequirement { get; set; }
+
+    /// <summary>Gets or sets whether the item imposes stealth disadvantage.</summary>
+    [Key(19)]
+    public bool StealthDisadvantage { get; set; }
+
+    /// <summary>Gets or sets active item effect tags.</summary>
+    [Key(20)]
+    public string[] Effects { get; set; } = Array.Empty<string>();
+
+    /// <summary>Gets or sets whether the item requires attunement.</summary>
+    [Key(21)]
+    public bool RequiresAttunement { get; set; }
+
+    /// <summary>Gets or sets formatted attunement prerequisite.</summary>
+    [Key(22)]
+    public string? AttunementPrerequisite { get; set; }
+
+    /// <summary>Gets or sets maximum charges.</summary>
+    [Key(23)]
+    public int? MaxCharges { get; set; }
+
+    /// <summary>Gets or sets charge recharge description.</summary>
+    [Key(24)]
+    public string? Recharge { get; set; }
+
+    /// <summary>Gets or sets tool category name.</summary>
+    [Key(25)]
+    public string? ToolCategory { get; set; }
+
+    /// <summary>Gets or sets whether the item is a container.</summary>
+    [Key(26)]
+    public bool IsContainer { get; set; }
+
+    /// <summary>Gets or sets container weight capacity in pounds.</summary>
+    [Key(27)]
+    public double? ContainerCapacityWeightLb { get; set; }
+
+    /// <summary>Gets or sets current container contents weight in pounds.</summary>
+    [Key(28)]
+    public double ContainerUsedWeightLb { get; set; }
+
+    /// <summary>Gets or sets container count capacity.</summary>
+    [Key(29)]
+    public int? ContainerCapacityCount { get; set; }
+
+    /// <summary>Gets or sets current container contents count.</summary>
+    [Key(30)]
+    public int ContainerUsedCount { get; set; }
+
+    /// <summary>Gets or sets allowed item type for containers.</summary>
+    [Key(31)]
+    public string? ContainerAllowedItemType { get; set; }
+
+    /// <summary>Gets or sets maximum item size name for containers.</summary>
+    [Key(32)]
+    public string? ContainerMaxItemSize { get; set; }
+
+    /// <summary>Gets or sets whether the container is extradimensional.</summary>
+    [Key(33)]
+    public bool ContainerExtradimensional { get; set; }
+
+    /// <summary>Gets or sets whether container contents are weightless.</summary>
+    [Key(34)]
+    public bool ContainerWeightlessContents { get; set; }
+
+    /// <summary>Gets or sets magic spell id associated with the item.</summary>
+    [Key(35)]
+    public string? SpellId { get; set; }
+
+    /// <summary>Gets or sets charges per spell cast.</summary>
+    [Key(36)]
+    public int? ChargesPerCast { get; set; }
+
+    /// <summary>Gets or sets spell cast level.</summary>
+    [Key(37)]
+    public int? SpellCastLevel { get; set; }
+
+    /// <summary>Gets or sets whether the item is marked unsupported by content metadata.</summary>
+    [Key(38)]
+    public bool Unsupported { get; set; }
+
+    /// <summary>Gets or sets unsupported reason when provided.</summary>
+    [Key(39)]
+    public string? UnsupportedReason { get; set; }
+
+    /// <summary>Gets or sets item description text.</summary>
+    [Key(40)]
+    public string Description { get; set; } = string.Empty;
 }
 
 /// <summary>Equipped item summary.</summary>
@@ -943,6 +1120,10 @@ public sealed class GameEquippedItemMessage
     /// <summary>Gets or sets item name.</summary>
     [Key(3)]
     public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets server-derived canonical item detail for comparison.</summary>
+    [Key(4)]
+    public GameItemDetailMessage? Detail { get; set; }
 }
 
 /// <summary>Detailed character sheet, equipment, currency, and inventory.</summary>
@@ -1204,6 +1385,10 @@ public sealed class GameCharacterDetailResponse
     /// <summary>Gets or sets valid proficient weapons with a Mastery property available to learn.</summary>
     [Key(63)]
     public GameWeaponMasteryOptionMessage[] WeaponMasteryLearnOptions { get; set; } = Array.Empty<GameWeaponMasteryOptionMessage>();
+
+    /// <summary>Gets or sets whether the session is currently in active combat.</summary>
+    [Key(64)]
+    public bool InCombat { get; set; }
 }
 
 /// <summary>Option summary for a Weapon Mastery swap picker.</summary>

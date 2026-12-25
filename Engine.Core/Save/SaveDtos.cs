@@ -1379,6 +1379,27 @@ public sealed class MerchantRuntimeSnapshotDto
     /// <summary>Gets or sets current stock quantities.</summary>
     [Key(2)]
     public List<StringIntDto> Stock { get; set; } = new();
+
+    /// <summary>Gets or sets buyback ledger entries.</summary>
+    [Key(3)]
+    public List<MerchantBuybackEntryDto> Buyback { get; set; } = new();
+}
+
+/// <summary>Merchant buyback ledger entry DTO.</summary>
+[MessagePackObject]
+public sealed class MerchantBuybackEntryDto
+{
+    /// <summary>Gets or sets stable buyback entry id.</summary>
+    [Key(0)]
+    public string BuybackId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets exact sold item entry snapshot.</summary>
+    [Key(1)]
+    public ItemEntryDto Entry { get; set; } = new();
+
+    /// <summary>Gets or sets buyback price per unit in copper pieces.</summary>
+    [Key(2)]
+    public int UnitPriceCopper { get; set; }
 }
 
 /// <summary>Jurisdiction runtime snapshot DTO.</summary>
