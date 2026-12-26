@@ -229,8 +229,15 @@ public sealed class CombatExperienceTests : IDisposable
             wizardInventory = InventoryRules.Unequip(wizardInventory, offhand.EntryId);
         }
 
+        // Entering collapsed-watchtower auto-starts its entry encounter and can damage or down the
+        // wizard depending on random initiative/attack rolls; normalize the character before
+        // installing the deterministic combat states this test drives.
         var wizardWithUpcast = wizard with
         {
+            CurrentHp = wizard.MaxHp,
+            TemporaryHp = 0,
+            IsDead = false,
+            ActiveEffects = Array.Empty<ActiveEffect>(),
             Inventory = wizardInventory,
             Spellcasting = wizard.Spellcasting with { SlotsRemaining = slotsWithUpcast },
         };
@@ -387,6 +394,8 @@ public sealed class CombatExperienceTests : IDisposable
         {
             PlayerId = profile.PlayerId,
             DisplayName = profile.DisplayName,
+            // Use a scene without an enter-scene encounter trigger so starting the lobby cannot
+            // damage or down the wizard before this test replaces the active combat state.
             Settings = new LobbySettingsMessage { Name = "Combat Actions Table", WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" }, SceneId = "collapsed-watchtower" },
         }));
         Assert.IsType<LobbyStateUpdatedEvent>(await client.SendAsync(new AssignLobbyCharacterRequest
@@ -425,10 +434,15 @@ public sealed class CombatExperienceTests : IDisposable
 
         var prepared = wizard.Spellcasting.PreparedSpells.Append("fireball").Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         var slots = new Dictionary<int, int>(wizard.Spellcasting.SlotsRemaining) { [3] = 1 };
+        // Entering collapsed-watchtower auto-starts its entry encounter; clear any damage or
+        // conditions it left on the wizard before installing this test's deterministic combats.
         var wizardWithFireball = wizard with
         {
             CurrentHp = 50,
             MaxHp = 50,
+            TemporaryHp = 0,
+            IsDead = false,
+            ActiveEffects = Array.Empty<ActiveEffect>(),
             Inventory = wizardInventory,
             Spellcasting = wizard.Spellcasting with { PreparedSpells = prepared, SlotsRemaining = slots },
         };
