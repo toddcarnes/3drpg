@@ -7,7 +7,7 @@ Thank you for contributing to 3DRPG!
 - **C# 12+ / .NET 8** — Use modern language features (`LangVersion=latest`, `TargetFramework=net8.0`).
 - **Analyzers & StyleCop** — `Microsoft.CodeAnalysis.NetAnalyzers` and `StyleCop.Analyzers` are enabled with `TreatWarningsAsErrors=true` in `Directory.Build.props`. Builds must pass with **0 warnings and 0 errors**.
 - **Nullable** — Enabled project-wide (`<Nullable>enable</Nullable>`).
-- **Documentation** — Public APIs should have clear XML docs where helpful; keep domain terms aligned with [GLOSSARY.md](GLOSSARY.md).
+- **Documentation** - Public APIs (`Engine.Core`, `Engine.Protocol`, `Engine.Server` public surface) **must** have XML documentation comments; missing public XML docs are build errors (`CS1591` is no longer suppressed and `TreatWarningsAsErrors=true`). Keep domain terms aligned with [GLOSSARY.md](GLOSSARY.md), and regenerate the checked-in [Engine API Reference](docs/api/README.md) with `pwsh ./scripts/generate-api-reference.ps1` when the public API or its XML docs change. Do not edit files under `docs/api/` by hand. Published NuGet packages are `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol`; pre-release API compatibility is not guaranteed.
 
 ## Branching & Merging
 
@@ -47,10 +47,11 @@ Closes #8
 2. Write unit, property-based, or integration tests for new functionality.
 3. Ensure `dotnet build RPGEngine.slnx -c Release`, `ContentPipeline`, and `dotnet test RPGEngine.slnx -c Release` all pass.
 4. If you changed `Engine.Protocol`, server dispatch (`GameServerRuntime.HandleAsync`), or protocol documentation, run `pwsh ./scripts/verify-protocol-docs.ps1` and keep `docs/protocol-guide.md`, ADR 0006, and `GLOSSARY.md` in sync with any `ProtocolRevision`/`SchemaFingerprint` update. The script runs in CI on Linux, Windows, and macOS and catches structural/contract drift automatically; narrative behavior changes (error codes, push routing, defaults, visibility, flows) still require manual review against the protocol guide's Section 22.2 checklist.
-5. Ensure `Engine.Core` line coverage stays at or above the 75% CI floor (`./scripts/check-coverage.ps1`).
-6. Open a PR with a description linking the relevant issue.
-7. Wait for review and green CI across Linux, Windows, and macOS.
-8. Merge to `main` using a true merge commit (`git merge --no-ff`).
+5. If you changed a public API or XML documentation comment, regenerate and verify the checked-in Engine API Reference: `pwsh ./scripts/generate-api-reference.ps1` (writes `docs/api/`) and `pwsh ./scripts/generate-api-reference.ps1 -Check` (CI gate). Do not edit `docs/api/` by hand.
+6. Ensure `Engine.Core` line coverage stays at or above the 75% CI floor (`./scripts/check-coverage.ps1`).
+7. Open a PR with a description linking the relevant issue.
+8. Wait for review and green CI across Linux, Windows, and macOS.
+9. Merge to `main` using a true merge commit (`git merge --no-ff`).
 
 ## Testing
 
@@ -67,6 +68,12 @@ pwsh ./scripts/check-coverage.ps1 -ResultsDirectory TestResults -PackageName Eng
 Verify protocol guide/documentation drift (requires a built `Engine.Protocol`/`Engine.Server` Release output; the helper project builds automatically):
 ```bash
 pwsh ./scripts/verify-protocol-docs.ps1
+```
+
+Regenerate or verify the Engine API Reference (built from the Release XML documentation of `Engine.Core`, `Engine.Protocol`, and `Engine.Server`; the generator project builds automatically):
+```powershell
+pwsh ./scripts/generate-api-reference.ps1
+pwsh ./scripts/generate-api-reference.ps1 -Check
 ```
 
 ## Architecture Decisions

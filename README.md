@@ -87,6 +87,12 @@ Verify protocol guide and documentation drift (also run in CI on Linux, Windows,
 pwsh ./scripts/verify-protocol-docs.ps1
 ```
 
+Verify the generated C# API reference matches the XML documentation on the public API surface (also run in CI on Linux, Windows, and macOS):
+
+```powershell
+pwsh ./scripts/generate-api-reference.ps1 -Check
+```
+
 ## Content Pipeline
 
 The content pipeline validates all built-in **Content Packs** (`Content/Base/`, `Content/Campaigns/`, `Content/Mods/`) against JSON Schemas (`Content/Schemas/`, Draft-07 / 2020-12, **37** content types plus the pack manifest schema), runs cross-reference and domain-rule checks, and compiles them to MessagePack and `.3drpgpack` archives under `Content/Compiled/`:
@@ -118,8 +124,10 @@ dotnet publish Tools.ModTool/Tools.ModTool.csproj -c Release /p:PublishProfile=w
 ```
 
 GitHub Actions workflows:
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — Cross-platform build, content validation, tests, coverage gate, and build artifacts on `ubuntu-latest`, `windows-latest`, and `macos-latest`.
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — Cross-platform build, documentation/API-reference verification, content validation, tests, coverage gate, and build artifacts on `ubuntu-latest`, `windows-latest`, and `macos-latest`.
 - [`.github/workflows/release.yml`](.github/workflows/release.yml) — Tagging `v*` builds all platform archives and NuGet packages and creates a **Draft** GitHub Release with `SHA256SUMS.txt`. Publishing the release pushes strong-named `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol` packages to NuGet.org (when `NUGET_API_KEY` is configured).
+
+Published NuGet packages are `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol`. Both are pre-release (`0.1.x`), so pre-release API compatibility is not guaranteed; see the [Engine API Reference](docs/api/README.md).
 
 ## Configuration
 
@@ -144,8 +152,10 @@ Engine.Server --data-dir D:\Games\3drpg-data
 - [GLOSSARY.md](GLOSSARY.md) — Shared domain terminology and canonical definitions
 - [docs/protocol-guide.md](docs/protocol-guide.md) — Language-agnostic Client/Server Protocol Guide for third-party clients (framing, frozen protocol-version handshake, MessagePack envelope, message catalog, flows, projection, visibility, errors, client tips)
 - [docs/modding-guide.md](docs/modding-guide.md) — Modding & Content Authoring Guide (Content Pack manifests, load order, JSON schema/content-type reference, ContentPipeline validation/compilation, procedural generator packs, world creation/export, and mod tooling status)
+- [docs/api/README.md](docs/api/README.md) — Generated Engine API Reference for the public C# API of `Engine.Core`, `Engine.Protocol`, and `Engine.Server` (built from XML documentation comments; regenerate with `pwsh ./scripts/generate-api-reference.ps1`)
 - [scripts/verify-protocol-docs.ps1](scripts/verify-protocol-docs.ps1) — Cross-platform drift check for the protocol guide and top-level docs (run `pwsh ./scripts/verify-protocol-docs.ps1`; also run in CI on Linux, Windows, and macOS)
-- [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0035)
+- [scripts/generate-api-reference.ps1](scripts/generate-api-reference.ps1) — Cross-platform Engine API Reference generator/check (`pwsh ./scripts/generate-api-reference.ps1` to regenerate, `-Check` to verify in CI)
+- [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0036)
 - [docs/cli-reference.md](docs/cli-reference.md) — Command-line reference for `Engine.Server`, `UI.TUI`, and developer tools
 - [docs/research/](docs/research/) — Research reports (e.g., SRD PDF parsing)
 - [docs/release-notes-template.md](docs/release-notes-template.md) — Release notes template

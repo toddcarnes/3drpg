@@ -7,9 +7,10 @@
     <!--
       Non-enforced StyleCop 1.1.118 rules (modern C# records/target-typed new/with expressions,
       documentation wording, and member ordering) are suppressed so build/server output stays clean.
-      Real compiler and analyzer warnings remain errors.
+      Real compiler and analyzer warnings remain errors, including CS1591 missing XML documentation
+      on publicly visible types and members.
     -->
-    <NoWarn>$(NoWarn);CS1591;SA0001;SA1000;SA1009;SA1011;SA1101;SA1111;SA1118;SA1122;SA1200;SA1201;SA1202;SA1204;SA1206;SA1210;SA1313;SA1407;SA1408;SA1413;SA1503;SA1513;SA1515;SA1600;SA1602;SA1623;SA1629;SA1633;SA1636;SA1642</NoWarn>
+    <NoWarn>$(NoWarn);SA0001;SA1000;SA1009;SA1011;SA1101;SA1111;SA1118;SA1122;SA1200;SA1201;SA1202;SA1204;SA1206;SA1210;SA1313;SA1407;SA1408;SA1413;SA1503;SA1513;SA1515;SA1600;SA1602;SA1623;SA1629;SA1633;SA1636;SA1642</NoWarn>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <LangVersion>latest</LangVersion>
     <AnalysisLevel>latest</AnalysisLevel>

@@ -44,6 +44,10 @@ jobs:
       - name: Build
         run: dotnet build RPGEngine.slnx --no-restore -c Release
 
+      - name: Verify API reference
+        shell: pwsh
+        run: ./scripts/generate-api-reference.ps1 -Check
+
       - name: Validate and compile content
         run: dotnet run --project ContentPipeline/ContentPipeline.csproj --no-build -c Release -- Content Content/Compiled
 

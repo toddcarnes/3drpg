@@ -23,6 +23,13 @@ public enum LanguageCategory
 /// <summary>
 /// Structured language definition from the SRD Standard or Rare tables (or mod content).
 /// </summary>
+/// <param name="Id">Stable language id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Description of the language.</param>
+/// <param name="Category">Standard or rare language category.</param>
+/// <param name="Origin">Optional origin or script description.</param>
+/// <param name="Dialects">Optional dialect names.</param>
+/// <param name="BuiltIn">Whether the language is part of the built-in SRD base content.</param>
 public sealed record LanguageDefinition(
     string Id,
     string Name,
@@ -38,6 +45,10 @@ public sealed record LanguageDefinition(
 /// or background. Items reference <see cref="ItemDefinition"/> by id; currency is
 /// tracked in copper pieces.
 /// </summary>
+/// <param name="Id">Option id (for example A or B).</param>
+/// <param name="Label">Display label for the option.</param>
+/// <param name="Items">Items granted by the option.</param>
+/// <param name="CurrencyCp">Currency granted by the option in copper pieces.</param>
 public sealed record EquipmentOption(
     string Id,
     string Label,
@@ -48,6 +59,9 @@ public sealed record EquipmentOption(
 /// An item granted by an equipment option. Quantity is the number of copies;
 /// Note preserves source parentheticals such as "prayers" or "same as above".
 /// </summary>
+/// <param name="ItemId">Referenced item id.</param>
+/// <param name="Quantity">Number of copies granted.</param>
+/// <param name="Note">Optional source parenthetical note.</param>
 public sealed record EquipmentItem(
     string ItemId,
     int Quantity,
@@ -56,6 +70,23 @@ public sealed record EquipmentItem(
 /// <summary>
 /// Class definition (Fighter, Wizard, etc.)
 /// </summary>
+/// <param name="Id">Stable class id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Class description.</param>
+/// <param name="HitDie">Hit die size (for example 10 for d10).</param>
+/// <param name="PrimaryAbility">Primary ability for the class.</param>
+/// <param name="SavingThrowProficiencies">Saving throw proficiencies.</param>
+/// <param name="SkillOptions">Skill ids available for class skill choices.</param>
+/// <param name="SkillChoices">Number of class skill choices.</param>
+/// <param name="WeaponProficiencies">Weapon proficiency ids or groupings.</param>
+/// <param name="ToolProficiencies">Tool proficiencies or choices.</param>
+/// <param name="ArmorTraining">Armor training categories.</param>
+/// <param name="StartingEquipment">Selectable starting equipment options.</param>
+/// <param name="LevelFeatures">Class features keyed by class level.</param>
+/// <param name="Spellcasting">Optional spellcasting rules for the class.</param>
+/// <param name="Subclasses">Optional subclasses available to the class.</param>
+/// <param name="ChoiceOptionSets">Optional named option sets used by class features.</param>
+/// <param name="Resources">Optional class resource pools.</param>
 public sealed record ClassDefinition(
     string Id,
     string Name,
@@ -90,9 +121,6 @@ public sealed record ClassResourceDefinition(
     IReadOnlyDictionary<int, int>? MaxByLevel = null);
 
 /// <summary>
-/// Features gained at a specific class level
-/// </summary>
-/// <summary>
 /// Structured tool proficiency grant or choice reference.
 /// </summary>
 /// <param name="ToolId">Specific tool item/proficiency id.</param>
@@ -105,6 +133,13 @@ public sealed record ToolProficiencyReference(
     IReadOnlyList<string>? AnyCategory = null,
     int? Choose = null);
 
+/// <summary>
+/// Features, proficiency bonus, and optional spell slots gained at a specific class level.
+/// </summary>
+/// <param name="Level">Class level.</param>
+/// <param name="ProficiencyBonus">Proficiency bonus at this class level.</param>
+/// <param name="Features">Features gained at this class level.</param>
+/// <param name="SpellSlots">Optional spell slots by spell level for this class level.</param>
 public sealed record ClassLevelFeatures(
     int Level,
     int ProficiencyBonus,
@@ -114,6 +149,12 @@ public sealed record ClassLevelFeatures(
 /// <summary>
 /// A class feature (Action Surge, Spellcasting, etc.)
 /// </summary>
+/// <param name="Id">Stable feature id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Player-facing description.</param>
+/// <param name="Type">Feature activation category.</param>
+/// <param name="Data">Optional legacy type-specific payload.</param>
+/// <param name="Mechanics">Optional structured feature mechanics.</param>
 public sealed record FeatureDefinition(
     string Id,
     string Name,
@@ -123,6 +164,15 @@ public sealed record FeatureDefinition(
     ClassFeatureMechanics? Mechanics = null);
 
 /// <summary>Structured prerequisites for a selectable class option.</summary>
+/// <param name="ClassLevel">Minimum class level required.</param>
+/// <param name="CharacterLevel">Minimum total character level required.</param>
+/// <param name="RequiredOptionIds">Option ids that must already be selected.</param>
+/// <param name="RequiredFeatureIds">Feature ids that must be present.</param>
+/// <param name="Abilities">Minimum ability scores required.</param>
+/// <param name="AbilityChoices">Abilities that may satisfy the ability prerequisite.</param>
+/// <param name="AbilityChoiceMinimum">Minimum combined score for the chosen abilities.</param>
+/// <param name="RequiresSpellcasting">Whether the character must have the Spellcasting feature.</param>
+/// <param name="PrerequisiteText">Optional display text for complex prerequisites.</param>
 public sealed record ChoiceOptionPrerequisites(
     int? ClassLevel = null,
     int? CharacterLevel = null,
@@ -135,6 +185,15 @@ public sealed record ChoiceOptionPrerequisites(
     string? PrerequisiteText = null);
 
 /// <summary>One selectable option within a structured feature choice or option set.</summary>
+/// <param name="Id">Stable option id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Player-facing description.</param>
+/// <param name="Repeatable">Whether the option may be selected more than once.</param>
+/// <param name="Prerequisites">Optional prerequisites for selecting the option.</param>
+/// <param name="Effects">Optional legacy effect tokens.</param>
+/// <param name="SubChoices">Optional nested choice specifications.</param>
+/// <param name="DeferredMechanics">Optional note describing mechanics not yet modeled.</param>
+/// <param name="Mechanics">Optional structured option mechanics.</param>
 public sealed record ChoiceOptionDefinition(
     string Id,
     string Name,
@@ -182,6 +241,37 @@ public sealed record ChoiceOptionMechanicsDefinition(
     IReadOnlyList<string>? Effects = null);
 
 /// <summary>Unified structured choice specification (feature-level or option-scoped).</summary>
+/// <param name="Kind">Choice kind token from <see cref="ChoiceSpecKinds"/>.</param>
+/// <param name="Count">Number of picks granted by this choice.</param>
+/// <param name="Key">Optional stable choice key used to track selections.</param>
+/// <param name="Prompt">Optional display prompt.</param>
+/// <param name="DistinctAcrossInstances">Whether picks must be distinct across repeated instances.</param>
+/// <param name="OptionSetId">Option set id for option-set choices.</param>
+/// <param name="Options">Inline options for fixed-option choices.</param>
+/// <param name="SkillReferences">Allowed skill ids for skill choices.</param>
+/// <param name="SkillReferencesRestricted">Whether skill references restrict the allowed choices.</param>
+/// <param name="Grant">Optional grant token describing what the choice awards.</param>
+/// <param name="FeatCategory">Feat category filter.</param>
+/// <param name="WeaponMasteryFilter">Weapon mastery filter token.</param>
+/// <param name="SpellLists">Spell list ids that may be chosen from.</param>
+/// <param name="SpellSource">Spell source filter token.</param>
+/// <param name="SpellLevel">Exact spell level filter.</param>
+/// <param name="MinSpellLevel">Minimum spell level filter.</param>
+/// <param name="MaxSpellLevel">Maximum spell level filter.</param>
+/// <param name="AllowCantrips">Whether cantrips may be chosen.</param>
+/// <param name="RitualOnly">Whether only ritual spells may be chosen.</param>
+/// <param name="ActionCastOnly">Whether only action-cast spells may be chosen.</param>
+/// <param name="CastableOnly">Whether only currently castable spells may be chosen.</param>
+/// <param name="School">Spell school filter token.</param>
+/// <param name="DamageTypes">Allowed damage type tokens.</param>
+/// <param name="Abilities">Allowed ability tokens.</param>
+/// <param name="ToolCategories">Allowed tool category tokens.</param>
+/// <param name="LanguageCategory">Language category filter.</param>
+/// <param name="Languages">Allowed language ids.</param>
+/// <param name="AllowOwned">Whether already-owned options may be chosen.</param>
+/// <param name="DamageDealingOnly">Whether choices must deal damage.</param>
+/// <param name="AttackRollOnly">Whether choices must use an attack roll.</param>
+/// <param name="MinRangeFeet">Minimum spell range in feet.</param>
 public sealed record ChoiceSpec(
     string Kind,
     int Count = 1,
@@ -258,6 +348,30 @@ public static class ChoiceSpecKinds
     public const string Tool = "tool";
 }
 
+/// <summary>Structured runtime and choice mechanics for a class feature.</summary>
+/// <param name="Kind">Mechanic kind token (passive, active, triggered, choice, ...).</param>
+/// <param name="Activation">Optional action cost token.</param>
+/// <param name="Trigger">Optional trigger token.</param>
+/// <param name="Resource">Optional resource id consumed by the feature.</param>
+/// <param name="Uses">Optional number of uses per rest.</param>
+/// <param name="Recharge">Optional recharge timing token.</param>
+/// <param name="Effects">Optional structured effect tokens.</param>
+/// <param name="RequiresChoice">Whether using the feature grants a choice.</param>
+/// <param name="ChoiceKind">Optional legacy choice kind token.</param>
+/// <param name="ChoiceCount">Optional legacy number of choices.</param>
+/// <param name="ChoiceOptions">Optional legacy inline option ids.</param>
+/// <param name="ChoiceFilter">Optional legacy choice filter token.</param>
+/// <param name="GrantedLanguages">Optional language ids granted by the feature.</param>
+/// <param name="SkillReferences">Optional allowed skill ids.</param>
+/// <param name="ToolReferences">Optional allowed tool ids or categories.</param>
+/// <param name="Unsupported">Whether this feature contains mechanics the runtime does not model.</param>
+/// <param name="UnsupportedReason">Reason the feature is marked unsupported.</param>
+/// <param name="Notes">Optional implementation notes.</param>
+/// <param name="ChoiceGrant">Optional grant token awarded by the feature's choice.</param>
+/// <param name="SkillReferencesRestricted">Whether skill references restrict choices.</param>
+/// <param name="ChoiceSpec">Optional primary structured choice specification.</param>
+/// <param name="ChoiceSpecs">Optional additional structured choice specifications.</param>
+/// <param name="RestSwappable">Whether the feature's selection can be swapped on a rest.</param>
 public sealed record ClassFeatureMechanics(
     string Kind,
     string? Activation = null,
@@ -283,18 +397,34 @@ public sealed record ClassFeatureMechanics(
     IReadOnlyList<ChoiceSpec>? ChoiceSpecs = null,
     bool RestSwappable = false);
 
+/// <summary>Activation category of a class feature.</summary>
 public enum FeatureType
 {
+    /// <summary>Always-active passive feature.</summary>
     Passive,
+
+    /// <summary>Feature activated as an action or other active cost.</summary>
     Active,
+
+    /// <summary>Feature used as a reaction to a trigger.</summary>
     Reaction,
+
+    /// <summary>Feature that grants or supports spellcasting.</summary>
     Spellcasting,
-    Resource // Uses limited resource (Channel Divinity, etc.)
+
+    /// <summary>Feature backed by a limited resource pool such as Channel Divinity.</summary>
+    Resource, // Uses limited resource (Channel Divinity, etc.)
 }
 
 /// <summary>
 /// Subclass (Martial Archetype, Arcane Tradition, etc.)
 /// </summary>
+/// <param name="Id">Stable subclass id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Player-facing description.</param>
+/// <param name="AvailableAtLevel">Class level at which the subclass is chosen.</param>
+/// <param name="LevelFeatures">Subclass features keyed by class level.</param>
+/// <param name="ChoiceOptionSets">Optional named option sets used by subclass choices.</param>
 public sealed record SubclassDefinition(
     string Id,
     string Name,
@@ -306,6 +436,13 @@ public sealed record SubclassDefinition(
 /// <summary>
 /// Spellcasting information for a class
 /// </summary>
+/// <param name="SpellcastingAbility">Ability used for spell attacks and save DCs.</param>
+/// <param name="PreparesSpells">Whether the class prepares spells (wizard/cleric) rather than knowing them (sorcerer).</param>
+/// <param name="CantripsKnownAtLevel1">Number of cantrips known at class level 1.</param>
+/// <param name="SpellsKnownByLevel">Known or prepared spell count keyed by class level.</param>
+/// <param name="SpellSlotsByLevel">Spell slots keyed by class level and then spell level.</param>
+/// <param name="CantripsKnownByLevel">Optional cantrips-known progression keyed by class level.</param>
+/// <param name="InvocationsKnownByLevel">Optional invocation quota progression keyed by class level (warlock).</param>
 public sealed record SpellcastingInfo(
     Ability SpellcastingAbility,
     bool PreparesSpells, // Wizard/Cleric prepare, Sorcerer knows
@@ -318,6 +455,15 @@ public sealed record SpellcastingInfo(
 /// <summary>
 /// Species definition (Human, Elf, etc.)
 /// </summary>
+/// <param name="Id">Stable species id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Player-facing description.</param>
+/// <param name="AbilityScoreIncreases">Ability score increases granted by the species.</param>
+/// <param name="Speed">Walking speed in feet.</param>
+/// <param name="Size">Creature size category.</param>
+/// <param name="Languages">Language ids known by default.</param>
+/// <param name="Traits">Species traits.</param>
+/// <param name="Lineages">Optional selectable lineages.</param>
 public sealed record SpeciesDefinition(
     string Id,
     string Name,
@@ -333,6 +479,11 @@ public sealed record SpeciesDefinition(
 /// <summary>
 /// A lineage within a species (for example Drow or Wood Elf).
 /// </summary>
+/// <param name="Id">Stable lineage id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Player-facing description.</param>
+/// <param name="AbilityScoreIncreases">Ability score increases granted by the lineage.</param>
+/// <param name="Traits">Lineage traits.</param>
 public sealed record LineageDefinition(
     string Id,
     string Name,
@@ -341,6 +492,13 @@ public sealed record LineageDefinition(
     IReadOnlyList<TraitDefinition> Traits)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Species, lineage, or monster trait definition.</summary>
+/// <param name="Id">Stable trait id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Player-facing description.</param>
+/// <param name="Type">Trait category.</param>
+/// <param name="Data">Optional legacy type-specific payload.</param>
+/// <param name="Mechanics">Optional structured trait mechanics.</param>
 public sealed record TraitDefinition(
     string Id,
     string Name,
@@ -349,6 +507,20 @@ public sealed record TraitDefinition(
     object? Data = null,
     MonsterTraitMechanics? Mechanics = null);
 
+/// <summary>Structured mechanics for a trait, including skill/tool/language grants and inline choices.</summary>
+/// <param name="Kind">Mechanic kind token.</param>
+/// <param name="Tags">Optional mechanic tags.</param>
+/// <param name="Trigger">Optional trigger token.</param>
+/// <param name="Notes">Optional implementation notes.</param>
+/// <param name="SkillReferences">Optional allowed skill ids.</param>
+/// <param name="ToolReferences">Optional allowed tool ids or categories.</param>
+/// <param name="ChoiceCount">Optional number of choices.</param>
+/// <param name="ChoiceKind">Optional legacy choice kind token.</param>
+/// <param name="ChoiceFilter">Optional legacy choice filter token.</param>
+/// <param name="GrantedLanguages">Optional language ids granted by the trait.</param>
+/// <param name="ChoiceSpec">Optional primary structured choice specification.</param>
+/// <param name="ChoiceSpecs">Optional additional structured choice specifications.</param>
+/// <param name="Effects">Optional structured effect tokens.</param>
 public sealed record MonsterTraitMechanics(
     string Kind,
     IReadOnlyList<string>? Tags = null,
@@ -364,31 +536,74 @@ public sealed record MonsterTraitMechanics(
     IReadOnlyList<ChoiceSpec>? ChoiceSpecs = null,
     IReadOnlyList<string>? Effects = null);
 
+/// <summary>Category of a trait definition.</summary>
 public enum TraitType
 {
+    /// <summary>Always-active passive trait.</summary>
     Passive,
+
+    /// <summary>Activated trait.</summary>
     Active,
+
+    /// <summary>Innate spell-like trait.</summary>
     SpellLike,
+
+    /// <summary>Trait that grants a language choice.</summary>
     Language,
+
+    /// <summary>Trait that grants skill proficiency or expertise.</summary>
     SkillProficiency,
+
+    /// <summary>Trait that grants tool proficiency.</summary>
     ToolProficiency,
+
+    /// <summary>Trait that grants weapon proficiency.</summary>
     WeaponProficiency,
-    ArmorProficiency
+
+    /// <summary>Trait that grants armor training.</summary>
+    ArmorProficiency,
 }
 
+/// <summary>Creature size category.</summary>
 public enum Size
 {
+    /// <summary>Smaller than 2 feet.</summary>
     Tiny,
+
+    /// <summary>2 to 4 feet.</summary>
     Small,
+
+    /// <summary>4 to 8 feet.</summary>
     Medium,
+
+    /// <summary>8 to 16 feet.</summary>
     Large,
+
+    /// <summary>16 to 32 feet.</summary>
     Huge,
-    Gargantuan
+
+    /// <summary>32 feet or larger.</summary>
+    Gargantuan,
 }
 
 /// <summary>
 /// Spell definition
 /// </summary>
+/// <param name="Id">Stable spell id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Rules text.</param>
+/// <param name="Level">Spell level (0 for cantrips).</param>
+/// <param name="School">Magic school.</param>
+/// <param name="CastingTime">Casting time cost.</param>
+/// <param name="Range">Range descriptor.</param>
+/// <param name="Components">Required components.</param>
+/// <param name="Duration">Duration descriptor.</param>
+/// <param name="Concentration">Whether the spell requires concentration.</param>
+/// <param name="Ritual">Whether the spell can be cast as a ritual.</param>
+/// <param name="Classes">Class ids that can cast the spell.</param>
+/// <param name="Effect">Legacy primary spell effect payload.</param>
+/// <param name="HigherLevels">Optional upcast scaling text.</param>
+/// <param name="Mechanics">Optional structured targeting/resolution/effects mechanics.</param>
 public sealed record SpellDefinition(
     string Id,
     string Name,
@@ -407,17 +622,38 @@ public sealed record SpellDefinition(
     SpellMechanics? Mechanics = null)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Target category of a spell.</summary>
 public enum SpellTargetKind
 {
+    /// <summary>The caster only.</summary>
     Self,
+
+    /// <summary>One creature.</summary>
     SingleCreature,
+
+    /// <summary>Multiple creatures.</summary>
     MultipleCreatures,
+
+    /// <summary>An area of effect.</summary>
     Area,
+
+    /// <summary>A touched creature or object.</summary>
     Touch,
+
+    /// <summary>An unattended object.</summary>
     Object,
+
+    /// <summary>A chosen point or location.</summary>
     Location,
 }
 
+/// <summary>Structured targeting specification for a spell.</summary>
+/// <param name="Kind">Target category.</param>
+/// <param name="Shape">Optional area shape token (sphere, cone, cube, line, ...).</param>
+/// <param name="SizeFeet">Optional area size in feet.</param>
+/// <param name="CanTargetSelf">Whether the caster may include themselves.</param>
+/// <param name="TargetFilter">Optional target filter token.</param>
+/// <param name="MaxTargets">Optional maximum number of targets.</param>
 public sealed record SpellTargeting(
     SpellTargetKind Kind,
     string? Shape = null,
@@ -426,14 +662,28 @@ public sealed record SpellTargeting(
     string? TargetFilter = null,
     int? MaxTargets = null);
 
+/// <summary>Resolution mode of a spell.</summary>
 public enum SpellResolutionKind
 {
+    /// <summary>Resolves without an attack roll or save.</summary>
     Automatic,
+
+    /// <summary>Resolves with a spell attack roll.</summary>
     AttackRoll,
+
+    /// <summary>Targets make a saving throw.</summary>
     SavingThrow,
+
+    /// <summary>Resolves with an ability check.</summary>
     AbilityCheck,
 }
 
+/// <summary>Structured resolution rules for a spell.</summary>
+/// <param name="Kind">Resolution mode.</param>
+/// <param name="SaveAbility">Ability used for the saving throw, when applicable.</param>
+/// <param name="AttackType">Attack type token (melee or ranged), when applicable.</param>
+/// <param name="HalfOnSuccess">Whether a successful save halves damage.</param>
+/// <param name="CheckSkill">Skill id used for ability-check resolution, when applicable.</param>
 public sealed record SpellResolution(
     SpellResolutionKind Kind,
     Ability? SaveAbility = null,
@@ -441,6 +691,16 @@ public sealed record SpellResolution(
     bool HalfOnSuccess = false,
     string? CheckSkill = null);
 
+/// <summary>One structured spell effect entry (damage, healing, condition, or utility).</summary>
+/// <param name="Kind">Effect kind token.</param>
+/// <param name="Dice">Optional dice expression for the effect.</param>
+/// <param name="DamageType">Optional damage type for damage effects.</param>
+/// <param name="ConditionId">Optional condition id applied by the effect.</param>
+/// <param name="ScalingDice">Optional per-slot upcast dice or scaling expression.</param>
+/// <param name="ScalingBaseLevel">Optional base spell level for scaling calculations.</param>
+/// <param name="Ability">Optional ability token used by the effect.</param>
+/// <param name="UtilityTag">Optional utility tag describing non-numeric behavior.</param>
+/// <param name="Notes">Optional implementation notes.</param>
 public sealed record StructuredSpellEffect(
     string Kind,
     string? Dice = null,
@@ -453,6 +713,12 @@ public sealed record StructuredSpellEffect(
 
     string? Notes = null);
 
+/// <summary>Structured mechanical definition of a spell's targeting, resolution, and effects.</summary>
+/// <param name="Targeting">Targeting specification.</param>
+/// <param name="Resolution">Resolution specification.</param>
+/// <param name="Effects">Ordered effect entries.</param>
+/// <param name="Unsupported">Whether the spell uses mechanics the runtime cannot execute.</param>
+/// <param name="UnsupportedReason">Reason the spell is marked unsupported.</param>
 public sealed record SpellMechanics(
     SpellTargeting Targeting,
     SpellResolution Resolution,
@@ -460,116 +726,252 @@ public sealed record SpellMechanics(
     bool Unsupported = false,
     string? UnsupportedReason = null);
 
+/// <summary>Magic school of a spell.</summary>
 public enum School
 {
+    /// <summary>Protective and warding magic.</summary>
     Abjuration,
+
+    /// <summary>Summoning and teleportation magic.</summary>
     Conjuration,
+
+    /// <summary>Knowledge and foresight magic.</summary>
     Divination,
+
+    /// <summary>Mind-affecting magic.</summary>
     Enchantment,
+
+    /// <summary>Elemental and energy magic.</summary>
     Evocation,
+
+    /// <summary>Sensory and deceptive magic.</summary>
     Illusion,
+
+    /// <summary>Life, death, and undead magic.</summary>
     Necromancy,
-    Transmutation
+
+    /// <summary>Transformation magic.</summary>
+    Transmutation,
 }
 
+/// <summary>Time required to cast a spell or use an action.</summary>
+/// <param name="Type">Unit of time.</param>
+/// <param name="Value">Number of units.</param>
 public sealed record CastingTime(
     ActionType Type,
     int Value = 1); // 1 action, 1 bonus action, 1 reaction, 1 minute, 1 hour, etc.
 
+/// <summary>Action or time-cost category.</summary>
 public enum ActionType
 {
+    /// <summary>Standard action.</summary>
     Action,
+
+    /// <summary>Bonus action.</summary>
     BonusAction,
+
+    /// <summary>Reaction triggered by a condition.</summary>
     Reaction,
+
+    /// <summary>One or more minutes.</summary>
     Minute,
+
+    /// <summary>One or more hours.</summary>
     Hour,
-    Special
+
+    /// <summary>Special or narrative timing.</summary>
+    Special,
 }
 
+/// <summary>Spell or ability range descriptor.</summary>
+/// <param name="Type">Range category.</param>
+/// <param name="Value">Distance in feet or miles when applicable.</param>
 public sealed record Range(
     RangeType Type,
     int Value = 0); // Self, Touch, Feet, Miles, Sight, Unlimited
 
+/// <summary>Range category.</summary>
 public enum RangeType
 {
+    /// <summary>Affects the caster only.</summary>
     Self,
+
+    /// <summary>Requires touching the target.</summary>
     Touch,
+
+    /// <summary>Distance in feet.</summary>
     Feet,
+
+    /// <summary>Distance in miles.</summary>
     Miles,
+
+    /// <summary>Any target the caster can see.</summary>
     Sight,
+
+    /// <summary>No range limit.</summary>
     Unlimited,
-    Special
+
+    /// <summary>Special or narrative range.</summary>
+    Special,
 }
 
+/// <summary>Spell components required to cast a spell.</summary>
+/// <param name="Verbal">Whether a verbal component is required.</param>
+/// <param name="Somatic">Whether a somatic component is required.</param>
+/// <param name="Material">Whether a material component is required.</param>
+/// <param name="MaterialDescription">Description of the material component, when applicable.</param>
 public sealed record Components(bool Verbal, bool Somatic, bool Material, string? MaterialDescription = null);
 
+/// <summary>Spell or effect duration descriptor.</summary>
+/// <param name="Type">Duration unit or special semantics.</param>
+/// <param name="Value">Duration amount for round/minute/hour/day durations.</param>
+/// <param name="Concentration">Whether maintaining the effect requires concentration.</param>
 public sealed record Duration(
     DurationType Type,
     int Value = 0, // rounds, minutes, hours, days
     bool Concentration = false);
 
+/// <summary>Duration category for spells and effects.</summary>
 public enum DurationType
 {
+    /// <summary>Ends immediately after resolution.</summary>
     Instantaneous,
+
+    /// <summary>Lasts a number of rounds.</summary>
     Round,
+
+    /// <summary>Lasts a number of minutes.</summary>
     Minute,
+
+    /// <summary>Lasts a number of hours.</summary>
     Hour,
+
+    /// <summary>Lasts a number of days.</summary>
     Day,
+
+    /// <summary>Persists until dispelled.</summary>
     UntilDispelled,
+
+    /// <summary>Persists until a trigger occurs.</summary>
     UntilTriggered,
-    Special
+
+    /// <summary>Special or narrative duration.</summary>
+    Special,
 }
 
+/// <summary>Legacy spell effect payload pairing a coarse effect type with typed data.</summary>
+/// <param name="Type">Effect category.</param>
+/// <param name="Data">Type-specific effect payload such as <see cref="DamageEffect"/>.</param>
 public sealed record SpellEffect(
     EffectType Type,
     object Data); // DamageEffect, HealingEffect, ConditionEffect, etc.
 
+/// <summary>Legacy coarse category of a spell effect payload.</summary>
 public enum EffectType
 {
+    /// <summary>Deals damage.</summary>
     Damage,
+
+    /// <summary>Restores hit points.</summary>
     Healing,
+
+    /// <summary>Applies a condition.</summary>
     Condition,
+
+    /// <summary>Applies a beneficial modifier.</summary>
     Buff,
+
+    /// <summary>Applies a harmful modifier.</summary>
     Debuff,
+
+    /// <summary>Summons creatures or objects.</summary>
     Summon,
+
+    /// <summary>Moves or teleports targets.</summary>
     Teleport,
+
+    /// <summary>Non-numeric utility effect.</summary>
     Utility,
-    Area
+
+    /// <summary>Area effect marker.</summary>
+    Area,
 }
 
+/// <summary>Structured damage effect payload used by legacy spell effects.</summary>
+/// <param name="DamageDice">Damage dice expression.</param>
+/// <param name="DamageType">Damage type dealt.</param>
+/// <param name="Save">Optional saving throw configuration.</param>
 public sealed record DamageEffect(
     DiceExpression DamageDice,
     DamageType DamageType,
     SavingThrowInfo? Save = null);
 
+/// <summary>Damage type dealt or resisted.</summary>
 public enum DamageType
 {
+    /// <summary>Corrosive acid damage.</summary>
     Acid,
+
+    /// <summary>Blunt force damage.</summary>
     Bludgeoning,
+
+    /// <summary>Freezing cold damage.</summary>
     Cold,
+
+    /// <summary>Burning fire damage.</summary>
     Fire,
+
+    /// <summary>Pure magical force damage.</summary>
     Force,
+
+    /// <summary>Electrical lightning damage.</summary>
     Lightning,
+
+    /// <summary>Life-draining necrotic damage.</summary>
     Necrotic,
+
+    /// <summary>Puncturing piercing damage.</summary>
     Piercing,
+
+    /// <summary>Toxic poison damage.</summary>
     Poison,
+
+    /// <summary>Psychic mental damage.</summary>
     Psychic,
+
+    /// <summary>Divine radiant damage.</summary>
     Radiant,
+
+    /// <summary>Cutting slashing damage.</summary>
     Slashing,
-    Thunder
+
+    /// <summary>Thunderous sonic damage.</summary>
+    Thunder,
 }
 
+/// <summary>Saving throw outcome rules for a damaging effect.</summary>
+/// <param name="Ability">Ability used for the save.</param>
+/// <param name="OnSuccess">Effect applied when the save succeeds.</param>
+/// <param name="OnFailure">Effect applied when the save fails.</param>
 public sealed record SavingThrowInfo(
     Ability Ability,
     SaveEffect OnSuccess,
     SaveEffect OnFailure);
 
+/// <summary>Damage or effect outcome on a saving throw.</summary>
 public enum SaveEffect
 {
+    /// <summary>No special save modifier.</summary>
     None,
+
+    /// <summary>Half damage on a successful save.</summary>
     HalfDamage,
+
+    /// <summary>No damage or effect on a successful save.</summary>
     NoEffect,
-    Custom
+
+    /// <summary>Custom outcome handled by rules code.</summary>
+    Custom,
 }
 
 /// <summary>Coarse physical size class for container fit checks (engine convention, not SRD data).</summary>
@@ -594,6 +996,17 @@ public enum ItemSize
 /// <summary>
 /// Item definition
 /// </summary>
+/// <param name="Id">Stable item id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Rules and flavor text.</param>
+/// <param name="Type">Item category.</param>
+/// <param name="Weight">Weight in pounds.</param>
+/// <param name="Value">Value in copper pieces.</param>
+/// <param name="Rarity">Item rarity.</param>
+/// <param name="RequiresAttunement">Whether the item requires attunement.</param>
+/// <param name="Properties">Optional legacy item property sheet.</param>
+/// <param name="Mechanics">Optional structured item mechanics.</param>
+/// <param name="Size">Optional physical size class used for container checks.</param>
 public sealed record ItemDefinition(
     string Id,
     string Name,
@@ -608,6 +1021,14 @@ public sealed record ItemDefinition(
     ItemSize? Size = null)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Capacity and dimensional rules for a container item.</summary>
+/// <param name="CapacityWeightLb">Optional maximum total weight in pounds.</param>
+/// <param name="CapacityVolumeCuFt">Optional maximum volume in cubic feet.</param>
+/// <param name="Extradimensional">Whether the container has extradimensional storage.</param>
+/// <param name="WeightlessContents">Whether stored items contribute no carried weight.</param>
+/// <param name="AllowedItemType">Optional item type restriction.</param>
+/// <param name="CapacityCount">Optional maximum item count.</param>
+/// <param name="MaxItemSize">Optional maximum item size that fits inside.</param>
 public sealed record ItemContainerMechanics(
     double? CapacityWeightLb = null,
     double? CapacityVolumeCuFt = null,
@@ -617,18 +1038,44 @@ public sealed record ItemContainerMechanics(
     int? CapacityCount = null,
     ItemSize? MaxItemSize = null);
 
+/// <summary>Weapon mastery property granted by a weapon.</summary>
 public enum WeaponMasteryProperty
 {
+    /// <summary>Cleave.</summary>
     Cleave,
+
+    /// <summary>Graze.</summary>
     Graze,
+
+    /// <summary>Nick.</summary>
     Nick,
+
+    /// <summary>Push.</summary>
     Push,
+
+    /// <summary>Sap.</summary>
     Sap,
+
+    /// <summary>Slow.</summary>
     Slow,
+
+    /// <summary>Topple.</summary>
     Topple,
+
+    /// <summary>Vex.</summary>
     Vex,
 }
 
+/// <summary>Structured weapon statistics for an item.</summary>
+/// <param name="Category">Weapon category token (simple or martial, melee or ranged).</param>
+/// <param name="Damage">Damage dice expression.</param>
+/// <param name="DamageType">Damage type dealt.</param>
+/// <param name="Properties">Weapon property list.</param>
+/// <param name="RangeNormalFeet">Normal range in feet for ranged weapons.</param>
+/// <param name="RangeLongFeet">Long range in feet for ranged weapons.</param>
+/// <param name="VersatileDamage">Versatile damage dice expression.</param>
+/// <param name="AmmunitionType">Required ammunition type.</param>
+/// <param name="MasteryProperty">Weapon mastery property.</param>
 public sealed record ItemWeaponMechanics(
     string Category,
     DiceExpression? Damage = null,
@@ -640,6 +1087,12 @@ public sealed record ItemWeaponMechanics(
     string? AmmunitionType = null,
     WeaponMasteryProperty? MasteryProperty = null);
 
+/// <summary>Structured armor or shield statistics for an item.</summary>
+/// <param name="ArmorType">Armor category token.</param>
+/// <param name="BaseArmorClass">Base armor class calculation value.</param>
+/// <param name="ArmorClassBonus">Flat armor class bonus added by the item.</param>
+/// <param name="StrengthRequirement">Minimum Strength score required to wear.</param>
+/// <param name="StealthDisadvantage">Whether wearing the armor imposes Stealth disadvantage.</param>
 public sealed record ItemArmorMechanics(
     string ArmorType,
     int? BaseArmorClass = null,
@@ -658,6 +1111,14 @@ public sealed record AttunementRequirement(
     IReadOnlyList<string>? SpeciesIds = null,
     IReadOnlyList<string>? AttunedItemIds = null);
 
+/// <summary>Magic item parameters including attunement, charges, and spell casting.</summary>
+/// <param name="RequiresAttunement">Whether the item requires attunement.</param>
+/// <param name="AttunementPrerequisites">Alternative prerequisite groups for attunement.</param>
+/// <param name="MaxCharges">Maximum charges held by the item.</param>
+/// <param name="Recharge">Recharge timing token.</param>
+/// <param name="SpellId">Spell id cast by the item.</param>
+/// <param name="SpellCastLevel">Spell level used when cast from the item.</param>
+/// <param name="ChargesPerCast">Charges consumed per cast.</param>
 public sealed record ItemMagicMechanics(
     bool RequiresAttunement = false,
     IReadOnlyList<AttunementRequirement>? AttunementPrerequisites = null,
@@ -667,6 +1128,21 @@ public sealed record ItemMagicMechanics(
     int? SpellCastLevel = null,
     int? ChargesPerCast = null);
 
+/// <summary>Structured item mechanics combining slot, container, weapon, armor, magic, and tool behavior.</summary>
+/// <param name="Slot">Equipment slot token when the item can be equipped.</param>
+/// <param name="Container">Container rules when the item stores other items.</param>
+/// <param name="Weapon">Weapon statistics when the item is a weapon.</param>
+/// <param name="Armor">Armor statistics when the item is armor or a shield.</param>
+/// <param name="Magic">Magic item parameters when the item is magical.</param>
+/// <param name="Effects">Optional structured effect tokens.</param>
+/// <param name="ToolAbility">Ability id used with tool checks.</param>
+/// <param name="ToolUse">Tool use description or category token.</param>
+/// <param name="ToolCategory">Tool category id.</param>
+/// <param name="ToolProficiencyId">Tool proficiency id granted or required.</param>
+/// <param name="IsKit">Whether the item represents a bundled kit.</param>
+/// <param name="Unsupported">Whether the item uses mechanics the runtime does not model.</param>
+/// <param name="UnsupportedReason">Reason the item is marked unsupported.</param>
+/// <param name="Notes">Optional implementation notes.</param>
 public sealed record ItemMechanics(
     string? Slot = null,
     ItemContainerMechanics? Container = null,
@@ -683,47 +1159,125 @@ public sealed record ItemMechanics(
     string? UnsupportedReason = null,
     string? Notes = null);
 
+/// <summary>Broad item category used by inventory and equipment rules.</summary>
 public enum ItemType
 {
+    /// <summary>Melee or ranged weapon.</summary>
     Weapon,
+
+    /// <summary>Body armor.</summary>
     Armor,
+
+    /// <summary>Shield.</summary>
     Shield,
+
+    /// <summary>Drinkable potion.</summary>
     Potion,
+
+    /// <summary>Magic scroll.</summary>
     Scroll,
+
+    /// <summary>Wand.</summary>
     Wand,
+
+    /// <summary>Staff.</summary>
     Staff,
+
+    /// <summary>Ring.</summary>
     Ring,
+
+    /// <summary>Rod.</summary>
     Rod,
+
+    /// <summary>Wondrous item.</summary>
     WondrousItem,
+
+    /// <summary>Ammunition for ranged weapons.</summary>
     Ammunition,
+
+    /// <summary>General adventuring gear.</summary>
     AdventuringGear,
+
+    /// <summary>Artisan, gaming, musical, or other tool.</summary>
     Tool,
+
+    /// <summary>Gem or gemstone.</summary>
     Gem,
+
+    /// <summary>Art object or treasure.</summary>
     ArtObject,
+
+    /// <summary>Currency item.</summary>
     Currency,
+
+    /// <summary>Bag, chest, or other container.</summary>
     Container,
+
+    /// <summary>Mount.</summary>
     Mount,
+
+    /// <summary>Vehicle.</summary>
     Vehicle,
+
+    /// <summary>Saddle or riding tack.</summary>
     Saddle,
+
+    /// <summary>Paid service.</summary>
     Service,
+
+    /// <summary>Lifestyle expense.</summary>
     Lifestyle,
+
+    /// <summary>Food or drink.</summary>
     Food,
+
+    /// <summary>Lodging expense.</summary>
     Lodging,
+
+    /// <summary>Trinket.</summary>
     Trinket,
-    Focus
+
+    /// <summary>Spellcasting focus.</summary>
+    Focus,
 }
 
+/// <summary>Item rarity category.</summary>
 public enum Rarity
 {
+    /// <summary>Common item.</summary>
     Common,
+
+    /// <summary>Uncommon item.</summary>
     Uncommon,
+
+    /// <summary>Rare item.</summary>
     Rare,
+
+    /// <summary>Very rare item.</summary>
     VeryRare,
+
+    /// <summary>Legendary item.</summary>
     Legendary,
+
+    /// <summary>Artifact.</summary>
     Artifact,
-    Varies
+
+    /// <summary>Rarity varies by item or setting.</summary>
+    Varies,
 }
 
+/// <summary>Legacy flat item property sheet used alongside <see cref="ItemMechanics"/>.</summary>
+/// <param name="Damage">Weapon damage dice expression.</param>
+/// <param name="DamageType">Weapon damage type.</param>
+/// <param name="WeaponProperties">Weapon property list.</param>
+/// <param name="Range">Weapon range descriptor.</param>
+/// <param name="ArmorClass">Armor class value.</param>
+/// <param name="ArmorType">Armor category.</param>
+/// <param name="StrengthRequirement">Minimum Strength score required.</param>
+/// <param name="StealthDisadvantage">Whether the item imposes Stealth disadvantage.</param>
+/// <param name="Spell">Embedded spell definition for spell scrolls or similar items.</param>
+/// <param name="Charges">Number of charges.</param>
+/// <param name="ConsumedOnUse">Whether the item is consumed on use.</param>
 public sealed record ItemProperties(
     // Weapon
     DiceExpression? Damage,
@@ -740,33 +1294,89 @@ public sealed record ItemProperties(
     int? Charges,
     bool? ConsumedOnUse);
 
+/// <summary>Weapon property token.</summary>
 public enum WeaponProperty
 {
+    /// <summary>Light weapon.</summary>
     Light,
+
+    /// <summary>Heavy weapon.</summary>
     Heavy,
+
+    /// <summary>Finesse weapon.</summary>
     Finesse,
+
+    /// <summary>Reach weapon.</summary>
     Reach,
+
+    /// <summary>Thrown weapon.</summary>
     Thrown,
+
+    /// <summary>Two-handed weapon.</summary>
     TwoHanded,
+
+    /// <summary>Versatile weapon.</summary>
     Versatile,
+
+    /// <summary>Loading weapon.</summary>
     Loading,
+
+    /// <summary>Ammunition weapon.</summary>
     Ammunition,
+
+    /// <summary>Special weapon property.</summary>
     Special,
+
+    /// <summary>Combined finesse and light property.</summary>
     FinesseLight,
+
+    /// <summary>Combined light and thrown property.</summary>
     LightThrown,
 }
 
+/// <summary>Armor category.</summary>
 public enum ArmorType
 {
+    /// <summary>Light armor.</summary>
     Light,
+
+    /// <summary>Medium armor.</summary>
     Medium,
+
+    /// <summary>Heavy armor.</summary>
     Heavy,
-    Shield
+
+    /// <summary>Shield.</summary>
+    Shield,
 }
 
 /// <summary>
 /// Monster/NPC definition
 /// </summary>
+/// <param name="Id">Stable monster id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Flavor and rules description.</param>
+/// <param name="Size">Creature size category.</param>
+/// <param name="Type">Creature type.</param>
+/// <param name="Alignment">Creature alignment.</param>
+/// <param name="ArmorClass">Armor class.</param>
+/// <param name="HitPoints">Average hit points.</param>
+/// <param name="HitDice">Hit dice expression.</param>
+/// <param name="Speed">Walking speed in feet.</param>
+/// <param name="AbilityScores">Ability score block.</param>
+/// <param name="SavingThrows">Saving throw bonuses keyed by ability.</param>
+/// <param name="Skills">Skill bonuses keyed by skill id.</param>
+/// <param name="Resistances">Damage resistances.</param>
+/// <param name="Immunities">Damage immunities.</param>
+/// <param name="ConditionImmunities">Condition immunities.</param>
+/// <param name="Senses">Senses and passive perception.</param>
+/// <param name="Languages">Language ids known by the creature.</param>
+/// <param name="ChallengeRating">Challenge rating string.</param>
+/// <param name="Traits">Creature traits.</param>
+/// <param name="Actions">Available actions.</param>
+/// <param name="Reactions">Optional reactions.</param>
+/// <param name="LegendaryActions">Optional legendary actions.</param>
+/// <param name="Spellcasting">Optional innate or class spellcasting info.</param>
 public sealed record MonsterDefinition(
     string Id,
     string Name,
@@ -794,68 +1404,193 @@ public sealed record MonsterDefinition(
     SpellcastingInfo? Spellcasting = null)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Creature type for monsters and species.</summary>
 public enum CreatureType
 {
+    /// <summary>Aberration.</summary>
     Aberration,
+
+    /// <summary>Beast.</summary>
     Beast,
+
+    /// <summary>Celestial.</summary>
     Celestial,
+
+    /// <summary>Construct.</summary>
     Construct,
+
+    /// <summary>Dragon.</summary>
     Dragon,
+
+    /// <summary>Elemental.</summary>
     Elemental,
+
+    /// <summary>Fey.</summary>
     Fey,
+
+    /// <summary>Fiend.</summary>
     Fiend,
+
+    /// <summary>Giant.</summary>
     Giant,
+
+    /// <summary>Humanoid.</summary>
     Humanoid,
+
+    /// <summary>Monstrosity.</summary>
     Monstrosity,
+
+    /// <summary>Ooze.</summary>
     Ooze,
+
+    /// <summary>Plant.</summary>
     Plant,
-    Undead
+
+    /// <summary>Undead.</summary>
+    Undead,
 }
 
+/// <summary>Moral and ethical alignment.</summary>
 public enum Alignment
 {
+    /// <summary>Lawful good.</summary>
     LawfulGood,
+
+    /// <summary>Neutral good.</summary>
     NeutralGood,
+
+    /// <summary>Chaotic good.</summary>
     ChaoticGood,
+
+    /// <summary>Lawful neutral.</summary>
     LawfulNeutral,
+
+    /// <summary>Neutral.</summary>
     Neutral,
+
+    /// <summary>True neutral.</summary>
     TrueNeutral,
+
+    /// <summary>Chaotic neutral.</summary>
     ChaoticNeutral,
+
+    /// <summary>Lawful evil.</summary>
     LawfulEvil,
+
+    /// <summary>Neutral evil.</summary>
     NeutralEvil,
+
+    /// <summary>Chaotic evil.</summary>
     ChaoticEvil,
-    Unaligned
+
+    /// <summary>Unaligned.</summary>
+    Unaligned,
 }
 
+/// <summary>Damage resistances for a monster.</summary>
+/// <param name="Types">Resisted damage types.</param>
 public sealed record DamageResistances(IReadOnlyList<DamageType> Types);
+
+/// <summary>Damage immunities for a monster.</summary>
+/// <param name="Types">Immune damage types.</param>
 public sealed record DamageImmunities(IReadOnlyList<DamageType> Types);
+
+/// <summary>Condition immunities for a monster.</summary>
+/// <param name="Types">Immune conditions.</param>
 public sealed record ConditionImmunities(IReadOnlyList<Condition> Types);
 
+/// <summary>Standard SRD condition ids.</summary>
 public enum Condition
 {
+    /// <summary>Blinded.</summary>
     Blinded,
+
+    /// <summary>Charmed.</summary>
     Charmed,
+
+    /// <summary>Deafened.</summary>
     Deafened,
+
+    /// <summary>Frightened.</summary>
     Frightened,
+
+    /// <summary>Grappled.</summary>
     Grappled,
+
+    /// <summary>Incapacitated.</summary>
     Incapacitated,
+
+    /// <summary>Invisible.</summary>
     Invisible,
+
+    /// <summary>Paralyzed.</summary>
     Paralyzed,
+
+    /// <summary>Petrified.</summary>
     Petrified,
+
+    /// <summary>Poisoned.</summary>
     Poisoned,
+
+    /// <summary>Prone.</summary>
     Prone,
+
+    /// <summary>Restrained.</summary>
     Restrained,
+
+    /// <summary>Stunned.</summary>
     Stunned,
+
+    /// <summary>Unconscious.</summary>
     Unconscious,
+
+    /// <summary>Exhaustion level 1.</summary>
     Exhaustion1,
+
+    /// <summary>Exhaustion level 2.</summary>
     Exhaustion2,
+
+    /// <summary>Exhaustion level 3.</summary>
     Exhaustion3,
+
+    /// <summary>Exhaustion level 4.</summary>
     Exhaustion4,
+
+    /// <summary>Exhaustion level 5.</summary>
     Exhaustion5,
-    Exhaustion6
+
+    /// <summary>Exhaustion level 6.</summary>
+    Exhaustion6,
 }
 
 /// <summary>Structured mechanical effects of an SRD condition.</summary>
+/// <param name="Incapacitated">Whether the creature cannot take actions or reactions.</param>
+/// <param name="BreaksConcentration">Whether the condition ends concentration.</param>
+/// <param name="SpeedZero">Whether the creature's speed becomes 0.</param>
+/// <param name="CannotSpeak">Whether the creature cannot speak.</param>
+/// <param name="CannotSee">Whether the creature cannot see.</param>
+/// <param name="CannotHear">Whether the creature cannot hear.</param>
+/// <param name="DisadvantageOnInitiative">Whether initiative rolls have disadvantage.</param>
+/// <param name="AttacksFrom">Advantage state for attacks made by the creature.</param>
+/// <param name="AttacksAgainst">Advantage state for attacks made against the creature.</param>
+/// <param name="AutoFailSaves">Abilities whose saving throws automatically fail.</param>
+/// <param name="SaveDisadvantage">Abilities whose saving throws have disadvantage.</param>
+/// <param name="CheckDisadvantage">Abilities whose ability checks have disadvantage.</param>
+/// <param name="CheckAdvantage">Abilities whose ability checks have advantage.</param>
+/// <param name="AutoCritWithin5Feet">Whether hits within 5 feet are automatic critical hits.</param>
+/// <param name="ResistanceToAllDamage">Whether the creature has resistance to all damage.</param>
+/// <param name="PoisonImmunity">Whether the creature is immune to poison.</param>
+/// <param name="CannotAttackCharmer">Whether the creature cannot attack the source that charmed it.</param>
+/// <param name="CannotMoveCloserToSource">Whether the creature cannot willingly move closer to the source.</param>
+/// <param name="ConsideredHeavilyObscuredForHiding">Whether the creature is heavily obscured for hiding.</param>
+/// <param name="CrawlOnly">Whether the creature can only crawl.</param>
+/// <param name="DropsHeldItems">Whether the condition causes held items to drop.</param>
+/// <param name="Prone">Whether the creature is prone.</param>
+/// <param name="SpeedPenaltyFeet">Flat speed penalty in feet.</param>
+/// <param name="D20TestPenaltyPerLevel">D20 Test penalty per exhaustion level.</param>
+/// <param name="SpeedPenaltyFeetPerLevel">Speed penalty in feet per exhaustion level.</param>
+/// <param name="CumulativeLevels">Whether exhaustion levels accumulate.</param>
+/// <param name="DiesAtMaxLevel">Whether reaching maximum exhaustion kills the creature.</param>
 public sealed record ConditionMechanics(
     bool Incapacitated = false,
     bool BreaksConcentration = false,
@@ -886,6 +1621,10 @@ public sealed record ConditionMechanics(
     bool DiesAtMaxLevel = false);
 
 /// <summary>Structured condition definition content.</summary>
+/// <param name="Id">Stable condition id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Rules text.</param>
+/// <param name="Mechanics">Structured condition mechanics.</param>
 public sealed record ConditionDefinition(
     string Id,
     string Name,
@@ -893,8 +1632,22 @@ public sealed record ConditionDefinition(
     ConditionMechanics Mechanics)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Passive and special senses of a creature.</summary>
+/// <param name="PassivePerception">Passive Perception score.</param>
+/// <param name="Darkvision">Darkvision range in feet.</param>
+/// <param name="Blindsight">Blindsight range in feet.</param>
+/// <param name="Truesight">Truesight range in feet.</param>
 public sealed record Senses(int PassivePerception, int? Darkvision = null, int? Blindsight = null, int? Truesight = null);
 
+/// <summary>Monster, NPC, or feature action definition.</summary>
+/// <param name="Id">Stable action id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Rules text.</param>
+/// <param name="Type">Action cost category.</param>
+/// <param name="Recharge">Optional recharge threshold (5-6 for recharge 5-6).</param>
+/// <param name="Attack">Optional legacy attack payload.</param>
+/// <param name="Effect">Optional legacy spell effect payload.</param>
+/// <param name="Mechanics">Optional structured monster action mechanics.</param>
 public sealed record ActionDefinition(
     string Id,
     string Name,
@@ -905,8 +1658,31 @@ public sealed record ActionDefinition(
     SpellEffect? Effect = null,
     MonsterActionMechanics? Mechanics = null);
 
+/// <summary>One typed damage component of a monster action.</summary>
+/// <param name="Dice">Damage dice expression.</param>
+/// <param name="DamageType">Damage type dealt.</param>
+/// <param name="RequiresAdvantage">Whether the damage only applies when the attacker has advantage.</param>
 public sealed record MonsterDamagePart(string Dice, DamageType DamageType, bool RequiresAdvantage = false);
 
+/// <summary>Structured mechanics for a monster action, including attacks, saves, conditions, and recharge.</summary>
+/// <param name="Kind">Action kind token.</param>
+/// <param name="AttackBonus">Attack roll bonus.</param>
+/// <param name="IsSpellAttack">Whether the action uses a spell attack roll.</param>
+/// <param name="ReachFeet">Melee reach in feet.</param>
+/// <param name="RangeNormalFeet">Normal ranged range in feet.</param>
+/// <param name="RangeLongFeet">Long ranged range in feet.</param>
+/// <param name="Damage">Typed damage parts.</param>
+/// <param name="SaveAbility">Ability used for a saving throw, when applicable.</param>
+/// <param name="SaveDC">Saving throw DC.</param>
+/// <param name="HalfDamageOnSuccess">Whether a successful save halves damage.</param>
+/// <param name="Conditions">Condition ids applied by the action.</param>
+/// <param name="AreaShape">Area shape token.</param>
+/// <param name="AreaSizeFeet">Area size in feet.</param>
+/// <param name="RechargeMin">Minimum recharge threshold.</param>
+/// <param name="RechargeMax">Maximum recharge threshold.</param>
+/// <param name="SpellSaveDC">Spell save DC for spell-like actions.</param>
+/// <param name="SpellAttackBonus">Spell attack bonus for spell-like actions.</param>
+/// <param name="Notes">Optional implementation notes.</param>
 public sealed record MonsterActionMechanics(
     string Kind,
     int? AttackBonus = null,
@@ -927,6 +1703,12 @@ public sealed record MonsterActionMechanics(
     int? SpellAttackBonus = null,
     string? Notes = null);
 
+/// <summary>Legacy monster attack descriptor.</summary>
+/// <param name="Bonus">Attack roll bonus.</param>
+/// <param name="Range">Attack range descriptor.</param>
+/// <param name="DamageDice">Damage dice expression.</param>
+/// <param name="DamageType">Damage type dealt.</param>
+/// <param name="IsSpellAttack">Whether the attack is a spell attack.</param>
 public sealed record AttackInfo(
     int Bonus,
     Range Range,
@@ -937,6 +1719,16 @@ public sealed record AttackInfo(
 /// <summary>
 /// Background definition
 /// </summary>
+/// <param name="Id">Stable background id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Background description.</param>
+/// <param name="AbilityScores">Ability scores allowed for the background's score increases.</param>
+/// <param name="Feat">Origin feat id granted by the background.</param>
+/// <param name="SkillProficiencies">Granted skill proficiencies.</param>
+/// <param name="ToolProficiencies">Granted tool proficiencies or choices.</param>
+/// <param name="Languages">Granted language ids or language choice references.</param>
+/// <param name="Feature">Background feature definition.</param>
+/// <param name="StartingEquipment">Selectable starting equipment options.</param>
 public sealed record BackgroundDefinition(
     string Id,
     string Name,
@@ -950,17 +1742,29 @@ public sealed record BackgroundDefinition(
     IReadOnlyList<EquipmentOption> StartingEquipment)
     : ContentDefinition(Id, Name, Description);
 
-/// <summary>
-/// Feat definition
-/// </summary>
+/// <summary>Feat category used for prerequisite filtering and feat selection.</summary>
 public enum FeatCategory
 {
+    /// <summary>Origin feat.</summary>
     Origin,
+
+    /// <summary>General feat.</summary>
     General,
+
+    /// <summary>Fighting style feat.</summary>
     FightingStyle,
+
+    /// <summary>Epic boon feat.</summary>
     EpicBoon,
 }
 
+/// <summary>Prerequisites for selecting a feat.</summary>
+/// <param name="Level">Minimum character level.</param>
+/// <param name="Abilities">Minimum ability scores required.</param>
+/// <param name="AbilityChoices">Abilities that may satisfy the ability prerequisite.</param>
+/// <param name="AbilityChoiceMinimum">Minimum combined score for the chosen abilities.</param>
+/// <param name="Features">Required feature ids or feature names.</param>
+/// <param name="RequiresSpellcasting">Whether the character must have the Spellcasting feature.</param>
 public sealed record FeatPrerequisites(
     int? Level = null,
     IReadOnlyDictionary<Ability, int>? Abilities = null,
@@ -969,6 +1773,14 @@ public sealed record FeatPrerequisites(
     IReadOnlyList<string>? Features = null,
     bool RequiresSpellcasting = false);
 
+/// <summary>Feat definition with category, prerequisites, and granted benefits.</summary>
+/// <param name="Id">Stable feat id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Rules text.</param>
+/// <param name="Category">Feat category.</param>
+/// <param name="Prerequisites">Selection prerequisites.</param>
+/// <param name="Repeatable">Whether the feat may be taken more than once.</param>
+/// <param name="Benefits">Features granted by the feat.</param>
 public sealed record FeatDefinition(
     string Id,
     string Name,
@@ -979,6 +1791,15 @@ public sealed record FeatDefinition(
     IReadOnlyList<FeatureDefinition> Benefits)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Light source definition with bright and dim radii.</summary>
+/// <param name="Id">Stable light source id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Description of the light source.</param>
+/// <param name="BrightRadiusFeet">Bright light radius in feet.</param>
+/// <param name="DimRadiusFeet">Dim light radius in feet.</param>
+/// <param name="DurationMinutes">Optional burn duration in minutes.</param>
+/// <param name="Consumable">Whether the light source is consumed when used.</param>
+/// <param name="ItemId">Optional item id that provides the light source.</param>
 public sealed record LightSourceDefinition(
     string Id,
     string Name,
@@ -990,6 +1811,18 @@ public sealed record LightSourceDefinition(
     string? ItemId = null)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Trap definition with trigger, detection/disarm DCs, and effects.</summary>
+/// <param name="Id">Stable trap id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Rules text.</param>
+/// <param name="Trigger">Trigger token (for example enter-cell or open-door).</param>
+/// <param name="PassivePerceptionDC">Passive Perception DC to notice signs of the trap.</param>
+/// <param name="DetectionDC">Active search DC to detect the trap.</param>
+/// <param name="DisarmDC">DC to disarm the trap.</param>
+/// <param name="DisarmSkill">Skill id used to disarm the trap.</param>
+/// <param name="Effects">Structured effect tokens applied when triggered.</param>
+/// <param name="ResetMode">Reset behavior token (none, short-rest, long-rest, manual, ...).</param>
+/// <param name="Hidden">Whether the trap starts hidden.</param>
 public sealed record TrapDefinition(
     string Id,
     string Name,
@@ -1004,6 +1837,13 @@ public sealed record TrapDefinition(
     bool Hidden = true)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>One weighted monster entry in an encounter table.</summary>
+/// <param name="MonsterId">Monster content id.</param>
+/// <param name="Weight">Relative selection weight.</param>
+/// <param name="MinCount">Minimum group size.</param>
+/// <param name="MaxCount">Maximum group size.</param>
+/// <param name="MinLevel">Optional minimum party level.</param>
+/// <param name="MaxLevel">Optional maximum party level.</param>
 public sealed record EncounterTableEntry(
     string MonsterId,
     int Weight,
@@ -1012,6 +1852,13 @@ public sealed record EncounterTableEntry(
     int? MinLevel = null,
     int? MaxLevel = null);
 
+/// <summary>Weighted encounter table definition.</summary>
+/// <param name="Id">Stable encounter table id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Table description.</param>
+/// <param name="Entries">Weighted monster entries.</param>
+/// <param name="CheckFrequency">Encounter check frequency token (hour, travel, scene, ...).</param>
+/// <param name="TerrainTags">Optional terrain tags where this table applies.</param>
 public sealed record EncounterTableDefinition(
     string Id,
     string Name,
@@ -1021,6 +1868,17 @@ public sealed record EncounterTableDefinition(
     IReadOnlyList<string>? TerrainTags = null)
     : ContentDefinition(Id, Name, Description);
 
+/// <summary>Environmental hazard definition with optional saving throw, damage, and effects.</summary>
+/// <param name="Id">Stable hazard id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Rules text.</param>
+/// <param name="Kind">Hazard kind token.</param>
+/// <param name="SaveAbility">Ability used for the hazard save.</param>
+/// <param name="SaveDC">Saving throw DC.</param>
+/// <param name="DamageDice">Damage dice expression.</param>
+/// <param name="DamageType">Damage type dealt.</param>
+/// <param name="ExhaustionLevels">Exhaustion levels applied.</param>
+/// <param name="Effects">Optional structured effect tokens.</param>
 public sealed record HazardDefinition(
     string Id,
     string Name,
@@ -1090,8 +1948,23 @@ public sealed record SceneElevationLayer(
     IReadOnlyList<string> TerrainRows,
     IReadOnlyList<CellHeightOffset>? HeightOffsets = null);
 
+/// <summary>A light source placed on a 3D scene grid cell.</summary>
+/// <param name="LightSourceId">Light source content id.</param>
+/// <param name="X">Grid X coordinate.</param>
+/// <param name="Y">Grid Y coordinate.</param>
+/// <param name="Z">Vertical elevation layer index.</param>
+/// <param name="IsLit">Whether the light is initially lit.</param>
 public sealed record SceneLight(string LightSourceId, int X, int Y, int Z = 0, bool IsLit = true);
 
+/// <summary>A door placed on a 3D scene grid cell.</summary>
+/// <param name="Id">Unique door id within the scene.</param>
+/// <param name="X">Grid X coordinate.</param>
+/// <param name="Y">Grid Y coordinate.</param>
+/// <param name="Secret">Whether the door is secret.</param>
+/// <param name="Locked">Whether the door starts locked.</param>
+/// <param name="DetectionDC">Optional Perception DC to discover a secret door.</param>
+/// <param name="UnlockDC">Optional Thieves' Tools DC to unlock the door.</param>
+/// <param name="Z">Vertical elevation layer index.</param>
 public sealed record SceneDoor(
     string Id,
     int X,
@@ -1102,6 +1975,14 @@ public sealed record SceneDoor(
     int? UnlockDC = null,
     int Z = 0);
 
+/// <summary>Event-driven scene trigger that applies an effect when its event occurs.</summary>
+/// <param name="Id">Unique trigger id within the scene.</param>
+/// <param name="Event">Event token that activates the trigger.</param>
+/// <param name="Effect">Effect token applied by the trigger.</param>
+/// <param name="Condition">Optional condition expression for the trigger.</param>
+/// <param name="X">Optional grid X coordinate.</param>
+/// <param name="Y">Optional grid Y coordinate.</param>
+/// <param name="Z">Optional vertical elevation layer index.</param>
 public sealed record SceneTrigger(string Id, string Event, string Effect, string? Condition = null, int? X = null, int? Y = null, int? Z = null);
 
 /// <summary>Placement of a trap on a 3D scene grid cell.</summary>
@@ -1120,6 +2001,22 @@ public sealed record TerrainRuleDefinition(
     bool BlocksSight = false,
     bool ProvidesConcealment = false);
 
+/// <summary>3D-native scene definition composed of elevation layers, terrain, lights, doors, traps, and triggers.</summary>
+/// <param name="Id">Stable scene id.</param>
+/// <param name="Name">Display name.</param>
+/// <param name="Description">Scene description.</param>
+/// <param name="Width">Grid width in cells.</param>
+/// <param name="Height">Grid height in cells.</param>
+/// <param name="Layers">Elevation layers that make up the scene.</param>
+/// <param name="TerrainLegend">Terrain token to terrain name mapping.</param>
+/// <param name="Lights">Placed light sources.</param>
+/// <param name="Doors">Placed doors.</param>
+/// <param name="TrapIds">Trap content ids referenced by the scene.</param>
+/// <param name="EncounterTableId">Optional encounter table id for the scene.</param>
+/// <param name="Triggers">Event-driven scene triggers.</param>
+/// <param name="TrapPlacements">Optional explicit trap placements.</param>
+/// <param name="VerticalConnectors">Optional vertical connectors between elevation layers.</param>
+/// <param name="TerrainRules">Optional movement/sight/concealment rules keyed by terrain token.</param>
 public sealed record SceneDefinition(
     string Id,
     string Name,

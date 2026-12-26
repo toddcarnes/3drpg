@@ -4,7 +4,7 @@
 
 **Scope:** the implemented Content Pack format (`pack.json` and `.3drpgpack`), load order and override rules, the 37 content-type schemas under `Content/Schemas/`, validation and compilation with `ContentPipeline`, procedural generator-pack authoring, world creation settings, deterministic procedural world export, and the current state of mod-development tooling.
 
-**Out of scope:** the TCP/MessagePack wire protocol is owned by the [Client Protocol Guide](protocol-guide.md); the public C# API reference is tracked separately in #100; this guide is not an SRD 5.2.1 rules tutorial.
+**Out of scope:** the TCP/MessagePack wire protocol is owned by the [Client Protocol Guide](protocol-guide.md); the public C# API is documented in the [Engine API Reference](api/README.md); this guide is not an SRD 5.2.1 rules tutorial.
 
 The Content Pack, schema, and pipeline behavior described here is verified automatically in CI by the Content Pipeline step, the unit/integration test suites, and `scripts/verify-protocol-docs.ps1` (which also checks this guide's Markdown structure, links, anchors, and tables). Tooling that is designed but not yet available is called out explicitly in [Section 8](#8-mod-development-workflows-and-tooling-status).
 
