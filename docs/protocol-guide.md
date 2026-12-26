@@ -705,6 +705,8 @@ While !IsComplete:
 
 ## 6. Content Packs, Load Order & World Export
 
+For Content Pack authoring (manifests, JSON schemas, load order/overrides, `ContentPipeline`, procedural generator packs, and current tooling status), see the [Modding & Content Authoring Guide](modding-guide.md). This section documents only the protocol-visible requests, fields, and error behavior.
+
 ### 6.1 Content pack discovery
 
 `ListContentPacksRequest { PlayerId, KindFilter?, CompatibleWithCampaignId? }` returns `ListContentPacksResponse`:
@@ -5845,7 +5847,7 @@ Whenever `Engine.Protocol` or server dispatch changes:
 
 - This guide is the canonical third-party client contract for the network protocol (issue #66). It is self-contained and does not require `Engine.Core` assembly references; use the field/key tables and flows here as the wire contract.
 - **Latency compensation (decided in [#98](https://github.com/toddcarnes/3drpg/issues/98))**: client-side prediction/reconciliation and combat latency compensation are out of scope for 1.0. The protocol is server-authoritative, turn-oriented, and discrete-step (no real-time simulation tick or delta stream), so clients must not simulate unconfirmed gameplay state. Clients may locally interpolate/tween the presentation of server-confirmed positions/steps and camera/audio, treating snapshots as authoritative (see Section 1.4).
-- **Documentation split (decided in [#98](https://github.com/toddcarnes/3drpg/issues/98))**: `#66` owns only the wire/client protocol contract. Separate follow-up tasks on the main map cover a [Modding & Content Authoring Guide (#99)](https://github.com/toddcarnes/3drpg/issues/99), an [Engine API Reference (#100)](https://github.com/toddcarnes/3drpg/issues/100), and the protocol-guide drift verification script/CI step ([#101](https://github.com/toddcarnes/3drpg/issues/101)), implemented by `scripts/verify-protocol-docs.ps1` and the CI `Verify protocol documentation` step (which also runs structural checks over top-level docs such as the Modding & Content Authoring Guide and Engine API Reference when they exist). Narrative behavior changes still rely on the Section 22.2 checklist; the script automates structural and contract drift checks.
+- **Documentation split (decided in [#98](https://github.com/toddcarnes/3drpg/issues/98))**: `#66` owns only the wire/client protocol contract. The [Modding & Content Authoring Guide](modding-guide.md) (#99) documents content-pack/JSON authoring, validation, compilation, procedural generator packs, and Mod Tool workflow status separately. Remaining follow-up tasks on the main map are the [Engine API Reference (#100)](https://github.com/toddcarnes/3drpg/issues/100) and the protocol-guide drift verification script/CI step ([#101](https://github.com/toddcarnes/3drpg/issues/101)), implemented by `scripts/verify-protocol-docs.ps1` and the CI `Verify protocol documentation` step (which also runs structural checks over top-level docs including the Modding & Content Authoring Guide and the Engine API Reference when it exists). Narrative behavior changes still rely on the Section 22.2 checklist; the script automates structural and contract drift checks.
 - Procedural world content generation, campaign/mod authoring, Mod Tool UX, save file internal format, and SRD rules internals are outside this guide's contract except where their resulting wire fields/behaviors are documented above. Clients should use server snapshots/previews/exports rather than reimplementing engine internals.
 
 ---

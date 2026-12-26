@@ -56,3 +56,7 @@ The Mod Playtest & Live World Editing ticket (`#33`) lets creators enter their m
 ### Neutral
 - Full details and rationale are on the `#33` resolution comment.
 - Exact editor features/operations evolve with content schemas (#37/#31/#38/#39/#40) and ModTool (#18) prototypes.
+
+## Implementation Status (#99)
+
+As of the Modding & Content Authoring Guide (#99), this ADR remains **design-only**: playtest sessions, isolated test saves, transactional hot reload, live reconciliation, `EditBatch` preview/apply/revert, and live-edit export are not implemented in `Engine.Server`/`UI.TUI` or the protocol, and `Tools.ModTool` is still a project shell. The implemented export today is the deterministic procedural world export (ADR 0025). See [docs/modding-guide.md](../modding-guide.md) Section 8 for current vs. planned workflows.

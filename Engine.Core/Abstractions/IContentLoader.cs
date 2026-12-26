@@ -9,7 +9,7 @@ using Engine.Core.Content;
 
 /// <summary>
 /// Abstraction for loading game content (classes, species, spells, items, etc.)
-/// Implementations: JsonContentLoader (dev), MessagePackContentLoader (release).
+/// Implementation: <see cref="JsonContentLoader"/> (multi-pack or legacy JSON content root).
 /// </summary>
 public interface IContentLoader
 {

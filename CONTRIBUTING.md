@@ -84,11 +84,13 @@ Create a new ADR using [docs/adr/template.md](docs/adr/template.md).
 
 When adding new content types:
 
-1. Add a Draft-07 JSON Schema (`#/definitions/...`) to `Content/Schemas/`.
+1. Add a JSON Schema (Draft-07 or Draft 2020-12, matching neighboring schemas) to `Content/Schemas/`.
 2. Add C# models and loader support in `Engine.Core`.
 3. Add a pure validator in `Engine.Core` and wire it into `ContentPipeline`.
-4. Add content files to the appropriate pack directory (`Content/Base/<Type>/`, `Content/Campaigns/<id>/<Type>/`, or `Content/Mods/<id>/<Type>/`) and verify with `dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled`.
+4. Add content files to the appropriate pack directory (`Content/Base/<Type>/`, `Content/Campaigns/<id>/<Type>/`, or `Content/Mods/<id>/<Type>/`) and verify with `dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled` (add `--dev` at the end for validation-only mode).
 5. Add unit tests covering valid content and negative validation cases.
+
+See [docs/modding-guide.md](docs/modding-guide.md) for the authoring reference, schema/content-type tables, load-order/override rules, and validation workflow (including the fact that `ContentPipeline` schema-validates Mods but full Mod composition runs through `PackRegistry`/lobby validation).
 
 ## License
 

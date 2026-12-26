@@ -1,0 +1,10 @@
+{
+  "id": "torch",
+  "name": "Hearthfire Torch",
+  "description": "A pitch-soaked torch packed with hearth ash. It sheds Bright Light in a 25-foot radius and Dim Light for an additional 45 feet for 90 minutes.",
+  "brightRadiusFeet": 25,
+  "dimRadiusFeet": 45,
+  "durationMinutes": 90,
+  "consumable": true,
+  "itemId": "torch"
+}

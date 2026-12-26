@@ -8,9 +8,9 @@
 
 **Protocol**: The MessagePack/TCP message schema defining all Engine↔Client communication.
 
-**Client Protocol Guide**: The language-agnostic reference in `docs/protocol-guide.md` for building independent 3DRPG clients without `Engine.Core` assemblies; it documents framing, the `WireMessage` envelope, complete keyed DTO catalog, wire enum integers, request/response flows, push routing, scene projection, visibility/fog guarantees, error codes, and client rendering/implementation tips. It is the protocol-only client contract (#66); modding authoring docs and C# API reference are separate follow-ups (#99, #100).
+**Client Protocol Guide**: The language-agnostic reference in `docs/protocol-guide.md` for building independent 3DRPG clients without `Engine.Core` assemblies; it documents framing, the `WireMessage` envelope, complete keyed DTO catalog, wire enum integers, request/response flows, push routing, scene projection, visibility/fog guarantees, error codes, and client rendering/implementation tips. It is the protocol-only client contract (#66); modding/content authoring is documented separately in `docs/modding-guide.md` (#99), and the C# API reference remains a separate follow-up (#100).
 
-**Modding & Content Authoring Guide**: Follow-up documentation (#99) for content and mod authors covering content-pack manifests, load order, JSON schema/content-type reference, ContentPipeline validation/compilation, procedural generator packs, and Mod Tool workflows.
+**Modding & Content Authoring Guide**: The authoring reference in `docs/modding-guide.md` for content and mod authors (#99), covering Content Pack manifests, load order and overrides, the JSON schema/content-type reference, ContentPipeline validation/compilation, procedural generator packs, world creation settings and deterministic world export, and the current vs. planned Mod Tool/playtest workflows. The wire protocol remains owned by `docs/protocol-guide.md`.
 
 **Engine API Reference**: Follow-up documentation (#100) generated from XML documentation on the public `Engine.Core`/`Engine.Protocol` (and hosting) .NET API for C# consumers, contributors, and Mod Tool developers.
 
@@ -38,7 +38,7 @@
 
 **Pure Functional Rules Engine**: Rules implemented as pure functions `(State, Action) -> NewState` using C# pattern matching. No side effects, no mutation.
 
-**Content Pipeline**: Dev mode loads JSON directly with hot reload; Release builds compile JSON → MessagePack binary for fast loading.
+**Content Pipeline**: `ContentPipeline` validates Content Pack manifests and content JSON against schemas, runs Base/Campaign composition and cross-reference/domain checks, and in Release mode compiles packs to MessagePack tables and `.3drpgpack` archives. `--dev` is validation-only (no MessagePack/archives) and does not watch files or hot-reload a running server.
 
 ## Game Mechanics
 
@@ -392,9 +392,9 @@
 
 **NPC Template**: Structured content for generating NPCs, including species, class, role, level, equipment, disposition, schedule, and faction.
 
-**Playtest Mode**: A dev-enabled session loading selected content or mod packs and scenes for in-game testing and live editing with hot reload.
+**Playtest Mode**: A dev-enabled session loading selected content or mod packs and scenes for in-game testing and live editing with hot reload. Design accepted in ADRs 0022/0023; not yet implemented in `Engine.Server`/`UI.TUI` (see `docs/modding-guide.md` Section 8).
 
-**Live Editing**: Structured, validated edits to a running dev session from ModTool, admin tools, or console that can be exported back to mod content.
+**Live Editing**: Structured, validated edits to a running dev session from ModTool, admin tools, or console that can be exported back to mod content. Design accepted in ADRs 0022/0023; not yet implemented in `Engine.Server`/`UI.TUI` (see `docs/modding-guide.md` Section 8).
 
 **Quest Graph**: Structured quest definition of stages, objectives, transitions, branches, and outcomes used by the quest state machine.
 
@@ -486,35 +486,35 @@
 
 **Merchant Wealth**: A Merchant's content-configurable finite currency or gold budget limiting buybacks, with an optional unlimited mode.
 
-**Developer Console**: An in-game (`~`) command interface for authorized developers, admins, or hosts providing diagnostics, state/admin cheats, and dev authoring commands through a typed server command registry.
+**Developer Console**: An in-game (`~`) command interface for authorized developers, admins, or hosts providing diagnostics, state/admin cheats, and dev authoring commands through a typed server command registry. Design accepted in ADR 0022; not yet implemented in `Engine.Server`/`UI.TUI` (see `docs/modding-guide.md` Section 8).
 
-**Console Mode**: A server startup setting (`off`, `readonly`, `on`, `dev`) controlling whether console command processing and dev features are enabled.
+**Console Mode**: A server startup setting (`off`, `readonly`, `on`, `dev`) controlling whether console command processing and dev features are enabled. Design accepted in ADR 0022; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Command Registry**: An engine or server catalog of typed commands with schemas, permissions, validation, help, completion, confirmation, and result metadata.
+**Command Registry**: An engine or server catalog of typed commands with schemas, permissions, validation, help, completion, confirmation, and result metadata. Design accepted in ADR 0022; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Permission Role**: An admin or dev authority level (ServerAdmin, ModToolAdmin, Host, DevPlaytestCreator, Player) checked per command and scope.
+**Permission Role**: An admin or dev authority level (ServerAdmin, ModToolAdmin, Host, DevPlaytestCreator, Player) checked per command and scope. Design accepted in ADR 0022; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Diagnostic Command**: A read-only console command that inspects game, server, or content state with secret redaction.
+**Diagnostic Command**: A read-only console command that inspects game, server, or content state with secret redaction. Design accepted in ADR 0022; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**State/Cheat Command**: A dev/admin console command that mutates game instance state through sanctioned typed operations, optionally bypassing gameplay prerequisites but never core rules, content, config, or security.
+**State/Cheat Command**: A dev/admin console command that mutates game instance state through sanctioned typed operations, optionally bypassing gameplay prerequisites but never core rules, content, config, or security. Design accepted in ADR 0022; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Confirmation Token**: A server-issued token required to execute a destructive or high-impact console command after preview or dry-run confirmation.
+**Confirmation Token**: A server-issued token required to execute a destructive or high-impact console command after preview or dry-run confirmation. Design accepted in ADR 0022; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Audit Log**: A persisted, rotated structured record of console/admin command attempts and results with actor, command, redacted arguments, target, and result for accountability and debugging.
+**Audit Log**: A persisted, rotated structured record of console/admin command attempts and results with actor, command, redacted arguments, target, and result for accountability and debugging. Design accepted in ADR 0022; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Playtest Session**: A Dev Mode game session launched with selected content or mod packs, a scene or generated world, and invited playtesters or spectators for testing and live editing.
+**Playtest Session**: A Dev Mode game session launched with selected content or mod packs, a scene or generated world, and invited playtesters or spectators for testing and live editing. Design accepted in ADR 0023; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Dev Mode**: Server-enabled development operation allowing Playtest Sessions, Hot Reload, Live Editing, and sanctioned developer console features; disabled in production.
+**Dev Mode**: Server-enabled development operation allowing Playtest Sessions, Hot Reload, Live Editing, and sanctioned developer console features; disabled in production. Design accepted in ADRs 0022/0023; not yet implemented in `Engine.Server`/`UI.TUI` (see `docs/modding-guide.md` Section 8).
 
-**Hot Reload**: Validated transactional loading of changed content packs during a running dev session with atomic active content replacement and safe Live Reconciliation.
+**Hot Reload**: Validated transactional loading of changed content packs during a running dev session with atomic active content replacement and safe Live Reconciliation. Design accepted in ADR 0023; not yet implemented in `Engine.Server`/`UI.TUI` (`IContentLoader.ReloadAsync` exists as a loader API only; see `docs/modding-guide.md` Section 8).
 
-**Edit Batch**: A structured transaction of typed live edits to scenes, entities, NPCs, quests, or world state validated and applied or reverted atomically to a dev session.
+**Edit Batch**: A structured transaction of typed live edits to scenes, entities, NPCs, quests, or world state validated and applied or reverted atomically to a dev session. Design accepted in ADR 0023; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Test Save**: An isolated dev-session save slot separate from production campaign saves.
+**Test Save**: An isolated dev-session save slot separate from production campaign saves. Design accepted in ADR 0023; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Live Reconciliation**: Safely updating or flagging existing live entities and references when content Hot Reloads or edits apply.
+**Live Reconciliation**: Safely updating or flagging existing live entities and references when content Hot Reloads or edits apply. Design accepted in ADR 0023; not yet implemented (see `docs/modding-guide.md` Section 8).
 
-**Edit History/Checkpoint**: Stored applied Edit Batches and pre-edit snapshots enabling inspection, revert, undo, or rollback within a dev session.
+**Edit History/Checkpoint**: Stored applied Edit Batches and pre-edit snapshots enabling inspection, revert, undo, or rollback within a dev session. Design accepted in ADR 0023; not yet implemented (see `docs/modding-guide.md` Section 8).
 
 ## Technical
 

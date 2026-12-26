@@ -1,0 +1,18 @@
+{
+  "id": "hearthfire-charm",
+  "name": "Hearthfire Charm",
+  "description": "A palm-sized brass charm warmed by a coal that never cools. While attuned, the bearer can use a Bonus Action to warm a small meal or steady a frightened ally, granting advantage on the next Charisma (Persuasion) check made to calm them within the next minute.",
+  "type": "WondrousItem",
+  "weight": 0,
+  "value": 15000,
+  "rarity": "Uncommon",
+  "requiresAttunement": true,
+  "mechanics": {
+    "magic": {
+      "requiresAttunement": true
+    },
+    "effects": [
+      "utility"
+    ]
+  }
+}

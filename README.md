@@ -31,7 +31,7 @@ All clients connect to the server via **MessagePack over TCP** with length-prefi
 | `Engine.Protocol` | MessagePack message contracts and framing for network communication | .NET 8, MessagePack | Active (NuGet: `ThreeDRPG.Engine.Protocol`) |
 | `Engine.Server` | Headless game server, event-driven TCP networking, SQLite persistence | .NET 8, SQLite | Active |
 | `UI.TUI` | Terminal UI client (roguelike exploration, combat, character creation, co-op lobby) | .NET 8, Spectre.Console | Active |
-| `ContentPipeline` | Build-time JSON Schema (Draft-07) validator and pack compiler to MessagePack / `.3drpgpack` | .NET 8, NJsonSchema, MessagePack | Active |
+| `ContentPipeline` | Build-time JSON Schema (Draft-07 / 2020-12) validator and pack compiler to MessagePack / `.3drpgpack` | .NET 8, NJsonSchema, MessagePack | Active |
 | `SRDExtractor` | SRD 5.2.1 PDF parser generating structured JSON content | .NET 8, PdfPig, NJsonSchema | Active (dev tool) |
 | `Tools.ModTool` | Cross-platform mod/content editor | .NET 8, Avalonia 11, MVVM | Shell (UI planned) |
 | `UI.Godot2D` | 2D Gold Box style client | Godot 4, C# | Planned |
@@ -89,21 +89,23 @@ pwsh ./scripts/verify-protocol-docs.ps1
 
 ## Content Pipeline
 
-The content pipeline validates all built-in **Content Packs** (`Content/Base/`, `Content/Campaigns/`, `Content/Mods/`) against Draft-07 JSON Schemas (`Content/Schemas/`, **37** content types plus the pack manifest schema), runs cross-reference and domain-rule checks, and compiles them to MessagePack and `.3drpgpack` archives under `Content/Compiled/`:
+The content pipeline validates all built-in **Content Packs** (`Content/Base/`, `Content/Campaigns/`, `Content/Mods/`) against JSON Schemas (`Content/Schemas/`, Draft-07 / 2020-12, **37** content types plus the pack manifest schema), runs cross-reference and domain-rule checks, and compiles them to MessagePack and `.3drpgpack` archives under `Content/Compiled/`:
 
 ```bash
-# Release validation & MessagePack compilation
+# Release validation, MessagePack compilation & .3drpgpack packaging
 dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled
 
-# Development mode (hot reload)
-dotnet run --project ContentPipeline/ContentPipeline.csproj -- --dev
+# Validation-only mode (no MessagePack/archive output; not a watcher)
+dotnet run --project ContentPipeline/ContentPipeline.csproj -c Release -- Content Content/Compiled --dev
 ```
 
 Content packs under `Content/`:
 - **Base Rules** (`Content/Base/`): classes, species, backgrounds, feats, skills, languages, conditions, spells, items, monsters, light sources, traps, hazards, crafting recipes, services, crimes, economy policies
 - **Campaigns** (`Content/Campaigns/<id>/`): scenes, world states, dialogues, quests, localizations, factions, jurisdictions, merchants, encounter tables, loot tables, NPC templates, name tables, name cultures, worldgen themes, quest templates, and faction/jurisdiction/economy/merchant/dialogue archetypes
 - **Mods** (`Content/Mods/`): optional mod packs layered on Base Rules and Campaigns
-- **Schemas** (`Content/Schemas/`): Draft-07 content schemas and `pack.schema.json`
+- **Schemas** (`Content/Schemas/`): content schemas (Draft-07 / 2020-12) and `pack.schema.json`
+
+See [docs/modding-guide.md](docs/modding-guide.md) for the Modding & Content Authoring Guide (pack manifests, load order, schema/content-type reference, the validated example Mod, procedural generator packs, and world export).
 
 ## Publishing & Releases
 
@@ -141,6 +143,7 @@ Engine.Server --data-dir D:\Games\3drpg-data
 
 - [GLOSSARY.md](GLOSSARY.md) — Shared domain terminology and canonical definitions
 - [docs/protocol-guide.md](docs/protocol-guide.md) — Language-agnostic Client/Server Protocol Guide for third-party clients (framing, frozen protocol-version handshake, MessagePack envelope, message catalog, flows, projection, visibility, errors, client tips)
+- [docs/modding-guide.md](docs/modding-guide.md) — Modding & Content Authoring Guide (Content Pack manifests, load order, JSON schema/content-type reference, ContentPipeline validation/compilation, procedural generator packs, world creation/export, and mod tooling status)
 - [scripts/verify-protocol-docs.ps1](scripts/verify-protocol-docs.ps1) — Cross-platform drift check for the protocol guide and top-level docs (run `pwsh ./scripts/verify-protocol-docs.ps1`; also run in CI on Linux, Windows, and macOS)
 - [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0035)
 - [docs/cli-reference.md](docs/cli-reference.md) — Command-line reference for `Engine.Server`, `UI.TUI`, and developer tools

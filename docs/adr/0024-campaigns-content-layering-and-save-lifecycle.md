@@ -81,6 +81,10 @@ As the game grows from a single test dungeon to selectable campaigns (a standalo
 - **Culture-scoped name content**: `NameCultures` and `NameTables` are first-class content-pack categories loaded and validated by the content pipeline; `endless-frontier` supplies its own name tables without authored-campaign content. Name generation and persisted uniqueness are described in the ADR 0017 addendum and ADR 0025.
 - **Deterministic export & registry installation**: Procedural world export, `.3drpgpack` generation, and optional pack-registry install are specified in ADR 0025.
 
-## Addendum (#90 — Watchtower Frontier Tutorial)
+## Addendum (#90 - Watchtower Frontier Tutorial)
 
 `watchtower-frontier` is retained as the authored **Watchtower Frontier Tutorial** campaign (tags include `tutorial`/`onboarding`; see [ADR 0034](0034-watchtower-tutorial-campaign-and-starting-quests.md)). It is not the main-game default: `CoreProtectedContent.DefaultCampaignId` and `TuiSaveSlots.DefaultCampaignId` point to procedural `endless-frontier`; `TutorialCampaignId` names the authored tutorial. Legacy `Content`-root composition continues to load Base + the authored tutorial pack as a documented test/legacy convenience, and the campaign supports content-driven `startingQuestIds`.
+
+## Implementation Note (#99 - Authoring Guide)
+
+The [Modding & Content Authoring Guide](../modding-guide.md) documents the implemented Content Pack manifest, load-order/override/compatibility rules, `ContentPipeline` validation/compilation behavior (including the Mod composition boundary), the validated example Mod at `Content/Mods/example-hearthfire-charm/`, procedural generator-pack authoring, world creation/export, and the current vs. planned Mod Tool/playtest tooling status.

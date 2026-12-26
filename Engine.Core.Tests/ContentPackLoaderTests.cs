@@ -408,6 +408,33 @@ public sealed class ContentPackLoaderTests : IDisposable
         Assert.True(authoredCompat.IsCompatible);
     }
 
+    [Fact]
+    public void BuiltInExampleMod_ComposesOverBaseInAuthoredAndProceduralWorlds()
+    {
+        var contentRoot = ResolveContentRoot();
+        var packs = ContentPackLoader.DiscoverBuiltInPacks(contentRoot);
+        var basePack = packs.Single(p => p.Id == CoreProtectedContent.DefaultBasePackId);
+        var exampleMod = packs.Single(p => p.Id == "example-hearthfire-charm");
+        Assert.Equal(PackKind.Mod, exampleMod.Kind);
+        Assert.Contains(packs, p => p.Id == "example-hearthfire-charm" && p.IsBuiltIn);
+
+        foreach (var campaignId in new[] { CoreProtectedContent.DefaultProceduralCampaignId, CoreProtectedContent.TutorialCampaignId })
+        {
+            var campaign = packs.Single(p => p.Id == campaignId);
+            var composed = ContentPackLoader.Compose(new[] { basePack, campaign, exampleMod }, validateDomainRules: true);
+            Assert.True(composed.Success, string.Join("; ", composed.Errors.Select(e => e.Message)));
+            Assert.NotNull(composed.Content);
+            Assert.True(composed.Content!.Items.ContainsKey("hearthfire-charm"));
+            Assert.Equal("Hearthfire Torch", composed.Content.LightSources["torch"].Name);
+            Assert.Equal(25, composed.Content.LightSources["torch"].BrightRadiusFeet);
+            Assert.Contains(composed.Warnings, w =>
+                w.ContentType == "LightSources" &&
+                w.RecordId == "torch" &&
+                w.OverriddenPackId == CoreProtectedContent.DefaultBasePackId &&
+                w.OverridingPackId == "example-hearthfire-charm");
+        }
+    }
+
     private static string ResolveContentRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

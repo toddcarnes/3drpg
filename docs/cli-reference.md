@@ -84,7 +84,9 @@ dotnet run --project ContentPipeline -- [contentRoot] [outputDir] [--dev]
 |-------------------|---------|-------------|
 | `contentRoot` (arg 0) | `Content` | Path to the `Content/` directory containing `Schemas/`, `Base/`, `Campaigns/`, and `Mods/`. |
 | `outputDir` (arg 1) | `<contentRoot>/Compiled` | Output directory for compiled `.msgpack` tables and `.3drpgpack` archives. |
-| `--dev` | Off | Validation-only mode; skips MessagePack compilation and `.3drpgpack` packaging. |
+| `--dev` | Off | Validation-only mode; skips MessagePack compilation and `.3drpgpack` packaging. It still runs manifest/schema validation, Base/Campaign composition, and cross-reference/domain checks; it does not watch or hot-reload a running server. Positional arguments must come before `--dev`. |
+
+For authoring workflows, schema references, and examples, see the [Modding & Content Authoring Guide](modding-guide.md).
 
 ---
 

@@ -1,0 +1,18 @@
+{
+  "id": "example-hearthfire-charm",
+  "name": "Example: Hearthfire Charm",
+  "description": "Minimal sample Mod pack used by docs/modding-guide.md: adds one trinket and overrides the base torch light source.",
+  "kind": "mod",
+  "version": "1.0.0",
+  "minEngineVersion": "1.0.0",
+  "author": "3DRPG Docs",
+  "dependencies": [
+    {
+      "id": "base-srd",
+      "versionRange": ">=1.0.0"
+    }
+  ],
+  "mod": {
+    "compatibleWorldModes": ["authored", "procedural", "hybrid"]
+  }
+}

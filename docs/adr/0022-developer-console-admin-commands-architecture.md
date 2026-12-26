@@ -57,3 +57,7 @@ The In-Game Developer Console & Admin Commands ticket (`#32`) defines an in-game
 ### Neutral
 - Full details and rationale are on the `#32` resolution comment.
 - Exact command list/metadata finalized in implementation and plugin extensions; normal player social commands remain unflagged gameplay features.
+
+## Implementation Status (#99)
+
+As of the Modding & Content Authoring Guide (#99), the console platform in this ADR is **design-only**: no console command service, startup mode gate, protocol DTOs, permission enforcement, or TUI console exists in `Engine.Server`/`UI.TUI`. See [docs/modding-guide.md](../modding-guide.md) Section 8 for the current tooling status and planned workflow boundaries.

@@ -145,6 +145,19 @@
           "type": "array",
           "items": { "type": "string", "pattern": "^[a-z0-9-]+$" },
           "uniqueItems": true
+        },
+        "generatedWorldOrigin": {
+          "type": "object",
+          "required": ["worldName", "worldSeed", "themeId"],
+          "properties": {
+            "worldName": { "type": "string", "minLength": 1 },
+            "worldSeed": { "type": "integer", "minimum": 0 },
+            "themeId": { "type": "string", "minLength": 1 },
+            "presetId": { "type": "string" },
+            "generatorVersion": { "type": "string" },
+            "sourceGeneratorPackId": { "type": "string" }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false

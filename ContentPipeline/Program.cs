@@ -343,7 +343,7 @@ internal static class Program
         }
         else
         {
-            Console.WriteLine("Dev mode: skipping MessagePack compilation (hot reload enabled)");
+            Console.WriteLine("Dev mode: skipping MessagePack compilation and archive packaging (validation only)");
         }
 
         Console.WriteLine("\nContent pipeline completed successfully!");
