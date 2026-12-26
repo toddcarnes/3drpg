@@ -69,7 +69,7 @@ dotnet run --project Engine.Server
 
 ## Testing & Coverage
 
-Run the full test suite (710 unit, property-based, server, and integration tests):
+Run the full test suite (unit, property-based, server, and integration tests):
 
 ```bash
 dotnet test RPGEngine.slnx -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
@@ -79,6 +79,12 @@ Enforce the CI coverage threshold (`>= 75%` line coverage on `Engine.Core`):
 
 ```powershell
 ./scripts/check-coverage.ps1 -ResultsDirectory TestResults -PackageName Engine.Core -MinLineCoveragePercent 75
+```
+
+Verify protocol guide and documentation drift (also run in CI on Linux, Windows, and macOS):
+
+```powershell
+pwsh ./scripts/verify-protocol-docs.ps1
 ```
 
 ## Content Pipeline
