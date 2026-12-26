@@ -4105,6 +4105,7 @@ internal sealed class TuiApplication
         SyncSharedLog(log, snapshot, ref syncedSharedCount);
         var logScroll = 0;
         Guid? combatTargetId = null;
+        GameCharacterDetailResponse? hotbarDetail = null;
         while (true)
         {
             SyncSharedLog(log, snapshot, ref syncedSharedCount);
@@ -4144,6 +4145,23 @@ internal sealed class TuiApplication
                 }
             }
 
+            if (snapshot.ViewMode != GameViewMode.Overland && HotbarRules.HasAnyAssignments(this.settings))
+            {
+                var hotbarDetailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+                {
+                    PlayerId = this.playerId!.Value,
+                    GameId = gameId,
+                });
+                if (hotbarDetailResponse is GameCharacterDetailResponse refreshedHotbarDetail)
+                {
+                    hotbarDetail = refreshedHotbarDetail;
+                }
+            }
+            else if (snapshot.ViewMode == GameViewMode.Overland)
+            {
+                hotbarDetail = null;
+            }
+
             var inCombat = snapshot.InCombat && snapshot.Combat is not null;
             var enemies = snapshot.Combat?.Combatants
                 .Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
@@ -4154,7 +4172,7 @@ internal sealed class TuiApplication
             }
 
             ClearScreen();
-            this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId);
+            this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId, hotbarDetail);
             if (await this.TryHandlePendingCombatReactionAsync(gameId, snapshot, next => snapshot = next, log))
             {
                 logScroll = 0;
@@ -4493,6 +4511,20 @@ internal sealed class TuiApplication
                     logScroll = 0;
                 }
 
+                continue;
+            }
+
+            if (HotbarRules.TryGetDigitSlot(key, out var hotbarSlotIndex))
+            {
+                await this.TriggerHotbarSlotAsync(
+                    gameId,
+                    snapshot,
+                    hotbarSlotIndex,
+                    combatTargetId,
+                    next => snapshot = next,
+                    log);
+                logScroll = 0;
+                TrimGameLog(log);
                 continue;
             }
 
@@ -4958,6 +4990,393 @@ internal sealed class TuiApplication
 
         log.Add(FormatGameError(response));
         return null;
+    }
+
+    private readonly record struct HotbarMutationOutcome(bool Applied, string? Message = null)
+    {
+        public static HotbarMutationOutcome Cancelled => new(false);
+    }
+
+    private async Task TriggerHotbarSlotAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        int slotIndex,
+        Guid? selectedEnemyId,
+        Action<GameSnapshotResponse> onSnapshot,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (detailResponse is not GameCharacterDetailResponse detail)
+        {
+            log.Add(FormatGameError(detailResponse));
+            return;
+        }
+
+        var slots = HotbarRules.GetSlots(this.settings, detail.CharacterId);
+        var inCombat = snapshot.InCombat && snapshot.Combat is not null;
+        var evaluation = HotbarRules.EvaluateSlot(slots, slotIndex, detail, inCombat);
+        if (evaluation.Assignment is null || evaluation.State == HotbarSlotState.Empty)
+        {
+            log.Add(evaluation.StatusMessage ?? $"Hotbar slot {slotIndex} is unassigned.");
+            return;
+        }
+
+        if (evaluation.State == HotbarSlotState.Unavailable)
+        {
+            log.Add(evaluation.StatusMessage ?? $"Hotbar {slotIndex} ({evaluation.DisplayName}) is unavailable.");
+            return;
+        }
+
+        if (inCombat && !this.IsMyCombatTurn(snapshot, out var turnActor))
+        {
+            log.Add($"It is currently {turnActor}'s turn.");
+            return;
+        }
+
+        if (evaluation.Assignment.Kind == HotbarActionKind.Item)
+        {
+            await this.PromptAndUseItemAsync(
+                gameId,
+                snapshot,
+                selectedEnemyId,
+                onSnapshot,
+                log,
+                preselectedItemId: evaluation.Assignment.ContentId);
+        }
+        else
+        {
+            await this.PromptAndCastSpellAsync(
+                gameId,
+                snapshot,
+                selectedEnemyId,
+                onSnapshot,
+                log,
+                preselectedSpellId: evaluation.Assignment.ContentId);
+        }
+    }
+
+    private HotbarMutationOutcome PromptAssignToHotbar(
+        GameCharacterDetailResponse detail,
+        HotbarSlotAssignment assignment)
+    {
+        var slots = HotbarRules.GetSlots(this.settings, detail.CharacterId);
+        var slotIndex = this.PromptHotbarSlotPicker(slots, $"Assign {assignment.DisplayName} to hotbar slot");
+        if (slotIndex < 0)
+        {
+            return HotbarMutationOutcome.Cancelled;
+        }
+
+        return this.AssignHotbarSlot(detail, slotIndex, assignment);
+    }
+
+    private int PromptHotbarSlotPicker(HotbarSlotAssignment?[] slots, string title)
+    {
+        var labels = new string[HotbarRules.SlotCount];
+        for (var i = 0; i < HotbarRules.SlotCount; i++)
+        {
+            labels[i] = slots[i] is { } occupant
+                ? $"Slot {i} — {occupant.DisplayName} ({HotbarRules.FormatKind(occupant.Kind)})"
+                : $"Slot {i} — empty";
+        }
+
+        return ChooseIndex(title, labels, null, allowEscape: true);
+    }
+
+    private HotbarMutationOutcome AssignHotbarSlot(
+        GameCharacterDetailResponse detail,
+        int slotIndex,
+        HotbarSlotAssignment assignment)
+    {
+        var slots = HotbarRules.GetSlots(this.settings, detail.CharacterId);
+        var existingSlot = HotbarRules.FindExistingSlot(slots, assignment);
+        if (existingSlot == slotIndex)
+        {
+            return new HotbarMutationOutcome(true, $"Hotbar slot {slotIndex} already has {assignment.DisplayName}.");
+        }
+
+        var occupant = slots[slotIndex];
+        if (occupant is not null && !HotbarRules.SameAction(occupant, assignment))
+        {
+            if (!Confirm($"Replace {occupant.DisplayName} in hotbar slot {slotIndex} with {assignment.DisplayName}?"))
+            {
+                return HotbarMutationOutcome.Cancelled;
+            }
+        }
+
+        var updated = HotbarRules.Assign(slots, slotIndex, assignment);
+        HotbarRules.SetSlots(this.settings, detail.CharacterId, updated);
+        this.PersistSettings();
+        var message = $"Assigned {assignment.DisplayName} to hotbar slot {slotIndex}.";
+        if (occupant is not null && !HotbarRules.SameAction(occupant, assignment))
+        {
+            message += $" Replaced {occupant.DisplayName}.";
+        }
+
+        if (existingSlot >= 0 && existingSlot != slotIndex)
+        {
+            message += $" Moved from slot {existingSlot}.";
+        }
+
+        return new HotbarMutationOutcome(true, message);
+    }
+
+    private HotbarMutationOutcome ClearHotbarSlot(GameCharacterDetailResponse detail, int slotIndex)
+    {
+        var slots = HotbarRules.GetSlots(this.settings, detail.CharacterId);
+        var occupant = slots[slotIndex];
+        if (occupant is null)
+        {
+            return new HotbarMutationOutcome(false, $"Hotbar slot {slotIndex} is already empty.");
+        }
+
+        if (!Confirm($"Clear hotbar slot {slotIndex} ({occupant.DisplayName})?"))
+        {
+            return HotbarMutationOutcome.Cancelled;
+        }
+
+        HotbarRules.SetSlots(this.settings, detail.CharacterId, HotbarRules.Clear(slots, slotIndex));
+        this.PersistSettings();
+        return new HotbarMutationOutcome(true, $"Cleared hotbar slot {slotIndex}.");
+    }
+
+    private HotbarMutationOutcome ClearAllHotbarSlots(GameCharacterDetailResponse detail)
+    {
+        var slots = HotbarRules.GetSlots(this.settings, detail.CharacterId);
+        if (HotbarRules.IsEmpty(slots))
+        {
+            return new HotbarMutationOutcome(false, "All hotbar slots are already empty.");
+        }
+
+        if (!Confirm($"Clear all hotbar slots for {detail.Name}?"))
+        {
+            return HotbarMutationOutcome.Cancelled;
+        }
+
+        HotbarRules.SetSlots(this.settings, detail.CharacterId, HotbarRules.ClearAll());
+        this.PersistSettings();
+        return new HotbarMutationOutcome(true, "Cleared all hotbar slots.");
+    }
+
+    private HotbarMutationOutcome PromptHotbarSlotAction(GameCharacterDetailResponse detail, int slotIndex)
+    {
+        var slots = HotbarRules.GetSlots(this.settings, detail.CharacterId);
+        var existing = slots[slotIndex];
+        var labels = new List<string>
+        {
+            "Assign usable item…",
+            "Assign castable spell…",
+        };
+        if (existing is not null)
+        {
+            labels.Add("Clear this slot");
+        }
+
+        labels.Add("Back");
+        var actionIndex = ChooseIndex($"Hotbar slot {slotIndex}", labels.ToArray(), null, allowEscape: true);
+        if (actionIndex < 0)
+        {
+            return HotbarMutationOutcome.Cancelled;
+        }
+
+        var action = labels[actionIndex];
+        if (action == "Assign usable item…")
+        {
+            var assignment = this.PromptHotbarItemChoice(detail);
+            return assignment is null ? HotbarMutationOutcome.Cancelled : this.AssignHotbarSlot(detail, slotIndex, assignment);
+        }
+
+        if (action == "Assign castable spell…")
+        {
+            var assignment = this.PromptHotbarSpellChoice(detail);
+            return assignment is null ? HotbarMutationOutcome.Cancelled : this.AssignHotbarSlot(detail, slotIndex, assignment);
+        }
+
+        if (action == "Clear this slot")
+        {
+            return this.ClearHotbarSlot(detail, slotIndex);
+        }
+
+        return HotbarMutationOutcome.Cancelled;
+    }
+
+    private HotbarSlotAssignment? PromptHotbarItemChoice(GameCharacterDetailResponse detail)
+    {
+        var items = (detail.Inventory ?? Array.Empty<GameInventoryEntryMessage>())
+            .Where(entry => entry.Quantity > 0 && entry.IsUsable)
+            .GroupBy(entry => entry.ItemId, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToArray();
+        if (items.Length == 0)
+        {
+            ClearScreen();
+            AnsiConsole.MarkupLine("[yellow]No usable items in inventory.[/]");
+            Pause();
+            return null;
+        }
+
+        ClearScreen();
+        var labels = items
+            .Select(item => item.Charges > 0 ? $"{item.Name} ({item.Charges} chg)" : $"{item.Name} (x{item.Quantity})")
+            .ToArray();
+        var descriptions = items
+            .Select(item => string.IsNullOrWhiteSpace(item.Description) ? "Usable item." : item.Description)
+            .ToArray();
+        var index = ChooseIndex("Assign Item to Hotbar", labels, descriptions, allowEscape: true);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        return new HotbarSlotAssignment
+        {
+            Kind = HotbarActionKind.Item,
+            ContentId = items[index].ItemId,
+            DisplayName = items[index].Name,
+        };
+    }
+
+    private HotbarSlotAssignment? PromptHotbarSpellChoice(GameCharacterDetailResponse detail)
+    {
+        var spells = (detail.CastableSpells ?? Array.Empty<GameSpellOptionMessage>())
+            .GroupBy(spell => spell.SpellId, StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.First())
+            .ToArray();
+        if (spells.Length == 0)
+        {
+            ClearScreen();
+            AnsiConsole.MarkupLine("[yellow]No castable spells available.[/]");
+            Pause();
+            return null;
+        }
+
+        ClearScreen();
+        var labels = spells
+            .Select(spell =>
+            {
+                var level = spell.Level == 0 ? "Cantrip" : $"Level {spell.Level}";
+                var unsupported = spell.Unsupported ? " [Unsupported]" : string.Empty;
+                return $"{spell.Name} ({level}){unsupported}";
+            })
+            .ToArray();
+        var descriptions = spells
+            .Select(spell => $"{spell.School} | {spell.CastingTime} | {spell.Range}")
+            .ToArray();
+        var index = ChooseIndex("Assign Spell to Hotbar", labels, descriptions, allowEscape: true);
+        if (index < 0)
+        {
+            return null;
+        }
+
+        return new HotbarSlotAssignment
+        {
+            Kind = HotbarActionKind.Spell,
+            ContentId = spells[index].SpellId,
+            DisplayName = spells[index].Name,
+        };
+    }
+
+    private async Task HotbarManagerAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var detailResponse = await this.client.SendAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (detailResponse is not GameCharacterDetailResponse detail)
+        {
+            log.Add(FormatGameError(detailResponse));
+            this.ShowError(detailResponse);
+            return;
+        }
+
+        var message = string.Empty;
+        while (true)
+        {
+            var slots = HotbarRules.GetSlots(this.settings, detail.CharacterId);
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[yellow]{Markup.Escape(detail.Name)} - Hotbar[/]").LeftJustified());
+            AnsiConsole.MarkupLine("[grey]Press 0-9 in local exploration/combat to trigger bound items/spells. Assignments are stored in client settings for this character.[/]");
+            var table = new Table().AddColumn("Slot").AddColumn("Binding").AddColumn("Status");
+            for (var i = 0; i < HotbarRules.SlotCount; i++)
+            {
+                var evaluation = HotbarRules.EvaluateSlot(slots, i, detail, detail.InCombat);
+                var binding = evaluation.Assignment is null
+                    ? "—"
+                    : $"{evaluation.DisplayName} ({HotbarRules.FormatKind(evaluation.Assignment.Kind)})";
+                var status = evaluation.State switch
+                {
+                    HotbarSlotState.Empty => "empty",
+                    HotbarSlotState.Available => string.IsNullOrWhiteSpace(evaluation.Summary)
+                        ? "available"
+                        : $"available ({evaluation.Summary})",
+                    _ => $"unavailable: {evaluation.Reason}",
+                };
+                table.AddRow(
+                    i.ToString(CultureInfo.InvariantCulture),
+                    Markup.Escape(binding),
+                    Markup.Escape(status));
+            }
+
+            AnsiConsole.Write(table);
+            if (!string.IsNullOrWhiteSpace(message))
+            {
+                AnsiConsole.MarkupLine($"[green]{Markup.Escape(message)}[/]");
+                message = string.Empty;
+            }
+
+            var labels = new List<string>();
+            for (var i = 0; i < HotbarRules.SlotCount; i++)
+            {
+                var slot = slots[i];
+                labels.Add(slot is null
+                    ? $"Slot {i} — empty"
+                    : $"Slot {i} — {slot.DisplayName} ({HotbarRules.FormatKind(slot.Kind)})");
+            }
+
+            labels.Add("Clear All Slots");
+            labels.Add("Back");
+            var choice = ChooseIndex("Hotbar - choose a slot to replace/clear", labels.ToArray(), null, allowEscape: true);
+            if (choice < 0 || choice >= HotbarRules.SlotCount + 1)
+            {
+                return;
+            }
+
+            if (choice == HotbarRules.SlotCount)
+            {
+                var cleared = this.ClearAllHotbarSlots(detail);
+                if (!string.IsNullOrWhiteSpace(cleared.Message))
+                {
+                    message = cleared.Message!;
+                }
+
+                continue;
+            }
+
+            var outcome = this.PromptHotbarSlotAction(detail, choice);
+            if (!string.IsNullOrWhiteSpace(outcome.Message))
+            {
+                if (outcome.Applied)
+                {
+                    Pause();
+                }
+
+                message = outcome.Message!;
+            }
+        }
     }
 
     private async Task ViewCharacterSheetFromGameAsync(Guid gameId, List<string> log)
@@ -6421,6 +6840,27 @@ internal sealed class TuiApplication
                     await this.PromptUseInventoryItemAsync(gameId, controller, entry);
                     break;
 
+                case "assign-hotbar":
+                {
+                    if (controller.Detail is { } inventoryDetail)
+                    {
+                        var assignment = new HotbarSlotAssignment
+                        {
+                            Kind = HotbarActionKind.Item,
+                            ContentId = entry.ItemId,
+                            DisplayName = entry.Name,
+                        };
+                        var outcome = this.PromptAssignToHotbar(inventoryDetail, assignment);
+                        if (!string.IsNullOrWhiteSpace(outcome.Message))
+                        {
+                            AnsiConsole.MarkupLine($"[green]{Markup.Escape(outcome.Message)}[/]");
+                            Pause();
+                        }
+                    }
+
+                    break;
+                }
+
                 case "drop":
                 {
                     var quantity = entry.Quantity > 1
@@ -7714,7 +8154,8 @@ internal sealed class TuiApplication
         GameSnapshotResponse snapshot,
         Guid? selectedEnemyId,
         Action<GameSnapshotResponse> onSnapshot,
-        List<string> log)
+        List<string> log,
+        string? preselectedSpellId = null)
     {
         if (this.playerId is null)
         {
@@ -7749,71 +8190,88 @@ internal sealed class TuiApplication
         int? targetDistanceFeet = actorCombatant is not null && targetCombatant is not null
             ? CombatTacticalPreview.DistanceFeet(actorCombatant, targetCombatant)
             : null;
-        var disabledReasons = new Dictionary<int, string>();
-        for (var i = 0; i < spellList.Length; i++)
+        GameSpellOptionMessage spell;
+        if (!string.IsNullOrWhiteSpace(preselectedSpellId))
         {
-            if (spellList[i].Unsupported)
+            var preselected = spellList.FirstOrDefault(s =>
+                string.Equals(s.SpellId, preselectedSpellId, StringComparison.OrdinalIgnoreCase));
+            if (preselected is null)
             {
-                disabledReasons[i] = spellList[i].UnsupportedReason ?? "not implemented in this engine";
+                log.Add($"Hotbar spell '{preselectedSpellId}' is not available in this mode.");
+                return;
             }
+
+            spell = preselected;
         }
-
-        var labels = spellList
-            .Select(s => s.Unsupported ? $"{s.Name} [Unsupported]" : s.Name)
-            .ToArray();
-        var descriptions = spellList
-            .Select(s =>
-            {
-                var lvl = s.Level == 0
-                    ? "Cantrip"
-                    : $"Level {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots left)";
-                var target = s.TargetingKind is "Area" or "MultipleCreatures"
-                    ? s.TargetingKind
-                    : s.TargetsSelfOrAlly ? "Self/Ally" : "Enemy";
-                return $"{lvl} | {s.CastingTime} | {s.Range} | Target: {target} | {CombatTacticalPreview.FormatSpellTargeting(s)}";
-            })
-            .ToArray();
-        var fullDetails = spellList
-            .Select(s =>
-            {
-                var lvl = s.Level == 0 ? "Cantrip" : $"Level {s.Level}";
-                var detailLines = new List<string>
-                {
-                    $"{s.Name} ({lvl} {s.School}) - {s.CastingTime} | Components: {s.Components} | Duration: {s.Duration}",
-                    CombatTacticalPreview.FormatSpellTargeting(s),
-                    CombatTacticalPreview.FormatSpellRangeDetail(
-                        s,
-                        s.TargetsSelfOrAlly ? null : targetDistanceFeet,
-                        s.TargetsSelfOrAlly,
-                        inCombat),
-                };
-                if (s.Unsupported)
-                {
-                    detailLines.Add($"UNSUPPORTED: {s.UnsupportedReason ?? "not implemented in this engine"}");
-                }
-                else if (s.TargetingKind == "MultipleCreatures")
-                {
-                    detailLines.Add(s.MaxTargets is { } maxTargets
-                        ? $"Multi-target: choose up to {maxTargets} creatures."
-                        : "Multi-target: choose any number of eligible creatures.");
-                }
-                else if (s.TargetingKind == "Area")
-                {
-                    detailLines.Add("Area: choose an origin/direction cell; affects all combatants in the area (friendly fire possible).");
-                }
-
-                detailLines.Add(s.Description);
-                return string.Join('\n', detailLines);
-            })
-            .ToArray();
-        ClearScreen();
-        var idx = ChooseTableOptionIndex("Cast Spell", labels, descriptions, fullDetails, allowEscape: true, disabledReasons: disabledReasons);
-        if (idx < 0)
+        else
         {
-            return;
+            var disabledReasons = new Dictionary<int, string>();
+            for (var i = 0; i < spellList.Length; i++)
+            {
+                if (spellList[i].Unsupported)
+                {
+                    disabledReasons[i] = spellList[i].UnsupportedReason ?? "not implemented in this engine";
+                }
+            }
+
+            var labels = spellList
+                .Select(s => s.Unsupported ? $"{s.Name} [Unsupported]" : s.Name)
+                .ToArray();
+            var descriptions = spellList
+                .Select(s =>
+                {
+                    var lvl = s.Level == 0
+                        ? "Cantrip"
+                        : $"Level {s.Level} ({detail.SpellSlots.GetValueOrDefault(s.Level)} slots left)";
+                    var target = s.TargetingKind is "Area" or "MultipleCreatures"
+                        ? s.TargetingKind
+                        : s.TargetsSelfOrAlly ? "Self/Ally" : "Enemy";
+                    return $"{lvl} | {s.CastingTime} | {s.Range} | Target: {target} | {CombatTacticalPreview.FormatSpellTargeting(s)}";
+                })
+                .ToArray();
+            var fullDetails = spellList
+                .Select(s =>
+                {
+                    var lvl = s.Level == 0 ? "Cantrip" : $"Level {s.Level}";
+                    var detailLines = new List<string>
+                    {
+                        $"{s.Name} ({lvl} {s.School}) - {s.CastingTime} | Components: {s.Components} | Duration: {s.Duration}",
+                        CombatTacticalPreview.FormatSpellTargeting(s),
+                        CombatTacticalPreview.FormatSpellRangeDetail(
+                            s,
+                            s.TargetsSelfOrAlly ? null : targetDistanceFeet,
+                            s.TargetsSelfOrAlly,
+                            inCombat),
+                    };
+                    if (s.Unsupported)
+                    {
+                        detailLines.Add($"UNSUPPORTED: {s.UnsupportedReason ?? "not implemented in this engine"}");
+                    }
+                    else if (s.TargetingKind == "MultipleCreatures")
+                    {
+                        detailLines.Add(s.MaxTargets is { } maxTargets
+                            ? $"Multi-target: choose up to {maxTargets} creatures."
+                            : "Multi-target: choose any number of eligible creatures.");
+                    }
+                    else if (s.TargetingKind == "Area")
+                    {
+                        detailLines.Add("Area: choose an origin/direction cell; affects all combatants in the area (friendly fire possible).");
+                    }
+
+                    detailLines.Add(s.Description);
+                    return string.Join('\n', detailLines);
+                })
+                .ToArray();
+            ClearScreen();
+            var idx = ChooseTableOptionIndex("Cast Spell", labels, descriptions, fullDetails, allowEscape: true, disabledReasons: disabledReasons);
+            if (idx < 0)
+            {
+                return;
+            }
+
+            spell = spellList[idx];
         }
 
-        var spell = spellList[idx];
         if (spell.Unsupported)
         {
             log.Add($"Cannot cast {spell.Name}: {spell.UnsupportedReason ?? "not implemented in this engine"}.");
@@ -8161,6 +8619,36 @@ internal sealed class TuiApplication
             if (picked < 0 || picked >= spells.Length)
             {
                 return;
+            }
+
+            var selectedSpell = spells[picked];
+            var castable = detail.CastableSpells.FirstOrDefault(spell =>
+                string.Equals(spell.SpellId, selectedSpell.SpellId, StringComparison.OrdinalIgnoreCase));
+            var actionLabels = new List<string>();
+            if (castable is not null)
+            {
+                actionLabels.Add("Assign to Hotbar…");
+            }
+
+            actionLabels.Add("Back");
+            ClearScreen();
+            var actionIndex = ChooseIndex($"{selectedSpell.Name} — Actions", actionLabels.ToArray(), null, allowEscape: true);
+            if (actionIndex < 0 || castable is null || actionIndex != 0)
+            {
+                continue;
+            }
+
+            var assignment = new HotbarSlotAssignment
+            {
+                Kind = HotbarActionKind.Spell,
+                ContentId = castable.SpellId,
+                DisplayName = castable.Name,
+            };
+            var outcome = this.PromptAssignToHotbar(detail, assignment);
+            if (!string.IsNullOrWhiteSpace(outcome.Message))
+            {
+                AnsiConsole.MarkupLine($"[green]{Markup.Escape(outcome.Message)}[/]");
+                Pause();
             }
         }
     }
@@ -9307,7 +9795,8 @@ internal sealed class TuiApplication
         GameSnapshotResponse snapshot,
         Guid? selectedEnemyId,
         Action<GameSnapshotResponse> onSnapshot,
-        List<string> log)
+        List<string> log,
+        string? preselectedItemId = null)
     {
         if (this.playerId is null)
         {
@@ -9331,26 +9820,45 @@ internal sealed class TuiApplication
             .ToArray();
         if (usable.Length == 0)
         {
-            log.Add("No usable items in inventory.");
+            log.Add(string.IsNullOrWhiteSpace(preselectedItemId)
+                ? "No usable items in inventory."
+                : $"Hotbar item '{preselectedItemId}' is not available right now.");
             return;
         }
 
-        var labels = usable
-            .Select(i => i.Charges > 0 ? $"{i.Name} ({i.Charges} chg)" : $"{i.Name} (x{i.Quantity})")
-            .ToArray();
-        var descriptions = usable
-            .Select(i => string.IsNullOrWhiteSpace(i.Description)
-                ? (i.TargetsEnemy ? "Offensive item targeting an enemy." : "Usable item.")
-                : i.Description)
-            .ToArray();
-        ClearScreen();
-        var idx = ChooseTableOptionIndex("Use Item", labels, descriptions, descriptions, allowEscape: true);
-        if (idx < 0)
+        GameInventoryEntryMessage chosen;
+        if (!string.IsNullOrWhiteSpace(preselectedItemId))
         {
-            return;
+            var preselected = usable.FirstOrDefault(i =>
+                string.Equals(i.ItemId, preselectedItemId, StringComparison.OrdinalIgnoreCase));
+            if (preselected is null)
+            {
+                log.Add($"Hotbar item '{preselectedItemId}' is not available right now.");
+                return;
+            }
+
+            chosen = preselected;
+        }
+        else
+        {
+            var labels = usable
+                .Select(i => i.Charges > 0 ? $"{i.Name} ({i.Charges} chg)" : $"{i.Name} (x{i.Quantity})")
+                .ToArray();
+            var descriptions = usable
+                .Select(i => string.IsNullOrWhiteSpace(i.Description)
+                    ? (i.TargetsEnemy ? "Offensive item targeting an enemy." : "Usable item.")
+                    : i.Description)
+                .ToArray();
+            ClearScreen();
+            var idx = ChooseTableOptionIndex("Use Item", labels, descriptions, descriptions, allowEscape: true);
+            if (idx < 0)
+            {
+                return;
+            }
+
+            chosen = usable[idx];
         }
 
-        var chosen = usable[idx];
         Guid? targetId;
         if (chosen.TargetsEnemy)
         {
@@ -11075,7 +11583,7 @@ internal sealed class TuiApplication
             AnsiConsole.MarkupLine("[grey]Game paused. Autosave and exit safety remain active; resume when ready.[/]");
             var options = isObserver
                 ? new[] { "Resume", "Help & Controls", "Settings", "Stop Watching" }
-                : new[] { "Resume", "Save Game", "Help & Controls", "Settings", "Leave Game" };
+                : new[] { "Resume", "Save Game", "Hotbar", "Help & Controls", "Settings", "Leave Game" };
             var choice = Choose("Paused", options, allowEscape: true);
             if (string.IsNullOrEmpty(choice) || choice == "Resume")
             {
@@ -11085,6 +11593,12 @@ internal sealed class TuiApplication
             if (choice == "Save Game")
             {
                 await this.PromptSaveGameAsync(gameId, log);
+                continue;
+            }
+
+            if (choice == "Hotbar")
+            {
+                await this.HotbarManagerAsync(gameId, log);
                 continue;
             }
 
@@ -11855,7 +12369,19 @@ internal sealed class TuiApplication
     private Style ThemeBorder(Color defaultColor)
         => TuiTheme.BorderStyle(this.settings.HighContrast, defaultColor);
 
-    private void RenderGameDashboard(GameSnapshotResponse snapshot, IReadOnlyList<string> log, int logScroll, Guid? selectedTargetId)
+    private static string FormatHotbarSlotLine(IReadOnlyList<HotbarSlotView> views)
+        => string.Join(
+            "  ",
+            views.Select(view => view.State == HotbarSlotState.Available
+                ? Markup.Escape(view.Label)
+                : $"[grey]{Markup.Escape(view.Label)}[/]"));
+
+    private void RenderGameDashboard(
+        GameSnapshotResponse snapshot,
+        IReadOnlyList<string> log,
+        int logScroll,
+        Guid? selectedTargetId,
+        GameCharacterDetailResponse? characterDetail)
     {
         var isOverland = snapshot.ViewMode == GameViewMode.Overland;
         var sceneTitle = isOverland
@@ -11869,6 +12395,22 @@ internal sealed class TuiApplication
         var consoleWidth = GetConsoleWidth();
         var consoleHeight = GetConsoleWindowHeight();
         var layoutSpec = TuiDisplayPolicy.ComputeDashboard(consoleWidth, consoleHeight, this.settings.CompactLayout);
+        var controlledPartyMember = snapshot.ActiveParty.FirstOrDefault(member =>
+            this.playerId is { } ownerId && member.OwnerId == ownerId)
+            ?? snapshot.ActiveParty.FirstOrDefault();
+        var hotbarCharacterId = characterDetail?.CharacterId ?? controlledPartyMember?.CharacterId;
+        var hotbarSlots = hotbarCharacterId is { } hotbarCharacter
+            ? HotbarRules.GetSlots(this.settings, hotbarCharacter)
+            : HotbarRules.EmptySlots();
+        var hotbarDetail = characterDetail is not null &&
+                           (hotbarCharacterId is null || characterDetail.CharacterId == hotbarCharacterId)
+            ? characterDetail
+            : null;
+        var hotbarInCombat = snapshot.InCombat && snapshot.Combat is not null;
+        var hotbarViews = HotbarRules.BuildSlotViews(hotbarSlots, hotbarDetail, hotbarInCombat);
+        var hotbarFooterLine = !isOverland && !layoutSpec.ShowSidePanels
+            ? HotbarRules.BuildFooterLine(hotbarSlots, hotbarDetail, hotbarInCombat, Math.Max(10, consoleWidth - 4))
+            : null;
         var root = new Layout("Root");
         if (layoutSpec.ShowSidePanels)
         {
@@ -11889,7 +12431,7 @@ internal sealed class TuiApplication
                 new Layout("Header").Size(5),
                 new Layout("Viewport"),
                 new Layout("Log").Size(layoutSpec.LogVisibleLines + 3),
-                new Layout("CommandBar").Size(3));
+                new Layout("CommandBar").Size(hotbarFooterLine is null ? 3 : 4));
         }
 
         var viewportLayout = layoutSpec.ShowSidePanels ? root["Center"]["Viewport"] : root["Viewport"];
@@ -12192,6 +12734,17 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
         }
 
+        if (!isOverland && layoutSpec.ShowSidePanels)
+        {
+            actionLines.Add("[bold]HOTBAR[/]");
+            foreach (var hotbarLine in HotbarRules.WrapSlotViews(hotbarViews, Math.Max(10, layoutSpec.ActionsWidth - 4)))
+            {
+                actionLines.Add(FormatHotbarSlotLine(hotbarLine));
+            }
+
+            actionLines.Add(string.Empty);
+        }
+
         string commandText;
         if (isOverland)
         {
@@ -12458,7 +13011,10 @@ internal sealed class TuiApplication
             });
         }
 
-        root["CommandBar"].Update(new Panel(this.ThemeMarkup(commandText))
+        var commandContent = hotbarFooterLine is null
+            ? this.ThemeMarkup(commandText)
+            : this.ThemeMarkup(Markup.Escape(hotbarFooterLine)) + "\n" + this.ThemeMarkup(commandText);
+        root["CommandBar"].Update(new Panel(commandContent)
         {
             Border = BoxBorder.Rounded,
             BorderStyle = this.ThemeBorder(Color.Grey),
@@ -13043,7 +13599,7 @@ internal sealed class TuiApplication
             AnsiConsole.Write(new Rule($"[bold yellow]Rebind: {Markup.Escape(definition.Label)}[/]").LeftJustified());
             AnsiConsole.MarkupLine($"[grey]Current key: {Markup.Escape(this.keyBindings.FormatKey(definition.Id))}[/]");
             AnsiConsole.MarkupLine("[white]Press a key (Esc cancels, Delete resets this action). If another action uses the key, bindings swap automatically.[/]");
-            AnsiConsole.MarkupLine("[grey]Reserved fixed keys cannot be assigned: arrows, Enter, Esc, F1, PgUp/PgDn/Home/End. Digits 0-9 are bindable in gameplay and stay fixed in choice menus.[/]");
+            AnsiConsole.MarkupLine("[grey]Reserved fixed keys cannot be assigned: arrows, Enter, Esc, F1, PgUp/PgDn/Home/End. Digits 0-9 are reserved for the hotbar in gameplay and stay fixed in choice menus; modifier+digit bindings such as Ctrl+1 remain allowed.[/]");
             if (Console.IsInputRedirected || Console.IsOutputRedirected)
             {
                 AnsiConsole.MarkupLine("[yellow]Key capture requires an interactive terminal.[/]");
@@ -13103,6 +13659,8 @@ internal sealed class TuiApplication
         table.AddRow("Map Renderer", this.settings.MapRenderMode.ToString());
         table.AddRow("UI Scale", "Use terminal zoom (Compact Layout for density)");
         table.AddRow("Keybindings", $"{this.keyBindings.ToOverridesDictionary().Count} custom override(s)");
+        var hotbarCount = this.settings.Hotbars.Values.Sum(slots => slots?.Count(slot => slot is not null) ?? 0);
+        table.AddRow("Hotbar Bindings", $"{hotbarCount} assigned slot(s) across characters");
         table.AddRow("Onboarding Hints", this.settings.WelcomeSeen ? "seen" : "pending");
         table.AddRow("Data Directory", this.settings.DataDirectory ?? "(OS default)");
         table.AddRow("Saves Directory", this.settings.SavesDirectory ?? "(Data/saves)");

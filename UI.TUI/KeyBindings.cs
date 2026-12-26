@@ -259,6 +259,11 @@ internal sealed class KeyBindingSet
                 token = token[1].ToString();
             }
 
+            if (token.Length == 1 && char.IsDigit(token[0]))
+            {
+                continue;
+            }
+
             if (this.FindConflictingOwner(pair.Key, token) is not null)
             {
                 continue;
@@ -451,8 +456,8 @@ internal sealed class KeyBindingSet
 
         if (char.IsDigit(keyInfo.KeyChar))
         {
-            token = keyInfo.KeyChar.ToString(CultureInfo.InvariantCulture);
-            return true;
+            error = "Digits 0-9 are reserved for the hotbar in gameplay; use a modifier (for example Ctrl+1) or another key.";
+            return false;
         }
 
         if (char.IsLetter(keyInfo.KeyChar))
@@ -540,7 +545,7 @@ internal sealed class KeyBindingSet
 
         if (token.Length == 1)
         {
-            return !char.IsWhiteSpace(token[0]);
+            return !char.IsWhiteSpace(token[0]) && !char.IsDigit(token[0]);
         }
 
         return Enum.TryParse<ConsoleKey>(token, ignoreCase: true, out var namedKey) && !IsReservedKey(namedKey);

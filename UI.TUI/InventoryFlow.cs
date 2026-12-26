@@ -370,6 +370,7 @@ internal sealed class InventoryFlowController
                 ? "Offensive items can only be used in combat."
                 : null;
             actions.Add(new InventoryActionOption("use", "Use Item", reason is null, reason));
+            actions.Add(new InventoryActionOption("assign-hotbar", "Assign to Hotbar…", true, null));
         }
 
         var dropReason = this.InCombat

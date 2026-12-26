@@ -148,6 +148,8 @@ public sealed class InventoryMerchantExperienceEndToEndTests : IDisposable
 
         var potion = controller.Detail.Inventory.Single(entry => entry.ItemId == "potion-of-healing");
         Assert.Contains(controller.GetItemActions(potion), action => action.Kind == "use" && action.Enabled);
+        Assert.Contains(controller.GetItemActions(potion), action => action.Kind == "assign-hotbar" && action.Enabled);
+        Assert.DoesNotContain(longswordActions, action => action.Kind == "assign-hotbar");
         var usePotion = await controller.UseItemAsync(potion.ItemId, characterId);
         Assert.True(usePotion.Success, usePotion.Message);
         Assert.NotNull(controller.LatestSnapshot);

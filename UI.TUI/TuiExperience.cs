@@ -208,6 +208,7 @@ internal static class TuiHelpSurface
                 lines.Add($"  Door: {bindings.FormatKey(KeyActions.DoorInteraction)}  Trap: {bindings.FormatKey(KeyActions.TrapInteraction)}  Search: {bindings.FormatKey(KeyActions.Search)}  Talk: {bindings.FormatKey(KeyActions.Talk)}");
                 lines.Add($"  Shop: {bindings.FormatKey(KeyActions.Shop)}  Travel: {bindings.FormatKey(KeyActions.TravelExit)}  Loot: {bindings.FormatKey(KeyActions.Loot)}  Rest: {bindings.FormatKey(KeyActions.Rest)}");
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Level Up: {bindings.FormatKey(KeyActions.LevelUp)}");
+                lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Renderer: {bindings.FormatKey(KeyActions.CycleMapRenderer)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}");
                 lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Save: {bindings.FormatKey(KeyActions.Save)}  Export: {bindings.FormatKey(KeyActions.Export)}");
                 lines.Add("  Log scroll (fixed): PgUp/PgDn/Home/End");
@@ -218,6 +219,7 @@ internal static class TuiHelpSurface
                 lines.Add($"  Attack: {bindings.FormatKey(KeyActions.Attack)} or Enter (fixed alias)  Cycle Target: {bindings.FormatKey(KeyActions.CycleTarget)}");
                 lines.Add($"  Action: {bindings.FormatKey(KeyActions.CombatAction)}  Bonus Action: {bindings.FormatKey(KeyActions.BonusAction)}  End Turn: {bindings.FormatKey(KeyActions.EndTurn)}");
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}");
+                lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Journal: {bindings.FormatKey(KeyActions.Journal)}  Save: {bindings.FormatKey(KeyActions.Save)}");
                 lines.Add($"  Tactical Preview: {bindings.FormatKey(KeyActions.CombatPreview)}");
                 lines.Add("  Log scroll (fixed): PgUp/PgDn/Home/End");
@@ -244,7 +246,7 @@ internal static class TuiHelpSurface
         lines.Add("  Rest confirmations state interruption rules: interrupted Short Rests grant no benefits; interrupted Long Rests resume with +1 hour per interruption.");
         lines.Add("  Statuses show Dying X/Y in combat, Stable 0 HP, Unconscious, and Dead. Party defeat is never auto-saved or manually saved; the host can Retry from Last Save or Load Other Save.");
         lines.Add(string.Empty);
-        lines.Add("Rebind keys in Settings > Controls (Keybindings). Esc, Enter, arrows, F1, PgUp/PgDn/Home/End stay fixed; digits stay fixed in menus but can be assigned to gameplay actions.");
+        lines.Add("Rebind keys in Settings > Controls (Keybindings). Esc, Enter, arrows, F1, PgUp/PgDn/Home/End stay fixed; digits 0-9 trigger hotbar slots in gameplay and stay fixed in menus (modifier+digit bindings such as Ctrl+1 remain allowed).");
         return lines;
     }
 }
@@ -290,6 +292,7 @@ internal static class TuiOnboardingText
             $"Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 | Pause menu: {bindings.FormatKey(KeyActions.Pause)} or Esc",
             "The pause menu can Save Game, open Settings/Help, or Leave Game safely (autosave/exit safety).",
             "Use the ACTIONS panel for current controls; arrow keys or WASD move in local scenes and overland.",
+            "Assign usable items or castable spells to hotbar digits 0-9 from Inventory, Spellbook, or Pause > Hotbar.",
             $"Open in-game chat with {bindings.FormatKey(KeyActions.OpenChat)} (Party text, /w Name message whisper, /help commands).",
             "Your character is saved to the vault and game progress autosaves as you play. Defeat is never saved; the host can retry from the latest checkpoint.",
         };

@@ -162,11 +162,11 @@
 
 **Trade Confirmation**: Explicit confirmation required for merchant trades with quantity greater than one, total value of at least 10 gp, sale of equipped or attuned items, or any service purchase; single cheap trades execute after the quantity prompt.
 
-**Client Settings**: Versioned client-local `settings.json` document holding storage directory overrides, map renderer selection, display/accessibility toggles (High Contrast, Colorblind-Safe, Compact Layout), keybinding overrides, and onboarding-seen flags; loaded once at startup with safe defaults and saved atomically.
+**Client Settings**: Versioned client-local `settings.json` document (schema version 2) holding storage directory overrides, map renderer selection, display/accessibility toggles (High Contrast, Colorblind-Safe, Compact Layout), keybinding overrides, per-character hotbar assignments (`Hotbars`), and onboarding-seen flags; loaded once at startup with safe defaults and saved atomically.
 
-**Pause Menu**: In-game system menu opened by the rebindable Pause action (`Q` default) or fixed `Esc`, offering Resume, Save Game, Help & Controls, Settings, and Leave Game (Stop Watching for observers); leaving uses the existing confirmation/autosave/exit-safety flow.
+**Pause Menu**: In-game system menu opened by the rebindable Pause action (`Q` default) or fixed `Esc`, offering Resume, Save Game, Hotbar, Help & Controls, Settings, and Leave Game (Stop Watching for observers); leaving uses the existing confirmation/autosave/exit-safety flow.
 
-**Keybinding Context**: Mode-scoped action context (local scene, combat, overland) used to validate key conflicts; actions whose contexts do not overlap may share a key (for example `P` for local map renderer cycling and overland pace cycling). Reserved system keys (arrows, Enter, Esc, F1, PgUp/PgDn/Home/End) cannot be assigned; digit keys 0-9 are bindable to gameplay actions while staying fixed in modal choice menus/prompts; conflicts swap bindings atomically.
+**Keybinding Context**: Mode-scoped action context (local scene, combat, overland) used to validate key conflicts; actions whose contexts do not overlap may share a key (for example `P` for local map renderer cycling and overland pace cycling). Reserved system keys (arrows, Enter, Esc, F1, PgUp/PgDn/Home/End) cannot be assigned; unmodified digit keys 0-9 are reserved for hotbar slots in gameplay (and stay fixed in modal choice menus/prompts), while modifier+digit bindings such as Ctrl+1 remain allowed; conflicts swap bindings atomically.
 
 **Help & Controls Overlay**: Context-sensitive help surface (`?`/`F1`, pause menu, or main-menu Help & Controls) listing current-mode actions using active bindings plus fixed global/menu keys.
 
@@ -665,3 +665,5 @@
 **Option State**: Canonical persisted runtime configuration for active options (`Character.OptionState`: Pact weapon bond/damage type, familiar form, Gaze of Two Minds link, Protector wards, familiar resistance), saved in save schema v9.
 
 **Feature Cast**: A spell cast selected with `UseFeatureCast` or an explicit cast source that uses innate, at-will, or free-cast grants without spending a slot; the TUI adds a feature-cast entry to the slot picker and prompts Metamagic/familiar form where relevant.
+
+**Hotbar**: Ten fixed client-local quick slots labeled 0-9, assigned per `CharacterId` in Client Settings to usable inventory item content ids or castable spell content ids (cached display name included). Pressing a bound digit in local exploration/combat skips the picker and reuses the normal item/spell prompts and server validation; assignments are sticky and report empty/unavailable reasons, with contextual assignment from Inventory/Spellbook and a Pause > Hotbar manager.

@@ -10,12 +10,12 @@ using System.Text.Json.Serialization;
 
 /// <summary>
 /// Persisted client-local TUI preferences. Storage directories, display/accessibility toggles,
-/// map renderer selection, keybinding overrides, and onboarding flags live in one versioned document.
+/// map renderer selection, keybinding overrides, per-character hotbars, and onboarding flags live in one versioned document.
 /// </summary>
 internal sealed class ClientSettings
 {
     /// <summary>Current settings document schema version.</summary>
-    public const int CurrentVersion = 1;
+    public const int CurrentVersion = 2;
 
     /// <summary>Gets or sets the settings document schema version.</summary>
     public int Version { get; set; } = CurrentVersion;
@@ -43,6 +43,9 @@ internal sealed class ClientSettings
 
     /// <summary>Gets or sets keybinding overrides keyed by key action id.</summary>
     public Dictionary<string, string> KeyBindings { get; set; } = new(StringComparer.Ordinal);
+
+    /// <summary>Gets or sets per-character hotbar slots keyed by canonical character id.</summary>
+    public Dictionary<string, HotbarSlotAssignment?[]> Hotbars { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Gets or sets a value indicating whether the first-run welcome panel has been shown.</summary>
     public bool WelcomeSeen { get; set; }
@@ -77,6 +80,7 @@ internal sealed class ClientSettings
             ColorBlindSafe = this.ColorBlindSafe,
             CompactLayout = this.CompactLayout,
             KeyBindings = bindings,
+            Hotbars = HotbarRules.NormalizeHotbars(this.Hotbars),
             WelcomeSeen = this.WelcomeSeen,
             SoloCreationHintSeen = this.SoloCreationHintSeen,
             GameplayHintSeen = this.GameplayHintSeen,

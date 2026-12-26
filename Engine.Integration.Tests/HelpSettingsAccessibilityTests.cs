@@ -44,6 +44,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.False(defaults.ColorBlindSafe);
         Assert.False(defaults.CompactLayout);
         Assert.Empty(defaults.KeyBindings);
+        Assert.Empty(defaults.Hotbars);
         Assert.False(defaults.WelcomeSeen);
         Assert.False(defaults.SoloCreationHintSeen);
         Assert.False(defaults.GameplayHintSeen);
@@ -59,6 +60,32 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
             ColorBlindSafe = true,
             CompactLayout = true,
             KeyBindings = new Dictionary<string, string> { [KeyActions.MoveUp] = "K", [KeyActions.Help] = "F2" },
+            Hotbars = new Dictionary<string, HotbarSlotAssignment?[]>
+            {
+                [Guid.Parse("11111111-1111-1111-1111-111111111111").ToString("D")] = new HotbarSlotAssignment?[]
+                {
+                    new HotbarSlotAssignment
+                    {
+                        Kind = HotbarActionKind.Item,
+                        ContentId = "potion-of-healing",
+                        DisplayName = "Potion of Healing",
+                    },
+                    null,
+                    new HotbarSlotAssignment
+                    {
+                        Kind = HotbarActionKind.Spell,
+                        ContentId = "fireball",
+                        DisplayName = "Fireball",
+                    },
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                },
+            },
             WelcomeSeen = true,
             SoloCreationHintSeen = true,
             GameplayHintSeen = true,
@@ -78,6 +105,10 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.True(reloaded.CompactLayout);
         Assert.Equal("K", reloaded.KeyBindings[KeyActions.MoveUp]);
         Assert.Equal("F2", reloaded.KeyBindings[KeyActions.Help]);
+        var reloadedSlots = reloaded.Hotbars[Guid.Parse("11111111-1111-1111-1111-111111111111").ToString("D")];
+        Assert.Equal(10, reloadedSlots.Length);
+        Assert.Equal("potion-of-healing", reloadedSlots[0]!.ContentId);
+        Assert.Equal(HotbarActionKind.Spell, reloadedSlots[2]!.Kind);
         Assert.True(reloaded.WelcomeSeen);
         Assert.True(reloaded.SoloCreationHintSeen);
         Assert.True(reloaded.GameplayHintSeen);
@@ -99,11 +130,24 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
     {
         var settingsPath = Path.Combine(this.tempDirectory, "app-settings.json");
         var store = new ClientSettingsStore(settingsPath);
+        var characterId = Guid.NewGuid();
         var settings = new ClientSettings
         {
             MapRenderMode = MapRenderMode.DawnLikeZoom8,
             HighContrast = true,
-            KeyBindings = new Dictionary<string, string> { [KeyActions.Inventory] = "1" },
+            KeyBindings = new Dictionary<string, string> { [KeyActions.Inventory] = "1", [KeyActions.UseItem] = "F3" },
+            Hotbars = new Dictionary<string, HotbarSlotAssignment?[]>
+            {
+                [characterId.ToString("D")] = new HotbarSlotAssignment?[]
+                {
+                    new HotbarSlotAssignment
+                    {
+                        Kind = HotbarActionKind.Item,
+                        ContentId = "potion-of-healing",
+                        DisplayName = "Potion of Healing",
+                    },
+                },
+            },
             WelcomeSeen = true,
         };
         Assert.True(store.TrySave(settings, out _));
@@ -116,8 +160,11 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Equal(MapRenderMode.DawnLikeZoom8, app.Settings.MapRenderMode);
         Assert.True(app.Settings.HighContrast);
         Assert.True(app.Settings.WelcomeSeen);
-        Assert.Equal("1", app.KeyBindings.FormatKey(KeyActions.Inventory));
+        Assert.Equal("I", app.KeyBindings.FormatKey(KeyActions.Inventory));
+        Assert.Equal("F3", app.KeyBindings.FormatKey(KeyActions.UseItem));
         Assert.Equal("W", app.KeyBindings.FormatKey(KeyActions.MoveUp));
+        var loadedSlots = HotbarRules.GetSlots(app.Settings, characterId);
+        Assert.Equal("potion-of-healing", loadedSlots[0]!.ContentId);
     }
 
     [Fact]
@@ -159,12 +206,10 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Equal("W", bindings.FormatKey(KeyActions.MoveUp));
 
         var digit = bindings.Bind(KeyActions.UseItem, Key('1', ConsoleKey.D1));
-        Assert.True(digit.Success);
-        Assert.Equal("1", digit.AssignedKey);
-        Assert.Equal(KeyActions.UseItem, bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.LocalScene));
-        Assert.Equal(KeyActions.UseItem, bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.Combat));
-        Assert.Null(bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.Overland));
-        bindings.Reset(KeyActions.UseItem);
+        Assert.False(digit.Success);
+        Assert.Contains("hotbar", digit.Error, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(bindings.MatchAction(Key('1', ConsoleKey.D1), KeyContext.LocalScene));
+        Assert.Equal("U", bindings.FormatKey(KeyActions.UseItem));
     }
 
     [Fact]
@@ -216,11 +261,20 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
             [KeyActions.MoveDown] = "Q",
             [KeyActions.Help] = "Q",
             [KeyActions.Save] = "B",
+            [KeyActions.UseItem] = "1",
+            [KeyActions.Inventory] = "D2",
         });
         Assert.Equal("W", invalidOverrides.FormatKey(KeyActions.MoveUp));
         Assert.Equal("S", invalidOverrides.FormatKey(KeyActions.MoveDown));
         Assert.Equal("?", invalidOverrides.FormatKey(KeyActions.Help));
         Assert.Equal("V", invalidOverrides.FormatKey(KeyActions.Save));
+        Assert.Equal("U", invalidOverrides.FormatKey(KeyActions.UseItem));
+        Assert.Equal("I", invalidOverrides.FormatKey(KeyActions.Inventory));
+        var persistedModifiedDigit = new KeyBindingSet(new Dictionary<string, string>
+        {
+            [KeyActions.Save] = "Ctrl+D1",
+        });
+        Assert.Equal("Ctrl+1", persistedModifiedDigit.FormatKey(KeyActions.Save));
 
         bindings.Reset(KeyActions.Help);
         Assert.Equal("?", bindings.FormatKey(KeyActions.Help));
@@ -248,11 +302,14 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Contains(";/A/S/D", local);
         Assert.Contains("Door: E", local);
         Assert.Contains("Cast: Z", local);
+        Assert.Contains("Hotbar: digits 0-9", local);
         Assert.Contains("Menu navigation (fixed)", local);
+        Assert.Contains("modifier+digit bindings such as Ctrl+1 remain allowed", local);
 
         var combat = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Combat, bindings));
         Assert.Contains("Attack: Space or Enter", combat);
         Assert.Contains("End Turn: E", combat);
+        Assert.Contains("Hotbar: digits 0-9", combat);
 
         var overland = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Overland, bindings));
         Assert.Contains("Continue Travel: T or Enter", overland);
