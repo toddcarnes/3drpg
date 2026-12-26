@@ -159,7 +159,7 @@ public sealed class SaveLoadExperienceTests : IDisposable
         var runtime = this.CreateRuntime("saves-ux-flow");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest
@@ -276,7 +276,7 @@ public sealed class SaveLoadExperienceTests : IDisposable
         var runtime = this.CreateRuntime("saves-ux-mods");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var modDirectory = Path.Combine(this.tempDirectory, "lantern-mod");

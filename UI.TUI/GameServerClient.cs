@@ -18,10 +18,25 @@ public sealed class GameServerClient : IAsyncDisposable
     private readonly SemaphoreSlim writeLock = new(1, 1);
     private readonly ConcurrentDictionary<Guid, TaskCompletionSource<object>> pendingRequests = new();
     private readonly ConcurrentQueue<object> pushedMessages = new();
+    private readonly TimeSpan defaultRequestTimeout;
     private TcpClient? tcpClient;
     private NetworkStream? stream;
     private CancellationTokenSource? receiveCts;
     private Task? receiveTask;
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="GameServerClient"/> class.
+    /// </summary>
+    /// <param name="defaultRequestTimeout">Optional default timeout for requests that do not pass an explicit timeout (defaults to 15 seconds).</param>
+    public GameServerClient(TimeSpan? defaultRequestTimeout = null)
+    {
+        if (defaultRequestTimeout is { } timeout && timeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(defaultRequestTimeout), "Default request timeout must be positive.");
+        }
+
+        this.defaultRequestTimeout = defaultRequestTimeout ?? TimeSpan.FromSeconds(15);
+    }
 
     /// <summary>Gets whether the client is connected.</summary>
     public bool IsConnected => this.tcpClient?.Connected == true && this.stream is not null;
@@ -57,7 +72,7 @@ public sealed class GameServerClient : IAsyncDisposable
     /// </summary>
     /// <param name="request">Protocol request DTO.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <param name="timeout">Optional response timeout override (defaults to 15 seconds).</param>
+    /// <param name="timeout">Optional response timeout override (defaults to the client's configured default, 15 seconds unless overridden at construction).</param>
     /// <returns>Deserialized response DTO.</returns>
     public async Task<object> SendAsync(object request, CancellationToken cancellationToken = default, TimeSpan? timeout = null)
     {
@@ -98,7 +113,7 @@ public sealed class GameServerClient : IAsyncDisposable
             }
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            timeoutCts.CancelAfter(timeout ?? TimeSpan.FromSeconds(15));
+            timeoutCts.CancelAfter(timeout ?? this.defaultRequestTimeout);
             using var timeoutReg = timeoutCts.Token.Register(() =>
             {
                 if (this.pendingRequests.TryRemove(requestId, out var pending))

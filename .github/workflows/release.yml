@@ -47,8 +47,14 @@ jobs:
       - name: Validate and compile content
         run: dotnet run --project ContentPipeline/ContentPipeline.csproj --no-build -c Release -- Content Content/Compiled
 
-      - name: Test
-        run: dotnet test RPGEngine.slnx --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+      - name: Test Engine.Core
+        run: dotnet test Engine.Core.Tests/Engine.Core.Tests.csproj --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      - name: Test Engine.Server
+        run: dotnet test Engine.Server.Tests/Engine.Server.Tests.csproj --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      - name: Test Engine.Integration
+        run: dotnet test Engine.Integration.Tests/Engine.Integration.Tests.csproj --no-build -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
 
       - name: Check coverage threshold
         shell: pwsh

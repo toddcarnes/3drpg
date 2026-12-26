@@ -53,7 +53,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         var options = new ServerOptions { BindAddress = "127.0.0.1", Port = 0 };
         await using var server = new TcpGameServer(runtime, options);
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
         Assert.True(client.IsConnected);
 
@@ -243,7 +243,8 @@ public sealed class TuiClientEndToEndTests : IDisposable
             Path.Combine(this.tempDirectory, "saves"),
             Path.Combine(this.tempDirectory, "profiles.db"),
             autoStartServer: true,
-            idleShutdownSeconds: 2);
+            idleShutdownSeconds: 2,
+            requestTimeout: TestClient.RequestTimeout);
         await app.EnsureConnectedAsync();
         Assert.True(app.Client.IsConnected);
         Assert.True(app.IsHostingLocalServer);
@@ -251,7 +252,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
         Assert.Equal("LocalHost", created.Username);
 
         // A second client connects while the host is connected
-        await using var secondClient = new GameServerClient();
+        await using var secondClient = TestClient.Create();
         await secondClient.ConnectAsync("127.0.0.1", port);
 
         // Host exits its TUI — standalone server stays alive for the second client!
@@ -281,7 +282,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             rng: RngState.Create(99));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "LegacyPlayer", Password = "secret" }));
@@ -460,7 +461,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             rng: RngState.Create(55));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "DownedTester", Password = "secret" }));
@@ -562,7 +563,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             rng: RngState.Create(77));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "RestTester", Password = "secret" }));
@@ -694,7 +695,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             rng: RngState.Create(88));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "MageTester", Password = "secret" }));
@@ -802,8 +803,8 @@ public sealed class TuiClientEndToEndTests : IDisposable
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
 
-        await using var hostClient = new GameServerClient();
-        await using var guestClient = new GameServerClient();
+        await using var hostClient = TestClient.Create();
+        await using var guestClient = TestClient.Create();
         await hostClient.ConnectAsync("127.0.0.1", port);
         await guestClient.ConnectAsync("127.0.0.1", port);
 
@@ -962,7 +963,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             rng: RngState.Create(123));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "LootHero", Password = "secret" }));
@@ -1085,7 +1086,7 @@ public sealed class TuiClientEndToEndTests : IDisposable
             rng: RngState.Create(55));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "villager", Password = "secret" }));

@@ -214,7 +214,7 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
 
     private static async Task WaitForPortOpenAsync(int port, Process process, CancellationToken cancellationToken)
     {
-        var deadline = DateTime.UtcNow.AddSeconds(10);
+        var deadline = DateTime.UtcNow.AddSeconds(30);
         while (DateTime.UtcNow < deadline)
         {
             cancellationToken.ThrowIfCancellationRequested();

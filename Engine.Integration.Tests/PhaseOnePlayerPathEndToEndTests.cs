@@ -44,7 +44,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         runtime.AutoSaveInterval = TimeSpan.FromHours(1);
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest
@@ -137,7 +137,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         Assert.NotNull(disconnectedSave);
 
         // Reconnect through the TUI recovery seam and verify the session is still accessible.
-        await using var reconnected = new GameServerClient();
+        await using var reconnected = TestClient.Create();
         var reconnect = await TuiRecovery.ReconnectAndAuthenticateAsync(reconnected, "127.0.0.1", port, "phase1-persist", "secret");
         Assert.True(reconnect.Success);
         Assert.True(reconnect.Authenticated);
@@ -202,7 +202,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         var runtime = this.CreateRuntime("saves-p1-levelup");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest
@@ -276,7 +276,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         var runtime = this.CreateRuntime("saves-p1-management");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest
@@ -431,9 +431,9 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         var runtime = this.CreateRuntime("saves-p1-authority");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var hostClient = new GameServerClient();
-        await using var guestClient = new GameServerClient();
-        await using var spectatorClient = new GameServerClient();
+        await using var hostClient = TestClient.Create();
+        await using var guestClient = TestClient.Create();
+        await using var spectatorClient = TestClient.Create();
         await hostClient.ConnectAsync("127.0.0.1", port);
         await guestClient.ConnectAsync("127.0.0.1", port);
         await spectatorClient.ConnectAsync("127.0.0.1", port);
@@ -682,7 +682,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         var runtime = this.CreateRuntime("saves-p1-recovery");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         // Malformed input is rejected by the TUI validation seam before it can crash or be sent.
@@ -765,7 +765,7 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         Assert.Equal(new[] { "Reconnect & Resume", "Return to Main Menu" }, TuiRecovery.BuildRecoveryOptions(timedOut: false, inActiveGame: true));
         Assert.Contains("autosaves", TuiRecovery.DescribeConnectionFailure(disconnectException, inActiveGame: true), StringComparison.OrdinalIgnoreCase);
 
-        await using var resumedClient = new GameServerClient();
+        await using var resumedClient = TestClient.Create();
         var reconnect = await TuiRecovery.ReconnectAndAuthenticateAsync(resumedClient, "127.0.0.1", port, "phase1-recovery", "secret");
         Assert.True(reconnect.Success);
         Assert.True(reconnect.Authenticated);

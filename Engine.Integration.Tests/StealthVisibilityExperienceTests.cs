@@ -45,7 +45,7 @@ public sealed class StealthVisibilityExperienceTests : IDisposable
             rng: RngState.Create(31337));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "HideHero", Password = "secret" }));
@@ -130,8 +130,8 @@ public sealed class StealthVisibilityExperienceTests : IDisposable
             rng: RngState.Create(4444));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var hostClient = new GameServerClient();
-        await using var guestClient = new GameServerClient();
+        await using var hostClient = TestClient.Create();
+        await using var guestClient = TestClient.Create();
         await hostClient.ConnectAsync("127.0.0.1", port);
         await guestClient.ConnectAsync("127.0.0.1", port);
 
@@ -267,7 +267,7 @@ public sealed class StealthVisibilityExperienceTests : IDisposable
             rng: RngState.Create(5555));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "CombatHide", Password = "secret" }));
         var created = await CreateFighterAsync(client, profile.PlayerId, "Combat Hider");
@@ -323,7 +323,7 @@ public sealed class StealthVisibilityExperienceTests : IDisposable
             rng: RngState.Create(6161));
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "AiWatcher", Password = "secret" }));
         var created = await CreateFighterAsync(client, profile.PlayerId, "Shadow Hero");

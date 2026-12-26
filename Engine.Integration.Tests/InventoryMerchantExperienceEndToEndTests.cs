@@ -40,7 +40,7 @@ public sealed class InventoryMerchantExperienceEndToEndTests : IDisposable
         var runtime = this.CreateRuntime("inventory-flow");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "InventoryE2E", Password = "secret" }));
         var created = await CreateFighterOverTcpAsync(client, profile.PlayerId, "Mira");
@@ -237,7 +237,7 @@ public sealed class InventoryMerchantExperienceEndToEndTests : IDisposable
         var runtime = this.CreateRuntime("merchant-flow");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest { Username = "MerchantE2E", Password = "secret" }));
         var created = await CreateFighterOverTcpAsync(client, profile.PlayerId, "Kael");

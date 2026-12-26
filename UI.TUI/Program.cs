@@ -135,7 +135,7 @@ internal sealed class TuiApplication
     };
 
     private readonly DawnLikeTileRenderer? dawnLikeRenderer = DawnLikeTileRenderer.TryLoad();
-    private readonly GameServerClient client = new();
+    private readonly GameServerClient client;
     private readonly LocalGameServerHost? localServer;
     private readonly string? contentPath;
     private readonly string? savesPath;
@@ -183,8 +183,10 @@ internal sealed class TuiApplication
         string? profilesPath = null,
         bool autoStartServer = true,
         int idleShutdownSeconds = 60,
-        string? settingsPath = null)
+        string? settingsPath = null,
+        TimeSpan? requestTimeout = null)
     {
+        this.client = new GameServerClient(requestTimeout);
         this.host = host;
         this.port = port;
         this.contentPath = contentPath;

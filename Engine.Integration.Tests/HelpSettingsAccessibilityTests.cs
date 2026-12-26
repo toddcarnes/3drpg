@@ -439,7 +439,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         var options = new ServerOptions { BindAddress = "127.0.0.1", Port = 0 };
         await using var server = new TcpGameServer(runtime, options);
         var port = await server.StartAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
 
         var profile = Assert.IsType<CreateProfileResponse>(await client.SendAsync(new CreateProfileRequest

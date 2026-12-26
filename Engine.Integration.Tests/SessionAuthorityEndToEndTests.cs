@@ -41,9 +41,9 @@ public sealed class SessionAuthorityEndToEndTests : IDisposable
         var runtime = this.CreateRuntime("saves-authority");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var hostClient = new GameServerClient();
-        await using var guestClient = new GameServerClient();
-        await using var spectatorClient = new GameServerClient();
+        await using var hostClient = TestClient.Create();
+        await using var guestClient = TestClient.Create();
+        await using var spectatorClient = TestClient.Create();
         await hostClient.ConnectAsync("127.0.0.1", port);
         await guestClient.ConnectAsync("127.0.0.1", port);
         await spectatorClient.ConnectAsync("127.0.0.1", port);

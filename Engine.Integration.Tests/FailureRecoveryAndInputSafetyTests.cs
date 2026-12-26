@@ -108,7 +108,7 @@ public sealed class FailureRecoveryAndInputSafetyTests : IDisposable
         listener.Start();
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var acceptTask = listener.AcceptTcpClientAsync();
-        await using var client = new GameServerClient();
+        await using var client = TestClient.Create();
         await client.ConnectAsync("127.0.0.1", port);
         using var accepted = await acceptTask;
         var exception = await Assert.ThrowsAsync<TimeoutException>(() => client.SendAsync(
@@ -124,8 +124,8 @@ public sealed class FailureRecoveryAndInputSafetyTests : IDisposable
         var runtime = this.CreateRuntime("saves-recovery");
         await using var server = new TcpGameServer(runtime, new ServerOptions { BindAddress = "127.0.0.1", Port = 0 });
         var port = await server.StartAsync();
-        await using var hostClient = new GameServerClient();
-        await using var guestClient = new GameServerClient();
+        await using var hostClient = TestClient.Create();
+        await using var guestClient = TestClient.Create();
         await hostClient.ConnectAsync("127.0.0.1", port);
         await guestClient.ConnectAsync("127.0.0.1", port);
 
@@ -160,14 +160,14 @@ public sealed class FailureRecoveryAndInputSafetyTests : IDisposable
         var offlineUpdate = await WaitForLobbyPushAsync(guestClient, lobbyId, state => state.Members.Any(member => member.PlayerId == host.PlayerId && !member.IsOnline));
         Assert.NotNull(offlineUpdate);
 
-        await using var wrongPasswordClient = new GameServerClient();
+        await using var wrongPasswordClient = TestClient.Create();
         var wrongPassword = await TuiRecovery.ReconnectAndAuthenticateAsync(wrongPasswordClient, "127.0.0.1", port, "recover-host", "wrong");
         Assert.True(wrongPassword.Success);
         Assert.False(wrongPassword.Authenticated);
         Assert.False(wrongPassword.ConnectionFailed);
         Assert.Contains("Login failed", wrongPassword.ErrorMessage, StringComparison.OrdinalIgnoreCase);
 
-        await using var reconnectHost = new GameServerClient();
+        await using var reconnectHost = TestClient.Create();
         var reconnect = await TuiRecovery.ReconnectAndAuthenticateAsync(reconnectHost, "127.0.0.1", port, "recover-host", "secret");
         Assert.True(reconnect.Success);
         Assert.True(reconnect.Authenticated);
@@ -205,7 +205,7 @@ public sealed class FailureRecoveryAndInputSafetyTests : IDisposable
         }));
         Assert.True(TuiRecovery.IsConnectionException(disconnectException));
 
-        await using var resumedHost = new GameServerClient();
+        await using var resumedHost = TestClient.Create();
         var resumed = await TuiRecovery.ReconnectAndAuthenticateAsync(resumedHost, "127.0.0.1", port, "recover-host", "secret");
         Assert.True(resumed.Success);
         Assert.True(resumed.Authenticated);
