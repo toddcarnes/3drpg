@@ -202,6 +202,12 @@
 
 **Compact Layout**: Display density toggle that removes blank action lines and reduces visible log rows; narrow terminals below 100 columns use a stacked layout with hidden side panels, and terminals below 60×20 show a resize notice until enlarged.
 
+**Audio & Voice**: Music, sound effects, voice acting, and TUI audio cues. On the pre-1.0 watchlist (not promoted into 1.0 per #94): the TUI stays text-only/keyboard-only with no audio cues, any future implementation belongs to the Godot clients (#17/#51), non-AI voice acting is not ruled out forever, and LLM/AI-generated voice remains out of scope.
+
+**Gamepad & Mouse Input**: Non-keyboard input support. On the pre-1.0 watchlist (not promoted into 1.0 per #94): the TUI remains keyboard-only, future gamepad/mouse support belongs to the Godot clients (#17/#51), and the protocol remains input-agnostic with existing semantic requests unchanged.
+
+**Screen-Reader & Audio Accessibility**: Accessibility support beyond the delivered TUI visual/accessibility settings. On the pre-1.0 watchlist (#94): the baseline is terminal text with screen readers plus High Contrast, Colorblind-Safe, Compact Layout, key rebinding, and narrow-terminal handling; any TUI screen-reader/plain-text mode pulled in before 1.0 is a focused TUI ticket, while audio accessibility belongs to the Godot clients (#17/#51).
+
 **Lobby Rule Variants**: The four lobby-level optional rules (`MulticlassingEnabled`, `MilestoneLeveling`, `EncumbranceVariant`, `WeightlessCoins`) exposed in the TUI's Rules & Variants editor for solo World Setup and by co-op hosts, with read-only display in the lobby summary for all members.
 
 **Combat Range Validation**: Server-side `CombatRules` check for spell targets (Self self/ally only; Touch 5 ft; Feet bounded by range; Miles × 5280 ft; Sight/Unlimited/Special unbounded) matching existing weapon attack range enforcement; failures return clear out-of-range/invalid-target messages and client previews use server-provided `RangeKind`/`RangeFeet` metadata.

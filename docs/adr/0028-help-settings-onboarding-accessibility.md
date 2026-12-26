@@ -77,3 +77,12 @@ A `Rules & Variants` editor toggles `MulticlassingEnabled`, `MilestoneLeveling`,
 
 - Adds rebindable `CycleOverlandView` action (default `M`, Overland context) toggling the overland map between Local and Overview, and `ToggleInspector` (default `F4`, all play contexts) toggling the playtest inspector overlay.
 - Overland/local help text documents the view toggle, inspector key, expanded terrain/site/fog/route-preview legend, and compact local scene glyph legend; onboarding hints mention the overland view toggle and inspector key (seed host-only); ACTIONS/command bars show the new controls.
+
+## Addendum (#94 - Platform, Input & Accessibility Scope)
+
+Decisions recorded from #94 (Deferred Capabilities & Pre-1.0 Scope):
+
+- **Audio & voice:** Music, sound effects, voice acting, and TUI audio cues remain on the pre-1.0 watchlist and are not promoted into 1.0. The TUI stays text-only and keyboard-only with no audio cues; non-AI voice acting is not ruled out forever, while LLM/AI-generated voice remains out of scope. Any future audio/voice implementation is owned by the Godot clients (#17/#51).
+- **Gamepad & mouse:** Gamepad and mouse support remain on the pre-1.0 watchlist and are owned by the Godot clients (#17/#51). The TUI remains keyboard-only, and the protocol stays input-agnostic with existing semantic requests unchanged. No separate input-abstraction ticket is promoted.
+- **Screen-reader & audio accessibility:** Beyond the delivered TUI visual/accessibility settings (High Contrast, Colorblind-Safe, Compact Layout, key rebinding, narrow-terminal handling), screen-reader and audio accessibility remain on the pre-1.0 watchlist. The baseline is terminal text with screen readers; if a TUI screen-reader/plain-text mode is pulled in before 1.0 it is a focused TUI ticket, while audio accessibility is owned by the Godot clients.
+- **Follow-through:** No implementation tickets were promoted. The same dispositions are recorded in the #72 pre-1.0 watchlist, #93's decisions, and ownership notes on #17/#51; existing TUI playability and the #66 protocol contract are unchanged.
