@@ -93,6 +93,7 @@ public sealed record OverlandTravelPreviewPace(
 /// <param name="RiverCrossings">Unbridged river tiles crossed.</param>
 /// <param name="RouteSummary">Human-readable route composition summary.</param>
 /// <param name="Paces">Fast/Normal/Slow preview entries.</param>
+/// <param name="Path">Ordered route coordinates from party to destination (empty on failure).</param>
 public sealed record OverlandTravelPreview(
     bool Success,
     string? Error = null,
@@ -105,10 +106,14 @@ public sealed record OverlandTravelPreview(
     int BridgeCrossings = 0,
     int RiverCrossings = 0,
     string RouteSummary = "",
-    IReadOnlyList<OverlandTravelPreviewPace>? Paces = null)
+    IReadOnlyList<OverlandTravelPreviewPace>? Paces = null,
+    IReadOnlyList<OverlandCoordinate>? Path = null)
 {
     /// <summary>Gets pace previews (never null).</summary>
     public IReadOnlyList<OverlandTravelPreviewPace> PaceOptions { get; init; } = Paces ?? Array.Empty<OverlandTravelPreviewPace>();
+
+    /// <summary>Gets ordered route coordinates (never null; empty on failure).</summary>
+    public IReadOnlyList<OverlandCoordinate> RoutePath { get; init; } = Path ?? Array.Empty<OverlandCoordinate>();
 }
 
 /// <summary>
@@ -830,7 +835,8 @@ public static class OverlandTravelRules
             BridgeCrossings: bridges,
             RiverCrossings: rivers,
             RouteSummary: routeSummary,
-            Paces: paces);
+            Paces: paces,
+            Path: path.ToArray());
     }
 
     private static string FormatRiskLabel(double chance) => chance switch

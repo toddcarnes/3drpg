@@ -480,6 +480,26 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets whether the active campaign is tagged as a tutorial.</summary>
     [Key(35)]
     public bool IsTutorialCampaign { get; set; }
+
+    /// <summary>Gets or sets visible light sources on the active elevation slice (static scene features).</summary>
+    [Key(36)]
+    public GameSceneLightMessage[] Lights { get; set; } = Array.Empty<GameSceneLightMessage>();
+
+    /// <summary>Gets or sets total elevation layer count for the active local scene (0 when not in a local scene).</summary>
+    [Key(37)]
+    public int LayerCount { get; set; }
+
+    /// <summary>Gets or sets the lowest elevation layer Z in the active local scene.</summary>
+    [Key(38)]
+    public int LowestZ { get; set; }
+
+    /// <summary>Gets or sets the highest elevation layer Z in the active local scene.</summary>
+    [Key(39)]
+    public int HighestZ { get; set; }
+
+    /// <summary>Gets or sets the light level ("Bright", "Dim", or "Darkness") at the observing character's cell when known.</summary>
+    [Key(40)]
+    public string? CurrentLightLevel { get; set; }
 }
 
 /// <summary>Compact tracked-quest guidance summary embedded in game snapshots.</summary>
@@ -637,6 +657,43 @@ public sealed class SceneDepthHintSnapshotMessage
     /// <summary>Gets or sets terrain symbol of the lower surface.</summary>
     [Key(4)]
     public string BelowGlyph { get; set; } = string.Empty;
+}
+
+/// <summary>One visible light source on the active elevation slice.</summary>
+[MessagePackObject]
+public sealed class GameSceneLightMessage
+{
+    /// <summary>Gets or sets grid x coordinate.</summary>
+    [Key(0)]
+    public int X { get; set; }
+
+    /// <summary>Gets or sets grid y coordinate.</summary>
+    [Key(1)]
+    public int Y { get; set; }
+
+    /// <summary>Gets or sets vertical elevation layer Z.</summary>
+    [Key(2)]
+    public int Z { get; set; }
+
+    /// <summary>Gets or sets light source content id.</summary>
+    [Key(3)]
+    public string LightSourceId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets light source display name.</summary>
+    [Key(4)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets whether the light source is currently lit.</summary>
+    [Key(5)]
+    public bool IsLit { get; set; } = true;
+
+    /// <summary>Gets or sets bright light radius in feet.</summary>
+    [Key(6)]
+    public int BrightRadiusFeet { get; set; }
+
+    /// <summary>Gets or sets dim light radius in feet beyond the bright radius.</summary>
+    [Key(7)]
+    public int DimRadiusFeet { get; set; }
 }
 
 /// <summary>One unclaimed loot drop in the current scene.</summary>

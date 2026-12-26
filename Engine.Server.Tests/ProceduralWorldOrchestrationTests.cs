@@ -1515,6 +1515,139 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.True(clearedJournal.Quests.Single(q => q.QuestId == quest.Id).Location!.IsCleared);
     }
 
+    [Fact]
+    public async Task RunDiagnostics_HostGating_SnapshotLightingAndPreviewRoutePathsAreSafeAndPopulated()
+    {
+        var (runtime, profile, gameId) = await StartProceduralSessionAsync(
+            "diagnostics",
+            new LobbySettingsMessage
+            {
+                Name = "Diagnostics Test",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+                    WorldName = "Diagnostic Frontier",
+                    WorldgenPresetId = "raider-gauntlet",
+                    WorldSize = (int)WorldSize.Small,
+                    Options = new WorldGenerationOptionsMessage
+                    {
+                        SettlementDensity = 0.85,
+                        SiteDensity = 0.75,
+                        MonsterAbundance = 1.0,
+                        WildlifeAbundance = 1.0,
+                        HazardIntensity = 0.1,
+                    },
+                },
+            });
+        var session = runtime.Sessions.Values.Single(candidate => candidate.State.GameId == gameId);
+        var snapshot = Assert.IsType<GameSnapshotResponse>(await runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            ProjectionMode = SceneProjectionMode.LayerSlice2D,
+        }));
+        Assert.True(snapshot.LayerCount >= 1);
+        Assert.True(snapshot.HighestZ >= snapshot.LowestZ);
+        Assert.NotEmpty(snapshot.Lights);
+        Assert.All(snapshot.Lights, light => Assert.Equal(snapshot.ActiveZ, light.Z));
+        Assert.Contains(snapshot.Lights, light => light.IsLit && !string.IsNullOrWhiteSpace(light.LightSourceId) && !string.IsNullOrWhiteSpace(light.Name));
+        Assert.False(string.IsNullOrWhiteSpace(snapshot.CurrentLightLevel));
+
+        var hostDiagnostics = Assert.IsType<RunDiagnosticsResponse>(await runtime.HandleAsync(new GetRunDiagnosticsRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(hostDiagnostics.Success, hostDiagnostics.Message);
+        Assert.True(hostDiagnostics.IsHost);
+        Assert.True(hostDiagnostics.IsProceduralWorld);
+        Assert.Equal(424242UL, hostDiagnostics.WorldSeed);
+        Assert.NotNull(hostDiagnostics.TotalSiteCount);
+        Assert.NotNull(hostDiagnostics.UndiscoveredSiteCount);
+        Assert.NotNull(hostDiagnostics.RealizedSiteCount);
+        Assert.Equal("Diagnostic Frontier", hostDiagnostics.WorldName);
+        Assert.Equal("wilds-borderlands", hostDiagnostics.ThemeId);
+        Assert.Equal("raider-gauntlet", hostDiagnostics.PresetId);
+        Assert.Equal(24, hostDiagnostics.Width);
+        Assert.Equal(24, hostDiagnostics.Height);
+        Assert.Equal(snapshot.SceneId, hostDiagnostics.CurrentSceneId);
+        Assert.Equal(snapshot.ActiveZ, hostDiagnostics.ActiveZ);
+        Assert.Equal(snapshot.ElevationFeet, hostDiagnostics.ActiveElevationFeet);
+        Assert.Equal(snapshot.CeilingHeightFeet, hostDiagnostics.ActiveCeilingHeightFeet);
+        Assert.True(hostDiagnostics.SceneLayerCount >= 1);
+        Assert.True(hostDiagnostics.SceneLightCount >= 1);
+        Assert.True(hostDiagnostics.FocusX.HasValue);
+        Assert.False(string.IsNullOrWhiteSpace(hostDiagnostics.TileBiomeName));
+        Assert.StartsWith("region-", hostDiagnostics.RegionKey, StringComparison.Ordinal);
+        Assert.False(string.IsNullOrWhiteSpace(hostDiagnostics.RegionCultureId));
+        Assert.False(string.IsNullOrWhiteSpace(hostDiagnostics.RegionCultureName));
+
+        var leave = Assert.IsType<OverlandActionResponse>(await runtime.HandleAsync(new OverlandLeaveToOverlandRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(leave.Success, leave.Message);
+        session = runtime.Sessions.Values.Single(candidate => candidate.State.GameId == gameId);
+        var map = Assert.IsType<OverlandMapResponse>(await runtime.HandleAsync(new GetOverlandMapRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        })).Overland;
+        Assert.All(map.Routes, route =>
+        {
+            Assert.NotEmpty(route.Path);
+            Assert.All(route.Path, coordinate =>
+            {
+                var visibility = session.State.ProceduralWorld!.GetTileVisibility(coordinate.X, coordinate.Y);
+                var isKnownEndpoint = map.Sites.Any(site =>
+                    (site.SiteId == route.FromSiteId || site.SiteId == route.ToSiteId) &&
+                    site.X == coordinate.X && site.Y == coordinate.Y);
+                Assert.True(visibility != OverlandTileVisibility.Unexplored || isKnownEndpoint);
+            });
+        });
+        var targetSite = map.Sites
+            .Where(site => !string.Equals(site.SiteId, map.Sites.Single(s => s.IsStartingSite).SiteId, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(site => Math.Max(Math.Abs(site.X - map.PartyPosition.X), Math.Abs(site.Y - map.PartyPosition.Y)))
+            .First();
+        var preview = Assert.IsType<OverlandTravelPreviewResponse>(await runtime.HandleAsync(new OverlandTravelPreviewRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+            TargetSiteId = targetSite.SiteId,
+            TravelPace = OverlandTravelPace.Normal,
+        }));
+        Assert.True(preview.Success, preview.Message);
+        Assert.NotEmpty(preview.RoutePath);
+        Assert.Contains(preview.RoutePath, coordinate => coordinate.X == targetSite.X && coordinate.Y == targetSite.Y);
+        Assert.All(preview.RoutePath, coordinate =>
+        {
+            var visibility = session.State.ProceduralWorld!.GetTileVisibility(coordinate.X, coordinate.Y);
+            var isKnown = (coordinate.X == map.PartyPosition.X && coordinate.Y == map.PartyPosition.Y) ||
+                          (coordinate.X == targetSite.X && coordinate.Y == targetSite.Y);
+            Assert.True(visibility != OverlandTileVisibility.Unexplored || isKnown);
+        });
+
+        session.HostPlayerId = Guid.NewGuid();
+        var nonHostDiagnostics = Assert.IsType<RunDiagnosticsResponse>(await runtime.HandleAsync(new GetRunDiagnosticsRequest
+        {
+            PlayerId = profile.PlayerId,
+            GameId = gameId,
+        }));
+        Assert.True(nonHostDiagnostics.Success, nonHostDiagnostics.Message);
+        Assert.False(nonHostDiagnostics.IsHost);
+        Assert.Null(nonHostDiagnostics.WorldSeed);
+        Assert.Null(nonHostDiagnostics.TotalSiteCount);
+        Assert.Null(nonHostDiagnostics.UndiscoveredSiteCount);
+        Assert.Null(nonHostDiagnostics.RealizedSiteCount);
+        Assert.Equal(hostDiagnostics.WorldName, nonHostDiagnostics.WorldName);
+        Assert.Equal(hostDiagnostics.DiscoveredSiteCount, nonHostDiagnostics.DiscoveredSiteCount);
+        Assert.NotNull(nonHostDiagnostics.PartyPosition);
+        session.HostPlayerId = profile.PlayerId;
+    }
+
     private async Task<(GameServerRuntime Runtime, CreateProfileResponse Profile, Guid GameId)> StartProceduralSessionAsync(
         string seedLabel,
         LobbySettingsMessage settings,

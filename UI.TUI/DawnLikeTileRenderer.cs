@@ -82,6 +82,7 @@ internal sealed class DawnLikeTileRenderer
                 ["connector_ledge_down"] = CreateGlyphTile('v', new Rgba(228, 128, 255, 255)),
                 ["depth_hint"] = CreateGlyphTile(':', new Rgba(170, 180, 190, 255)),
                 ["last_known"] = CreateGlyphTile('?', new Rgba(150, 160, 170, 255)),
+                ["light"] = CreateGlyphTile('L', new Rgba(255, 224, 130, 255)),
             };
 
             return new DawnLikeTileRenderer(map);
@@ -185,6 +186,7 @@ internal sealed class DawnLikeTileRenderer
         'v' => "connector_ledge_down",
         ':' => "depth_hint",
         '?' => "last_known",
+        'L' => "light",
         _ when cell is >= 'a' and <= 'z' => "enemy",
         _ => "floor",
     };
@@ -216,6 +218,7 @@ internal sealed class DawnLikeTileRenderer
             '^' => new[] { "  #  ", " ### ", "#   #", "     ", "     " },
             'v' => new[] { "     ", "     ", "#   #", " ### ", "  #  " },
             '?' => new[] { " ### ", "#   #", "   # ", "  #  ", "     " },
+            'L' => new[] { "#    ", "#    ", "#    ", "#####", "     " },
             _ => new[] { "     ", "  #  ", "     ", "  #  ", "     " },
         };
         var offsetX = 5;

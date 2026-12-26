@@ -528,6 +528,7 @@ public sealed class GameServerRuntime
             DuplicateSaveRequest request => await this.HandleDuplicateSaveAsync(request, cancellationToken),
             ExplorationTravelRequest request => this.HandleExplorationTravel(request),
             GetOverlandMapRequest request => this.HandleGetOverlandMap(request),
+            GetRunDiagnosticsRequest request => this.HandleGetRunDiagnostics(request),
             OverlandTravelRequest request => this.HandleOverlandTravel(request),
             OverlandTravelPreviewRequest request => this.HandleOverlandTravelPreview(request),
             OverlandAbandonTravelRequest request => this.HandleOverlandAbandonTravel(request),
@@ -5366,6 +5367,7 @@ public sealed class GameServerRuntime
 
     private static bool IsSpectatorAllowedRequest(object message)
         => message is GetGameSnapshotRequest
+            or GetRunDiagnosticsRequest
             or LeaveGameRequest
             or PingRequest
             or GameChatRequest
@@ -5382,6 +5384,7 @@ public sealed class GameServerRuntime
             or GetQuestJournalRequest
             or SetTrackedQuestRequest
             or GetOverlandMapRequest
+            or GetRunDiagnosticsRequest
             or OverlandTravelPreviewRequest
             or GetMerchantInventoryRequest
             or GetFactionsAndBountyRequest
@@ -5402,6 +5405,7 @@ public sealed class GameServerRuntime
             or GetQuestJournalRequest
             or SetTrackedQuestRequest
             or GetOverlandMapRequest
+            or GetRunDiagnosticsRequest
             or OverlandTravelPreviewRequest
             or GetMerchantInventoryRequest
             or GetFactionsAndBountyRequest
@@ -5682,6 +5686,51 @@ public sealed class GameServerRuntime
             snapshot.ActiveZ = slice.Z;
             snapshot.ElevationFeet = slice.ElevationFeet;
             snapshot.CeilingHeightFeet = slice.CeilingHeightFeet;
+            snapshot.LayerCount = scene.Layers.Count;
+            snapshot.LowestZ = scene.Layers.Count > 0 ? scene.Layers.Min(layer => layer.Z) : slice.Z;
+            snapshot.HighestZ = scene.Layers.Count > 0 ? scene.Layers.Max(layer => layer.Z) : slice.Z;
+            snapshot.Lights = slice.Lights.Select(light =>
+            {
+                var hasSource = sessionContent.LightSources.TryGetValue(light.LightSourceId, out var source);
+                return new GameSceneLightMessage
+                {
+                    X = light.X,
+                    Y = light.Y,
+                    Z = light.Z,
+                    LightSourceId = light.LightSourceId,
+                    Name = hasSource ? source!.Name : light.LightSourceId,
+                    IsLit = light.IsLit,
+                    BrightRadiusFeet = hasSource ? source!.BrightRadiusFeet : 0,
+                    DimRadiusFeet = hasSource ? source!.DimRadiusFeet : 0,
+                };
+            }).ToArray();
+            var lightFocusId = observerPlayerId is { } lightObserver
+                ? GetControlledCharacterId(state, lightObserver)
+                : Guid.Empty;
+            if (lightFocusId == Guid.Empty)
+            {
+                lightFocusId = state.Party.Active.FirstOrDefault()?.CharacterId ?? Guid.Empty;
+            }
+
+            if (lightFocusId != Guid.Empty && state.Exploration is not null)
+            {
+                GridPosition? lightFocusPosition = state.ActiveCombat is not null &&
+                    state.ActiveCombat.Combatants.TryGetValue(lightFocusId, out var lightCombatant)
+                        ? lightCombatant.Position
+                        : state.Exploration.Positions.TryGetValue(lightFocusId, out var lightLocated)
+                            ? lightLocated
+                            : null;
+                if (lightFocusPosition is { } focusCell)
+                {
+                    var focusLight = ExplorationRules.GetLightLevel(scene, sessionContent, state.Exploration, focusCell);
+                    snapshot.CurrentLightLevel = focusLight switch
+                    {
+                        LightLevel.BrightLight => "Bright",
+                        LightLevel.DimLight => "Dim",
+                        _ => "Darkness",
+                    };
+                }
+            }
 
             if (projectionMode == SceneProjectionMode.TopDown2D)
             {
@@ -10668,6 +10717,165 @@ public sealed class GameServerRuntime
         };
     }
 
+    private object HandleGetRunDiagnostics(GetRunDiagnosticsRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return new RunDiagnosticsResponse
+            {
+                Success = false,
+                Code = "game_not_found",
+                Message = "Game session was not found or you are not a member.",
+            };
+        }
+
+        var state = session.State;
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(state.GameId, content);
+        var isHost = session.HostPlayerId == request.PlayerId &&
+            this.sessionParticipants.TryGetValue(state.GameId, out var participants) &&
+            participants.TryGetValue(request.PlayerId, out var role) &&
+            role == SessionParticipantRole.Player;
+        var response = new RunDiagnosticsResponse
+        {
+            Success = true,
+            Message = "Diagnostics ready.",
+            IsHost = isHost,
+            IsProceduralWorld = state.ProceduralWorld is not null,
+            InCombat = state.ActiveCombat is not null,
+            ViewMode = state.ProceduralWorld is not null && string.IsNullOrWhiteSpace(state.CurrentSceneId)
+                ? GameViewMode.Overland
+                : GameViewMode.LocalScene,
+        };
+
+        var map = world.OverlandMap;
+        if (state.ProceduralWorld is { } procedural && map is not null)
+        {
+            var position = procedural.PartyOverlandPosition ?? new OverlandCoordinate(map.GetStartingSite().X, map.GetStartingSite().Y);
+            response.WorldName = map.WorldName;
+            response.ThemeId = map.PrimaryThemeId;
+            response.PresetId = map.PresetId;
+            response.GeneratorVersion = procedural.GeneratorVersion;
+            response.Width = map.Width;
+            response.Height = map.Height;
+            response.TileMiles = map.TileMiles;
+            response.PartyPosition = new OverlandCoordinateMessage { X = position.X, Y = position.Y };
+            if (map.InBounds(position.X, position.Y))
+            {
+                var tile = map.GetTile(position.X, position.Y);
+                response.TileBiomeId = tile.BiomeId;
+                response.TileBiomeName = ResolveOverlandTileBiomeName(content, tile);
+                response.TileDangerTier = tile.DangerTier;
+                response.TileRoadKind = tile.Road.ToString();
+                response.TileIsWater = tile.IsWater;
+                response.TileHasRiver = tile.HasRiver;
+                response.TileHasBridge = tile.HasBridge;
+                response.TileElevation = tile.Elevation;
+                response.RegionKey = NameGenerator.GetRegionKey(position.X, position.Y);
+                var cultureId = world.CreateNamingContext(content).ResolveDominantCulture(position.X, position.Y);
+                response.RegionCultureId = cultureId;
+                if (!string.IsNullOrWhiteSpace(cultureId) &&
+                    content.NameCultures.TryGetValue(cultureId, out var culture))
+                {
+                    response.RegionCultureName = culture.Name;
+                }
+            }
+
+            var discoveredIds = procedural.RealizedSites.Values
+                .Where(record => record.Discovered && map.Sites.ContainsKey(record.SiteId))
+                .Select(record => record.SiteId)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            response.RevealedTileCount = procedural.RevealedTiles.Distinct().Count();
+            response.VisitedTileCount = procedural.VisitedTiles.Distinct().Count();
+            response.DiscoveredSiteCount = discoveredIds.Count;
+            response.KnownRouteCount = map.Routes.Count(route =>
+                discoveredIds.Contains(route.FromSiteId) && discoveredIds.Contains(route.ToSiteId));
+            if (isHost)
+            {
+                response.WorldSeed = map.WorldSeed;
+                response.TotalSiteCount = map.Sites.Count;
+                response.UndiscoveredSiteCount = map.Sites.Keys.Count(id => !discoveredIds.Contains(id));
+                response.RealizedSiteCount = procedural.RealizedSites.Count;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) &&
+            content.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
+        {
+            response.CurrentSceneId = scene.Id;
+            response.CurrentSceneName = scene.Name;
+            response.SceneWidth = scene.Width;
+            response.SceneHeight = scene.Height;
+            response.SceneLayerCount = scene.Layers.Count;
+            var controlledId = GetControlledCharacterId(state, request.PlayerId);
+            var focusId = controlledId != Guid.Empty
+                ? controlledId
+                : state.Party.Active.FirstOrDefault()?.CharacterId ?? Guid.Empty;
+            GridPosition? focusPosition = null;
+            if (focusId != Guid.Empty)
+            {
+                if (state.ActiveCombat is not null && state.ActiveCombat.Combatants.TryGetValue(focusId, out var focusCombatant))
+                {
+                    focusPosition = focusCombatant.Position;
+                }
+                else if (state.Exploration is not null && state.Exploration.Positions.TryGetValue(focusId, out var explorationPosition))
+                {
+                    focusPosition = explorationPosition;
+                }
+            }
+
+            var requestedZ = focusPosition?.Z ??
+                state.Exploration?.Positions.Values.FirstOrDefault().Z ??
+                (scene.Layers.Count > 0 ? scene.Layers[0].Z : 0);
+            var layer = scene.GetLayer(requestedZ) ?? (scene.Layers.Count > 0 ? scene.Layers[0] : null);
+            var activeZ = layer?.Z ?? requestedZ;
+            response.ActiveZ = activeZ;
+            response.ActiveElevationFeet = layer?.ElevationFeet ?? 0;
+            response.ActiveCeilingHeightFeet = layer?.CeilingHeightFeet ?? 0;
+            response.SceneDoorCount = scene.Doors.Count(door => door.Z == activeZ);
+            response.SceneTrapCount = (scene.TrapPlacements ?? Array.Empty<SceneTrapPlacement>()).Count(trap => trap.Z == activeZ);
+            response.SceneDetectedTrapCount = state.Exploration?.Traps.Values.Count(trap => trap.Detected) ?? 0;
+            response.SceneLightCount = (scene.Lights ?? Array.Empty<SceneLight>()).Count(light => light.Z == activeZ);
+            response.SceneConnectorCount = (scene.VerticalConnectors ?? Array.Empty<VerticalConnector>()).Count(connector =>
+                connector.From.Z == activeZ || (connector.Bidirectional && connector.To.Z == activeZ));
+            if (focusPosition is { } focus)
+            {
+                response.FocusX = focus.X;
+                response.FocusY = focus.Y;
+                response.FocusZ = focus.Z;
+            }
+        }
+
+        var pending = this.BuildPendingTravelMessage(state.GameId);
+        if (pending is not null)
+        {
+            response.PendingTravelLabel = !string.IsNullOrWhiteSpace(pending.DestinationLabel)
+                ? pending.DestinationLabel
+                : !string.IsNullOrWhiteSpace(pending.TargetSiteId)
+                    ? pending.TargetSiteId
+                    : pending.TargetX.HasValue && pending.TargetY.HasValue
+                        ? $"({pending.TargetX},{pending.TargetY})"
+                        : "unknown";
+            response.PendingTravelEncounterSceneId = pending.EncounterSceneId;
+            response.PendingTravelPace = pending.TravelPace.ToString();
+        }
+
+        return response;
+    }
+
+    private static string ResolveOverlandTileBiomeName(GameContent content, OverlandTile tile)
+    {
+        if (tile.IsWater)
+        {
+            return "Ocean";
+        }
+
+        return content.WorldgenThemes.TryGetValue(tile.ThemeId, out var theme)
+            ? theme.Biomes.FirstOrDefault(biome => string.Equals(biome.Id, tile.BiomeId, StringComparison.OrdinalIgnoreCase))?.Name ?? tile.BiomeId
+            : tile.BiomeId;
+    }
+
     private object HandleOverlandTravel(OverlandTravelRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
@@ -10811,6 +11019,7 @@ public sealed class GameServerRuntime
             BridgeCrossings = preview.BridgeCrossings,
             RiverCrossings = preview.RiverCrossings,
             RouteSummary = preview.RouteSummary,
+            RoutePath = BuildSafePreviewRoutePath(state, preview, targetX, targetY),
             Paces = preview.PaceOptions.Select(p => new OverlandPacePreviewMessage
             {
                 Pace = ToProtocolTravelPace(p.Pace),
@@ -10825,6 +11034,27 @@ public sealed class GameServerRuntime
             }).ToArray(),
             MaxEncounterInterruptions = 1,
         };
+    }
+
+    private static OverlandCoordinateMessage[] BuildSafePreviewRoutePath(
+        GameState state,
+        OverlandTravelPreview preview,
+        int targetX,
+        int targetY)
+    {
+        if (state.ProceduralWorld is null || preview.RoutePath.Count == 0)
+        {
+            return Array.Empty<OverlandCoordinateMessage>();
+        }
+
+        var procedural = state.ProceduralWorld;
+        var start = procedural.PartyOverlandPosition;
+        return preview.RoutePath
+            .Where(c => procedural.GetTileVisibility(c.X, c.Y) != OverlandTileVisibility.Unexplored ||
+                        (c.X == targetX && c.Y == targetY) ||
+                        (start is { } party && c.X == party.X && c.Y == party.Y))
+            .Select(c => new OverlandCoordinateMessage { X = c.X, Y = c.Y })
+            .ToArray();
     }
 
     private static OverlandTravelPreviewResponse PreviewFailure(string code, string message) => new()
@@ -11346,11 +11576,7 @@ public sealed class GameServerRuntime
         foreach (var coordinate in coordinates)
         {
             var tile = map.GetTile(coordinate.X, coordinate.Y);
-            var biomeName = tile.IsWater
-                ? "Ocean"
-                : content.WorldgenThemes.TryGetValue(tile.ThemeId, out var theme)
-                    ? theme.Biomes.FirstOrDefault(b => string.Equals(b.Id, tile.BiomeId, StringComparison.OrdinalIgnoreCase))?.Name ?? tile.BiomeId
-                    : tile.BiomeId;
+            var biomeName = ResolveOverlandTileBiomeName(content, tile);
             tiles.Add(new OverlandTileMessage
             {
                 X = coordinate.X,
@@ -11400,13 +11626,32 @@ public sealed class GameServerRuntime
         }).ToArray();
         var routes = map.Routes
             .Where(route => discoveredIds.Contains(route.FromSiteId) && discoveredIds.Contains(route.ToSiteId))
-            .Select(route => new OverlandRouteMessage
+            .Select(route =>
             {
-                FromSiteId = route.FromSiteId,
-                ToSiteId = route.ToSiteId,
-                RoadKind = route.RoadKind.ToString(),
-                DistanceMiles = route.DistanceMiles,
-                Path = route.Path.Select(c => new OverlandCoordinateMessage { X = c.X, Y = c.Y }).ToArray(),
+                var endpointKeys = new HashSet<(int X, int Y)>();
+                if (map.Sites.TryGetValue(route.FromSiteId, out var fromSite))
+                {
+                    endpointKeys.Add((fromSite.X, fromSite.Y));
+                }
+
+                if (map.Sites.TryGetValue(route.ToSiteId, out var toSite))
+                {
+                    endpointKeys.Add((toSite.X, toSite.Y));
+                }
+
+                var safePath = route.Path
+                    .Where(c => procedural.GetTileVisibility(c.X, c.Y) != OverlandTileVisibility.Unexplored ||
+                                endpointKeys.Contains((c.X, c.Y)))
+                    .Select(c => new OverlandCoordinateMessage { X = c.X, Y = c.Y })
+                    .ToArray();
+                return new OverlandRouteMessage
+                {
+                    FromSiteId = route.FromSiteId,
+                    ToSiteId = route.ToSiteId,
+                    RoadKind = route.RoadKind.ToString(),
+                    DistanceMiles = route.DistanceMiles,
+                    Path = safePath,
+                };
             })
             .ToArray();
 

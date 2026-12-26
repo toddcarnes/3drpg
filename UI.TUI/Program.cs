@@ -151,6 +151,11 @@ internal sealed class TuiApplication
     private InventoryViewState inventoryViewState = InventoryViewState.Default;
     private MapRenderMode mapRenderMode = MapRenderMode.DawnLikeNative16;
     private OverlandMapSnapshotMessage? overlandMap;
+    private RunDiagnosticsResponse? runDiagnostics;
+    private string? runDiagnosticsStamp;
+    private bool showInspectorOverlay;
+    private string? lastObservedSceneKey;
+    private string? transitionNotice;
     private string host;
     private int port;
     private Guid? playerId;
@@ -4059,6 +4064,11 @@ internal sealed class TuiApplication
 
         this.overlandController.Reset();
         this.overlandMap = null;
+        this.runDiagnostics = null;
+        this.runDiagnosticsStamp = null;
+        this.showInspectorOverlay = false;
+        this.lastObservedSceneKey = null;
+        this.transitionNotice = null;
         this.saveStatus.Reset();
         this.ResetSessionCommunicationState();
         var initial = await this.client.SendAsync(new GetGameSnapshotRequest
@@ -4176,6 +4186,8 @@ internal sealed class TuiApplication
                 combatTargetId = enemies[0].Id;
             }
 
+            this.UpdatePresentationFeedback(snapshot, log);
+            await this.RefreshRunDiagnosticsIfNeededAsync(gameId, snapshot);
             ClearScreen();
             this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId, hotbarDetail);
             if (await this.TryHandlePendingCombatReactionAsync(gameId, snapshot, next => snapshot = next, log))
@@ -4244,6 +4256,22 @@ internal sealed class TuiApplication
             if (key.Key == ConsoleKey.F1 || boundAction == KeyActions.Help)
             {
                 this.ShowHelpOverlay(helpContext);
+                logScroll = 0;
+                TrimGameLog(log);
+                continue;
+            }
+
+            if (boundAction == KeyActions.ToggleInspector)
+            {
+                this.showInspectorOverlay = !this.showInspectorOverlay;
+                log.Add($"Inspector overlay: {(this.showInspectorOverlay ? "on" : "off")}.");
+                if (this.showInspectorOverlay)
+                {
+                    this.runDiagnostics = null;
+                    this.runDiagnosticsStamp = null;
+                    await this.RefreshRunDiagnosticsIfNeededAsync(gameId, snapshot);
+                }
+
                 logScroll = 0;
                 TrimGameLog(log);
                 continue;
@@ -4439,6 +4467,12 @@ internal sealed class TuiApplication
                     case OverlandKeyActionKind.CyclePace:
                         var pace = this.overlandController.CyclePace();
                         log.Add($"Travel pace: {OverlandPlayController.FormatPace(pace)}.");
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.CycleView:
+                        var viewMode = this.overlandController.CycleViewMode();
+                        log.Add($"Overland map view: {OverlandPlayController.FormatViewMode(viewMode)}.");
                         logScroll = 0;
                         TrimGameLog(log);
                         continue;
@@ -10543,6 +10577,44 @@ internal sealed class TuiApplication
         Pause();
     }
 
+    private void UpdatePresentationFeedback(GameSnapshotResponse snapshot, List<string> log)
+    {
+        var (sceneKey, notice) = TuiPresentationFeedback.DetectTransition(this.lastObservedSceneKey, snapshot, this.overlandMap);
+        this.lastObservedSceneKey = sceneKey;
+        if (notice is not null)
+        {
+            this.transitionNotice = notice;
+            log.Add(notice);
+        }
+    }
+
+    private async Task RefreshRunDiagnosticsIfNeededAsync(Guid gameId, GameSnapshotResponse snapshot)
+    {
+        if (!this.showInspectorOverlay || this.playerId is null)
+        {
+            return;
+        }
+
+        var stamp = string.Create(
+            CultureInfo.InvariantCulture,
+            $"{gameId}|{snapshot.ViewMode}|{snapshot.SceneId}|{snapshot.ActiveZ}|{snapshot.ActiveParty.Length}|{snapshot.OverlandPosition?.X},{snapshot.OverlandPosition?.Y}|{snapshot.ElapsedSeconds}|{snapshot.InCombat}|{this.overlandMap?.PartyPosition?.X},{this.overlandMap?.PartyPosition?.Y}");
+        if (this.runDiagnostics is not null && string.Equals(this.runDiagnosticsStamp, stamp, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new GetRunDiagnosticsRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (response is RunDiagnosticsResponse diagnostics)
+        {
+            this.runDiagnostics = diagnostics;
+            this.runDiagnosticsStamp = stamp;
+        }
+    }
+
     private async Task<OverlandMapSnapshotMessage?> EnsureOverlandMapAsync(Guid gameId, bool force = false)
     {
         if (this.playerId is null)
@@ -10728,6 +10800,36 @@ internal sealed class TuiApplication
                 AnsiConsole.MarkupLine($"[red]{Markup.Escape(preview.Message)}[/]");
                 Pause();
                 return false;
+            }
+
+            if (this.overlandMap is not null)
+            {
+                var routeCoordinates = preview.RoutePath
+                    .Select(coordinate => (coordinate.X, coordinate.Y))
+                    .ToArray();
+                (int X, int Y)? routeCenter = null;
+                if (preview.RoutePath.Length > 0)
+                {
+                    routeCenter = (
+                        (preview.RoutePath[0].X + preview.RoutePath[^1].X) / 2,
+                        (preview.RoutePath[0].Y + preview.RoutePath[^1].Y) / 2);
+                }
+
+                var previewCols = Math.Max(30, GetConsoleWidth() - 4);
+                var previewRows = Math.Max(8, Math.Min(16, GetConsoleWindowHeight() / 3));
+                var routeLines = OverlandMapView.RenderMarkupLines(
+                    this.overlandMap,
+                    previewCols,
+                    previewRows,
+                    OverlandViewMode.Local,
+                    routeCoordinates,
+                    routeCenter);
+                AnsiConsole.Write(new Panel(new Markup(this.ThemeMarkup(string.Join('\n', routeLines))))
+                {
+                    Header = new PanelHeader("ROUTE PREVIEW"),
+                    Border = BoxBorder.Rounded,
+                    Expand = true,
+                });
             }
 
             foreach (var line in QuestGuidanceExperience.BuildTravelPreviewLines(preview))
@@ -11585,6 +11687,7 @@ internal sealed class TuiApplication
                 KeyActions.EnterSite => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
                 KeyActions.DropIn => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
                 KeyActions.CyclePace => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
+                KeyActions.CycleOverlandView => new OverlandKeyAction(OverlandKeyActionKind.CycleView),
                 KeyActions.ContinueTravel => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
                 KeyActions.Journal => new OverlandKeyAction(OverlandKeyActionKind.Journal),
                 KeyActions.Factions => new OverlandKeyAction(OverlandKeyActionKind.Factions),
@@ -12513,6 +12616,11 @@ internal sealed class TuiApplication
             headerText += $"  |  [bold yellow]ACTIVE REST: {Markup.Escape(activeRestLabel)}{interruptedNote}[/]";
         }
 
+        if (!string.IsNullOrWhiteSpace(this.transitionNotice))
+        {
+            headerText += $"  •  [bold cyan]{Markup.Escape(this.transitionNotice)}[/]";
+        }
+
         var saveStatusMarkup = this.saveStatus.BuildMarkup();
         if (!string.IsNullOrEmpty(saveStatusMarkup))
         {
@@ -12602,6 +12710,7 @@ internal sealed class TuiApplication
         }
 
         LocalSceneSliceView? sliceView = null;
+        OverlandViewport? overlandViewport = null;
         var mapLines = new List<string>();
         var mapSideWidth = layoutSpec.ShowSidePanels ? layoutSpec.PartyWidth + layoutSpec.ActionsWidth + 4 : 4;
         var mapReservedRows = layoutSpec.ShowSidePanels ? 3 : 4;
@@ -12615,7 +12724,16 @@ internal sealed class TuiApplication
             }
             else
             {
-                mapLines.AddRange(OverlandMapView.RenderMarkupLines(this.overlandMap, overlandCols, overlandRows));
+                overlandViewport = OverlandMapView.BuildViewport(
+                    this.overlandMap,
+                    overlandCols,
+                    overlandRows,
+                    this.overlandController.ViewMode);
+                mapLines.AddRange(OverlandMapView.RenderMarkupLines(
+                    this.overlandMap,
+                    overlandCols,
+                    overlandRows,
+                    this.overlandController.ViewMode));
             }
         }
         else if (snapshot.TerrainRows.Length == 0)
@@ -12663,6 +12781,7 @@ internal sealed class TuiApplication
                                 '\'' => "green",
                                 'x' => "green",
                                 '<' or '^' or 'H' => "bold cyan",
+                                'L' => "bold orange1",
                                 '=' or ':' => "grey",
                                 'v' => "bold magenta",
                                 _ when cell is >= 'a' and <= 'z' => "bold red",
@@ -12686,10 +12805,10 @@ internal sealed class TuiApplication
         viewportLayout.Update(new Panel(new Align(new Markup(this.ThemeMarkup(string.Join('\n', mapLines))), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(isOverland
-                ? "OVERLAND MAP  -  @ party  ! tracked quest  S settlement  C camp  D dungeon  R ruin  V cave  + shrine  * landmark  ~ water  \" forest  ^ hills  = bridge  r river  - road"
+                ? $"OVERLAND MAP ({OverlandPlayController.FormatViewMode(this.overlandController.ViewMode)}{(overlandViewport is not null && overlandViewport.IsOverview ? $" x{overlandViewport.OverviewScale}" : string.Empty)})  -  {OverlandMapView.BuildLegend()}"
                 : combat is null
-                    ? $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap  ? last known  |  {LocalScenePresenter.BuildConnectorLegend()}"
-                    : $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  $ loot  a-z enemies  ? last known"),
+                    ? $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  {LocalScenePresenter.BuildSceneLegend()}"
+                    : $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  $ loot  a-z enemies  L light  ? last known  |  {LocalScenePresenter.BuildConnectorLegend()}"),
             Border = BoxBorder.Rounded,
             BorderStyle = this.ThemeBorder(Color.Grey),
             Expand = true,
@@ -12766,6 +12885,23 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
         }
 
+        if (this.showInspectorOverlay)
+        {
+            actionLines.Add($"[bold magenta]INSPECTOR ({this.KeyLabel(KeyActions.ToggleInspector)})[/]");
+            foreach (var inspectorLine in TuiInspector.BuildLines(
+                snapshot,
+                this.overlandMap,
+                this.runDiagnostics,
+                this.overlandController.ViewMode,
+                this.overlandController.Pace,
+                this.playerId))
+            {
+                actionLines.Add($"[grey]{Markup.Escape(inspectorLine)}[/]");
+            }
+
+            actionLines.Add(string.Empty);
+        }
+
         if (snapshot.IsTutorialCampaign && snapshot.TrackedQuest is { } tutorialQuest)
         {
             actionLines.Add("[bold cyan]TUTORIAL STEP[/]");
@@ -12801,9 +12937,9 @@ internal sealed class TuiApplication
                 if (tile is not null)
                 {
                     var road = string.Equals(tile.RoadKind, "None", StringComparison.OrdinalIgnoreCase) ? string.Empty : $"  Road: {tile.RoadKind}";
-                    var water = tile.IsWater ? "  Water" : tile.HasRiver ? "  River" : string.Empty;
+                    var water = tile.HasBridge ? "  Bridge" : tile.IsWater ? "  Water" : tile.HasRiver ? "  River" : string.Empty;
                     var biomeName = string.IsNullOrWhiteSpace(tile.BiomeName) ? tile.BiomeId : tile.BiomeName;
-                    actionLines.Add($"[grey]Tile ({tile.X},{tile.Y}) {Markup.Escape(biomeName)} - Danger {tile.DangerTier}{water}{road}[/]");
+                    actionLines.Add($"[grey]Tile ({tile.X},{tile.Y}) {Markup.Escape(biomeName)} - Danger {tile.DangerTier}{water}{road}  Elev {tile.Elevation:0.00}[/]");
                 }
                 else
                 {
@@ -12812,6 +12948,7 @@ internal sealed class TuiApplication
             }
 
             actionLines.Add(string.Empty);
+            actionLines.Add($"Map View: {OverlandPlayController.FormatViewMode(this.overlandController.ViewMode)} ({this.KeyLabel(KeyActions.CycleOverlandView)})  |  Inspector: {this.KeyLabel(KeyActions.ToggleInspector)}");
             actionLines.Add($"Move/Explore: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}  |  Pace: {OverlandPlayController.FormatPace(this.overlandController.Pace)} ({this.KeyLabel(KeyActions.CyclePace)})");
             actionLines.Add($"Travel to discovered site: {this.KeyLabel(KeyActions.OverlandTravel)}");
             actionLines.Add($"Enter site here: {this.KeyLabel(KeyActions.EnterSite)}  |  Drop into wilderness here: {this.KeyLabel(KeyActions.DropIn)}");
@@ -12849,7 +12986,7 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
             actionLines.Add($"Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Save: {this.KeyLabel(KeyActions.Save)}  |  Export: {this.KeyLabel(KeyActions.Export)}  |  Pause: {this.KeyLabel(KeyActions.Pause)}/Esc");
-            commandText = $"[bold]Overland[/]: [[WASD/Arrows]] Explore [[{this.KeyLabel(KeyActions.OverlandTravel)}]] Travel [[{this.KeyLabel(KeyActions.EnterSite)}]] Enter Site [[{this.KeyLabel(KeyActions.DropIn)}]] Drop In [[{this.KeyLabel(KeyActions.CyclePace)}]] Pace [[Enter]] Continue [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
+            commandText = $"[bold]Overland[/]: [[WASD/Arrows]] Explore [[{this.KeyLabel(KeyActions.OverlandTravel)}]] Travel [[{this.KeyLabel(KeyActions.EnterSite)}]] Enter Site [[{this.KeyLabel(KeyActions.DropIn)}]] Drop In [[{this.KeyLabel(KeyActions.CyclePace)}]] Pace [[{this.KeyLabel(KeyActions.CycleOverlandView)}]] View [[Enter]] Continue [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.ToggleInspector)}]] Inspect [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
         else if (combat is not null)
         {
@@ -12932,7 +13069,7 @@ internal sealed class TuiApplication
             actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}  |  Tactical Preview: {this.KeyLabel(KeyActions.CombatPreview)}");
             actionLines.Add($"End turn: {this.KeyLabel(KeyActions.EndTurn)}");
             actionLines.Add("Scroll log: PgUp/PgDn/Home/End");
-            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
+            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1  |  Inspector: {this.KeyLabel(KeyActions.ToggleInspector)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             commandText = $"[bold]Combat[/]: [[Arrows/WASD]] Move  [[{this.KeyLabel(KeyActions.Attack)}/Enter]] Attack  [[{this.KeyLabel(KeyActions.CastSpell)}]] Cast  [[{this.KeyLabel(KeyActions.UseItem)}]] Item  [[{this.KeyLabel(KeyActions.CombatAction)}]] Actions  [[{this.KeyLabel(KeyActions.BonusAction)}]] Bonus  [[{this.KeyLabel(KeyActions.CycleTarget)}]] Target  [[{this.KeyLabel(KeyActions.EndTurn)}]] End Turn  [[{this.KeyLabel(KeyActions.CombatPreview)}]] Preview  [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
         else
@@ -12945,17 +13082,20 @@ internal sealed class TuiApplication
             actionLines.Add($"Talk: {this.KeyLabel(KeyActions.Talk)}  |  Shop: {this.KeyLabel(KeyActions.Shop)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}  |  Rest: {this.KeyLabel(KeyActions.Rest)}  |  Save: {this.KeyLabel(KeyActions.Save)}");
             actionLines.Add($"Loot: {this.KeyLabel(KeyActions.Loot)}  |  Level Up: {this.KeyLabel(KeyActions.LevelUp)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Export: {this.KeyLabel(KeyActions.Export)}");
-            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1");
+            actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1  |  Inspector: {this.KeyLabel(KeyActions.ToggleInspector)}");
             actionLines.Add(string.Empty);
             actionLines.Add($"[grey]{Markup.Escape(snapshot.SceneDescription)}[/]");
             actionLines.Add(string.Empty);
-            actionLines.Add($"[grey]{Markup.Escape(LocalScenePresenter.BuildSliceIndicator(snapshot))}  |  {Markup.Escape(LocalScenePresenter.BuildConnectorLegend())}[/]");
+            actionLines.Add($"[grey]{Markup.Escape(LocalScenePresenter.BuildSliceIndicator(snapshot))}[/]");
+            actionLines.Add($"[grey]Legend: {Markup.Escape(LocalScenePresenter.BuildSceneLegend())}[/]");
 
             var connectorHints = LocalScenePresenter.BuildConnectorHints(snapshot, this.playerId);
-            if (connectorHints.Count > 0)
+            var connectorDirectory = LocalScenePresenter.BuildConnectorDirectory(snapshot);
+            if (connectorHints.Count > 0 || connectorDirectory.Count > 0)
             {
                 actionLines.Add("[bold cyan]VERTICAL[/]");
                 actionLines.AddRange(connectorHints.Select(line => $"  {Markup.Escape(line)}"));
+                actionLines.AddRange(connectorDirectory.Take(4).Select(line => $"  [grey]{Markup.Escape(line)}[/]"));
             }
 
             if (pendingTravel is not null)

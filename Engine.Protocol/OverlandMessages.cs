@@ -494,6 +494,13 @@ public sealed class OverlandTravelPreviewResponse
     /// <summary>Gets or sets the maximum number of encounter interruptions on one travel leg.</summary>
     [Key(14)]
     public int MaxEncounterInterruptions { get; set; } = 1;
+
+    /// <summary>
+    /// Gets or sets the ordered route path restricted to already revealed/visited tiles and known endpoints
+    /// (never contains unexplored map coordinates).
+    /// </summary>
+    [Key(15)]
+    public OverlandCoordinateMessage[] RoutePath { get; set; } = Array.Empty<OverlandCoordinateMessage>();
 }
 
 /// <summary>Request to clear interrupted pending overland travel without refunding time or moving the party.</summary>

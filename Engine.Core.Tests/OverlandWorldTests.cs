@@ -471,6 +471,10 @@ public sealed class OverlandWorldTests
         Assert.True(preview.Success, preview.Error);
         Assert.False(preview.Arrived);
         Assert.True(preview.DistanceMiles > 0);
+        Assert.NotEmpty(preview.RoutePath);
+        Assert.Equal(start, preview.RoutePath[0]);
+        Assert.Equal(target.X, preview.RoutePath[^1].X);
+        Assert.Equal(target.Y, preview.RoutePath[^1].Y);
         Assert.Equal(3, preview.PaceOptions.Count);
         var fast = preview.PaceOptions.Single(p => p.Pace == TravelPace.Fast);
         var normal = preview.PaceOptions.Single(p => p.Pace == TravelPace.Normal);

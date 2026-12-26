@@ -9,6 +9,16 @@ using System.Text;
 using Engine.Protocol;
 using Spectre.Console;
 
+/// <summary>Overland map rendering zoom mode.</summary>
+internal enum OverlandViewMode
+{
+    /// <summary>Party-centered local viewport showing individual tiles.</summary>
+    Local = 0,
+
+    /// <summary>Whole-world downsampled overview showing explored regions and discovered sites.</summary>
+    Overview = 1,
+}
+
 /// <summary>One rendered cell in the overland viewport.</summary>
 /// <param name="Glyph">Display glyph.</param>
 /// <param name="RevealedOnly">True when the tile is currently <c>Revealed</c> rather than <c>Visited</c>.</param>
@@ -19,6 +29,7 @@ using Spectre.Console;
 /// <param name="IsTrackedQuestTarget">True when this cell is the tracked quest target or its off-viewport edge bearing.</param>
 /// <param name="IsQuestRelevant">True when this cell is an active quest target site.</param>
 /// <param name="IsWaypointEdge">True when this cell is an off-viewport edge bearing arrow toward the tracked target.</param>
+/// <param name="IsRoutePreview">True when this cell lies on the selected travel-preview route.</param>
 internal sealed record OverlandViewCell(
     char Glyph,
     bool RevealedOnly,
@@ -28,7 +39,8 @@ internal sealed record OverlandViewCell(
     string? SiteKind,
     bool IsTrackedQuestTarget = false,
     bool IsQuestRelevant = false,
-    bool IsWaypointEdge = false);
+    bool IsWaypointEdge = false,
+    bool IsRoutePreview = false);
 
 /// <summary>Party-centered overland viewport sliced from a sparse fog-of-war snapshot.</summary>
 /// <param name="StartX">Left-most map tile X rendered.</param>
@@ -36,12 +48,16 @@ internal sealed record OverlandViewCell(
 /// <param name="Width">Rendered tile columns.</param>
 /// <param name="Height">Rendered tile rows.</param>
 /// <param name="Cells">Row-major viewport cells.</param>
+/// <param name="OverviewScale">Downsample factor for overview mode (1 for local view).</param>
+/// <param name="IsOverview">True when this viewport is the whole-world overview.</param>
 internal sealed record OverlandViewport(
     int StartX,
     int StartY,
     int Width,
     int Height,
-    OverlandViewCell[][] Cells);
+    OverlandViewCell[][] Cells,
+    int OverviewScale = 1,
+    bool IsOverview = false);
 
 /// <summary>Summary entry for one discovered overland site in the Actions panel and travel chooser.</summary>
 /// <param name="SiteId">Site identifier.</param>
@@ -159,20 +175,37 @@ internal static class OverlandMapView
         return '.';
     }
 
-    /// <summary>Builds a party-centered overland viewport bounded by the requested character grid size.</summary>
+    /// <summary>Builds an overland viewport in local (party-centered/camera) or whole-world overview mode.</summary>
     /// <param name="map">Sparse fog-of-war overland snapshot.</param>
     /// <param name="maxCols">Available character columns.</param>
     /// <param name="maxRows">Available character rows.</param>
+    /// <param name="viewMode">Local tile view or downsampled overview.</param>
+    /// <param name="routePreview">Optional selected-route coordinates to highlight.</param>
+    /// <param name="cameraCenter">Optional camera center override for local view; defaults to the party position.</param>
     /// <returns>Viewport with fog cells blank and discovered sites/party overlaid.</returns>
-    public static OverlandViewport BuildViewport(OverlandMapSnapshotMessage map, int maxCols, int maxRows)
+    public static OverlandViewport BuildViewport(
+        OverlandMapSnapshotMessage map,
+        int maxCols,
+        int maxRows,
+        OverlandViewMode viewMode = OverlandViewMode.Local,
+        IEnumerable<(int X, int Y)>? routePreview = null,
+        (int X, int Y)? cameraCenter = null)
     {
         ArgumentNullException.ThrowIfNull(map);
+        var routeSet = routePreview?.ToHashSet();
+        if (viewMode == OverlandViewMode.Overview)
+        {
+            return BuildOverviewViewport(map, maxCols, maxRows, routeSet);
+        }
+
         var mapWidth = Math.Max(1, map.Width);
         var mapHeight = Math.Max(1, map.Height);
         var cols = Math.Clamp(maxCols, 1, mapWidth);
         var rows = Math.Clamp(maxRows, 1, mapHeight);
-        var focusX = map.PartyPosition?.X ?? 0;
-        var focusY = map.PartyPosition?.Y ?? 0;
+        var partyX = map.PartyPosition?.X ?? 0;
+        var partyY = map.PartyPosition?.Y ?? 0;
+        var focusX = cameraCenter?.X ?? partyX;
+        var focusY = cameraCenter?.Y ?? partyY;
         var startX = Math.Clamp(focusX - (cols / 2), 0, Math.Max(0, mapWidth - cols));
         var startY = Math.Clamp(focusY - (rows / 2), 0, Math.Max(0, mapHeight - rows));
 
@@ -198,22 +231,24 @@ internal static class OverlandMapView
             {
                 var x = startX + col;
                 var y = startY + row;
-                var isParty = focusX == x && focusY == y;
+                var isParty = partyX == x && partyY == y;
                 var hasSite = sites.TryGetValue((x, y), out var site);
                 var isTrackedCell = hasSite && site!.IsTrackedQuestTarget && !isParty;
                 var isQuestRelevant = hasSite && (site!.IsTrackedQuestTarget || (site.ActiveQuestIds?.Length ?? 0) > 0);
+                var isRoutePreview = routeSet?.Contains((x, y)) == true;
                 if (!tiles.TryGetValue((x, y), out var tile))
                 {
                     cells[row][col] = hasSite
                         ? new OverlandViewCell(
-                            isTrackedCell ? '!' : GetSiteGlyph(site!.SiteKind),
+                            isParty ? '@' : isTrackedCell ? '!' : GetSiteGlyph(site!.SiteKind),
                             true,
                             false,
-                            false,
+                            isParty,
                             true,
                             site!.SiteKind,
                             isTrackedCell,
-                            isQuestRelevant)
+                            isQuestRelevant,
+                            IsRoutePreview: isRoutePreview)
                         : new OverlandViewCell(' ', false, true, false, false, null);
                     continue;
                 }
@@ -233,14 +268,15 @@ internal static class OverlandMapView
                     hasSite,
                     site?.SiteKind,
                     isTrackedCell,
-                    isQuestRelevant);
+                    isQuestRelevant,
+                    IsRoutePreview: isRoutePreview);
             }
         }
 
         if (trackedSite is not null &&
             (trackedSite.X < startX || trackedSite.X >= startX + cols || trackedSite.Y < startY || trackedSite.Y >= startY + rows))
         {
-            var edge = ComputeEdgeIndicator(focusX, focusY, trackedSite.X, trackedSite.Y, startX, startY, cols, rows);
+            var edge = ComputeEdgeIndicator(partyX, partyY, trackedSite.X, trackedSite.Y, startX, startY, cols, rows);
             if (!cells[edge.Row][edge.Col].IsParty)
             {
                 cells[edge.Row][edge.Col] = cells[edge.Row][edge.Col] with
@@ -254,6 +290,156 @@ internal static class OverlandMapView
         }
 
         return new OverlandViewport(startX, startY, cols, rows, cells);
+    }
+
+    private static OverlandViewport BuildOverviewViewport(
+        OverlandMapSnapshotMessage map,
+        int maxCols,
+        int maxRows,
+        HashSet<(int X, int Y)>? routePreview)
+    {
+        var mapWidth = Math.Max(1, map.Width);
+        var mapHeight = Math.Max(1, map.Height);
+        var scale = Math.Max(1, (int)Math.Ceiling(Math.Max(mapWidth / (double)Math.Max(1, maxCols), mapHeight / (double)Math.Max(1, maxRows))));
+        var cols = Math.Clamp((mapWidth + scale - 1) / scale, 1, Math.Max(1, maxCols));
+        var rows = Math.Clamp((mapHeight + scale - 1) / scale, 1, Math.Max(1, maxRows));
+        var tiles = new Dictionary<(int X, int Y), OverlandTileMessage>();
+        foreach (var tile in map.Tiles ?? Array.Empty<OverlandTileMessage>())
+        {
+            tiles[(tile.X, tile.Y)] = tile;
+        }
+
+        var allSites = map.Sites ?? Array.Empty<OverlandSiteMessage>();
+        var trackedSite = allSites.FirstOrDefault(site => site.IsTrackedQuestTarget);
+        var partyX = map.PartyPosition?.X ?? 0;
+        var partyY = map.PartyPosition?.Y ?? 0;
+        var cells = new OverlandViewCell[rows][];
+        for (var row = 0; row < rows; row++)
+        {
+            cells[row] = new OverlandViewCell[cols];
+            var y0 = row * scale;
+            var y1 = Math.Min(mapHeight, y0 + scale);
+            for (var col = 0; col < cols; col++)
+            {
+                var x0 = col * scale;
+                var x1 = Math.Min(mapWidth, x0 + scale);
+                var isParty = partyX >= x0 && partyX < x1 && partyY >= y0 && partyY < y1;
+                var blockSite = allSites
+                    .Where(site => site.X >= x0 && site.X < x1 && site.Y >= y0 && site.Y < y1)
+                    .OrderByDescending(site => string.Equals(site.SiteId, trackedSite?.SiteId, StringComparison.OrdinalIgnoreCase) ? 100 : GetOverviewSitePriority(site.SiteKind))
+                    .ThenBy(site => site.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(site => site.SiteId, StringComparer.Ordinal)
+                    .FirstOrDefault();
+                var knownTiles = new List<OverlandTileMessage>();
+                for (var y = y0; y < y1; y++)
+                {
+                    for (var x = x0; x < x1; x++)
+                    {
+                        if (tiles.TryGetValue((x, y), out var tile))
+                        {
+                            knownTiles.Add(tile);
+                        }
+                    }
+                }
+
+                var isRoute = routePreview is not null && routePreview.Any(coord =>
+                    coord.X >= x0 && coord.X < x1 && coord.Y >= y0 && coord.Y < y1);
+                var hasVisited = knownTiles.Any(tile => !string.Equals(tile.Visibility, "Revealed", StringComparison.OrdinalIgnoreCase));
+                if (blockSite is not null)
+                {
+                    var isTracked = string.Equals(blockSite.SiteId, trackedSite?.SiteId, StringComparison.OrdinalIgnoreCase);
+                    var siteGlyph = isParty ? '@' : isTracked ? '!' : GetSiteGlyph(blockSite.SiteKind);
+                    cells[row][col] = new OverlandViewCell(
+                        siteGlyph,
+                        !hasVisited && !isParty,
+                        false,
+                        isParty,
+                        true,
+                        blockSite.SiteKind,
+                        isTracked && !isParty,
+                        isTracked || (blockSite.ActiveQuestIds?.Length ?? 0) > 0,
+                        IsRoutePreview: isRoute);
+                    continue;
+                }
+
+                if (isParty)
+                {
+                    cells[row][col] = new OverlandViewCell('@', false, false, true, false, null, IsRoutePreview: isRoute);
+                    continue;
+                }
+
+                if (knownTiles.Count == 0)
+                {
+                    cells[row][col] = new OverlandViewCell(' ', false, true, false, false, null, IsRoutePreview: isRoute);
+                    continue;
+                }
+
+                var representative = knownTiles
+                    .OrderByDescending(GetOverviewTilePriority)
+                    .ThenByDescending(tile => string.Equals(tile.Visibility, "Visited", StringComparison.OrdinalIgnoreCase))
+                    .First();
+                cells[row][col] = new OverlandViewCell(
+                    GetTileGlyph(representative),
+                    !hasVisited,
+                    false,
+                    false,
+                    false,
+                    null,
+                    IsRoutePreview: isRoute);
+            }
+        }
+
+        return new OverlandViewport(0, 0, cols, rows, cells, scale, true);
+    }
+
+    private static int GetOverviewSitePriority(string siteKind) => siteKind switch
+    {
+        "Settlement" => 80,
+        "Dungeon" or "Ruin" or "Cave" => 70,
+        "Shrine" or "Landmark" => 60,
+        "Camp" => 50,
+        _ => 40,
+    };
+
+    private static int GetOverviewTilePriority(OverlandTileMessage tile)
+    {
+        if (tile.HasBridge)
+        {
+            return 90;
+        }
+
+        if (tile.IsWater)
+        {
+            return 80;
+        }
+
+        if (tile.HasRiver)
+        {
+            return 70;
+        }
+
+        if (string.Equals(tile.RoadKind, "Highway", StringComparison.OrdinalIgnoreCase))
+        {
+            return 60;
+        }
+
+        if (string.Equals(tile.RoadKind, "Road", StringComparison.OrdinalIgnoreCase))
+        {
+            return 55;
+        }
+
+        if (string.Equals(tile.RoadKind, "Trail", StringComparison.OrdinalIgnoreCase))
+        {
+            return 50;
+        }
+
+        return GetTileGlyph(tile) switch
+        {
+            '"' => 40,
+            '^' or '`' => 35,
+            ',' => 30,
+            _ => 20,
+        };
     }
 
     private static (int Row, int Col, char Glyph) ComputeEdgeIndicator(
@@ -315,10 +501,19 @@ internal static class OverlandMapView
     /// <param name="map">Sparse fog-of-war overland snapshot.</param>
     /// <param name="maxCols">Available character columns.</param>
     /// <param name="maxRows">Available character rows.</param>
+    /// <param name="viewMode">Local tile view or downsampled overview.</param>
+    /// <param name="routePreview">Optional selected-route coordinates to highlight.</param>
+    /// <param name="cameraCenter">Optional local-view camera center override.</param>
     /// <returns>Plain-text lines.</returns>
-    public static IReadOnlyList<string> RenderPlainLines(OverlandMapSnapshotMessage map, int maxCols, int maxRows)
+    public static IReadOnlyList<string> RenderPlainLines(
+        OverlandMapSnapshotMessage map,
+        int maxCols,
+        int maxRows,
+        OverlandViewMode viewMode = OverlandViewMode.Local,
+        IEnumerable<(int X, int Y)>? routePreview = null,
+        (int X, int Y)? cameraCenter = null)
     {
-        var viewport = BuildViewport(map, maxCols, maxRows);
+        var viewport = BuildViewport(map, maxCols, maxRows, viewMode, routePreview, cameraCenter);
         var lines = new List<string>(viewport.Height);
         for (var row = 0; row < viewport.Height; row++)
         {
@@ -338,10 +533,19 @@ internal static class OverlandMapView
     /// <param name="map">Sparse fog-of-war overland snapshot.</param>
     /// <param name="maxCols">Available character columns.</param>
     /// <param name="maxRows">Available character rows.</param>
+    /// <param name="viewMode">Local tile view or downsampled overview.</param>
+    /// <param name="routePreview">Optional selected-route coordinates to highlight.</param>
+    /// <param name="cameraCenter">Optional local-view camera center override.</param>
     /// <returns>Spectre markup lines.</returns>
-    public static IReadOnlyList<string> RenderMarkupLines(OverlandMapSnapshotMessage map, int maxCols, int maxRows)
+    public static IReadOnlyList<string> RenderMarkupLines(
+        OverlandMapSnapshotMessage map,
+        int maxCols,
+        int maxRows,
+        OverlandViewMode viewMode = OverlandViewMode.Local,
+        IEnumerable<(int X, int Y)>? routePreview = null,
+        (int X, int Y)? cameraCenter = null)
     {
-        var viewport = BuildViewport(map, maxCols, maxRows);
+        var viewport = BuildViewport(map, maxCols, maxRows, viewMode, routePreview, cameraCenter);
         var lines = new List<string>(viewport.Height);
         for (var row = 0; row < viewport.Height; row++)
         {
@@ -373,6 +577,12 @@ internal static class OverlandMapView
                     continue;
                 }
 
+                if (cell.IsRoutePreview && !cell.IsUnexplored)
+                {
+                    sb.Append("[bold cyan on #1b3a4b]").Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
+                    continue;
+                }
+
                 if (cell.IsSite)
                 {
                     var siteColor = cell.SiteKind switch
@@ -398,10 +608,12 @@ internal static class OverlandMapView
                 var color = cell.Glyph switch
                 {
                     '~' or '=' or 'r' => "blue",
-                    '"' => "green",
+                    '"' or '.' => "green",
                     '^' or '`' => "khaki1",
                     ',' => "darkolivegreen3",
-                    '-' or '#' or ':' => "gold3",
+                    '#' => "gold1",
+                    '-' => "gold3",
+                    ':' => "darkgoldenrod",
                     _ => "grey",
                 };
                 if (cell.RevealedOnly)
@@ -420,6 +632,24 @@ internal static class OverlandMapView
         }
 
         return lines;
+    }
+
+    /// <summary>Builds the compact overland map legend text.</summary>
+    /// <returns>Legend describing site, terrain, fog, and route-preview styling.</returns>
+    public static string BuildLegend()
+        => "@ party  ! tracked  S settlement  C camp  D dungeon  R ruin  V cave  + shrine  * landmark  ~ water  r river  = bridge  # highway  - road  : trail  \" forest  ^ hills  . plains  , marsh  ` tundra  |  dim=revealed  bright=visited  route preview=highlighted";
+
+    /// <summary>Formats a compact viewport origin/size/overview summary for HUD and inspector output.</summary>
+    /// <param name="viewport">Overland viewport.</param>
+    /// <returns>Plain summary text.</returns>
+    public static string BuildViewportSummary(OverlandViewport viewport)
+    {
+        ArgumentNullException.ThrowIfNull(viewport);
+        var lastX = viewport.StartX + viewport.Width - 1;
+        var lastY = viewport.StartY + viewport.Height - 1;
+        return viewport.IsOverview
+            ? $"Overview x{viewport.OverviewScale} ({viewport.Width}x{viewport.Height} cells)"
+            : $"Local view x{viewport.StartX}..{lastX} y{viewport.StartY}..{lastY} ({viewport.Width}x{viewport.Height})";
     }
 
     /// <summary>Builds discovered site summaries sorted by distance from the party, then name.</summary>
@@ -494,6 +724,9 @@ internal enum OverlandKeyActionKind
     /// <summary>Continue interrupted pending travel.</summary>
     ContinueTravel,
 
+    /// <summary>Cycle overland map view between local and whole-world overview.</summary>
+    CycleView,
+
     /// <summary>Open quest journal.</summary>
     Journal,
 
@@ -527,11 +760,31 @@ internal sealed class OverlandPlayController
     /// <summary>Gets the current travel pace. Defaults to Normal for each game session.</summary>
     public OverlandTravelPace Pace { get; private set; } = OverlandTravelPace.Normal;
 
-    /// <summary>Resets travel pace to Normal when entering a game session.</summary>
+    /// <summary>Gets the current overland map view mode. Defaults to Local for each session.</summary>
+    public OverlandViewMode ViewMode { get; private set; } = OverlandViewMode.Local;
+
+    /// <summary>Resets travel pace and map view to defaults when entering a game session.</summary>
     public void Reset()
     {
         this.Pace = OverlandTravelPace.Normal;
+        this.ViewMode = OverlandViewMode.Local;
     }
+
+    /// <summary>Cycles the overland map view between Local and Overview.</summary>
+    /// <returns>The newly selected view mode.</returns>
+    public OverlandViewMode CycleViewMode()
+    {
+        this.ViewMode = this.ViewMode == OverlandViewMode.Local
+            ? OverlandViewMode.Overview
+            : OverlandViewMode.Local;
+        return this.ViewMode;
+    }
+
+    /// <summary>Formats an overland view mode label for headers and inspector output.</summary>
+    /// <param name="viewMode">Overland view mode.</param>
+    /// <returns>Display label.</returns>
+    public static string FormatViewMode(OverlandViewMode viewMode)
+        => viewMode == OverlandViewMode.Overview ? "Overview" : "Local";
 
     /// <summary>Cycles pace Fast -> Normal -> Slow -> Fast.</summary>
     /// <returns>The newly selected pace.</returns>
@@ -587,6 +840,7 @@ internal sealed class OverlandPlayController
         ConsoleKey.E => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
         ConsoleKey.X => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
         ConsoleKey.P => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
+        ConsoleKey.M => new OverlandKeyAction(OverlandKeyActionKind.CycleView),
         ConsoleKey.Enter => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
         ConsoleKey.J => new OverlandKeyAction(OverlandKeyActionKind.Journal),
         ConsoleKey.K => new OverlandKeyAction(OverlandKeyActionKind.Factions),
@@ -720,7 +974,11 @@ internal sealed record LocalSceneSliceView(
     IReadOnlyList<SceneExitSnapshotMessage> Exits,
     IReadOnlyList<SceneNpcSnapshotMessage> Npcs,
     IReadOnlyList<SceneMerchantSnapshotMessage> Merchants,
-    IReadOnlyList<GameLootDropMessage> Loot);
+    IReadOnlyList<GameLootDropMessage> Loot)
+{
+    /// <summary>Gets visible light sources on the active slice.</summary>
+    public IReadOnlyList<GameSceneLightMessage> Lights { get; init; } = Array.Empty<GameSceneLightMessage>();
+}
 
 /// <summary>Presentation helpers for active-slice local scenes and vertical traversal.</summary>
 internal static class LocalScenePresenter
@@ -739,12 +997,30 @@ internal static class LocalScenePresenter
     /// <param name="snapshot">Local-scene snapshot.</param>
     /// <returns>Slice indicator text.</returns>
     public static string BuildSliceIndicator(GameSnapshotResponse snapshot)
-        => $"Slice Z={snapshot.ActiveZ} · Floor {snapshot.ElevationFeet} ft · Ceiling {snapshot.CeilingHeightFeet} ft";
+    {
+        var text = $"Slice Z={snapshot.ActiveZ} · Floor {snapshot.ElevationFeet} ft · Ceiling {snapshot.CeilingHeightFeet} ft";
+        if (snapshot.LayerCount > 0)
+        {
+            text += $" · Layers Z={snapshot.LowestZ}..{snapshot.HighestZ} ({snapshot.LayerCount} total)";
+        }
+
+        if (!string.IsNullOrWhiteSpace(snapshot.CurrentLightLevel))
+        {
+            text += $" · Light {snapshot.CurrentLightLevel}";
+        }
+
+        return text;
+    }
 
     /// <summary>Gets the compact glyph legend for elevation connectors and depth hints.</summary>
     /// <returns>Legend text.</returns>
     public static string BuildConnectorLegend()
         => "< up  > down  = ramp  H ladder  ^/v ledge  : drop";
+
+    /// <summary>Gets the compact glyph legend for local-scene entities, features, lighting, and connectors.</summary>
+    /// <returns>Legend text.</returns>
+    public static string BuildSceneLegend()
+        => "@ party  N npc  M merchant  > exit/down  $ loot  + door  D locked  ' open  # wall  ! trap  * triggered  x disarmed  L light  ? last known  |  < up  = ramp  H ladder  ^/v ledge  : drop";
 
     /// <summary>Builds the active-slice character grid and filtered overlay lists.</summary>
     /// <param name="snapshot">Local-scene snapshot.</param>
@@ -763,10 +1039,29 @@ internal static class LocalScenePresenter
         var npcs = snapshot.Npcs.Where(npc => npc.Z == activeZ).ToArray();
         var merchants = snapshot.Merchants.Where(merchant => merchant.Z == activeZ).ToArray();
         var loot = snapshot.Loot.Where(drop => drop.Z == activeZ).ToArray();
+        var lights = (snapshot.Lights ?? Array.Empty<GameSceneLightMessage>())
+            .Where(light => light.Z == activeZ)
+            .ToArray();
         var partyAt = new Dictionary<(int X, int Y), int>();
 
         if (grid.Length > 0)
         {
+            foreach (var light in lights)
+            {
+                if (!light.IsLit)
+                {
+                    continue;
+                }
+
+                if (light.Y >= 0 && light.Y < grid.Length &&
+                    light.X >= 0 && light.X < grid[light.Y].Length &&
+                    grid[light.Y][light.X] != '#' &&
+                    grid[light.Y][light.X] != ' ')
+                {
+                    SetCell(grid, light.X, light.Y, 'L');
+                }
+            }
+
             foreach (var door in doors)
             {
                 if (door.Secret && !door.Discovered)
@@ -846,7 +1141,23 @@ internal static class LocalScenePresenter
             }
         }
 
-        return new LocalSceneSliceView(activeZ, grid, partyAt, doors, traps, exits, npcs, merchants, loot);
+        return new LocalSceneSliceView(activeZ, grid, partyAt, doors, traps, exits, npcs, merchants, loot)
+        {
+            Lights = lights,
+        };
+    }
+
+    /// <summary>Lists vertical connectors on the active slice for visibility and orientation.</summary>
+    /// <param name="snapshot">Local-scene snapshot.</param>
+    /// <returns>One display line per connector on the active slice.</returns>
+    public static IReadOnlyList<string> BuildConnectorDirectory(GameSnapshotResponse snapshot)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var activeZ = snapshot.ActiveZ;
+        return snapshot.VerticalConnectors
+            .Where(connector => connector.FromZ == activeZ || (connector.Bidirectional && connector.ToZ == activeZ))
+            .Select(connector => $"{(string.IsNullOrWhiteSpace(connector.Kind) ? "connector" : connector.Kind.ToLowerInvariant())} ({connector.Glyph}) at ({connector.FromX},{connector.FromY}) -> Z={connector.ToZ}")
+            .ToArray();
     }
 
     /// <summary>Returns a traversable vertical connector at the local player's cell for the requested delta.</summary>

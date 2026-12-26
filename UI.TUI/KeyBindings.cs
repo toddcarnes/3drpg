@@ -91,6 +91,12 @@ internal static class KeyActions
     /// <summary>Cycle overland travel pace.</summary>
     public const string CyclePace = "cycle_pace";
 
+    /// <summary>Cycle overland map view between local and full-world overview.</summary>
+    public const string CycleOverlandView = "cycle_overland_view";
+
+    /// <summary>Toggle the playtest inspector/diagnostics overlay.</summary>
+    public const string ToggleInspector = "toggle_inspector";
+
     /// <summary>Continue interrupted travel.</summary>
     public const string ContinueTravel = "continue_travel";
 
@@ -161,6 +167,7 @@ internal static class KeyActions
     public static IReadOnlyList<KeyActionDefinition> All { get; } = new[]
     {
         new KeyActionDefinition(Help, "Help & Controls", "Global", AllPlay, "?"),
+        new KeyActionDefinition(ToggleInspector, "Toggle Inspector Overlay", "Global", AllPlay, "F4"),
         new KeyActionDefinition(Pause, "Pause / System Menu", "Global", AllPlay, "Q"),
         new KeyActionDefinition(MoveUp, "Move Up / Explore North", "Movement", AllPlay, "W"),
         new KeyActionDefinition(MoveDown, "Move Down / Explore South", "Movement", AllPlay, "S"),
@@ -187,6 +194,7 @@ internal static class KeyActions
         new KeyActionDefinition(EnterSite, "Enter Site", "Overland", KeyContext.Overland, "E"),
         new KeyActionDefinition(DropIn, "Drop into Wilderness", "Overland", KeyContext.Overland, "X"),
         new KeyActionDefinition(CyclePace, "Cycle Travel Pace", "Overland", KeyContext.Overland, "P"),
+        new KeyActionDefinition(CycleOverlandView, "Cycle Overland Map View (Local/Overview)", "Overland", KeyContext.Overland, "M"),
         new KeyActionDefinition(ContinueTravel, "Continue Interrupted Travel", "Overland", KeyContext.Overland, "T"),
         new KeyActionDefinition(OpenChat, "Open In-Game Chat", "Shared", AllPlay, "/"),
         new KeyActionDefinition(Journal, "Quest Journal", "Shared", AllPlay, "J"),

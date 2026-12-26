@@ -356,4 +356,119 @@ public sealed class SessionAuthorityProtocolTests
         var abandon = RoundTrip(new OverlandAbandonTravelRequest { PlayerId = playerId, GameId = gameId });
         Assert.Equal(gameId, abandon.GameId);
     }
+
+    [Fact]
+    public void InspectionOverlayMessagesAndSnapshotSceneFields_RoundTrip()
+    {
+        var playerId = Guid.NewGuid();
+        var gameId = Guid.NewGuid();
+        var request = RoundTrip(new GetRunDiagnosticsRequest { PlayerId = playerId, GameId = gameId });
+        Assert.Equal(playerId, request.PlayerId);
+        Assert.Equal(gameId, request.GameId);
+
+        var diagnostics = RoundTrip(new RunDiagnosticsResponse
+        {
+            Success = true,
+            Message = "Diagnostics ready.",
+            IsHost = false,
+            IsProceduralWorld = true,
+            WorldName = "Frontier",
+            ThemeId = "wilds-borderlands",
+            PresetId = "raider-gauntlet",
+            GeneratorVersion = "1.0.0",
+            Width = 24,
+            Height = 24,
+            TileMiles = 6.0,
+            PartyPosition = new OverlandCoordinateMessage { X = 3, Y = 4 },
+            TileBiomeId = "plains",
+            TileBiomeName = "Plains",
+            TileDangerTier = 2,
+            TileRoadKind = "Road",
+            TileHasRiver = true,
+            TileElevation = 0.4,
+            RegionKey = "region-0-0",
+            RegionCultureId = "borderlander",
+            RegionCultureName = "Borderlander",
+            RevealedTileCount = 4,
+            VisitedTileCount = 2,
+            DiscoveredSiteCount = 2,
+            KnownRouteCount = 1,
+            WorldSeed = null,
+            TotalSiteCount = null,
+            UndiscoveredSiteCount = null,
+            RealizedSiteCount = null,
+            CurrentSceneId = "dungeon-1",
+            CurrentSceneName = "Dungeon",
+            SceneWidth = 10,
+            SceneHeight = 8,
+            SceneLayerCount = 3,
+            ActiveZ = 1,
+            ActiveElevationFeet = 10,
+            ActiveCeilingHeightFeet = 12,
+            SceneDoorCount = 1,
+            SceneTrapCount = 1,
+            SceneDetectedTrapCount = 1,
+            SceneLightCount = 1,
+            SceneConnectorCount = 1,
+            PendingTravelLabel = "Old Keep",
+            PendingTravelEncounterSceneId = "clearing-1",
+            PendingTravelPace = "Slow",
+            InCombat = true,
+            ViewMode = GameViewMode.LocalScene,
+            FocusX = 2,
+            FocusY = 3,
+            FocusZ = 1,
+        });
+        Assert.False(diagnostics.IsHost);
+        Assert.Null(diagnostics.WorldSeed);
+        Assert.Null(diagnostics.TotalSiteCount);
+        Assert.Equal("Borderlander", diagnostics.RegionCultureName);
+        Assert.Equal("Old Keep", diagnostics.PendingTravelLabel);
+        Assert.Equal(2, diagnostics.FocusX);
+
+        var preview = RoundTrip(new OverlandTravelPreviewResponse
+        {
+            Success = true,
+            TargetLabel = "Old Keep",
+            RoutePath = new[]
+            {
+                new OverlandCoordinateMessage { X = 5, Y = 5 },
+                new OverlandCoordinateMessage { X = 6, Y = 5 },
+            },
+        });
+        Assert.Equal(2, preview.RoutePath.Length);
+        Assert.Equal(6, preview.RoutePath[1].X);
+
+        var snapshot = new GameSnapshotResponse
+        {
+            ViewMode = GameViewMode.LocalScene,
+            ActiveZ = 1,
+            LayerCount = 3,
+            LowestZ = -1,
+            HighestZ = 1,
+            CurrentLightLevel = "Bright",
+            Lights = new[]
+            {
+                new GameSceneLightMessage
+                {
+                    X = 2,
+                    Y = 3,
+                    Z = 1,
+                    LightSourceId = "torch",
+                    Name = "Torch",
+                    IsLit = true,
+                    BrightRadiusFeet = 20,
+                    DimRadiusFeet = 20,
+                },
+            },
+        };
+        var snapshotRoundTrip = RoundTrip(snapshot);
+        var light = Assert.Single(snapshotRoundTrip.Lights);
+        Assert.Equal("Torch", light.Name);
+        Assert.Equal(20, light.BrightRadiusFeet);
+        Assert.Equal(3, snapshotRoundTrip.LayerCount);
+        Assert.Equal(-1, snapshotRoundTrip.LowestZ);
+        Assert.Equal(1, snapshotRoundTrip.HighestZ);
+        Assert.Equal("Bright", snapshotRoundTrip.CurrentLightLevel);
+    }
 }

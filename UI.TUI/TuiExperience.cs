@@ -191,6 +191,7 @@ internal static class TuiHelpSurface
             $"  Pause / System Menu: {bindings.FormatKey(KeyActions.Pause)} or Esc (fixed in gameplay)",
             $"  In-game Chat: {bindings.FormatKey(KeyActions.OpenChat)} (default Party; type /help for whisper/away commands)",
             "  Menu navigation (fixed): Up/Down or number keys + Enter; Esc closes/cancels",
+            $"  Inspector overlay: {bindings.FormatKey(KeyActions.ToggleInspector)} (world/theme/seed gated to host; tile/region/culture, scene/slice, and pending travel diagnostics)",
             string.Empty,
         };
 
@@ -211,6 +212,7 @@ internal static class TuiHelpSurface
                 lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Renderer: {bindings.FormatKey(KeyActions.CycleMapRenderer)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}");
                 lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Save: {bindings.FormatKey(KeyActions.Save)}  Export: {bindings.FormatKey(KeyActions.Export)}");
+                lines.Add($"  Inspector overlay: {bindings.FormatKey(KeyActions.ToggleInspector)}  Legend: @ party N npc M merchant > exit $ loot + door D locked ' open ! trap L light ? last known; slice/floor/ceiling/light shown in HUD");
                 lines.Add("  Log scroll (fixed): PgUp/PgDn/Home/End");
                 break;
             case TuiHelpContext.Combat:
@@ -221,7 +223,7 @@ internal static class TuiHelpSurface
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}");
                 lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Journal: {bindings.FormatKey(KeyActions.Journal)}  Save: {bindings.FormatKey(KeyActions.Save)}");
-                lines.Add($"  Tactical Preview: {bindings.FormatKey(KeyActions.CombatPreview)}");
+                lines.Add($"  Tactical Preview: {bindings.FormatKey(KeyActions.CombatPreview)}  Inspector overlay: {bindings.FormatKey(KeyActions.ToggleInspector)}");
                 lines.Add("  Log scroll (fixed): PgUp/PgDn/Home/End");
                 break;
             case TuiHelpContext.Overland:
@@ -229,6 +231,8 @@ internal static class TuiHelpSurface
                 lines.Add($"  Explore: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
                 lines.Add($"  Travel to Site: {bindings.FormatKey(KeyActions.OverlandTravel)}  Enter Site: {bindings.FormatKey(KeyActions.EnterSite)}  Drop In: {bindings.FormatKey(KeyActions.DropIn)}");
                 lines.Add($"  Travel Pace: {bindings.FormatKey(KeyActions.CyclePace)}  Continue Travel: {bindings.FormatKey(KeyActions.ContinueTravel)} or Enter (fixed alias)");
+                lines.Add($"  Map View (Local/Overview): {bindings.FormatKey(KeyActions.CycleOverlandView)}  Inspector overlay: {bindings.FormatKey(KeyActions.ToggleInspector)}");
+                lines.Add("  Map legend: @ party ! tracked S settlement C camp D dungeon R ruin V cave + shrine * landmark ~ water r river = bridge #/-/: highway/road/trail \" forest ^ hills . plains , marsh ` tundra; revealed-only dim, visited bright; route preview highlighted");
                 lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}");
                 lines.Add($"  Save: {bindings.FormatKey(KeyActions.Save)}  Export: {bindings.FormatKey(KeyActions.Export)}");
                 break;
@@ -292,6 +296,7 @@ internal static class TuiOnboardingText
             $"Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 | Pause menu: {bindings.FormatKey(KeyActions.Pause)} or Esc",
             "The pause menu can Save Game, open Settings/Help, or Leave Game safely (autosave/exit safety).",
             "Use the ACTIONS panel for current controls; arrow keys or WASD move in local scenes and overland.",
+            $"Overland: {bindings.FormatKey(KeyActions.CycleOverlandView)} toggles Local/Overview map view. {bindings.FormatKey(KeyActions.ToggleInspector)} toggles the Inspector overlay (seed is host-only).",
             "Assign usable items or castable spells to hotbar digits 0-9 from Inventory, Spellbook, or Pause > Hotbar.",
             "Hide in exploration (H) or combat (Combat Actions) when concealed or behind cover; hidden enemies appear as dim ? last-known markers.",
             $"Open in-game chat with {bindings.FormatKey(KeyActions.OpenChat)} (Party text, /w Name message whisper, /help commands).",

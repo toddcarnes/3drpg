@@ -72,3 +72,8 @@ A `Rules & Variants` editor toggles `MulticlassingEnabled`, `MilestoneLeveling`,
 
 - Adds rebindable exploration `Hide` action (default `H`, LocalScene context only; Combat Tactical Preview remains `H` in combat, and combat Hide lives in Combat Actions).
 - Help/onboarding/ACTIONS text document Hide and last-known markers; party/combatant status summaries show `Hidden (Stealth N)` only when the owner-visible `HiddenCheckTotal` is provided; map legend/ASCII/DawnLike renderers support the dimmed non-interactive `?` last-known marker.
+
+## Addendum (#70 - Overland View & Inspector Keys, Help, Onboarding)
+
+- Adds rebindable `CycleOverlandView` action (default `M`, Overland context) toggling the overland map between Local and Overview, and `ToggleInspector` (default `F4`, all play contexts) toggling the playtest inspector overlay.
+- Overland/local help text documents the view toggle, inspector key, expanded terrain/site/fog/route-preview legend, and compact local scene glyph legend; onboarding hints mention the overland view toggle and inspector key (seed host-only); ACTIONS/command bars show the new controls.
