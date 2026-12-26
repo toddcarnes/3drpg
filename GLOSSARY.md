@@ -8,6 +8,14 @@
 
 **Protocol**: The MessagePack/TCP message schema defining all Engine↔Client communication.
 
+**Client Protocol Guide**: The language-agnostic reference in `docs/protocol-guide.md` for building independent 3DRPG clients without `Engine.Core` assemblies; it documents framing, the `WireMessage` envelope, complete keyed DTO catalog, wire enum integers, request/response flows, push routing, scene projection, visibility/fog guarantees, error codes, and client rendering/implementation tips.
+
+**WireMessage Envelope**: The MessagePack value in every TCP frame payload: a 3-element keyed array `[RequestId, Type, Payload]` where `RequestId` is a 36-character GUID string, `Type` is the full `Engine.Protocol.*` DTO type name (the protocol's message type identifier; there are no numeric type ids), and `Payload` is a nested MessagePack binary blob containing the keyed-array DTO.
+
+**Request Correlation**: Matching responses to requests via a fresh non-empty `Guid` in `WireMessage.RequestId`; the server echoes it on direct responses. Server-initiated pushes and unrecoverable envelope decode failures use `Guid.Empty` (`00000000-0000-0000-0000-000000000000`).
+
+**Keyed Wire DTO**: A `[MessagePackObject]` protocol DTO serialized as a positional MessagePack array indexed by its `[Key(n)]` declarations (with null/default keys present as `nil`/defaults), not as a property-name map. Independent clients must decode arrays by key index and encode GUIDs as lowercase hyphenated strings and timestamps as .NET UTC ticks.
+
 **Game State**: The complete canonical state of a game session, held authoritatively by the Engine.
 
 **SRD 5.2.1**: The System Reference Document 5.2.1 - the rules reference for D&D 5th Edition content used by this engine.
