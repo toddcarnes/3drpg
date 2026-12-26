@@ -46,10 +46,11 @@ Closes #8
 1. Create a feature branch from `main`.
 2. Write unit, property-based, or integration tests for new functionality.
 3. Ensure `dotnet build RPGEngine.slnx -c Release`, `ContentPipeline`, and `dotnet test RPGEngine.slnx -c Release` all pass.
-4. Ensure `Engine.Core` line coverage stays at or above the 75% CI floor (`./scripts/check-coverage.ps1`).
-5. Open a PR with a description linking the relevant issue.
-6. Wait for review and green CI across Linux, Windows, and macOS.
-7. Merge to `main` using a true merge commit (`git merge --no-ff`).
+4. If you changed `Engine.Protocol`, server dispatch (`GameServerRuntime.HandleAsync`), or protocol documentation, run `pwsh ./scripts/verify-protocol-docs.ps1` and keep `docs/protocol-guide.md`, ADR 0006, and `GLOSSARY.md` in sync with any `ProtocolRevision`/`SchemaFingerprint` update. The script runs in CI on Linux, Windows, and macOS and catches structural/contract drift automatically; narrative behavior changes (error codes, push routing, defaults, visibility, flows) still require manual review against the protocol guide's Section 22.2 checklist.
+5. Ensure `Engine.Core` line coverage stays at or above the 75% CI floor (`./scripts/check-coverage.ps1`).
+6. Open a PR with a description linking the relevant issue.
+7. Wait for review and green CI across Linux, Windows, and macOS.
+8. Merge to `main` using a true merge commit (`git merge --no-ff`).
 
 ## Testing
 
@@ -61,6 +62,11 @@ Run tests with coverage:
 ```bash
 dotnet test RPGEngine.slnx -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
 pwsh ./scripts/check-coverage.ps1 -ResultsDirectory TestResults -PackageName Engine.Core -MinLineCoveragePercent 75
+```
+
+Verify protocol guide/documentation drift (requires a built `Engine.Protocol`/`Engine.Server` Release output; the helper project builds automatically):
+```bash
+pwsh ./scripts/verify-protocol-docs.ps1
 ```
 
 ## Architecture Decisions

@@ -41,6 +41,10 @@ jobs:
       - name: Build
         run: dotnet build RPGEngine.slnx --no-restore -c Release
 
+      - name: Verify protocol documentation
+        shell: pwsh
+        run: ./scripts/verify-protocol-docs.ps1
+
       - name: Validate and compile content
         run: dotnet run --project ContentPipeline/ContentPipeline.csproj --no-build -c Release -- Content Content/Compiled
 
