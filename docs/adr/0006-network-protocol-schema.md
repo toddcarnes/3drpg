@@ -232,3 +232,52 @@ Decisions from [#98 Client Performance & Documentation Scope](https://github.com
 
 - **Latency compensation is out of scope for 1.0**: client-side prediction/reconciliation for movement and combat latency compensation are not part of the protocol or client contract. The implemented model is server-authoritative, turn-oriented, and discrete-step (typed request/response plus pushes, no real-time simulation tick or delta stream), so gameplay state must not be simulated ahead of server confirmation. Clients may locally interpolate/tween presentation of server-confirmed positions/steps and camera/audio; that presentation interpolation is never authoritative, and snapshots remain the source of truth.
 - **Protocol guide stays protocol-only**: [#66](https://github.com/toddcarnes/3drpg/issues/66) owns `docs/protocol-guide.md` as the wire/client contract. Documentation beyond it is split into separate follow-up tasks on the main map: [#99 Modding & Content Authoring Guide](https://github.com/toddcarnes/3drpg/issues/99) (content-pack/JSON authoring, validation, compilation, Mod Tool workflows), [#100 Engine API Reference](https://github.com/toddcarnes/3drpg/issues/100) (XML docs + generated C# API reference for `Engine.Core`/`Engine.Protocol`), and [#101 Protocol Guide Drift Verification Script & CI Step](https://github.com/toddcarnes/3drpg/issues/101) (committed cross-platform verification script covering DTO catalog, wire enums, request/response matrix, and Markdown structure, run in CI alongside the manual narrative checklist in guide Section 22.2).
+
+## Addendum (2026-12-26 — Protocol Version Handshake Design)
+
+Approved design from [#102 Protocol Version Handshake](https://github.com/toddcarnes/3drpg/issues/102); implementation is tracked in the follow-up task created on `#1`. This addendum defines the handshake contract that supersedes the "no handshake/no protocol version" model above once implementation lands.
+
+### Bootstrap wire format
+
+- **Framing is unchanged**: `[4-byte big-endian length][payload]`. The first exchange only uses a permanently frozen, minimal **string-keyed MessagePack map** outside the normal `WireMessage`/`[MessagePackObject]` DTO catalog, so mismatched peers can still parse the handshake or rejection.
+- Required core keys on every handshake frame: `magic` (string `"3drpg.handshake"`), `bootstrap` (integer `1`), `kind` (string: `"hello"`, `"welcome"`, or `"rejected"`).
+- **Client first frame (`hello`)**: `protocolRevision` (integer), `schemaFingerprint` (string), `clientKind` (string token, e.g., `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`), `clientName` (string), `clientVersion` (string), optional `capabilities` (map keyed by capability token).
+- **Server accepted reply (`welcome`)**: `protocolRevision`, `schemaFingerprint`, `serverVersion`, optional `capabilities` map and `limits` map (for example `maxFrameBytes`).
+- **Server rejection (`rejected`)**: `code`, `message`, `serverVersion`, expected and received `protocolRevision`/`schemaFingerprint` values where applicable.
+- Unknown top-level keys and unknown capability tokens are ignored; required keys must be present with exact types. There is no `RequestId` in the bootstrap: one `hello`, one reply, then either normal `WireMessage` traffic or connection close.
+- The handshake codec is hand-written/frozen (not generated from the evolving DTO catalog). Handshake frames are capped at 64 KiB; malformed, truncated, oversized, or timed-out first frames are rejected/closed per the state machine below. `schemaFingerprint` is lowercase hex (SHA-256 of the deterministic canonical protocol schema manifest).
+
+### Version identifier and bump policy
+
+- **`ProtocolRevision`**: monotonic integer starting at 1. Bump on any change to framing/envelope, frozen handshake semantics, public `[MessagePackObject]` DTO types/keys/field types/defaults, wire enum integer values or meanings, request/response/push/error semantics, or client-visible state behavior. Do not bump for server-internal changes, tests, docs, content data, or app/build version changes.
+- **`SchemaFingerprint`**: deterministic fingerprint generated automatically from `Engine.Protocol` DTO key/type metadata and wire enum integer values (including enums sent as int fields), so accidental unreserved wire-layout drift is rejected by handshake comparison rather than surfacing as decode/runtime errors. Behavior-only contract changes still require manual revision bump and review.
+- **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only and separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and generator versions.
+- `#101` verification is extended to check the committed revision/fingerprint against the generator and to account for frozen bootstrap schema rules/catalog exclusions.
+
+### Compatibility and negotiation policy
+
+- **Pre-1.0 rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now.
+- **Mismatch**: server sends frozen `rejected` with machine-readable code (`protocol_revision_mismatch`, `protocol_schema_mismatch`, plus handshake-specific `handshake_required`/`malformed_handshake`/`handshake_too_large`/`handshake_timeout`), expected vs received revision/fingerprint values, `serverVersion`, and a human-readable “update client and server together” message, then closes. Clients talking to a pre-handshake server surface an actionable “server may not support the handshake/older server” error rather than raw decode failure where detectable.
+- The handshake shape reserves capability/revision extension space so a future post-1.0 policy (revision ranges, capability negotiation) can be added without redesigning the bootstrap; this is a policy change, not speculative multi-version support now.
+
+### Future-proof extensibility
+
+- Handshake v1 evolves additively: unknown top-level keys and unknown capability tokens are ignored, and required core fields never change meaning. Optional capabilities use lowercase namespaced tokens and are advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes — incompatible wire/contract changes always bump `ProtocolRevision` (and therefore fail strict matching pre-1.0).
+- If the bootstrap core itself ever needs an incompatible change, increment `bootstrap` (v2). v2 peers keep v1 parsing for the initial check/rejection path so v1 peers can still receive a frozen v1 rejection; v1 peers receiving an unknown bootstrap version reject it with a frozen v1 rejection.
+- Post-1.0 revision-range/multi-version policy can be decided explicitly later using these fields without altering the v1 core.
+
+### Connection state machine and integration
+
+- **Strict first-frame gate**: the server reads only the frozen handshake first frame before accepting traffic, enforced within a configurable timeout (default 10 s). Before `welcome`, any normal `WireMessage`, malformed/truncated/oversized handshake frame, or timeout receives a frozen rejection where possible and the connection closes. After `welcome`, the connection switches to normal `WireMessage` handling unchanged. One handshake attempt per TCP connection; clients reconnect to retry.
+- Handshake is transport-layer only and runs before profile authentication; it does not authenticate, bind `PlayerId`, or change lobby/game authorization. Every new TCP connection, including reconnect and local/solo launch, re-handshakes. Concurrent connections handshake independently.
+- `GameServerClient.ConnectAsync`/`TuiApplication` perform the handshake transparently before returning and surface structured rejection info in a typed error; `TestClient` and integration helpers follow the same path. Handshake timeout/limits are configurable through server options for tests.
+
+### Security/trust boundary and diagnostics
+
+- A successful handshake means only that both peers speak a compatible protocol revision; it is **not** authentication, encryption, or TLS and does not change the trusted localhost/LAN/Tailscale security model or asserted-`PlayerId` behavior.
+- Client metadata is bounded and sanitized (strict max string lengths, no control characters); server logs accepted/rejected handshakes (revision/fingerprint, versions, client kind, rejection code, remote endpoint) without treating client-supplied strings as trusted display/security data. Server exposes only protocol revision/fingerprint, server version, limits, and optional capabilities — no secrets or unnecessary host internals. Handshake strings are never used unescaped in shell/SQL/markup contexts.
+
+### Implementation and documentation follow-up
+
+- One atomic `wayfinder:task` on `#1` covers the frozen codec and version/fingerprint generator in `Engine.Protocol`, server gate/timeouts/rejections/logging in `Engine.Server`, TUI/`TestClient`/reconnect integration, unit/integration/TUI tests, and protocol guide/ADR/GLOSSARY updates.
+- `#101` is extended with handshake verification requirements. `docs/protocol-guide.md` will be updated to document the implemented handshake when that task lands (the guide currently describes the pre-handshake wire protocol).

@@ -22,6 +22,12 @@
 
 **Presentation Interpolation**: Client-local visual animation/tweening of server-confirmed positions/steps plus camera/audio smoothing; the only latency-masking policy allowed in 1.0 and never authoritative. Client-side prediction/reconciliation and combat latency compensation are out of scope for 1.0 (#98), because the protocol is server-authoritative, turn-oriented, and discrete-step with no real-time simulation tick.
 
+**Protocol Revision**: Monotonic integer protocol-contract version exchanged in the client/server handshake (starting at 1; design from #102/ADR 0006 2026-12-26 addendum). It bumps on any wire-visible change to framing/envelope, handshake semantics, public MessagePack DTO layouts, wire enum integers, request/response/push/error behavior, or client-visible state; pre-1.0 connections require an exact match together with the schema fingerprint.
+
+**Protocol Schema Fingerprint**: Deterministic lowercase-hex fingerprint (SHA-256 of a canonical protocol schema manifest) generated from `Engine.Protocol` DTO key/type metadata and wire enum integer values, exchanged in the handshake to detect accidental wire-layout drift automatically; diagnostic app/build versions and content/save versions are separate.
+
+**Handshake Envelope**: Permanently frozen, minimal string-keyed MessagePack map used only for the first protocol exchange (`magic`, `bootstrap` version 1, `kind` = `hello`/`welcome`/`rejected`, plus kind-specific fields and optional extensible capability/limit maps). It is independent of the evolving `WireMessage`/DTO catalog, capped at 64 KiB, and used once per TCP connection before normal protocol traffic; it is versioning/diagnostics only, not authentication or encryption.
+
 **Game State**: The complete canonical state of a game session, held authoritatively by the Engine.
 
 **SRD 5.2.1**: The System Reference Document 5.2.1 - the rules reference for D&D 5th Edition content used by this engine.
