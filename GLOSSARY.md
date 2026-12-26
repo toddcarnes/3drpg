@@ -8,13 +8,19 @@
 
 **Protocol**: The MessagePack/TCP message schema defining all Engine↔Client communication.
 
-**Client Protocol Guide**: The language-agnostic reference in `docs/protocol-guide.md` for building independent 3DRPG clients without `Engine.Core` assemblies; it documents framing, the `WireMessage` envelope, complete keyed DTO catalog, wire enum integers, request/response flows, push routing, scene projection, visibility/fog guarantees, error codes, and client rendering/implementation tips.
+**Client Protocol Guide**: The language-agnostic reference in `docs/protocol-guide.md` for building independent 3DRPG clients without `Engine.Core` assemblies; it documents framing, the `WireMessage` envelope, complete keyed DTO catalog, wire enum integers, request/response flows, push routing, scene projection, visibility/fog guarantees, error codes, and client rendering/implementation tips. It is the protocol-only client contract (#66); modding authoring docs and C# API reference are separate follow-ups (#99, #100).
+
+**Modding & Content Authoring Guide**: Follow-up documentation (#99) for content and mod authors covering content-pack manifests, load order, JSON schema/content-type reference, ContentPipeline validation/compilation, procedural generator packs, and Mod Tool workflows.
+
+**Engine API Reference**: Follow-up documentation (#100) generated from XML documentation on the public `Engine.Core`/`Engine.Protocol` (and hosting) .NET API for C# consumers, contributors, and Mod Tool developers.
 
 **WireMessage Envelope**: The MessagePack value in every TCP frame payload: a 3-element keyed array `[RequestId, Type, Payload]` where `RequestId` is a 36-character GUID string, `Type` is the full `Engine.Protocol.*` DTO type name (the protocol's message type identifier; there are no numeric type ids), and `Payload` is a nested MessagePack binary blob containing the keyed-array DTO.
 
 **Request Correlation**: Matching responses to requests via a fresh non-empty `Guid` in `WireMessage.RequestId`; the server echoes it on direct responses. Server-initiated pushes and unrecoverable envelope decode failures use `Guid.Empty` (`00000000-0000-0000-0000-000000000000`).
 
 **Keyed Wire DTO**: A `[MessagePackObject]` protocol DTO serialized as a positional MessagePack array indexed by its `[Key(n)]` declarations (with null/default keys present as `nil`/defaults), not as a property-name map. Independent clients must decode arrays by key index and encode GUIDs as lowercase hyphenated strings and timestamps as .NET UTC ticks.
+
+**Presentation Interpolation**: Client-local visual animation/tweening of server-confirmed positions/steps plus camera/audio smoothing; the only latency-masking policy allowed in 1.0 and never authoritative. Client-side prediction/reconciliation and combat latency compensation are out of scope for 1.0 (#98), because the protocol is server-authoritative, turn-oriented, and discrete-step with no real-time simulation tick.
 
 **Game State**: The complete canonical state of a game session, held authoritatively by the Engine.
 
