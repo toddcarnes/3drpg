@@ -134,7 +134,7 @@ Engine.Server --data-dir D:\Games\3drpg-data
 ## Documentation
 
 - [GLOSSARY.md](GLOSSARY.md) — Shared domain terminology and canonical definitions
-- [docs/protocol-guide.md](docs/protocol-guide.md) — Language-agnostic Client/Server Protocol Guide for third-party clients (framing, MessagePack envelope, message catalog, flows, projection, visibility, errors, client tips)
+- [docs/protocol-guide.md](docs/protocol-guide.md) — Language-agnostic Client/Server Protocol Guide for third-party clients (framing, frozen protocol-version handshake, MessagePack envelope, message catalog, flows, projection, visibility, errors, client tips)
 - [docs/adr/](docs/adr/README.md) — Architecture Decision Records (ADRs 0001–0035)
 - [docs/cli-reference.md](docs/cli-reference.md) — Command-line reference for `Engine.Server`, `UI.TUI`, and developer tools
 - [docs/research/](docs/research/) — Research reports (e.g., SRD PDF parsing)

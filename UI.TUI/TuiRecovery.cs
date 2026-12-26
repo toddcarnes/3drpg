@@ -92,7 +92,7 @@ internal static class TuiRecovery
             connectCts.CancelAfter(TimeSpan.FromSeconds(15));
             await client.ConnectAsync(host, port, connectCts.Token);
         }
-        catch (Exception ex) when (IsConnectionException(ex) || ex is OperationCanceledException)
+        catch (Exception ex) when (IsConnectionException(ex) || ex is OperationCanceledException or ProtocolHandshakeException)
         {
             return new RecoveryReconnectResult(false, false, null, null, null, $"Could not reconnect: {ex.Message}", true);
         }

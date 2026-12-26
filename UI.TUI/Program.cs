@@ -779,7 +779,7 @@ internal sealed class TuiApplication
             {
                 await this.EnsureConnectedAsync(allowAutoStartLocalServer);
             }
-            catch (Exception ex) when (ex is SocketException or IOException or TimeoutException)
+            catch (Exception ex) when (ex is SocketException or IOException or TimeoutException or ProtocolHandshakeException)
             {
                 this.pendingNotice = $"[red]Could not connect to {Markup.Escape(this.host)}:{this.port} ({Markup.Escape(ex.Message)}).[/]";
                 return false;

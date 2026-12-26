@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol. There is no protocol-version handshake and no per-message version field. Additive storage keys are appended, but breaking changes are allowed between server builds, so a third-party client must target a specific server build and re-verify its DTO layout when the server changes. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 1`, `SchemaFingerprint = 226ccd65d00ab36bbcb94e854cb1c2c9081908242551845cd4fa4e45ed081f5c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -44,18 +44,18 @@
 | Transport | Raw TCP, no TLS, no WebSocket, no HTTP |
 | Default bind / port | `127.0.0.1:7777` (host `0.0.0.0` for LAN/Tailscale; port `0` asks the OS for an ephemeral port) |
 | Framing | `[4-byte big-endian length][MessagePack payload]` |
-| Maximum frame | 68 MiB (`71,303,168` bytes) per frame, enforced by the server reader |
-| Serialization | MessagePack, MessagePack-CSharp 4.1.1 layout, keyed arrays |
-| Envelope | `WireMessage = [RequestId, Type, Payload]` |
+| Maximum frame | Normal frames: 68 MiB (`71,303,168` bytes). First handshake frame: 64 KiB (`65,536` bytes) |
+| Serialization | MessagePack, MessagePack-CSharp 4.1.1 layout, keyed arrays for normal DTOs; frozen string-keyed maps for the handshake |
+| Envelope | `WireMessage = [RequestId, Type, Payload]` after the handshake |
 | Type identifier | The DTO **full type name** string, e.g. `"Engine.Protocol.PingRequest"` — there are no numeric message type IDs |
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
-| Handshake | None. Connect, then send requests immediately |
-| Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#28-security--trust-model)) |
-| Pre-release versioning | No protocol-version field or negotiation; clients and servers must be updated together when DTOs change |
+| Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
+| Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
+| Pre-release versioning | `ProtocolRevision` (`1`) + deterministic `SchemaFingerprint` (`226ccd65...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
-A typical first-time co-op or solo client performs these steps:
+Before the steps below, every new TCP connection performs the protocol handshake ([Section 2.2](#22-protocol-version-handshake)): the client sends `hello`, the server replies `welcome` (or `rejected` and closes), and only then do normal requests begin. A typical first-time co-op or solo client performs these steps after `welcome`:
 
 ```text
 TCP connect(host, port)
@@ -134,16 +134,128 @@ Every logical TCP message is a frame:
 Rules:
 
 - The length prefix is **big-endian** (`BinaryPrimitives.WriteInt32BigEndian` / `ReadInt32BigEndian`) and counts only the MessagePack bytes that follow, not the 4-byte prefix.
-- The server reads one complete frame at a time per connection. A zero-length frame is structurally valid framing but unpacking it fails (`WireMessage` cannot be empty).
-- The server rejects a frame whose declared length is negative or greater than **68 MiB** (`68 * 1024 * 1024 = 71,303,168` bytes) and closes that connection. `ProtocolTransport.MessageFraming.DefaultMaxFrameBytes` is this limit.
+- The server reads one complete frame at a time per connection. A zero-length normal frame is structurally valid framing but unpacking it fails (`WireMessage` cannot be empty). As the first frame of a connection, an empty or malformed frame is rejected with a frozen handshake rejection (`malformed_handshake`) and the connection closes (Section 2.2).
+- The first frame on every connection is the protocol handshake and is capped at **64 KiB** (`HandshakeProtocol.MaxFrameBytes = 65,536` bytes). After the handshake is accepted, normal frames have a **68 MiB** (`68 * 1024 * 1024 = 71,303,168` bytes) maximum (`MessageFraming.DefaultMaxFrameBytes`; server option `MaxFrameBytes`). A first-frame declared length above 64 KiB receives `handshake_too_large` and closes; a post-handshake negative or oversized declared length causes the server reader to drop the connection with no guaranteed error DTO.
 - Writes from the server on a single connection are serialized by a per-connection write lock. Frames arrive in the order the server writes them.
 - TCP guarantees ordered byte delivery; there are no application-level acknowledgements, sequence numbers, or retransmission messages beyond TCP itself.
 - The server processes frames from one client connection **in order and awaits each `GameServerRuntime.HandleAsync` call before reading the next frame** on that connection. Parallel work on the same party can arrive from different client connections concurrently; state mutations are applied in server handling order.
 - A clean TCP close at a frame boundary is EOF. A close mid-frame header/payload raises `EndOfStreamException` on the reader and the connection is closed/dropped. A malformed frame length causes the connection to be dropped.
 
-### 2.2 Envelope: `WireMessage`
+### 2.2 Protocol Version Handshake
 
-Every frame payload is a MessagePack-encoded `WireMessage` object.
+Every new TCP connection — including reconnects, local/solo launches, and test clients — begins with exactly one frozen handshake exchange before any normal `WireMessage` frame. The handshake is versioning and diagnostics only: it does not authenticate the peer, encrypt traffic, bind `PlayerId`, or replace profile authentication. There is no legacy/localhost bypass and no multi-version negotiation in the pre-1.0 protocol.
+
+#### Lifecycle, framing, and limits
+
+- Framing is unchanged: `[4-byte big-endian length][payload]`. The first payload is a **frozen string-keyed MessagePack map** outside the normal `WireMessage`/`[MessagePackObject]` DTO catalog, so mismatched peers can still parse `hello` or a `rejected` reply.
+- The client sends one `hello` first frame. The server replies with one `welcome` frame (accepted) or one `rejected` frame (failure) and then closes the connection on rejection. A clean EOF before a first frame simply closes; mid-frame EOF, malformed/truncated maps, wrong types, wrong-kind messages, duplicate keys, missing required keys, trailing bytes, or unknown `kind` values are rejected with `malformed_handshake` where possible and closed.
+- The server enforces a strict first-frame gate: normal `WireMessage` traffic before `welcome` receives `handshake_required` and the connection closes. The first handshake frame must arrive within a configurable timeout (default **10 seconds**, `ServerOptions.HandshakeTimeout`). Timeout receives `handshake_timeout` and closes; declared first-frame length above the handshake cap receives `handshake_too_large` and closes.
+- Handshake frames are capped at **64 KiB** (`HandshakeProtocol.MaxFrameBytes = 65,536`; server option `HandshakeMaxFrameBytes` can only lower it). One handshake attempt is allowed per TCP connection; clients reconnect to retry. Concurrent TCP connections handshake independently.
+- After `welcome`, the connection switches to normal `WireMessage` handling exactly as described in Sections 2.3–2.6. A handshake map sent after `welcome` is treated as an ordinary bad message, not a retry.
+- Handshake messages carry no `RequestId`; they are not `[MessagePackObject]` DTOs, are excluded from the Section 20 catalog and `ProtocolPacketCodec` type registry, and are not covered by the schema fingerprint manifest except for the frozen contract itself.
+
+Every handshake map has these required core keys:
+
+| Key | Wire type | Value |
+|---|---|---|
+| `magic` | string | Exactly `"3drpg.handshake"` |
+| `bootstrap` | integer | `1` (frozen bootstrap schema version) |
+| `kind` | string | Exactly `"hello"`, `"welcome"`, or `"rejected"` |
+
+Unknown top-level keys are ignored and skipped. Known keys present with the wrong wire type are malformed. Required keys must be present with exact types. Strings are UTF-8 MessagePack strings; integers accept standard MessagePack integer encodings within range.
+
+#### `hello` (client -> server first frame)
+
+| Key | Wire type | Required | Meaning |
+|---|---|---|---|
+| `magic` | string | Yes | `"3drpg.handshake"` |
+| `bootstrap` | integer | Yes | `1` |
+| `kind` | string | Yes | `"hello"` |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `1`) |
+| `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
+| `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
+| `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
+| `clientVersion` | string | Yes | Diagnostic application/build version, 1–64 characters, no control characters; never used for compatibility |
+| `capabilities` | map | No | Optional map of lowercase capability token (1–128 chars of `[a-z0-9._-]`, starting with a letter/digit) to string value (0–256 chars, no control characters); max 32 entries. Unknown tokens are ignored. Absent means no optional capabilities advertised |
+
+#### `welcome` (server -> client accepted reply)
+
+| Key | Wire type | Required | Meaning |
+|---|---|---|---|
+| `magic` | string | Yes | `"3drpg.handshake"` |
+| `bootstrap` | integer | Yes | `1` |
+| `kind` | string | Yes | `"welcome"` |
+| `protocolRevision` | integer | Yes | Server's `ProtocolRevision` (must exactly match the client's) |
+| `schemaFingerprint` | string | Yes | Server's lowercase-hex `SchemaFingerprint` (must exactly match the client's) |
+| `serverVersion` | string | Yes | Diagnostic server application/build version (1–64 chars, no control characters) |
+| `capabilities` | map | No | Optional string-to-string capability map exactly like `hello.capabilities`; max 32 entries; unknown tokens ignored |
+| `limits` | map | No | Optional map of limit name (1–128 chars, ASCII letters/digits/`.`/`_`/`-`, e.g. `maxFrameBytes`) to signed 64-bit integer; max 32 entries. The reference server advertises `maxFrameBytes` for normal post-handshake frames (default `68 MiB`). Unknown limits are ignored |
+
+#### `rejected` (server -> client failure reply; server closes)
+
+| Key | Wire type | Required | Meaning |
+|---|---|---|---|
+| `magic` | string | Yes | `"3drpg.handshake"` |
+| `bootstrap` | integer | Yes | `1` |
+| `kind` | string | Yes | `"rejected"` |
+| `code` | string | Yes | Machine-readable lowercase rejection code (1–64 chars of `[a-z0-9._-]`, starting with a letter/digit) |
+| `message` | string | Yes | Human-readable actionable message (1–512 chars, no control characters) |
+| `serverVersion` | string | Yes | Diagnostic server application/build version |
+| `expectedProtocolRevision` | integer or nil | Written (parser accepts absent/nil) | Server's `ProtocolRevision` when applicable |
+| `receivedProtocolRevision` | integer or nil | Written (parser accepts absent/nil) | Client's revision from `hello` when a valid hello was received |
+| `expectedSchemaFingerprint` | string (64 lowercase hex) or nil | Written (parser accepts absent/nil) | Server's expected fingerprint when applicable |
+| `receivedSchemaFingerprint` | string (64 lowercase hex) or nil | Written (parser accepts absent/nil) | Client's fingerprint from `hello` when a valid hello was received |
+
+The reference server writes all four expected/received keys (with `nil` where unknown). Rejections are **not** `LobbyErrorEvent` DTOs and are never wrapped in `WireMessage`; parse the frozen map before the socket closes.
+
+| Rejection code | Trigger | Expected/received values |
+|---|---|---|
+| `protocol_revision_mismatch` | Valid `hello` but `protocolRevision` differs (checked before fingerprint; reported first when both differ) | Expected revision/fingerprint and received revision/fingerprint; server version; actionable update message |
+| `protocol_schema_mismatch` | Revision matches but `schemaFingerprint` differs | Expected revision/fingerprint and received revision/fingerprint; server version; actionable update message |
+| `handshake_required` | Normal `WireMessage` array arrived as the first frame | Expected revision/fingerprint; received values `nil` |
+| `malformed_handshake` | Malformed/truncated map, missing/duplicate/wrong-typed keys, invalid metadata or fingerprint shape, wrong `kind` for the direction, unsupported client frame | Expected revision/fingerprint; received values `nil` (or values if already available) |
+| `handshake_too_large` | First frame declared length above the 64 KiB handshake cap | Expected revision/fingerprint; received values `nil` |
+| `handshake_timeout` | No complete first frame within the server timeout (default 10 s) | Expected revision/fingerprint; received values `nil` |
+| `unsupported_bootstrap_version` | Map has valid magic but `bootstrap` is not `1` | Expected revision/fingerprint; received values `nil`; message includes the unsupported bootstrap version |
+
+Client-side reference behavior (`GameServerClient`):
+
+- `ConnectAsync` writes `hello` (client kind `tui`, name `3DRPG TUI`, assembly version) and validates the `welcome` response before returning or starting the receive loop. It verifies both revision and fingerprint on `welcome` independently.
+- Server rejections become a typed `ProtocolHandshakeException` carrying `Code`, `ServerVersion`, and structured expected/received fields (`Rejection`); the exception message is the server's actionable message.
+- If a server responds with a normal `WireMessage` array instead of a handshake map (for example a pre-handshake server), the client raises `ProtocolHandshakeException` with local code `legacy_server_response` and guidance that the server may be older and both sides should be updated. Closed, malformed, oversized, or timed-out handshake exchanges similarly produce actionable `ProtocolHandshakeException` codes (`handshake_failed`, `malformed_handshake`, `handshake_too_large`, `handshake_timeout`).
+- TUI reconnect (`TuiRecovery.ReconnectAndAuthenticateAsync`) calls `ConnectAsync` again and therefore repeats the handshake on the new TCP socket. No path skips the handshake.
+
+#### Version identity, fingerprint, and compatibility
+
+- **`ProtocolRevision`** is a monotonic integer starting at **1** (`ProtocolVersion.Revision`). Bump it on any wire-visible contract change: framing or envelope, frozen handshake semantics, public `[MessagePackObject]` DTO types/keys/field types/defaults, wire enum integer values or meanings, request/response/push/error semantics, or client-visible state behavior. Do not bump for server-internal changes, tests, docs, content data, or app/build version changes.
+- **`SchemaFingerprint`** is the deterministic lowercase-hex SHA-256 of the canonical protocol schema manifest (`ProtocolSchema.Manifest`, format `3drpg.protocol-schema/1`, LF line endings) generated by `Engine.Protocol` from:
+  1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
+  2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
+  3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
+  Current value: `226ccd65d00ab36bbcb94e854cb1c2c9081908242551845cd4fa4e45ed081f5c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+- **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
+- **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
+- **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
+- **Trust boundary and diagnostics**: a successful handshake means only that both peers speak a compatible protocol revision — it is not authentication, encryption, or TLS, and it does not change the trusted localhost/LAN/Tailscale model or asserted-`PlayerId` behavior. Client metadata is bounded/sanitized by validation; the server logs accepted/rejected handshakes (remote endpoint, revisions/fingerprints, client kind/name/version when valid, server version, rejection code) without treating client strings as trusted display/security data. Server replies expose only revision/fingerprint, server version, limits, and optional capabilities — no secrets or host internals. Handshake strings are never used unescaped in shell/SQL/markup/log contexts.
+
+Example `hello` map payload (preceded by the normal 4-byte frame length):
+
+```text
+{
+  "magic": "3drpg.handshake",
+  "bootstrap": 1,
+  "kind": "hello",
+  "protocolRevision": 1,
+  "schemaFingerprint": "226ccd65d00ab36bbcb94e854cb1c2c9081908242551845cd4fa4e45ed081f5c",
+  "clientKind": "tui",
+  "clientName": "3DRPG TUI",
+  "clientVersion": "0.1.0"
+}
+```
+
+### 2.3 Envelope: `WireMessage`
+
+After a successful handshake, every frame payload is a MessagePack-encoded `WireMessage` object.
 
 | Key | Field | Wire type | Meaning |
 |---:|---|---|---|
@@ -171,7 +283,7 @@ On the wire, because `WireMessage` is itself a `[MessagePackObject]` with keys 0
 - On decode/deserialize failures in `TcpGameServer`, the server attempts to send `LobbyErrorEvent { Code = "bad_message", Message = ... }` with `RequestId = Guid.Empty` if the request id could not be recovered, or the recovered request id if the envelope unpacked successfully and only handling failed with `InvalidDataException`/`InvalidOperationException`. Any other exception while handling is returned as `LobbyErrorEvent { Code = "server_error", Message = ... }`.
 - **Unsupported but valid request DTOs** (including request-shaped DTOs not wired into the runtime dispatch switch) return `LobbyErrorEvent { Code = "unsupported_message", Message = "Unsupported message '<TypeName>'." }` with the request's `RequestId`.
 
-### 2.3 DTO serialization rules (MessagePack layout)
+### 2.4 DTO serialization rules (MessagePack layout)
 
 The protocol uses MessagePack-CSharp 4.x with `[MessagePackObject]` + `[Key(n)]` on every DTO property. This produces **compact arrays indexed by key number**, not maps keyed by property names. For example, a DTO with `[Key(0)] int X`, `[Key(1)] int Y` serializes as `[x, y]`.
 
@@ -200,7 +312,7 @@ Rules to implement:
 
 MessagePack-CSharp keyed-object deserialization is also tolerant of null/default values in unused positions; clients should still validate required IDs and values before acting.
 
-### 2.4 Request correlation, ordering & unsolicited pushes
+### 2.5 Request correlation, ordering & unsolicited pushes
 
 - **Client → server**: choose a fresh non-empty `Guid` for every request (`Guid.NewGuid()` in C#). Put it in `WireMessage.RequestId`. Send the packed envelope in one length-prefixed frame.
 - **Server → client response**: the response frame contains the same `RequestId` in its envelope. Keep a pending-request table keyed by `Guid`; complete the entry when a frame arrives with matching non-empty `RequestId`.
@@ -211,7 +323,7 @@ MessagePack-CSharp keyed-object deserialization is also tolerant of null/default
 - **Pipelining**: the server handles frames sequentially per connection, so you may send multiple requests over one connection with unique `RequestId`s; responses return in handling order for that connection. If you need independent request/response concurrency, use separate TCP connections per player (each bound to the same `PlayerId`) or accept ordering.
 - **Response followed by pushes**: a single request can produce its direct response and also cause peer pushes or lobby updates. Your receive loop must continuously read frames while requests are in flight. A client that reads only one frame per request will fall behind or mis-associate pushes.
 
-### 2.5 Worked wire example (`PingRequest` / `PingResponse`)
+### 2.6 Worked wire example (`PingRequest` / `PingResponse`)
 
 Given:
 
@@ -262,34 +374,35 @@ and the payload's JSON view is:
 
 > `MessagePack-CSharp` writes `Guid` as a string using the standard hyphenated `"D"` format. If your MessagePack library defaults to binary-16 GUIDs or UUID extension types, configure a custom formatter/string conversion for GUID fields and for `RequestId`.
 
-### 2.6 Limits, malformed input & versioning
+### 2.7 Limits, malformed input & versioning
 
 | Topic | Contract |
 |---|---|
-| Frame size | Maximum 68 MiB per frame (declared length). Content pack archives are additionally capped at 64 MiB (`ContentPackLoader.DefaultMaxArchiveBytes`), so a `.3drpgpack` import request fits inside the 68 MiB frame limit including envelope overhead; larger archives return `archive_too_large` only after being received, so keep client-side uploads below the frame limit. |
-| Invalid frame length | `< 0` or `> 68 MiB`: server reader throws `InvalidDataException`, the connection loop catches and closes the socket. No error DTO is guaranteed. |
+| Frame size | Normal frames after `welcome`: maximum 68 MiB per frame (declared length). First handshake frame: maximum 64 KiB (Section 2.2). Content pack archives are additionally capped at 64 MiB (`ContentPackLoader.DefaultMaxArchiveBytes`), so a `.3drpgpack` import request fits inside the 68 MiB frame limit including envelope overhead; larger archives return `archive_too_large` only after being received, so keep client-side uploads below the frame limit. |
+| Invalid frame length | Before handshake: negative length is rejected as `malformed_handshake`, length `> 64 KiB` as `handshake_too_large`, then the connection closes. After handshake: `< 0` or `> 68 MiB` makes the server reader throw `InvalidDataException`; the connection loop catches and closes the socket. No error DTO is guaranteed after handshake. |
 | Undecodable envelope/payload | When the frame can be read but unpacking fails with `InvalidDataException`/`InvalidOperationException`, the server responds with `LobbyErrorEvent { Code = "bad_message" }`. If the envelope itself was unreadable, `RequestId` is `Guid.Empty`. |
 | Unknown DTO type | Same `bad_message` path (`Unknown protocol message type '…'`). |
 | Valid DTO that is not a request | The runtime dispatch falls through to `unsupported_message`. |
 | Empty/null payload | `bad_message` from the codec (`Protocol payload for '…' was empty.`). |
-| Version handshake | None. There is no `ClientHello`/`ServerHello`, protocol version number, HMAC, or signed-state envelope in the implemented protocol. |
-| Unknown fields | Compatibility is managed by appending new keys in `Engine.Protocol` DTOs; the server does not advertise a schema version. Pre-release breaking changes are permitted, so pin your client to a server build. |
+| Version handshake | Required first exchange on every TCP connection: frozen string-keyed map `hello` → `welcome` or `rejected`; 64 KiB cap; default 10 s timeout; strict exact match on `ProtocolRevision` and `SchemaFingerprint` pre-1.0 (Section 2.2). |
+| Unknown fields | Handshake v1 ignores unknown top-level keys, unknown capability tokens, and unknown limit names. Post-handshake DTO compatibility is managed by appending new keys in `Engine.Protocol` DTOs; schema fingerprint mismatch rejects accidentally divergent DTO layouts, while behavior-only changes rely on bumping `ProtocolRevision`. Pre-release breaking changes are permitted with a revision/fingerprint update. |
 | Max participants | Lobby/active party cap: 6 Players. Lobby spectators: configured up to 64. There is no cap enforced on Lobby-only members in `EnsureRoleCapacity`. |
 | Server-side timeouts | Shared-time vote default 60 seconds; disconnect grace 90 seconds; presence auto-away 5 minutes; autosave interval default 5 minutes; idle shutdown disabled by default. |
 
-### 2.7 Concurrency, snapshots & no delta stream
+### 2.8 Concurrency, snapshots & no delta stream
 
 - The server is **not tick-based** for clients. It does not stream `DeltaUpdate` or per-tick entity changes. State updates are full, per-observer snapshots (`GameSnapshotResponse`) embedded in responses and pushed to peers.
 - Mutations are cached through the server's authoritative state; on success, snapshot-generating handlers return a refreshed snapshot tailored for the requesting player. `TcpGameServer.BroadcastMutationAsync` then builds tailored snapshots per recipient for peers.
 - Pushes are best-effort socket writes; a disconnected client simply misses pushes until it reconnects and re-queries state. On reconnect, call `GetGameSnapshotRequest`, `GetLobbyStateRequest`, and `GetGameChatRequest` as appropriate.
 - Server-pushed `GameSnapshotResponse` and `LobbyStateUpdatedEvent` can arrive at any time, including without a client request. Keep the receive loop running for the entire connection lifetime.
 
-### 2.8 Security & trust model
+### 2.9 Security & trust model
 
 This is a **trusted-LAN / local-host protocol**, not an Internet-facing authenticated protocol:
 
 - **No TLS / encryption**: traffic is plaintext TCP. Use loopback, a trusted LAN, or a private overlay such as Tailscale.
 - **No HMAC or signed state**: the original ADR sketches described HMAC-signed state; the implemented protocol sends plain snapshots and typed requests. Do not assume tamper detection.
+- **Handshake is not authentication**: the Section 2.2 version handshake confirms only that both peers speak the same compatible protocol revision/schema. It issues no credential or session token, binds no `PlayerId`, and changes none of the profile/lobby/session authorization behavior below. A successful handshake does not make the server safe to expose to untrusted networks.
 - **No session token**: `CreateProfileRequest`/`AuthenticateProfileRequest` verify credentials and return a `PlayerId`, but the server does not issue or validate a session bearer token. Every request DTO carries a `PlayerId`; `TcpGameServer` binds the connection's player identity from any non-empty `Guid PlayerId` found on an incoming request (reflection over a `PlayerId` property), and from `CreateProfileResponse`/`ProfileAuthenticatedResponse`. The runtime then authorizes using that asserted `PlayerId`.
 - **Consequences**: any client that can reach the server can assert another known `PlayerId` if it knows the `Guid`. Do not expose the server to untrusted networks. The protocol is designed for solo local processes, trusted LAN/Tailscale co-op, and playtest tooling.
 - **Server authority is still enforced for gameplay**: action legality, line of sight, hidden-creature targeting, resource/allowance limits, loot ownership, and authority checks (host-only save, host-gated diagnostics fields, pack/admin `PlayerId != Guid.Empty` checks, party membership) are validated by the runtime. Client-side cheating is prevented only in the sense that illegal actions are rejected; identity spoofing is not prevented.
@@ -433,7 +546,7 @@ Validation rules (server-enforced):
 - Username: trimmed; 3–24 characters matching letters, digits, underscore, dot, or hyphen (`^[A-Za-z0-9_.-]{3,24}$`; SQLite uniqueness is case-insensitive). `DisplayName` is initialized to the cleaned username (same as username). `FriendTag` is a generated unique discriminator string; show it so other players can search/add you.
 - Password: 4–128 characters, no control characters.
 - `Avatar` and `Color` are optional strings; the server sanitizes/length-caps them (Avatar max 128, Color max 32). They are not returned in the auth DTOs.
-- Auth does not return a token; store `PlayerId` and include it in all subsequent requests. See [Security & Trust Model](#28-security--trust-model).
+- Auth does not return a token; store `PlayerId` and include it in all subsequent requests. See [Security & Trust Model](#29-security--trust-model).
 
 ### 4.3 Vault lifecycle (Character Vault)
 
@@ -1593,6 +1706,7 @@ Push routing for a successful `GameChatRequest`:
 
 | Shape | Used by | How to handle |
 |---|---|---|
+| `HandshakeRejected` (frozen string-keyed map) | Pre-handshake version/handshake failures (Section 2.2), before any `WireMessage` traffic; server closes after sending. | Read frozen map keys `code`, `message`, `serverVersion`, and expected/received values; branch on code; fix client/server versions and reconnect. Not retryable on the same socket. |
 | `LobbyErrorEvent { Code, Message }` | Global fallback for unhandled/invalid requests and pre-dispatch/session/lobby/social/interaction/level-up errors; returned with request's `RequestId` (or `Guid.Empty` if envelope could not be unpacked). | Check `Code` first; `Message` is human-readable. Most clients display message and branch on selected codes. |
 | `CreationErrorResponse { Code, Message }` | Creation choice/finalize errors; also `PreviewCreationResponse { Success=false, Code?, Message? }`, `CreationRollScoresResponse`, `CreationNameSuggestionsResponse`. | Draft is not advanced on failure; display code/message and keep current step. |
 | `OverlandActionResponse { Success=false, Code?, Message, ... }` | Overland action precondition/validation failures after session/procedural checks; includes refreshed `Overland?`/`Snapshot?` where built. | Check `Success`; use `Code` for control flow; apply `Snapshot`/`Overland` if present. |
@@ -1711,6 +1825,22 @@ Push routing for a successful `GameChatRequest`:
 **Saves (`SaveFailedEvent.Code`):** as detailed in Section 15: `invalid_save_id`, `not_found`, `notfound`, `not_owner`, `not_host`, `save_in_use`, `party_defeated`, `invalid_tag`, `invalid_display_name`, `mod_changes_confirmation_required`, `pack_composition_failed`, `corrupt`, `io_error`, `io`, `missingcontent`, `versiontoonew`, `migrationfailed`, `unavailable`, `lobby_error` (Resume Lobby creation failure), or lowercased save error codes.
 
 **Diagnostics:** `RunDiagnosticsResponse` failure uses `Code="game_not_found"` embedded (not `LobbyErrorEvent`).
+
+### 17.4 Handshake rejection codes (frozen `rejected` map, not `LobbyErrorEvent`)
+
+These codes appear in the pre-handshake `rejected` map from Section 2.2; the server sends one rejection and closes the connection. Rejections carry `serverVersion`, expected protocol revision/fingerprint, and received revision/fingerprint where a valid `hello` was parsed.
+
+| Code | Meaning / trigger | Client action |
+|---|---|---|
+| `protocol_revision_mismatch` | Client `hello.protocolRevision` differs from the server's `ProtocolRevision` (takes precedence if both values differ). | Update client and server together so revisions match; inspect expected/received revision and server version. |
+| `protocol_schema_mismatch` | Revision matches but `hello.schemaFingerprint` differs from the server's `SchemaFingerprint`. | Update client and server together; ensure DTO/enum layouts are rebuilt from the same protocol revision. |
+| `handshake_required` | A normal `WireMessage` frame arrived before the handshake completed. | Send Section 2.2 `hello` as the very first frame on a new connection. |
+| `malformed_handshake` | First frame was not a valid frozen v1 handshake map (wrong/missing/duplicate key types, invalid metadata/fingerprint, wrong `kind` for the direction, truncation/trailing bytes). | Fix handshake encoding to match Section 2.2; do not retry on the same connection. |
+| `handshake_too_large` | First frame declared payload length above the 64 KiB handshake cap. | Shrink metadata/capabilities or split traffic; retry on a new connection. |
+| `handshake_timeout` | No complete first frame arrived within the server's handshake timeout (default 10 s). | Connect and send `hello` promptly; check network/clock issues or server timeout configuration. |
+| `unsupported_bootstrap_version` | Map had valid magic but a `bootstrap` integer other than `1`. | Use frozen handshake bootstrap v1 or upgrade client/server together. |
+
+Client-local codes (not sent by the server; surfaced as `ProtocolHandshakeException.Code` in `UI.TUI`): `legacy_server_response` when the server replies with a normal `WireMessage` array instead of a handshake map (for example a pre-handshake server); `handshake_failed`, `malformed_handshake`, `handshake_too_large`, or `handshake_timeout` for closed/invalid/timed-out handshake responses. All include guidance to update or check server compatibility where applicable.
 
 ---
 
@@ -1879,7 +2009,7 @@ All 104 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 
 ## 19. Wire Integer Enum Values & Protocol Enums
 
-Many protocol DTO fields are typed `int`/`int?` to carry an enum contract. This section lists the numeric values a third-party client must send/interpret. Protocol-declared enums (`SceneProjectionMode`, `OverlandTravelPace`, `GameViewMode`, `GameChatChannel`, `GamePresenceStatus`, `LevelUpChoiceKind`) are also sent as MessagePack integers unless a field explicitly types them as a protocol enum; their values are included here for completeness.
+Many protocol DTO fields are typed `int`/`int?` to carry an enum contract. This section lists the numeric values a third-party client must send/interpret. Protocol-declared enums (`SceneProjectionMode`, `OverlandTravelPace`, `GameViewMode`, `GameChatChannel`, `GamePresenceStatus`, `LevelUpChoiceKind`) are also sent as MessagePack integers unless a field explicitly types them as a protocol enum; their values are included here for completeness. The Section 19.1 wire-enum contracts and Section 19.3 protocol-declared enums are included in the handshake `SchemaFingerprint` (Section 2.2); changing any member name, integer value, or declared enum value requires a `ProtocolRevision`/fingerprint update.
 
 ### 19.1 Core / gameplay enums carried in `int` fields
 
@@ -2197,7 +2327,7 @@ Top-level view mode of a game session.
 
 ## 20. Complete Message & Type Catalog
 
-Every public `[MessagePackObject]` DTO in `Engine.Protocol` is listed here (except `WireMessage`, documented in Section 2.2). For each DTO, the table gives the wire key index, field name, C#/wire field type, and source XML documentation summary (cleaned for brevity). Type names are the exact strings sent in `WireMessage.Type` with the `Engine.Protocol.` prefix, e.g. `Engine.Protocol.GameSnapshotResponse`. Namespaces/type names must match exactly.
+Every public `[MessagePackObject]` DTO in `Engine.Protocol` is listed here (except `WireMessage`, documented in Section 2.3). The frozen handshake messages (`hello`, `welcome`, `rejected`) are intentionally **not** `[MessagePackObject]` DTOs, are not in this catalog, and are documented separately as string-keyed maps in Section 2.2. For each DTO, the table gives the wire key index, field name, C#/wire field type, and source XML documentation summary (cleaned for brevity). Type names are the exact strings sent in `WireMessage.Type` with the `Engine.Protocol.` prefix, e.g. `Engine.Protocol.GameSnapshotResponse`. Namespaces/type names must match exactly.
 
 > **Reserved / non-live types:** `GetVaultCharacterRequest`, `SyncVaultCharacterRequest`, and `VaultCharacterSyncedEvent` are defined but not wired in the runtime (`unsupported_message`/never emitted); `PresenceUpdatedEvent` is defined but the runtime emits `GamePresenceUpdatedEvent`/snapshot/lobby presence instead; `CreationSelectionConfirmed` and `PartyUpdatedMessage` are only produced by the legacy `CharacterCreationService` and are not returned by live runtime creation handlers (which return `CreationStepResponse`/`CharacterCreatedMessage`); `SaveSlotMessage` does not carry `WorldgenPresetId` even though saves persist it internally.
 
@@ -5489,10 +5619,12 @@ Use a small transport layer isolated from game state:
 
 Implementation checklist:
 
+First, on every new TCP connection (including reconnects and local/solo launches), perform the Section 2.2 handshake: send `hello` as the first frame, require a matching `welcome` (or surface the structured `rejected` map) before starting normal request traffic, and never bypass it for localhost/legacy servers. Then:
+
 1. **One reader task/thread and one writer lock** on the TCP stream. Never write concurrently from multiple UI threads without serialization; readers must continuously drain frames and route responses/pushes.
 2. **Pending request table keyed by `Guid`**: generate non-empty request ids; set timeout (15s default like reference TUI; longer for save/load/export/import). Remove/mark-cancelled entries on timeout; do not block UI thread on network reads.
 3. **Unsolicited push queue/event bus** keyed by decoded DTO type + `GameId`/`LobbyId`; apply pushes on the UI/main thread or under a state lock. Ignore/drop pushes for closed sessions/lobbies, but keep receiving.
-4. **Envelope codec**: encode `WireMessage` as a 3-element array with Guid strings, full type name, binary payload; decode outer array, resolve `Type` to schema, decode inner `Payload` binary. Handle unknown types gracefully (log + `protocol_error`); do not crash the receive loop.
+4. **Handshake + envelope codec**: encode/decode the frozen Section 2.2 string-keyed map outside the DTO catalog (validate 64 KiB cap, timeout, required keys/types, revision/fingerprint, structured rejection); only after `welcome`, encode `WireMessage` as a 3-element array with Guid strings, full type name, binary payload and decode outer array, resolve `Type` to schema, decode inner `Payload` binary. Handle unknown types gracefully (log + `protocol_error`); do not crash the receive loop.
 5. **Schema registry**: map exact full type names to decoders. Generate this from the catalog/Section 20 or from protocol source when updating. Keep short-name decoding optional for testing.
 6. **Snapshot store**: keep latest `GameSnapshotResponse`; replace on every received snapshot (never merge fields from an older snapshot); separately store `OverlandMapSnapshotMessage`, `GameCharacterDetailResponse`, `LobbyStateMessage`, `QuestJournalResponse`, `DialogueStateResponse` as needed.
 7. **State machines**:
@@ -5508,20 +5640,49 @@ Implementation checklist:
 ### 21.2 Framing/codec pseudocode (language-agnostic)
 
 ```text
-async read_frame(stream):
+async read_frame(stream, max_bytes=68*1024*1024):
   header = await read_exact(stream, 4) or EOF -> None
   length = int32_big_endian(header)
-  if length < 0 or length > 68*1024*1024: raise InvalidFrame
+  if length < 0: raise MalformedFrame
+  if length > max_bytes: raise FrameTooLarge
   payload = await read_exact(stream, length)
   return payload
 
-async write_frame(stream, wire_bytes):
+async write_frame(stream, payload_bytes):
   acquire write_lock
   try:
-    write uint32_big_endian(len(wire_bytes))
-    write wire_bytes
+    write uint32_big_endian(len(payload_bytes))
+    write payload_bytes
     flush
   finally release write_lock
+
+async connect_and_handshake(host, port):
+  open TCP socket
+  hello = msgpack_map({
+    "magic": "3drpg.handshake",
+    "bootstrap": 1,
+    "kind": "hello",
+    "protocolRevision": PROTOCOL_REVISION,
+    "schemaFingerprint": SCHEMA_FINGERPRINT,
+    "clientKind": CLIENT_KIND,
+    "clientName": CLIENT_NAME,
+    "clientVersion": APP_VERSION,
+  })
+  await write_frame_raw(stream, hello)  // first frame, max 64*1024 bytes
+  raw = await read_frame(stream, max_bytes=64*1024, timeout=10s)
+  if raw is None: raise HandshakeFailed("server closed during handshake")
+  reply = msgpack_decode_map(raw)
+  if reply["magic"] != "3drpg.handshake" or reply["bootstrap"] != 1:
+    raise HandshakeFailed("invalid or unsupported server handshake")
+  if reply["kind"] == "rejected":
+    raise HandshakeRejected(reply["code"], reply["message"], ...)
+  if reply["kind"] != "welcome":
+    raise HandshakeFailed("expected welcome/rejected")
+  if reply["protocolRevision"] != PROTOCOL_REVISION:
+    raise HandshakeRejected("protocol_revision_mismatch", ...)
+  if reply["schemaFingerprint"] != SCHEMA_FINGERPRINT:
+    raise HandshakeRejected("protocol_schema_mismatch", ...)
+  return reply  // then start normal receive_loop and WireMessage traffic
 
 encode_request(dto, type_name, request_id):
   inner = msgpack_encode_as_array(dto, schema=[keys 0..N])  // Guid -> lowercase string
@@ -5621,9 +5782,9 @@ Because automatic peer snapshot pushes are limited (Section 8.2), independent cl
 
 ### 21.7 Testing your client against a server
 
-1. Start server: `Engine.Server --bind 127.0.0.1 --port <port> --data-dir <temp> --content <Content dir>` (or let server locate `Content/`).
+1. Start server: `Engine.Server --bind 127.0.0.1 --port <port> --data-dir <temp> --content <Content dir>` (or let server locate `Content/`). Perform the Section 2.2 handshake: send `hello` as the first frame, expect a `welcome` map with matching revision/fingerprint/serverVersion and `limits.maxFrameBytes`, and verify normal traffic works only after `welcome`.
 2. Verify framing/codec with `CreateProfileRequest`/`AuthenticateProfileRequest` then `PingRequest`; confirm request id match and `PingResponse` server ticks.
-3. Verify unknown DTO/frame behavior: send garbage/unknown type; expect connection close or `LobbyErrorEvent bad_message`; send event DTO as request; expect `unsupported_message`.
+3. Verify handshake rejection and unknown DTO/frame behavior: send wrong revision/fingerprint, a pre-handshake normal request, malformed/oversized frames, and an idle connection without `hello`; expect a frozen `rejected` map with expected/received values plus connection close. After a valid handshake, send garbage/unknown type and expect `LobbyErrorEvent bad_message` or close; send an event DTO as request and expect `unsupported_message`.
 4. Full solo loop: create profile → list packs (`endless-frontier`) → validate load order → create character (server-driven steps) → create lobby (procedural campaign) → assign character → ready → start → snapshot → move/search/door/hide/rest → travel/enter site/overland/combat/cast/use item/level-up/quest/dialogue/merchant/save/load.
 5. Authored tutorial loop: use `watchtower-frontier` with starting quests; test dialogue, tracking, merchant, rests, save/load.
 6. Co-op: two clients, create lobby + join by code/invite, stage characters, start, verify pushes (lobby/start/actions/chat), shared-time votes, spectators/whisper/join-after-start restrictions, disconnect/reconnect within 90s.
@@ -5632,6 +5793,9 @@ Because automatic peer snapshot pushes are limited (Section 8.2), independent cl
 
 ### 21.8 Common pitfalls
 
+- Skipping or delaying the first-frame handshake, sending `WireMessage` traffic before `welcome`, retrying a rejected handshake on the same socket, or assuming localhost has a no-handshake bypass.
+- Treating handshake `hello`/`welcome`/`rejected` as `WireMessage` arrays or `LobbyErrorEvent` DTOs; they are frozen string-keyed MessagePack maps with their own 64 KiB cap and no `RequestId`.
+- Trusting the handshake as authentication/TLS or expecting it to bind `PlayerId`; it only checks protocol compatibility and diagnostics.
 - Treating protocol DTOs as MessagePack maps or using property names on the wire; they are keyed arrays.
 - Using binary UUID MessagePack extension instead of 36-char strings.
 - Interpreting `*Ticks` as Unix milliseconds; they are .NET ticks.
@@ -5652,8 +5816,9 @@ Because automatic peer snapshot pushes are limited (Section 8.2), independent cl
 
 | Area | Source |
 |---|---|
-| Framing, envelope, codec | `Engine.Protocol/ProtocolTransport.cs` (`MessageFraming`, `WireMessage`, `ProtocolPacketCodec`) |
-| TCP server, binding, push routing | `Engine.Server/TcpGameServer.cs` |
+| Framing, envelope, codec | `Engine.Protocol/ProtocolTransport.cs` (`MessageFraming`, `FrameTooLargeException`, `WireMessage`, `ProtocolPacketCodec`) |
+| Protocol version, handshake codec, schema fingerprint | `Engine.Protocol/ProtocolHandshake.cs` (`HandshakeProtocol`, `HandshakeCodec`, `HandshakeHello`/`Welcome`/`Rejected`, `ProtocolHandshakeException`, `ProtocolAppVersion`), `Engine.Protocol/ProtocolSchema.cs` (`ProtocolVersion`, `ProtocolSchema`), `Engine.Protocol/ProtocolWireEnums.cs` |
+| TCP server, binding, handshake gate, push routing | `Engine.Server/TcpGameServer.cs`, `Engine.Server/GameServerRuntime.cs` (`ServerOptions` handshake timeout/frame limits/log sink) |
 | Request dispatch, handler behavior, snapshots, error codes | `Engine.Server/GameServerRuntime.cs` |
 | Session save/autosave behavior | `Engine.Server/GameSession.cs`, `AutosaveCoordinator.cs`, `SaveManager.cs`, `ISaveManager.cs` |
 | Lobby rules/service | `Engine.Server/LobbyService.cs`, `Engine.Core/Rules/LobbyRules.cs`, `Engine.Server/GameServerRuntime.cs` lobby handlers |
@@ -5663,18 +5828,18 @@ Because automatic peer snapshot pushes are limited (Section 8.2), independent cl
 | Scene projection | `Engine.Core/Rules/SceneProjection.cs`, `GameServerRuntime.BuildGameSnapshot` |
 | Overland/travel/diagnostics | `Engine.Server/GameServerRuntime.cs` overland/diagnostics handlers, `Engine.Server/SessionWorldRuntime.cs`, `Engine.Core/Rules/OverlandTravelRules.cs` |
 | Protocol DTOs | `Engine.Protocol/*Messages.cs` (all `[MessagePackObject]` types; this guide's catalog is generated from these) |
-| Reference client behavior | `UI.TUI/GameServerClient.cs`, `UI.TUI/Program.cs` |
+| Reference client behavior | `UI.TUI/GameServerClient.cs` (transparent handshake + `ProtocolHandshakeException`), `UI.TUI/Program.cs`, `UI.TUI/TuiRecovery.cs` |
 | Decision records | `docs/adr/0004-messagepack-tcp-protocol.md`, `docs/adr/0006-network-protocol-schema.md`, `docs/adr/0011-...`, `docs/adr/0032-...`, `docs/adr/0033-...`, `docs/adr/0035-...`, etc. |
 
 ### 22.2 Keeping the guide accurate
 
 Whenever `Engine.Protocol` or server dispatch changes:
 
-1. Update `Engine.Protocol` DTOs (append keys rather than renumbering/removing; pre-release breaking changes still bump docs accordingly) and server handlers/push rules.
-2. Regenerate/re-verify the [Section 19](#19-wire-integer-enum-values--protocol-enums) integer contracts and [Section 20](#20-complete-message--type-catalog) catalog from the protocol DTOs (the catalog is a direct reflection of `[MessagePackObject]`/`[Key]` declarations; verify every new/renamed field, key, default and summary text).
-3. Update narrative sections/flows/error tables when behavior changes (especially request/response shapes, error codes, push routing, visibility/hidden-data filtering, host gating, save schema, and defaults).
+1. Update `Engine.Protocol` DTOs (append keys rather than renumbering/removing; pre-release breaking changes still bump docs accordingly), wire enums, and server handlers/push rules. For any wire-visible contract change, bump `ProtocolVersion.Revision` (`ProtocolRevision`) and update the `SchemaFingerprint` expected value in protocol tests and this guide; do not change required frozen handshake key meanings without incrementing `bootstrap` and preserving v1 rejection parsing. Update `ProtocolWireEnums` whenever a wire-enum int contract in Section 19.1 changes; protocol tests verify it against the source enums.
+2. Regenerate/re-verify the [Section 19](#19-wire-integer-enum-values--protocol-enums) integer contracts and [Section 20](#20-complete-message--type-catalog) catalog from the protocol DTOs (the catalog is a direct reflection of `[MessagePackObject]`/`[Key]` declarations; verify every new/renamed field, key, default and summary text). Handshake messages are intentionally excluded from the catalog; verify the frozen handshake Section 2.2 schema and revision/fingerprint values instead.
+3. Update narrative sections/flows/error tables when behavior changes (especially request/response shapes, handshake/rejection behavior, error codes, push routing, visibility/hidden-data filtering, host gating, save schema, and defaults).
 4. Update `docs/adr/0006-network-protocol-schema.md` addendum/decision records when the interaction model, transport, security, or wire conventions change; update `README.md` documentation list and related ADR/glossary entries.
-5. Run verification: `git diff --check`, build/tests if code changed (protocol/docs-only changes still should keep build green), and confirm links in this file resolve. A committed drift-verification script and CI step (automating DTO catalog, wire enum, request/response matrix, and Markdown structure checks) is tracked in [#101 Protocol Guide Drift Verification Script & CI Step](https://github.com/toddcarnes/3drpg/issues/101); until it lands, run the structural checks manually.
+5. Run verification: `git diff --check`, build/tests if code changed (protocol/docs-only changes still should keep build green), and confirm links in this file resolve. A committed drift-verification script and CI step (automating DTO catalog, wire enum, request/response matrix, Markdown structure, frozen handshake bootstrap schema, and `ProtocolRevision`/`SchemaFingerprint` consistency with the generator) is tracked in [#101 Protocol Guide Drift Verification Script & CI Step](https://github.com/toddcarnes/3drpg/issues/101); until it lands, run the structural checks manually and run `ProtocolHandshakeTests` to verify the fingerprint/contract table.
 
 ### 22.3 Scope boundaries & related documentation
 
@@ -5685,4 +5850,4 @@ Whenever `Engine.Protocol` or server dispatch changes:
 
 ---
 
-*End of protocol guide. For protocol changes, keep this file and the `Engine.Protocol` DTO catalog in sync; pre-release compatibility is coordinated client/server, with no runtime version negotiation.*
+*End of protocol guide. For protocol changes, keep this file, the `Engine.Protocol` DTO catalog, `ProtocolVersion.Revision`, and the schema fingerprint in sync; pre-1.0 connections require strict exact-match protocol revision and schema fingerprint handshake (Section 2.2), with no revision-range negotiation yet.*

@@ -13,7 +13,7 @@ internal static class TestClient
     /// <summary>Gets the request timeout used by integration-test clients.</summary>
     public static TimeSpan RequestTimeout { get; } = TimeSpan.FromSeconds(60);
 
-    /// <summary>Creates a TCP client configured with the integration-test request timeout.</summary>
+    /// <summary>Creates a TCP client configured with the integration-test request timeout; ConnectAsync performs the protocol handshake automatically.</summary>
     /// <returns>Connected-ready client instance.</returns>
     public static GameServerClient Create() => new(RequestTimeout);
 }

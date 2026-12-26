@@ -55,6 +55,18 @@ public sealed class ServerOptions
 
     /// <summary>Gets or sets real-time timeout for pending shared-time action votes.</summary>
     public TimeSpan SharedTimeVoteTimeout { get; set; } = TimeSpan.FromSeconds(60);
+
+    /// <summary>Gets or sets the time allowed for the first protocol handshake frame (default 10 seconds).</summary>
+    public TimeSpan HandshakeTimeout { get; set; } = HandshakeProtocol.DefaultTimeout;
+
+    /// <summary>Gets or sets the maximum accepted first handshake frame payload size (default and maximum 64 KiB).</summary>
+    public int HandshakeMaxFrameBytes { get; set; } = HandshakeProtocol.MaxFrameBytes;
+
+    /// <summary>Gets or sets the maximum accepted normal protocol frame payload size (advertised in the handshake limits map).</summary>
+    public int MaxFrameBytes { get; set; } = MessageFraming.DefaultMaxFrameBytes;
+
+    /// <summary>Gets or sets optional server log sink for diagnostics such as accepted/rejected handshakes; defaults to console output.</summary>
+    public Action<string>? LogMessage { get; set; }
 }
 
 internal enum SessionParticipantRole

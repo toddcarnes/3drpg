@@ -26,6 +26,28 @@ public sealed class WireMessage
     public byte[] Payload { get; set; } = Array.Empty<byte>();
 }
 
+/// <summary>Thrown when a frame declares a payload length greater than the allowed maximum.</summary>
+public sealed class FrameTooLargeException : IOException
+{
+    /// <summary>
+    /// Initializes a new instance of the <see cref="FrameTooLargeException"/> class.
+    /// </summary>
+    /// <param name="declaredLength">Declared payload length.</param>
+    /// <param name="maxFrameBytes">Allowed maximum payload length.</param>
+    public FrameTooLargeException(int declaredLength, int maxFrameBytes)
+        : base($"Invalid frame length {declaredLength}.")
+    {
+        this.DeclaredLength = declaredLength;
+        this.MaxFrameBytes = maxFrameBytes;
+    }
+
+    /// <summary>Gets the declared payload length.</summary>
+    public int DeclaredLength { get; }
+
+    /// <summary>Gets the allowed maximum payload length.</summary>
+    public int MaxFrameBytes { get; }
+}
+
 /// <summary>Length-prefixed TCP framing helpers (4-byte big-endian length + payload).</summary>
 public static class MessageFraming
 {
@@ -67,9 +89,14 @@ public static class MessageFraming
         }
 
         var length = BinaryPrimitives.ReadInt32BigEndian(buffer[..4]);
-        if (length < 0 || length > maxFrameBytes)
+        if (length < 0)
         {
             throw new InvalidDataException($"Invalid frame length {length}.");
+        }
+
+        if (length > maxFrameBytes)
+        {
+            throw new FrameTooLargeException(length, maxFrameBytes);
         }
 
         if (buffer.Length < 4 + length)
@@ -107,9 +134,14 @@ public static class MessageFraming
         }
 
         var length = BinaryPrimitives.ReadInt32BigEndian(header);
-        if (length < 0 || length > maxFrameBytes)
+        if (length < 0)
         {
             throw new InvalidDataException($"Invalid frame length {length}.");
+        }
+
+        if (length > maxFrameBytes)
+        {
+            throw new FrameTooLargeException(length, maxFrameBytes);
         }
 
         var payload = new byte[length];

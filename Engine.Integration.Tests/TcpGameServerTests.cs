@@ -49,6 +49,9 @@ public sealed class TcpGameServerTests : IDisposable
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port);
         using var stream = client.GetStream();
+        var welcome = Assert.IsType<HandshakeWelcome>(await HandshakeTestHelpers.PerformRawClientHandshakeAsync(stream));
+        Assert.Equal(ProtocolVersion.Revision, welcome.ProtocolRevision);
+        Assert.Equal(ProtocolVersion.SchemaFingerprint, welcome.SchemaFingerprint);
 
         var createRequest = new CreateProfileRequest { Username = "SocketHero", Password = "secret" };
         var requestId = Guid.NewGuid();

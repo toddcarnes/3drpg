@@ -6,6 +6,7 @@
 namespace Engine.Server;
 
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using Engine.Protocol;
@@ -15,6 +16,7 @@ using Engine.Protocol;
 /// </summary>
 public sealed class TcpGameServer : IAsyncDisposable
 {
+    private static readonly string ServerVersion = ProtocolAppVersion.Get(typeof(TcpGameServer).Assembly);
     private readonly GameServerRuntime runtime;
     private readonly ServerOptions options;
     private readonly ConcurrentDictionary<int, ClientConnection> clients = new();
@@ -39,6 +41,23 @@ public sealed class TcpGameServer : IAsyncDisposable
     {
         this.runtime = runtime ?? throw new ArgumentNullException(nameof(runtime));
         this.options = options ?? throw new ArgumentNullException(nameof(options));
+        if (this.options.HandshakeTimeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "HandshakeTimeout must be positive.");
+        }
+
+        if (this.options.HandshakeMaxFrameBytes <= 0 || this.options.HandshakeMaxFrameBytes > HandshakeProtocol.MaxFrameBytes)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(options),
+                $"HandshakeMaxFrameBytes must be between 1 and {HandshakeProtocol.MaxFrameBytes}.");
+        }
+
+        if (this.options.MaxFrameBytes <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options), "MaxFrameBytes must be positive.");
+        }
+
         this.runtime.SessionEventProduced += this.OnSessionEventProduced;
         this.runtime.LobbyStateChanged += this.OnLobbyStateChanged;
     }
@@ -278,13 +297,18 @@ public sealed class TcpGameServer : IAsyncDisposable
 
     private async Task HandleClientAsync(ClientConnection connection, CancellationToken cancellationToken)
     {
+        if (!await this.TryPerformHandshakeAsync(connection, cancellationToken))
+        {
+            return;
+        }
+
         var stream = connection.Stream;
         while (!cancellationToken.IsCancellationRequested)
         {
             byte[]? frame;
             try
             {
-                frame = await MessageFraming.ReadFrameAsync(stream, MessageFraming.DefaultMaxFrameBytes, cancellationToken);
+                frame = await MessageFraming.ReadFrameAsync(stream, this.options.MaxFrameBytes, cancellationToken);
             }
             catch (Exception ex) when (ex is IOException or EndOfStreamException or InvalidDataException or OperationCanceledException or ObjectDisposedException)
             {
@@ -341,6 +365,236 @@ public sealed class TcpGameServer : IAsyncDisposable
             {
                 await this.BroadcastMutationAsync(connection, requestMessage, response, cancellationToken);
             }
+        }
+    }
+
+    private async Task<bool> TryPerformHandshakeAsync(ClientConnection connection, CancellationToken cancellationToken)
+    {
+        byte[]? frame;
+        try
+        {
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(this.options.HandshakeTimeout);
+            frame = await MessageFraming.ReadFrameAsync(connection.Stream, this.options.HandshakeMaxFrameBytes, timeoutCts.Token);
+        }
+        catch (FrameTooLargeException)
+        {
+            await this.RejectHandshakeAsync(
+                connection,
+                HandshakeErrorCodes.HandshakeTooLarge,
+                FormattableString.Invariant(
+                    $"Handshake frame exceeds the {this.options.HandshakeMaxFrameBytes} byte limit."),
+                null,
+                cancellationToken);
+            return false;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            await this.RejectHandshakeAsync(
+                connection,
+                HandshakeErrorCodes.HandshakeTimeout,
+                FormattableString.Invariant(
+                    $"Protocol handshake timed out after {this.options.HandshakeTimeout.TotalSeconds.ToString("0.###", CultureInfo.InvariantCulture)} seconds."),
+                null,
+                cancellationToken);
+            return false;
+        }
+        catch (EndOfStreamException)
+        {
+            await this.RejectHandshakeAsync(
+                connection,
+                HandshakeErrorCodes.MalformedHandshake,
+                "Malformed protocol handshake: connection closed mid-frame.",
+                null,
+                cancellationToken);
+            return false;
+        }
+        catch (InvalidDataException ex)
+        {
+            await this.RejectHandshakeAsync(
+                connection,
+                HandshakeErrorCodes.MalformedHandshake,
+                "Malformed protocol handshake: " + HandshakeProtocol.SanitizeForLog(ex.Message, 200),
+                null,
+                cancellationToken);
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
+        {
+            return false;
+        }
+
+        if (frame is null)
+        {
+            return false;
+        }
+
+        var decoded = HandshakeCodec.Decode(frame);
+        switch (decoded.Status)
+        {
+            case HandshakeDecodeStatus.HandshakeRequired:
+                await this.RejectHandshakeAsync(
+                    connection,
+                    HandshakeErrorCodes.HandshakeRequired,
+                    "Protocol handshake required before normal messages.",
+                    null,
+                    cancellationToken);
+                return false;
+            case HandshakeDecodeStatus.TooLarge:
+                await this.RejectHandshakeAsync(
+                    connection,
+                    HandshakeErrorCodes.HandshakeTooLarge,
+                    "Handshake frame exceeds the configured handshake cap.",
+                    null,
+                    cancellationToken);
+                return false;
+            case HandshakeDecodeStatus.UnsupportedBootstrapVersion:
+            {
+                var receivedBootstrap = decoded.ReceivedBootstrapVersion?.ToString(CultureInfo.InvariantCulture) ?? "unknown";
+                await this.RejectHandshakeAsync(
+                    connection,
+                    HandshakeErrorCodes.UnsupportedBootstrapVersion,
+                    $"Unsupported handshake bootstrap version {receivedBootstrap}; this server supports bootstrap version {HandshakeProtocol.BootstrapVersion}. Update the client and server together.",
+                    null,
+                    cancellationToken);
+                return false;
+            }
+
+            case HandshakeDecodeStatus.Malformed:
+                await this.RejectHandshakeAsync(
+                    connection,
+                    HandshakeErrorCodes.MalformedHandshake,
+                    decoded.Error ?? "Malformed protocol handshake.",
+                    null,
+                    cancellationToken);
+                return false;
+            case HandshakeDecodeStatus.Success:
+                break;
+            default:
+                return false;
+        }
+
+        if (decoded.Message is not HandshakeHello hello)
+        {
+            await this.RejectHandshakeAsync(
+                connection,
+                HandshakeErrorCodes.MalformedHandshake,
+                "Expected a client hello handshake.",
+                null,
+                cancellationToken);
+            return false;
+        }
+
+        if (hello.ProtocolRevision != ProtocolVersion.Revision)
+        {
+            var message = FormattableString.Invariant(
+                $"Protocol revision mismatch: server supports revision {ProtocolVersion.Revision}, client sent {hello.ProtocolRevision}. Update the client and server together.");
+            await this.RejectHandshakeAsync(
+                connection,
+                HandshakeErrorCodes.ProtocolRevisionMismatch,
+                message,
+                hello,
+                cancellationToken);
+            return false;
+        }
+
+        if (!string.Equals(hello.SchemaFingerprint, ProtocolVersion.SchemaFingerprint, StringComparison.Ordinal))
+        {
+            await this.RejectHandshakeAsync(
+                connection,
+                HandshakeErrorCodes.ProtocolSchemaMismatch,
+                "Protocol schema fingerprint mismatch: Update the client and server together.",
+                hello,
+                cancellationToken);
+            return false;
+        }
+
+        var welcome = new HandshakeWelcome
+        {
+            ProtocolRevision = ProtocolVersion.Revision,
+            SchemaFingerprint = ProtocolVersion.SchemaFingerprint,
+            ServerVersion = ServerVersion,
+            Limits = new Dictionary<string, long>(StringComparer.Ordinal)
+            {
+                [HandshakeProtocol.MaxFrameBytesLimitKey] = this.options.MaxFrameBytes,
+            },
+        };
+        try
+        {
+            await connection.SendFrameAsync(HandshakeCodec.Encode(welcome), cancellationToken);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException or InvalidOperationException)
+        {
+            return false;
+        }
+
+        this.WriteLog(
+            $"Handshake accepted: remote={HandshakeProtocol.SanitizeForLog(connection.RemoteEndPoint, 96)} " +
+            $"protocolRevision={ProtocolVersion.Revision} schemaFingerprint={ProtocolVersion.SchemaFingerprint} " +
+            $"clientKind={hello.ClientKind} clientName=\"{HandshakeProtocol.SanitizeForLog(hello.ClientName, HandshakeProtocol.MaxClientNameLength)}\" " +
+            $"clientVersion={hello.ClientVersion} serverVersion={ServerVersion}");
+        return true;
+    }
+
+    private async Task RejectHandshakeAsync(
+        ClientConnection connection,
+        string code,
+        string message,
+        HandshakeHello? hello,
+        CancellationToken cancellationToken)
+    {
+        var rejected = new HandshakeRejected
+        {
+            Code = code,
+            Message = message,
+            ServerVersion = ServerVersion,
+            ExpectedProtocolRevision = ProtocolVersion.Revision,
+            ReceivedProtocolRevision = hello?.ProtocolRevision,
+            ExpectedSchemaFingerprint = ProtocolVersion.SchemaFingerprint,
+            ReceivedSchemaFingerprint = hello?.SchemaFingerprint,
+        };
+        try
+        {
+            var payload = HandshakeCodec.Encode(rejected);
+            using var sendCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            sendCts.CancelAfter(TimeSpan.FromSeconds(2));
+            await connection.SendFrameAsync(payload, sendCts.Token);
+        }
+        catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException or InvalidOperationException or ArgumentException)
+        {
+        }
+
+        this.LogHandshakeRejected(connection, code, message, hello);
+    }
+
+    private void LogHandshakeRejected(ClientConnection connection, string code, string message, HandshakeHello? hello)
+    {
+        var receivedRevision = hello?.ProtocolRevision.ToString(CultureInfo.InvariantCulture) ?? "unknown";
+        var receivedFingerprint = hello?.SchemaFingerprint ?? "unknown";
+        this.WriteLog(
+            $"Handshake rejected: remote={HandshakeProtocol.SanitizeForLog(connection.RemoteEndPoint, 96)} code={code} " +
+            $"expectedProtocolRevision={ProtocolVersion.Revision} receivedProtocolRevision={receivedRevision} " +
+            $"expectedSchemaFingerprint={ProtocolVersion.SchemaFingerprint} receivedSchemaFingerprint={receivedFingerprint} " +
+            $"clientKind={hello?.ClientKind ?? "unknown"} clientName=\"{HandshakeProtocol.SanitizeForLog(hello?.ClientName, HandshakeProtocol.MaxClientNameLength)}\" " +
+            $"clientVersion={hello?.ClientVersion ?? "unknown"} serverVersion={ServerVersion} " +
+            $"message=\"{HandshakeProtocol.SanitizeForLog(message, HandshakeProtocol.MaxRejectionMessageLength)}\"");
+    }
+
+    private void WriteLog(string message)
+    {
+        try
+        {
+            if (this.options.LogMessage is not null)
+            {
+                this.options.LogMessage(message);
+            }
+            else
+            {
+                Console.WriteLine(message);
+            }
+        }
+        catch (Exception)
+        {
         }
     }
 
@@ -641,6 +895,14 @@ public sealed class TcpGameServer : IAsyncDisposable
             this.ClientId = clientId;
             this.Client = client;
             this.Stream = stream;
+            try
+            {
+                this.RemoteEndPoint = client.Client.RemoteEndPoint?.ToString() ?? "unknown";
+            }
+            catch (Exception ex) when (ex is SocketException or ObjectDisposedException)
+            {
+                this.RemoteEndPoint = "unknown";
+            }
         }
 
         public int ClientId { get; }
@@ -648,6 +910,8 @@ public sealed class TcpGameServer : IAsyncDisposable
         public TcpClient Client { get; }
 
         public NetworkStream Stream { get; }
+
+        public string RemoteEndPoint { get; }
 
         public Guid? PlayerId { get; set; }
 

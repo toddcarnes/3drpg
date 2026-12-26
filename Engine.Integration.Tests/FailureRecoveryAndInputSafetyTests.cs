@@ -109,8 +109,12 @@ public sealed class FailureRecoveryAndInputSafetyTests : IDisposable
         var port = ((IPEndPoint)listener.LocalEndpoint).Port;
         var acceptTask = listener.AcceptTcpClientAsync();
         await using var client = TestClient.Create();
-        await client.ConnectAsync("127.0.0.1", port);
+        var connectTask = client.ConnectAsync("127.0.0.1", port);
         using var accepted = await acceptTask;
+        using var acceptedStream = accepted.GetStream();
+        await HandshakeTestHelpers.ReadHelloAsync(acceptedStream);
+        await HandshakeTestHelpers.SendHandshakeAsync(acceptedStream, HandshakeTestHelpers.CreateWelcome());
+        await connectTask;
         var exception = await Assert.ThrowsAsync<TimeoutException>(() => client.SendAsync(
             new ListFriendsRequest { PlayerId = Guid.NewGuid() },
             timeout: TimeSpan.FromMilliseconds(100)));
