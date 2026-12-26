@@ -546,6 +546,12 @@
 
 **Content Fingerprint**: A hash or manifest of core/mod content versions recorded in a save for diagnostics and compatibility validation.
 
+**Cloud Saves**: Remote synchronization or backup of Game Saves through hosted online services. Kept on the post-1.0 expansion watchlist (#95, ADR 0037); not implemented for 1.0, where local host-owned SQLite saves remain authoritative and offline-first. Revisiting requires hosted identity/accounts, endpoints, sync/conflict rules, privacy/consent, and offline behavior.
+
+**Achievements**: Optional progression goals and rewards. Kept on the post-1.0 expansion watchlist (#95, ADR 0037); not implemented for 1.0. If pursued later, definitions/triggers/rewards are content-pack data authorable through the content pipeline and Mod Tool (not hardcoded), stored locally per profile, with no external platform or online-service dependency.
+
+**Telemetry**: Automatic or background usage analytics, gameplay metrics, or crash uploads. Ruled out of scope permanently (#95, ADR 0037): no analytics, tracking, crash-upload, or telemetry pipeline exists in any client or server release; local saves, the bounded journal, and local server logs are the only diagnostics, and users share logs or bug reports manually when they choose.
+
 **Backup Generation**: The previous known-good snapshot retained alongside the current snapshot for recovery or rollback.
 
 **MessagePack**: Compact binary serialization format (like JSON but smaller/faster). No code generation required.
