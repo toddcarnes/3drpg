@@ -1218,15 +1218,21 @@ public static partial class CombatRules
             return Fail(state, rng, consumeAction ? "No Action remaining." : "No Reaction remaining.");
         }
 
-        if (actor.Character is null)
+        if (actor.Character is null &&
+            (actor.MonsterId is null || !context.Content.Monsters.ContainsKey(actor.MonsterId)))
         {
-            return Fail(state, rng, "Only characters can search.");
+            return Fail(state, rng, "Only creatures can search.");
         }
 
         var skillId = string.IsNullOrWhiteSpace(action.SkillId) ? SkillIds.Perception : action.SkillId.Trim().ToLowerInvariant();
         if (!IsAllowedSearchSkill(skillId, context.Content))
         {
             return Fail(state, rng, "Search requires Insight, Medicine, Perception, or Survival.");
+        }
+
+        if (actor.Character is null && !string.Equals(skillId, SkillIds.Perception, StringComparison.OrdinalIgnoreCase))
+        {
+            return Fail(state, rng, "Monsters can only search with Perception.");
         }
 
         if (context.Scene is null)
@@ -1238,9 +1244,6 @@ public static partial class CombatRules
             ? allowances with { Actions = allowances.Actions - 1 }
             : allowances with { Reactions = allowances.Reactions - 1 };
         state = WithAllowances(state, actor.Id, allowances);
-        var derived = SkillRules.DeriveProficiencies(actor.Character.ProficiencyGrants);
-        var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
-        var checkModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, context.Content, skillId);
         var events = new List<CombatEvent>();
         var foundAny = false;
         foreach (var trapId in context.Scene.TrapIds)
@@ -1255,8 +1258,7 @@ public static partial class CombatRules
                 continue;
             }
 
-            var check = SkillRules.RollSkillCheck(checkContext, skillId, trap.DetectionDC, checkModifiers, rng);
-            rng = check.NextRngState;
+            var check = RollSearchSkillCheck(actor, skillId, trap.DetectionDC, context.Content, ref rng);
             events.Add(new CombatEvent("skill_check", actor.Id, null, check.Total, $"{skillId}:{trap.DetectionDC}:{(check.Success ? "success" : "failure")}"));
             if (check.Success)
             {
@@ -1272,13 +1274,36 @@ public static partial class CombatRules
                 continue;
             }
 
-            var check = SkillRules.RollSkillCheck(checkContext, skillId, door.DetectionDC!.Value, checkModifiers, rng);
-            rng = check.NextRngState;
+            var check = RollSearchSkillCheck(actor, skillId, door.DetectionDC!.Value, context.Content, ref rng);
             events.Add(new CombatEvent("skill_check", actor.Id, null, check.Total, $"{skillId}:{door.DetectionDC}:{(check.Success ? "success" : "failure")}"));
             if (check.Success)
             {
                 foundAny = true;
                 events.Add(new CombatEvent("secret_door_discovered", actor.Id, null, check.Total, door.Id));
+            }
+        }
+
+        if (string.Equals(skillId, SkillIds.Perception, StringComparison.OrdinalIgnoreCase))
+        {
+            var opposingHidden = state.HiddenStates.Values
+                .Where(hidden =>
+                    hidden.CreatureId != actor.Id &&
+                    state.Combatants.TryGetValue(hidden.CreatureId, out var candidate) &&
+                    !candidate.IsDead &&
+                    candidate.Hp > 0 &&
+                    !string.Equals(candidate.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+                .OrderBy(hidden => hidden.CreatureId)
+                .ToArray();
+            foreach (var hidden in opposingHidden)
+            {
+                var check = RollSearchSkillCheck(actor, skillId, hidden.CheckTotal, context.Content, ref rng);
+                events.Add(new CombatEvent("skill_check", actor.Id, hidden.CreatureId, check.Total, $"{skillId}:{hidden.CheckTotal}:{(check.Success ? "success" : "failure")}"));
+                if (check.Success)
+                {
+                    foundAny = true;
+                    state = StealthRules.ClearCombatHidden(state, hidden.CreatureId);
+                    events.Add(new CombatEvent("hidden_revealed", actor.Id, hidden.CreatureId, check.Total, "perception"));
+                }
             }
         }
 
@@ -1292,6 +1317,29 @@ public static partial class CombatRules
         }
 
         return new CombatResult(state, rng, true, null, events);
+    }
+
+    private static (int Total, bool Success) RollSearchSkillCheck(
+        CombatantState actor,
+        string skillId,
+        int dc,
+        GameContent content,
+        ref RngState rng)
+    {
+        if (actor.Character is not null)
+        {
+            var derived = SkillRules.DeriveProficiencies(actor.Character.ProficiencyGrants);
+            var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
+            var checkModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, content, skillId);
+            var check = SkillRules.RollSkillCheck(checkContext, skillId, dc, checkModifiers, rng);
+            rng = check.NextRngState;
+            return (check.Total, check.Success);
+        }
+
+        var monster = content.Monsters[actor.MonsterId!];
+        var monsterCheck = StealthRules.RollMonsterSkillCheck(monster, skillId, dc, rng);
+        rng = monsterCheck.NextRngState;
+        return (monsterCheck.Total, monsterCheck.Success);
     }
 
     private static bool IsAllowedSearchSkill(string skillId, GameContent content)
@@ -1907,13 +1955,9 @@ public static partial class CombatRules
         GridPosition destination,
         CombatContext context)
     {
-        if (context.Scene is not null)
+        if (context.Scene is not null && ExplorationRules.IsBlockingTerrain(context.Scene, destination.X, destination.Y, destination.Z))
         {
-            var terrain = ExplorationRules.GetCellTerrain(context.Scene, destination.X, destination.Y, destination.Z);
-            if (ExplorationRules.IsBlockingTerrain(terrain))
-            {
-                return "Destination is blocked.";
-            }
+            return "Destination is blocked.";
         }
 
         var occupied = state.Combatants.Values.Any(c =>

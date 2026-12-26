@@ -33,6 +33,13 @@ public sealed record DoorRuntimeState(
     bool Discovered = false,
     bool Unlocked = false);
 
+/// <summary>Persisted hidden-creature state with its Stealth check total.</summary>
+/// <param name="CreatureId">Creature/character id.</param>
+/// <param name="CheckTotal">Stealth check total used as the hidden DC.</param>
+public sealed record HiddenCreatureState(
+    Guid CreatureId,
+    int CheckTotal);
+
 /// <summary>Kinds of rest.</summary>
 public enum RestKind
 {
@@ -83,6 +90,12 @@ public sealed record ExplorationState
 
     /// <summary>Gets character ids with an open one-shot post-rest prepared-spell window.</summary>
     public IReadOnlyList<Guid> SpellPreparationCharacters => this.SpellPreparationCharacterIds ?? Array.Empty<Guid>();
+
+    /// <summary>Gets persisted hidden character states keyed by character id.</summary>
+    public IReadOnlyDictionary<Guid, HiddenCreatureState> HiddenCreatures { get; init; } = new Dictionary<Guid, HiddenCreatureState>();
+
+    /// <summary>Gets hidden character states as a non-null map.</summary>
+    public IReadOnlyDictionary<Guid, HiddenCreatureState> HiddenStates => this.HiddenCreatures ?? new Dictionary<Guid, HiddenCreatureState>();
 
     /// <summary>Gets empty exploration state.</summary>
     public static ExplorationState Empty { get; } = new();

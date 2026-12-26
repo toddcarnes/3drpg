@@ -32,7 +32,7 @@
 
 **Initiative**: The turn order of a Combat, determined by a Dexterity check at combat start; ties go to the higher Dexterity score, then random chance.
 
-**Surprise**: Being caught unaware when a Combat starts; a surprised Combatant rolls Initiative with Disadvantage.
+**Surprise**: Individual unawareness at Combat start determined from the same visibility/Hidden rules; a Combatant unaware of at least one hostile rolls Initiative with Disadvantage, and `SurprisedCombatantIds` drives per-observer notices for own characters and visible combatants only.
 
 **Round**: One complete pass through the Initiative order in a Combat.
 
@@ -66,7 +66,13 @@
 
 **Passive Perception**: 10 plus a creature's Wisdom (Perception) check bonus, increased by 5 with Advantage and decreased by 5 with Disadvantage; used when noticing something does not involve an active check.
 
-**Hidden**: The state of a creature that succeeded on a Hide action; it has the Invisible condition and a hidden DC equal to its Stealth check total, ending when the Hide conditions are broken.
+**Hidden**: The persisted state of a creature that succeeded on a Hide action (DC 15 Dexterity (Stealth), using concealment/darkness/cover and out of hostile line of sight); it has the Invisible condition and a hidden DC equal to its Stealth check total, is omitted from other observers, and ends on attack rolls, Verbal-component spells, being found, loud sounds, stepping into clear visibility, scene change, or when scene-wide Passive Perception or active Perception Search meets the DC. Hidden state inside concealment/heavy obscuration persists until one of those conditions occurs; it survives saves and exploration-to-combat transitions.
+
+**Terrain Rule**: Explicit per-token scene content metadata (`blocksMovement`, `blocksSight`, `providesConcealment`) required alongside `terrainLegend`; walls/void/out-of-bounds/trees block movement and sight, forest blocks sight while remaining passable difficult terrain/concealment, and bush/foliage provide concealment without blocking sight. Runtime rules never infer these properties from display names.
+
+**Last-Known Marker**: Client-local non-interactive dim `?` map glyph shown at the last cell where an unseen enemy was visible during local combat; cleared on reveal/relocation, party occupancy, combat end, or scene/layer/game change and never persisted or sent as authoritative hidden data.
+
+**Hidden Snapshot Filtering**: Server-side per-observer tailoring of `GameSnapshotResponse` that omits unseen non-party combatants (coordinates, ids, stats, names) and masks hidden current-actor/pending-reaction/log details; static scene features remain party-shared, spectators receive the active-party visibility union, and direct unseen single-target actions are rejected while cell-based area effects still resolve.
 
 **Travel Pace**: Fast, Normal, or Slow overland travel from the SRD Travel Pace table, with distance rates and check effects.
 
@@ -558,7 +564,7 @@
 
 **Procedural World Export**: The pure headless `ProceduralWorldExporter` API in `Engine.Core` that materializes a generated world from its `ProceduralWorldState` + composed `GameContent` + world name into a byte-for-byte deterministic, self-contained authored Campaign `.3drpgpack` (scenes, generated factions, jurisdictions, economy policies, merchants, sanitized dialogues, referenced encounter tables, and a synthesized `WorldStates` catalog for generated NPCs/declarations plus provenance metadata in `pack.json`). The archive is written directly in memory via deterministic sorted ZIP entries and fixed timestamps, returning manifest, counts, warnings, errors, and SHA-256 hash.
 
-**Save Schema v8**: The current breaking pre-release SQLite snapshot schema (`SaveCodec.CurrentSchemaVersion = 8`): v2 added `GameStateDto.WorldRuntime`, v3 added the persisted name uniqueness snapshot on `WorldRuntimeDto`, v4 added structured class-feature choice state, v5 added persisted ground loot and one-shot spell-preparation windows, v6 added merchant buyback ledger state, v7 added party-shared tracked quest id and realized-site visited/cleared flags, and v8 added combatant readied actions and the pending reaction stack/suspended combat steps. Older snapshots are intentionally rejected without upcasters. The standalone Character Vault schema remains independently versioned.
+**Save Schema v10**: The current breaking pre-release SQLite snapshot schema (`SaveCodec.CurrentSchemaVersion = 10`): v2 added `GameStateDto.WorldRuntime`, v3 added the persisted name uniqueness snapshot on `WorldRuntimeDto`, v4 added structured class-feature choice state, v5 added persisted ground loot and one-shot spell-preparation windows, v6 added merchant buyback ledger state, v7 added party-shared tracked quest id and realized-site visited/cleared flags, v8 added combatant readied actions and the pending reaction stack/suspended combat steps, v9 added canonical option state and feature-resource/free-cast restoration fields, and v10 added persisted hidden-creature states/check totals and surprised combatant ids. Older snapshots are intentionally rejected without upcasters. The standalone Character Vault schema remains independently versioned.
 
 **Danger Tier**: A regional threat rating (`1..MaxDangerTier`) on each overland tile radiating outward from the nearest settlement, where larger settlement tiers project a wider low-danger safety radius and roads moderate threat.
 

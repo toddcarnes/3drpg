@@ -84,7 +84,14 @@ public sealed class Spatial3DSceneTests
             EncounterTableId: null,
             Triggers: Array.Empty<SceneTrigger>(),
             TrapPlacements: new[] { new SceneTrapPlacement("spike-trap", 3, 1, Z: 0) },
-            VerticalConnectors: connectors);
+            VerticalConnectors: connectors,
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["#"] = new(true, true, false),
+                ["."] = new(false, false, false),
+                [" "] = new(true, true, false),
+                ["~"] = new(false, false, false),
+            });
     }
 
     [Fact]

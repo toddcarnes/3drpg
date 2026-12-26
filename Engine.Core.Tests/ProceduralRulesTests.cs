@@ -86,7 +86,12 @@ public sealed class ProceduralRulesTests
             "wilds-patrol",
             Array.Empty<SceneTrigger>(),
             new[] { new SceneTrapPlacement("spike-trap", 3, 2, Z: 0) },
-            connectors);
+            connectors,
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["#"] = new(true, true, false),
+                ["."] = new(false, false, false),
+            });
     }
 
     [Fact]

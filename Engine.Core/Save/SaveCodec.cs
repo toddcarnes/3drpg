@@ -126,7 +126,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 9;
+    public const int CurrentSchemaVersion = 10;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 2;
@@ -790,6 +790,12 @@ public static class SaveCodec
             FreeObjectInteraction = e.Value.FreeObjectInteraction,
         }).ToList(),
         PendingReactions = combat.PendingReactions.Select(ToPendingReactionDto).ToList(),
+        HiddenCreatures = combat.HiddenStates.Values.OrderBy(h => h.CreatureId).Select(h => new HiddenCreatureDto
+        {
+            CreatureId = h.CreatureId,
+            CheckTotal = h.CheckTotal,
+        }).ToList(),
+        SurprisedCombatantIds = combat.SurprisedCombatantIds.ToList(),
     };
 
     private static PendingReactionDto ToPendingReactionDto(PendingReaction frame) => new()
@@ -940,6 +946,8 @@ public static class SaveCodec
             Combatants = combatants,
             Allowances = allowances,
             PendingReactions = (dto.PendingReactions ?? new List<PendingReactionDto>()).Select(FromPendingReactionDto).ToArray(),
+            HiddenCreatures = (dto.HiddenCreatures ?? new List<HiddenCreatureDto>()).ToDictionary(h => h.CreatureId, h => new HiddenCreatureState(h.CreatureId, h.CheckTotal)),
+            SurprisedCombatantIds = (dto.SurprisedCombatantIds ?? new List<Guid>()).ToArray(),
         };
     }
 
@@ -1014,6 +1022,11 @@ public static class SaveCodec
             ShortRestBenefitsApplied = state.ActiveRest.ShortRestBenefitsApplied,
         },
         SpellPreparationCharacterIds = state.SpellPreparationCharacters.ToList(),
+        HiddenCreatures = state.HiddenStates.Values.OrderBy(h => h.CreatureId).Select(h => new HiddenCreatureDto
+        {
+            CreatureId = h.CreatureId,
+            CheckTotal = h.CheckTotal,
+        }).ToList(),
     };
 
     private static GroundLootDto ToGroundLootDto(GroundLoot loot) => new()
@@ -1041,6 +1054,7 @@ public static class SaveCodec
         LastLongRestCompletedSeconds = dto.LastLongRestCompletedSeconds,
         ActiveRest = dto.ActiveRest is null ? null : new RestProgress((RestKind)dto.ActiveRest.Kind, dto.ActiveRest.StartElapsedSeconds, dto.ActiveRest.Interruptions, dto.ActiveRest.ShortRestBenefitsApplied),
         SpellPreparationCharacterIds = (dto.SpellPreparationCharacterIds ?? new List<Guid>()).ToArray(),
+        HiddenCreatures = (dto.HiddenCreatures ?? new List<HiddenCreatureDto>()).ToDictionary(h => h.CreatureId, h => new HiddenCreatureState(h.CreatureId, h.CheckTotal)),
     };
 
     private static WorldStateDto ToWorldDto(WorldState state) => new()

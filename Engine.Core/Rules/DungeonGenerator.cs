@@ -36,6 +36,23 @@ public static class DungeonGenerator
             [" "] = "Void",
         };
 
+    private static readonly IReadOnlyDictionary<string, TerrainRuleDefinition> StandardTerrainRules =
+        new Dictionary<string, TerrainRuleDefinition>(StringComparer.Ordinal)
+        {
+            ["."] = new(false, false, false),
+            ["#"] = new(true, true, false),
+            ["+"] = new(false, false, false),
+            [">"] = new(false, false, false),
+            ["<"] = new(false, false, false),
+            ["v"] = new(false, false, false),
+            ["T"] = new(false, true, true),
+            ["^"] = new(false, false, false),
+            ["~"] = new(false, false, false),
+            [":"] = new(false, false, false),
+            [","] = new(false, false, false),
+            [" "] = new(true, true, false),
+        };
+
     /// <summary>
     /// Generates a validated 3D-native procedural adventure site from <paramref name="request"/>.
     /// </summary>
@@ -401,7 +418,8 @@ public static class DungeonGenerator
             EncounterTableId: encounterTableId,
             Triggers: triggers,
             TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: Array.Empty<VerticalConnector>());
+            VerticalConnectors: Array.Empty<VerticalConnector>(),
+            TerrainRules: StandardTerrainRules);
 
         var rooms = new List<SiteRoom>
         {
@@ -639,6 +657,7 @@ public static class DungeonGenerator
             exitPos,
             connectors,
             ref rng);
+        EnsureEncounterRoomsLit(lights, encounterZones, rooms, grids, template, content);
 
         // 9. Loot placements (boss/hoard in Objective, secret cache in SecretChamber, container in side rooms)
         var lootTableIds = ResolveLootTableIds(template, content);
@@ -706,7 +725,8 @@ public static class DungeonGenerator
             EncounterTableId: encounterTableIds.FirstOrDefault(),
             Triggers: triggers,
             TrapPlacements: trapPlacements,
-            VerticalConnectors: connectors);
+            VerticalConnectors: connectors,
+            TerrainRules: StandardTerrainRules);
 
         return new GeneratedSite(
             SiteId: request.SiteId,
@@ -844,7 +864,8 @@ public static class DungeonGenerator
             EncounterTableId: encounterTableId,
             Triggers: new[] { new SceneTrigger(exitTriggerId, "enter_cell", "exit_to_overland", null, exitPos.X, exitPos.Y, 0) },
             TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: connectors);
+            VerticalConnectors: connectors,
+            TerrainRules: StandardTerrainRules);
 
         return new GeneratedSite(
             SiteId: request.SiteId,
@@ -1453,6 +1474,46 @@ public static class DungeonGenerator
         return null;
     }
 
+    private static void EnsureEncounterRoomsLit(
+        List<SceneLight> lights,
+        IReadOnlyList<SiteEncounterZone> encounterZones,
+        IReadOnlyList<SiteRoom> rooms,
+        Dictionary<int, char[,]> grids,
+        SiteTemplate? template,
+        GameContent content)
+    {
+        var lightId = ResolveLightSourceId(template, content);
+        if (lightId is null)
+        {
+            return;
+        }
+
+        foreach (var zone in encounterZones)
+        {
+            var room = rooms.FirstOrDefault(candidate => string.Equals(candidate.RoomId, zone.RoomId, StringComparison.OrdinalIgnoreCase));
+            if (room is null ||
+                lights.Any(light =>
+                    light.Z == room.Z &&
+                    light.X >= room.X && light.X < room.X + room.Width &&
+                    light.Y >= room.Y && light.Y < room.Y + room.Height))
+            {
+                continue;
+            }
+
+            if (!grids.TryGetValue(room.Z, out var grid))
+            {
+                continue;
+            }
+
+            var lx = Math.Clamp(room.X + 1, 1, grid.GetLength(1) - 2);
+            var ly = Math.Clamp(room.Y + 1, 1, grid.GetLength(0) - 2);
+            if (grid[ly, lx] == '.')
+            {
+                lights.Add(new SceneLight(lightId, lx, ly, room.Z, IsLit: true));
+            }
+        }
+    }
+
     private static List<SceneLight> BuildSiteLights(
         ProceduralSiteKind siteKind,
         SiteTemplate? template,
@@ -1812,7 +1873,7 @@ public static class DungeonGenerator
             return false;
         }
 
-        return !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, pos.X, pos.Y, pos.Z));
+        return !ExplorationRules.IsBlockingTerrain(scene, pos.X, pos.Y, pos.Z);
     }
 
     private static char GetTerrainChar(SceneDefinition scene, GridPosition pos)

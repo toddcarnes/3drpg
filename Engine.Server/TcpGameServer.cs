@@ -418,16 +418,22 @@ public sealed class TcpGameServer : IAsyncDisposable
             case GameActionResponse action when action.Success && action.Snapshot.GameId != Guid.Empty:
             {
                 var playerIds = this.runtime.GetSessionPlayerIds(action.Snapshot.GameId);
-                var payload = ProtocolPacketCodec.Pack(action.Snapshot, Guid.Empty);
-                await this.PushToPlayersAsync(playerIds, sender.ClientId, payload, cancellationToken);
+                await this.PushTailoredSnapshotAsync(
+                    playerIds,
+                    sender.ClientId,
+                    action.Snapshot,
+                    cancellationToken);
                 break;
             }
 
             case GameCharacterManagementResponse management when management.Success && management.Snapshot.GameId != Guid.Empty:
             {
                 var playerIds = this.runtime.GetSessionPlayerIds(management.Snapshot.GameId);
-                var payload = ProtocolPacketCodec.Pack(management.Snapshot, Guid.Empty);
-                await this.PushToPlayersAsync(playerIds, sender.ClientId, payload, cancellationToken);
+                await this.PushTailoredSnapshotAsync(
+                    playerIds,
+                    sender.ClientId,
+                    management.Snapshot,
+                    cancellationToken);
                 break;
             }
 
@@ -528,6 +534,12 @@ public sealed class TcpGameServer : IAsyncDisposable
             return;
         }
 
+        if (message is GameSnapshotResponse snapshot)
+        {
+            _ = this.PushTailoredSnapshotAsync(playerIds, -1, snapshot, this.cts?.Token ?? CancellationToken.None);
+            return;
+        }
+
         byte[] payload;
         try
         {
@@ -539,6 +551,24 @@ public sealed class TcpGameServer : IAsyncDisposable
         }
 
         _ = this.PushSessionEventAsync(playerIds, payload);
+    }
+
+    private async Task PushTailoredSnapshotAsync(
+        IReadOnlyCollection<Guid> playerIds,
+        int excludeClientId,
+        GameSnapshotResponse template,
+        CancellationToken cancellationToken)
+    {
+        foreach (var playerId in playerIds)
+        {
+            var snapshot = this.runtime.BuildGameSnapshotForPlayer(
+                template.GameId,
+                playerId,
+                template.ProjectionMode,
+                template.ActiveZ) ?? template;
+            var payload = ProtocolPacketCodec.Pack(snapshot, Guid.Empty);
+            await this.PushToPlayersAsync(new[] { playerId }, excludeClientId, payload, cancellationToken);
+        }
     }
 
     private async Task PushSessionEventAsync(IReadOnlyCollection<Guid> playerIds, byte[] payload)

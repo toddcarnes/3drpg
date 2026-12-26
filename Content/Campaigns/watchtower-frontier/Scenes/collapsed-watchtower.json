@@ -25,6 +25,10 @@
     "#": "wall",
     ".": "floor"
   },
+  "terrainRules": {
+    "#": { "blocksMovement": true, "blocksSight": true, "providesConcealment": false },
+    ".": { "blocksMovement": false, "blocksSight": false, "providesConcealment": false }
+  },
   "lights": [
     {
       "lightSourceId": "torch",

@@ -686,7 +686,14 @@ public static class ProceduralWorldExporter
     {
         var settings = JsonContentLoader.CreateSettings();
         settings.Formatting = Formatting.Indented;
-        settings.ContractResolver = new CamelCasePropertyNamesContractResolver();
+        settings.ContractResolver = new CamelCasePropertyNamesContractResolver
+        {
+            NamingStrategy = new CamelCaseNamingStrategy
+            {
+                ProcessDictionaryKeys = false,
+                OverrideSpecifiedNames = true,
+            },
+        };
         var existingEnumConverter = settings.Converters.OfType<StringEnumConverter>().FirstOrDefault();
         if (existingEnumConverter is not null)
         {

@@ -139,7 +139,8 @@ public sealed class GameServerRuntime
     private readonly ConcurrentDictionary<Guid, PendingSharedTimeAction> pendingSharedTimeActions = new();
     private readonly object sharedTimeLock = new();
     private readonly ConcurrentDictionary<Guid, Guid> lobbyGameIds = new();
-    private readonly ConcurrentDictionary<Guid, List<string>> sessionLogs = new();
+    private readonly ConcurrentDictionary<Guid, List<SessionLogEntry>> sessionLogs = new();
+    private readonly ConcurrentDictionary<Guid, Guid> loggedCombatIds = new();
     private readonly object sessionLogLock = new();
     private readonly ConcurrentDictionary<Guid, SessionWorldRuntime> sessionWorlds = new();
     private readonly ConcurrentDictionary<Guid, PendingTravelState> pendingOverlandTravel = new();
@@ -250,6 +251,26 @@ public sealed class GameServerRuntime
         => this.sessionParticipants.TryGetValue(gameId, out var participants)
             ? participants.Keys.ToArray()
             : Array.Empty<Guid>();
+
+    /// <summary>
+    /// Builds a per-observer game snapshot for a specific session player or spectator.
+    /// </summary>
+    /// <param name="gameId">Game id.</param>
+    /// <param name="playerId">Receiving player or spectator id.</param>
+    /// <param name="projectionMode">Scene projection mode.</param>
+    /// <param name="activeZ">Optional active elevation layer.</param>
+    /// <returns>Tailored snapshot, or null when the session is unavailable.</returns>
+    public GameSnapshotResponse? BuildGameSnapshotForPlayer(
+        Guid gameId,
+        Guid playerId,
+        SceneProjectionMode projectionMode = SceneProjectionMode.LayerSlice2D,
+        int? activeZ = null)
+    {
+        var session = this.sessions.Values.FirstOrDefault(candidate => candidate.State.GameId == gameId);
+        return session is null
+            ? null
+            : this.BuildGameSnapshot(session.State, projectionMode, activeZ, playerId);
+    }
 
     /// <summary>Marks a player connection as active for shared-time voter eligibility.</summary>
     /// <param name="playerId">Connected player id.</param>
@@ -417,7 +438,7 @@ public sealed class GameServerRuntime
             return rejection;
         }
 
-        return message switch
+        var response = message switch
         {
             CreateProfileRequest request => await this.HandleCreateProfileAsync(request, cancellationToken),
             CreationStartRequest request => this.HandleCreationStart(request),
@@ -453,6 +474,7 @@ public sealed class GameServerRuntime
             SetPresenceRequest request => this.HandleSetPresence(request),
             ExplorationMoveRequest request => this.HandleExplorationMove(request),
             ExplorationSearchRequest request => this.HandleExplorationSearch(request),
+            ExplorationHideRequest request => this.HandleExplorationHide(request),
             ExplorationDoorActionRequest request => this.HandleExplorationDoorAction(request),
             ExplorationDisarmTrapRequest request => this.HandleExplorationDisarmTrap(request),
             ExplorationRecoverStableRequest request => this.HandleExplorationRecoverStable(request),
@@ -523,6 +545,58 @@ public sealed class GameServerRuntime
             GetFactionsAndBountyRequest request => this.HandleGetFactionsAndBounty(request),
             _ => new LobbyErrorEvent { Code = "unsupported_message", Message = $"Unsupported message '{message.GetType().Name}'." },
         };
+        return this.TailorSnapshotResponseForRequester(message, response);
+    }
+
+    private object? TailorSnapshotResponseForRequester(object request, object? response)
+    {
+        if (response is null)
+        {
+            return null;
+        }
+
+        var playerId = GetRequestPlayerId(request);
+        if (playerId == Guid.Empty)
+        {
+            return response;
+        }
+
+        switch (response)
+        {
+            case GameActionResponse action:
+                action.Snapshot = this.RebuildSnapshotForPlayer(action.Snapshot, playerId);
+                return action;
+            case GameCharacterManagementResponse management:
+                management.Snapshot = this.RebuildSnapshotForPlayer(management.Snapshot, playerId);
+                return management;
+            case DialogueStateResponse dialogue when dialogue.Snapshot is not null:
+                dialogue.Snapshot = this.RebuildSnapshotForPlayer(dialogue.Snapshot, playerId);
+                return dialogue;
+            case QuestJournalResponse quest when quest.Snapshot is not null:
+                quest.Snapshot = this.RebuildSnapshotForPlayer(quest.Snapshot, playerId);
+                return quest;
+            case OverlandActionResponse overland when overland.Snapshot is not null:
+                overland.Snapshot = this.RebuildSnapshotForPlayer(overland.Snapshot, playerId);
+                return overland;
+            default:
+                return response;
+        }
+    }
+
+    private GameSnapshotResponse RebuildSnapshotForPlayer(GameSnapshotResponse existing, Guid playerId)
+    {
+        if (existing.GameId == Guid.Empty)
+        {
+            return existing;
+        }
+
+        var session = this.sessions.Values.FirstOrDefault(candidate => candidate.State.GameId == existing.GameId);
+        if (session is null)
+        {
+            return existing;
+        }
+
+        return this.BuildGameSnapshot(session.State, existing.ProjectionMode, existing.ActiveZ, playerId);
     }
 
     private GameSession? CreateSessionFromLobby(LobbyState lobby)
@@ -696,8 +770,7 @@ public sealed class GameServerRuntime
                 {
                     for (var x = 0; x < scene.Width; x++)
                     {
-                        var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
-                        if (!ExplorationRules.IsBlockingTerrain(terrain))
+                        if (!ExplorationRules.IsBlockingTerrain(scene, x, y))
                         {
                             freeCells.Add(new GridPosition(x, y));
                         }
@@ -715,7 +788,7 @@ public sealed class GameServerRuntime
                 var spawns = BuildEncounterSpawns(entered.Events, scene, positions);
                 if (spawns.Count > 0)
                 {
-                    var combat = CombatRules.StartCombat(state, effectiveContent, spawns);
+                    var combat = this.StartCombatWithSurprise(state, effectiveContent, spawns);
                     if (combat.Success)
                     {
                         state = ExplorationRules.ClearSpellPreparationWindows(state with { ActiveCombat = combat.Combat, Rng = combat.Rng });
@@ -820,14 +893,13 @@ public sealed class GameServerRuntime
             return positions;
         }
 
-        var preferredFree = !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, preferred.X, preferred.Y, preferred.Z));
+        var preferredFree = !ExplorationRules.IsBlockingTerrain(scene, preferred.X, preferred.Y, preferred.Z);
         var freeCells = new List<GridPosition>();
         for (var y = 0; y < scene.Height; y++)
         {
             for (var x = 0; x < scene.Width; x++)
             {
-                var terrain = ExplorationRules.GetCellTerrain(scene, x, y, preferred.Z);
-                if (!ExplorationRules.IsBlockingTerrain(terrain))
+                if (!ExplorationRules.IsBlockingTerrain(scene, x, y, preferred.Z))
                 {
                     freeCells.Add(new GridPosition(x, y, preferred.Z));
                 }
@@ -871,6 +943,24 @@ public sealed class GameServerRuntime
         return positions;
     }
 
+    internal CombatStartResult StartCombatWithSurprise(
+        GameState state,
+        GameContent content,
+        IReadOnlyList<MonsterSpawn> spawns)
+    {
+        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && content.Scenes.TryGetValue(state.CurrentSceneId, out var foundScene)
+            ? foundScene
+            : null;
+        var determination = StealthRules.DetermineSurprise(state, content, scene, spawns);
+        var adjustedSpawns = spawns
+            .Select((spawn, index) => spawn with
+            {
+                Surprised = spawn.Surprised ?? (index < determination.MonsterSurprised.Count && determination.MonsterSurprised[index]),
+            })
+            .ToArray();
+        return CombatRules.StartCombat(state, content, adjustedSpawns, determination.PlayerSurprised);
+    }
+
     private static List<MonsterSpawn> BuildEncounterSpawns(
         IReadOnlyList<ExplorationEvent>? events,
         SceneDefinition scene,
@@ -889,9 +979,8 @@ public sealed class GameServerRuntime
         {
             for (var x = 0; x < scene.Width; x++)
             {
-                var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
                 var cell = new GridPosition(x, y);
-                if (!ExplorationRules.IsBlockingTerrain(terrain) && !used.Contains(cell))
+                if (!ExplorationRules.IsBlockingTerrain(scene, x, y) && !used.Contains(cell))
                 {
                     freeCells.Add(cell);
                 }
@@ -2033,7 +2122,7 @@ public sealed class GameServerRuntime
             }
         }
 
-        return this.BuildGameSnapshot(session.State, request.ProjectionMode, activeZ);
+        return this.BuildGameSnapshot(session.State, request.ProjectionMode, activeZ, request.PlayerId);
     }
 
     private object HandleExplorationMove(ExplorationMoveRequest request)
@@ -2207,7 +2296,7 @@ public sealed class GameServerRuntime
                 continue;
             }
 
-            var combat = CombatRules.StartCombat(state, content, spawns);
+            var combat = this.StartCombatWithSurprise(state, content, spawns);
             if (!combat.Success)
             {
                 continue;
@@ -2246,7 +2335,7 @@ public sealed class GameServerRuntime
                 {
                     var cell = new GridPosition(x, y, z);
                     if (scene.Width > x && scene.Height > y && scene.Height > 0 && scene.Width > 0 &&
-                        !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, x, y, z)) &&
+                        !ExplorationRules.IsBlockingTerrain(scene, x, y, z) &&
                         !used.Contains(cell))
                     {
                         candidates.Add(cell);
@@ -2269,7 +2358,7 @@ public sealed class GameServerRuntime
                         continue;
                     }
 
-                    if (!ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, x, y, z)))
+                    if (!ExplorationRules.IsBlockingTerrain(scene, x, y, z))
                     {
                         candidates.Add(cell);
                     }
@@ -2301,6 +2390,8 @@ public sealed class GameServerRuntime
         return spawns;
     }
 
+    private sealed record SessionLogEntry(string Text, Guid? OwnerPlayerId = null);
+
     private GameActionResponse ActionResult(bool success, string message, GameSnapshotResponse snapshot)
     {
         if (success && !string.IsNullOrWhiteSpace(message))
@@ -2312,17 +2403,22 @@ public sealed class GameServerRuntime
         return new GameActionResponse { Success = success, Message = message, Snapshot = snapshot };
     }
 
-    private void AppendSessionLog(Guid gameId, string message)
+    private void AppendSessionLog(Guid gameId, string message, Guid? ownerPlayerId = null)
     {
+        if (gameId == Guid.Empty || string.IsNullOrWhiteSpace(message))
+        {
+            return;
+        }
+
         lock (this.sessionLogLock)
         {
             if (!this.sessionLogs.TryGetValue(gameId, out var list))
             {
-                list = new List<string>();
+                list = new List<SessionLogEntry>();
                 this.sessionLogs[gameId] = list;
             }
 
-            list.Add(message);
+            list.Add(new SessionLogEntry(message, ownerPlayerId));
             if (list.Count > 100)
             {
                 list.RemoveRange(0, list.Count - 100);
@@ -2330,42 +2426,140 @@ public sealed class GameServerRuntime
         }
     }
 
-    private string[] GetSessionLogSnapshot(Guid gameId)
+    private string[] GetSessionLogSnapshot(Guid gameId, Guid? observerPlayerId = null)
     {
         lock (this.sessionLogLock)
         {
-            return this.sessionLogs.TryGetValue(gameId, out var list) ? list.ToArray() : Array.Empty<string>();
+            if (!this.sessionLogs.TryGetValue(gameId, out var list))
+            {
+                return Array.Empty<string>();
+            }
+
+            return list
+                .Where(entry => entry.OwnerPlayerId is null || (observerPlayerId is { } owner && entry.OwnerPlayerId == owner))
+                .Select(entry => entry.Text)
+                .ToArray();
         }
     }
 
-    private string[] GetOrInitSessionLog(GameState state, string sceneName, string sceneDescription, GameCombatSnapshotMessage? combat)
+    private string[] GetOrInitSessionLog(
+        GameState state,
+        string sceneName,
+        string sceneDescription,
+        GameCombatSnapshotMessage? combat,
+        Guid? observerPlayerId = null)
     {
         lock (this.sessionLogLock)
         {
             if (!this.sessionLogs.TryGetValue(state.GameId, out var list))
             {
-                list = new List<string>
+                list = new List<SessionLogEntry>
                 {
-                    string.IsNullOrWhiteSpace(sceneDescription)
+                    new(string.IsNullOrWhiteSpace(sceneDescription)
                         ? "Session started. No active scene."
-                        : $"Entered {sceneName}: {sceneDescription}",
+                        : $"Entered {sceneName}: {sceneDescription}"),
                 };
-                if (combat is not null)
-                {
-                    var enemyNames = string.Join(", ", combat.Combatants.Where(c => !c.IsPlayerCharacter).Select(c => c.Name));
-                    list.Add($"Combat started! Enemies: {enemyNames}");
-                    var firstActor = combat.Combatants.FirstOrDefault(c => c.IsCurrentTurn);
-                    if (firstActor is not null)
-                    {
-                        list.Add($"Round {combat.Round} — {firstActor.Name}'s turn.");
-                    }
-                }
-
                 this.sessionLogs[state.GameId] = list;
             }
 
-            return list.ToArray();
+            if (state.ActiveCombat is { } activeCombat &&
+                (!this.loggedCombatIds.TryGetValue(state.GameId, out var loggedCombatId) || loggedCombatId != activeCombat.CombatId))
+            {
+                this.loggedCombatIds[state.GameId] = activeCombat.CombatId;
+                list.Add(new SessionLogEntry("Combat started!"));
+                this.AppendCombatStartVisibilityLogEntries(state, activeCombat, list);
+            }
+
+            return list
+                .Where(entry => entry.OwnerPlayerId is null || (observerPlayerId is { } owner && entry.OwnerPlayerId == owner))
+                .Select(entry => entry.Text)
+                .ToArray();
         }
+    }
+
+    private void AppendCombatStartVisibilityLogEntries(
+        GameState state,
+        CombatState combat,
+        List<SessionLogEntry> list)
+    {
+        var content = this.GetContentForGame(state.GameId);
+        var scene = this.GetScene(state);
+        var playerIds = new HashSet<Guid>(this.GetSessionPlayerIds(state.GameId));
+        foreach (var member in state.Party.Active)
+        {
+            playerIds.Add(member.OwnerId);
+        }
+
+        foreach (var playerId in playerIds)
+        {
+            var controlledId = GetControlledCharacterId(state, playerId);
+            var observerIds = controlledId != Guid.Empty
+                ? new[] { controlledId }
+                : state.Party.Active.Select(member => member.CharacterId).ToArray();
+            foreach (var member in state.Party.Active.Where(member => member.OwnerId == playerId))
+            {
+                if (combat.SurprisedCombatantIds.Contains(member.CharacterId))
+                {
+                    list.Add(new SessionLogEntry("You are surprised - Initiative rolled with Disadvantage.", playerId));
+                }
+            }
+
+            foreach (var combatant in combat.Combatants.Values
+                .Where(c => !c.IsPlayerCharacter && combat.SurprisedCombatantIds.Contains(c.Id))
+                .OrderBy(c => c.Name, StringComparer.Ordinal))
+            {
+                if (this.IsCombatantVisibleToObservers(state, content, scene, combat, observerIds, combatant.Id))
+                {
+                    list.Add(new SessionLogEntry($"{combatant.Name} is surprised.", playerId));
+                }
+            }
+        }
+    }
+
+    private object HandleExplorationHide(ExplorationHideRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var state = session.State;
+        var characterId = GetControlledCharacterId(state, request.PlayerId);
+        if (characterId == Guid.Empty)
+        {
+            return this.ActionResult(false, "No active character available to hide.", this.BuildGameSnapshot(state));
+        }
+
+        if (TryGetIncapacitatedError(state, characterId, out var downedError))
+        {
+            return this.ActionResult(false, downedError, this.BuildGameSnapshot(state));
+        }
+
+        var sessionContent = session.EffectiveContent ?? this.Content;
+        var result = ExplorationRules.AttemptHide(state, sessionContent, characterId);
+        if (!result.Success)
+        {
+            return this.ActionResult(false, result.Error ?? "Could not hide.", this.BuildGameSnapshot(state));
+        }
+
+        session.SetState(result.State);
+        var hideEvent = result.Events?.FirstOrDefault(ev => ev.Kind == "hide_succeeded" || ev.Kind == "hide_failed");
+        if (hideEvent is not null)
+        {
+            var total = int.TryParse(hideEvent.Message, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var parsed)
+                ? parsed
+                : 0;
+            var message = hideEvent.Kind == "hide_succeeded"
+                ? $"Hidden (Stealth {total})."
+                : $"Hide failed (Stealth {total} vs DC {StealthRules.HideDc}).";
+            this.AppendSessionLog(result.State.GameId, message, request.PlayerId);
+            var hideSnapshot = this.BuildGameSnapshot(result.State, observerPlayerId: request.PlayerId);
+            hideSnapshot.RecentLog = this.GetSessionLogSnapshot(result.State.GameId, request.PlayerId);
+            return new GameActionResponse { Success = true, Message = message, Snapshot = hideSnapshot };
+        }
+
+        return this.ActionResult(true, "Hide attempted.", this.BuildGameSnapshot(result.State));
     }
 
     private object HandleExplorationSearch(ExplorationSearchRequest request)
@@ -4084,6 +4278,7 @@ public sealed class GameServerRuntime
             "dash" => CombatActionKind.Dash,
             "dodge" => CombatActionKind.Dodge,
             "disengage" => CombatActionKind.Disengage,
+            "hide" => CombatActionKind.Hide,
             "help" => CombatActionKind.Help,
             "shove" => CombatActionKind.Shove,
             "grapple" => CombatActionKind.Grapple,
@@ -4107,6 +4302,14 @@ public sealed class GameServerRuntime
                 SkillId: request.SkillId,
                 ObjectId: request.ObjectId));
         session.SetState(updated);
+        if (kind == CombatActionKind.Hide && success)
+        {
+            this.AppendSessionLog(updated.GameId, message, request.PlayerId);
+            var hideSnapshot = this.BuildGameSnapshot(updated, observerPlayerId: request.PlayerId);
+            hideSnapshot.RecentLog = this.GetSessionLogSnapshot(updated.GameId, request.PlayerId);
+            return new GameActionResponse { Success = true, Message = message, Snapshot = hideSnapshot };
+        }
+
         return this.ActionResult(success, message, this.BuildGameSnapshot(updated));
     }
 
@@ -4209,6 +4412,106 @@ public sealed class GameServerRuntime
         return this.ActionResult(false, $"Unsupported bonus action '{request.Action}'.", this.BuildGameSnapshot(state));
     }
 
+    private string? ValidateCombatActionTargets(GameState state, GameContent content, CombatAction action)
+    {
+        var combat = state.ActiveCombat;
+        if (combat is null || !combat.Combatants.TryGetValue(action.ActorId, out var actor))
+        {
+            return null;
+        }
+
+        if (action.Kind == CombatActionKind.CastSpell &&
+            action.Origin is not null)
+        {
+            return null;
+        }
+
+        if (action.Kind == CombatActionKind.CastSpell &&
+            !string.IsNullOrWhiteSpace(action.SpellId) &&
+            content.Spells.TryGetValue(action.SpellId, out var spell) &&
+            spell.Mechanics?.Targeting.Kind == SpellTargetKind.Area)
+        {
+            return null;
+        }
+
+        var targetIds = new List<Guid>();
+        if (action.TargetId is { } singleTarget)
+        {
+            targetIds.Add(singleTarget);
+        }
+
+        if (action.TargetIds is not null)
+        {
+            targetIds.AddRange(action.TargetIds);
+        }
+
+        foreach (var targetId in targetIds.Distinct())
+        {
+            if (!combat.Combatants.TryGetValue(targetId, out var target) ||
+                target.Id == actor.Id ||
+                string.Equals(target.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (!this.IsActorAwareOfCombatant(state, content, combat, actor, target))
+            {
+                return "Target is not visible.";
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsActorAwareOfCombatant(
+        GameState state,
+        GameContent content,
+        CombatState combat,
+        CombatantState actor,
+        CombatantState target)
+    {
+        if (combat.HiddenStates.ContainsKey(target.Id))
+        {
+            return false;
+        }
+
+        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && content.Scenes.TryGetValue(state.CurrentSceneId, out var foundScene)
+            ? foundScene
+            : null;
+        if (scene is null || !IsValidVisibilityCell(scene, target.Position))
+        {
+            return true;
+        }
+
+        var doors = state.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>();
+        CreatureVision vision;
+        int passive;
+        if (actor.Character is not null)
+        {
+            vision = ExplorationRules.GetCharacterVision(actor.Character, content);
+            passive = StealthRules.GetCharacterPassivePerception(actor.Character, content);
+        }
+        else if (!string.IsNullOrWhiteSpace(actor.MonsterId) && content.Monsters.TryGetValue(actor.MonsterId, out var monster))
+        {
+            vision = ExplorationRules.GetMonsterVision(monster);
+            passive = StealthRules.GetMonsterPassivePerception(monster);
+        }
+        else
+        {
+            return true;
+        }
+
+        return StealthRules.IsAwareOfCreature(
+            scene,
+            content,
+            doors,
+            actor.Position,
+            vision,
+            passive,
+            target.Position,
+            targetHidden: false);
+    }
+
     private (GameState State, string Message, bool Success) ApplyCombatAndAdvance(GameState state, CombatAction action)
     {
         if (state.ActiveCombat is null)
@@ -4217,6 +4520,12 @@ public sealed class GameServerRuntime
         }
 
         var sessionContent = this.GetContentForGame(state.GameId);
+        var targetError = this.ValidateCombatActionTargets(state, sessionContent, action);
+        if (targetError is not null)
+        {
+            return (state, targetError, false);
+        }
+
         var result = CombatRules.Apply(state.ActiveCombat, action, this.BuildCombatContext(state, sessionContent), state.Rng);
         if (!result.Success)
         {
@@ -4224,7 +4533,7 @@ public sealed class GameServerRuntime
         }
 
         var messages = new List<string>();
-        messages.AddRange(DescribeCombatEvents(result.Events, result.State));
+        messages.AddRange(this.DescribeCombatEvents(result.Events, result.State, state));
         var updated = ApplyCombatResult(state, result.State, result.Rng);
         updated = this.ApplyCombatObjectEvents(updated, result.Events);
         updated = this.ResolveAutomaticCombatReactions(updated, messages);
@@ -4276,21 +4585,36 @@ public sealed class GameServerRuntime
         if (exploration is not null)
         {
             var positions = new Dictionary<Guid, GridPosition>(exploration.Positions);
+            var hidden = new Dictionary<Guid, HiddenCreatureState>(exploration.HiddenStates);
             foreach (var combatant in combat.Combatants.Values.Where(c => c.IsPlayerCharacter))
             {
                 positions[combatant.Id] = combatant.Position;
+                if (combat.HiddenStates.TryGetValue(combatant.Id, out var hiddenState))
+                {
+                    hidden[combatant.Id] = hiddenState;
+                }
+                else
+                {
+                    hidden.Remove(combatant.Id);
+                }
             }
 
-            exploration = exploration with { Positions = positions };
+            exploration = exploration with { Positions = positions, HiddenCreatures = hidden };
         }
 
-        return ExplorationRules.ClearSpellPreparationWindows(state with
+        var updated = state with
         {
             ActiveCombat = combat.Phase == CombatPhase.Ended ? null : combat,
             Rng = rng,
             Characters = characters,
             Exploration = exploration,
-        });
+        };
+        if (combat.Phase == CombatPhase.Ended)
+        {
+            updated = StealthRules.RefreshExplorationHidden(updated, this.GetContentForGame(state.GameId));
+        }
+
+        return ExplorationRules.ClearSpellPreparationWindows(updated);
     }
 
     private CombatContext BuildCombatContext(GameState state, GameContent content)
@@ -4351,7 +4675,7 @@ public sealed class GameServerRuntime
                 break;
             }
 
-            messages.AddRange(DescribeCombatEvents(result.Events, result.State));
+            messages.AddRange(this.DescribeCombatEvents(result.Events, result.State, state));
             state = this.ApplyCombatResult(state, result.State, result.Rng);
             state = this.ApplyCombatObjectEvents(state, result.Events);
         }
@@ -4495,6 +4819,7 @@ public sealed class GameServerRuntime
 
     private GameState RunAutomaticMonsterTurns(GameState state, List<string> messages)
     {
+        var content = this.GetContentForGame(state.GameId);
         for (var guard = 0; guard < 24; guard++)
         {
             var combat = state.ActiveCombat;
@@ -4509,17 +4834,25 @@ public sealed class GameServerRuntime
                 break;
             }
 
-            var target = combat.Combatants.Values
-                .Where(c => c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
-                .OrderBy(c => GridDistance(c.Position, actor.Position))
-                .ThenBy(c => c.Id)
-                .FirstOrDefault();
+            var target = this.SelectAwarePlayerTarget(state, content, combat, actor);
             if (target is null)
             {
-                break;
+                if (combat.Allowances.TryGetValue(actor.Id, out var searchAllowance) && searchAllowance.Actions > 0)
+                {
+                    var searchResult = CombatRules.Apply(
+                        combat,
+                        new CombatAction(CombatActionKind.Search, actor.Id, SkillId: SkillIds.Perception),
+                        this.BuildCombatContext(state, content),
+                        state.Rng);
+                    if (searchResult.Success)
+                    {
+                        messages.AddRange(this.DescribeCombatEvents(searchResult.Events, searchResult.State, state));
+                        state = this.ApplyCombatResult(state, searchResult.State, searchResult.Rng);
+                        state = this.ApplyCombatObjectEvents(state, searchResult.Events);
+                    }
+                }
             }
-
-            if (GridDistance(actor.Position, target.Position) > 1)
+            else if (GridDistance(actor.Position, target.Position) > 1)
             {
                 var dx = Math.Sign(target.Position.X - actor.Position.X);
                 var dy = Math.Sign(target.Position.Y - actor.Position.Y);
@@ -4531,10 +4864,10 @@ public sealed class GameServerRuntime
                 };
                 foreach (var candidate in candidates)
                 {
-                    var moveResult = CombatRules.Apply(combat, new CombatAction(CombatActionKind.Move, actor.Id, Destination: candidate), this.BuildCombatContext(state, this.Content), state.Rng);
+                    var moveResult = CombatRules.Apply(combat, new CombatAction(CombatActionKind.Move, actor.Id, Destination: candidate), this.BuildCombatContext(state, content), state.Rng);
                     if (moveResult.Success)
                     {
-                        messages.AddRange(DescribeCombatEvents(moveResult.Events, moveResult.State));
+                        messages.AddRange(this.DescribeCombatEvents(moveResult.Events, moveResult.State, state));
                         state = this.ApplyCombatResult(state, moveResult.State, moveResult.Rng);
                         state = this.ApplyCombatObjectEvents(state, moveResult.Events);
                         break;
@@ -4559,14 +4892,10 @@ public sealed class GameServerRuntime
             }
 
             actor = combat.Combatants[actorId.Value];
-            target = combat.Combatants.Values
-                .Where(c => c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
-                .OrderBy(c => GridDistance(c.Position, actor.Position))
-                .ThenBy(c => c.Id)
-                .FirstOrDefault();
+            target = this.SelectAwarePlayerTarget(state, content, combat, actor);
             if (target is not null && GridDistance(actor.Position, target.Position) <= 1 && combat.Allowances.TryGetValue(actor.Id, out var allowances) && allowances.Actions > 0)
             {
-                var actionId = actor.MonsterId is not null && this.Content.Monsters.TryGetValue(actor.MonsterId, out var monster)
+                var actionId = actor.MonsterId is not null && content.Monsters.TryGetValue(actor.MonsterId, out var monster)
                     ? (monster.Actions.FirstOrDefault(a => a.Mechanics?.AttackBonus is not null || a.Mechanics?.SaveDC is not null)?.Id ?? monster.Actions.FirstOrDefault()?.Id)
                     : null;
                 if (!string.IsNullOrWhiteSpace(actionId))
@@ -4574,11 +4903,11 @@ public sealed class GameServerRuntime
                     var attackResult = CombatRules.Apply(
                         combat,
                         new CombatAction(CombatActionKind.Attack, actor.Id, TargetId: target.Id, ActionName: actionId),
-                        this.BuildCombatContext(state, this.Content),
+                        this.BuildCombatContext(state, content),
                         state.Rng);
                     if (attackResult.Success)
                     {
-                        messages.AddRange(DescribeCombatEvents(attackResult.Events, attackResult.State));
+                        messages.AddRange(this.DescribeCombatEvents(attackResult.Events, attackResult.State, state));
                         state = this.ApplyCombatResult(state, attackResult.State, attackResult.Rng);
                         state = this.ApplyCombatObjectEvents(state, attackResult.Events);
                     }
@@ -4591,13 +4920,13 @@ public sealed class GameServerRuntime
                 break;
             }
 
-            var endTurn = CombatRules.Apply(combat, new CombatAction(CombatActionKind.EndTurn, actorId.Value), this.BuildCombatContext(state, this.Content), state.Rng);
+            var endTurn = CombatRules.Apply(combat, new CombatAction(CombatActionKind.EndTurn, actorId.Value), this.BuildCombatContext(state, content), state.Rng);
             if (!endTurn.Success)
             {
                 break;
             }
 
-            messages.AddRange(DescribeCombatEvents(endTurn.Events, endTurn.State));
+            messages.AddRange(this.DescribeCombatEvents(endTurn.Events, endTurn.State, state));
             state = this.ApplyCombatResult(state, endTurn.State, endTurn.Rng);
             state = this.ApplyCombatObjectEvents(state, endTurn.Events);
             if (state.ActiveCombat is null || state.ActiveCombat.Phase == CombatPhase.AwaitingReaction)
@@ -4609,6 +4938,57 @@ public sealed class GameServerRuntime
         return state;
     }
 
+    private CombatantState? SelectAwarePlayerTarget(
+        GameState state,
+        GameContent content,
+        CombatState combat,
+        CombatantState actor)
+    {
+        return combat.Combatants.Values
+            .Where(candidate => candidate.IsPlayerCharacter && !candidate.IsDead && candidate.Hp > 0)
+            .Where(candidate => this.IsMonsterAwareOfCombatant(state, content, combat, actor, candidate))
+            .OrderBy(candidate => GridDistance(candidate.Position, actor.Position))
+            .ThenBy(candidate => candidate.Id)
+            .FirstOrDefault();
+    }
+
+    private bool IsMonsterAwareOfCombatant(
+        GameState state,
+        GameContent content,
+        CombatState combat,
+        CombatantState monster,
+        CombatantState candidate)
+    {
+        if (combat.HiddenStates.ContainsKey(candidate.Id))
+        {
+            return false;
+        }
+
+        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && content.Scenes.TryGetValue(state.CurrentSceneId, out var foundScene)
+            ? foundScene
+            : null;
+        if (scene is null || !IsValidVisibilityCell(scene, candidate.Position))
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(monster.MonsterId) || !content.Monsters.TryGetValue(monster.MonsterId, out var definition))
+        {
+            return true;
+        }
+
+        var doors = state.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>();
+        return StealthRules.IsAwareOfCreature(
+            scene,
+            content,
+            doors,
+            monster.Position,
+            ExplorationRules.GetMonsterVision(definition),
+            StealthRules.GetMonsterPassivePerception(definition),
+            candidate.Position,
+            targetHidden: false);
+    }
+
     private GameContent GetContentForGame(Guid gameId)
         => this.sessions.Values.FirstOrDefault(s => s.State.GameId == gameId)?.EffectiveContent ?? this.Content;
 
@@ -4617,10 +4997,28 @@ public sealed class GameServerRuntime
             ? scene
             : null;
 
+    private static bool IsValidVisibilityCell(SceneDefinition scene, GridPosition position)
+    {
+        var layer = scene.GetLayer(position.Z);
+        if (layer is null ||
+            position.X < 0 ||
+            position.Y < 0 ||
+            position.Y >= layer.TerrainRows.Count ||
+            position.X >= layer.TerrainRows[position.Y].Length)
+        {
+            return false;
+        }
+
+        return !ExplorationRules.IsBlockingTerrain(scene, position.X, position.Y, position.Z);
+    }
+
     private static int GridDistance(GridPosition a, GridPosition b)
         => Math.Max(Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
-    private static IEnumerable<string> DescribeCombatEvents(IReadOnlyList<CombatEvent>? events, CombatState combat)
+    private IEnumerable<string> DescribeCombatEvents(
+        IReadOnlyList<CombatEvent>? events,
+        CombatState combat,
+        GameState? contextState = null)
     {
         if (events is null)
         {
@@ -4629,15 +5027,19 @@ public sealed class GameServerRuntime
 
         foreach (var ev in events)
         {
-            var actorName = ev.ActorId is { } actorId && combat.Combatants.TryGetValue(actorId, out var actor) ? actor.Name : "Someone";
-            var targetName = ev.TargetId is { } targetId && combat.Combatants.TryGetValue(targetId, out var target) ? target.Name : "target";
+            var actor = ev.ActorId is { } actorId && combat.Combatants.TryGetValue(actorId, out var foundActor) ? foundActor : null;
+            var target = ev.TargetId is { } targetId && combat.Combatants.TryGetValue(targetId, out var foundTarget) ? foundTarget : null;
+            var actorVisible = contextState is null || actor is null || this.IsCombatantVisibleToParty(contextState, combat, actor.Id);
+            var targetVisible = contextState is null || target is null || this.IsCombatantVisibleToParty(contextState, combat, target.Id);
+            var actorName = actor is null ? "Someone" : actorVisible ? actor.Name : "An unseen creature";
+            var targetName = target is null ? "target" : targetVisible ? target.Name : "an unseen creature";
             var message = ev.Kind switch
             {
                 "attack_roll" => $"{actorName} attacks {targetName}: {ev.Message ?? "resolved"}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
-                "spell_cast" => $"{actorName} casts {ev.Message ?? "a spell"}.",
+                "spell_cast" => actorVisible ? $"{actorName} casts {ev.Message ?? "a spell"}." : "An unseen creature casts a spell.",
                 "spell_attack_roll" => $"{actorName} casts at {targetName}: {ev.Message ?? "resolved"}{(ev.Amount is null ? string.Empty : $" ({ev.Amount})")}.",
                 "damage" => $"{targetName} takes {ev.Amount} {ev.Message} damage.",
-                "moved" => $"{actorName} moves to {ev.Message}.",
+                "moved" => actorVisible ? $"{actorName} moves to {ev.Message}." : "An unseen creature moves.",
                 "turn_started" => $"{actorName}'s turn.",
                 "round_started" => $"Round {ev.Amount}.",
                 "saving_throw" => $"{actorName} {(ev.Message == "success" ? "succeeds" : "fails")} save ({ev.Amount}).",
@@ -4671,6 +5073,12 @@ public sealed class GameServerRuntime
                 "search_complete" => ev.Message == "nothing_new"
                     ? $"{actorName} finds nothing new to search for."
                     : $"{actorName} searches but finds nothing.",
+                "hidden" => $"{actorName} hides (Stealth {ev.Amount}).",
+                "hide_failed" => string.Equals(ev.Message, "noticed", StringComparison.OrdinalIgnoreCase)
+                    ? $"{actorName} tries to hide but is noticed (Stealth {ev.Amount})."
+                    : $"{actorName} fails to hide (Stealth {ev.Amount} vs DC {StealthRules.HideDc}).",
+                "hidden_ended" => $"{actorName} is no longer hidden ({ev.Message}).",
+                "hidden_revealed" => $"{actorName} spots {targetName}.",
                 "trap_detected" => $"{actorName} detects trap {ev.Message}.",
                 "secret_door_discovered" => $"{actorName} discovers secret door {ev.Message}.",
                 "door_opened" => $"{actorName} opens door {ev.Message}.",
@@ -4683,6 +5091,57 @@ public sealed class GameServerRuntime
             };
             yield return message;
         }
+    }
+
+    private bool IsCombatantVisibleToParty(GameState state, CombatState combat, Guid targetCombatantId)
+    {
+        if (!combat.Combatants.TryGetValue(targetCombatantId, out var target) || target.IsPlayerCharacter)
+        {
+            return true;
+        }
+
+        if (combat.HiddenStates.ContainsKey(targetCombatantId))
+        {
+            return false;
+        }
+
+        var content = this.GetContentForGame(state.GameId);
+        var scene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) && content.Scenes.TryGetValue(state.CurrentSceneId, out var foundScene)
+            ? foundScene
+            : null;
+        if (scene is null || !IsValidVisibilityCell(scene, target.Position))
+        {
+            return true;
+        }
+
+        var doors = state.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>();
+        foreach (var member in state.Party.Active)
+        {
+            if (!state.Characters.TryGetValue(member.CharacterId, out var observerCharacter))
+            {
+                continue;
+            }
+
+            var observerPosition = combat.Combatants.TryGetValue(member.CharacterId, out var observerCombatant)
+                ? observerCombatant.Position
+                : state.Exploration is not null && state.Exploration.Positions.TryGetValue(member.CharacterId, out var located)
+                    ? located
+                    : default(GridPosition);
+            if (!StealthRules.IsAwareOfCreature(
+                scene,
+                content,
+                doors,
+                observerPosition,
+                ExplorationRules.GetCharacterVision(observerCharacter, content),
+                StealthRules.GetCharacterPassivePerception(observerCharacter, content),
+                target.Position,
+                targetHidden: false))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static string FormatSkillCheckMessage(string actorName, int? total, string? message)
@@ -5165,15 +5624,22 @@ public sealed class GameServerRuntime
     private GameSnapshotResponse BuildGameSnapshot(
         GameState state,
         SceneProjectionMode projectionMode = SceneProjectionMode.LayerSlice2D,
-        int? activeZ = null)
+        int? activeZ = null,
+        Guid? observerPlayerId = null)
     {
+        var sessionContent = this.GetContentForGame(state.GameId);
+        var observerCharacterIds = this.GetObserverCharacterIds(state, observerPlayerId);
+        var activeScene = !string.IsNullOrWhiteSpace(state.CurrentSceneId) &&
+            sessionContent.Scenes.TryGetValue(state.CurrentSceneId, out var resolvedScene)
+            ? resolvedScene
+            : null;
         var snapshot = new GameSnapshotResponse
         {
             GameId = state.GameId,
             SceneId = state.CurrentSceneId,
             ElapsedSeconds = state.Clock.ElapsedSeconds,
             InCombat = state.ActiveCombat is not null,
-            Combat = this.BuildCombatSnapshot(state.ActiveCombat, state),
+            Combat = this.BuildCombatSnapshot(state.ActiveCombat, state, sessionContent, activeScene, observerCharacterIds, observerPlayerId),
             ProjectionMode = projectionMode,
             PendingSharedTimeAction = this.BuildPendingSharedTimeActionMessage(state.GameId),
             Rest = this.BuildRestStatusMessage(state),
@@ -5181,7 +5647,6 @@ public sealed class GameServerRuntime
             PartyAllIncapacitated = ExplorationRules.IsPartyAllIncapacitated(state),
             IsTutorialCampaign = this.IsTutorialCampaignSession(state.GameId),
         };
-        var sessionContent = this.GetContentForGame(state.GameId);
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
         snapshot.TrackedQuest = this.BuildTrackedQuestMessage(state, sessionContent, world);
         snapshot.SessionParticipants = this.BuildSessionParticipantMessages(state.GameId);
@@ -5205,8 +5670,9 @@ public sealed class GameServerRuntime
             snapshot.ViewMode = GameViewMode.LocalScene;
         }
 
-        if (!string.IsNullOrWhiteSpace(state.CurrentSceneId) && sessionContent.Scenes.TryGetValue(state.CurrentSceneId, out var scene))
+        if (activeScene is not null)
         {
+            var scene = activeScene;
             var resolvedZ = activeZ ?? state.Exploration?.Positions.Values.FirstOrDefault().Z ?? (scene.Layers.Count > 0 ? scene.Layers[0].Z : 0);
             var slice = SceneProjection.ProjectLayerSlice(scene, resolvedZ);
             snapshot.SceneName = scene.Name;
@@ -5221,7 +5687,7 @@ public sealed class GameServerRuntime
             {
                 var topDown = SceneProjection.ProjectTopDown(scene);
                 snapshot.TerrainRows = topDown.TerrainRows.ToArray();
-                snapshot.TerrainCodes = BuildTopDownTerrainCodes(topDown);
+                snapshot.TerrainCodes = BuildTopDownTerrainCodes(scene, topDown);
             }
             else
             {
@@ -5408,6 +5874,7 @@ public sealed class GameServerRuntime
         }
 
         var positions = state.Exploration?.Positions ?? new Dictionary<Guid, GridPosition>();
+        var hiddenStates = state.ActiveCombat?.HiddenStates ?? state.Exploration?.HiddenStates ?? new Dictionary<Guid, HiddenCreatureState>();
         var party = new List<GamePartyMemberSnapshotMessage>();
         foreach (var member in state.Party.Active)
         {
@@ -5426,6 +5893,8 @@ public sealed class GameServerRuntime
             var concentrationName = concentrationId is not null && this.Content.Spells.TryGetValue(concentrationId, out var concentrationSpell)
                 ? concentrationSpell.Name
                 : concentrationId;
+            var isHidden = hiddenStates.TryGetValue(member.CharacterId, out var hiddenPartyMember);
+            var ownerCanSeeHiddenTotal = observerPlayerId is { } observerOwner && member.OwnerId == observerOwner;
             party.Add(new GamePartyMemberSnapshotMessage
             {
                 CharacterId = member.CharacterId,
@@ -5453,13 +5922,86 @@ public sealed class GameServerRuntime
                 IsStable = combatant?.IsStable ?? (!character.IsDead && character.CurrentHp <= 0 && state.ActiveCombat is null),
                 DeathSaveSuccesses = combatant?.DeathSaveSuccesses ?? 0,
                 DeathSaveFailures = combatant?.DeathSaveFailures ?? 0,
+                IsHidden = isHidden,
+                HiddenCheckTotal = isHidden && ownerCanSeeHiddenTotal ? hiddenPartyMember?.CheckTotal : null,
             });
         }
 
         snapshot.ActiveParty = party.ToArray();
         snapshot.Loot = this.BuildGroundLootSnapshot(state);
-        snapshot.RecentLog = this.GetOrInitSessionLog(state, snapshot.SceneName, snapshot.SceneDescription, snapshot.Combat);
+        snapshot.RecentLog = this.GetOrInitSessionLog(state, snapshot.SceneName, snapshot.SceneDescription, snapshot.Combat, observerPlayerId);
         return snapshot;
+    }
+
+    private IReadOnlyList<Guid> GetObserverCharacterIds(GameState state, Guid? observerPlayerId)
+    {
+        var activeIds = state.Party.Active.Select(member => member.CharacterId).ToArray();
+        if (observerPlayerId is not { } playerId)
+        {
+            return activeIds;
+        }
+
+        var controlled = GetControlledCharacterId(state, playerId);
+        return controlled != Guid.Empty ? new[] { controlled } : activeIds;
+    }
+
+    private bool IsCombatantVisibleToObservers(
+        GameState state,
+        GameContent content,
+        SceneDefinition? scene,
+        CombatState combat,
+        IReadOnlyList<Guid> observerCharacterIds,
+        Guid targetCombatantId)
+    {
+        if (!combat.Combatants.TryGetValue(targetCombatantId, out var target))
+        {
+            return false;
+        }
+
+        if (target.IsPlayerCharacter)
+        {
+            return true;
+        }
+
+        if (combat.HiddenStates.ContainsKey(targetCombatantId))
+        {
+            return false;
+        }
+
+        if (scene is null || !IsValidVisibilityCell(scene, target.Position))
+        {
+            return true;
+        }
+
+        var doors = state.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>();
+        foreach (var observerId in observerCharacterIds)
+        {
+            if (!state.Characters.TryGetValue(observerId, out var observerCharacter))
+            {
+                continue;
+            }
+
+            var observerPosition = combat.Combatants.TryGetValue(observerId, out var observerCombatant)
+                ? observerCombatant.Position
+                : state.Exploration is not null && state.Exploration.Positions.TryGetValue(observerId, out var located)
+                    ? located
+                    : default(GridPosition);
+            var vision = ExplorationRules.GetCharacterVision(observerCharacter, content);
+            if (StealthRules.IsAwareOfCreature(
+                scene,
+                content,
+                doors,
+                observerPosition,
+                vision,
+                StealthRules.GetCharacterPassivePerception(observerCharacter, content),
+                target.Position,
+                targetHidden: false))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private GameRestStatusMessage BuildRestStatusMessage(GameState state)
@@ -5479,7 +6021,13 @@ public sealed class GameServerRuntime
         };
     }
 
-    private GameCombatSnapshotMessage? BuildCombatSnapshot(CombatState? combat, GameState state)
+    private GameCombatSnapshotMessage? BuildCombatSnapshot(
+        CombatState? combat,
+        GameState state,
+        GameContent content,
+        SceneDefinition? scene,
+        IReadOnlyList<Guid> observerCharacterIds,
+        Guid? observerPlayerId)
     {
         if (combat is null)
         {
@@ -5507,6 +6055,7 @@ public sealed class GameServerRuntime
             }
         }
 
+        var visibleIds = new HashSet<Guid>();
         var combatants = new List<GameCombatantSnapshotMessage>();
         foreach (var id in combat.InitiativeOrder)
         {
@@ -5515,11 +6064,20 @@ public sealed class GameServerRuntime
                 continue;
             }
 
+            if (!this.IsCombatantVisibleToObservers(state, content, scene, combat, observerCharacterIds, id))
+            {
+                continue;
+            }
+
+            visibleIds.Add(id);
             var allowance = combat.Allowances.TryGetValue(id, out var foundAllowance) ? foundAllowance : CombatantAllowances.None;
             var concentrationId = combatant.Character?.Spellcasting.ActiveConcentrationSpellId;
-            var concentrationName = concentrationId is not null && this.Content.Spells.TryGetValue(concentrationId, out var concentrationSpell)
+            var concentrationName = concentrationId is not null && content.Spells.TryGetValue(concentrationId, out var concentrationSpell)
                 ? concentrationSpell.Name
                 : concentrationId;
+            var isHidden = combat.HiddenStates.TryGetValue(id, out var hiddenState);
+            var observerOwnsCombatant = observerPlayerId is { } observerOwner &&
+                state.Party.Active.Any(member => member.CharacterId == id && member.OwnerId == observerOwner);
             combatants.Add(new GameCombatantSnapshotMessage
             {
                 Id = combatant.Id,
@@ -5553,18 +6111,30 @@ public sealed class GameServerRuntime
                 DeathSaveFailures = combatant.DeathSaveFailures,
                 AttackRangeFeet = this.GetCombatantAttackRangeFeet(combatant),
                 ReadiedAction = combatant.ReadiedAction is null ? null : BuildReadiedActionMessage(combatant.ReadiedAction),
+                IsHidden = isHidden,
+                HiddenCheckTotal = isHidden && observerOwnsCombatant ? hiddenState?.CheckTotal : null,
             });
         }
 
+        var pendingReaction = BuildPendingReactionMessage(combat);
+        if (pendingReaction is not null &&
+            (!visibleIds.Contains(pendingReaction.ReactorId) || !visibleIds.Contains(pendingReaction.TriggerSubjectId)))
+        {
+            pendingReaction = null;
+        }
+
+        var visibleCurrentActorId = combat.CurrentActorId is { } resolvedCurrentActorId && visibleIds.Contains(resolvedCurrentActorId)
+            ? resolvedCurrentActorId
+            : (Guid?)null;
         return new GameCombatSnapshotMessage
         {
             CombatId = combat.CombatId,
             Round = combat.Round,
             Phase = (int)combat.Phase,
-            CurrentActorId = combat.CurrentActorId,
+            CurrentActorId = visibleCurrentActorId,
             Combatants = combatants.ToArray(),
             AvailableBonusActions = bonusActions.ToArray(),
-            PendingReaction = BuildPendingReactionMessage(combat),
+            PendingReaction = pendingReaction,
         };
     }
 
@@ -5695,7 +6265,7 @@ public sealed class GameServerRuntime
             var chars = new char[scene.Width];
             for (var x = 0; x < scene.Width; x++)
             {
-                chars[x] = TerrainMovementCode(ExplorationRules.GetCellTerrain(scene, x, y, z));
+                chars[x] = TerrainMovementCode(ExplorationRules.GetCellTerrainRule(scene, x, y, z), ExplorationRules.GetCellTerrain(scene, x, y, z));
             }
 
             rows[y] = new string(chars);
@@ -5704,7 +6274,7 @@ public sealed class GameServerRuntime
         return rows;
     }
 
-    private static string[] BuildTopDownTerrainCodes(ProjectedTopDownMap topDown)
+    private static string[] BuildTopDownTerrainCodes(SceneDefinition scene, ProjectedTopDownMap topDown)
     {
         var grid = new char[topDown.Height][];
         for (var y = 0; y < topDown.Height; y++)
@@ -5716,16 +6286,17 @@ public sealed class GameServerRuntime
         {
             if (cell.Y >= 0 && cell.Y < topDown.Height && cell.X >= 0 && cell.X < topDown.Width)
             {
-                grid[cell.Y][cell.X] = TerrainMovementCode(cell.Terrain);
+                var rule = ExplorationRules.GetCellTerrainRule(scene, cell.X, cell.Y, cell.Z);
+                grid[cell.Y][cell.X] = TerrainMovementCode(rule, cell.Terrain);
             }
         }
 
         return grid.Select(row => new string(row)).ToArray();
     }
 
-    private static char TerrainMovementCode(string terrain)
+    private static char TerrainMovementCode(TerrainRuleDefinition rule, string terrain)
     {
-        if (ExplorationRules.IsBlockingTerrain(terrain))
+        if (rule.BlocksMovement)
         {
             return '#';
         }
@@ -10615,7 +11186,7 @@ public sealed class GameServerRuntime
             var spawns = BuildEncounterClearingSpawns(dropIn.Scene, result.EncounterGroups, positions);
             if (spawns.Count > 0)
             {
-                var combat = CombatRules.StartCombat(encounterState, contentWithScene, spawns);
+                var combat = this.StartCombatWithSurprise(encounterState, contentWithScene, spawns);
                 if (combat.Success)
                 {
                     encounterState = ExplorationRules.ClearSpellPreparationWindows(encounterState with { ActiveCombat = combat.Combat, Rng = combat.Rng });
@@ -10662,9 +11233,8 @@ public sealed class GameServerRuntime
         {
             for (var x = 0; x < scene.Width; x++)
             {
-                var terrain = ExplorationRules.GetCellTerrain(scene, x, y);
                 var cell = new GridPosition(x, y);
-                if (!ExplorationRules.IsBlockingTerrain(terrain) && !used.Contains(cell))
+                if (!ExplorationRules.IsBlockingTerrain(scene, x, y) && !used.Contains(cell))
                 {
                     freeCells.Add(cell);
                 }
@@ -10924,7 +11494,7 @@ public sealed class GameServerRuntime
         {
             for (var x = 0; x < targetScene.Width; x++)
             {
-                if (!ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(targetScene, x, y)))
+                if (!ExplorationRules.IsBlockingTerrain(targetScene, x, y))
                 {
                     freeCells.Add(new GridPosition(x, y));
                 }
@@ -10958,7 +11528,7 @@ public sealed class GameServerRuntime
             var spawns = BuildEncounterSpawns(entered.Events, targetScene, positions);
             if (spawns.Count > 0)
             {
-                var combat = CombatRules.StartCombat(updated, sessionContent, spawns);
+                var combat = this.StartCombatWithSurprise(updated, sessionContent, spawns);
                 if (combat.Success)
                 {
                     updated = ExplorationRules.ClearSpellPreparationWindows(updated with { ActiveCombat = combat.Combat, Rng = combat.Rng });

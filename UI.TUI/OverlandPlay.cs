@@ -748,8 +748,11 @@ internal static class LocalScenePresenter
 
     /// <summary>Builds the active-slice character grid and filtered overlay lists.</summary>
     /// <param name="snapshot">Local-scene snapshot.</param>
+    /// <param name="lastKnownMarkers">Optional client-local last-known enemy markers.</param>
     /// <returns>Projected grid and only active-slice entities.</returns>
-    public static LocalSceneSliceView BuildSliceView(GameSnapshotResponse snapshot)
+    public static LocalSceneSliceView BuildSliceView(
+        GameSnapshotResponse snapshot,
+        IReadOnlyList<LastKnownMarker>? lastKnownMarkers = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var activeZ = snapshot.ActiveZ;
@@ -825,6 +828,21 @@ internal static class LocalScenePresenter
                 }
 
                 enemyIndex++;
+            }
+
+            foreach (var marker in lastKnownMarkers ?? Array.Empty<LastKnownMarker>())
+            {
+                if (marker.Z != activeZ)
+                {
+                    continue;
+                }
+
+                if (marker.Y >= 0 && marker.Y < grid.Length &&
+                    marker.X >= 0 && marker.X < grid[marker.Y].Length &&
+                    grid[marker.Y][marker.X] != '@' && grid[marker.Y][marker.X] != '#')
+                {
+                    grid[marker.Y][marker.X] = '?';
+                }
             }
         }
 

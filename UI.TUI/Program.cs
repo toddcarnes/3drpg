@@ -141,6 +141,7 @@ internal sealed class TuiApplication
     private readonly string? savesPath;
     private readonly string? profilesPath;
     private readonly OverlandPlayController overlandController = new();
+    private readonly LocalSceneVisibilityMemory localVisibilityMemory = new();
     private readonly SaveStatusTracker saveStatus = new();
     private readonly List<GameChatMessageEvent> chatLog = new();
     private readonly HashSet<Guid> seenChatMessageIds = new();
@@ -4166,7 +4167,11 @@ internal sealed class TuiApplication
             var enemies = snapshot.Combat?.Combatants
                 .Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
                 .ToArray() ?? Array.Empty<GameCombatantSnapshotMessage>();
-            if (enemies.Length > 0 && (combatTargetId is null || enemies.All(enemy => enemy.Id != combatTargetId)))
+            if (enemies.Length == 0)
+            {
+                combatTargetId = null;
+            }
+            else if (combatTargetId is null || enemies.All(enemy => enemy.Id != combatTargetId))
             {
                 combatTargetId = enemies[0].Id;
             }
@@ -4839,6 +4844,26 @@ internal sealed class TuiApplication
                     else
                     {
                         log.Add(FormatGameError(search));
+                    }
+
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                case KeyActions.Hide:
+                    if (inCombat)
+                    {
+                        continue;
+                    }
+
+                    var hide = await this.client.SendAsync(new ExplorationHideRequest { PlayerId = this.playerId.Value, GameId = gameId });
+                    if (hide is GameActionResponse hideAction)
+                    {
+                        snapshot = hideAction.Snapshot;
+                        log.Add(hideAction.Message);
+                    }
+                    else
+                    {
+                        log.Add(FormatGameError(hide));
                     }
 
                     logScroll = 0;
@@ -6078,9 +6103,16 @@ internal sealed class TuiApplication
             parts.Add(lifeStatus);
         }
 
+        if (member.IsHidden)
+        {
+            parts.Add(member.HiddenCheckTotal is { } hiddenTotal ? $"Hidden (Stealth {hiddenTotal})" : "Hidden");
+        }
+
         if (member.ActiveEffects is { Length: > 0 })
         {
-            parts.AddRange(member.ActiveEffects.Select(effect => effect.Name));
+            parts.AddRange(member.ActiveEffects
+                .Where(effect => !member.IsHidden || !string.Equals(effect.Name, "Invisible", StringComparison.OrdinalIgnoreCase))
+                .Select(effect => effect.Name));
         }
 
         if (member.Exhaustion > 0)
@@ -6105,9 +6137,16 @@ internal sealed class TuiApplication
             parts.Add(lifeStatus);
         }
 
+        if (combatant.IsHidden)
+        {
+            parts.Add(combatant.HiddenCheckTotal is { } hiddenTotal ? $"Hidden (Stealth {hiddenTotal})" : "Hidden");
+        }
+
         if (combatant.ActiveEffects is { Length: > 0 })
         {
-            parts.AddRange(combatant.ActiveEffects.Select(effect => effect.Name));
+            parts.AddRange(combatant.ActiveEffects
+                .Where(effect => !combatant.IsHidden || !string.Equals(effect.Name, "Invisible", StringComparison.OrdinalIgnoreCase))
+                .Select(effect => effect.Name));
         }
 
         if (!string.IsNullOrWhiteSpace(combatant.ConcentrationSpellName))
@@ -7263,6 +7302,7 @@ internal sealed class TuiApplication
             ("dash", "Dash", CombatUiText.DescribeSpecialAction("dash")),
             ("dodge", "Dodge", CombatUiText.DescribeSpecialAction("dodge")),
             ("disengage", "Disengage", CombatUiText.DescribeSpecialAction("disengage")),
+            ("hide", "Hide", CombatUiText.DescribeSpecialAction("hide")),
         };
         var activeCombatant = snapshot.Combat?.Combatants.FirstOrDefault(combatant => combatant.IsCurrentTurn);
         var eligibleAllies = activeCombatant is null
@@ -7291,7 +7331,7 @@ internal sealed class TuiApplication
             actionSpecs.Add(("grapple", "Grapple Target", CombatUiText.DescribeSpecialAction("grapple")));
         }
 
-        actionSpecs.Add(("search", "Search Area", "Use a Wisdom skill (Insight/Medicine/Perception/Survival) to find hidden traps and secret doors."));
+        actionSpecs.Add(("search", "Search Area", "Use a Wisdom skill (Insight/Medicine/Perception/Survival) to find hidden traps, secret doors, and hidden creatures."));
         actionSpecs.Add(("study", "Study Target", "Use an Intelligence skill (Arcana/History/Investigation/Nature/Religion) to analyze a target (DC 15)."));
         var utilizeOptions = BuildUtilizeObjectOptions(snapshot, activeCombatant);
         actionSpecs.Add(("utilize", "Utilize Object", "Use a nearby door, detected trap, or ground loot."));
@@ -12398,6 +12438,9 @@ internal sealed class TuiApplication
         var controlledPartyMember = snapshot.ActiveParty.FirstOrDefault(member =>
             this.playerId is { } ownerId && member.OwnerId == ownerId)
             ?? snapshot.ActiveParty.FirstOrDefault();
+        var lastKnownMarkers = isOverland
+            ? Array.Empty<LastKnownMarker>()
+            : this.localVisibilityMemory.Update(snapshot);
         var hotbarCharacterId = characterDetail?.CharacterId ?? controlledPartyMember?.CharacterId;
         var hotbarSlots = hotbarCharacterId is { } hotbarCharacter
             ? HotbarRules.GetSlots(this.settings, hotbarCharacter)
@@ -12581,7 +12624,7 @@ internal sealed class TuiApplication
         }
         else
         {
-            sliceView = LocalScenePresenter.BuildSliceView(snapshot);
+            sliceView = LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers);
             var grid = sliceView.Grid;
             if (this.mapRenderMode != MapRenderMode.ClassicAscii && this.dawnLikeRenderer is not null)
             {
@@ -12616,6 +12659,7 @@ internal sealed class TuiApplication
                                 '*' => "bold orange1",
                                 '+' => "yellow",
                                 '$' => "bold gold1",
+                                '?' => "grey",
                                 '\'' => "green",
                                 'x' => "green",
                                 '<' or '^' or 'H' => "bold cyan",
@@ -12644,8 +12688,8 @@ internal sealed class TuiApplication
             Header = new PanelHeader(isOverland
                 ? "OVERLAND MAP  -  @ party  ! tracked quest  S settlement  C camp  D dungeon  R ruin  V cave  + shrine  * landmark  ~ water  \" forest  ^ hills  = bridge  r river  - road"
                 : combat is null
-                    ? $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap  |  {LocalScenePresenter.BuildConnectorLegend()}"
-                    : $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  $ loot  a-z enemies"),
+                    ? $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  N npc  M merchant  > exit  $ loot  + door  ! trap  ? last known  |  {LocalScenePresenter.BuildConnectorLegend()}"
+                    : $"MAP ({renderModeTag})  -  Slice Z={snapshot.ActiveZ}  -  @ party  $ loot  a-z enemies  ? last known"),
             Border = BoxBorder.Rounded,
             BorderStyle = this.ThemeBorder(Color.Grey),
             Expand = true,
@@ -12883,7 +12927,7 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
             actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
             actionLines.Add($"Attack target: {this.KeyLabel(KeyActions.Attack)} or Enter");
-            actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Help/Shove/Grapple/Ready/Search/Study/Utilize)");
+            actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Hide/Help/Shove/Grapple/Ready/Search/Study/Utilize)");
             actionLines.Add($"Bonus action: {this.KeyLabel(KeyActions.BonusAction)}  |  Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}");
             actionLines.Add($"Cycle target: {this.KeyLabel(KeyActions.CycleTarget)}  |  Tactical Preview: {this.KeyLabel(KeyActions.CombatPreview)}");
             actionLines.Add($"End turn: {this.KeyLabel(KeyActions.EndTurn)}");
@@ -12893,11 +12937,11 @@ internal sealed class TuiApplication
         }
         else
         {
-            var localSlice = sliceView ?? LocalScenePresenter.BuildSliceView(snapshot);
+            var localSlice = sliceView ?? LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers);
             actionLines.Add("[bold yellow]EXPLORATION[/]");
             actionLines.Add(string.Empty);
             actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
-            actionLines.Add($"Interact with door: {this.KeyLabel(KeyActions.DoorInteraction)}  |  Trap: {this.KeyLabel(KeyActions.TrapInteraction)}  |  Search: {this.KeyLabel(KeyActions.Search)}");
+            actionLines.Add($"Interact with door: {this.KeyLabel(KeyActions.DoorInteraction)}  |  Trap: {this.KeyLabel(KeyActions.TrapInteraction)}  |  Search: {this.KeyLabel(KeyActions.Search)}  |  Hide: {this.KeyLabel(KeyActions.Hide)}");
             actionLines.Add($"Talk: {this.KeyLabel(KeyActions.Talk)}  |  Shop: {this.KeyLabel(KeyActions.Shop)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}  |  Rest: {this.KeyLabel(KeyActions.Rest)}  |  Save: {this.KeyLabel(KeyActions.Save)}");
             actionLines.Add($"Loot: {this.KeyLabel(KeyActions.Loot)}  |  Level Up: {this.KeyLabel(KeyActions.LevelUp)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Export: {this.KeyLabel(KeyActions.Export)}");
@@ -12994,7 +13038,7 @@ internal sealed class TuiApplication
                 }
             }
 
-            commandText = $"[bold]Explore[/]: [[WASD]] Move [[{this.KeyLabel(KeyActions.Talk)}]] Talk [[{this.KeyLabel(KeyActions.Shop)}]] Shop [[{this.KeyLabel(KeyActions.TravelExit)}]] Travel [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Factions)}]] Factions [[{this.KeyLabel(KeyActions.DoorInteraction)}]] Door [[{this.KeyLabel(KeyActions.Search)}]] Search [[{this.KeyLabel(KeyActions.Rest)}]] Rest [[{this.KeyLabel(KeyActions.CharacterSheet)}]] Sheet [[{this.KeyLabel(KeyActions.Inventory)}]] Inv [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
+            commandText = $"[bold]Explore[/]: [[WASD]] Move [[{this.KeyLabel(KeyActions.Talk)}]] Talk [[{this.KeyLabel(KeyActions.Shop)}]] Shop [[{this.KeyLabel(KeyActions.TravelExit)}]] Travel [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Factions)}]] Factions [[{this.KeyLabel(KeyActions.DoorInteraction)}]] Door [[{this.KeyLabel(KeyActions.Search)}]] Search [[{this.KeyLabel(KeyActions.Hide)}]] Hide [[{this.KeyLabel(KeyActions.Rest)}]] Rest [[{this.KeyLabel(KeyActions.CharacterSheet)}]] Sheet [[{this.KeyLabel(KeyActions.Inventory)}]] Inv [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
 
         var actionContent = string.Join('\n', this.settings.CompactLayout

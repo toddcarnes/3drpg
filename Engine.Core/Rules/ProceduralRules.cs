@@ -254,7 +254,7 @@ public static class ProceduralRules
             return true;
         }
 
-        return !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, pos.X, pos.Y, pos.Z));
+        return !ExplorationRules.IsBlockingTerrain(scene, pos.X, pos.Y, pos.Z);
     }
 
     private static HashSet<GridPosition> ComputeReachable3DCells(SceneDefinition scene, GridPosition start)

@@ -651,6 +651,7 @@ internal static class CombatUiText
         "dash" => "Gain extra movement equal to your Speed for the current turn.",
         "dodge" => "Until your next turn, attacks against you have Disadvantage.",
         "disengage" => "Take the Disengage action. Your movement does not provoke Opportunity Attacks this turn.",
+        "hide" => "Make a DC 15 Dexterity (Stealth) check while concealed or behind cover and out of enemy line of sight to become Hidden.",
         "help" => "Grant an ally Advantage on their next attack roll.",
         "shove" => "Use an Unarmed Strike to push the target 5 feet away or knock it Prone.",
         "grapple" => "Use an Unarmed Strike to impose the Grappled condition (Speed becomes 0).",

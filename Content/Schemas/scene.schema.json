@@ -3,7 +3,7 @@
   "$id": "https://3drpg.dev/schemas/scene.schema.json",
   "title": "Scene Definition",
   "type": "object",
-  "required": ["id", "name", "description", "width", "height", "layers", "terrainLegend", "lights", "doors", "trapIds", "triggers"],
+  "required": ["id", "name", "description", "width", "height", "layers", "terrainLegend", "terrainRules", "lights", "doors", "trapIds", "triggers"],
   "properties": {
     "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
     "name": { "type": "string", "minLength": 1 },
@@ -73,6 +73,19 @@
       }
     },
     "terrainLegend": { "type": "object", "additionalProperties": { "type": "string" } },
+    "terrainRules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["blocksMovement", "blocksSight", "providesConcealment"],
+        "properties": {
+          "blocksMovement": { "type": "boolean" },
+          "blocksSight": { "type": "boolean" },
+          "providesConcealment": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    },
     "lights": {
       "type": "array",
       "items": {

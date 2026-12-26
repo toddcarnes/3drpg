@@ -35,6 +35,7 @@ public static partial class CombatRules
         var rng = gameState.Rng;
         var events = new List<CombatEvent>();
         var combatants = new Dictionary<Guid, CombatantState>();
+        var surprisedIds = new List<Guid>();
         var playerIds = gameState.Party.Active.Count > 0
             ? gameState.Party.Active.Select(m => m.CharacterId).ToArray()
             : gameState.Characters.Keys.ToArray();
@@ -47,6 +48,11 @@ public static partial class CombatRules
 
             var combatant = BuildPlayerCombatant(character, content, gameState.Exploration);
             var isSurprised = surprised is not null && surprised.TryGetValue(characterId, out var flag) && flag;
+            if (isSurprised)
+            {
+                surprisedIds.Add(combatant.Id);
+            }
+
             var dexModifier = character.AbilityScores.Modifier(Ability.Dexterity);
             var (roll, nextRng) = rng.RollD20(isSurprised ? AdvantageState.Disadvantage : AdvantageState.Normal, dexModifier - (character.Exhaustion * 2));
             rng = nextRng;
@@ -63,6 +69,11 @@ public static partial class CombatRules
             }
 
             var combatant = BuildMonsterCombatant(monster, spawn);
+            if (spawn.Surprised == true)
+            {
+                surprisedIds.Add(combatant.Id);
+            }
+
             var dexModifier = monster.AbilityScores.Modifier(Ability.Dexterity);
             var (roll, nextRng) = rng.RollD20(spawn.Surprised == true ? AdvantageState.Disadvantage : AdvantageState.Normal, dexModifier);
             rng = nextRng;
@@ -85,6 +96,19 @@ public static partial class CombatRules
         var allowances = combatants.Keys.ToDictionary(id => id, _ => CombatantAllowances.None with { Reactions = 1 });
         var firstActor = combatants[ordered[0]];
         allowances[firstActor.Id] = CombatantAllowances.ForTurn(EffectiveSpeed(firstActor, content));
+        var hidden = new Dictionary<Guid, HiddenCreatureState>();
+        if (gameState.Exploration is not null)
+        {
+            foreach (var pair in gameState.Exploration.HiddenStates)
+            {
+                if (combatants.TryGetValue(pair.Key, out var hiddenCombatant))
+                {
+                    hidden[pair.Key] = pair.Value;
+                    combatants[pair.Key] = StealthRules.ApplyHiddenEffect(hiddenCombatant);
+                }
+            }
+        }
+
         var combat = new CombatState(Guid.NewGuid())
         {
             SceneId = gameState.CurrentSceneId,
@@ -93,7 +117,14 @@ public static partial class CombatRules
             Combatants = combatants,
             Allowances = allowances,
             Phase = CombatPhase.Active,
+            HiddenCreatures = hidden,
+            SurprisedCombatantIds = surprisedIds,
         };
+        var activeScene = !string.IsNullOrWhiteSpace(gameState.CurrentSceneId) &&
+            content.Scenes.TryGetValue(gameState.CurrentSceneId, out var startScene)
+            ? startScene
+            : null;
+        combat = StealthRules.RefreshCombatHidden(combat, activeScene, content, gameState.Exploration);
         combat = CheckCombatEnd(combat);
         events.Add(new CombatEvent("combat_started", firstActor.Id, null, null, ordered.Length.ToString(CultureInfo.InvariantCulture)));
         return new CombatStartResult(combat, rng, true, null, events);
@@ -171,6 +202,7 @@ public static partial class CombatRules
             CombatActionKind.Grapple => ResolveGrappleOrShove(state, actor, action, context, rng, prone: false),
             CombatActionKind.Shove => ResolveGrappleOrShove(state, actor, action, context, rng, prone: true),
             CombatActionKind.CastSpell => ResolveCastSpell(state, actor, action, context, rng),
+            CombatActionKind.Hide => ResolveHide(state, actor, context, rng),
             CombatActionKind.Ready => ResolveReady(state, actor, action, context, rng),
             CombatActionKind.Search => ResolveSearch(state, actor, action, context, rng),
             CombatActionKind.Study => ResolveStudy(state, actor, action, context, rng),
@@ -178,9 +210,38 @@ public static partial class CombatRules
             CombatActionKind.UseOption => ResolveUseOption(state, actor, action, context, rng),
             _ => Fail(state, rng, "Unsupported combat action."),
         };
+        result = FinalizeVisibilityAfterAction(result, action, actor, context);
         return result.Success && result.State.Phase == CombatPhase.Active && result.State.PendingReactions.Count == 0
             ? OpenReadyWindowsAfterResolution(previousState, result, context)
             : result;
+    }
+
+    private static CombatResult FinalizeVisibilityAfterAction(
+        CombatResult result,
+        CombatAction action,
+        CombatantState actor,
+        CombatContext context)
+    {
+        if (!result.Success)
+        {
+            return result;
+        }
+
+        var state = result.State;
+        var events = result.Events?.ToList() ?? new List<CombatEvent>();
+        var endsHidden = action.Kind == CombatActionKind.Attack ||
+            (action.Kind == CombatActionKind.CastSpell &&
+             !string.IsNullOrWhiteSpace(action.SpellId) &&
+             context.Content.Spells.TryGetValue(action.SpellId, out var spell) &&
+             spell.Components.Verbal);
+        if (endsHidden && state.HiddenStates.ContainsKey(actor.Id))
+        {
+            state = StealthRules.ClearCombatHidden(state, actor.Id);
+            events.Add(new CombatEvent("hidden_ended", actor.Id, null, null, action.Kind == CombatActionKind.Attack ? "attack" : "verbal-spell"));
+        }
+
+        state = StealthRules.RefreshCombatHidden(state, context.Scene, context.Content, context.Exploration);
+        return result with { State = state, Events = events };
     }
 
     /// <summary>
@@ -1079,6 +1140,78 @@ public static partial class CombatRules
         return new CombatResult(state, rng, true, null, events);
     }
 
+    private static CombatResult ResolveHide(
+        CombatState state,
+        CombatantState actor,
+        CombatContext context,
+        RngState rng)
+    {
+        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.Actions < 1)
+        {
+            return Fail(state, rng, "No Action remaining.");
+        }
+
+        if (actor.Character is null)
+        {
+            return Fail(state, rng, "Only characters can hide.");
+        }
+
+        if (state.HiddenStates.ContainsKey(actor.Id))
+        {
+            return Fail(state, rng, "You are already hidden.");
+        }
+
+        if (context.Scene is null)
+        {
+            return Fail(state, rng, "No active scene to hide in.");
+        }
+
+        var doors = context.Exploration?.Doors ?? new Dictionary<string, DoorRuntimeState>();
+        var hostiles = state.Combatants.Values
+            .Where(other =>
+                other.Id != actor.Id &&
+                !other.IsDead &&
+                other.Hp > 0 &&
+                !string.Equals(other.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+            .Select(other => other.Position)
+            .ToArray();
+        var eligibility = StealthRules.CheckHideEligibility(context.Scene, context.Content, doors, actor.Position, hostiles);
+        if (!eligibility.Allowed)
+        {
+            return Fail(state, rng, eligibility.Reason ?? "You cannot hide here.");
+        }
+
+        state = WithAllowances(state, actor.Id, allowances with { Actions = allowances.Actions - 1 });
+        var check = StealthRules.RollCharacterStealth(actor.Character, context.Content, rng);
+        rng = check.NextRngState;
+        var events = new List<CombatEvent>
+        {
+            new("skill_check", actor.Id, null, check.Total, $"{SkillIds.Stealth}:{StealthRules.HideDc}:{(check.Success ? "success" : "failure")}"),
+        };
+        if (!check.Success)
+        {
+            events.Add(new CombatEvent("hide_failed", actor.Id, null, check.Total, "check"));
+            return new CombatResult(state, rng, true, null, events);
+        }
+
+        var noticed = state.Combatants.Values.Any(other =>
+            other.Id != actor.Id &&
+            !other.IsDead &&
+            other.Hp > 0 &&
+            !string.Equals(other.Team, actor.Team, StringComparison.OrdinalIgnoreCase) &&
+            StealthRules.GetCombatantPassivePerception(other, context.Content) >= check.Total);
+        if (noticed)
+        {
+            events.Add(new CombatEvent("hide_failed", actor.Id, null, check.Total, "noticed"));
+            return new CombatResult(state, rng, true, null, events);
+        }
+
+        state = state.WithHiddenCreature(actor.Id, check.Total);
+        state = state.WithCombatant(StealthRules.ApplyHiddenEffect(state.Combatants[actor.Id]));
+        events.Add(new CombatEvent("hidden", actor.Id, null, check.Total, "hidden"));
+        return new CombatResult(state, rng, true, null, events);
+    }
+
     private static CombatResult ResolveMove(
         CombatState state,
         CombatantState actor,
@@ -1107,13 +1240,9 @@ public static partial class CombatRules
             return Fail(state, rng, "Destination is the current position.");
         }
 
-        if (context.Scene is not null)
+        if (context.Scene is not null && ExplorationRules.IsBlockingTerrain(context.Scene, destination.X, destination.Y, destination.Z))
         {
-            var terrain = ExplorationRules.GetCellTerrain(context.Scene, destination.X, destination.Y, destination.Z);
-            if (ExplorationRules.IsBlockingTerrain(terrain))
-            {
-                return Fail(state, rng, "Destination is blocked.");
-            }
+            return Fail(state, rng, "Destination is blocked.");
         }
 
         var occupied = state.Combatants.Values.Any(c =>
@@ -2017,7 +2146,7 @@ public static partial class CombatRules
                             var next = new GridPosition(pos.X + dx, pos.Y + dy, pos.Z);
                             var blockedByScene = context.Scene is { } sc &&
                                 (next.X < 0 || next.Y < 0 || next.X >= sc.Width || next.Y >= sc.Height ||
-                                 ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(sc, next.X, next.Y, next.Z)));
+                                 ExplorationRules.IsBlockingTerrain(sc, next.X, next.Y, next.Z));
                             var occupied = state.Combatants.Values.Any(c =>
                                 c.Id != target.Id && !c.IsDead && c.Hp > 0 && c.Position.X == next.X && c.Position.Y == next.Y && c.Position.Z == next.Z);
                             if (blockedByScene || occupied)

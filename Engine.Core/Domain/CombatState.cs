@@ -386,6 +386,9 @@ public enum CombatActionKind
     /// <summary>Ready an action or movement for a perceivable trigger.</summary>
     Ready,
 
+    /// <summary>Hide using Dexterity (Stealth) against DC 15.</summary>
+    Hide,
+
     /// <summary>Search the scene for hidden features using a Wisdom skill.</summary>
     Search,
 
@@ -571,6 +574,15 @@ public sealed record CombatState(Guid CombatId)
     /// <summary>Gets persisted pending reaction stack; the last entry is the active/top frame.</summary>
     public IReadOnlyList<PendingReaction> PendingReactions { get; init; } = Array.Empty<PendingReaction>();
 
+    /// <summary>Gets persisted hidden combatant states keyed by combatant id.</summary>
+    public IReadOnlyDictionary<Guid, HiddenCreatureState> HiddenCreatures { get; init; } = new Dictionary<Guid, HiddenCreatureState>();
+
+    /// <summary>Gets combatants that were surprised when combat started.</summary>
+    public IReadOnlyList<Guid> SurprisedCombatantIds { get; init; } = Array.Empty<Guid>();
+
+    /// <summary>Gets hidden combatant states as a non-null map.</summary>
+    public IReadOnlyDictionary<Guid, HiddenCreatureState> HiddenStates => this.HiddenCreatures ?? new Dictionary<Guid, HiddenCreatureState>();
+
     /// <summary>Gets the active pending reaction window when the top frame has a current reactor.</summary>
     public PendingReaction? TopPendingReaction
     {
@@ -619,5 +631,41 @@ public static class CombatStateExtensions
             [combatant.Id] = combatant,
         };
         return state with { Combatants = combatants };
+    }
+
+    /// <summary>
+    /// Sets a combatant's persisted Hidden state.
+    /// </summary>
+    /// <param name="state">Combat state.</param>
+    /// <param name="creatureId">Combatant id.</param>
+    /// <param name="checkTotal">Stealth check total.</param>
+    /// <returns>Updated combat state.</returns>
+    public static CombatState WithHiddenCreature(this CombatState state, Guid creatureId, int checkTotal)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        var hidden = new Dictionary<Guid, HiddenCreatureState>(state.HiddenStates)
+        {
+            [creatureId] = new HiddenCreatureState(creatureId, checkTotal),
+        };
+        return state with { HiddenCreatures = hidden };
+    }
+
+    /// <summary>
+    /// Clears a combatant's persisted Hidden state.
+    /// </summary>
+    /// <param name="state">Combat state.</param>
+    /// <param name="creatureId">Combatant id.</param>
+    /// <returns>Updated combat state.</returns>
+    public static CombatState WithoutHiddenCreature(this CombatState state, Guid creatureId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        if (!state.HiddenStates.ContainsKey(creatureId))
+        {
+            return state;
+        }
+
+        var hidden = new Dictionary<Guid, HiddenCreatureState>(state.HiddenStates);
+        hidden.Remove(creatureId);
+        return state with { HiddenCreatures = hidden };
     }
 }

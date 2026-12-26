@@ -186,9 +186,9 @@ public sealed class SettlementGeneratorTests
         Assert.Contains(scene.VerticalConnectors!, c => c.From.Z == 1 && c.To.Z == 2);
 
         // Verify battlement walkway above the South Gatehouse (17, 23, 1) and lookout post on Z=2 are walkable
-        Assert.False(ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, 17, 23, 1)));
+        Assert.False(ExplorationRules.IsBlockingTerrain(scene, 17, 23, 1));
         var firstTower = watchtowers[0];
-        Assert.False(ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, firstTower.X + 2, firstTower.Y + 2, 2)));
+        Assert.False(ExplorationRules.IsBlockingTerrain(scene, firstTower.X + 2, firstTower.Y + 2, 2));
 
         // Verify 3D reachability from SpawnPosition (Z=0) -> Watchtower (Z=0->1) -> South Gatehouse Battlement (17,23,1) and Z=2 Lookout
         var openDoors = scene.Doors.ToDictionary(d => d.Id, d => new DoorRuntimeState(d.Id, Open: !d.Locked, Discovered: true, Unlocked: !d.Locked));

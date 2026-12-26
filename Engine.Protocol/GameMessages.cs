@@ -79,6 +79,19 @@ public sealed class ExplorationSearchRequest
     public Guid GameId { get; set; }
 }
 
+/// <summary>Request attempting the Hide action in exploration.</summary>
+[MessagePackObject]
+public sealed class ExplorationHideRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+}
+
 /// <summary>Request interacting with a scene door.</summary>
 [MessagePackObject]
 public sealed class ExplorationDoorActionRequest
@@ -310,6 +323,14 @@ public sealed class GamePartyMemberSnapshotMessage
     /// <summary>Gets or sets death save failures.</summary>
     [Key(24)]
     public int DeathSaveFailures { get; set; }
+
+    /// <summary>Gets or sets whether this party member is Hidden.</summary>
+    [Key(25)]
+    public bool IsHidden { get; set; }
+
+    /// <summary>Gets or sets the Hidden Stealth check total when visible to its owning player.</summary>
+    [Key(26)]
+    public int? HiddenCheckTotal { get; set; }
 }
 
 /// <summary>Authoritative game snapshot for the TUI game screen.</summary>
@@ -743,7 +764,7 @@ public sealed class CombatSpecialActionRequest
     [Key(1)]
     public Guid GameId { get; set; }
 
-    /// <summary>Gets or sets action: dash, dodge, disengage, help, shove, or grapple.</summary>
+    /// <summary>Gets or sets action: dash, dodge, disengage, help, shove, grapple, hide, search, study, or utilize.</summary>
     [Key(2)]
     public string Action { get; set; } = string.Empty;
 
@@ -1018,6 +1039,14 @@ public sealed class GameCombatantSnapshotMessage
     /// <summary>Gets or sets the combatant's readied action summary, if any.</summary>
     [Key(30)]
     public GameReadiedActionMessage? ReadiedAction { get; set; }
+
+    /// <summary>Gets or sets whether this combatant is Hidden.</summary>
+    [Key(31)]
+    public bool IsHidden { get; set; }
+
+    /// <summary>Gets or sets the Hidden Stealth check total when visible to its owning player.</summary>
+    [Key(32)]
+    public int? HiddenCheckTotal { get; set; }
 }
 
 /// <summary>Presentation summary of a combatant's readied action.</summary>

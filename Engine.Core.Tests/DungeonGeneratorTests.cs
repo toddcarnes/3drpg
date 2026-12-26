@@ -345,7 +345,15 @@ public sealed class DungeonGeneratorTests
             EncounterTableId: "ruin-undead",
             Triggers: new[] { new SceneTrigger("exit-west", "enter_cell", "exit_to_overland", null, exitPos.X, exitPos.Y, 0) },
             TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: connectors);
+            VerticalConnectors: connectors,
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["."] = new(false, false, false),
+                ["#"] = new(true, true, false),
+                ["+"] = new(false, false, false),
+                [">"] = new(false, false, false),
+                [" "] = new(true, true, false),
+            });
 
         var rooms = new List<SiteRoom>
         {

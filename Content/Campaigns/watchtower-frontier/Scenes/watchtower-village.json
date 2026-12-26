@@ -29,6 +29,11 @@
     ".": "floor",
     "L": "floor"
   },
+  "terrainRules": {
+    "#": { "blocksMovement": true, "blocksSight": true, "providesConcealment": false },
+    ".": { "blocksMovement": false, "blocksSight": false, "providesConcealment": false },
+    "L": { "blocksMovement": false, "blocksSight": false, "providesConcealment": false }
+  },
   "lights": [
     {
       "lightSourceId": "torch",

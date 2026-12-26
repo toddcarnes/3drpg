@@ -80,6 +80,12 @@ public sealed class SceneProjectionTests
                 new VerticalConnector("stairs-1", VerticalConnectorKind.Stairs, new GridPosition(1, 1, 0), new GridPosition(1, 1, 1), Bidirectional: true),
                 new VerticalConnector("ladder-1", VerticalConnectorKind.Ladder, new GridPosition(1, 3, 0), new GridPosition(1, 3, 1), Bidirectional: true, ClimbDC: 10),
                 new VerticalConnector("chute-1", VerticalConnectorKind.Chute, new GridPosition(3, 3, 1), new GridPosition(3, 3, 0), Bidirectional: false),
+            },
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["#"] = new(true, true, false),
+                ["."] = new(false, false, false),
+                [" "] = new(true, true, false),
             });
     }
 

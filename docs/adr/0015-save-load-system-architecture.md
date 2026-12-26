@@ -95,3 +95,7 @@ The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations,
 ## Addendum (#92 — Save Schema v8 & Interrupted Combat Resolution)
 
 - **Save schema v8**: `CombatantDto` persists `ReadiedAction` (trigger spec, payload, effective slot level) and `CombatDto` persists the full `PendingReactions` stack (window ids, kinds, trigger summaries/subjects, current/remaining reactors, and suspended move/readied-move steps). `SaveCodec.CurrentSchemaVersion` is now `8`; older snapshots are rejected without upcasters. Saves remain allowed during `AwaitingReaction` and restore the exact paused window.
+
+## Addendum (#71 - Save Schema v10 & Hidden/Surprise State)
+
+- **Save schema v10**: `CombatDto` and `ExplorationDto` persist `HiddenCreatures` (`HiddenCreatureDto { CreatureId, CheckTotal }`), and `CombatDto` persists `SurprisedCombatantIds` for per-observer surprise notices; `SaveCodec.CurrentSchemaVersion` is now **10** with older snapshots rejected without upcasters. Hidden state survives exploration/combat transitions and save/load, clearing on scene changes or Hide-ending rules. This follows v9 option state from ADR 0013.

@@ -1111,6 +1111,15 @@ public sealed record SceneTrigger(string Id, string Event, string Effect, string
 /// <param name="Z">Vertical elevation layer index.</param>
 public sealed record SceneTrapPlacement(string TrapId, int X, int Y, int Z = 0);
 
+/// <summary>Movement, sight, and concealment rules for one scene terrain token.</summary>
+/// <param name="BlocksMovement">Whether creatures cannot enter the cell.</param>
+/// <param name="BlocksSight">Whether the cell blocks line-of-sight rays.</param>
+/// <param name="ProvidesConcealment">Whether a creature in the cell can use the Hide action.</param>
+public sealed record TerrainRuleDefinition(
+    bool BlocksMovement = false,
+    bool BlocksSight = false,
+    bool ProvidesConcealment = false);
+
 public sealed record SceneDefinition(
     string Id,
     string Name,
@@ -1125,7 +1134,8 @@ public sealed record SceneDefinition(
     string? EncounterTableId,
     IReadOnlyList<SceneTrigger> Triggers,
     IReadOnlyList<SceneTrapPlacement>? TrapPlacements = null,
-    IReadOnlyList<VerticalConnector>? VerticalConnectors = null)
+    IReadOnlyList<VerticalConnector>? VerticalConnectors = null,
+    IReadOnlyDictionary<string, TerrainRuleDefinition>? TerrainRules = null)
     : ContentDefinition(Id, Name, Description)
 {
     /// <summary>Default vertical spacing in feet between adjacent elevation layers.</summary>

@@ -205,7 +205,7 @@ internal static class TuiHelpSurface
             case TuiHelpContext.LocalScene:
                 lines.Add("EXPLORATION (LOCAL SCENE)");
                 lines.Add($"  Move: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
-                lines.Add($"  Door: {bindings.FormatKey(KeyActions.DoorInteraction)}  Trap: {bindings.FormatKey(KeyActions.TrapInteraction)}  Search: {bindings.FormatKey(KeyActions.Search)}  Talk: {bindings.FormatKey(KeyActions.Talk)}");
+                lines.Add($"  Door: {bindings.FormatKey(KeyActions.DoorInteraction)}  Trap: {bindings.FormatKey(KeyActions.TrapInteraction)}  Search: {bindings.FormatKey(KeyActions.Search)}  Hide: {bindings.FormatKey(KeyActions.Hide)}  Talk: {bindings.FormatKey(KeyActions.Talk)}");
                 lines.Add($"  Shop: {bindings.FormatKey(KeyActions.Shop)}  Travel: {bindings.FormatKey(KeyActions.TravelExit)}  Loot: {bindings.FormatKey(KeyActions.Loot)}  Rest: {bindings.FormatKey(KeyActions.Rest)}");
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Level Up: {bindings.FormatKey(KeyActions.LevelUp)}");
                 lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
@@ -217,7 +217,7 @@ internal static class TuiHelpSurface
                 lines.Add("COMBAT");
                 lines.Add($"  Move: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
                 lines.Add($"  Attack: {bindings.FormatKey(KeyActions.Attack)} or Enter (fixed alias)  Cycle Target: {bindings.FormatKey(KeyActions.CycleTarget)}");
-                lines.Add($"  Action: {bindings.FormatKey(KeyActions.CombatAction)}  Bonus Action: {bindings.FormatKey(KeyActions.BonusAction)}  End Turn: {bindings.FormatKey(KeyActions.EndTurn)}");
+                lines.Add($"  Action: {bindings.FormatKey(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Hide/Help/Shove/Grapple/Ready/Search/Study/Utilize)  Bonus Action: {bindings.FormatKey(KeyActions.BonusAction)}  End Turn: {bindings.FormatKey(KeyActions.EndTurn)}");
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}");
                 lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Journal: {bindings.FormatKey(KeyActions.Journal)}  Save: {bindings.FormatKey(KeyActions.Save)}");
@@ -293,6 +293,7 @@ internal static class TuiOnboardingText
             "The pause menu can Save Game, open Settings/Help, or Leave Game safely (autosave/exit safety).",
             "Use the ACTIONS panel for current controls; arrow keys or WASD move in local scenes and overland.",
             "Assign usable items or castable spells to hotbar digits 0-9 from Inventory, Spellbook, or Pause > Hotbar.",
+            "Hide in exploration (H) or combat (Combat Actions) when concealed or behind cover; hidden enemies appear as dim ? last-known markers.",
             $"Open in-game chat with {bindings.FormatKey(KeyActions.OpenChat)} (Party text, /w Name message whisper, /help commands).",
             "Your character is saved to the vault and game progress autosaves as you play. Defeat is never saved; the host can retry from the latest checkpoint.",
         };
@@ -325,7 +326,7 @@ internal static class TuiOnboardingText
 
         lines.Add("Controls:");
         lines.Add($"  Move: arrows or {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)}");
-        lines.Add($"  Talk: {bindings.FormatKey(KeyActions.Talk)} | Shop: {bindings.FormatKey(KeyActions.Shop)} | Search: {bindings.FormatKey(KeyActions.Search)} | Rest: {bindings.FormatKey(KeyActions.Rest)}");
+        lines.Add($"  Talk: {bindings.FormatKey(KeyActions.Talk)} | Shop: {bindings.FormatKey(KeyActions.Shop)} | Search: {bindings.FormatKey(KeyActions.Search)} | Hide: {bindings.FormatKey(KeyActions.Hide)} | Rest: {bindings.FormatKey(KeyActions.Rest)}");
         lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)} | Door: {bindings.FormatKey(KeyActions.DoorInteraction)} | Travel: {bindings.FormatKey(KeyActions.TravelExit)} | Help: {bindings.FormatKey(KeyActions.Help)} or F1");
         lines.Add("In combat: Space/Enter attacks, Z casts, X opens Combat Actions, E ends your turn, H shows tactical preview.");
         return lines;

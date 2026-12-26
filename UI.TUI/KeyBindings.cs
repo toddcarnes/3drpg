@@ -121,6 +121,9 @@ internal static class KeyActions
     /// <summary>Search the current area.</summary>
     public const string Search = "search";
 
+    /// <summary>Hide in exploration using Dexterity (Stealth).</summary>
+    public const string Hide = "hide";
+
     /// <summary>Open the character sheet.</summary>
     public const string CharacterSheet = "character_sheet";
 
@@ -175,6 +178,7 @@ internal static class KeyActions
         new KeyActionDefinition(DoorInteraction, "Interact with Door", "Exploration", KeyContext.LocalScene, "E"),
         new KeyActionDefinition(TrapInteraction, "Disarm Trap", "Exploration", LocalAndCombat, "T"),
         new KeyActionDefinition(Search, "Search Area", "Exploration", LocalAndCombat, "F"),
+        new KeyActionDefinition(Hide, "Hide", "Exploration", KeyContext.LocalScene, "H"),
         new KeyActionDefinition(Loot, "Pick Up Loot", "Exploration", LocalAndCombat, "G"),
         new KeyActionDefinition(LevelUp, "Level Up", "Exploration", LocalAndCombat, "L"),
         new KeyActionDefinition(Rest, "Rest", "Exploration", LocalAndCombat, "R"),

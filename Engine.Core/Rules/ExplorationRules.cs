@@ -437,14 +437,60 @@ public static class ExplorationRules
     }
 
     /// <summary>
-    /// Checks whether a terrain name blocks movement and sight.
+    /// Gets the authored terrain rule for a scene cell.
     /// </summary>
-    /// <param name="terrain">Terrain name.</param>
-    /// <returns>True for blocking terrain.</returns>
-    public static bool IsBlockingTerrain(string terrain)
-        => terrain.Contains("wall", StringComparison.OrdinalIgnoreCase)
-            || terrain.Contains("out-of-bounds", StringComparison.OrdinalIgnoreCase)
-            || terrain.Contains("void", StringComparison.OrdinalIgnoreCase);
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="x">Grid X coordinate.</param>
+    /// <param name="y">Grid Y coordinate.</param>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>Terrain rule (out-of-bounds cells block movement and sight).</returns>
+    public static TerrainRuleDefinition GetCellTerrainRule(SceneDefinition scene, int x, int y, int z = 0)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        var layer = scene.GetLayer(z);
+        if (layer is null || x < 0 || y < 0 || y >= layer.TerrainRows.Count || x >= layer.TerrainRows[y].Length)
+        {
+            return new TerrainRuleDefinition(BlocksMovement: true, BlocksSight: true);
+        }
+
+        var token = layer.TerrainRows[y][x].ToString();
+        return scene.TerrainRules is not null && scene.TerrainRules.TryGetValue(token, out var rule)
+            ? rule
+            : new TerrainRuleDefinition();
+    }
+
+    /// <summary>
+    /// Checks whether a scene cell blocks movement according to its authored terrain rule.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="x">Grid X coordinate.</param>
+    /// <param name="y">Grid Y coordinate.</param>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>True when the cell blocks movement.</returns>
+    public static bool IsBlockingTerrain(SceneDefinition scene, int x, int y, int z = 0)
+        => GetCellTerrainRule(scene, x, y, z).BlocksMovement;
+
+    /// <summary>
+    /// Checks whether a scene cell blocks line of sight according to its authored terrain rule.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="x">Grid X coordinate.</param>
+    /// <param name="y">Grid Y coordinate.</param>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>True when the cell blocks sight.</returns>
+    public static bool BlocksSight(SceneDefinition scene, int x, int y, int z = 0)
+        => GetCellTerrainRule(scene, x, y, z).BlocksSight;
+
+    /// <summary>
+    /// Checks whether a scene cell provides concealment for hiding.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="x">Grid X coordinate.</param>
+    /// <param name="y">Grid Y coordinate.</param>
+    /// <param name="z">Vertical elevation layer index.</param>
+    /// <returns>True when the cell provides concealment.</returns>
+    public static bool ProvidesConcealment(SceneDefinition scene, int x, int y, int z = 0)
+        => GetCellTerrainRule(scene, x, y, z).ProvidesConcealment;
 
     /// <summary>
     /// Checks whether terrain is difficult terrain.
@@ -454,7 +500,10 @@ public static class ExplorationRules
     public static bool IsDifficultTerrain(string terrain)
         => terrain.Contains("difficult", StringComparison.OrdinalIgnoreCase)
             || terrain.Contains("water", StringComparison.OrdinalIgnoreCase)
-            || terrain.Contains("mud", StringComparison.OrdinalIgnoreCase);
+            || terrain.Contains("mud", StringComparison.OrdinalIgnoreCase)
+            || terrain.Contains("forest", StringComparison.OrdinalIgnoreCase)
+            || terrain.Contains("marsh", StringComparison.OrdinalIgnoreCase)
+            || terrain.Contains("rough", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Gets movement cost in 5-ft squares for one grid step, or null when illegal.
@@ -626,7 +675,73 @@ public static class ExplorationRules
             new("time_advanced", null, seconds.ToString(CultureInfo.InvariantCulture)),
             new("movement_completed", characterId.ToString(), $"({path[^1].X},{path[^1].Y})"),
         };
+        updated = StealthRules.RefreshExplorationHidden(updated, content);
         return new ExplorationResult(updated, true, null, events);
+    }
+
+    /// <summary>
+    /// Attempts the exploration Hide action for a character, rolling Dexterity (Stealth) against DC 15.
+    /// </summary>
+    /// <param name="state">Game state.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="characterId">Hiding character id.</param>
+    /// <returns>Updated state and events.</returns>
+    public static ExplorationResult AttemptHide(GameState state, GameContent content, Guid characterId)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(content);
+        if (state.ActiveCombat is not null)
+        {
+            return new ExplorationResult(state, false, "Cannot use exploration Hide during combat.");
+        }
+
+        if (state.Exploration is null || string.IsNullOrWhiteSpace(state.Exploration.SceneId) ||
+            !content.Scenes.TryGetValue(state.Exploration.SceneId, out var scene))
+        {
+            return new ExplorationResult(state, false, "No active exploration scene.");
+        }
+
+        if (!state.Characters.TryGetValue(characterId, out var character))
+        {
+            return new ExplorationResult(state, false, $"Unknown character '{characterId}'.");
+        }
+
+        if (state.Exploration.HiddenStates.ContainsKey(characterId))
+        {
+            return new ExplorationResult(state, false, "You are already hidden.");
+        }
+
+        if (!state.Exploration.Positions.TryGetValue(characterId, out var position))
+        {
+            return new ExplorationResult(state, false, "Character has no position in the current scene.");
+        }
+
+        var eligibility = StealthRules.CheckHideEligibility(scene, content, state.Exploration.Doors, position, Array.Empty<GridPosition>());
+        if (!eligibility.Allowed)
+        {
+            return new ExplorationResult(state, false, eligibility.Reason ?? "You cannot hide here.");
+        }
+
+        var check = StealthRules.RollCharacterStealth(character, content, state.Rng);
+        var updated = state with { Rng = check.NextRngState };
+        if (!check.Success)
+        {
+            return new ExplorationResult(updated, true, null, new[]
+            {
+                new ExplorationEvent("hide_failed", characterId.ToString(), check.Total.ToString(CultureInfo.InvariantCulture)),
+            });
+        }
+
+        var hidden = new Dictionary<Guid, HiddenCreatureState>(state.Exploration.HiddenStates)
+        {
+            [characterId] = new HiddenCreatureState(characterId, check.Total),
+        };
+        updated = updated with { Exploration = state.Exploration with { HiddenCreatures = hidden } };
+        updated = StealthRules.RefreshExplorationHidden(updated, content);
+        return new ExplorationResult(updated, true, null, new[]
+        {
+            new ExplorationEvent("hide_succeeded", characterId.ToString(), check.Total.ToString(CultureInfo.InvariantCulture)),
+        });
     }
 
     /// <summary>
@@ -723,7 +838,7 @@ public static class ExplorationRules
             return true;
         }
 
-        if (IsBlockingCell(scene, doors, to.X, to.Y, to.Z))
+        if (IsSightBlockingCell(scene, doors, to.X, to.Y, to.Z))
         {
             return false;
         }
@@ -731,7 +846,7 @@ public static class ExplorationRules
         var cells = TraceLine(from, to);
         for (var i = 1; i < cells.Count - 1; i++)
         {
-            if (IsBlockingCell(scene, doors, cells[i].X, cells[i].Y, cells[i].Z))
+            if (IsSightBlockingCell(scene, doors, cells[i].X, cells[i].Y, cells[i].Z))
             {
                 return false;
             }
@@ -768,7 +883,34 @@ public static class ExplorationRules
             return new VisibilityResult(false, LightLevel.Darkness, true, false, false);
         }
 
-        var los = HasLineOfSight(scene, exploration.Doors, observer, target);
+        return GetVisibility(scene, content, exploration.Doors, observer, target, vision, extraLights);
+    }
+
+    /// <summary>
+    /// Computes visibility from an explicit observer position using runtime doors, light, and senses.
+    /// </summary>
+    /// <param name="scene">Scene definition.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <param name="doors">Runtime door states.</param>
+    /// <param name="observer">Observer cell.</param>
+    /// <param name="target">Target cell.</param>
+    /// <param name="vision">Optional special senses.</param>
+    /// <param name="extraLights">Optional extra light placements.</param>
+    /// <returns>Visibility result.</returns>
+    public static VisibilityResult GetVisibility(
+        SceneDefinition scene,
+        GameContent content,
+        IReadOnlyDictionary<string, DoorRuntimeState> doors,
+        GridPosition observer,
+        GridPosition target,
+        CreatureVision? vision = null,
+        IReadOnlyList<SceneLight>? extraLights = null)
+    {
+        ArgumentNullException.ThrowIfNull(scene);
+        ArgumentNullException.ThrowIfNull(content);
+        ArgumentNullException.ThrowIfNull(doors);
+        var exploration = new ExplorationState { Doors = doors };
+        var los = HasLineOfSight(scene, doors, observer, target);
         var light = GetLightLevel(scene, content, exploration, target, extraLights);
         var distanceFeet = ChebyshevDistance(observer, target) * 5;
         var senses = vision ?? new CreatureVision();
@@ -796,6 +938,34 @@ public static class ExplorationRules
         var lightlyObscured = light == LightLevel.DimLight;
         var canSee = los && light != LightLevel.Darkness;
         return new VisibilityResult(canSee, light, heavilyObscured, lightlyObscured, los);
+    }
+
+    /// <summary>
+    /// Gets a character's derived special sense ranges.
+    /// </summary>
+    /// <param name="character">Character.</param>
+    /// <param name="content">Loaded content.</param>
+    /// <returns>Creature vision ranges.</returns>
+    public static CreatureVision GetCharacterVision(Character character, GameContent content)
+    {
+        ArgumentNullException.ThrowIfNull(character);
+        ArgumentNullException.ThrowIfNull(content);
+        var effects = CharacterEffectRules.Derive(character, content);
+        return new CreatureVision(DarkvisionFeet: effects.DarkvisionFeet, TruesightFeet: effects.TruesightFeet);
+    }
+
+    /// <summary>
+    /// Gets a monster's sense ranges from its content definition.
+    /// </summary>
+    /// <param name="monster">Monster definition.</param>
+    /// <returns>Creature vision ranges.</returns>
+    public static CreatureVision GetMonsterVision(MonsterDefinition monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return new CreatureVision(
+            DarkvisionFeet: monster.Senses.Darkvision ?? 0,
+            BlindsightFeet: monster.Senses.Blindsight ?? 0,
+            TruesightFeet: monster.Senses.Truesight ?? 0);
     }
 
     /// <summary>
@@ -1594,7 +1764,23 @@ public static class ExplorationRules
             return !(doors.TryGetValue(door.Id, out var state) && state.Open);
         }
 
-        return IsBlockingTerrain(GetCellTerrain(scene, x, y, z));
+        return IsBlockingTerrain(scene, x, y, z);
+    }
+
+    private static bool IsSightBlockingCell(
+        SceneDefinition scene,
+        IReadOnlyDictionary<string, DoorRuntimeState> doors,
+        int x,
+        int y,
+        int z)
+    {
+        var door = scene.Doors.FirstOrDefault(d => d.X == x && d.Y == y && d.Z == z);
+        if (door is not null)
+        {
+            return !(doors.TryGetValue(door.Id, out var state) && state.Open);
+        }
+
+        return BlocksSight(scene, x, y, z);
     }
 
     private static bool IsDoorOpenAt(

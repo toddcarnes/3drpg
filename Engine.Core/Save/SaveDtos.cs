@@ -850,6 +850,27 @@ public sealed class CombatDto
     /// <summary>Gets or sets the persisted pending reaction stack.</summary>
     [Key(8)]
     public List<PendingReactionDto> PendingReactions { get; set; } = new();
+
+    /// <summary>Gets or sets persisted hidden combatant states.</summary>
+    [Key(9)]
+    public List<HiddenCreatureDto> HiddenCreatures { get; set; } = new();
+
+    /// <summary>Gets or sets combatants that were surprised when combat started.</summary>
+    [Key(10)]
+    public List<Guid> SurprisedCombatantIds { get; set; } = new();
+}
+
+/// <summary>Persisted hidden-creature state DTO.</summary>
+[MessagePackObject]
+public sealed class HiddenCreatureDto
+{
+    /// <summary>Gets or sets creature/character id.</summary>
+    [Key(0)]
+    public Guid CreatureId { get; set; }
+
+    /// <summary>Gets or sets Stealth check total.</summary>
+    [Key(1)]
+    public int CheckTotal { get; set; }
 }
 
 /// <summary>Structured trigger predicate DTO.</summary>
@@ -1235,6 +1256,10 @@ public sealed class ExplorationDto
     /// <summary>Gets or sets character ids with an open post-rest prepared-spell window.</summary>
     [Key(7)]
     public List<Guid> SpellPreparationCharacterIds { get; set; } = new();
+
+    /// <summary>Gets or sets persisted hidden character states.</summary>
+    [Key(8)]
+    public List<HiddenCreatureDto> HiddenCreatures { get; set; } = new();
 }
 
 /// <summary>Position DTO.</summary>

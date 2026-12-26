@@ -383,7 +383,8 @@ public static class SettlementGenerator
             EncounterTableId: null,
             Triggers: triggers,
             TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: Array.Empty<VerticalConnector>());
+            VerticalConnectors: Array.Empty<VerticalConnector>(),
+            TerrainRules: BuildStandardTerrainRules());
 
         return new GeneratedSettlement(
             SiteId: request.SiteId,
@@ -556,7 +557,8 @@ public static class SettlementGenerator
             EncounterTableId: null,
             Triggers: triggers,
             TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: Array.Empty<VerticalConnector>());
+            VerticalConnectors: Array.Empty<VerticalConnector>(),
+            TerrainRules: BuildStandardTerrainRules());
 
         return new GeneratedSettlement(
             SiteId: request.SiteId,
@@ -770,7 +772,8 @@ public static class SettlementGenerator
             EncounterTableId: null,
             Triggers: triggers,
             TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: connectors);
+            VerticalConnectors: connectors,
+            TerrainRules: BuildStandardTerrainRules());
 
         return new GeneratedSettlement(
             SiteId: request.SiteId,
@@ -1036,7 +1039,8 @@ public static class SettlementGenerator
             EncounterTableId: null,
             Triggers: triggers,
             TrapPlacements: Array.Empty<SceneTrapPlacement>(),
-            VerticalConnectors: connectors);
+            VerticalConnectors: connectors,
+            TerrainRules: BuildStandardTerrainRules());
 
         return new GeneratedSettlement(
             SiteId: request.SiteId,
@@ -1802,6 +1806,21 @@ public static class SettlementGenerator
         [" "] = "Void",
     };
 
+    private static Dictionary<string, TerrainRuleDefinition> BuildStandardTerrainRules() => new(StringComparer.Ordinal)
+    {
+        ["."] = new(false, false, false),
+        ["#"] = new(true, true, false),
+        ["="] = new(false, false, false),
+        [","] = new(false, false, false),
+        [":"] = new(false, false, false),
+        ["T"] = new(false, true, true),
+        ["^"] = new(false, false, false),
+        ["~"] = new(false, false, false),
+        ["+"] = new(false, false, false),
+        [">"] = new(false, false, false),
+        [" "] = new(true, true, false),
+    };
+
     private static int CountWalkableNeighborsOnLayer(SceneDefinition scene, GridPosition pos)
     {
         var count = 0;
@@ -1843,7 +1862,7 @@ public static class SettlementGenerator
             return !door.Locked && !door.Secret;
         }
 
-        return !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, pos.X, pos.Y, pos.Z));
+        return !ExplorationRules.IsBlockingTerrain(scene, pos.X, pos.Y, pos.Z);
     }
 
     private static HashSet<GridPosition> ComputeUnlockedReachable3DCells(SceneDefinition scene, GridPosition start)

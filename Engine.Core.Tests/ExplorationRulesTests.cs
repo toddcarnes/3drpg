@@ -106,7 +106,12 @@ public sealed class ExplorationRulesTests
             Array.Empty<SceneDoor>(),
             Array.Empty<string>(),
             null,
-            Array.Empty<SceneTrigger>());
+            Array.Empty<SceneTrigger>(),
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["."] = new(false, false, false),
+                ["#"] = new(true, true, false),
+            });
         var doors = new Dictionary<string, DoorRuntimeState>();
 
         Assert.Equal(2, ExplorationRules.GetStepCostSquares(scene, doors, new GridPosition(0, 0), new GridPosition(1, 0)));
@@ -127,7 +132,11 @@ public sealed class ExplorationRulesTests
             Array.Empty<SceneDoor>(),
             Array.Empty<string>(),
             null,
-            Array.Empty<SceneTrigger>());
+            Array.Empty<SceneTrigger>(),
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["."] = new(false, false, false),
+            });
         Assert.Null(ExplorationRules.GetStepCostSquares(normal, doors, new GridPosition(0, 0), new GridPosition(2, 0)));
         Assert.Equal(1, ExplorationRules.GetStepCostSquares(normal, doors, new GridPosition(0, 1), new GridPosition(0, 0)));
         Assert.Equal(1, ExplorationRules.GetStepCostSquares(normal, doors, new GridPosition(0, 0), new GridPosition(1, 1)));
@@ -174,7 +183,12 @@ public sealed class ExplorationRulesTests
             new[] { new SceneDoor("blocking-door", 6, 2, false, false) },
             Array.Empty<string>(),
             null,
-            Array.Empty<SceneTrigger>());
+            Array.Empty<SceneTrigger>(),
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["."] = new(false, false, false),
+                ["#"] = new(true, true, false),
+            });
         var exploration = new ExplorationState
         {
             SceneId = scene.Id,
@@ -233,7 +247,11 @@ public sealed class ExplorationRulesTests
             new[] { new SceneDoor("secret-door", 3, 1, Secret: true, Locked: false, DetectionDC: 10) },
             new[] { "spike-trap", "poison-needle-trap" },
             null,
-            Array.Empty<SceneTrigger>());
+            Array.Empty<SceneTrigger>(),
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["."] = new(false, false, false),
+            });
         var contentWithScene = content with
         {
             Scenes = new Dictionary<string, SceneDefinition>(content.Scenes) { ["trap-grid"] = scene },

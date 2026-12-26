@@ -624,6 +624,11 @@ public static class ContentPackLoader
             {
                 errors.Add(new PackValidationError("domain_validation", err));
             }
+
+            foreach (var err in SceneContentValidator.Validate(content))
+            {
+                errors.Add(new PackValidationError("domain_validation", err));
+            }
         }
 
         return errors.Count == 0

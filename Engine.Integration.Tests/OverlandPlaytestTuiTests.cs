@@ -1326,7 +1326,7 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
             }
 
             var cell = new GridPosition(x, y, room.Z);
-            if (!ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, x, y, room.Z)))
+            if (!ExplorationRules.IsBlockingTerrain(scene, x, y, room.Z))
             {
                 return cell;
             }
@@ -1337,7 +1337,7 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
             for (var x = room.X; x < room.X + room.Width; x++)
             {
                 var cell = new GridPosition(x, y, room.Z);
-                if (cell != origin && !ExplorationRules.IsBlockingTerrain(ExplorationRules.GetCellTerrain(scene, x, y, room.Z)))
+                if (cell != origin && !ExplorationRules.IsBlockingTerrain(scene, x, y, room.Z))
                 {
                     return cell;
                 }

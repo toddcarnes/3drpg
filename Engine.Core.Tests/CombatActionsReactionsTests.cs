@@ -103,7 +103,11 @@ public sealed class CombatActionsReactionsTests
             trapId is null ? Array.Empty<string>() : new[] { trapId },
             null,
             Array.Empty<SceneTrigger>(),
-            trapId is null ? null : new[] { new SceneTrapPlacement(trapId, 1, 1) });
+            trapId is null ? null : new[] { new SceneTrapPlacement(trapId, 1, 1) },
+            TerrainRules: new Dictionary<string, TerrainRuleDefinition>
+            {
+                ["."] = new(false, false, false),
+            });
     }
 
     [Fact]
@@ -514,7 +518,7 @@ public sealed class CombatActionsReactionsTests
         var savedState = state with { ActiveCombat = combat };
         var bytes = SaveCodec.Serialize(savedState);
         var decoded = SaveCodec.Decode(bytes);
-        Assert.Equal(9, decoded.Envelope.SchemaVersion);
+        Assert.Equal(10, decoded.Envelope.SchemaVersion);
         var restoredCombat = decoded.State.ActiveCombat!;
         Assert.Equal(CombatPhase.AwaitingReaction, restoredCombat.Phase);
         var restoredReadied = restoredCombat.Combatants[fighter.Id].ReadiedAction!;
