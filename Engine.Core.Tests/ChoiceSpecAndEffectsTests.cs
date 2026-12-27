@@ -185,13 +185,15 @@ public sealed class ChoiceSpecAndEffectsTests
         Assert.Equal(effects.SeeInDarknessFeet, sheet.Effects!.SeeInDarknessFeet);
         Assert.Equal(SpellRules.GetSpellAttackBonus(warlock, content), sheet.SpellAttackBonus);
 
-        // Unknown effect tokens remain forward-compatible diagnostics; base content no longer emits deferred tokens.
+        // Alert implements Initiative Proficiency now; its Initiative Swap remains explicitly deferred (ADR 0041).
         var alertCharacter = this.characterFixture.CreateLevelOne("fighter") with
         {
             Progression = this.characterFixture.CreateLevelOne("fighter").Progression with { FeatIds = new[] { "alert" } },
         };
         var alertEffects = CharacterEffectRules.Derive(alertCharacter, content);
-        Assert.Contains("initiative-proficiency", alertEffects.UnrecognizedEffects);
+        Assert.True(alertEffects.InitiativeProficiency);
+        Assert.Contains("initiative-swap", alertEffects.DeferredEffects);
+        Assert.Empty(alertEffects.UnrecognizedEffects);
         var pactWeaponEffects = CharacterEffectRules.Derive(
             warlock with { Spellcasting = SpellcastingState.Empty with { KnownInvocations = new[] { "pact-of-the-blade" } } },
             content);

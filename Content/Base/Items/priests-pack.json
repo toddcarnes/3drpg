@@ -10,6 +10,37 @@
   "mechanics": {
     "effects": [
       "utility"
+    ],
+    "isKit": true,
+    "kitContents": [
+      {
+        "itemId": "backpack",
+        "quantity": 1
+      },
+      {
+        "itemId": "blanket",
+        "quantity": 1
+      },
+      {
+        "itemId": "holy-water",
+        "quantity": 1
+      },
+      {
+        "itemId": "lamp",
+        "quantity": 1
+      },
+      {
+        "itemId": "rations",
+        "quantity": 7
+      },
+      {
+        "itemId": "robe",
+        "quantity": 1
+      },
+      {
+        "itemId": "tinderbox",
+        "quantity": 1
+      }
     ]
   }
 }

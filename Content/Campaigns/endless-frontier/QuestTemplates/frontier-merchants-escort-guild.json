@@ -47,7 +47,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Escort the League trader safely to {partner}",
-      "descriptionTemplate": "Represent the {patron} and see the trader to their destination."
+      "descriptionTemplate": "Represent the {patron} and see the trader to their destination.",
+      "deliveryItemId": "escort-writ",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

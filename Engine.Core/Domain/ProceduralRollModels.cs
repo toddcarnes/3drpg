@@ -143,8 +143,10 @@ public sealed record RadiantQuestBuildResult(
 /// <param name="Changed">Whether any objective progress or status changed.</param>
 /// <param name="Feedback">Human-readable progress messages.</param>
 /// <param name="ConsumedItemId">Optional bound item delivered and consumed by this event.</param>
+/// <param name="ConsumedItemQuantity">Quantity of the consumed item.</param>
 public sealed record RadiantQuestProgressResult(
     RadiantQuestInstance Instance,
     bool Changed,
     IReadOnlyList<string> Feedback,
-    string? ConsumedItemId = null);
+    string? ConsumedItemId = null,
+    int ConsumedItemQuantity = 1);

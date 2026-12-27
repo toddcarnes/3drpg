@@ -2190,6 +2190,22 @@ public sealed class RadiantQuestObjectiveStateDto
     /// <summary>Gets or sets optional crafting recipe id.</summary>
     [Key(7)]
     public string? CraftingRecipeId { get; set; }
+
+    /// <summary>Gets or sets delivery cargo item id.</summary>
+    [Key(8)]
+    public string? DeliveryItemId { get; set; }
+
+    /// <summary>Gets or sets delivery cargo quantity.</summary>
+    [Key(9)]
+    public int DeliveryQuantity { get; set; } = 1;
+
+    /// <summary>Gets or sets whether delivery cargo is granted on accept.</summary>
+    [Key(10)]
+    public bool DeliveryGrantOnAccept { get; set; }
+
+    /// <summary>Gets or sets delivery cargo source model (courier, craft, buy, hunt).</summary>
+    [Key(11)]
+    public string? DeliverySource { get; set; }
 }
 
 /// <summary>Radiant quest reward bundle DTO.</summary>

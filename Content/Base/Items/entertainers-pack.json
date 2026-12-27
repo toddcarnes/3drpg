@@ -10,6 +10,49 @@
   "mechanics": {
     "effects": [
       "utility"
+    ],
+    "isKit": true,
+    "kitContents": [
+      {
+        "itemId": "backpack",
+        "quantity": 1
+      },
+      {
+        "itemId": "bedroll",
+        "quantity": 1
+      },
+      {
+        "itemId": "bell",
+        "quantity": 1
+      },
+      {
+        "itemId": "lantern-bullseye",
+        "quantity": 1
+      },
+      {
+        "itemId": "costume",
+        "quantity": 3
+      },
+      {
+        "itemId": "mirror",
+        "quantity": 1
+      },
+      {
+        "itemId": "oil",
+        "quantity": 8
+      },
+      {
+        "itemId": "rations",
+        "quantity": 9
+      },
+      {
+        "itemId": "tinderbox",
+        "quantity": 1
+      },
+      {
+        "itemId": "waterskin",
+        "quantity": 1
+      }
     ]
   }
 }

@@ -40,7 +40,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Deliver the sealed medicine chest to {recipient}",
-      "descriptionTemplate": "Carry urgent medicine to the apothecary or temple without delay."
+      "descriptionTemplate": "Carry urgent medicine to the apothecary or temple without delay.",
+      "deliveryItemId": "medicine-chest",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "medicine-chest",
+  "name": "Sealed Medicine Chest",
+  "description": "Urgent sealed medical supplies to be delivered to an apothecary or temple.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

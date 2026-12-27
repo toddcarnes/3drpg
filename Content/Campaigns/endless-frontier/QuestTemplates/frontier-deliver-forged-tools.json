@@ -39,7 +39,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Deliver the finished tool bundle to {recipient}",
-      "descriptionTemplate": "Bring the finished tools to the smithy that ordered them."
+      "descriptionTemplate": "Bring the finished tools to the smithy that ordered them.",
+      "deliveryItemId": "forged-tool-bundle",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

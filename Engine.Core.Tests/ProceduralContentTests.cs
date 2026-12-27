@@ -245,7 +245,7 @@ public sealed class ProceduralContentTests
         }
 
         // 60 radiant quest templates covering all 11 categories across Levels 1-5
-        Assert.Equal(60, content.QuestTemplates.Count);
+        Assert.Equal(61, content.QuestTemplates.Count);
         Assert.Equal(Enum.GetValues<QuestTemplateCategory>().Length, content.QuestTemplates.Values.Select(q => q.Category).Distinct().Count());
         var expectedQuests = new[]
         {

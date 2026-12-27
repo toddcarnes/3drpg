@@ -546,7 +546,11 @@ public sealed record QuestTemplateObjective(
     string TextTemplate,
     bool Optional = false,
     string? DescriptionTemplate = null,
-    string? CraftingRecipeId = null);
+    string? CraftingRecipeId = null,
+    string? DeliveryItemId = null,
+    int DeliveryQuantity = 1,
+    bool DeliveryGrantOnAccept = false,
+    string? DeliverySource = null);
 
 /// <summary>
 /// Faction reputation change granted on radiant quest completion.

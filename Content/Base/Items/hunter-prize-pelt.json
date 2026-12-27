@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 1,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "hunter-prize-pelt",
+  "name": "Trophy Predator Pelt",
+  "description": "A guaranteed prize pelt taken from the quarry named in a frontier hunting contract.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

@@ -101,7 +101,11 @@
         "optional": { "type": "boolean" },
         "textTemplate": { "type": "string", "minLength": 1 },
         "descriptionTemplate": { "type": "string" },
-        "craftingRecipeId": { "type": "string", "pattern": "^[a-z0-9-]+$" }
+        "craftingRecipeId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "deliveryItemId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "deliveryQuantity": { "type": "integer", "minimum": 1 },
+        "deliveryGrantOnAccept": { "type": "boolean" },
+        "deliverySource": { "type": "string", "enum": ["courier", "craft", "buy", "hunt"] }
       },
       "additionalProperties": false
     },

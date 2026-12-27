@@ -64,7 +64,11 @@
       "countMax": 1,
       "optional": true,
       "textTemplate": "Report your findings to {destination}",
-      "descriptionTemplate": "Bring word of the caravan to the destination merchant."
+      "descriptionTemplate": "Bring word of the caravan to the destination merchant.",
+      "deliveryItemId": "caravan-inquiry-notes",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

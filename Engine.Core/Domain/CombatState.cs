@@ -406,6 +406,12 @@ public enum CombatActionKind
 
     /// <summary>End current turn and advance initiative.</summary>
     EndTurn,
+
+    /// <summary>Attempt to flee/withdraw from the encounter (Action; ends combat on success).</summary>
+    Flee,
+
+    /// <summary>Bonus Action Light-property off-hand attack with a different Light weapon.</summary>
+    OffhandAttack,
 }
 
 /// <summary>Atomic combat action submitted to CombatRules.Apply.</summary>

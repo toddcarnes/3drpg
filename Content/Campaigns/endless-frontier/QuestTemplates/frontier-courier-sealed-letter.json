@@ -41,7 +41,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Deliver the sealed letter to {recipient}",
-      "descriptionTemplate": "Carry private correspondence to the named recipient without delay."
+      "descriptionTemplate": "Carry private correspondence to the named recipient without delay.",
+      "deliveryItemId": "sealed-letter",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

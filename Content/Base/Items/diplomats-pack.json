@@ -10,6 +10,53 @@
   "mechanics": {
     "effects": [
       "utility"
+    ],
+    "isKit": true,
+    "kitContents": [
+      {
+        "itemId": "chest",
+        "quantity": 1
+      },
+      {
+        "itemId": "clothes-fine",
+        "quantity": 1
+      },
+      {
+        "itemId": "ink",
+        "quantity": 1
+      },
+      {
+        "itemId": "ink-pen",
+        "quantity": 5
+      },
+      {
+        "itemId": "lamp",
+        "quantity": 1
+      },
+      {
+        "itemId": "case-map-or-scroll",
+        "quantity": 2
+      },
+      {
+        "itemId": "oil",
+        "quantity": 4
+      },
+      {
+        "itemId": "paper",
+        "quantity": 5
+      },
+      {
+        "itemId": "parchment",
+        "quantity": 5
+      },
+      {
+        "itemId": "perfume",
+        "quantity": 1
+      },
+      {
+        "itemId": "tinderbox",
+        "quantity": 1
+      }
     ]
   }
 }

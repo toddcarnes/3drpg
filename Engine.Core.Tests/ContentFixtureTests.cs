@@ -21,7 +21,7 @@ public sealed class ContentFixtureTests
         Assert.Equal(9, this.fixture.CountContentFiles("Species"));
         Assert.Equal(4, this.fixture.CountContentFiles("Backgrounds"));
         Assert.Equal(339, this.fixture.CountContentFiles("Spells"));
-        Assert.Equal(609, this.fixture.CountContentFiles("Items"));
+        Assert.Equal(619, this.fixture.CountContentFiles("Items"));
         Assert.Equal(330, this.fixture.CountContentFiles("Monsters"));
         Assert.Equal(17, this.fixture.CountContentFiles("Feats"));
     }

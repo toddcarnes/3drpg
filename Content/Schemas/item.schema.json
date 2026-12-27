@@ -47,6 +47,19 @@
         "toolCategory": { "type": "string", "enum": ["ArtisansTools", "MusicalInstrument", "GamingSet", "Tools"] },
         "toolProficiencyId": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
         "isKit": { "type": "boolean" },
+        "kitContents": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["itemId", "quantity"],
+            "properties": {
+              "itemId": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+              "quantity": { "type": "integer", "minimum": 1 },
+              "note": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
         "unsupported": { "type": "boolean" },
         "unsupportedReason": { "type": "string" },
         "notes": { "type": "string" }

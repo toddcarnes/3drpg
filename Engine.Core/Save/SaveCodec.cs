@@ -38,6 +38,7 @@ using MessagePack;
 /// <param name="WorldName">Optional player-facing procedural world name.</param>
 /// <param name="LastSaveWasAutosave">Whether the last write to the slot was an autosave.</param>
 /// <param name="Tag">Optional player tag/label for the slot.</param>
+/// <param name="MilestoneLeveling">Whether host-awarded milestone leveling was enabled for the saved session.</param>
 public sealed record SaveMetadata(
     string SaveId,
     string DisplayName,
@@ -62,7 +63,8 @@ public sealed record SaveMetadata(
     Guid? HostPlayerId = null,
     string? WorldName = null,
     bool LastSaveWasAutosave = false,
-    string? Tag = null);
+    string? Tag = null,
+    bool MilestoneLeveling = false);
 
 /// <summary>Upcaster migrating a snapshot DTO from an older schema version to a newer one.</summary>
 public interface ISaveUpcaster
@@ -1457,6 +1459,10 @@ public static class SaveCodec
             CurrentCount = o.CurrentCount,
             Optional = o.Optional,
             CraftingRecipeId = o.CraftingRecipeId,
+            DeliveryItemId = o.DeliveryItemId,
+            DeliveryQuantity = o.DeliveryQuantity,
+            DeliveryGrantOnAccept = o.DeliveryGrantOnAccept,
+            DeliverySource = o.DeliverySource,
         }).ToList(),
         Rewards = ToRewardBundleDto(quest.Rewards),
         Repeatable = quest.Repeatable,
@@ -1499,7 +1505,11 @@ public static class SaveCodec
             o.RequiredCount,
             o.CurrentCount,
             o.Optional,
-            o.CraftingRecipeId)).ToArray(),
+            o.CraftingRecipeId,
+            o.DeliveryItemId,
+            o.DeliveryQuantity,
+            o.DeliveryGrantOnAccept,
+            o.DeliverySource)).ToArray(),
         FromRewardBundleDto(dto.Rewards ?? new RadiantQuestRewardBundleDto()),
         dto.Repeatable,
         dto.CooldownHours,

@@ -41,7 +41,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Deliver the caravan manifest and satchel to {recipient}",
-      "descriptionTemplate": "Carry the manifest and sealed provisions to the trading post."
+      "descriptionTemplate": "Carry the manifest and sealed provisions to the trading post.",
+      "deliveryItemId": "caravan-manifest-satchel",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

@@ -7,8 +7,15 @@
   "minLevel": 1,
   "maxLevel": 3,
   "weight": 16,
-  "themeTags": ["frontier", "trade", "settlement"],
-  "worldgenThemeIds": ["wilds-borderlands", "frostbound-reaches"],
+  "themeTags": [
+    "frontier",
+    "trade",
+    "settlement"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
   "repeatable": true,
   "cooldownHours": 24,
   "timeLimitHours": 72,
@@ -17,7 +24,13 @@
     {
       "slotId": "recipient-merchant",
       "targetKind": "Merchant",
-      "merchantIds": ["frontier-quartermaster", "frontier-general-store", "frontier-blacksmith", "frontier-apothecary", "frontier-tavern"]
+      "merchantIds": [
+        "frontier-quartermaster",
+        "frontier-general-store",
+        "frontier-blacksmith",
+        "frontier-apothecary",
+        "frontier-tavern"
+      ]
     }
   ],
   "objectives": [
@@ -28,7 +41,11 @@
       "countMin": 1,
       "countMax": 1,
       "textTemplate": "Deliver the sealed supply satchel to {recipient-merchant}",
-      "descriptionTemplate": "Carry the Free Merchants League manifest and provisions safely to {recipient-merchant}."
+      "descriptionTemplate": "Carry the Free Merchants League manifest and provisions safely to {recipient-merchant}.",
+      "deliveryItemId": "sealed-supply-satchel",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {
@@ -37,7 +54,10 @@
     "currencyCpMin": 1500,
     "currencyCpMax": 3000,
     "factionReputationChanges": [
-      { "factionId": "free-merchants-league", "delta": 8 }
+      {
+        "factionId": "free-merchants-league",
+        "delta": 8
+      }
     ]
   },
   "titleTemplate": "Supply Run for {recipient-merchant}",

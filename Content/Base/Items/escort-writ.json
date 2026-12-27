@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "escort-writ",
+  "name": "Escort Writ",
+  "description": "A travel writ and route token carried while escorting a merchant to their destination.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

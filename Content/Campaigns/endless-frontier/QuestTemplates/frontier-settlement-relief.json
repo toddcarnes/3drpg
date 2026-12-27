@@ -42,7 +42,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Deliver the relief supplies to {relief-holder}",
-      "descriptionTemplate": "Bring the relief crates to the named merchant for distribution."
+      "descriptionTemplate": "Bring the relief crates to the named merchant for distribution.",
+      "deliveryItemId": "relief-supplies-crate",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

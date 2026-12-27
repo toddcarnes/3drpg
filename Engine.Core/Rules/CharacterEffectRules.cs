@@ -29,6 +29,7 @@ public sealed record SpellPushRule(int DistanceFeet, Size MaxTargetSize);
 /// <param name="TargetMissingHpOnly">Whether target must be missing HP.</param>
 /// <param name="PactWeaponOnly">Whether pact weapon required.</param>
 /// <param name="WeaponOrBeastOnly">Whether weapon or beast-form attack required.</param>
+/// <param name="SneakAttackOnly">Whether this rule requires Sneak Attack eligibility (Finesse/Ranged weapon; Advantage or adjacent ally; no Disadvantage).</param>
 public sealed record WeaponHitBonusRule(
     string Id,
     string Dice,
@@ -36,7 +37,18 @@ public sealed record WeaponHitBonusRule(
     bool OncePerTurn,
     bool TargetMissingHpOnly,
     bool PactWeaponOnly,
-    bool WeaponOrBeastOnly);
+    bool WeaponOrBeastOnly,
+    bool SneakAttackOnly = false);
+
+/// <summary>Unarmored Defense AC calculation rule (10 + Dexterity + Ability modifier).</summary>
+/// <param name="Ability">Secondary ability modifier added to the base AC.</param>
+/// <param name="AllowsShield">Whether the rule remains usable while wielding a shield.</param>
+public sealed record UnarmoredDefenseRule(Ability Ability, bool AllowsShield);
+
+/// <summary>Weapon damage die floor rule (for example Great Weapon Fighting treats 1-2 as 3).</summary>
+/// <param name="Minimum">Minimum value for each weapon damage die.</param>
+/// <param name="Scope">Scope token such as <c>two-handed-melee</c>.</param>
+public sealed record WeaponDamageDieMinimumRule(int Minimum, string Scope);
 
 /// <summary>Passive modifiers and spell grants derived from canonical character choices, feats, features, and content.</summary>
 public sealed record CharacterEffectModifiers
@@ -46,6 +58,21 @@ public sealed record CharacterEffectModifiers
 
     /// <summary>Gets initiative bonus.</summary>
     public int InitiativeBonus { get; init; }
+
+    /// <summary>Gets whether proficiency bonus is added to initiative rolls (Alert).</summary>
+    public bool InitiativeProficiency { get; init; }
+
+    /// <summary>Gets unarmored-defense AC candidates derived from class features.</summary>
+    public IReadOnlyList<UnarmoredDefenseRule> UnarmoredDefenseRules { get; init; } = Array.Empty<UnarmoredDefenseRule>();
+
+    /// <summary>Gets weapon damage-die minimum rules (Great Weapon Fighting).</summary>
+    public IReadOnlyList<WeaponDamageDieMinimumRule> WeaponDamageDieMinimums { get; init; } = Array.Empty<WeaponDamageDieMinimumRule>();
+
+    /// <summary>Gets whether Light-weapon bonus attacks add ability modifier to damage (Two-Weapon Fighting).</summary>
+    public bool LightWeaponBonusAttackAbilityDamage { get; init; }
+
+    /// <summary>Gets whether once-per-turn weapon damage dice reroll is available (Savage Attacker).</summary>
+    public bool WeaponDamageReroll { get; init; }
 
     /// <summary>Gets base speed bonus.</summary>
     public int SpeedBonus { get; init; }
@@ -637,6 +664,56 @@ public static class CharacterEffectRules
                 }
 
                 break;
+            case "initiative-proficiency":
+                acc.InitiativeProficiency = true;
+                break;
+            case "initiative-swap":
+                acc.Deferred.Add(token);
+                break;
+            case "unarmored-defense":
+                {
+                    var resolvedClass = sourceClassId;
+                    if (string.IsNullOrWhiteSpace(resolvedClass))
+                    {
+                        if (character.Progression.ClassLevels.ContainsKey("barbarian"))
+                        {
+                            resolvedClass = "barbarian";
+                        }
+                        else if (character.Progression.ClassLevels.ContainsKey("monk"))
+                        {
+                            resolvedClass = "monk";
+                        }
+                    }
+
+                    var isMonk = string.Equals(resolvedClass, "monk", StringComparison.OrdinalIgnoreCase);
+                    var rule = isMonk ? new UnarmoredDefenseRule(Ability.Wisdom, AllowsShield: false) : new UnarmoredDefenseRule(Ability.Constitution, AllowsShield: true);
+                    if (!acc.UnarmoredDefenseRules.Contains(rule))
+                    {
+                        acc.UnarmoredDefenseRules.Add(rule);
+                    }
+
+                    break;
+                }
+
+            case "damage-die-min":
+                if (parts.Length >= 3 &&
+                    int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var dieMinimum) &&
+                    dieMinimum >= 1)
+                {
+                    var rule = new WeaponDamageDieMinimumRule(dieMinimum, Normalize(parts[2]));
+                    if (!acc.WeaponDamageDieMinimums.Contains(rule))
+                    {
+                        acc.WeaponDamageDieMinimums.Add(rule);
+                    }
+                }
+
+                break;
+            case "light-weapon-bonus-attack-ability-damage":
+                acc.LightWeaponBonusAttackAbilityDamage = true;
+                break;
+            case "weapon-damage-reroll":
+                acc.WeaponDamageReroll = true;
+                break;
             case "always-prepared":
                 if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
                 {
@@ -782,6 +859,30 @@ public static class CharacterEffectRules
                 }
 
                 break;
+            case "extra-damage":
+                if (parts.Length >= 2 && string.Equals(parts[1], "sneak-attack", StringComparison.OrdinalIgnoreCase))
+                {
+                    var rogueLevel = sourceClassId is not null && character.Progression.ClassLevels.TryGetValue(sourceClassId, out var configuredLevel)
+                        ? configuredLevel
+                        : character.Progression.ClassLevels.TryGetValue("rogue", out var rogue) ? rogue : character.Level;
+                    var diceCount = Math.Clamp((Math.Max(1, rogueLevel) + 1) / 2, 1, 10);
+                    acc.WeaponHitBonuses.RemoveAll(rule => string.Equals(rule.Id, "sneak-attack", StringComparison.OrdinalIgnoreCase));
+                    acc.WeaponHitBonuses.Add(new WeaponHitBonusRule(
+                        "sneak-attack",
+                        $"{diceCount}d6",
+                        Array.Empty<DamageType>(),
+                        OncePerTurn: true,
+                        TargetMissingHpOnly: false,
+                        PactWeaponOnly: false,
+                        WeaponOrBeastOnly: false,
+                        SneakAttackOnly: true));
+                }
+                else
+                {
+                    acc.Unrecognized.Add(token);
+                }
+
+                break;
             case "weapon-hit-bonus-upgrade":
                 if (parts.Length >= 3)
                 {
@@ -867,8 +968,33 @@ public static class CharacterEffectRules
             case "deferred":
                 acc.Deferred.Add(token);
                 break;
+            // Audited SRD abilities whose full runtime behavior is explicitly deferred in ADR 0041.
+            case "bardic-inspiration":
+            case "channel-divinity":
+            case "wild-shape":
+            case "resource-recovery":
+            case "extra-action":
+            case "rage":
+            case "grapple-on-hit":
+            case "restrain":
+            case "miss-reroll-or-critical":
+            case "inspiration-or-reroll":
+            case "bypass-damage-resistance":
+            case "invisibility-in-dim-light-or-darkness":
+            case "skill-or-tool-proficiency":
+            case "cantrips":
+            case "level1-spell":
+            case "spellcasting-ability":
+            case "teleport":
+                acc.Deferred.Add(token);
+                break;
             case "metamagic":
             case "sorcery-cost":
+            case "condition":
+            case "healing":
+            case "spells":
+            case "weapon-mastery":
+            case "fighting-style":
             case "prepared-spell-lists":
             case "ability-score-increase":
             case "rest-swap":
@@ -955,6 +1081,16 @@ public static class CharacterEffectRules
         public int ArmorClassBonus { get; set; }
 
         public int InitiativeBonus { get; set; }
+
+        public bool InitiativeProficiency { get; set; }
+
+        public List<UnarmoredDefenseRule> UnarmoredDefenseRules { get; } = new();
+
+        public List<WeaponDamageDieMinimumRule> WeaponDamageDieMinimums { get; } = new();
+
+        public bool LightWeaponBonusAttackAbilityDamage { get; set; }
+
+        public bool WeaponDamageReroll { get; set; }
 
         public int SpeedBonus { get; set; }
 
@@ -1068,6 +1204,11 @@ public static class CharacterEffectRules
             {
                 ArmorClassBonus = this.ArmorClassBonus,
                 InitiativeBonus = this.InitiativeBonus,
+                InitiativeProficiency = this.InitiativeProficiency,
+                UnarmoredDefenseRules = this.UnarmoredDefenseRules.ToArray(),
+                WeaponDamageDieMinimums = this.WeaponDamageDieMinimums.ToArray(),
+                LightWeaponBonusAttackAbilityDamage = this.LightWeaponBonusAttackAbilityDamage,
+                WeaponDamageReroll = this.WeaponDamageReroll,
                 SpeedBonus = this.SpeedBonus,
                 SwimSpeed = this.SwimSpeed,
                 FlySpeed = this.FlySpeed,

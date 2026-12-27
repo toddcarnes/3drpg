@@ -54,7 +54,13 @@ public static partial class CombatRules
             }
 
             var dexModifier = character.AbilityScores.Modifier(Ability.Dexterity);
-            var (roll, nextRng) = rng.RollD20(isSurprised ? AdvantageState.Disadvantage : AdvantageState.Normal, dexModifier - (character.Exhaustion * 2));
+            var characterEffects = CharacterEffectRules.Derive(character, content);
+            var initiativeProficiency = characterEffects.InitiativeProficiency
+                ? ProficiencyBonus.ForLevel(character.Level)
+                : 0;
+            var (roll, nextRng) = rng.RollD20(
+                isSurprised ? AdvantageState.Disadvantage : AdvantageState.Normal,
+                dexModifier + initiativeProficiency + characterEffects.InitiativeBonus - (character.Exhaustion * 2));
             rng = nextRng;
             combatant = combatant with { Initiative = roll.Total };
             combatants[combatant.Id] = combatant;
@@ -208,6 +214,8 @@ public static partial class CombatRules
             CombatActionKind.Study => ResolveStudy(state, actor, action, context, rng),
             CombatActionKind.Utilize => ResolveUtilize(state, actor, action, context, rng),
             CombatActionKind.UseOption => ResolveUseOption(state, actor, action, context, rng),
+            CombatActionKind.Flee => ResolveFlee(state, actor, rng),
+            CombatActionKind.OffhandAttack => ResolveAttack(state, actor, action, context, rng, offhandAttack: true),
             _ => Fail(state, rng, "Unsupported combat action."),
         };
         result = FinalizeVisibilityAfterAction(result, action, actor, context);
@@ -351,6 +359,106 @@ public static partial class CombatRules
         };
     }
 
+    private static bool IsAmmunitionWeapon(ItemDefinition definition)
+    {
+        var weapon = definition.Mechanics?.Weapon;
+        if (weapon is null)
+        {
+            return false;
+        }
+
+        return weapon.Properties?.Contains(WeaponProperty.Ammunition) == true ||
+               definition.Properties?.WeaponProperties?.Contains(WeaponProperty.Ammunition) == true ||
+               !string.IsNullOrWhiteSpace(weapon.AmmunitionType);
+    }
+
+    private static bool IsMatchingAmmunition(ItemDefinition definition, string? ammunitionType)
+    {
+        if (definition.Type != ItemType.Ammunition)
+        {
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(ammunitionType))
+        {
+            return true;
+        }
+
+        var prefix = ammunitionType.Trim().ToLowerInvariant().TrimEnd('s');
+        return definition.Id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
+               definition.Name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static InventoryState? ConsumeAmmunition(InventoryState inventory, IReadOnlyDictionary<string, ItemDefinition> items, string? ammunitionType)
+    {
+        var consumed = false;
+        var updated = ConsumeAmmunitionEntries(inventory.Items, items, ammunitionType, ref consumed);
+        return consumed ? inventory with { Items = updated } : null;
+    }
+
+    private static IReadOnlyList<ItemEntry> ConsumeAmmunitionEntries(
+        IReadOnlyList<ItemEntry> entries,
+        IReadOnlyDictionary<string, ItemDefinition> items,
+        string? ammunitionType,
+        ref bool consumed)
+    {
+        var result = new List<ItemEntry>(entries.Count);
+        foreach (var entry in entries)
+        {
+            if (!consumed &&
+                items.TryGetValue(entry.ItemId, out var definition) &&
+                IsMatchingAmmunition(definition, ammunitionType) &&
+                entry.Quantity > 0)
+            {
+                consumed = true;
+                if (entry.Quantity > 1)
+                {
+                    result.Add(entry with { Quantity = entry.Quantity - 1 });
+                }
+
+                continue;
+            }
+
+            if (!consumed && entry.Contents is { Count: > 0 })
+            {
+                var nested = ConsumeAmmunitionEntries(entry.Contents, items, ammunitionType, ref consumed);
+                result.Add(consumed ? entry with { Contents = nested } : entry);
+                continue;
+            }
+
+            result.Add(entry);
+        }
+
+        return result;
+    }
+
+    private static bool IsSneakAttackEligible(CombatState state, CombatantState actor, CombatantState target, GameContent content)
+    {
+        if (actor.Character is null)
+        {
+            return false;
+        }
+
+        var advantage = GetAttackAdvantage(actor, target, content);
+        if (advantage == AdvantageState.Advantage)
+        {
+            return true;
+        }
+
+        if (advantage == AdvantageState.Disadvantage)
+        {
+            return false;
+        }
+
+        return state.Combatants.Values.Any(other =>
+            other.Id != actor.Id &&
+            other.Id != target.Id &&
+            !other.IsDead &&
+            other.Hp > 0 &&
+            string.Equals(other.Team, actor.Team, StringComparison.OrdinalIgnoreCase) &&
+            ChebyshevDistance(other.Position, target.Position) <= 1);
+    }
+
     private static CombatResult ResolveAttack(
         CombatState state,
         CombatantState actor,
@@ -360,7 +468,8 @@ public static partial class CombatRules
         bool consumeAction = true,
         bool meleeOnly = false,
         bool freeAttack = false,
-        bool isOpportunityAttack = false)
+        bool isOpportunityAttack = false,
+        bool offhandAttack = false)
     {
         if (!state.Allowances.TryGetValue(actor.Id, out var allowances))
         {
@@ -369,7 +478,17 @@ public static partial class CombatRules
 
         if (!freeAttack)
         {
-            if (consumeAction && allowances.Actions < 1 && actor.ExtraAttacksRemaining < 1)
+            if (offhandAttack && allowances.BonusActions < 1)
+            {
+                return Fail(state, rng, "No Bonus Action remaining.");
+            }
+
+            if (offhandAttack && actor.UsedTurnOptions.Contains("offhand-attack", StringComparer.OrdinalIgnoreCase))
+            {
+                return Fail(state, rng, "Off-hand attack already used this turn.");
+            }
+
+            if (!offhandAttack && consumeAction && allowances.Actions < 1 && actor.ExtraAttacksRemaining < 1)
             {
                 return Fail(state, rng, "No Action remaining.");
             }
@@ -481,11 +600,29 @@ public static partial class CombatRules
 
         if (actor.Character is not null && attackBonus is null && saveDc is null && damageParts.Count == 0)
         {
-            var weapon = InventoryRules.GetEquippedWeapon(actor.Character.Inventory, content.Items);
+            var weapon = InventoryRules.GetEquippedWeapon(
+                actor.Character.Inventory,
+                content.Items,
+                offhandAttack ? EquipmentSlot.OffHand : EquipmentSlot.MainHand);
             if (meleeOnly && weapon is not null &&
                 (weapon.Definition.Mechanics?.Weapon?.Category?.Contains("Ranged", StringComparison.OrdinalIgnoreCase) == true))
             {
                 weapon = null;
+            }
+
+            if (offhandAttack)
+            {
+                var mainWeapon = InventoryRules.GetEquippedWeapon(actor.Character.Inventory, content.Items, EquipmentSlot.MainHand);
+                var offProps = weapon?.Definition.Mechanics?.Weapon?.Properties ?? Array.Empty<WeaponProperty>();
+                var mainProps = mainWeapon?.Definition.Mechanics?.Weapon?.Properties ?? Array.Empty<WeaponProperty>();
+                if (weapon is null ||
+                    mainWeapon is null ||
+                    !offProps.Contains(WeaponProperty.Light) ||
+                    !mainProps.Contains(WeaponProperty.Light) ||
+                    string.Equals(weapon.Entry.InstanceId, mainWeapon.Entry.InstanceId, StringComparison.Ordinal))
+                {
+                    return Fail(state, rng, "Off-hand attack requires two different equipped Light weapons.");
+                }
             }
 
             if (weapon is not null)
@@ -526,6 +663,16 @@ public static partial class CombatRules
                         ? Math.Max(strength, dexterity)
                         : category.Contains("Ranged", StringComparison.OrdinalIgnoreCase) ? dexterity : strength;
                 weaponAbilityMod = abilityMod;
+                if (offhandAttack)
+                {
+                    var hasTwf = actorEffects?.LightWeaponBonusAttackAbilityDamage == true ||
+                                 actor.Character.Progression.FeatIds.Contains("two-weapon-fighting", StringComparer.OrdinalIgnoreCase);
+                    var offhandMod = hasTwf ? abilityMod : Math.Min(0, abilityMod);
+                    damageParts.Clear();
+                    damageParts.Add(new CombatDamagePart(
+                        new DiceExpression(weapon.Damage.Count, weapon.Damage.Sides, offhandMod).ToString(),
+                        weaponDamageType));
+                }
                 attackBonus = ProficiencyBonus.ForLevel(actor.Character.Level) + abilityMod;
                 rangeFeet ??= weapon.Definition.Mechanics?.Weapon?.RangeNormalFeet ?? (weaponProps.Contains(WeaponProperty.Reach) ? 10 : 5);
 
@@ -564,29 +711,60 @@ public static partial class CombatRules
             }
         }
 
+        if (!freeAttack &&
+            activeWeaponDef is not null &&
+            actor.Character is not null &&
+            IsAmmunitionWeapon(activeWeaponDef))
+        {
+            var ammoType = activeWeaponDef.Mechanics?.Weapon?.AmmunitionType;
+            if (InventoryRules.CountAmmunition(actor.Character.Inventory, content.Items, ammoType) <= 0)
+            {
+                return Fail(state, rng, $"No matching ammunition ({ammoType ?? "ammunition"}) available.");
+            }
+
+            var consumedInventory = ConsumeAmmunition(actor.Character.Inventory, content.Items, ammoType);
+            if (consumedInventory is null)
+            {
+                return Fail(state, rng, $"No matching ammunition ({ammoType ?? "ammunition"}) available.");
+            }
+
+            actor = actor with { Character = actor.Character with { Inventory = consumedInventory } };
+            state = ReplaceCombatant(state, actor);
+        }
+
         if (!freeAttack)
         {
             if (consumeAction)
             {
-                var usingExtraAttack = isPactWeaponAttack && actor.ExtraAttacksRemaining > 0 && allowances.Actions < 1;
-                if (usingExtraAttack)
+                if (offhandAttack)
                 {
-                    actor = actor with { ExtraAttacksRemaining = actor.ExtraAttacksRemaining - 1 };
+                    allowances = allowances with { BonusActions = allowances.BonusActions - 1 };
+                    state = WithAllowances(state, actor.Id, allowances);
+                    actor = MarkTurnOption(actor, "offhand-attack");
                     state = ReplaceCombatant(state, actor);
                 }
                 else
                 {
-                    if (allowances.Actions < 1)
+                    var usingExtraAttack = isPactWeaponAttack && actor.ExtraAttacksRemaining > 0 && allowances.Actions < 1;
+                    if (usingExtraAttack)
                     {
-                        return Fail(state, rng, "No Action remaining.");
-                    }
-
-                    allowances = allowances with { Actions = allowances.Actions - 1 };
-                    state = WithAllowances(state, actor.Id, allowances);
-                    if (isPactWeaponAttack && actorEffects?.PactWeaponExtraAttacks > 0 && actor.ExtraAttacksRemaining == 0)
-                    {
-                        actor = actor with { ExtraAttacksRemaining = actorEffects.PactWeaponExtraAttacks };
+                        actor = actor with { ExtraAttacksRemaining = actor.ExtraAttacksRemaining - 1 };
                         state = ReplaceCombatant(state, actor);
+                    }
+                    else
+                    {
+                        if (allowances.Actions < 1)
+                        {
+                            return Fail(state, rng, "No Action remaining.");
+                        }
+
+                        allowances = allowances with { Actions = allowances.Actions - 1 };
+                        state = WithAllowances(state, actor.Id, allowances);
+                        if (isPactWeaponAttack && actorEffects?.PactWeaponExtraAttacks > 0 && actor.ExtraAttacksRemaining == 0)
+                        {
+                            actor = actor with { ExtraAttacksRemaining = actorEffects.PactWeaponExtraAttacks };
+                            state = ReplaceCombatant(state, actor);
+                        }
                     }
                 }
             }
@@ -683,6 +861,9 @@ public static partial class CombatRules
         }
 
         var appliedFlatBonus = false;
+        var minimumWeaponDie = GetWeaponDamageDieMinimum(actorEffects, activeWeaponDef, actor, offhandAttack);
+        var savageAttackerUsed = false;
+        var isFirstPart = true;
         foreach (var part in damageParts)
         {
             if (part.RequiresAdvantage && advantage != AdvantageState.Advantage)
@@ -696,9 +877,26 @@ public static partial class CombatRules
                 expression = expression with { Count = expression.Count * 2 };
             }
 
-            var (damageRoll, afterDamage) = currentRng.Roll(expression);
-            currentRng = afterDamage;
-            var partDamage = damageRoll.Total;
+            int partDamage;
+            if (isFirstPart &&
+                activeWeaponDef is not null &&
+                actorEffects?.WeaponDamageReroll == true &&
+                !savageAttackerUsed &&
+                !actor.UsedTurnOptions.Contains("savage-attacker", StringComparer.OrdinalIgnoreCase))
+            {
+                // Savage Attacker: once per turn, roll weapon damage dice twice and use the better total.
+                var first = RollDamageExpression(ref currentRng, expression, minimumWeaponDie);
+                var second = RollDamageExpression(ref currentRng, expression, minimumWeaponDie);
+                partDamage = Math.Max(first, second);
+                savageAttackerUsed = true;
+                events.Add(new CombatEvent("feat", actor.Id, target.Id, partDamage, "savage-attacker"));
+            }
+            else
+            {
+                partDamage = RollDamageExpression(ref currentRng, expression, isFirstPart ? minimumWeaponDie : null);
+            }
+
+            isFirstPart = false;
             if (!appliedFlatBonus && flatDamageBonus != 0)
             {
                 partDamage = Math.Max(0, partDamage + flatDamageBonus);
@@ -708,6 +906,12 @@ public static partial class CombatRules
             state = ApplyDamageToState(state, target.Id, partDamage, part.DamageType, content, out var damageTaken, events);
             totalDamage += damageTaken;
             events.Add(new CombatEvent("damage", actor.Id, target.Id, damageTaken, part.DamageType.ToString()));
+        }
+
+        if (savageAttackerUsed && state.Combatants.TryGetValue(actor.Id, out var savageActor))
+        {
+            actor = MarkTurnOption(savageActor, "savage-attacker");
+            state = ReplaceCombatant(state, actor);
         }
 
         if (actorEffects is not null)
@@ -987,6 +1191,28 @@ public static partial class CombatRules
             if (rule.PactWeaponOnly && !isPactWeaponAttack)
             {
                 continue;
+            }
+
+            if (rule.SneakAttackOnly)
+            {
+                if (actor.Character is null)
+                {
+                    continue;
+                }
+
+                var weapon = InventoryRules.GetEquippedWeapon(actor.Character.Inventory, content.Items);
+                var props = weapon?.Definition.Mechanics?.Weapon?.Properties ?? Array.Empty<WeaponProperty>();
+                var category = weapon?.Definition.Mechanics?.Weapon?.Category ?? string.Empty;
+                if (weapon is null ||
+                    (!props.Contains(WeaponProperty.Finesse) && !category.Contains("Ranged", StringComparison.OrdinalIgnoreCase)))
+                {
+                    continue;
+                }
+
+                if (!IsSneakAttackEligible(state, actor, target, content))
+                {
+                    continue;
+                }
             }
 
             if (rule.TargetMissingHpOnly && target.Hp >= target.MaxHp)
@@ -1323,6 +1549,53 @@ public static partial class CombatRules
         state = WithAllowances(state, actor.Id, allowances with { Actions = allowances.Actions - 1 });
         state = ReplaceCombatant(state, actor with { IsDisengaged = true });
         return new CombatResult(state, rng, true, null, new[] { new CombatEvent("disengaged", actor.Id) });
+    }
+
+    private static CombatResult ResolveFlee(CombatState state, CombatantState actor, RngState rng)
+    {
+        if (!state.Allowances.TryGetValue(actor.Id, out var allowances) || allowances.Actions < 1)
+        {
+            return Fail(state, rng, "No Action remaining.");
+        }
+
+        allowances = allowances with { Actions = allowances.Actions - 1 };
+        state = WithAllowances(state, actor.Id, allowances);
+        var opponents = state.Combatants.Values
+            .Where(other => other.Id != actor.Id &&
+                            !other.IsDead &&
+                            other.Hp > 0 &&
+                            !string.Equals(other.Team, actor.Team, StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+        var allUnseen = opponents.Length == 0 || opponents.All(opponent => state.HiddenStates.ContainsKey(opponent.Id));
+        if (allUnseen)
+        {
+            return new CombatResult(
+                state with { Phase = CombatPhase.Ended },
+                rng,
+                true,
+                null,
+                new[] { new CombatEvent("fled", actor.Id, null, null, "no visible pursuers") });
+        }
+
+        var dexModifier = actor.AbilityScores.Modifier(Ability.Dexterity);
+        var (roll, nextRng) = rng.RollD20(AdvantageState.Normal, dexModifier);
+        const int fleeDc = 12;
+        if (roll.Total >= fleeDc)
+        {
+            return new CombatResult(
+                state with { Phase = CombatPhase.Ended },
+                nextRng,
+                true,
+                null,
+                new[] { new CombatEvent("fled", actor.Id, null, roll.Total, "escaped") });
+        }
+
+        return new CombatResult(
+            state,
+            nextRng,
+            true,
+            null,
+            new[] { new CombatEvent("flee_failed", actor.Id, null, roll.Total, $"DC {fleeDc}") });
     }
 
     private static CombatResult ResolveDodge(CombatState state, CombatantState actor, RngState rng)
@@ -1932,6 +2205,68 @@ public static partial class CombatRules
         };
     }
 
+    private static int RollDamageExpression(ref RngState rng, DiceExpression expression, int? minimumDie)
+    {
+        var total = expression.Modifier;
+        for (var index = 0; index < expression.Count; index++)
+        {
+            var (value, next) = rng.NextDie(expression.Sides);
+            rng = next;
+            if (minimumDie is { } minimum && value < minimum)
+            {
+                value = minimum;
+            }
+
+            total += value;
+        }
+
+        return total;
+    }
+
+    private static int? GetWeaponDamageDieMinimum(
+        CharacterEffectModifiers? effects,
+        ItemDefinition? weaponDef,
+        CombatantState actor,
+        bool offhandAttack)
+    {
+        if (effects is null ||
+            weaponDef?.Mechanics?.Weapon is not { } weapon ||
+            offhandAttack ||
+            effects.WeaponDamageDieMinimums.Count == 0)
+        {
+            return null;
+        }
+
+        var props = weapon.Properties ?? Array.Empty<WeaponProperty>();
+        var category = weapon.Category ?? string.Empty;
+        if (!category.Contains("Melee", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var isTwoHanded = props.Contains(WeaponProperty.TwoHanded);
+        var isVersatile = props.Contains(WeaponProperty.Versatile);
+        if (!isTwoHanded && !isVersatile)
+        {
+            return null;
+        }
+
+        if (isVersatile &&
+            !isTwoHanded &&
+            actor.Character is not null &&
+            InventoryRules.GetEquippedEntries(actor.Character.Inventory, EquipmentSlot.OffHand).Count > 0)
+        {
+            return null;
+        }
+
+        var matching = effects.WeaponDamageDieMinimums
+            .Where(rule => rule.Scope.Contains("two-handed-melee", StringComparison.OrdinalIgnoreCase))
+            .Select(rule => rule.Minimum)
+            .DefaultIfEmpty(0)
+            .Max();
+        return matching > 1 ? matching : null;
+    }
+
     private static int RollDice(ref RngState rng, DiceExpression expression)
     {
         var (roll, next) = rng.Roll(expression);
@@ -2339,7 +2674,8 @@ public static partial class CombatRules
         var str = actor.AbilityScores.Modifier(Ability.Strength);
         var dex = actor.AbilityScores.Modifier(Ability.Dexterity);
         var offMod = offProps.Contains(WeaponProperty.Finesse) ? Math.Max(str, dex) : str;
-        var hasTwf = actor.Character.Progression.FeatIds.Contains("two-weapon-fighting", StringComparer.OrdinalIgnoreCase);
+        var hasTwf = CharacterEffectRules.Derive(actor.Character, content).LightWeaponBonusAttackAbilityDamage ||
+                     actor.Character.Progression.FeatIds.Contains("two-weapon-fighting", StringComparer.OrdinalIgnoreCase);
         var offBonus = ProficiencyBonus.ForLevel(actor.Character.Level) + offMod - (actor.Exhaustion * 2);
         var (nickRoll, afterNick) = rng.RollD20(GetAttackAdvantage(actor, target, content), offBonus);
         rng = afterNick;

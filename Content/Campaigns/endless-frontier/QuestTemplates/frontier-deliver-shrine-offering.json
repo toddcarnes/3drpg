@@ -40,7 +40,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Deliver the shrine offering to {recipient}",
-      "descriptionTemplate": "Bring the sealed offering to the temple almoner."
+      "descriptionTemplate": "Bring the sealed offering to the temple almoner.",
+      "deliveryItemId": "shrine-offering-parcel",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

@@ -552,12 +552,10 @@ public static class CharacterCreationRules
         var inventory = InventoryState.Empty;
         foreach (var item in classOption.Items.Concat(backgroundOption.Items))
         {
-            if (!content.Items.ContainsKey(item.ItemId))
+            if (!TryGrantStartingItem(ref inventory, content, item, out var grantError))
             {
-                return Fail(state, rng, "equipment_invalid", $"Unknown starting equipment item '{item.ItemId}'.");
+                return Fail(state, rng, "equipment_invalid", grantError!);
             }
-
-            inventory = InventoryRules.AddItem(inventory, content.Items, item.ItemId, item.Quantity).Inventory;
         }
 
         var currencyCp = classOption.CurrencyCp + backgroundOption.CurrencyCp;
@@ -944,12 +942,10 @@ public static class CharacterCreationRules
         var inventory = InventoryState.Empty;
         foreach (var item in classOption.Items.Concat(backgroundOption.Items))
         {
-            if (!content.Items.ContainsKey(item.ItemId))
+            if (!TryGrantStartingItem(ref inventory, content, item, out _))
             {
                 return (InventoryState.Empty, false);
             }
-
-            inventory = InventoryRules.AddItem(inventory, content.Items, item.ItemId, item.Quantity).Inventory;
         }
 
         inventory = InventoryRules.AddCurrency(inventory, Currency.FromCopper(classOption.CurrencyCp + backgroundOption.CurrencyCp));
@@ -2210,6 +2206,38 @@ public static class CharacterCreationRules
         }
 
         return options;
+    }
+
+    private static bool TryGrantStartingItem(ref InventoryState inventory, GameContent content, EquipmentItem item, out string? error)
+    {
+        if (!content.Items.TryGetValue(item.ItemId, out var definition))
+        {
+            error = $"Unknown starting equipment item '{item.ItemId}'.";
+            return false;
+        }
+
+        error = null;
+        if (definition.Mechanics?.IsKit == true && definition.Mechanics.KitContents is { Count: > 0 } kitContents)
+        {
+            for (var copies = 0; copies < Math.Max(1, item.Quantity); copies++)
+            {
+                foreach (var child in kitContents)
+                {
+                    if (!content.Items.ContainsKey(child.ItemId))
+                    {
+                        error = $"Kit '{definition.Id}' references unknown item '{child.ItemId}'.";
+                        return false;
+                    }
+
+                    inventory = InventoryRules.AddItem(inventory, content.Items, child.ItemId, Math.Max(1, child.Quantity)).Inventory;
+                }
+            }
+
+            return true;
+        }
+
+        inventory = InventoryRules.AddItem(inventory, content.Items, item.ItemId, item.Quantity).Inventory;
+        return true;
     }
 
     private static HashSet<string> GetChosenStartingEquipmentItemIds(CreationState state, GameContent content)

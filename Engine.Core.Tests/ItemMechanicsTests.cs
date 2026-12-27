@@ -16,7 +16,7 @@ public sealed class ItemMechanicsTests
     {
         var content = await this.LoadAsync();
 
-        Assert.Equal(609, content.Items.Count);
+        Assert.Equal(619, content.Items.Count);
         Assert.All(content.Items.Values, item =>
         {
             Assert.NotNull(item.Mechanics);

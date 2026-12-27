@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "sealed-supply-satchel",
+  "name": "Sealed Supply Satchel",
+  "description": "A sealed League courier satchel containing manifests and expedition provisions.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

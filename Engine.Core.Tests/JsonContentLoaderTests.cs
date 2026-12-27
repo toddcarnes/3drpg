@@ -18,7 +18,7 @@ public sealed class JsonContentLoaderTests
         Assert.Equal(12, content.Classes.Count);
         Assert.Equal(9, content.Species.Count);
         Assert.Equal(339, content.Spells.Count);
-        Assert.Equal(609, content.Items.Count);
+        Assert.Equal(619, content.Items.Count);
         Assert.Equal(330, content.Monsters.Count);
         Assert.Equal(4, content.Backgrounds.Count);
         Assert.Equal(17, content.Feats.Count);

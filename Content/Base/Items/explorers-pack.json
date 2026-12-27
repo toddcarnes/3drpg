@@ -10,6 +10,41 @@
   "mechanics": {
     "effects": [
       "utility"
+    ],
+    "isKit": true,
+    "kitContents": [
+      {
+        "itemId": "backpack",
+        "quantity": 1
+      },
+      {
+        "itemId": "bedroll",
+        "quantity": 1
+      },
+      {
+        "itemId": "oil",
+        "quantity": 2
+      },
+      {
+        "itemId": "rations",
+        "quantity": 10
+      },
+      {
+        "itemId": "rope",
+        "quantity": 1
+      },
+      {
+        "itemId": "tinderbox",
+        "quantity": 1
+      },
+      {
+        "itemId": "torch",
+        "quantity": 10
+      },
+      {
+        "itemId": "waterskin",
+        "quantity": 1
+      }
     ]
   }
 }

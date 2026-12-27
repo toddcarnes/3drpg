@@ -130,6 +130,10 @@ public sealed record BoundQuestTarget(
 /// <param name="CurrentCount">Current progress count.</param>
 /// <param name="Optional">Whether objective is optional for completion.</param>
 /// <param name="CraftingRecipeId">Optional crafting recipe requirement.</param>
+/// <param name="DeliveryItemId">Optional delivery cargo item id.</param>
+/// <param name="DeliveryQuantity">Delivery cargo quantity required/consumed.</param>
+/// <param name="DeliveryGrantOnAccept">Whether the delivery cargo is granted on quest acceptance.</param>
+/// <param name="DeliverySource">Delivery cargo model (courier, craft, buy, or hunt).</param>
 public sealed record RadiantQuestObjectiveState(
     string ObjectiveId,
     QuestTemplateObjectiveType ObjectiveType,
@@ -138,7 +142,11 @@ public sealed record RadiantQuestObjectiveState(
     int RequiredCount,
     int CurrentCount,
     bool Optional,
-    string? CraftingRecipeId = null)
+    string? CraftingRecipeId = null,
+    string? DeliveryItemId = null,
+    int DeliveryQuantity = 1,
+    bool DeliveryGrantOnAccept = false,
+    string? DeliverySource = null)
 {
     /// <summary>Gets whether this objective reached its required count.</summary>
     public bool Completed => this.CurrentCount >= this.RequiredCount;

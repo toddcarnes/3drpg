@@ -207,7 +207,7 @@ public sealed record CharacterSheet(
 
         return basic with
         {
-            ArmorClass = InventoryRules.GetArmorClass(character.Inventory, content.Items, character.AbilityScores) + effects.ArmorClassBonus,
+            ArmorClass = InventoryRules.GetArmorClass(character.Inventory, content.Items, character.AbilityScores, effects.UnarmoredDefenseRules) + effects.ArmorClassBonus,
             Initiative = character.AbilityScores.Modifier(Ability.Dexterity) + effects.InitiativeBonus,
             SpellSaveDC = spellSaveDc,
             SpellAttackBonus = spellAttackBonus,

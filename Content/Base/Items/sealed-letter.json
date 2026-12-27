@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "sealed-letter",
+  "name": "Sealed Letter",
+  "description": "Private frontier correspondence sealed with wax and intended for a named recipient.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

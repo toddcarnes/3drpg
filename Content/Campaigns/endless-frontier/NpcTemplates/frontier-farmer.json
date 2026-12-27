@@ -1,0 +1,68 @@
+{
+  "id": "frontier-farmer",
+  "name": "Frontier Farmer",
+  "description": "Procedurally generated farmer tending fields and bringing produce to settlement markets.",
+  "schemaVersion": 1,
+  "role": "Commoner",
+  "speciesIds": [
+    "human",
+    "halfling",
+    "dwarf",
+    "gnome"
+  ],
+  "minLevel": 1,
+  "maxLevel": 1,
+  "alignmentOptions": [
+    "Neutral",
+    "Neutral Good",
+    "Lawful Neutral"
+  ],
+  "abilityMethod": "Fixed",
+  "fixedAbilities": {
+    "strength": 10,
+    "dexterity": 10,
+    "constitution": 10,
+    "intelligence": 10,
+    "wisdom": 10,
+    "charisma": 10
+  },
+  "skillProficiencyIds": [
+    "perception"
+  ],
+  "languageIds": [
+    "common"
+  ],
+  "startingItemIds": [
+    "rations",
+    "waterskin"
+  ],
+  "currencyCpMin": 10,
+  "currencyCpMax": 80,
+  "defaultAttitude": "Indifferent",
+  "dispositionTags": [
+    "farming",
+    "practical"
+  ],
+  "schedule": [
+    {
+      "startHour": 6,
+      "endHour": 18,
+      "activity": "Work",
+      "locationTag": "commons"
+    },
+    {
+      "startHour": 18,
+      "endHour": 21,
+      "activity": "Socialize",
+      "locationTag": "tavern-common-room"
+    },
+    {
+      "startHour": 21,
+      "endHour": 6,
+      "activity": "Sleep",
+      "locationTag": "commons"
+    }
+  ],
+  "exportableToModPack": true,
+  "questTemplateIds": []
+}

@@ -850,6 +850,15 @@ public static class DungeonGenerator
             : Array.Empty<SiteEncounterZone>();
 
         var exitTriggerId = $"{request.SiteId}-exit-overland";
+        var clearingLights = new List<SceneLight>();
+        var clearingLightId = ResolveLightSourceId(null, content);
+        if (clearingLightId is not null)
+        {
+            // A clearing is an open-air encounter site; provide a central campfire/light source so
+            // observers are not left in total darkness with invisible enemies.
+            clearingLights.Add(new SceneLight(clearingLightId, entrance.X, entrance.Y, 0, IsLit: true));
+        }
+
         var scene = new SceneDefinition(
             Id: request.SiteId,
             Name: request.Name,
@@ -858,7 +867,7 @@ public static class DungeonGenerator
             Height: height,
             Layers: layers,
             TerrainLegend: StandardTerrainLegend,
-            Lights: Array.Empty<SceneLight>(),
+            Lights: clearingLights,
             Doors: Array.Empty<SceneDoor>(),
             TrapIds: Array.Empty<string>(),
             EncounterTableId: encounterTableId,

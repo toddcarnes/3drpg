@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "forged-tool-bundle",
+  "name": "Forged Tool Bundle",
+  "description": "A bundled order of finished frontier tools awaiting delivery to a smithy.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

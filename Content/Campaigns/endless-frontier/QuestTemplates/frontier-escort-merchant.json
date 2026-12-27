@@ -40,7 +40,11 @@
       "countMax": 1,
       "optional": false,
       "textTemplate": "Escort the merchant safely to {merchant}",
-      "descriptionTemplate": "Accompany the merchant and see them arrive at the outpost alive."
+      "descriptionTemplate": "Accompany the merchant and see them arrive at the outpost alive.",
+      "deliveryItemId": "escort-writ",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": true,
+      "deliverySource": "courier"
     }
   ],
   "rewards": {

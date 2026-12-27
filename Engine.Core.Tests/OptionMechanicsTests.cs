@@ -261,7 +261,7 @@ public sealed class OptionMechanicsTests
         Assert.Contains("alert", effects.GrantedFeats);
         Assert.Contains(effects.FreeCastSpells, g => g.SpellId == "water-breathing" && g.Recharge == "long-rest");
         Assert.Contains("false-life", effects.MaximizeTempHpSpells);
-        Assert.Empty(effects.DeferredEffects);
+        Assert.Contains("initiative-swap", effects.DeferredEffects);
 
         var castOptions = SpellRules.GetCastOptions(warlock, content, "eldritch-blast");
         Assert.True(castOptions.CanCast);

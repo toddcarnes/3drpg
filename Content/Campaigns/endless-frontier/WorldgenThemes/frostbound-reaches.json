@@ -3,58 +3,190 @@
   "name": "Frostbound Reaches",
   "description": "Sub-arctic pine forests, wind-scoured tundra, and glacial crags dotted with frozen barrows and hardy outposts.",
   "schemaVersion": 1,
-  "themeTags": ["frontier", "arctic", "frost", "cold", "wilds"],
+  "themeTags": [
+    "frontier",
+    "arctic",
+    "frost",
+    "cold",
+    "wilds"
+  ],
   "defaultFallbackSceneId": "frontier-camp",
   "terrainPalette": [
-    { "symbol": ".", "terrainType": "SnowFloor", "walkable": true, "elevationDelta": 0, "tags": ["open", "snow"] },
-    { "symbol": "#", "terrainType": "IceWall", "walkable": false, "elevationDelta": 10, "tags": ["ice", "stone", "blocking"] },
-    { "symbol": "T", "terrainType": "FrozenTimber", "walkable": true, "elevationDelta": 0, "tags": ["cover", "woods", "cold"] },
-    { "symbol": "^", "terrainType": "GlacialCrag", "walkable": true, "elevationDelta": 5, "tags": ["high-ground", "ice"] },
-    { "symbol": "~", "terrainType": "IceWater", "walkable": false, "elevationDelta": -5, "tags": ["water", "freezing"] },
-    { "symbol": "+", "terrainType": "Brazier", "walkable": false, "elevationDelta": 0, "lightSourceId": "torch", "tags": ["light", "warmth"] },
-    { "symbol": "=", "terrainType": "PackedTrail", "walkable": true, "elevationDelta": 0, "tags": ["route"] }
+    {
+      "symbol": ".",
+      "terrainType": "SnowFloor",
+      "walkable": true,
+      "elevationDelta": 0,
+      "tags": [
+        "open",
+        "snow"
+      ]
+    },
+    {
+      "symbol": "#",
+      "terrainType": "IceWall",
+      "walkable": false,
+      "elevationDelta": 10,
+      "tags": [
+        "ice",
+        "stone",
+        "blocking"
+      ]
+    },
+    {
+      "symbol": "T",
+      "terrainType": "FrozenTimber",
+      "walkable": true,
+      "elevationDelta": 0,
+      "tags": [
+        "cover",
+        "woods",
+        "cold"
+      ]
+    },
+    {
+      "symbol": "^",
+      "terrainType": "GlacialCrag",
+      "walkable": true,
+      "elevationDelta": 5,
+      "tags": [
+        "high-ground",
+        "ice"
+      ]
+    },
+    {
+      "symbol": "~",
+      "terrainType": "IceWater",
+      "walkable": false,
+      "elevationDelta": -5,
+      "tags": [
+        "water",
+        "freezing"
+      ]
+    },
+    {
+      "symbol": "+",
+      "terrainType": "Brazier",
+      "walkable": false,
+      "elevationDelta": 0,
+      "lightSourceId": "torch",
+      "tags": [
+        "light",
+        "warmth"
+      ]
+    },
+    {
+      "symbol": "=",
+      "terrainType": "PackedTrail",
+      "walkable": true,
+      "elevationDelta": 0,
+      "tags": [
+        "route"
+      ]
+    }
   ],
   "biomes": [
     {
       "id": "frozen-timber",
       "name": "Frozen Boreal Timber",
       "travelSpeedModifier": 0.8,
-      "hazardIds": ["extreme-cold"],
-      "encounterTableIds": ["frost-wilds-encounters", "wilds-beasts-high"],
-      "terrainWeights": [
-        { "symbol": ".", "weight": 45 },
-        { "symbol": "T", "weight": 40 },
-        { "symbol": "~", "weight": 10 },
-        { "symbol": "=", "weight": 5 }
+      "hazardIds": [
+        "extreme-cold"
       ],
-      "weatherTags": ["cold", "snowy", "boreal"]
+      "encounterTableIds": [
+        "frost-wilds-encounters",
+        "wilds-beasts-high"
+      ],
+      "terrainWeights": [
+        {
+          "symbol": ".",
+          "weight": 45
+        },
+        {
+          "symbol": "T",
+          "weight": 40
+        },
+        {
+          "symbol": "~",
+          "weight": 10
+        },
+        {
+          "symbol": "=",
+          "weight": 5
+        }
+      ],
+      "weatherTags": [
+        "cold",
+        "snowy",
+        "boreal"
+      ]
     },
     {
       "id": "glacial-crags",
       "name": "Glacial Crag Peaks",
       "travelSpeedModifier": 0.65,
-      "hazardIds": ["extreme-cold", "falling"],
-      "encounterTableIds": ["frost-wilds-encounters", "cavern-dwellers"],
-      "terrainWeights": [
-        { "symbol": ".", "weight": 35 },
-        { "symbol": "^", "weight": 45 },
-        { "symbol": "#", "weight": 20 }
+      "hazardIds": [
+        "extreme-cold",
+        "falling"
       ],
-      "weatherTags": ["arctic", "windy", "rugged"]
+      "encounterTableIds": [
+        "frost-wilds-encounters",
+        "cavern-dwellers"
+      ],
+      "terrainWeights": [
+        {
+          "symbol": ".",
+          "weight": 35
+        },
+        {
+          "symbol": "^",
+          "weight": 45
+        },
+        {
+          "symbol": "#",
+          "weight": 20
+        }
+      ],
+      "weatherTags": [
+        "arctic",
+        "windy",
+        "rugged"
+      ]
     },
     {
       "id": "wind-scoured-tundra",
       "name": "Wind-Scoured Tundra",
       "travelSpeedModifier": 0.85,
-      "hazardIds": ["extreme-cold"],
-      "encounterTableIds": ["frost-wilds-encounters", "ruin-undead"],
-      "terrainWeights": [
-        { "symbol": ".", "weight": 65 },
-        { "symbol": "^", "weight": 15 },
-        { "symbol": "~", "weight": 10 },
-        { "symbol": "=", "weight": 10 }
+      "hazardIds": [
+        "extreme-cold"
       ],
-      "weatherTags": ["arctic", "blizzard", "open"]
+      "encounterTableIds": [
+        "frost-wilds-encounters",
+        "ruin-undead"
+      ],
+      "terrainWeights": [
+        {
+          "symbol": ".",
+          "weight": 65
+        },
+        {
+          "symbol": "^",
+          "weight": 15
+        },
+        {
+          "symbol": "~",
+          "weight": 10
+        },
+        {
+          "symbol": "=",
+          "weight": 10
+        }
+      ],
+      "weatherTags": [
+        "arctic",
+        "blizzard",
+        "open"
+      ]
     }
   ],
   "regionRules": {
@@ -80,16 +212,35 @@
       "elevationLayers": 1,
       "allowLockedDoors": true,
       "allowSecretDoors": false,
-      "biomeIds": ["frozen-timber", "wind-scoured-tundra"],
-      "lightSourceIds": ["torch", "hooded-lantern"],
+      "biomeIds": [
+        "frozen-timber",
+        "wind-scoured-tundra"
+      ],
+      "lightSourceIds": [
+        "torch",
+        "hooded-lantern"
+      ],
       "npcTemplateIds": [
         "wilds-warden",
         "frontier-wandering-scout",
         "tavern-innkeeper",
         "village-blacksmith",
-        "frontier-commoner"
+        "frontier-commoner",
+        "frontier-farmer",
+        "frontier-hunter",
+        "frontier-traveler",
+        "frontier-child"
       ],
-      "merchantIds": ["frozen-outpost-trader", "frontier-quartermaster", "frontier-general-store", "frontier-tavern", "frontier-blacksmith", "frontier-apothecary", "frontier-traveling-merchant", "frontier-caravan-provisions"],
+      "merchantIds": [
+        "frozen-outpost-trader",
+        "frontier-quartermaster",
+        "frontier-general-store",
+        "frontier-tavern",
+        "frontier-blacksmith",
+        "frontier-apothecary",
+        "frontier-traveling-merchant",
+        "frontier-caravan-provisions"
+      ],
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -104,12 +255,30 @@
       "elevationLayers": 2,
       "allowLockedDoors": true,
       "allowSecretDoors": true,
-      "biomeIds": ["glacial-crags", "wind-scoured-tundra"],
-      "trapIds": ["spike-trap", "poison-needle-trap"],
-      "lightSourceIds": ["torch"],
-      "hazardIds": ["extreme-cold", "falling"],
-      "encounterTableIds": ["frost-wilds-encounters", "ruin-undead"],
-      "lootTableIds": ["wilds-individual-tier2", "wilds-container-loot", "wilds-ruin-hoard"],
+      "biomeIds": [
+        "glacial-crags",
+        "wind-scoured-tundra"
+      ],
+      "trapIds": [
+        "spike-trap",
+        "poison-needle-trap"
+      ],
+      "lightSourceIds": [
+        "torch"
+      ],
+      "hazardIds": [
+        "extreme-cold",
+        "falling"
+      ],
+      "encounterTableIds": [
+        "frost-wilds-encounters",
+        "ruin-undead"
+      ],
+      "lootTableIds": [
+        "wilds-individual-tier2",
+        "wilds-container-loot",
+        "wilds-ruin-hoard"
+      ],
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -124,12 +293,30 @@
       "elevationLayers": 2,
       "allowLockedDoors": false,
       "allowSecretDoors": true,
-      "biomeIds": ["glacial-crags", "frozen-timber"],
-      "trapIds": ["spike-trap"],
-      "lightSourceIds": ["torch"],
-      "hazardIds": ["extreme-cold", "falling"],
-      "encounterTableIds": ["frost-wilds-encounters", "cavern-dwellers", "frontier-boss-threats"],
-      "lootTableIds": ["wilds-individual-tier2", "wilds-deep-hoard", "wilds-boss-treasure"],
+      "biomeIds": [
+        "glacial-crags",
+        "frozen-timber"
+      ],
+      "trapIds": [
+        "spike-trap"
+      ],
+      "lightSourceIds": [
+        "torch"
+      ],
+      "hazardIds": [
+        "extreme-cold",
+        "falling"
+      ],
+      "encounterTableIds": [
+        "frost-wilds-encounters",
+        "cavern-dwellers",
+        "frontier-boss-threats"
+      ],
+      "lootTableIds": [
+        "wilds-individual-tier2",
+        "wilds-deep-hoard",
+        "wilds-boss-treasure"
+      ],
       "fallbackSceneId": "frontier-camp"
     },
     {
@@ -144,12 +331,31 @@
       "elevationLayers": 3,
       "allowLockedDoors": true,
       "allowSecretDoors": true,
-      "biomeIds": ["wind-scoured-tundra", "glacial-crags"],
-      "trapIds": ["spike-trap", "poison-needle-trap"],
-      "lightSourceIds": ["torch", "candle"],
-      "hazardIds": ["extreme-cold"],
-      "encounterTableIds": ["ruin-undead", "frost-wilds-encounters", "frontier-boss-threats"],
-      "lootTableIds": ["wilds-container-loot", "wilds-deep-hoard", "wilds-boss-treasure"],
+      "biomeIds": [
+        "wind-scoured-tundra",
+        "glacial-crags"
+      ],
+      "trapIds": [
+        "spike-trap",
+        "poison-needle-trap"
+      ],
+      "lightSourceIds": [
+        "torch",
+        "candle"
+      ],
+      "hazardIds": [
+        "extreme-cold"
+      ],
+      "encounterTableIds": [
+        "ruin-undead",
+        "frost-wilds-encounters",
+        "frontier-boss-threats"
+      ],
+      "lootTableIds": [
+        "wilds-container-loot",
+        "wilds-deep-hoard",
+        "wilds-boss-treasure"
+      ],
       "fallbackSceneId": "frontier-camp"
     }
   ],

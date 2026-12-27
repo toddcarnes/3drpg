@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "caravan-manifest-satchel",
+  "name": "Caravan Manifest Satchel",
+  "description": "Sealed trade ledgers, manifests, and provisions for a frontier trading post.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

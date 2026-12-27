@@ -298,8 +298,12 @@ public static partial class ProgressionRules
     public static int GetPendingLevelUps(ProgressionInputs progression, ProgressionSettings? settings = null)
     {
         ArgumentNullException.ThrowIfNull(progression);
-        _ = settings;
         var target = GetLevelForExperience(progression.ExperiencePoints);
+        if (settings?.MilestoneLeveling == true && progression.TotalLevel < MaxCharacterLevel)
+        {
+            return Math.Max(1, Math.Min(MaxCharacterLevel, Math.Max(target, progression.TotalLevel + 1)) - progression.TotalLevel);
+        }
+
         return Math.Max(0, Math.Min(MaxCharacterLevel, target) - progression.TotalLevel);
     }
 

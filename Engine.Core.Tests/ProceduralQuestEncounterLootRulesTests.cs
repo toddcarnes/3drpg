@@ -289,8 +289,12 @@ public sealed class ProceduralQuestEncounterLootRulesTests
             QuestRules.BuildQuestInstance(deliveryTemplate, content, world, "quest-deliver", 1, 0, civics.WorldSeed).Instance!,
             0);
         var merchantTarget = delivery.Targets.First(t => t.TargetKind == QuestTargetKind.Merchant);
-        var deliverResult = QuestRules.ApplyEvent(delivery, new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, merchantTarget.TargetId), content);
+        Assert.False(QuestRules.ApplyEvent(delivery, new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, merchantTarget.TargetId), content).Changed);
+        var cargoId = delivery.Objectives[0].DeliveryItemId!;
+        var cargoCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { [cargoId] = 1 };
+        var deliverResult = QuestRules.ApplyEvent(delivery, new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, merchantTarget.TargetId), content, cargoCounts);
         Assert.True(deliverResult.Changed);
+        Assert.Equal(cargoId, deliverResult.ConsumedItemId);
         Assert.Equal(RadiantQuestStatus.ReadyToTurnIn, deliverResult.Instance.Status);
 
         // Talk to bound NPC.
@@ -313,6 +317,62 @@ public sealed class ProceduralQuestEncounterLootRulesTests
         var talkResult = QuestRules.ApplyEvent(talk, new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, talkTarget.TargetId), content);
         Assert.True(talkResult.Changed);
         Assert.Equal(RadiantQuestStatus.ReadyToTurnIn, talkResult.Instance.Status);
+    }
+
+    [Fact]
+    public void HuntAndDeliverTemplate_UsesGuaranteedHuntSourceAndConsumesCargoOnlyWhenCarried()
+    {
+        var content = ProceduralContent.Value;
+        var (map, civics, site, populace, giver) = BuildQuestContext();
+        var world = BuildWorldView(map, civics, site, populace, giver);
+        var template = content.QuestTemplates["frontier-hunt-deliver-pelt"];
+        var offer = QuestRules.BuildQuestInstance(template, content, world, "quest-hunt-deliver", 1, 0, civics.WorldSeed);
+        Assert.True(offer.Success, string.Join("; ", offer.Issues));
+        var quest = QuestRules.AcceptOffer(offer.Instance!, 0);
+        var delivery = Assert.Single(quest.Objectives, objective => objective.ObjectiveType == QuestTemplateObjectiveType.Deliver);
+        Assert.Equal("hunt", delivery.DeliverySource);
+        Assert.False(delivery.DeliveryGrantOnAccept);
+        Assert.Equal("hunter-prize-pelt", delivery.DeliveryItemId);
+        Assert.DoesNotContain(quest.Objectives, objective => objective.DeliveryGrantOnAccept);
+
+        var merchantTarget = quest.Targets.Single(target => target.TargetKind == QuestTargetKind.Merchant);
+        Assert.False(QuestRules.ApplyEvent(
+            quest,
+            new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, merchantTarget.TargetId),
+            content).Changed);
+
+        var cargoCounts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase) { ["hunter-prize-pelt"] = 1 };
+        var delivered = QuestRules.ApplyEvent(
+            quest,
+            new RadiantQuestEvent(RadiantQuestEventKind.NpcInteracted, merchantTarget.TargetId),
+            content,
+            cargoCounts);
+        Assert.True(delivered.Changed);
+        Assert.Equal("hunter-prize-pelt", delivered.ConsumedItemId);
+        Assert.Equal(1, delivered.ConsumedItemQuantity);
+    }
+
+    [Fact]
+    public void DeliveryTargets_PreferMerchantsNearTheGiverSettlement()
+    {
+        var content = ProceduralContent.Value;
+        var (map, civics, site, populace, giver) = BuildQuestContext(templateId: "radiant-supply-delivery");
+        var world = BuildWorldView(map, civics, site, populace, giver);
+        var template = content.QuestTemplates["radiant-supply-delivery"];
+        for (var sequence = 1; sequence <= 10; sequence++)
+        {
+            var result = QuestRules.BuildQuestInstance(
+                template,
+                content,
+                world,
+                $"quest-proximity-{sequence}",
+                sequence,
+                0,
+                civics.WorldSeed);
+            Assert.True(result.Success, string.Join("; ", result.Issues));
+            var merchant = result.Instance!.Targets.Single(target => target.TargetKind == QuestTargetKind.Merchant);
+            Assert.Equal($"scene-{site.SiteId}", merchant.SceneId);
+        }
     }
 
     [Fact]

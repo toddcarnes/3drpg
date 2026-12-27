@@ -80,7 +80,7 @@ public sealed class PopulaceGeneratorTests
     {
         var content = ProceduralContent.Value;
 
-        Assert.Equal(13, content.NpcTemplates.Count);
+        Assert.Equal(17, content.NpcTemplates.Count);
         Assert.Contains("frontier-magistrate", content.NpcTemplates.Keys);
         Assert.Contains("frontier-guild-agent", content.NpcTemplates.Keys);
         Assert.Contains("frontier-fence", content.NpcTemplates.Keys);
@@ -109,6 +109,40 @@ public sealed class PopulaceGeneratorTests
 
         var errors = ProceduralContentValidator.Validate(content);
         Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void AmbientNpcTemplates_HaveSchedulesDispositionsAndDeterministicPlacement()
+    {
+        var content = ProceduralContent.Value;
+        var ambientIds = new[]
+        {
+            "frontier-farmer",
+            "frontier-hunter",
+            "frontier-traveler",
+            "frontier-child",
+        };
+        foreach (var id in ambientIds)
+        {
+            Assert.True(content.NpcTemplates.TryGetValue(id, out var template), $"Missing ambient NPC template '{id}'.");
+            Assert.NotEmpty(template!.Schedule ?? Array.Empty<NpcScheduleSlot>());
+            Assert.NotEmpty(template.DispositionTags ?? Array.Empty<string>());
+        }
+
+        var (map, worldCivics) = BuildWorld();
+        var placedAny = false;
+        foreach (var site in Settlements(map))
+        {
+            var first = GenerateForSite(content, map, worldCivics, site);
+            var second = GenerateForSite(content, map, worldCivics, site);
+            Assert.Equal(Snapshot(first), Snapshot(second));
+            Assert.All(
+                first.Npcs.Where(npc => ambientIds.Contains(npc.TemplateId, StringComparer.OrdinalIgnoreCase)),
+                npc => Assert.NotEmpty(npc.Schedule));
+            placedAny |= first.Npcs.Any(npc => ambientIds.Contains(npc.TemplateId, StringComparer.OrdinalIgnoreCase));
+        }
+
+        Assert.True(placedAny, "Expected at least one generated settlement to place an ambient civilian template.");
     }
 
     [Fact]

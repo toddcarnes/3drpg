@@ -319,10 +319,10 @@ public static class SettlementGenerator
             grid[y, width - 1] = '#';
         }
 
-        grid[height - 1, 6] = '=';
+        grid[height - 1, 6] = '-';
         grid[height - 1, 7] = ExitGlyph;
-        grid[height - 1, 8] = '=';
-        grid[height - 2, 7] = '=';
+        grid[height - 1, 8] = '-';
+        grid[height - 2, 7] = '-';
         grid[5, 7] = '+';
 
         var spawn = new GridPosition(7, 8, 0);
@@ -445,12 +445,12 @@ public static class SettlementGenerator
         // Ensure central clearing and E-W / N-S camp paths are clear
         for (var x = 3; x <= 15; x++)
         {
-            grid[7, x] = '=';
+            grid[7, x] = '-';
         }
 
         for (var y = 3; y <= 11; y++)
         {
-            grid[y, 9] = '=';
+            grid[y, 9] = '-';
         }
 
         // Central campfire
@@ -592,9 +592,9 @@ public static class SettlementGenerator
         FillRect(ground, 2, 2, width - 4, height - 4, '.');
 
         // Main crossroads roads and central village square
-        FillRect(ground, 12, 2, 3, height - 4, '=');
-        FillRect(ground, 2, 9, width - 4, 3, '=');
-        FillRect(ground, 10, 8, 7, 5, '=');
+        FillRect(ground, 12, 2, 3, height - 4, '-');
+        FillRect(ground, 2, 9, width - 4, 3, '-');
+        FillRect(ground, 10, 8, 7, 5, '-');
         ground[10, 13] = '+';
 
         var activeDirs = ResolveActiveExitDirections(request.IncomingRoadDirections, minExits: 2, maxExits: 4, ref rng);
@@ -813,9 +813,9 @@ public static class SettlementGenerator
         DrawRectBorder(layer1, 3, 3, width - 6, height - 6, '.');
 
         // Main paved avenues & central market square on Z=0
-        FillRect(ground, 16, 3, 3, height - 6, '=');
-        FillRect(ground, 3, 12, width - 6, 3, '=');
-        FillRect(ground, 14, 11, 7, 5, '=');
+        FillRect(ground, 16, 3, 3, height - 6, '-');
+        FillRect(ground, 3, 12, width - 6, 3, '-');
+        FillRect(ground, 14, 11, 7, 5, '-');
 
         var activeDirs = ResolveActiveExitDirections(request.IncomingRoadDirections, minExits: 2, maxExits: 4, ref rng);
         var exits = new List<SettlementExit>();
@@ -1153,41 +1153,41 @@ public static class SettlementGenerator
             case "North":
                 for (var y = 0; y <= 3; y++)
                 {
-                    grid[y, 9] = '=';
+                    grid[y, 9] = '-';
                 }
 
-                grid[2, 8] = '=';
-                grid[2, 10] = '=';
+                grid[2, 8] = '-';
+                grid[2, 10] = '-';
                 exitPos = new GridPosition(9, 0, 0);
                 break;
             case "West":
                 for (var x = 0; x <= 3; x++)
                 {
-                    grid[7, x] = '=';
+                    grid[7, x] = '-';
                 }
 
-                grid[6, 2] = '=';
-                grid[8, 2] = '=';
+                grid[6, 2] = '-';
+                grid[8, 2] = '-';
                 exitPos = new GridPosition(0, 7, 0);
                 break;
             case "East":
                 for (var x = width - 4; x < width; x++)
                 {
-                    grid[7, x] = '=';
+                    grid[7, x] = '-';
                 }
 
-                grid[6, width - 3] = '=';
-                grid[8, width - 3] = '=';
+                grid[6, width - 3] = '-';
+                grid[8, width - 3] = '-';
                 exitPos = new GridPosition(width - 1, 7, 0);
                 break;
             default:
                 for (var y = height - 4; y < height; y++)
                 {
-                    grid[y, 9] = '=';
+                    grid[y, 9] = '-';
                 }
 
-                grid[height - 3, 8] = '=';
-                grid[height - 3, 10] = '=';
+                grid[height - 3, 8] = '-';
+                grid[height - 3, 10] = '-';
                 exitPos = new GridPosition(9, height - 1, 0);
                 break;
         }
@@ -1208,19 +1208,19 @@ public static class SettlementGenerator
         switch (direction)
         {
             case "North":
-                FillRect(grid, 12, 0, 3, 3, '=');
+                FillRect(grid, 12, 0, 3, 3, '-');
                 exitPos = new GridPosition(13, 0, 0);
                 break;
             case "West":
-                FillRect(grid, 0, 9, 3, 3, '=');
+                FillRect(grid, 0, 9, 3, 3, '-');
                 exitPos = new GridPosition(0, 10, 0);
                 break;
             case "East":
-                FillRect(grid, width - 3, 9, 3, 3, '=');
+                FillRect(grid, width - 3, 9, 3, 3, '-');
                 exitPos = new GridPosition(width - 1, 10, 0);
                 break;
             default:
-                FillRect(grid, 12, height - 3, 3, 3, '=');
+                FillRect(grid, 12, height - 3, 3, 3, '-');
                 exitPos = new GridPosition(13, height - 1, 0);
                 break;
         }
@@ -1242,22 +1242,22 @@ public static class SettlementGenerator
         switch (direction)
         {
             case "North":
-                FillRect(grid, 16, 0, 3, 4, '=');
+                FillRect(grid, 16, 0, 3, 4, '-');
                 exitPos = new GridPosition(17, 0, 0);
                 buildings.Add(new SettlementBuilding($"{siteId}-gate-north", "North Gatehouse", SettlementBuildingKind.Gatehouse, 15, 2, 5, 2, 0, 2, new GridPosition(17, 2, 0)));
                 break;
             case "West":
-                FillRect(grid, 0, 12, 4, 3, '=');
+                FillRect(grid, 0, 12, 4, 3, '-');
                 exitPos = new GridPosition(0, 13, 0);
                 buildings.Add(new SettlementBuilding($"{siteId}-gate-west", "West Gatehouse", SettlementBuildingKind.Gatehouse, 2, 11, 2, 5, 0, 2, new GridPosition(2, 13, 0)));
                 break;
             case "East":
-                FillRect(grid, width - 4, 12, 4, 3, '=');
+                FillRect(grid, width - 4, 12, 4, 3, '-');
                 exitPos = new GridPosition(width - 1, 13, 0);
                 buildings.Add(new SettlementBuilding($"{siteId}-gate-east", "East Gatehouse", SettlementBuildingKind.Gatehouse, width - 4, 11, 2, 5, 0, 2, new GridPosition(width - 3, 13, 0)));
                 break;
             default:
-                FillRect(grid, 16, height - 4, 3, 4, '=');
+                FillRect(grid, 16, height - 4, 3, 4, '-');
                 exitPos = new GridPosition(17, height - 1, 0);
                 buildings.Add(new SettlementBuilding($"{siteId}-gate-south", "South Gatehouse", SettlementBuildingKind.Gatehouse, 15, height - 4, 5, 2, 0, 2, new GridPosition(17, height - 3, 0)));
                 break;
@@ -1741,12 +1741,21 @@ public static class SettlementGenerator
 
     private static List<string> ResolveNpcIds(SiteTemplate? template, GameContent content, int maxCount)
     {
+        static bool IsBuildingBoundServiceRole(NpcTemplateDefinition definition)
+            => definition.Role is NpcTemplateRole.Innkeeper
+                or NpcTemplateRole.Artisan
+                or NpcTemplateRole.Merchant
+                or NpcTemplateRole.Priest
+                or NpcTemplateRole.Fence;
+
         var result = new List<string>();
         if (template?.NpcTemplateIds is not null)
         {
             foreach (var id in template.NpcTemplateIds)
             {
-                if (content.NpcTemplates.ContainsKey(id) && !result.Contains(id, StringComparer.OrdinalIgnoreCase))
+                if (content.NpcTemplates.TryGetValue(id, out var definition) &&
+                    !IsBuildingBoundServiceRole(definition) &&
+                    !result.Contains(id, StringComparer.OrdinalIgnoreCase))
                 {
                     result.Add(id);
                 }
@@ -1755,7 +1764,11 @@ public static class SettlementGenerator
 
         if (result.Count == 0)
         {
-            result.AddRange(content.NpcTemplates.Keys.OrderBy(k => k, StringComparer.Ordinal).Take(maxCount));
+            result.AddRange(content.NpcTemplates.Values
+                .Where(definition => !IsBuildingBoundServiceRole(definition))
+                .Select(definition => definition.Id)
+                .OrderBy(key => key, StringComparer.Ordinal)
+                .Take(maxCount));
         }
 
         return result.Take(maxCount).ToList();
@@ -1795,7 +1808,7 @@ public static class SettlementGenerator
     {
         ["."] = "Floor",
         ["#"] = "Wall",
-        ["="] = "Road",
+        ["-"] = "Road",
         [","] = "Grassland",
         [":"] = "Marsh",
         ["T"] = "Forest",
@@ -1810,7 +1823,7 @@ public static class SettlementGenerator
     {
         ["."] = new(false, false, false),
         ["#"] = new(true, true, false),
-        ["="] = new(false, false, false),
+        ["-"] = new(false, false, false),
         [","] = new(false, false, false),
         [":"] = new(false, false, false),
         ["T"] = new(false, true, true),

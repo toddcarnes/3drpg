@@ -17,6 +17,8 @@ using Engine.Core.Domain;
 /// </summary>
 public static class QuestRules
 {
+    private const double MaxRadiantTargetDistanceTiles = 48;
+
     private static readonly Regex TokenRegex = new(@"\{([A-Za-z0-9._-]+)\}", RegexOptions.Compiled);
 
     /// <summary>Builds the deterministic quest instance id for a giver/template/offer sequence.</summary>
@@ -283,7 +285,11 @@ public static class QuestRules
                 required,
                 0,
                 obj.Optional,
-                obj.CraftingRecipeId));
+                obj.CraftingRecipeId,
+                obj.DeliveryItemId,
+                Math.Max(1, obj.DeliveryQuantity),
+                obj.DeliveryGrantOnAccept,
+                obj.DeliverySource));
         }
 
         var primaryCount = objectives.FirstOrDefault()?.RequiredCount ?? 1;
@@ -449,6 +455,7 @@ public static class QuestRules
         var feedback = new List<string>();
         var changed = false;
         var consumedItemId = (string?)null;
+        var consumedQuantity = 1;
         var updatedObjectives = new List<RadiantQuestObjectiveState>(instance.Objectives.Count);
         foreach (var obj in instance.Objectives)
         {
@@ -469,6 +476,9 @@ public static class QuestRules
                     if (consumed is not null)
                     {
                         consumedItemId = consumed;
+                        consumedQuantity = obj.ObjectiveType == QuestTemplateObjectiveType.Deliver
+                            ? Math.Max(1, obj.DeliveryQuantity)
+                            : 1;
                     }
                 }
             }
@@ -478,7 +488,7 @@ public static class QuestRules
 
         if (!changed)
         {
-            return new RadiantQuestProgressResult(instance, false, feedback, consumedItemId);
+            return new RadiantQuestProgressResult(instance, false, feedback, consumedItemId, consumedQuantity);
         }
 
         var updated = instance with { Objectives = updatedObjectives };
@@ -488,7 +498,7 @@ public static class QuestRules
             feedback.Add($"Quest Ready to Turn In: {updated.Title}");
         }
 
-        return new RadiantQuestProgressResult(updated, true, feedback, consumedItemId);
+        return new RadiantQuestProgressResult(updated, true, feedback, consumedItemId, consumedQuantity);
     }
 
     /// <summary>
@@ -536,6 +546,9 @@ public static class QuestRules
     private static Dictionary<string, string> BuildTalkTimeTokens(RadiantQuestInstance? quest, string fallbackSettlementName)
     {
         var settlement = string.IsNullOrWhiteSpace(fallbackSettlementName) ? "the frontier" : fallbackSettlementName;
+        var regionName = quest?.Targets.FirstOrDefault(t => t.TargetKind == QuestTargetKind.Region)?.DisplayName ?? "the frontier";
+        var siteTarget = quest?.Targets.FirstOrDefault(t => t.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi);
+        var siteName = siteTarget?.DisplayName ?? regionName;
         var tokens = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["quest.templateId"] = quest?.TemplateId ?? string.Empty,
@@ -544,14 +557,14 @@ public static class QuestRules
             ["quest.offer"] = quest?.OfferText ?? "The frontier is quiet for now. Check back later.",
             ["quest.completion"] = quest?.CompletionText ?? "Thank you for your help.",
             ["quest.target"] = quest?.Targets.FirstOrDefault()?.DisplayName ?? settlement,
-            ["site.name"] = quest?.Targets.FirstOrDefault(t => t.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi)?.DisplayName ?? settlement,
-            ["site.id"] = quest?.Targets.FirstOrDefault(t => t.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi)?.TargetId ?? string.Empty,
+            ["site.name"] = siteName,
+            ["site.id"] = siteTarget?.TargetId ?? string.Empty,
             ["target.name"] = quest?.Targets.FirstOrDefault(t => t.TargetKind is QuestTargetKind.Merchant or QuestTargetKind.NpcTemplate or QuestTargetKind.Item)?.DisplayName ??
-                             quest?.Targets.FirstOrDefault(t => t.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi)?.DisplayName ??
-                             settlement,
+                             siteTarget?.DisplayName ??
+                             regionName,
             ["target.id"] = quest?.Targets.FirstOrDefault(t => t.TargetKind is QuestTargetKind.Merchant or QuestTargetKind.NpcTemplate or QuestTargetKind.Item)?.TargetId ??
-                            quest?.Targets.FirstOrDefault(t => t.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi)?.TargetId ?? string.Empty,
-            ["region.name"] = quest?.Targets.FirstOrDefault(t => t.TargetKind == QuestTargetKind.Region)?.DisplayName ?? "the frontier",
+                            siteTarget?.TargetId ?? string.Empty,
+            ["region.name"] = regionName,
             ["merchant.name"] = quest?.Targets.FirstOrDefault(t => t.TargetKind == QuestTargetKind.Merchant)?.DisplayName ?? "local merchants",
         };
         return tokens;
@@ -645,15 +658,15 @@ public static class QuestRules
                     }
 
                     var itemTarget = instance.Targets.FirstOrDefault(t => t.TargetKind == QuestTargetKind.Item);
-                    if (itemTarget is null)
+                    var cargoId = objective.DeliveryItemId ?? itemTarget?.TargetId;
+                    if (string.IsNullOrWhiteSpace(cargoId))
                     {
-                        return (true, null, null);
+                        return (false, null, null);
                     }
 
-                    var itemId = !string.IsNullOrWhiteSpace(ev.ItemId) && itemTarget.EntityIds.Contains(ev.ItemId, StringComparer.OrdinalIgnoreCase)
-                        ? ev.ItemId
-                        : itemTarget.EntityIds.FirstOrDefault(id => (itemCounts?.GetValueOrDefault(id) ?? 0) >= 1);
-                    return itemId is null ? (false, null, null) : (true, null, itemId);
+                    var requiredQuantity = Math.Max(1, objective.DeliveryQuantity);
+                    var available = itemCounts?.GetValueOrDefault(cargoId) ?? 0;
+                    return available < requiredQuantity ? (false, null, null) : (true, null, cargoId);
                 }
 
             case QuestTemplateObjectiveType.Talk:
@@ -952,35 +965,30 @@ public static class QuestRules
         RadiantQuestWorldView world,
         ref RngState rng)
     {
-        var populaces = (world.Populaces ?? Array.Empty<SettlementPopulace>())
-            .OrderByDescending(p => string.Equals(p.SiteId, world.GiverSiteId, StringComparison.OrdinalIgnoreCase))
-            .ThenBy(p => p.SiteId, StringComparer.Ordinal)
-            .ToList();
-        var merchants = populaces
-            .SelectMany(p => p.Merchants)
-            .OrderByDescending(m => string.Equals(m.SceneId, world.GiverSceneId, StringComparison.OrdinalIgnoreCase))
-            .ThenBy(m => m.MerchantId, StringComparer.Ordinal)
+        var entries = (world.Populaces ?? Array.Empty<SettlementPopulace>())
+            .SelectMany(populace => populace.Merchants.Select(merchant => (Populace: populace, Merchant: merchant)))
             .ToList();
         var allowed = selector.MerchantIds ?? Array.Empty<string>();
-        var matches = merchants
-            .Where(m => allowed.Count == 0 ||
-                        allowed.Contains(m.ArchetypeId, StringComparer.OrdinalIgnoreCase) ||
-                        allowed.Contains(m.MerchantId, StringComparer.OrdinalIgnoreCase) ||
-                        allowed.Contains(m.Definition.MerchantType.ToString(), StringComparer.OrdinalIgnoreCase))
+        var matches = entries
+            .Where(entry => allowed.Count == 0 ||
+                            allowed.Contains(entry.Merchant.ArchetypeId, StringComparer.OrdinalIgnoreCase) ||
+                            allowed.Contains(entry.Merchant.MerchantId, StringComparer.OrdinalIgnoreCase) ||
+                            allowed.Contains(entry.Merchant.Definition.MerchantType.ToString(), StringComparer.OrdinalIgnoreCase))
             .ToList();
-        if (matches.Count == 0 && merchants.Count > 0)
+        if (matches.Count == 0 && entries.Count > 0)
         {
-            matches = merchants;
+            matches = entries;
         }
 
-        if (matches.Count == 0)
+        var nearby = FilterNearbyTargets(matches, entry => entry.Populace.SiteId, world);
+        if (nearby.Count == 0)
         {
             return null;
         }
 
-        var (pick, next) = rng.NextInt(0, matches.Count - 1);
+        var (pick, next) = rng.NextInt(0, nearby.Count - 1);
         rng = next;
-        var merchant = matches[pick];
+        var merchant = nearby[pick].Merchant;
         return new BoundQuestTarget(
             SlotId: selector.SlotId,
             TargetKind: selector.TargetKind,
@@ -992,6 +1000,61 @@ public static class QuestRules
             FactionId: merchant.Definition.FactionId);
     }
 
+    private static List<T> FilterNearbyTargets<T>(
+        IReadOnlyList<T> candidates,
+        Func<T, string?> siteIdSelector,
+        RadiantQuestWorldView world)
+    {
+        if (candidates.Count == 0)
+        {
+            return new List<T>();
+        }
+
+        if (string.IsNullOrWhiteSpace(world.GiverSiteId) ||
+            !world.Map.Sites.TryGetValue(world.GiverSiteId, out var giverSite))
+        {
+            return candidates
+                .OrderBy(candidate => candidate is null ? string.Empty : candidate.ToString(), StringComparer.Ordinal)
+                .Take(Math.Min(3, candidates.Count))
+                .ToList();
+        }
+
+        var giverScene = world.GiverSceneId;
+        var scored = candidates
+            .Select(candidate =>
+            {
+                var siteId = siteIdSelector(candidate);
+                double distance = double.MaxValue;
+                if (!string.IsNullOrWhiteSpace(siteId) && world.Map.Sites.TryGetValue(siteId, out var site))
+                {
+                    var dx = site.X - giverSite.X;
+                    var dy = site.Y - giverSite.Y;
+                    distance = Math.Sqrt((dx * dx) + (dy * dy));
+                }
+                else if (candidate?.ToString() is { } label && !string.IsNullOrWhiteSpace(giverScene) &&
+                         label.Contains(giverScene, StringComparison.OrdinalIgnoreCase))
+                {
+                    distance = 0;
+                }
+
+                return (Candidate: candidate, Distance: distance);
+            })
+            .Where(scored => scored.Distance <= MaxRadiantTargetDistanceTiles)
+            .OrderBy(scored => scored.Distance)
+            .ThenBy(scored => scored.Candidate?.ToString() ?? string.Empty, StringComparer.Ordinal)
+            .ToList();
+        if (scored.Count == 0)
+        {
+            return new List<T>();
+        }
+
+        // Randomize only among the closest few valid targets so deterministic generation stays local
+        // without always picking the exact same vendor (#133 proximity guarantee).
+        var nearestDistance = scored[0].Distance;
+        var poolLimit = Math.Min(3, scored.Count(scored => scored.Distance <= nearestDistance + 4));
+        return scored.Take(Math.Max(1, poolLimit)).Select(scored => scored.Candidate).ToList();
+    }
+
     private static BoundQuestTarget? ResolveNpcTemplateTarget(
         QuestTargetSelector selector,
         GameContent content,
@@ -1000,29 +1063,28 @@ public static class QuestRules
     {
         _ = content;
         var npcs = (world.Populaces ?? Array.Empty<SettlementPopulace>())
-            .OrderByDescending(p => string.Equals(p.SiteId, world.GiverSiteId, StringComparison.OrdinalIgnoreCase))
-            .ThenBy(p => p.SiteId, StringComparer.Ordinal)
-            .SelectMany(p => p.Npcs)
-            .Where(n => !string.Equals(n.NpcId, world.GiverNpcId, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(populace => populace.Npcs
+                .Where(npc => !string.Equals(npc.NpcId, world.GiverNpcId, StringComparison.OrdinalIgnoreCase))
+                .Select(npc => (Populace: populace, Npc: npc)))
             .ToList();
         var allowed = selector.NpcTemplateIds ?? Array.Empty<string>();
         var matches = npcs
-            .Where(n => allowed.Count == 0 || allowed.Contains(n.TemplateId, StringComparer.OrdinalIgnoreCase))
-            .OrderBy(n => n.NpcId, StringComparer.Ordinal)
+            .Where(entry => allowed.Count == 0 || allowed.Contains(entry.Npc.TemplateId, StringComparer.OrdinalIgnoreCase))
             .ToList();
         if (matches.Count == 0)
         {
-            matches = npcs.OrderBy(n => n.NpcId, StringComparer.Ordinal).ToList();
+            matches = npcs;
         }
 
-        if (matches.Count == 0)
+        var nearby = FilterNearbyTargets(matches, entry => entry.Populace.SiteId, world);
+        if (nearby.Count == 0)
         {
             return null;
         }
 
-        var (pick, next) = rng.NextInt(0, matches.Count - 1);
+        var (pick, next) = rng.NextInt(0, nearby.Count - 1);
         rng = next;
-        var npc = matches[pick];
+        var npc = nearby[pick].Npc;
         return new BoundQuestTarget(
             SlotId: selector.SlotId,
             TargetKind: selector.TargetKind,
@@ -1265,11 +1327,11 @@ public static class QuestRules
 
             return token.ToLowerInvariant() switch
             {
-                "target.name" => PrimaryTarget(targets, QuestTargetKind.Merchant, QuestTargetKind.NpcTemplate, QuestTargetKind.Item)?.DisplayName ?? FirstTarget(targets)?.DisplayName ?? "the target",
-                "target.id" => PrimaryTarget(targets, QuestTargetKind.Merchant, QuestTargetKind.NpcTemplate, QuestTargetKind.Item)?.TargetId ?? FirstTarget(targets)?.TargetId ?? string.Empty,
-                "site.name" => PrimaryTarget(targets, QuestTargetKind.Site, QuestTargetKind.Poi)?.DisplayName ?? FirstTarget(targets)?.DisplayName ?? "the frontier",
+                "target.name" => PrimaryTarget(targets, QuestTargetKind.Merchant, QuestTargetKind.NpcTemplate, QuestTargetKind.Item)?.DisplayName ?? PrimaryTarget(targets, QuestTargetKind.Site, QuestTargetKind.Poi)?.DisplayName ?? PrimaryTarget(targets, QuestTargetKind.Region)?.DisplayName ?? "the target",
+                "target.id" => PrimaryTarget(targets, QuestTargetKind.Merchant, QuestTargetKind.NpcTemplate, QuestTargetKind.Item)?.TargetId ?? PrimaryTarget(targets, QuestTargetKind.Site, QuestTargetKind.Poi)?.TargetId ?? string.Empty,
+                "site.name" => PrimaryTarget(targets, QuestTargetKind.Site, QuestTargetKind.Poi)?.DisplayName ?? PrimaryTarget(targets, QuestTargetKind.Region)?.DisplayName ?? "the frontier",
                 "site.id" => PrimaryTarget(targets, QuestTargetKind.Site, QuestTargetKind.Poi)?.TargetId ?? string.Empty,
-                "region.name" => PrimaryTarget(targets, QuestTargetKind.Region)?.DisplayName ?? "the frontier",
+                "region.name" => PrimaryTarget(targets, QuestTargetKind.Region)?.DisplayName ?? PrimaryTarget(targets, QuestTargetKind.Site, QuestTargetKind.Poi)?.DisplayName ?? "the frontier",
                 "faction.name" => PrimaryTarget(targets, QuestTargetKind.Faction)?.DisplayName ?? "the local factions",
                 "faction.id" => PrimaryTarget(targets, QuestTargetKind.Faction)?.FactionId ?? string.Empty,
                 "merchant.name" => PrimaryTarget(targets, QuestTargetKind.Merchant)?.DisplayName ?? "local merchants",

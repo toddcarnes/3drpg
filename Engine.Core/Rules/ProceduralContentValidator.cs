@@ -2080,6 +2080,84 @@ public static class ProceduralContentValidator
                     {
                         errors.Add($"{objCtx}: references unknown crafting recipe '{obj.CraftingRecipeId}'.");
                     }
+
+                    if (obj.ObjectiveType == QuestTemplateObjectiveType.Deliver)
+                    {
+                        if (string.IsNullOrWhiteSpace(obj.DeliveryItemId))
+                        {
+                            errors.Add($"{objCtx}: Deliver objectives require deliveryItemId.");
+                        }
+                        else if (!content.Items.ContainsKey(obj.DeliveryItemId))
+                        {
+                            errors.Add($"{objCtx}: references unknown deliveryItemId '{obj.DeliveryItemId}'.");
+                        }
+
+                        if (obj.DeliveryQuantity < 1)
+                        {
+                            errors.Add($"{objCtx}: deliveryQuantity must be >= 1.");
+                        }
+
+                        var source = (obj.DeliverySource ?? string.Empty).Trim().ToLowerInvariant();
+                        if (source.Length == 0)
+                        {
+                            errors.Add($"{objCtx}: Deliver objectives require deliverySource (courier, craft, buy, or hunt).");
+                        }
+                        else if (source != "courier" && source != "craft" && source != "buy" && source != "hunt")
+                        {
+                            errors.Add($"{objCtx}: unknown deliverySource '{obj.DeliverySource}'.");
+                        }
+                        else if (source == "courier")
+                        {
+                            if (!obj.DeliveryGrantOnAccept)
+                            {
+                                errors.Add($"{objCtx}: courier deliverySource requires deliveryGrantOnAccept=true.");
+                            }
+                        }
+                        else
+                        {
+                            if (obj.DeliveryGrantOnAccept)
+                            {
+                                errors.Add($"{objCtx}: deliverySource '{source}' must not combine with deliveryGrantOnAccept=true.");
+                            }
+
+                            if (source == "craft" &&
+                                !content.CraftingRecipes.Values.Any(recipe => string.Equals(recipe.OutputItemId, obj.DeliveryItemId, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                errors.Add($"{objCtx}: craft delivery item '{obj.DeliveryItemId}' has no crafting recipe source.");
+                            }
+                            else if (source == "buy" && !HasMerchantSource(content, obj.DeliveryItemId!))
+                            {
+                                errors.Add($"{objCtx}: buy delivery item '{obj.DeliveryItemId}' is not stocked by any merchant archetype.");
+                            }
+                            else if (source == "hunt")
+                            {
+                                if (!quest.Objectives.Any(candidate => candidate.ObjectiveType == QuestTemplateObjectiveType.Kill))
+                                {
+                                    errors.Add($"{objCtx}: hunt deliverySource requires a linked Kill objective that yields the item.");
+                                }
+
+                                if (string.IsNullOrWhiteSpace(obj.DeliveryItemId) || !content.Items.ContainsKey(obj.DeliveryItemId!))
+                                {
+                                    errors.Add($"{objCtx}: hunt deliverySource requires a valid deliveryItemId.");
+                                }
+                            }
+                            else if (source is "craft" or "buy" &&
+                                     !string.IsNullOrWhiteSpace(obj.DeliveryItemId) &&
+                                     !HasObtainableSource(content, obj.DeliveryItemId!))
+                            {
+                                errors.Add($"{objCtx}: delivery item '{obj.DeliveryItemId}' has no content-defined source (merchant stock, crafting recipe, or loot table).");
+                            }
+                        }
+
+                        if (source == "courier" &&
+                            !string.IsNullOrWhiteSpace(obj.DeliveryItemId) &&
+                            content.Items.ContainsKey(obj.DeliveryItemId) &&
+                            !HasObtainableSource(content, obj.DeliveryItemId!) &&
+                            !obj.DeliveryGrantOnAccept)
+                        {
+                            errors.Add($"{objCtx}: courier delivery item '{obj.DeliveryItemId}' requires deliveryGrantOnAccept=true.");
+                        }
+                    }
                 }
             }
 
@@ -2200,6 +2278,34 @@ public static class ProceduralContentValidator
         }
 
         DetectDirectedCycles("QuestTemplates", chainEdges, "quest template prerequisite cycle", errors);
+    }
+
+    private static bool HasObtainableSource(GameContent content, string itemId)
+        => content.CraftingRecipes.Values.Any(recipe => string.Equals(recipe.OutputItemId, itemId, StringComparison.OrdinalIgnoreCase)) ||
+           HasMerchantSource(content, itemId) ||
+           content.LootTables.Values.Any(table =>
+               table.Entries.Any(entry => string.Equals(entry.ItemId, itemId, StringComparison.OrdinalIgnoreCase)));
+
+    private static bool HasMerchantSource(GameContent content, string itemId)
+    {
+        foreach (var archetype in content.MerchantArchetypes.Values)
+        {
+            if (archetype.StockEntries is null)
+            {
+                continue;
+            }
+
+            foreach (var entry in archetype.StockEntries)
+            {
+                if (string.Equals(entry.ItemId, itemId, StringComparison.OrdinalIgnoreCase) ||
+                    entry.ItemIds?.Any(id => string.Equals(id, itemId, StringComparison.OrdinalIgnoreCase)) == true)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static void DetectDirectedCycles(

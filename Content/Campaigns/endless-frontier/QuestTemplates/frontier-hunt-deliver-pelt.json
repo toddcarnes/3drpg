@@ -1,0 +1,94 @@
+{
+  "id": "frontier-hunt-deliver-pelt",
+  "name": "Hunt and Deliver Trophy Pelt",
+  "description": "Hunt-and-deliver contract: defeat frontier predators, recover a guaranteed trophy pelt, and deliver it to a merchant.",
+  "schemaVersion": 1,
+  "category": "Delivery",
+  "minLevel": 1,
+  "maxLevel": 4,
+  "weight": 10,
+  "themeTags": [
+    "frontier",
+    "wilds",
+    "hunt"
+  ],
+  "worldgenThemeIds": [
+    "wilds-borderlands",
+    "frostbound-reaches"
+  ],
+  "repeatable": true,
+  "cooldownHours": 24,
+  "timeLimitHours": 72,
+  "expiryBehavior": "Expire",
+  "targetSelectors": [
+    {
+      "slotId": "prey",
+      "targetKind": "Monster",
+      "monsterIds": [
+        "wolf",
+        "dire-wolf",
+        "boar",
+        "giant-boar"
+      ],
+      "minCr": 0,
+      "maxCr": 2,
+      "canGenerateIfMissing": true,
+      "fallbackSceneId": "frontier-camp"
+    },
+    {
+      "slotId": "recipient",
+      "targetKind": "Merchant",
+      "merchantIds": [
+        "frontier-general-store",
+        "frontier-caravan-provisions",
+        "frontier-tavern",
+        "frontier-blacksmith"
+      ]
+    }
+  ],
+  "objectives": [
+    {
+      "id": "hunt-prey",
+      "objectiveType": "Kill",
+      "targetSlotId": "prey",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Track and defeat {prey} to recover a trophy pelt",
+      "descriptionTemplate": "Defeat the quarry so its guaranteed prize pelt can be recovered."
+    },
+    {
+      "id": "deliver-pelt",
+      "objectiveType": "Deliver",
+      "targetSlotId": "recipient",
+      "countMin": 1,
+      "countMax": 1,
+      "optional": false,
+      "textTemplate": "Deliver the trophy pelt to {recipient}",
+      "descriptionTemplate": "Carry the trophy pelt to the merchant and hand it over.",
+      "deliveryItemId": "hunter-prize-pelt",
+      "deliveryQuantity": 1,
+      "deliveryGrantOnAccept": false,
+      "deliverySource": "hunt"
+    }
+  ],
+  "rewards": {
+    "xpMin": 120,
+    "xpMax": 220,
+    "currencyCpMin": 1800,
+    "currencyCpMax": 3400,
+    "guaranteedItemIds": [
+      "rations"
+    ],
+    "factionReputationChanges": [
+      {
+        "factionId": "free-merchants-league",
+        "delta": 6
+      }
+    ]
+  },
+  "titleTemplate": "Trophy Hunt: {prey}",
+  "summaryTemplate": "Hunt {prey}, recover a trophy pelt, and deliver it to {recipient}.",
+  "offerDialogueTemplate": "A {prey} has been raiding the trade road. Bring its prize pelt to {recipient} and the merchants will pay well.",
+  "completionDialogueTemplate": "A fine pelt, and the road is safer for it. Well hunted."
+}

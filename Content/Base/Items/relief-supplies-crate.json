@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "relief-supplies-crate",
+  "name": "Relief Supplies Crate",
+  "description": "A sealed crate of essentials for settlement relief distribution.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "caravan-inquiry-notes",
+  "name": "Caravan Inquiry Notes",
+  "description": "Notes and a letter of inquiry to deliver after investigating a lost caravan.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

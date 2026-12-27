@@ -1140,6 +1140,7 @@ public sealed record ItemMagicMechanics(
 /// <param name="ToolCategory">Tool category id.</param>
 /// <param name="ToolProficiencyId">Tool proficiency id granted or required.</param>
 /// <param name="IsKit">Whether the item represents a bundled kit.</param>
+/// <param name="KitContents">Items expanded when this kit is granted as starting equipment.</param>
 /// <param name="Unsupported">Whether the item uses mechanics the runtime does not model.</param>
 /// <param name="UnsupportedReason">Reason the item is marked unsupported.</param>
 /// <param name="Notes">Optional implementation notes.</param>
@@ -1155,6 +1156,7 @@ public sealed record ItemMechanics(
     string? ToolCategory = null,
     string? ToolProficiencyId = null,
     bool IsKit = false,
+    IReadOnlyList<EquipmentItem>? KitContents = null,
     bool Unsupported = false,
     string? UnsupportedReason = null,
     string? Notes = null);

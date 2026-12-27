@@ -10,6 +10,41 @@
   "mechanics": {
     "effects": [
       "utility"
+    ],
+    "isKit": true,
+    "kitContents": [
+      {
+        "itemId": "backpack",
+        "quantity": 1
+      },
+      {
+        "itemId": "book",
+        "quantity": 1
+      },
+      {
+        "itemId": "ink",
+        "quantity": 1
+      },
+      {
+        "itemId": "ink-pen",
+        "quantity": 1
+      },
+      {
+        "itemId": "lamp",
+        "quantity": 1
+      },
+      {
+        "itemId": "oil",
+        "quantity": 10
+      },
+      {
+        "itemId": "parchment",
+        "quantity": 10
+      },
+      {
+        "itemId": "tinderbox",
+        "quantity": 1
+      }
     ]
   }
 }

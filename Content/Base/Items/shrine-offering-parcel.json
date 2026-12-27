@@ -1,0 +1,15 @@
+{
+  "type": "AdventuringGear",
+  "weight": 0,
+  "value": 0,
+  "rarity": "Common",
+  "requiresAttunement": false,
+  "id": "shrine-offering-parcel",
+  "name": "Shrine Offering Parcel",
+  "description": "A sealed, reverently wrapped offering destined for a frontier temple.",
+  "mechanics": {
+    "effects": [
+      "quest-cargo"
+    ]
+  }
+}

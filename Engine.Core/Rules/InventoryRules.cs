@@ -1053,19 +1053,36 @@ public static class InventoryRules
     /// <param name="inventory">Inventory to query.</param>
     /// <param name="items">Item content catalog.</param>
     /// <param name="abilities">Character ability scores.</param>
+    /// <param name="unarmoredDefense">Optional unarmored-defense AC calculation rules.</param>
     /// <returns>Armor Class.</returns>
-    public static int GetArmorClass(InventoryState inventory, IReadOnlyDictionary<string, ItemDefinition> items, AbilityScores abilities)
+    public static int GetArmorClass(
+        InventoryState inventory,
+        IReadOnlyDictionary<string, ItemDefinition> items,
+        AbilityScores abilities,
+        IReadOnlyList<UnarmoredDefenseRule>? unarmoredDefense = null)
     {
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(items);
         var dex = abilities.Modifier(Ability.Dexterity);
         var armorClass = 10 + dex;
+        var hasShield = false;
+        foreach (var offHand in GetEquippedEntries(inventory, EquipmentSlot.OffHand))
+        {
+            var armor = ResolveItem(items, offHand.ItemId).Mechanics?.Armor;
+            if (armor is not null && (armor.ArmorType == nameof(ArmorType.Shield) || armor.ArmorClassBonus is not null))
+            {
+                hasShield = true;
+            }
+        }
+
         var armorEntry = GetEquippedEntry(inventory, EquipmentSlot.Armor);
+        var wearingArmor = false;
         if (armorEntry is not null)
         {
             var armor = ResolveItem(items, armorEntry.ItemId).Mechanics?.Armor;
             if (armor is not null)
             {
+                wearingArmor = true;
                 var baseAc = armor.BaseArmorClass ?? 10;
                 armorClass = armor.ArmorType switch
                 {
@@ -1074,6 +1091,19 @@ public static class InventoryRules
                     "Heavy" => baseAc,
                     _ => baseAc + dex,
                 };
+            }
+        }
+
+        if (!wearingArmor && unarmoredDefense is { Count: > 0 })
+        {
+            foreach (var rule in unarmoredDefense)
+            {
+                if (hasShield && !rule.AllowsShield)
+                {
+                    continue;
+                }
+
+                armorClass = Math.Max(armorClass, 10 + dex + abilities.Modifier(rule.Ability));
             }
         }
 

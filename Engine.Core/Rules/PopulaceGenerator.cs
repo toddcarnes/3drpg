@@ -441,6 +441,43 @@ public static class PopulaceGenerator
         return Math.Max(1, hp);
     }
 
+    private static string FormatMerchantBusinessName(string keeperName, string archetypeName)
+    {
+        var stem = ExtractProperNameStem(keeperName);
+        var possessive = stem.EndsWith("s", StringComparison.OrdinalIgnoreCase)
+            ? $"{stem}'"
+            : $"{stem}'s";
+        return $"{possessive} {archetypeName}";
+    }
+
+    private static string ExtractProperNameStem(string name)
+    {
+        var tokens = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (tokens.Length == 0)
+        {
+            return "Local";
+        }
+
+        var kept = new List<string>();
+        foreach (var token in tokens)
+        {
+            if (kept.Count > 0 &&
+                (string.Equals(token, "The", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(token, "Of", StringComparison.OrdinalIgnoreCase)))
+            {
+                break;
+            }
+
+            kept.Add(token);
+            if (kept.Count >= 2)
+            {
+                break;
+            }
+        }
+
+        return string.Join(' ', kept);
+    }
+
     private static MerchantArchetypeDefinition? ResolveMerchantArchetype(GenerationContext context, string referenceId, ref RngState rng)
     {
         MerchantArchetypeDefinition? direct = null;
@@ -718,7 +755,7 @@ public static class PopulaceGenerator
 
         var definition = new MerchantDefinition(
             Id: merchantId,
-            Name: $"{keeper.Name}'s {archetype.Name}",
+            Name: FormatMerchantBusinessName(keeper.Name, archetype.Name),
             Description: archetype.Description,
             MerchantType: archetype.MerchantType,
             Wealth: wealth,
