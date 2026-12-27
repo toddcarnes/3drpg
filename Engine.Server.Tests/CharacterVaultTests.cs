@@ -1,5 +1,7 @@
 namespace Engine.Server.Tests;
 
+using Engine.Core.Abstractions;
+using Engine.Core.Content;
 using Engine.Core.Domain;
 using Engine.Core.Rules;
 using Engine.Server;
@@ -7,6 +9,17 @@ using Xunit;
 
 public sealed class CharacterVaultTests : IDisposable
 {
+    private static readonly Lazy<GameContent> LazyContent = new(() =>
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "RPGEngine.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return new JsonContentLoader(Path.Combine(directory!.FullName, "Content")).LoadAsync().GetAwaiter().GetResult();
+    });
+
     private readonly string tempDirectory;
     private readonly CharacterVault vault;
 
@@ -14,7 +27,7 @@ public sealed class CharacterVaultTests : IDisposable
     {
         this.tempDirectory = Path.Combine(Path.GetTempPath(), "3drpg-vault-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(this.tempDirectory);
-        this.vault = new CharacterVault(Path.Combine(this.tempDirectory, "profiles.db"));
+        this.vault = new CharacterVault(Path.Combine(this.tempDirectory, "profiles.db"), LazyContent.Value);
     }
 
     public void Dispose()
@@ -77,6 +90,26 @@ public sealed class CharacterVaultTests : IDisposable
         Assert.True(await this.vault.DeleteAsync(owner, character.Id));
         Assert.Equal(VaultErrorCode.NotFound, (await this.vault.GetAsync(owner, character.Id)).Code);
         Assert.Empty(await this.vault.ListAsync(owner));
+    }
+
+    [Fact]
+    public async Task Get_LegacyVaultCharacterWithStartingKit_ExpandsKitIntoItems()
+    {
+        var owner = Guid.NewGuid();
+        var content = LazyContent.Value;
+        var character = CreateCharacter(owner) with
+        {
+            Inventory = InventoryRules.AddItem(InventoryState.Empty, content.Items, "burglars-pack").Inventory,
+        };
+        var created = await this.vault.CreateAsync(owner, character);
+        Assert.True(created.Success, created.Error);
+
+        var fetched = await this.vault.GetAsync(owner, character.Id);
+        Assert.True(fetched.Success, fetched.Error);
+        var items = fetched.Character!.Inventory.Items;
+        Assert.DoesNotContain(items, item => item.ItemId == "burglars-pack");
+        Assert.Contains(items, item => item.ItemId == "backpack");
+        Assert.Contains(items, item => item.ItemId == "candle" && item.Quantity == 10);
     }
 
     [Fact]

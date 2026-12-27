@@ -132,6 +132,32 @@ public sealed class SaveManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task Load_LegacyStartingKitItems_ExpandsIntoIndividualItemsWithWarning()
+    {
+        var manager = new SaveManager(this.tempDirectory, this.content);
+        var state = this.CreateState(clockSeconds: 150);
+        var characterId = state.Party.Active[0].CharacterId;
+        var character = state.Characters[characterId];
+        character = character with
+        {
+            Inventory = InventoryRules.AddItem(character.Inventory, this.content.Items, "burglars-pack").Inventory,
+        };
+        state = state with
+        {
+            Characters = new Dictionary<Guid, Character>(state.Characters) { [characterId] = character },
+        };
+        Assert.True((await manager.SaveSlotAsync(state, Metadata("legacy-kit-slot", "Legacy Kit"))).Success);
+
+        var loaded = await manager.LoadAsync("legacy-kit-slot");
+        Assert.True(loaded.Success, loaded.Error);
+        var migratedInventory = loaded.State!.Characters[characterId].Inventory.Items;
+        Assert.DoesNotContain(migratedInventory, item => item.ItemId == "burglars-pack");
+        Assert.Contains(migratedInventory, item => item.ItemId == "backpack");
+        Assert.Contains(migratedInventory, item => item.ItemId == "candle" && item.Quantity == 10);
+        Assert.Contains(loaded.Warnings!, line => line.Contains("Expanded legacy starting kit", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public async Task CorruptLatestGeneration_RecoversFromBackupAndReportsWarning()
     {
         var manager = new SaveManager(this.tempDirectory, this.content, backupRetention: 1);

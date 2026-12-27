@@ -1182,6 +1182,80 @@ public static class InventoryRules
     }
 
     /// <summary>
+    /// Expands legacy starting-kit items (old saved/vaulted packs) into their individual constituent items.
+    /// Preserves other inventory entries, currency, settings, and removes references to expanded kit entries.
+    /// </summary>
+    /// <param name="inventory">Inventory to migrate.</param>
+    /// <param name="items">Item content catalog.</param>
+    /// <param name="expanded">True when at least one kit entry was expanded.</param>
+    /// <returns>Migrated inventory (or the original instance when nothing changed).</returns>
+    public static InventoryState ExpandLegacyStartingKits(
+        InventoryState inventory,
+        IReadOnlyDictionary<string, ItemDefinition> items,
+        out bool expanded)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(items);
+        expanded = false;
+        var working = inventory;
+        for (var pass = 0; pass < 8; pass++)
+        {
+            var kitEntries = new List<ItemEntry>();
+            foreach (var entry in working.Items)
+            {
+                if (items.TryGetValue(entry.ItemId, out var definition) &&
+                    definition.Mechanics?.IsKit == true &&
+                    definition.Mechanics.KitContents is { Count: > 0 })
+                {
+                    kitEntries.Add(entry);
+                }
+            }
+
+            if (kitEntries.Count == 0)
+            {
+                break;
+            }
+
+            var kitSet = kitEntries.ToHashSet();
+            var removedInstanceIds = kitEntries
+                .Where(entry => !string.IsNullOrWhiteSpace(entry.InstanceId))
+                .Select(entry => entry.InstanceId!)
+                .ToHashSet(StringComparer.Ordinal);
+            working = working with
+            {
+                Items = working.Items.Where(entry => !kitSet.Contains(entry)).ToArray(),
+                Equipment = working.Equipment?.Where(equipped => !removedInstanceIds.Contains(equipped.EntryId)).ToArray(),
+                AttunedEntryIds = working.AttunedEntryIds?.Where(id => !removedInstanceIds.Contains(id)).ToArray(),
+            };
+            expanded = true;
+
+            foreach (var kitEntry in kitEntries)
+            {
+                if (!items.TryGetValue(kitEntry.ItemId, out var definition) ||
+                    definition.Mechanics?.KitContents is not { Count: > 0 } children)
+                {
+                    continue;
+                }
+
+                for (var copy = 0; copy < Math.Max(1, kitEntry.Quantity); copy++)
+                {
+                    foreach (var child in children)
+                    {
+                        if (!items.ContainsKey(child.ItemId))
+                        {
+                            continue;
+                        }
+
+                        working = AddItem(working, items, child.ItemId, Math.Max(1, child.Quantity)).Inventory;
+                    }
+                }
+            }
+        }
+
+        return working;
+    }
+
+    /// <summary>
     /// Counts free hands considering equipped one-handed, two-handed, and off-hand items.
     /// </summary>
     /// <param name="inventory">Inventory to query.</param>

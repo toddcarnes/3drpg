@@ -174,7 +174,7 @@
 
 **Saving Throw Proficiency**: Training in an ability's saving throw; adds the Proficiency Bonus to those saves.
 
-**Starting Equipment**: Gear selected from class and background starting-equipment options during creation.
+**Starting Equipment**: Gear selected from class and background starting-equipment options during creation. Starting packs marked `mechanics.isKit` with `kitContents` expand into individual inventory items at character creation; legacy saved/vaulted characters still carrying unexpanded pack items are migrated on load (with a warning) by `StartingKitRules.ExpandLegacyStartingKits` / `InventoryRules.ExpandLegacyStartingKits`.
 
 **Starting Currency**: Money granted as part of starting equipment and tracked on the character.
 

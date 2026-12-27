@@ -905,15 +905,29 @@ public sealed class SaveManager : ISaveManager
                     if (effectiveContent is not null && restoredState.Characters.Count > 0)
                     {
                         var updatedCharacters = new Dictionary<Guid, Character>(restoredState.Characters);
-                        var anyAutoRepaired = false;
+                        var anyCharacterUpdated = false;
                         foreach (var kvp in restoredState.Characters)
                         {
+                            var audited = kvp.Value;
                             var audit = CharacterAuditRules.Audit(kvp.Value, effectiveContent);
                             if (audit.HasDeterministicRepairs)
                             {
-                                updatedCharacters[kvp.Key] = CharacterAuditRules.ApplyDeterministicRepairs(kvp.Value, effectiveContent);
-                                anyAutoRepaired = true;
+                                audited = CharacterAuditRules.ApplyDeterministicRepairs(audited, effectiveContent);
+                                anyCharacterUpdated = true;
                                 warnings.Add($"Auto-repaired deterministic grants for '{kvp.Value.Name}'.");
+                            }
+
+                            var migrated = StartingKitRules.ExpandLegacyStartingKits(audited, effectiveContent, out var kitsExpanded);
+                            if (kitsExpanded)
+                            {
+                                audited = migrated;
+                                anyCharacterUpdated = true;
+                                warnings.Add($"Expanded legacy starting kit items for '{kvp.Value.Name}'.");
+                            }
+
+                            if (anyCharacterUpdated)
+                            {
+                                updatedCharacters[kvp.Key] = audited;
                             }
 
                             if (audit.NeedsPlayerInput)
@@ -923,7 +937,7 @@ public sealed class SaveManager : ISaveManager
                             }
                         }
 
-                        if (anyAutoRepaired)
+                        if (anyCharacterUpdated)
                         {
                             restoredState = restoredState with { Characters = updatedCharacters };
                         }

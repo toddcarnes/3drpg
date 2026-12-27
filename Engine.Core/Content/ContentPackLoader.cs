@@ -634,6 +634,11 @@ public static class ContentPackLoader
             {
                 errors.Add(new PackValidationError("domain_validation", err));
             }
+
+            foreach (var err in StartingKitContentValidator.Validate(content))
+            {
+                errors.Add(new PackValidationError("domain_validation", err));
+            }
         }
 
         return errors.Count == 0

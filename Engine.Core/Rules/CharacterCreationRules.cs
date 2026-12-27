@@ -1470,6 +1470,17 @@ public static class CharacterCreationRules
         {
             var name = content.Items.TryGetValue(item.ItemId, out var definition) ? definition.Name : item.ItemId;
             var text = item.Quantity > 1 ? $"{name} x{item.Quantity}" : name;
+            if (definition?.Mechanics?.IsKit == true &&
+                definition.Mechanics?.KitContents is { Count: > 0 } kitContents)
+            {
+                var contents = kitContents.Select(child =>
+                {
+                    var childName = content.Items.TryGetValue(child.ItemId, out var childDefinition) ? childDefinition.Name : child.ItemId;
+                    return child.Quantity > 1 ? $"{childName} x{child.Quantity}" : childName;
+                });
+                text += $" [contains: {string.Join(", ", contents)}]";
+            }
+
             if (!string.IsNullOrWhiteSpace(item.Note))
             {
                 text += $" ({item.Note})";

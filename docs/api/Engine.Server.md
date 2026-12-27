@@ -368,7 +368,7 @@ Initializes a new instance of the `CharacterVault` class.
 **Parameters:**
 
 - `databasePath` (`string`): Path to the server profile/vault SQLite database.
-- `content` (`GameContent?`): Optional loaded content for fingerprint metadata.
+- `content` (`GameContent?`): Optional loaded content for fingerprint metadata and legacy kit migration.
 
 ### Properties
 

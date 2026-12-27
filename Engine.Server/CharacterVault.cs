@@ -9,6 +9,7 @@ using System.Globalization;
 using Engine.Core.Abstractions;
 using Engine.Core.Content;
 using Engine.Core.Domain;
+using Engine.Core.Rules;
 using Engine.Core.Save;
 using Microsoft.Data.Sqlite;
 using Newtonsoft.Json;
@@ -83,17 +84,19 @@ public sealed class CharacterVault
 {
     private readonly string databasePath;
     private readonly string contentFingerprint;
+    private readonly GameContent? content;
     private readonly SemaphoreSlim gate = new(1, 1);
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CharacterVault"/> class.
     /// </summary>
     /// <param name="databasePath">Path to the server profile/vault SQLite database.</param>
-    /// <param name="content">Optional loaded content for fingerprint metadata.</param>
+    /// <param name="content">Optional loaded content for fingerprint metadata and legacy kit migration.</param>
     public CharacterVault(string databasePath, GameContent? content = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(databasePath);
         this.databasePath = databasePath;
+        this.content = content;
         this.contentFingerprint = content?.Version.Hash ?? string.Empty;
         var directory = Path.GetDirectoryName(Path.GetFullPath(databasePath));
         if (!string.IsNullOrEmpty(directory))
@@ -239,6 +242,11 @@ public sealed class CharacterVault
             try
             {
                 var character = SaveCodec.DeserializeCharacter(payload);
+                if (this.content is not null)
+                {
+                    character = StartingKitRules.ExpandLegacyStartingKits(character, this.content, out _);
+                }
+
                 return new VaultOperationResult(true, Character: character, Summary: summary, Version: selectedVersion);
             }
             catch (InvalidDataException ex)

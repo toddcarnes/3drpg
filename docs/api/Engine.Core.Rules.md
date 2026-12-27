@@ -144,6 +144,8 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`SpellRules`](#spellrules) - public static class
 - [`SpellbookCost`](#spellbookcost) - public sealed record
 - [`SplitStackResult`](#splitstackresult) - public sealed record
+- [`StartingKitContentValidator`](#startingkitcontentvalidator) - public static class
+- [`StartingKitRules`](#startingkitrules) - public static class
 - [`StealthRules`](#stealthrules) - public static class
 - [`SurpriseDetermination`](#surprisedetermination) - public sealed record
 - [`ToolCategories`](#toolcategories) - public static class
@@ -3598,6 +3600,18 @@ Equips an inventory entry into a slot, atomically unequipping any displaced occu
 - `slot` (`EquipmentSlot`): Desired equipment slot.
 
 **Returns:** Updated inventory and displaced equipment references.
+
+#### `public static InventoryState ExpandLegacyStartingKits(InventoryState inventory, IReadOnlyDictionary<string, ItemDefinition> items, out bool expanded)`
+
+Expands legacy starting-kit items (old saved/vaulted packs) into their individual constituent items. Preserves other inventory entries, currency, settings, and removes references to expanded kit entries.
+
+**Parameters:**
+
+- `inventory` (`InventoryState`): Inventory to migrate.
+- `items` (`IReadOnlyDictionary<string, ItemDefinition>`): Item content catalog.
+- `expanded` (`bool`): True when at least one kit entry was expanded.
+
+**Returns:** Migrated inventory (or the original instance when nothing changed).
 
 #### `public static InventoryState ExtractFromContainer(InventoryState inventory, IReadOnlyDictionary<string, ItemDefinition> items, string containerEntryId, string containedEntryId, int quantity)`
 
@@ -9181,6 +9195,46 @@ Entry id of the newly split stack.
 #### `public string RemainingEntryId { get; init; }`
 
 Entry id of the remaining stack.
+
+## `StartingKitContentValidator`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public static class`
+
+Validates starting-equipment kit definitions and child item references (#109).
+
+### Methods
+
+#### `public static IReadOnlyList<string> Validate(GameContent content)`
+
+Validates kit content references, quantities, and nesting for all loaded items.
+
+**Parameters:**
+
+- `content` (`GameContent`): Composed game content.
+
+**Returns:** Validation errors; empty when all kit definitions are valid.
+
+## `StartingKitRules`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public static class`
+
+Migration helpers for legacy saved characters that still carry unexpanded starting kits (#109).
+
+### Methods
+
+#### `public static Character ExpandLegacyStartingKits(Character character, GameContent content, out bool expanded)`
+
+Expands any legacy kit items in a character's inventory into their constituent items.
+
+**Parameters:**
+
+- `character` (`Character`): Character to migrate.
+- `content` (`GameContent`): Loaded content providing item kit definitions.
+- `expanded` (`bool`): True when at least one kit entry was expanded.
+
+**Returns:** Migrated character (or the original instance when nothing changed).
 
 ## `StealthRules`
 
