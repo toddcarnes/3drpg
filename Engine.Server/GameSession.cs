@@ -370,6 +370,18 @@ public sealed class GameSession : IAsyncDisposable
         await this.Autosave.DisposeAsync();
     }
 
+    internal async Task ShutdownDiscardingPendingAsync()
+    {
+        if (this.disposed)
+        {
+            return;
+        }
+
+        this.disposed = true;
+        this.Autosave.ClearPending();
+        await this.Autosave.DiscardPendingAndDisposeAsync();
+    }
+
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {

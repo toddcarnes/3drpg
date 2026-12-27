@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 2`, `SchemaFingerprint = 4ebbd4449598b93267a5c025539be707d24f87cffafafd5a066f9812f332713c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 3`, `SchemaFingerprint = 4d1382be88e243968b9ec972db4bb4fbcf39391a5ea6729784c1fb940e782a5c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`2`) + deterministic `SchemaFingerprint` (`4ebbd444...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`3`) + deterministic `SchemaFingerprint` (`4d1382be...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -171,7 +171,7 @@ Unknown top-level keys are ignored and skipped. Known keys present with the wron
 | `magic` | string | Yes | `"3drpg.handshake"` |
 | `bootstrap` | integer | Yes | `1` |
 | `kind` | string | Yes | `"hello"` |
-| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `2`) |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `3`) |
 | `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
 | `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
 | `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `4ebbd4449598b93267a5c025539be707d24f87cffafafd5a066f9812f332713c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `4d1382be88e243968b9ec972db4bb4fbcf39391a5ea6729784c1fb940e782a5c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -245,8 +245,8 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "magic": "3drpg.handshake",
   "bootstrap": 1,
   "kind": "hello",
-  "protocolRevision": 2,
-  "schemaFingerprint": "4ebbd4449598b93267a5c025539be707d24f87cffafafd5a066f9812f332713c",
+  "protocolRevision": 3,
+  "schemaFingerprint": "4d1382be88e243968b9ec972db4bb4fbcf39391a5ea6729784c1fb940e782a5c",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -1051,12 +1051,13 @@ Rests and focused-rest attunement are **shared-time actions** that can require p
 
 ### 8.9 Leaving a session (`LeaveGameRequest`)
 
-`LeaveGameRequest { PlayerId, GameId }` → `LeaveGameResponse { GameId, Success, Message, SessionEnded }` or `LobbyErrorEvent { Code="game_not_found" }` if not a participant.
+`LeaveGameRequest { PlayerId, GameId, SkipSave? }` → `LeaveGameResponse { GameId, Success, Message, SessionEnded }` or `LobbyErrorEvent { Code="game_not_found" }` if not a participant.
 
 - Removes the caller from the session participant map. If a pending shared-time vote exists, their removal updates electorate/initiator-cancel rules.
 - `leavingIsHost` is true if the caller is lobby host or `session.HostPlayerId`.
 - `endsSession = participants.IsEmpty || leavingIsHost`.
-- If `endsSession`: host leaving ends the session for **everyone** (`hostEndedForParty` message "Host ended the game session for all players."); remaining participants are removed, the lobby is disbanded/left, pending shared-time actions cancelled, session shut down (autosave flushed), session runtime/worlds/lobby mappings removed, session chat cleared. Non-host last participant leaving also ends and shuts down the session.
+- `SkipSave` is an optional additive boolean (default `false`). When `true` and the leave ends the session, the server discards any pending autosave snapshot and shuts down without the final autosave flush, and skips the session-end vault character sync. Already-written save/autosave generations are preserved. When `false` or omitted, existing behavior applies (flush pending autosave and sync vault on session end). `SkipSave` has no additional effect for a non-ending guest leave because the session continues.
+- If `endsSession`: host leaving ends the session for **everyone** (`hostEndedForParty` message "Host ended the game session for all players."); remaining participants are removed, the lobby is disbanded/left, pending shared-time actions cancelled, session shut down (normal leave flushes autosave unless `SkipSave=true`), session runtime/worlds/lobby mappings removed, session chat cleared. Non-host last participant leaving also ends and shuts down the session.
 - If not ending: remaining participants continue; a system notice ("<name> left the session.") is added and a snapshot push notifies remaining participants. No `GameSnapshotResponse` push is sent to the leaving client (it gets `LeaveGameResponse`).
 - `SessionEnded` is true if the session ended or no remaining participants exist. Non-host co-op clients should watch for host-ended system notices/session disappearance and return to the menu; also poll/refresh `GetGameSnapshotRequest` if they are waiting for the host during defeat.
 
@@ -4282,6 +4283,7 @@ Request leaving an in-progress game session.
 |---:|---|---|---|
 | 0 | `PlayerId` | `Guid` | Leaving player id. |
 | 1 | `GameId` | `Guid` | Game id. |
+| 2 | `SkipSave` | `bool` | Whether ending the session should skip flushing pending autosaves and syncing vault characters. |
 
 #### `LeaveGameResponse`
 

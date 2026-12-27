@@ -229,6 +229,63 @@ public sealed class SaveExperienceServerTests : IDisposable
         })).Code);
     }
 
+    [Fact]
+    public async Task LeaveWithoutSaving_DiscardsPendingAutosave_ButNormalLeaveFlushes()
+    {
+        var owner = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = "skipsaveowner",
+            Password = "secret",
+        }));
+        var character = await this.CreateCharacterAsync(owner.PlayerId, "Bran");
+        var started = await this.StartSoloSessionAsync(owner, character.Id);
+        var session = this.runtime.Sessions.Values.Single(s => s.State.GameId == started.GameId);
+
+        await session.TriggerAutosaveAsync();
+        var baseline = await this.runtime.SaveManager.LoadAsync(started.SaveId);
+        Assert.True(baseline.Success, baseline.Error);
+        var baselineSeconds = baseline.State!.Clock.ElapsedSeconds;
+        session.SetState(session.State with { Clock = new GameClock(baselineSeconds + 3600) });
+        Assert.True(session.Autosave.HasPending);
+
+        var leave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = owner.PlayerId,
+            GameId = started.GameId,
+            SkipSave = true,
+        }));
+        Assert.True(leave.Success);
+        Assert.True(leave.SessionEnded);
+        Assert.DoesNotContain(this.runtime.Sessions.Values, candidate => candidate.State.GameId == started.GameId);
+
+        var afterSkip = await this.runtime.SaveManager.LoadAsync(started.SaveId);
+        Assert.True(afterSkip.Success, afterSkip.Error);
+        Assert.Equal(baselineSeconds, afterSkip.State!.Clock.ElapsedSeconds);
+
+        var owner2 = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = "saveonleaveowner",
+            Password = "secret",
+        }));
+        var character2 = await this.CreateCharacterAsync(owner2.PlayerId, "Cora");
+        var started2 = await this.StartSoloSessionAsync(owner2, character2.Id);
+        var session2 = this.runtime.Sessions.Values.Single(s => s.State.GameId == started2.GameId);
+        await session2.TriggerAutosaveAsync();
+        var baseline2 = await this.runtime.SaveManager.LoadAsync(started2.SaveId);
+        Assert.True(baseline2.Success, baseline2.Error);
+        var baseline2Seconds = baseline2.State!.Clock.ElapsedSeconds;
+        session2.SetState(session2.State with { Clock = new GameClock(baseline2Seconds + 1800) });
+        var normalLeave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = owner2.PlayerId,
+            GameId = started2.GameId,
+        }));
+        Assert.True(normalLeave.SessionEnded);
+        var afterNormal = await this.runtime.SaveManager.LoadAsync(started2.SaveId);
+        Assert.True(afterNormal.Success, afterNormal.Error);
+        Assert.Equal(baseline2Seconds + 1800, afterNormal.State!.Clock.ElapsedSeconds);
+    }
+
     private async Task<Character> CreateCharacterAsync(Guid ownerId, string name)
     {
         var service = new CharacterCreationService(this.runtime.ContentLoader, new GameState(Guid.NewGuid(), new Party(Array.Empty<PartyMember>(), Array.Empty<PartyMember>()), new Dictionary<Guid, Character>(), GameClock.Zero, RngState.Create(42), null, WorldState: new WorldState(), Timestamp: DateTime.UtcNow));

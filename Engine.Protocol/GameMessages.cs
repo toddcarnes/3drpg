@@ -2670,6 +2670,10 @@ public sealed class LeaveGameRequest
     /// <summary>Gets or sets game id.</summary>
     [Key(1)]
     public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets whether ending the session should skip flushing pending autosaves and syncing vault characters.</summary>
+    [Key(2)]
+    public bool SkipSave { get; set; }
 }
 
 /// <summary>Response confirming a player left a game session.</summary>

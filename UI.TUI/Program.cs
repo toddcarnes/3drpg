@@ -12525,8 +12525,13 @@ internal sealed class TuiApplication
         }
 
         ClearScreen();
-        var choice = Choose("Leave Game", new[] { "Save & Leave", "Cancel" }, allowEscape: true);
-        if (choice != "Save & Leave")
+        var choice = Choose("Leave Game", TuiLeaveFlow.HostLeaveChoices, allowEscape: true);
+        if (choice == TuiLeaveFlow.LeaveWithoutSaving)
+        {
+            return await this.TryHostLeaveWithoutSavingAsync(gameId, log);
+        }
+
+        if (choice != TuiLeaveFlow.SaveAndLeave)
         {
             return false;
         }
@@ -12537,11 +12542,7 @@ internal sealed class TuiApplication
         {
             this.saveStatus.MarkCompleted(completed.UpdatedAtTicks);
             log.Add($"Saved game '{completed.DisplayName}' (slot: {completed.SaveId}).");
-            var leaveResp = await this.client.SendAsync(new LeaveGameRequest
-            {
-                PlayerId = this.playerId.Value,
-                GameId = gameId,
-            });
+            var leaveResp = await this.client.SendAsync(TuiLeaveFlow.BuildLeaveRequest(this.playerId.Value, gameId, skipSave: false));
             if (leaveResp is LeaveGameResponse leave && leave.Success)
             {
                 this.ApplyLeaveResult(gameId, leave);
@@ -12571,6 +12572,36 @@ internal sealed class TuiApplication
         }
 
         log.Add(FormatGameError(resp));
+        return false;
+    }
+
+    private async Task<bool> TryHostLeaveWithoutSavingAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return true;
+        }
+
+        ClearScreen();
+        this.RenderLinesPanel("LEAVE WITHOUT SAVING", TuiLeaveFlow.BuildLeaveWithoutSavingWarningLines(), Color.Yellow);
+        var confirm = Choose("Are you sure?", TuiLeaveFlow.LeaveWithoutSavingChoices, allowEscape: true);
+        if (confirm != TuiLeaveFlow.ConfirmLeaveWithoutSaving)
+        {
+            return false;
+        }
+
+        var leaveResp = await this.client.SendAsync(TuiLeaveFlow.BuildLeaveRequest(this.playerId.Value, gameId, skipSave: true));
+        if (leaveResp is LeaveGameResponse leave && leave.Success)
+        {
+            log.Add("Left without saving.");
+            this.ApplyLeaveResult(gameId, leave);
+            this.pendingNotice = "[yellow]Left without saving. Any progress since the last autosave or manual save was discarded.[/]";
+            return true;
+        }
+
+        log.Add(FormatGameError(leaveResp));
+        this.ShowError(leaveResp);
+        Pause();
         return false;
     }
 
@@ -12707,7 +12738,7 @@ internal sealed class TuiApplication
         {
             ClearScreen();
             AnsiConsole.Write(new Rule("[bold yellow]PAUSED[/]").LeftJustified());
-            AnsiConsole.MarkupLine("[grey]Game paused. Autosave and exit safety remain active; resume when ready.[/]");
+            AnsiConsole.MarkupLine("[grey]Game paused. Autosave remains active; resume when ready, or choose Leave Game to save or leave without saving.[/]");
             var options = isObserver
                 ? new[] { "Resume", "Help & Controls", "Settings", "Stop Watching" }
                 : new[] { "Resume", "Save Game", "World Map (Read-Only)", "Active Services", "Hotbar", "Help & Controls", "Settings", "Leave Game" };

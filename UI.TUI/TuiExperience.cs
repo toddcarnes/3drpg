@@ -295,7 +295,7 @@ internal static class TuiOnboardingText
         {
             "You are in the game!",
             $"Help & Controls: {bindings.FormatKey(KeyActions.Help)} or F1 | Pause menu: {bindings.FormatKey(KeyActions.Pause)} or Esc",
-            "The pause menu can Save Game, open Settings/Help, or Leave Game safely (autosave/exit safety).",
+            "The pause menu can Save Game, open Settings/Help, or Leave Game (Save & Leave or Leave Without Saving with confirmation).",
             "Use the ACTIONS panel for current controls; arrow keys or WASD move in local scenes and overland.",
             $"Overland: {bindings.FormatKey(KeyActions.CycleOverlandView)} toggles Local/Overview map view. {bindings.FormatKey(KeyActions.ToggleInspector)} toggles the Inspector overlay (seed is host-only).",
             "Assign usable items or castable spells to hotbar digits 0-9 from Inventory, Spellbook, or Pause > Hotbar.",

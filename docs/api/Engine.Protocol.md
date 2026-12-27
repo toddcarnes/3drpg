@@ -5899,6 +5899,10 @@ Gets or sets game id.
 
 Gets or sets leaving player id.
 
+#### `public bool SkipSave { get; set; }`
+
+Gets or sets whether ending the session should skip flushing pending autosaves and syncing vault characters.
+
 ## `LeaveGameResponse`
 
 - **Assembly:** `Engine.Protocol`
@@ -8776,7 +8780,7 @@ Current deterministic lowercase-hex schema fingerprint.
 
 ### Fields
 
-#### `public const int Revision = 2`
+#### `public const int Revision = 3`
 
 Current monotonic protocol revision. Bump on any wire-visible contract change.
 

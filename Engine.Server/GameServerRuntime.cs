@@ -7646,8 +7646,16 @@ public sealed class GameServerRuntime
 
             if (session is not null)
             {
-                await this.SyncSessionVaultCharactersAsync(session, cancellationToken);
-                await session.ShutdownAsync(cancellationToken);
+                if (request.SkipSave)
+                {
+                    await session.ShutdownDiscardingPendingAsync();
+                }
+                else
+                {
+                    await this.SyncSessionVaultCharactersAsync(session, cancellationToken);
+                    await session.ShutdownAsync(cancellationToken);
+                }
+
                 this.sessions.TryRemove(session.SessionId, out _);
             }
 

@@ -241,14 +241,29 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
     }
 
     /// <inheritdoc/>
-    public async ValueTask DisposeAsync()
+    public ValueTask DisposeAsync()
+        => this.DisposeCoreAsync(flushPending: true);
+
+    internal ValueTask DiscardPendingAndDisposeAsync()
+        => this.DisposeCoreAsync(flushPending: false);
+
+    private async ValueTask DisposeCoreAsync(bool flushPending)
     {
         if (this.disposed)
         {
             return;
         }
 
-        this.disposed = true;
+        lock (this.gate)
+        {
+            this.disposed = true;
+            if (!flushPending)
+            {
+                this.pending = null;
+                this.immediateFlushRequested = false;
+            }
+        }
+
         this.loopCts.Cancel();
         if (this.loopTask is not null)
         {
@@ -278,7 +293,11 @@ public sealed class AutosaveCoordinator : IAsyncDisposable
             }
         }
 
-        await this.FlushCoreAsync(CancellationToken.None);
+        if (flushPending)
+        {
+            await this.FlushCoreAsync(CancellationToken.None);
+        }
+
         this.loopCts.Dispose();
         this.writeGate.Dispose();
     }

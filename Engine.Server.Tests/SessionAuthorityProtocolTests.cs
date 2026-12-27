@@ -63,6 +63,9 @@ public sealed class SessionAuthorityProtocolTests
         var leave = RoundTrip(new LeaveGameRequest { PlayerId = playerId, GameId = gameId });
         Assert.Equal(playerId, leave.PlayerId);
         Assert.Equal(gameId, leave.GameId);
+        Assert.False(leave.SkipSave);
+        var skipSaveLeave = RoundTrip(new LeaveGameRequest { PlayerId = playerId, GameId = gameId, SkipSave = true });
+        Assert.True(skipSaveLeave.SkipSave);
 
         var leaveResponse = RoundTrip(new LeaveGameResponse
         {
