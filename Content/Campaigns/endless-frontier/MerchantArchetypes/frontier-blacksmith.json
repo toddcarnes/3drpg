@@ -61,6 +61,10 @@
     ],
     "maxAttemptsPerVisit": 2
   },
+  "recipeIds": [
+    "forge-longsword",
+    "forge-shield"
+  ],
   "stockEntries": [
     {
       "entryId": "dagger",

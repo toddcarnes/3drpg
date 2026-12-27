@@ -1,0 +1,21 @@
+{
+  "id": "forge-shield",
+  "name": "Forge Shield",
+  "description": "Forge or commission a steel Shield using Smith's Tools and 5 GP of raw materials (half item cost per SRD 5.2.1).",
+  "schemaVersion": 1,
+  "recipeKind": "NonmagicalCrafting",
+  "outputItemId": "shield",
+  "outputQuantity": 1,
+  "requiredToolItemIds": ["smiths-tools"],
+  "rawMaterialCostCopper": 500,
+  "commissionFeeCopper": 300,
+  "depositFraction": 0.5,
+  "cancellationRefundFraction": 0.5,
+  "craftingDays": 1.0,
+  "craftingHours": 8.0,
+  "allowPlayerCrafting": true,
+  "allowMerchantCommission": true,
+  "minSettlementSize": "Outpost",
+  "failurePolicy": "DelayOnly",
+  "tags": ["srd", "smithing", "armor", "shield"]
+}

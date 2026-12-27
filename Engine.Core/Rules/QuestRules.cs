@@ -928,7 +928,8 @@ public static class QuestRules
             Resolution: RadiantTargetResolution.Bound,
             TargetId: chosen.Id,
             DisplayName: chosen.Name,
-            EntityIds: new[] { chosen.Id });
+            EntityIds: new[] { chosen.Id },
+            RegionId: selector.RegionIds?.FirstOrDefault());
     }
 
     private static BoundQuestTarget? ResolveItemTarget(

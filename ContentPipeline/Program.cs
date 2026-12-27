@@ -169,7 +169,7 @@ internal static class Program
         var packSchema = await JsonSchema.FromFileAsync(packSchemaPath);
         Console.WriteLine("Loaded schema: PackManifest");
 
-        var discovered = ContentPackLoader.DiscoverBuiltInPacks(contentRoot);
+        var discovered = ContentPackLoader.DiscoverBuiltInPacks(contentRoot, preferCompiledArchives: false);
         if (discovered.Count == 0)
         {
             Console.Error.WriteLine($"No built-in packs found under {contentRoot}");

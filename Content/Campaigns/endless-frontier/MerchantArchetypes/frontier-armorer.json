@@ -59,6 +59,9 @@
     ],
     "maxAttemptsPerVisit": 2
   },
+  "recipeIds": [
+    "forge-shield"
+  ],
   "stockEntries": [
     {
       "entryId": "leather-armor",

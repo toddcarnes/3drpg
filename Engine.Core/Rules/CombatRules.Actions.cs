@@ -1629,15 +1629,23 @@ public static partial class CombatRules
             return Fail(state, rng, "Move next to the trap first.");
         }
 
+        var derived = SkillRules.DeriveProficiencies(actor.Character!.ProficiencyGrants);
+        var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
+        var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, context.Content);
+        if (toolId is not null &&
+            !InventoryRules.GetCarriedToolProficiencyIds(actor.Character.Inventory, context.Content.Items).Contains(toolId))
+        {
+            var requiredTool = context.Content.Items.Values.FirstOrDefault(item =>
+                string.Equals(item.Mechanics?.ToolProficiencyId, toolId, StringComparison.OrdinalIgnoreCase));
+            return Fail(state, rng, $"You need {requiredTool?.Name ?? toolId} to disarm this trap.");
+        }
+
         state = ConsumeUtilizeAllowance(state, actor.Id, allowances, consumeAction, simpleObjectInteraction: false, out var allowed);
         if (!allowed)
         {
             return Fail(state, rng, "No Action remaining.");
         }
 
-        var derived = SkillRules.DeriveProficiencies(actor.Character!.ProficiencyGrants);
-        var checkContext = new CheckContext(actor.AbilityScores, actor.Character.Level, derived);
-        var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, context.Content);
         var disarmModifiers = CharacterEffectRules.GetCheckModifiers(actor.Character, context.Content, skillId, ability ?? Ability.Dexterity);
         CheckResult check;
         if (skillId is not null)
@@ -1646,7 +1654,7 @@ public static partial class CombatRules
         }
         else if (toolId is not null)
         {
-            check = SkillRules.RollToolCheck(checkContext, ability ?? Ability.Dexterity, toolId, trap.DisarmDC, null, rng);
+            check = SkillRules.RollToolCheck(checkContext, ability ?? Ability.Dexterity, toolId, trap.DisarmDC, disarmModifiers, rng);
         }
         else
         {

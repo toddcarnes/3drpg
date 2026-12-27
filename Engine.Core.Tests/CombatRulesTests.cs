@@ -285,6 +285,65 @@ public sealed class CombatRulesTests
     }
 
     [Fact]
+    public void Prone_CrawlsAtDoubleCost_PersistsUntilStandUpAndRejectsInsufficientMovement()
+    {
+        var content = Content;
+        var fighter = this.characterFixture.CreateLevelOne("fighter");
+        var state = CreateGameState(fighter);
+        var combat = CreateCombat(content, state, fighter, new GridPosition(0, 0), "goblin-warrior", new GridPosition(3, 1), out _, monsterHp: 10);
+        var proneCombat = combat.WithCombatant(combat.Combatants[fighter.Id] with
+        {
+            ActiveEffects = new[]
+            {
+                new ActiveEffect
+                {
+                    Id = "prone",
+                    SourceId = "test",
+                    ConditionId = "prone",
+                    Duration = new EffectDuration(Engine.Core.Domain.DurationType.UntilDispelled),
+                },
+            },
+        });
+
+        var crawl = CombatRules.Apply(
+            proneCombat,
+            new CombatAction(CombatActionKind.Move, fighter.Id, Destination: new GridPosition(1, 0)),
+            new CombatContext(content),
+            RngState.Create(1));
+        Assert.True(crawl.Success, crawl.Error);
+        Assert.Equal(new GridPosition(1, 0), crawl.State.Combatants[fighter.Id].Position);
+        Assert.Equal(20, crawl.State.Allowances[fighter.Id].MovementFeet);
+        Assert.Contains(crawl.State.Combatants[fighter.Id].ActiveEffects, effect => effect.ConditionId == "prone");
+
+        var stand = CombatRules.Apply(
+            crawl.State,
+            new CombatAction(CombatActionKind.Move, fighter.Id, Destination: new GridPosition(1, 0)),
+            new CombatContext(content),
+            RngState.Create(1));
+        Assert.True(stand.Success, stand.Error);
+        Assert.Equal(new GridPosition(1, 0), stand.State.Combatants[fighter.Id].Position);
+        Assert.DoesNotContain(stand.State.Combatants[fighter.Id].ActiveEffects, effect => effect.ConditionId == "prone");
+        Assert.Equal(5, stand.State.Allowances[fighter.Id].MovementFeet);
+        Assert.Equal(1, stand.State.Allowances[fighter.Id].Actions);
+        Assert.Contains(stand.Events!, evt => evt.Kind == "stood_up");
+
+        var lowMovement = proneCombat with
+        {
+            Allowances = new Dictionary<Guid, CombatantAllowances>(proneCombat.Allowances)
+            {
+                [fighter.Id] = proneCombat.Allowances[fighter.Id] with { MovementFeet = 10 },
+            },
+        };
+        var insufficient = CombatRules.Apply(
+            lowMovement,
+            new CombatAction(CombatActionKind.Move, fighter.Id, Destination: new GridPosition(0, 0)),
+            new CombatContext(content),
+            RngState.Create(1));
+        Assert.False(insufficient.Success);
+        Assert.Contains("Insufficient movement", insufficient.Error!, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Movement_DashDodgeDisengageAndSpeedZeroConditions()
     {
         var content = Content;

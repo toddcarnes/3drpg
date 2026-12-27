@@ -233,7 +233,12 @@ public sealed class ExplorationRulesTests
         var rogue = this.characterFixture.CreateLevelOne("rogue", new AbilityScores(10, 16, 12, 10, 12, 10));
         rogue = rogue with
         {
-            ProficiencyGrants = rogue.ProficiencyGrants.Append(new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Perception, "test")).Append(new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.SleightOfHand, "test")).ToArray(),
+            Inventory = InventoryRules.AddItem(InventoryState.Empty, content.Items, "thieves-tools").Inventory,
+            ProficiencyGrants = rogue.ProficiencyGrants
+                .Append(new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.Perception, "test"))
+                .Append(new ProficiencyGrant(ProficiencyKind.Skill, SkillIds.SleightOfHand, "test"))
+                .Append(new ProficiencyGrant(ProficiencyKind.Tool, "thieves-tools", "test"))
+                .ToArray(),
         };
         var scene = new SceneDefinition(
             "trap-grid",

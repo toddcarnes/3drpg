@@ -6,7 +6,7 @@
   "passivePerceptionDC": 15,
   "detectionDC": 15,
   "disarmDC": 15,
-  "disarmSkill": "Dexterity (Sleight of Hand)",
+  "disarmSkill": "Dexterity (Thieves' Tools)",
   "effects": [
     "1d4 Piercing damage",
     "Constitution saving throw DC 13 or Poisoned condition"

@@ -115,22 +115,15 @@ public static class EncounterRules
             return (new RolledEncounter(tableId, level, members, tier, Array.Empty<RolledEncounterGroup>(), 0, budget, "none", false, diagnostics), rng);
         }
 
-        var maxCr = Math.Max(0.5, level - 0.75 + (tier * 0.5));
+        var maxCr = GetMaxChallengeRating(level, tier);
         var eligible = allValid
             .Where(x => LevelMatches(x.Entry, level))
             .Where(x => TryParseChallengeRating(content.Monsters[x.Entry.MonsterId].ChallengeRating, out var cr) && cr <= maxCr)
             .ToList();
-        var usedFallback = false;
         if (eligible.Count == 0)
         {
-            eligible = allValid.Where(x => LevelMatches(x.Entry, level)).ToList();
-            if (eligible.Count == 0)
-            {
-                eligible = allValid;
-            }
-
-            usedFallback = true;
-            diagnostics.Add($"Encounter table '{tableId}' CR filters produced no entries for level {level}, tier {tier}; relaxed filters.");
+            diagnostics.Add($"Encounter table '{tableId}' has no level/CR-eligible entries for level {level}, tier {tier}; table skipped.");
+            return (new RolledEncounter(tableId, level, members, tier, Array.Empty<RolledEncounterGroup>(), 0, budget, "none", false, diagnostics), rng);
         }
 
         var maxGroups = Math.Clamp(1 + (tier >= 3 ? 1 : 0) + (tier >= 2 && members >= 4 ? 1 : 0), 1, 3);
@@ -141,7 +134,15 @@ public static class EncounterRules
 
         for (var groupIndex = 0; groupIndex < maxGroups; groupIndex++)
         {
-            var pool = eligible.Where(x => !usedMonsters.Contains(x.Entry.MonsterId)).ToList();
+            var remainingBudget = budget - totalXp;
+            var pool = eligible
+                .Where(x => !usedMonsters.Contains(x.Entry.MonsterId))
+                .Where(x =>
+                {
+                    var xp = ProgressionRules.GetExperienceForChallengeRating(content.Monsters[x.Entry.MonsterId].ChallengeRating);
+                    return xp <= 0 || xp <= remainingBudget;
+                })
+                .ToList();
             if (pool.Count == 0)
             {
                 break;
@@ -184,11 +185,6 @@ public static class EncounterRules
 
             var remaining = budget - totalXp;
             var affordable = xpEach > 0 ? Math.Max(0, remaining / xpEach) : count;
-            if (groups.Count == 0 && affordable <= 0)
-            {
-                affordable = 1;
-            }
-
             if (affordable <= 0)
             {
                 break;
@@ -206,7 +202,7 @@ public static class EncounterRules
         }
 
         var difficulty = ComputeDifficulty(totalXp, budget);
-        return (new RolledEncounter(tableId, level, members, tier, groups, totalXp, budget, difficulty, usedFallback, diagnostics), state);
+        return (new RolledEncounter(tableId, level, members, tier, groups, totalXp, budget, difficulty, false, diagnostics), state);
     }
 
     /// <summary>Parses a 5e challenge rating string into a double (e.g. "1/4", "2").</summary>
@@ -238,6 +234,35 @@ public static class EncounterRules
 
         return double.TryParse(trimmed, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
     }
+
+    /// <summary>Returns whether an encounter table has at least one entry eligible for the party level and danger tier.</summary>
+    /// <param name="content">Composed content.</param>
+    /// <param name="tableId">Encounter table id.</param>
+    /// <param name="partyLevel">Average party level.</param>
+    /// <param name="dangerTier">Danger tier (1..4 normalized).</param>
+    /// <returns>True when the table can produce an encounter for this party.</returns>
+    public static bool HasEligibleEntries(GameContent content, string tableId, int partyLevel, int dangerTier)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        if (!content.EncounterTables.TryGetValue(tableId, out var table))
+        {
+            return false;
+        }
+
+        var level = Math.Clamp(partyLevel, 1, 20);
+        var tier = Math.Clamp(dangerTier, 1, 4);
+        var maxCr = GetMaxChallengeRating(level, tier);
+        return table.Entries.Any(entry =>
+            entry.Weight > 0 &&
+            !string.IsNullOrWhiteSpace(entry.MonsterId) &&
+            content.Monsters.ContainsKey(entry.MonsterId) &&
+            LevelMatches(entry, level) &&
+            TryParseChallengeRating(content.Monsters[entry.MonsterId].ChallengeRating, out var cr) &&
+            cr <= maxCr);
+    }
+
+    private static double GetMaxChallengeRating(int level, int tier)
+        => Math.Max(0.5, level - 0.75 + (tier * 0.5));
 
     private static bool LevelMatches(EncounterTableEntry entry, int partyLevel)
         => (entry.MinLevel is null || partyLevel >= entry.MinLevel) &&

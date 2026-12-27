@@ -246,14 +246,14 @@ public sealed class InventoryRulesTests
         inventory = InventoryRules.ExtractFromContainer(inventory, items, backpack.EntryIds[0], "longsword#1");
         Assert.Contains(inventory.Items, e => e.InstanceId == "longsword#1");
 
-        var heavy = InventoryRules.AddItem(inventory, items, "longsword", 10).Inventory;
-        for (var i = 2; i <= 11; i++)
+        var heavy = InventoryRules.AddItem(inventory, items, "longsword", 20).Inventory;
+        for (var i = 2; i <= 21; i++)
         {
             heavy = InventoryRules.InsertIntoContainer(heavy, items, "backpack#1", $"longsword#{i}");
         }
 
         var overflow = InventoryRules.AddItem(heavy, items, "longsword").Inventory;
-        Assert.Throws<InvalidOperationException>(() => InventoryRules.InsertIntoContainer(overflow, items, "backpack#1", "longsword#12"));
+        Assert.Throws<InvalidOperationException>(() => InventoryRules.InsertIntoContainer(overflow, items, "backpack#1", "longsword#22"));
 
         var quiver = InventoryRules.AddItem(InventoryState.Empty, items, "quiver");
         var quiverWithArrows = InventoryRules.AddItem(quiver.Inventory, items, "arrows", 20);

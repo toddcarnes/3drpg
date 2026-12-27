@@ -57,6 +57,9 @@
     ],
     "maxAttemptsPerVisit": 2
   },
+  "recipeIds": [
+    "cook-rations"
+  ],
   "stockEntries": [
     {
       "entryId": "ale-mug",

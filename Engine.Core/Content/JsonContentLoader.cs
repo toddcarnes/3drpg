@@ -129,20 +129,30 @@ public sealed class JsonContentLoader : IContentLoader
             throw new DirectoryNotFoundException($"Content root not found: {this.contentRoot}");
         }
 
-        // Multi-pack Content root (Content/Base/pack.json + optional Campaigns/watchtower-frontier):
-        // compose Base + the authored tutorial campaign so legacy callers and tests loading "Content"
-        // transparently get the authored content stack. This is a legacy/test convenience, not the main-game default.
-        var basePackManifest = Path.Combine(this.contentRoot, "Base", "pack.json");
-        if (File.Exists(basePackManifest) && !Directory.Exists(Path.Combine(this.contentRoot, "Classes")))
+        // Multi-pack Content root (loose Base/pack.json + Campaigns/watchtower-frontier, or compiled-only
+        // Content/Compiled/*.3drpgpack archives): compose Base + the authored tutorial campaign so legacy callers
+        // and tests loading "Content" transparently get the authored content stack.
+        if (!Directory.Exists(Path.Combine(this.contentRoot, "Classes")))
         {
-            var packs = new List<PackDescriptor>
+            var builtIns = ContentPackLoader.DiscoverBuiltInPacks(this.contentRoot);
+            if (builtIns.Count == 0)
             {
-                ContentPackLoader.ReadDescriptor(Path.Combine(this.contentRoot, "Base"), isBuiltIn: true),
-            };
-            var defaultCampaignDir = Path.Combine(this.contentRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId);
-            if (File.Exists(Path.Combine(defaultCampaignDir, "pack.json")))
+                throw new InvalidDataException(
+                    $"No content packs found under '{this.contentRoot}'. Expected loose packs at " +
+                    $"'{Path.Combine(this.contentRoot, "Base", "pack.json")}' plus Campaigns/Mods, or compiled " +
+                    $"'{ContentPackLoader.ArchiveExtension}' archives under '{Path.Combine(this.contentRoot, "Compiled")}'.");
+            }
+
+            var packs = builtIns
+                .Where(pack => pack.Kind == PackKind.Base)
+                .Take(1)
+                .Concat(builtIns.Where(pack => string.Equals(pack.Id, CoreProtectedContent.TutorialCampaignId, StringComparison.OrdinalIgnoreCase) && pack.Kind == PackKind.Campaign))
+                .ToList();
+            if (packs.Count == 0)
             {
-                packs.Add(ContentPackLoader.ReadDescriptor(defaultCampaignDir, isBuiltIn: true));
+                throw new InvalidDataException(
+                    $"No Base Rules pack found under '{this.contentRoot}'. Provide the loose Base pack or " +
+                    $"'{Path.Combine(this.contentRoot, "Compiled", CoreProtectedContent.DefaultBasePackId + ContentPackLoader.ArchiveExtension)}'.");
             }
 
             var composed = ContentPackLoader.Compose(packs, validateDomainRules: false);

@@ -839,6 +839,24 @@ public static class InventoryRules
         return EntryWeight(entry, items);
     }
 
+    /// <summary>Counts the total quantity of an item across top-level and contained inventory entries.</summary>
+    /// <param name="inventory">Inventory to search.</param>
+    /// <param name="items">Item content catalog.</param>
+    /// <param name="itemId">Item content id.</param>
+    /// <returns>Total quantity owned.</returns>
+    public static int CountItem(
+        InventoryState inventory,
+        IReadOnlyDictionary<string, ItemDefinition> items,
+        string itemId)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentException.ThrowIfNullOrWhiteSpace(itemId);
+        return FlattenEntries(inventory.Items)
+            .Where(entry => string.Equals(entry.ItemId, itemId, StringComparison.OrdinalIgnoreCase))
+            .Sum(entry => entry.Quantity);
+    }
+
     /// <summary>
     /// Gets the current weight and count usage of a container entry.
     /// </summary>

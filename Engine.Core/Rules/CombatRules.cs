@@ -1455,15 +1455,18 @@ public static partial class CombatRules
             return Fail(state, rng, "No movement remaining.");
         }
 
+        var distanceSquares = ChebyshevDistance(actor.Position, destination);
+        var isProne = HasConditionById(actor, "prone");
+        if (distanceSquares <= 0)
+        {
+            return isProne
+                ? ResolveStandUp(state, actor, allowances, context.Content, rng)
+                : Fail(state, rng, "Destination is the current position.");
+        }
+
         if (IsSpeedZero(actor, context.Content))
         {
             return Fail(state, rng, "Creature speed is 0.");
-        }
-
-        var distanceSquares = ChebyshevDistance(actor.Position, destination);
-        if (distanceSquares <= 0)
-        {
-            return Fail(state, rng, "Destination is the current position.");
         }
 
         if (context.Scene is not null && ExplorationRules.IsBlockingTerrain(context.Scene, destination.X, destination.Y, destination.Z))
@@ -1488,9 +1491,15 @@ public static partial class CombatRules
             }
         }
 
+        if (isProne)
+        {
+            // Crawling costs 1 extra foot per foot moved and does not stand the creature up.
+            costFeet *= 2;
+        }
+
         if (costFeet > allowances.MovementFeet)
         {
-            return Fail(state, rng, "Insufficient movement remaining.");
+            return Fail(state, rng, isProne ? "Insufficient movement remaining to crawl there." : "Insufficient movement remaining.");
         }
 
         var opportunityReactors = FindOpportunityAttackReactors(state, actor.Id, actor.Position, destination, context);
@@ -1526,6 +1535,38 @@ public static partial class CombatRules
         state = CompleteMoveStep(state, actor.Id, destination, costFeet, context.Content, moveEvents);
         return new CombatResult(state, rng, true, null, moveEvents);
     }
+
+    private static CombatResult ResolveStandUp(
+        CombatState state,
+        CombatantState actor,
+        CombatantAllowances allowances,
+        GameContent content,
+        RngState rng)
+    {
+        if (!HasConditionById(actor, "prone"))
+        {
+            return Fail(state, rng, "Already standing.");
+        }
+
+        if (IsSpeedZero(actor, content))
+        {
+            return Fail(state, rng, "Creature speed is 0.");
+        }
+
+        var speed = EffectiveSpeed(actor, content);
+        var costFeet = Math.Max(5, ((speed / 2) / 5) * 5);
+        if (costFeet > allowances.MovementFeet)
+        {
+            return Fail(state, rng, $"Insufficient movement remaining to stand up ({costFeet} ft required).");
+        }
+
+        var updated = ReplaceCombatant(state, RemoveCondition(actor, "prone"));
+        updated = WithAllowances(updated, actor.Id, allowances with { MovementFeet = allowances.MovementFeet - costFeet });
+        return new CombatResult(updated, rng, true, null, new[] { new CombatEvent("stood_up", actor.Id, null, costFeet) });
+    }
+
+    private static bool HasConditionById(CombatantState combatant, string conditionId)
+        => combatant.ActiveEffects.Any(effect => string.Equals(effect.ConditionId, conditionId, StringComparison.OrdinalIgnoreCase));
 
     private static CombatResult ResolveDash(CombatState state, CombatantState actor, RngState rng)
     {
@@ -1999,7 +2040,8 @@ public static partial class CombatRules
             return target;
         }
 
-        var duration = persistent
+        var indefinite = persistent || string.Equals(conditionId, "prone", StringComparison.OrdinalIgnoreCase);
+        var duration = indefinite
             ? new EffectDuration(Engine.Core.Domain.DurationType.UntilDispelled)
             : new EffectDuration(Engine.Core.Domain.DurationType.Rounds, Math.Max(1, durationRounds), DurationBoundary.EndOfTurn);
         var effect = new ActiveEffect

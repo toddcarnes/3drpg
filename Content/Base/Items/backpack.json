@@ -7,10 +7,10 @@
   "id": "backpack",
   "name": "Backpack",
   "size": "Large",
-  "description": "A Backpack holds up to 30 pounds within 1 cubic foot. It can also serve as a saddlebag.",
+  "description": "A roomy adventurer's backpack that holds up to 60 pounds within 1 cubic foot, sized so a full starting pack's bundled gear fits inside. It can also serve as a saddlebag.",
   "mechanics": {
     "container": {
-      "capacityWeightLb": 30.0,
+      "capacityWeightLb": 60.0,
       "capacityVolumeCuFt": 1.0,
       "maxItemSize": "Large"
     },

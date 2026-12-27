@@ -1136,6 +1136,14 @@ public static class ExplorationRules
         var derived = SkillRules.DeriveProficiencies(observer.ProficiencyGrants);
         var context = new CheckContext(observer.AbilityScores, observer.Level, derived);
         var (ability, skillId, toolId) = ParseSkillExpression(trap.DisarmSkill, content);
+        if (toolId is not null &&
+            !InventoryRules.GetCarriedToolProficiencyIds(observer.Inventory, content.Items).Contains(toolId))
+        {
+            var requiredTool = content.Items.Values.FirstOrDefault(item =>
+                string.Equals(item.Mechanics?.ToolProficiencyId, toolId, StringComparison.OrdinalIgnoreCase));
+            return new ExplorationResult(state, false, $"You need {requiredTool?.Name ?? toolId} to disarm this trap.");
+        }
+
         var checkModifiers = CharacterEffectRules.GetCheckModifiers(observer, content, skillId, ability ?? Ability.Dexterity);
         CheckResult check;
         if (skillId is not null)
@@ -1144,7 +1152,7 @@ public static class ExplorationRules
         }
         else if (toolId is not null)
         {
-            check = SkillRules.RollToolCheck(context, ability ?? Ability.Dexterity, toolId, trap.DisarmDC, null, state.Rng);
+            check = SkillRules.RollToolCheck(context, ability ?? Ability.Dexterity, toolId, trap.DisarmDC, checkModifiers, state.Rng);
         }
         else
         {
@@ -1741,8 +1749,14 @@ public static class ExplorationRules
         for (var i = 0; i < scene.VerticalConnectors.Count; i++)
         {
             var connector = scene.VerticalConnectors[i];
-            if ((connector.From == from && connector.To == to) ||
-                (connector.Bidirectional && connector.To == from && connector.From == to))
+            var forward = connector.From == from &&
+                          connector.To.Z == to.Z &&
+                          Math.Max(Math.Abs(connector.To.X - to.X), Math.Abs(connector.To.Y - to.Y)) <= 1;
+            var backward = connector.Bidirectional &&
+                           connector.To == from &&
+                           connector.From.Z == to.Z &&
+                           Math.Max(Math.Abs(connector.From.X - to.X), Math.Abs(connector.From.Y - to.Y)) <= 1;
+            if (forward || backward)
             {
                 return connector;
             }

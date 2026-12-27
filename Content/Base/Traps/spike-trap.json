@@ -6,7 +6,7 @@
   "passivePerceptionDC": 12,
   "detectionDC": 12,
   "disarmDC": 13,
-  "disarmSkill": "Dexterity (Sleight of Hand)",
+  "disarmSkill": "Dexterity (Thieves' Tools)",
   "effects": [
     "Dexterity saving throw DC 13",
     "2d8 Piercing damage"

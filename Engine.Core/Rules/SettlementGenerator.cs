@@ -236,6 +236,23 @@ public static class SettlementGenerator
             }
         }
 
+        // Connector source/destination landings must remain clear for traversal.
+        if (scene.VerticalConnectors is not null)
+        {
+            foreach (var connector in scene.VerticalConnectors)
+            {
+                foreach (var anchor in settlement.NpcAnchors.Concat(settlement.MerchantAnchors))
+                {
+                    if (anchor.Position == connector.From || anchor.Position == connector.To)
+                    {
+                        issues.Add(new ProceduralValidationIssue(
+                            "connector_clearance",
+                            $"Anchor '{anchor.AnchorId}' at ({anchor.Position.X},{anchor.Position.Y},{anchor.Position.Z}) blocks connector '{connector.Id}'."));
+                    }
+                }
+            }
+        }
+
         // 5. Strict unlocked-door-only 3D BFS from SpawnPosition
         if (IsWalkableWithoutUnlocking(scene, settlement.SpawnPosition))
         {
@@ -711,7 +728,7 @@ public static class SettlementGenerator
                         $"{request.SiteId}-npc-{npcAnchors.Count}",
                         SettlementAnchorKind.Npc,
                         npcs[npcAnchors.Count],
-                        new GridPosition(ladderX, ladderY, 1),
+                        new GridPosition(ladderX + 1, ladderY, 1),
                         bId));
                 }
             }
@@ -1003,12 +1020,12 @@ public static class SettlementGenerator
         var firstTower = towerCorners[0];
         var townNpcSpots = new[]
         {
-            new GridPosition(firstTower.Item2 + 2, firstTower.Item3 + 2, 2), // Watchtower Z=2 lookout!
+            new GridPosition(firstTower.Item2 + 3, firstTower.Item3 + 3, 2), // Watchtower Z=2 lookout (clear of ladder landing)
             new GridPosition(15, 13, 0),
             new GridPosition(19, 13, 0),
             new GridPosition(17, 11, 0),
             new GridPosition(17, 15, 0),
-            new GridPosition(firstTower.Item2 + 2, firstTower.Item3 + 2, 1), // Battlement level Z=1
+            new GridPosition(firstTower.Item2 + 3, firstTower.Item3 + 3, 1), // Battlement level Z=1 (clear of stairs landing)
         };
         var nIdx = 0;
         while (npcAnchors.Count < npcs.Count && nIdx < townNpcSpots.Length)
@@ -1801,7 +1818,8 @@ public static class SettlementGenerator
             .FirstOrDefault(b => string.Equals(b.Id, request.BiomeId, StringComparison.OrdinalIgnoreCase))?.Name
             ?? request.BiomeId;
 
-        return $"A procedural {tierLabel} named {request.Name}, nestled in the {biomeName}.";
+        var article = tierLabel.Length > 0 && "aeiouAEIOU".Contains(tierLabel[0]) ? "An" : "A";
+        return $"{article} {tierLabel} named {request.Name}, nestled in the {biomeName}.";
     }
 
     private static Dictionary<string, string> BuildStandardTerrainLegend() => new(StringComparer.Ordinal)

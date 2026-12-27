@@ -407,7 +407,7 @@ public static class DungeonGenerator
         var scene = new SceneDefinition(
             Id: request.SiteId,
             Name: request.Name,
-            Description: $"Fallback procedural {siteKind.ToString().ToLowerInvariant()} in {request.BiomeId}.",
+            Description: $"A quiet {siteKind.ToString().ToLowerInvariant()} in {request.BiomeId}.",
             Width: 15,
             Height: 7,
             Layers: new[] { new SceneElevationLayer(Z: 0, ElevationFeet: 0, CeilingHeightFeet: 12, TerrainRows: rows) },
@@ -714,7 +714,7 @@ public static class DungeonGenerator
         var scene = new SceneDefinition(
             Id: request.SiteId,
             Name: request.Name,
-            Description: $"Procedural 3D {siteKind.ToString().ToLowerInvariant()} in {request.BiomeId} (Danger Tier {request.DangerTier}).",
+            Description: $"A {siteKind.ToString().ToLowerInvariant()} in {request.BiomeId} (Danger Tier {request.DangerTier}).",
             Width: width,
             Height: height,
             Layers: layers,
@@ -862,7 +862,7 @@ public static class DungeonGenerator
         var scene = new SceneDefinition(
             Id: request.SiteId,
             Name: request.Name,
-            Description: $"Procedural wilderness clearing in {tile.BiomeId} (Danger Tier {tile.DangerTier}).",
+            Description: $"A wilderness clearing in {tile.BiomeId} (Danger Tier {tile.DangerTier}).",
             Width: width,
             Height: height,
             Layers: layers,

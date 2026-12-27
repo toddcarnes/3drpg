@@ -435,6 +435,55 @@ public sealed class ContentPackLoaderTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task CompiledOnlyContentRoot_DiscoversArchivesAndLoadsWithoutLooseJson()
+    {
+        var sourceRoot = ResolveContentRoot();
+        var compiledOnlyRoot = Path.Combine(this.tempDir, "compiled-only");
+        var archiveDir = Path.Combine(compiledOnlyRoot, "Compiled");
+        Directory.CreateDirectory(archiveDir);
+        var packs = new[]
+        {
+            (Id: CoreProtectedContent.DefaultBasePackId, Directory: Path.Combine(sourceRoot, "Base")),
+            (Id: CoreProtectedContent.DefaultProceduralCampaignId, Directory: Path.Combine(sourceRoot, "Campaigns", CoreProtectedContent.DefaultProceduralCampaignId)),
+            (Id: CoreProtectedContent.TutorialCampaignId, Directory: Path.Combine(sourceRoot, "Campaigns", CoreProtectedContent.TutorialCampaignId)),
+        };
+        foreach (var pack in packs)
+        {
+            Assert.True(Directory.Exists(pack.Directory), pack.Directory);
+            var compiledDir = Path.Combine(sourceRoot, "Compiled", pack.Id);
+            ContentPackLoader.CreateArchiveFromDirectory(
+                pack.Directory,
+                Path.Combine(archiveDir, pack.Id + ContentPackLoader.ArchiveExtension),
+                Directory.Exists(compiledDir) ? compiledDir : null);
+        }
+
+        // No Base/, Campaigns/, Mods/, or loose JSON exists under the compiled-only root.
+        Assert.False(Directory.Exists(Path.Combine(compiledOnlyRoot, "Base")));
+        var discovered = ContentPackLoader.DiscoverBuiltInPacks(compiledOnlyRoot);
+        Assert.Equal(3, discovered.Count);
+        Assert.All(discovered, pack => Assert.Equal(PackSourceKind.Archive, pack.SourceKind));
+        Assert.Contains(discovered, pack => pack.Id == CoreProtectedContent.DefaultBasePackId && pack.Kind == PackKind.Base);
+        Assert.Contains(discovered, pack => pack.Id == CoreProtectedContent.TutorialCampaignId && pack.Kind == PackKind.Campaign);
+
+        var content = await new JsonContentLoader(compiledOnlyRoot).LoadAsync();
+        Assert.Contains("watchtower-village", content.Scenes.Keys);
+        Assert.Contains("longsword", content.Items.Keys);
+        Assert.Contains("watchtower-tutorial", content.Quests.Keys);
+    }
+
+    [Fact]
+    public async Task JsonContentLoader_WhenNoLooseOrCompiledContentExists_FailsWithActionableError()
+    {
+        var emptyRoot = Path.Combine(this.tempDir, "empty-content");
+        Directory.CreateDirectory(emptyRoot);
+        var exception = await Assert.ThrowsAsync<InvalidDataException>(
+            () => new JsonContentLoader(emptyRoot).LoadAsync());
+        Assert.Contains("No content packs found", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Compiled", exception.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("pack.json", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static string ResolveContentRoot()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

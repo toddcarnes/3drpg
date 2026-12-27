@@ -553,6 +553,7 @@ public static class OverlandTravelRules
         long totalSeconds = 0;
         double totalMiles = 0.0;
         var encounterTriggered = false;
+        var nonCombatEncounterTriggered = false;
         IReadOnlyList<EncounterGroup> encounterGroups = Array.Empty<EncounterGroup>();
         string? triggeredTableId = null;
 
@@ -626,19 +627,19 @@ public static class OverlandTravelRules
                 currentRng = r1;
                 if ((checkRoll / 1000.0) < encounterChance)
                 {
-                    var table = PickEncounterTable(tile, content, map.Options, ref currentRng);
+                    var partyLevels = state.Party.Active
+                        .Where(m => state.Characters.ContainsKey(m.CharacterId))
+                        .Select(m => state.Characters[m.CharacterId].Level)
+                        .ToArray();
+                    var averageLevel = partyLevels.Length == 0
+                        ? 1
+                        : Math.Max(1, (int)Math.Round(partyLevels.Average(), MidpointRounding.AwayFromZero));
+                    var partySize = Math.Max(1, state.Party.Active.Count);
+                    var table = PickEncounterTable(tile, content, map.Options, averageLevel, tile.DangerTier, ref currentRng);
                     if (table is not null && table.Entries.Count > 0)
                     {
                         if (state.ProceduralWorld is not null)
                         {
-                            var partyLevels = state.Party.Active
-                                .Where(m => state.Characters.ContainsKey(m.CharacterId))
-                                .Select(m => state.Characters[m.CharacterId].Level)
-                                .ToArray();
-                            var averageLevel = partyLevels.Length == 0
-                                ? 1
-                                : Math.Max(1, (int)Math.Round(partyLevels.Average(), MidpointRounding.AwayFromZero));
-                            var partySize = Math.Max(1, state.Party.Active.Count);
                             var composed = EncounterRules.Roll(content, table.Id, averageLevel, partySize, tile.DangerTier, ref currentRng);
                             if (!composed.IsEmpty)
                             {
@@ -671,6 +672,33 @@ public static class OverlandTravelRules
                                 break;
                             }
                         }
+                    }
+                }
+            }
+
+            // Deterministic non-combat frontier encounters on non-settlement tiles (travelers, farmers, hunters, children).
+            if (!nonCombatEncounterTriggered && !encounterTriggered && !isSettlementTile)
+            {
+                var roadMultiplier = tile.Road is RoadKind.Highway or RoadKind.Road ? 1.25 : tile.Road == RoadKind.Trail ? 1.1 : 0.75;
+                var nonCombatChance = Math.Clamp(0.12 * roadMultiplier, 0.0, 0.4);
+                var (ncRoll, ncNext) = currentRng.NextInt(0, 999);
+                currentRng = ncNext;
+                if ((ncRoll / 1000.0) < nonCombatChance)
+                {
+                    var ambientTemplates = content.NpcTemplates.Values
+                        .Where(template => template.Id is "frontier-traveler" or "frontier-farmer" or "frontier-hunter" or "frontier-child")
+                        .OrderBy(template => template.Id, StringComparer.Ordinal)
+                        .ToList();
+                    if (ambientTemplates.Count > 0)
+                    {
+                        var (pick, pickNext) = currentRng.NextInt(0, ambientTemplates.Count - 1);
+                        currentRng = pickNext;
+                        var template = ambientTemplates[pick];
+                        nonCombatEncounterTriggered = true;
+                        events.Add(new ExplorationEvent(
+                            "OverlandNonCombatEncounter",
+                            template.Id,
+                            $"Met a {template.Name} on the road near ({next.X},{next.Y}){DescribeDispositionHint(template)}. No hostile action."));
                     }
                 }
             }
@@ -975,6 +1003,17 @@ public static class OverlandTravelRules
         return Math.Clamp(baseMult * roadBonus * riverFactor, 0.25, 2.0);
     }
 
+    private static string DescribeDispositionHint(NpcTemplateDefinition template)
+    {
+        var tags = template.DispositionTags;
+        if (tags is null || tags.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        return $" ({string.Join(", ", tags.Take(2))})";
+    }
+
     private static BiomeDefinition? ResolveBiome(OverlandTile tile, GameContent content)
     {
         if (content.WorldgenThemes.TryGetValue(tile.ThemeId, out var theme))
@@ -993,11 +1032,14 @@ public static class OverlandTravelRules
         OverlandTile tile,
         GameContent content,
         WorldGenerationOptions options,
+        int partyLevel,
+        int dangerTier,
         ref RngState rng)
     {
         var biome = ResolveBiome(tile, content);
         var ids = biome?.EncounterTableIds?
             .Where(id => content.EncounterTables.ContainsKey(id))
+            .Where(id => EncounterRules.HasEligibleEntries(content, id, partyLevel, dangerTier))
             .ToList();
         if (ids is null || ids.Count == 0)
         {

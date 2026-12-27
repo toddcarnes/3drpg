@@ -189,34 +189,125 @@ public static class ContentPackLoader
         return results;
     }
 
-    /// <summary>Discovers built-in packs under a standard Content root (Base/, Campaigns/, Mods/).</summary>
-    /// <param name="contentRoot">Path to Content root.</param>
+    /// <summary>
+    /// Discovers built-in packs under a standard Content root (Base/, Campaigns/, Mods/) or a compiled-only deployment
+    /// (<c>Content/Compiled/*.3drpgpack</c>, or a directory containing only <c>*.3drpgpack</c> archives).
+    /// </summary>
+    /// <param name="contentRoot">Path to Content root (or a compiled-only Content/Compiled directory).</param>
+    /// <param name="preferCompiledArchives">
+    /// When true, a fresh compiled archive under <c>Compiled/&lt;packId&gt;.3drpgpack</c> is preferred over its loose source directory,
+    /// and compiled-only archives are discovered when loose source packs are absent.
+    /// ContentPipeline passes false so it always validates and compiles the loose source packs.
+    /// </param>
     /// <returns>List of built-in pack descriptors.</returns>
-    public static IReadOnlyList<PackDescriptor> DiscoverBuiltInPacks(string contentRoot)
+    public static IReadOnlyList<PackDescriptor> DiscoverBuiltInPacks(string contentRoot, bool preferCompiledArchives = true)
     {
         var results = new List<PackDescriptor>();
+        var seenIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (string.IsNullOrWhiteSpace(contentRoot) || !Directory.Exists(contentRoot))
         {
             return results;
         }
 
+        void AddUnique(PackDescriptor descriptor)
+        {
+            if (seenIds.Add(descriptor.Id))
+            {
+                results.Add(descriptor);
+            }
+        }
+
+        PackDescriptor Select(PackDescriptor descriptor)
+            => preferCompiledArchives ? PreferCompiledArchive(contentRoot, descriptor) : descriptor;
+
         var baseDir = Path.Combine(contentRoot, "Base");
         if (File.Exists(Path.Combine(baseDir, "pack.json")))
         {
-            results.Add(ReadDescriptor(baseDir, isBuiltIn: true));
+            AddUnique(Select(ReadDescriptor(baseDir, isBuiltIn: true)));
         }
         else
         {
             var baseArchive = Path.Combine(contentRoot, CoreProtectedContent.DefaultBasePackId + ArchiveExtension);
             if (File.Exists(baseArchive))
             {
-                results.Add(ReadDescriptor(baseArchive, isBuiltIn: true));
+                AddUnique(ReadDescriptor(baseArchive, isBuiltIn: true));
             }
         }
 
-        results.AddRange(DiscoverPacksInDirectory(Path.Combine(contentRoot, "Campaigns"), isBuiltIn: true));
-        results.AddRange(DiscoverPacksInDirectory(Path.Combine(contentRoot, "Mods"), isBuiltIn: true));
+        foreach (var descriptor in DiscoverPacksInDirectory(Path.Combine(contentRoot, "Campaigns"), isBuiltIn: true))
+        {
+            AddUnique(Select(descriptor));
+        }
+
+        foreach (var descriptor in DiscoverPacksInDirectory(Path.Combine(contentRoot, "Mods"), isBuiltIn: true))
+        {
+            AddUnique(Select(descriptor));
+        }
+
+        if (preferCompiledArchives)
+        {
+            // Compiled-only deployments ship just .3drpgpack archives (under Content/Compiled/), without loose JSON.
+            // Also pick up compiled archives for packs whose loose source directory is absent in mixed layouts.
+            var compiledDir = Path.Combine(contentRoot, "Compiled");
+            if (Directory.Exists(compiledDir))
+            {
+                foreach (var archive in Directory.GetFiles(compiledDir, "*" + ArchiveExtension).OrderBy(f => f, StringComparer.Ordinal))
+                {
+                    AddUnique(ReadDescriptor(archive, isBuiltIn: true));
+                }
+            }
+
+            // Support passing Content/Compiled itself (or any compiled-only folder) as the content root.
+            foreach (var archive in Directory.GetFiles(contentRoot, "*" + ArchiveExtension).OrderBy(f => f, StringComparer.Ordinal))
+            {
+                AddUnique(ReadDescriptor(archive, isBuiltIn: true));
+            }
+        }
+
         return results;
+    }
+
+    private static PackDescriptor PreferCompiledArchive(string contentRoot, PackDescriptor looseDescriptor)
+    {
+        if (looseDescriptor.SourceKind != PackSourceKind.Directory)
+        {
+            return looseDescriptor;
+        }
+
+        var compiledArchive = Path.Combine(contentRoot, "Compiled", looseDescriptor.Id + ArchiveExtension);
+        if (!File.Exists(compiledArchive))
+        {
+            return looseDescriptor;
+        }
+
+        if (!IsCompiledArchiveFresh(looseDescriptor.SourcePath, compiledArchive))
+        {
+            return looseDescriptor;
+        }
+
+        try
+        {
+            var compiledDescriptor = ReadDescriptor(compiledArchive, isBuiltIn: true);
+            return string.Equals(compiledDescriptor.Id, looseDescriptor.Id, StringComparison.OrdinalIgnoreCase)
+                ? compiledDescriptor
+                : looseDescriptor;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return looseDescriptor;
+        }
+    }
+
+    private static bool IsCompiledArchiveFresh(string sourceDirectory, string compiledArchive)
+    {
+        var archiveTime = File.GetLastWriteTimeUtc(compiledArchive);
+        var sourceTime = Directory.Exists(sourceDirectory)
+            ? Directory.EnumerateFiles(sourceDirectory, "*", SearchOption.AllDirectories)
+                .Select(File.GetLastWriteTimeUtc)
+                .DefaultIfEmpty(DateTime.MinValue)
+                .Max()
+            : DateTime.MinValue;
+        return archiveTime >= sourceTime;
     }
 
     /// <summary>Creates a .3drpgpack ZIP archive from a loose pack directory, optionally including compiled MessagePack outputs.</summary>
@@ -945,11 +1036,14 @@ public static class ContentPackLoader
                 using var stream = entry.Open();
                 using var ms = new MemoryStream();
                 stream.CopyTo(ms);
-                var map = MessagePackSerializer.Deserialize<Dictionary<string, object?>>(ms.ToArray());
+
+                // Convert MessagePack directly to JSON so integer wire types stay integers
+                // (deserializing to object yields doubles like 11.0, which fail int deserialization).
+                var map = JObject.Parse(MessagePackSerializer.ConvertToJson(ms.ToArray()));
                 var records = new Dictionary<string, string>(StringComparer.Ordinal);
-                foreach (var (key, val) in map)
+                foreach (var property in map.Properties())
                 {
-                    records[key] = JsonConvert.SerializeObject(val);
+                    records[property.Name] = property.Value.ToString(Formatting.None);
                 }
 
                 if (records.Count > 0)

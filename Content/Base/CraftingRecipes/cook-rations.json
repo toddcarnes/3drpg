@@ -1,0 +1,23 @@
+{
+  "id": "cook-rations",
+  "name": "Cook Trail Rations",
+  "description": "Prepare a day of trail Rations using Cook's Utensils and 25 CP of ingredients.",
+  "schemaVersion": 1,
+  "recipeKind": "NonmagicalCrafting",
+  "outputItemId": "rations",
+  "outputQuantity": 1,
+  "requiredToolItemIds": ["cooks-utensils"],
+  "requiredSkillId": "survival",
+  "checkDc": 10,
+  "rawMaterialCostCopper": 25,
+  "commissionFeeCopper": 10,
+  "depositFraction": 0.5,
+  "cancellationRefundFraction": 0.5,
+  "craftingDays": 0.0,
+  "craftingHours": 1.0,
+  "allowPlayerCrafting": true,
+  "allowMerchantCommission": true,
+  "minSettlementSize": "Outpost",
+  "failurePolicy": "RetryAllowed",
+  "tags": ["srd", "cooking", "provisions"]
+}

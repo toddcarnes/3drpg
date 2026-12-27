@@ -60,6 +60,10 @@
     ],
     "maxAttemptsPerVisit": 2
   },
+  "recipeIds": [
+    "brew-potion-of-healing",
+    "brew-antitoxin"
+  ],
   "stockEntries": [
     {
       "entryId": "healers-kit",
