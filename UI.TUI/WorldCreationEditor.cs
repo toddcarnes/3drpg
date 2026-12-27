@@ -70,7 +70,7 @@ internal static class ProceduralWorldSizes
         new(1, "Medium", 32, 4, "Indiana"),
         new(2, "Large", 64, 6, "Colorado"),
         new(3, "ExtraLarge", 128, 8, "Texas"),
-        new(4, "Giant", 256, 10, "Iran"),
+        new(4, "Giant", 256, 10, "Alaska"),
     };
 
     /// <summary>Gets size metadata, falling back to Medium for unknown values.</summary>
