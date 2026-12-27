@@ -127,7 +127,7 @@ public sealed class InventoryMerchantExperienceEndToEndTests : IDisposable
         Assert.Equal((int)EquipmentSlot.OffHand, controller.Detail.Inventory.Single(entry => entry.ItemId == "shield").EquippedSlot);
 
         var backpack = controller.GetContainerEntry(controller.Detail.Inventory.Single(entry => entry.ItemId == "backpack").EntryId)!;
-        Assert.Contains("0/30 lb", InventoryFlowController.GetContainerHeaderText(backpack), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("0/60 lb", InventoryFlowController.GetContainerHeaderText(backpack), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(controller.GetEligibleItemsForContainer(backpack), entry => entry.IsContainer);
         var torch = controller.Detail.Inventory.Single(entry => entry.ItemId == "torch");
         Assert.Equal(3, InventoryFlowController.GetMaxMoveQuantity(backpack, torch));

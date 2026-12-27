@@ -22,6 +22,9 @@ internal enum TuiPollUpdateKind
 
     /// <summary>Connection latency probe updated the network badge value.</summary>
     Ping,
+
+    /// <summary>Terminal dimensions changed (monitor move, maximize, or resize).</summary>
+    Resize,
 }
 
 /// <summary>Decides which asynchronous poll updates justify a full dashboard clear/redraw (playtest #108).</summary>
@@ -31,5 +34,5 @@ internal static class TuiRedrawPolicy
     /// <param name="kind">Poll update category.</param>
     /// <returns>True when the update changes visible dashboard content or log output.</returns>
     public static bool RequiresFullRedraw(TuiPollUpdateKind kind)
-        => kind is TuiPollUpdateKind.Snapshot or TuiPollUpdateKind.Chat or TuiPollUpdateKind.SaveFailure;
+        => kind is TuiPollUpdateKind.Snapshot or TuiPollUpdateKind.Chat or TuiPollUpdateKind.SaveFailure or TuiPollUpdateKind.Resize;
 }

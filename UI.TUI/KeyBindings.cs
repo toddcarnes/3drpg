@@ -58,6 +58,18 @@ internal static class KeyActions
     /// <summary>Move or explore right.</summary>
     public const string MoveRight = "move_right";
 
+    /// <summary>Move or explore up-left diagonally.</summary>
+    public const string MoveUpLeft = "move_up_left";
+
+    /// <summary>Move or explore up-right diagonally.</summary>
+    public const string MoveUpRight = "move_up_right";
+
+    /// <summary>Move or explore down-left diagonally.</summary>
+    public const string MoveDownLeft = "move_down_left";
+
+    /// <summary>Move or explore down-right diagonally.</summary>
+    public const string MoveDownRight = "move_down_right";
+
     /// <summary>Attack the current combat target.</summary>
     public const string Attack = "attack";
 
@@ -114,6 +126,12 @@ internal static class KeyActions
 
     /// <summary>Export the procedural world.</summary>
     public const string Export = "export";
+
+    /// <summary>Climb/ascend a vertical connector at the current cell.</summary>
+    public const string ClimbUp = "climb_up";
+
+    /// <summary>Descend a vertical connector at the current cell.</summary>
+    public const string ClimbDown = "climb_down";
 
     /// <summary>Interact with a door.</summary>
     public const string DoorInteraction = "door";
@@ -173,34 +191,39 @@ internal static class KeyActions
         new KeyActionDefinition(MoveDown, "Move Down / Explore South", "Movement", AllPlay, "S"),
         new KeyActionDefinition(MoveLeft, "Move Left / Explore West", "Movement", AllPlay, "A"),
         new KeyActionDefinition(MoveRight, "Move Right / Explore East", "Movement", AllPlay, "D"),
+        new KeyActionDefinition(MoveUpLeft, "Move Up-Left / Explore North-West", "Movement", AllPlay, "NumPad7"),
+        new KeyActionDefinition(MoveUpRight, "Move Up-Right / Explore North-East", "Movement", AllPlay, "NumPad9"),
+        new KeyActionDefinition(MoveDownLeft, "Move Down-Left / Explore South-West", "Movement", AllPlay, "NumPad1"),
+        new KeyActionDefinition(MoveDownRight, "Move Down-Right / Explore South-East", "Movement", AllPlay, "NumPad3"),
         new KeyActionDefinition(Attack, "Attack Target (combat)", "Combat", KeyContext.Combat, "Spacebar"),
         new KeyActionDefinition(CycleTarget, "Cycle Target", "Combat", KeyContext.Combat, "Tab"),
         new KeyActionDefinition(CombatAction, "Combat Action (Dash/Dodge/Shove...)", "Combat", KeyContext.Combat, "X"),
         new KeyActionDefinition(BonusAction, "Bonus Action", "Combat", KeyContext.Combat, "B"),
         new KeyActionDefinition(EndTurn, "End Turn", "Combat", KeyContext.Combat, "E"),
         new KeyActionDefinition(CombatPreview, "Combat Tactical Preview", "Combat", KeyContext.Combat, "H"),
-        new KeyActionDefinition(Shop, "Open Merchant", "Exploration", KeyContext.LocalScene, "B"),
-        new KeyActionDefinition(Talk, "Talk to NPCs", "Exploration", LocalAndCombat, "N"),
+        new KeyActionDefinition(Talk, "Talk to NPCs / Merchants", "Exploration", LocalAndCombat, "N"),
         new KeyActionDefinition(TravelExit, "Travel Through Exit", "Exploration", LocalAndCombat, "O"),
+        new KeyActionDefinition(ClimbUp, "Climb / Ascend Connector", "Exploration", KeyContext.LocalScene, "Shift+W"),
+        new KeyActionDefinition(ClimbDown, "Descend Connector", "Exploration", KeyContext.LocalScene, "Shift+S"),
         new KeyActionDefinition(DoorInteraction, "Interact with Door", "Exploration", KeyContext.LocalScene, "E"),
         new KeyActionDefinition(TrapInteraction, "Disarm Trap", "Exploration", LocalAndCombat, "T"),
         new KeyActionDefinition(Search, "Search Area", "Exploration", LocalAndCombat, "F"),
         new KeyActionDefinition(Hide, "Hide", "Exploration", KeyContext.LocalScene, "H"),
         new KeyActionDefinition(Loot, "Pick Up Loot", "Exploration", LocalAndCombat, "G"),
         new KeyActionDefinition(LevelUp, "Level Up", "Exploration", LocalAndCombat, "L"),
-        new KeyActionDefinition(Rest, "Rest", "Exploration", LocalAndCombat, "R"),
+        new KeyActionDefinition(Rest, "Rest", "Exploration", LocalAndCombat | KeyContext.Overland, "R"),
         new KeyActionDefinition(CycleMapRenderer, "Cycle Map Renderer", "Exploration", AllPlay, "P"),
         new KeyActionDefinition(OverlandTravel, "Travel to Site", "Overland", KeyContext.Overland, "O"),
         new KeyActionDefinition(EnterSite, "Enter Site", "Overland", KeyContext.Overland, "E"),
         new KeyActionDefinition(DropIn, "Drop into Wilderness", "Overland", KeyContext.Overland, "X"),
-        new KeyActionDefinition(CyclePace, "Cycle Travel Pace", "Overland", KeyContext.Overland, "R"),
+        new KeyActionDefinition(CyclePace, "Cycle Travel Pace", "Overland", KeyContext.Overland, "G"),
         new KeyActionDefinition(CycleOverlandView, "Cycle Overland Map View (Local/Overview)", "Overland", KeyContext.Overland, "M"),
         new KeyActionDefinition(ContinueTravel, "Continue Interrupted Travel", "Overland", KeyContext.Overland, "T"),
         new KeyActionDefinition(OpenChat, "Open In-Game Chat", "Shared", AllPlay, "/"),
         new KeyActionDefinition(Journal, "Quest Journal", "Shared", AllPlay, "J"),
         new KeyActionDefinition(Factions, "Factions & Law", "Shared", AllPlay, "K"),
         new KeyActionDefinition(Save, "Save Game", "Shared", AllPlay, "V"),
-        new KeyActionDefinition(Export, "Export Procedural World", "Shared", AllPlay, "Y"),
+        new KeyActionDefinition(Export, "Export World", "Shared", AllPlay, "Y"),
         new KeyActionDefinition(CharacterSheet, "Character Sheet", "Shared", AllPlay, "C"),
         new KeyActionDefinition(Inventory, "Inventory", "Shared", AllPlay, "I"),
         new KeyActionDefinition(Spellbook, "Spellbook", "Shared", LocalAndCombat, "M"),
@@ -466,6 +489,12 @@ internal sealed class KeyBindingSet
             return true;
         }
 
+        if (keyInfo.Key is >= ConsoleKey.NumPad0 and <= ConsoleKey.NumPad9)
+        {
+            token = keyInfo.Key.ToString();
+            return true;
+        }
+
         if (char.IsDigit(keyInfo.KeyChar))
         {
             error = "Digits 0-9 are reserved for the hotbar in gameplay; use a modifier (for example Ctrl+1) or another key.";
@@ -614,7 +643,7 @@ internal sealed class KeyBindingSet
 
             if (char.IsLetter(token[0]))
             {
-                if ((keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt)) != 0)
+                if ((keyInfo.Modifiers & (ConsoleModifiers.Control | ConsoleModifiers.Alt | ConsoleModifiers.Shift)) != 0)
                 {
                     return false;
                 }

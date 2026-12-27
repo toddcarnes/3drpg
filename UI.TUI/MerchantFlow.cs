@@ -50,6 +50,81 @@ internal interface IMerchantTransport
     Task<object> TradeAsync(MerchantTradeRequest request);
 }
 
+/// <summary>One contextual action shown when talking to a merchant-bound NPC.</summary>
+/// <param name="Label">Player-facing action label.</param>
+/// <param name="Action">Stable action id.</param>
+/// <param name="DisabledReason">Reason the action is unavailable, or null when enabled.</param>
+internal sealed record NpcMerchantMenuOption(string Label, string Action, string? DisabledReason = null);
+
+/// <summary>Builds the unified contextual merchant/services menu for a merchant-bound NPC.</summary>
+internal static class NpcMerchantContextMenu
+{
+    /// <summary>Builds contextual options for an NPC bound to a merchant.</summary>
+    /// <param name="npc">Merchant-bound NPC.</param>
+    /// <param name="inventory">Fresh merchant inventory/services/recipes response.</param>
+    /// <returns>Ordered contextual menu options with disabled reasons.</returns>
+    public static IReadOnlyList<NpcMerchantMenuOption> BuildOptions(
+        SceneNpcSnapshotMessage npc,
+        MerchantInventoryResponse inventory)
+    {
+        ArgumentNullException.ThrowIfNull(npc);
+        ArgumentNullException.ThrowIfNull(inventory);
+        var options = new List<NpcMerchantMenuOption>();
+        if (!string.IsNullOrWhiteSpace(npc.DialogueId))
+        {
+            options.Add(new NpcMerchantMenuOption("Talk", "talk"));
+        }
+
+        options.Add(inventory.Stock.Length == 0
+            ? new NpcMerchantMenuOption("Buy Items", "buy", "No wares in stock.")
+            : new NpcMerchantMenuOption("Buy Items", "buy"));
+        options.Add(inventory.SellableItems.Length == 0
+            ? new NpcMerchantMenuOption("Sell Items", "sell", "Nothing sellable in your inventory.")
+            : new NpcMerchantMenuOption("Sell Items", "sell"));
+        options.Add(inventory.Buyback.Length == 0
+            ? new NpcMerchantMenuOption("Buy Back", "buyback", "No previously sold items.")
+            : new NpcMerchantMenuOption("Buy Back", "buyback"));
+
+        if (inventory.Services.Length > 0)
+        {
+            options.Add(new NpcMerchantMenuOption("Services", "services"));
+        }
+
+        var lodging = inventory.Services.FirstOrDefault(service =>
+            service.ServiceId.Contains("lodging", StringComparison.OrdinalIgnoreCase));
+        if (lodging is not null)
+        {
+            var reason = inventory.PlayerCopper < lodging.CostCopper
+                ? $"Not enough coin: need {MerchantFlowController.FormatCopper(lodging.CostCopper)}; you have {MerchantFlowController.FormatCopper(inventory.PlayerCopper)}."
+                : null;
+            options.Add(new NpcMerchantMenuOption(
+                $"Rent a Room ({MerchantFlowController.FormatCopper(lodging.CostCopper)})",
+                "lodging",
+                reason));
+        }
+
+        var food = inventory.Stock
+            .Where(item => string.Equals(item.Detail?.Type, "Food", StringComparison.OrdinalIgnoreCase) ||
+                           item.ItemId is "ale-mug" or "bread-loaf" or "rations")
+            .ToArray();
+        if (food.Length > 0)
+        {
+            var reason = inventory.PlayerCopper < food.Min(item => item.PriceCopper)
+                ? "Not enough coin for any food or drink."
+                : null;
+            options.Add(new NpcMerchantMenuOption("Food & Drink", "food", reason));
+        }
+
+        if (inventory.Recipes.Length > 0)
+        {
+            options.Add(new NpcMerchantMenuOption("Commission Crafting", "commission"));
+        }
+
+        options.Add(new NpcMerchantMenuOption("Leave", "leave"));
+        return options;
+    }
+}
+
 /// <summary>Merchant transport backed by the TUI game server client.</summary>
 internal sealed class ClientMerchantTransport : IMerchantTransport
 {
@@ -403,6 +478,81 @@ internal sealed class MerchantFlowController
             TargetId = serviceId,
             Quantity = 1,
         });
+
+    /// <summary>Orders a crafting commission from the merchant.</summary>
+    /// <param name="recipeId">Recipe id.</param>
+    /// <returns>Trade outcome.</returns>
+    public Task<MerchantTradeOutcome> PurchaseCommissionAsync(string recipeId)
+        => this.SendTradeAsync(new MerchantTradeRequest
+        {
+            PlayerId = this.playerId,
+            GameId = this.gameId,
+            MerchantId = this.merchantId,
+            Action = "commission",
+            TargetId = recipeId,
+            Quantity = 1,
+        });
+
+    /// <summary>Gets affordability reason for a commission, or null when affordable.</summary>
+    /// <param name="recipe">Merchant recipe.</param>
+    /// <returns>Unavailable reason or null.</returns>
+    public string? GetRecipeUnavailableReason(MerchantRecipeMessage recipe)
+    {
+        var playerCopper = this.Inventory?.PlayerCopper ?? 0;
+        if (playerCopper < recipe.TotalCostCopper)
+        {
+            return $"Not enough coin: need {recipe.TotalCostCopper} cp (materials {recipe.RawMaterialCostCopper} + fee {recipe.CommissionFeeCopper}); you have {playerCopper} cp.";
+        }
+
+        return null;
+    }
+
+    /// <summary>Builds a live preview string for a merchant stock item.</summary>
+    /// <param name="item">Stock item.</param>
+    /// <returns>Multi-line preview text.</returns>
+    public string GetStockPreview(MerchantStockItemMessage item)
+        => string.Join('\n', new[] { item.Detail?.Description ?? string.Empty }
+            .Concat(this.GetStockDetailLines(item))
+            .Concat(this.GetStockComparisonLines(item))
+            .Where(line => !string.IsNullOrWhiteSpace(line)));
+
+    /// <summary>Builds a live preview string for a sellable item.</summary>
+    /// <param name="item">Sellable item.</param>
+    /// <returns>Multi-line preview text.</returns>
+    public string GetSellablePreview(MerchantSellableItemMessage item)
+        => string.Join('\n', new[] { item.Detail?.Description ?? string.Empty }
+            .Concat(this.GetSellableDetailLines(item))
+            .Concat(this.GetSellableComparisonLines(item))
+            .Where(line => !string.IsNullOrWhiteSpace(line)));
+
+    /// <summary>Builds a live preview string for a buyback item.</summary>
+    /// <param name="item">Buyback item.</param>
+    /// <returns>Multi-line preview text.</returns>
+    public string GetBuybackPreview(MerchantBuybackItemMessage item)
+        => string.Join('\n', new[] { item.Detail?.Description ?? string.Empty }
+            .Concat(this.GetBuybackDetailLines(item))
+            .Concat(this.GetBuybackComparisonLines(item))
+            .Where(line => !string.IsNullOrWhiteSpace(line)));
+
+    /// <summary>Builds a live preview string for a service.</summary>
+    /// <param name="service">Merchant service.</param>
+    /// <returns>Multi-line preview text.</returns>
+    public string GetServicePreview(MerchantServiceMessage service)
+        => $"{service.Description}\nCost: {FormatCopper(service.CostCopper)}" +
+           (service.ServiceId.Contains("hireling", StringComparison.OrdinalIgnoreCase)
+               ? "\nHireling: active for the service duration; tracked in Active Services and expires by game clock."
+               : service.ServiceId.Contains("lodging", StringComparison.OrdinalIgnoreCase)
+                   ? "\nLodging: advances the clock 8 hours and applies Long Rest recovery."
+                   : string.Empty);
+
+    /// <summary>Builds a live preview string for a commission recipe.</summary>
+    /// <param name="recipe">Merchant recipe.</param>
+    /// <returns>Multi-line preview text.</returns>
+    public string GetRecipePreview(MerchantRecipeMessage recipe)
+    {
+        var tools = recipe.RequiredTools.Length == 0 ? "station/tools supplied by merchant" : string.Join(", ", recipe.RequiredTools);
+        return $"{recipe.Description}\nOutput: {recipe.OutputQuantity}x {recipe.OutputName}\nCost: {FormatCopper(recipe.TotalCostCopper)} (materials {FormatCopper(recipe.RawMaterialCostCopper)} + fee {FormatCopper(recipe.CommissionFeeCopper)})\nTime: {recipe.CraftingHours:0.#}h\nTools: {tools}";
+    }
 
     /// <summary>Gets display label for a sort order.</summary>
     /// <param name="sort">Sort order.</param>

@@ -33,6 +33,11 @@ internal static class QuestGuidanceExperience
             return new QuestTravelAvailability(false, "Cannot travel while in combat.");
         }
 
+        if (string.Equals(location.Kind, "Region", StringComparison.OrdinalIgnoreCase))
+        {
+            return new QuestTravelAvailability(false, $"Hunt area: {location.Name} — explore wild tiles and hostile sites; targets appear in overland travel encounters and site encounters.");
+        }
+
         if (location.IsHere)
         {
             var place = string.IsNullOrWhiteSpace(location.Name) ? "your current location" : location.Name;
@@ -103,6 +108,11 @@ internal static class QuestGuidanceExperience
     /// <returns>Plain location summary.</returns>
     public static string FormatLocationBrief(QuestLocationMessage location, OverlandTravelPace pace)
     {
+        if (string.Equals(location.Kind, "Region", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"{location.Name} (hunt area)";
+        }
+
         if (location.IsHere)
         {
             return $"{location.Name} (here)";
@@ -150,7 +160,11 @@ internal static class QuestGuidanceExperience
         }
 
         var parts = new List<string> { location.Name };
-        parts.Add(string.Equals(location.Kind, "OverlandSite", StringComparison.OrdinalIgnoreCase) ? "overland site" : "scene");
+        parts.Add(string.Equals(location.Kind, "OverlandSite", StringComparison.OrdinalIgnoreCase)
+            ? "overland site"
+            : string.Equals(location.Kind, "Region", StringComparison.OrdinalIgnoreCase)
+                ? "hunt area - explore wild tiles and hostile sites"
+                : "scene");
         if (location.IsHere)
         {
             parts.Add("here");
@@ -189,6 +203,88 @@ internal static class QuestGuidanceExperience
         }
 
         return string.Join(" - ", parts);
+    }
+
+    /// <summary>Formats a raw quest status into player-facing text.</summary>
+    /// <param name="status">Raw status string.</param>
+    /// <returns>Friendly status label.</returns>
+    public static string FormatQuestStatus(string? status) => status switch
+    {
+        null or "" => "Unknown",
+        "Active" => "Active",
+        "ReadyToTurnIn" => "Ready to Turn In",
+        "Completed" => "Completed",
+        "Failed" => "Failed",
+        "Expired" => "Expired",
+        "Reassigned" => "Expired (returned to job pool)",
+        _ => status,
+    };
+
+    /// <summary>Formats a remaining duration in compact hours/minutes text.</summary>
+    /// <param name="seconds">Duration in seconds.</param>
+    /// <returns>Friendly remaining-time text.</returns>
+    public static string FormatRemainingDuration(long seconds)
+    {
+        var clamped = Math.Max(0, seconds);
+        var hours = clamped / 3600;
+        var minutes = (clamped % 3600) / 60;
+        return hours > 0 ? $"{hours}h {minutes}m" : minutes > 0 ? $"{minutes}m" : "<1m";
+    }
+
+    /// <summary>Builds time-limit and re-offer cooldown status lines for a journal entry.</summary>
+    /// <param name="quest">Journal entry.</param>
+    /// <returns>Plain-text time status lines.</returns>
+    public static IReadOnlyList<string> BuildQuestTimeLines(QuestJournalEntryMessage quest)
+    {
+        ArgumentNullException.ThrowIfNull(quest);
+        var lines = new List<string>();
+        var isTerminal = IsTerminalStatus(quest.Status);
+        if (!isTerminal && quest.RemainingSeconds is { } remaining)
+        {
+            lines.Add($"Time Limit: expires in {FormatRemainingDuration(remaining)} (quests with time limits end when the game clock runs out).");
+        }
+
+        if (isTerminal && quest.CooldownRemainingSeconds is { } cooldown)
+        {
+            lines.Add(cooldown > 0
+                ? $"Replacement: the job giver may offer a new instance after the cooldown ({FormatRemainingDuration(cooldown)} remaining)."
+                : "Replacement: cooldown complete - the job giver may offer a new instance again.");
+        }
+
+        return lines;
+    }
+
+    /// <summary>Returns whether a quest status is terminal and can be dismissed from the journal.</summary>
+    /// <param name="status">Raw status string.</param>
+    /// <returns>True for terminal statuses.</returns>
+    public static bool IsTerminalStatus(string? status)
+        => status is not null &&
+           (string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "Expired", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "Reassigned", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Builds a short explanation for terminal quest statuses.</summary>
+    /// <param name="status">Raw status string.</param>
+    /// <param name="isRadiant">Whether the entry is a procedural radiant quest.</param>
+    /// <returns>Explanation text, or empty for active quests.</returns>
+    public static string DescribeQuestStatus(string? status, bool isRadiant)
+    {
+        if (!IsTerminalStatus(status))
+        {
+            return string.Empty;
+        }
+
+        return status switch
+        {
+            "Completed" => "This quest is finished and its rewards were granted.",
+            "Failed" => "This quest failed and can no longer be completed.",
+            "Expired" => isRadiant
+                ? "This quest's time limit ran out. This instance can no longer be completed; a repeatable job may be posted again later after its cooldown."
+                : "This quest expired and can no longer be completed.",
+            "Reassigned" => "This quest's time limit ran out; the bounty lapsed and was returned to the job pool. This instance can no longer be completed, but a fresh posting may be offered later after its cooldown.",
+            _ => string.Empty,
+        };
     }
 
     /// <summary>Builds the compact tracked-quest HUD line as plain text.</summary>

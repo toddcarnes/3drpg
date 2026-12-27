@@ -67,7 +67,12 @@ internal sealed class DawnLikeTileRenderer
                 ["npc"] = floor.CompositeOver(playerSheet.ExtractTile(0, 3)),
                 ["merchant"] = floor.CompositeOver(playerSheet.ExtractTile(6, 1)),
                 ["enemy"] = floor.CompositeOver(playerSheet.ExtractTile(1, 12)),
-                ["enemy_target"] = CreateGlyphTile('T', new Rgba(255, 80, 80, 255)),
+                ["enemy_target"] = floor.CompositeOver(playerSheet.ExtractTile(1, 12)).WithBorder(new Rgba(255, 80, 80, 255)),
+                ["forest"] = CreateGlyphTile('T', new Rgba(92, 184, 92, 255)),
+                ["hill"] = CreateGlyphTile('^', new Rgba(176, 184, 112, 255)),
+                ["water"] = CreateGlyphTile('~', new Rgba(92, 156, 220, 255)),
+                ["marsh"] = CreateGlyphTile(':', new Rgba(128, 164, 104, 255)),
+                ["rough"] = CreateGlyphTile(',', new Rgba(164, 148, 112, 255)),
                 ["door_closed"] = floor.CompositeOver(doorClosedSheet.ExtractTile(0, 0)),
                 ["door_locked"] = floor.CompositeOver(doorClosedSheet.ExtractTile(2, 0)),
                 ["door_open"] = floor.CompositeOver(doorOpenSheet.ExtractTile(0, 0)),
@@ -102,8 +107,9 @@ internal sealed class DawnLikeTileRenderer
     /// <param name="maxCols">Maximum available character columns in the map viewport.</param>
     /// <param name="maxRows">Maximum available character rows in the map viewport.</param>
     /// <param name="tilePixels">Pixels per tile (16 for native 1:1, 8 for zoomed-out).</param>
+    /// <param name="enemyTargetCells">Optional target-marker cells to highlight with a border instead of replacing glyphs.</param>
     /// <returns>Spectre.Console markup lines ready for rendering.</returns>
-    public List<string> RenderGrid(char[][] grid, int centerX, int centerY, int maxCols, int maxRows, int tilePixels = 16)
+    public List<string> RenderGrid(char[][] grid, int centerX, int centerY, int maxCols, int maxRows, int tilePixels = 16, IReadOnlySet<(int X, int Y)>? enemyTargetCells = null)
     {
         var mapHeight = grid.Length;
         var mapWidth = mapHeight > 0 ? grid[0].Length : 0;
@@ -129,7 +135,15 @@ internal sealed class DawnLikeTileRenderer
             var rowTiles = new RgbaTile[visibleTilesX];
             for (var i = 0; i < visibleTilesX; i++)
             {
-                rowTiles[i] = this.ResolveTile(grid[gy][startX + i]);
+                var gx = startX + i;
+                var key = ResolveTileKey(grid[gy][gx]);
+                var tile = this.tiles.TryGetValue(key, out var resolved) ? resolved : this.tiles["floor"];
+                if (enemyTargetCells?.Contains((gx, gy)) == true)
+                {
+                    tile = tile.WithBorder(new Rgba(255, 80, 80, 255));
+                }
+
+                rowTiles[i] = tile;
             }
 
             for (var ty = 0; ty < rowsPerTile; ty++)
@@ -185,12 +199,15 @@ internal sealed class DawnLikeTileRenderer
         '=' => "connector_ramp",
         '-' => "road",
         'H' => "connector_ladder",
-        '^' => "connector_ledge_up",
+        'T' => "forest",
+        '^' => "hill",
+        '~' => "water",
+        ':' => "marsh",
+        ',' => "rough",
         'v' => "connector_ledge_down",
-        ':' => "depth_hint",
         '?' => "last_known",
         'L' => "light",
-        'T' => "enemy_target",
+        'X' => "enemy_target",
         _ when cell is >= 'a' and <= 'z' => "enemy",
         _ => "floor",
     };
@@ -224,7 +241,12 @@ internal sealed class DawnLikeTileRenderer
             'v' => new[] { "     ", "     ", "#   #", " ### ", "  #  " },
             '?' => new[] { " ### ", "#   #", "   # ", "  #  ", "     " },
             'L' => new[] { "#    ", "#    ", "#    ", "#####", "     " },
-            _ => new[] { "     ", "  #  ", "     ", "  #  ", "     " },
+            'T' => new[] { " ### ", "#####", " ### ", "  #  ", "  #  " },
+            '~' => new[] { "     ", "# # #", " # # ", "# # #", "     " },
+            ':' => new[] { "  #  ", "     ", "  #  ", "     ", "  #  " },
+            ',' => new[] { "  #  ", "     ", "     ", "  #  ", "     " },
+            'X' => new[] { "#   #", " # # ", "  #  ", " # # ", "#   #" },
+            _ => new[] { "     ", "  #  ", " ### ", "  #  ", "     " },
         };
         var offsetX = 5;
         var offsetY = 5;
@@ -290,6 +312,22 @@ internal sealed class DawnLikeTileRenderer
 
         public Rgba GetPixel(int x, int y)
             => this.pixels[(Math.Clamp(y, 0, TileSize - 1) * TileSize) + Math.Clamp(x, 0, TileSize - 1)];
+
+        public RgbaTile WithBorder(Rgba color)
+        {
+            var result = new Rgba[TileSize * TileSize];
+            for (var y = 0; y < TileSize; y++)
+            {
+                for (var x = 0; x < TileSize; x++)
+                {
+                    result[(y * TileSize) + x] = x == 0 || y == 0 || x == TileSize - 1 || y == TileSize - 1
+                        ? color
+                        : this.pixels[(y * TileSize) + x];
+                }
+            }
+
+            return new RgbaTile(result);
+        }
 
         public RgbaTile CompositeOver(RgbaTile foreground)
         {

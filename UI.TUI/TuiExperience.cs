@@ -206,8 +206,9 @@ internal static class TuiHelpSurface
             case TuiHelpContext.LocalScene:
                 lines.Add("EXPLORATION (LOCAL SCENE)");
                 lines.Add($"  Move: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
+                lines.Add($"  Climb/Descend connector: {bindings.FormatKey(KeyActions.ClimbUp)}/{bindings.FormatKey(KeyActions.ClimbDown)} (on or adjacent to H/<>=/^ connector; PageUp/PageDown scroll the log)");
                 lines.Add($"  Door: {bindings.FormatKey(KeyActions.DoorInteraction)}  Trap: {bindings.FormatKey(KeyActions.TrapInteraction)}  Search: {bindings.FormatKey(KeyActions.Search)}  Hide: {bindings.FormatKey(KeyActions.Hide)}  Talk: {bindings.FormatKey(KeyActions.Talk)}");
-                lines.Add($"  Shop: {bindings.FormatKey(KeyActions.Shop)}  Travel: {bindings.FormatKey(KeyActions.TravelExit)}  Loot: {bindings.FormatKey(KeyActions.Loot)}  Rest: {bindings.FormatKey(KeyActions.Rest)}");
+                lines.Add($"  Merchants/Services: talk to the NPC ({bindings.FormatKey(KeyActions.Talk)})  Travel: {bindings.FormatKey(KeyActions.TravelExit)}  Loot: {bindings.FormatKey(KeyActions.Loot)}  Rest: {bindings.FormatKey(KeyActions.Rest)}");
                 lines.Add($"  Cast: {bindings.FormatKey(KeyActions.CastSpell)}  Spellbook: {bindings.FormatKey(KeyActions.Spellbook)}  Item: {bindings.FormatKey(KeyActions.UseItem)}  Level Up: {bindings.FormatKey(KeyActions.LevelUp)}");
                 lines.Add("  Hotbar: digits 0-9 trigger bound items/spells (assign in Inventory, Spellbook, or Pause > Hotbar)");
                 lines.Add($"  Renderer: {bindings.FormatKey(KeyActions.CycleMapRenderer)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}");
@@ -230,7 +231,7 @@ internal static class TuiHelpSurface
                 lines.Add("OVERLAND");
                 lines.Add($"  Explore: {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)} or arrow keys (fixed aliases)");
                 lines.Add($"  Travel to Site: {bindings.FormatKey(KeyActions.OverlandTravel)}  Enter Site: {bindings.FormatKey(KeyActions.EnterSite)}  Drop In: {bindings.FormatKey(KeyActions.DropIn)}");
-                lines.Add($"  Travel Pace: {bindings.FormatKey(KeyActions.CyclePace)}  Continue Travel: {bindings.FormatKey(KeyActions.ContinueTravel)} or Enter (fixed alias)");
+                lines.Add($"  Travel Pace: {bindings.FormatKey(KeyActions.CyclePace)}  Rest: {bindings.FormatKey(KeyActions.Rest)}  Continue Travel: {bindings.FormatKey(KeyActions.ContinueTravel)} or Enter (fixed alias)");
                 lines.Add($"  Map View (Local/Overview): {bindings.FormatKey(KeyActions.CycleOverlandView)}  Inspector overlay: {bindings.FormatKey(KeyActions.ToggleInspector)}");
                 lines.Add("  Map legend: @ party ! tracked S settlement C camp D dungeon R ruin V cave + shrine * landmark ~ water r river = bridge #/-/: highway/road/trail \" forest ^ hills . plains , marsh ` tundra; revealed-only dim, visited bright; route preview highlighted");
                 lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}");
@@ -331,7 +332,7 @@ internal static class TuiOnboardingText
 
         lines.Add("Controls:");
         lines.Add($"  Move: arrows or {bindings.FormatKey(KeyActions.MoveUp)}/{bindings.FormatKey(KeyActions.MoveLeft)}/{bindings.FormatKey(KeyActions.MoveDown)}/{bindings.FormatKey(KeyActions.MoveRight)}");
-        lines.Add($"  Talk: {bindings.FormatKey(KeyActions.Talk)} | Shop: {bindings.FormatKey(KeyActions.Shop)} | Search: {bindings.FormatKey(KeyActions.Search)} | Hide: {bindings.FormatKey(KeyActions.Hide)} | Rest: {bindings.FormatKey(KeyActions.Rest)}");
+        lines.Add($"  Talk: {bindings.FormatKey(KeyActions.Talk)} (includes merchants/services) | Search: {bindings.FormatKey(KeyActions.Search)} | Hide: {bindings.FormatKey(KeyActions.Hide)} | Rest: {bindings.FormatKey(KeyActions.Rest)}");
         lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)} | Door: {bindings.FormatKey(KeyActions.DoorInteraction)} | Travel: {bindings.FormatKey(KeyActions.TravelExit)} | Help: {bindings.FormatKey(KeyActions.Help)} or F1");
         lines.Add("In combat: Space/Enter attacks, Z casts, X opens Combat Actions, E ends your turn, H shows tactical preview.");
         return lines;

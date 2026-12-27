@@ -188,7 +188,8 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.DropIn), OverlandPlayController.ResolveKey(ConsoleKey.X));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.Travel), OverlandPlayController.ResolveKey(ConsoleKey.O));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.EnterSite), OverlandPlayController.ResolveKey(ConsoleKey.E));
-        Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.CyclePace), OverlandPlayController.ResolveKey(ConsoleKey.R));
+        Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.Rest), OverlandPlayController.ResolveKey(ConsoleKey.R));
+        Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.CyclePace), OverlandPlayController.ResolveKey(ConsoleKey.G));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel), OverlandPlayController.ResolveKey(ConsoleKey.Enter));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.Quit), OverlandPlayController.ResolveKey(ConsoleKey.Q));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.None), OverlandPlayController.ResolveKey(ConsoleKey.Z));
@@ -316,7 +317,8 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
         var hints = LocalScenePresenter.BuildConnectorHints(snapshot, playerId);
         Assert.Single(hints);
         Assert.Contains("stairs", hints[0], StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("PgDn", hints[0]);
+        Assert.Contains("Shift+S", hints[0]);
+        Assert.DoesNotContain("PgDn", hints[0]);
         Assert.Contains("to Z=0", hints[0]);
 
         var focused = LocalScenePresenter.GetFocusMember(snapshot, playerId);
@@ -339,7 +341,7 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
         Assert.DoesNotContain("floor", keys);
         Assert.Equal(keys.Length, keys.Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Equal("connector_up", DawnLikeTileRenderer.ResolveTileKey('<'));
-        Assert.Equal("depth_hint", DawnLikeTileRenderer.ResolveTileKey(':'));
+        Assert.Equal("marsh", DawnLikeTileRenderer.ResolveTileKey(':'));
         Assert.Equal("exit", DawnLikeTileRenderer.ResolveTileKey('>'));
     }
 

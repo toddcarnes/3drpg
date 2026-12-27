@@ -704,6 +704,9 @@ internal enum OverlandKeyActionKind
     /// <summary>Drop into a wilderness clearing on the current tile.</summary>
     DropIn,
 
+    /// <summary>Open Rest &amp; Recovery while on the overland map.</summary>
+    Rest,
+
     /// <summary>Cycle Fast/Normal/Slow travel pace.</summary>
     CyclePace,
 
@@ -821,15 +824,20 @@ internal sealed class OverlandPlayController
     /// <returns>Resolved action.</returns>
     public static OverlandKeyAction ResolveKey(ConsoleKey key) => key switch
     {
-        ConsoleKey.UpArrow or ConsoleKey.W => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, -1),
-        ConsoleKey.DownArrow or ConsoleKey.S => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, 1),
-        ConsoleKey.LeftArrow or ConsoleKey.A => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 0),
-        ConsoleKey.RightArrow or ConsoleKey.D => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 0),
+        ConsoleKey.UpArrow or ConsoleKey.W or ConsoleKey.NumPad8 => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, -1),
+        ConsoleKey.DownArrow or ConsoleKey.S or ConsoleKey.NumPad2 => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, 1),
+        ConsoleKey.LeftArrow or ConsoleKey.A or ConsoleKey.NumPad4 => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 0),
+        ConsoleKey.RightArrow or ConsoleKey.D or ConsoleKey.NumPad6 => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 0),
+        ConsoleKey.NumPad7 => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, -1),
+        ConsoleKey.NumPad9 => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, -1),
+        ConsoleKey.NumPad1 => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 1),
+        ConsoleKey.NumPad3 => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 1),
         ConsoleKey.O => new OverlandKeyAction(OverlandKeyActionKind.Travel),
         ConsoleKey.E => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
         ConsoleKey.X => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
         ConsoleKey.P => new OverlandKeyAction(OverlandKeyActionKind.CycleRenderer),
-        ConsoleKey.R => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
+        ConsoleKey.R => new OverlandKeyAction(OverlandKeyActionKind.Rest),
+        ConsoleKey.G => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
         ConsoleKey.M => new OverlandKeyAction(OverlandKeyActionKind.CycleView),
         ConsoleKey.Enter => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
         ConsoleKey.J => new OverlandKeyAction(OverlandKeyActionKind.Journal),
@@ -968,6 +976,15 @@ internal sealed record LocalSceneSliceView(
 {
     /// <summary>Gets visible light sources on the active slice.</summary>
     public IReadOnlyList<GameSceneLightMessage> Lights { get; init; } = Array.Empty<GameSceneLightMessage>();
+
+    /// <summary>Gets enemy threat-tier foreground colors keyed by grid position.</summary>
+    public IReadOnlyDictionary<(int X, int Y), string> EnemyColorAt { get; init; } = new Dictionary<(int X, int Y), string>();
+
+    /// <summary>Gets grid positions of enemy combatants currently marked as the selected target.</summary>
+    public IReadOnlySet<(int X, int Y)> EnemyTargetAt { get; init; } = new HashSet<(int X, int Y)>();
+
+    /// <summary>Gets the glyph assigned to each distinct enemy monster kind.</summary>
+    public IReadOnlyDictionary<string, char> EnemyGlyphByKind { get; init; } = new Dictionary<string, char>(StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>Presentation helpers for active-slice local scenes and vertical traversal.</summary>
@@ -1007,15 +1024,26 @@ internal static class LocalScenePresenter
     public static string BuildConnectorLegend()
         => "< up  > down  = ramp  H ladder  ^/v ledge  : drop";
 
-    /// <summary>Gets the compact glyph legend for local-scene entities, features, lighting, and connectors.</summary>
+    /// <summary>Gets the compact glyph legend for local-scene entities, features, lighting, terrain, and connectors.</summary>
     /// <returns>Legend text.</returns>
     public static string BuildSceneLegend()
-        => "@ party  N npc  M merchant  > exit/down  $ loot  + door  D locked  ' open  # wall  - road  ! trap  * triggered  x disarmed  L light  ? last known  a-z enemies  T target  |  < up  > down  = ramp  H ladder  ^/v ledge  : drop";
+        => "@ party  N npc  M merchant  > exit/down  $ loot  + door  D locked  ' open  # wall  T forest  ^ hill  ~ water  : marsh  , rough  - road  ! trap  * triggered  x disarmed  L light  ? last known  a-z enemy kinds (color = threat, highlighted = target)  |  < up  > down  = ramp  H ladder  v ledge down  : drop";
+
+    /// <summary>Maps an enemy maximum HP band to a threat-tier color token.</summary>
+    /// <param name="maxHp">Enemy maximum hit points.</param>
+    /// <returns>Spectre color token for the enemy glyph.</returns>
+    public static string GetEnemyThreatColor(int maxHp) => maxHp switch
+    {
+        <= 8 => "bold white",
+        <= 15 => "bold yellow",
+        <= 30 => "bold orange1",
+        _ => "bold red",
+    };
 
     /// <summary>Builds the active-slice character grid and filtered overlay lists.</summary>
     /// <param name="snapshot">Local-scene snapshot.</param>
     /// <param name="lastKnownMarkers">Optional client-local last-known enemy markers.</param>
-    /// <param name="selectedTargetId">Optional currently selected combat target id to highlight with 'T'.</param>
+    /// <param name="selectedTargetId">Optional currently selected combat target id to highlight with a target overlay without replacing its glyph.</param>
     /// <returns>Projected grid and only active-slice entities.</returns>
     public static LocalSceneSliceView BuildSliceView(
         GameSnapshotResponse snapshot,
@@ -1035,6 +1063,9 @@ internal static class LocalScenePresenter
             .Where(light => light.Z == activeZ)
             .ToArray();
         var partyAt = new Dictionary<(int X, int Y), int>();
+        var enemyColorAt = new Dictionary<(int X, int Y), string>();
+        var enemyTargetAt = new HashSet<(int X, int Y)>();
+        var enemyGlyphByKind = new Dictionary<string, char>(StringComparer.OrdinalIgnoreCase);
 
         if (grid.Length > 0)
         {
@@ -1106,16 +1137,37 @@ internal static class LocalScenePresenter
                 partyAt[(member.X, member.Y)] = i;
             }
 
-            var enemyIndex = 0;
-            foreach (var enemy in snapshot.Combat?.Combatants.Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0) ?? Array.Empty<GameCombatantSnapshotMessage>())
+            var livingEnemies = snapshot.Combat?.Combatants
+                .Where(c => !c.IsPlayerCharacter && !c.IsDead && c.Hp > 0)
+                .ToArray() ?? Array.Empty<GameCombatantSnapshotMessage>();
+            var kinds = livingEnemies
+                .Where(enemy => enemy.Z == activeZ)
+                .Select(enemy => string.IsNullOrWhiteSpace(enemy.MonsterId) ? enemy.Name : enemy.MonsterId!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(kind => kind, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+            for (var kindIndex = 0; kindIndex < kinds.Length; kindIndex++)
             {
-                if (enemy.Z == activeZ)
+                enemyGlyphByKind[kinds[kindIndex]] = (char)('a' + (kindIndex % 26));
+            }
+
+            foreach (var enemy in livingEnemies)
+            {
+                if (enemy.Z != activeZ)
                 {
-                    var glyph = enemy.Id == selectedTargetId ? 'T' : (char)('a' + Math.Min(25, enemyIndex));
-                    SetCell(grid, enemy.X, enemy.Y, glyph);
+                    continue;
                 }
 
-                enemyIndex++;
+                var kind = string.IsNullOrWhiteSpace(enemy.MonsterId) ? enemy.Name : enemy.MonsterId!;
+                var glyph = enemyGlyphByKind.GetValueOrDefault(kind, 'a');
+                if (SetCell(grid, enemy.X, enemy.Y, glyph))
+                {
+                    enemyColorAt[(enemy.X, enemy.Y)] = GetEnemyThreatColor(enemy.MaxHp);
+                    if (enemy.Id == selectedTargetId)
+                    {
+                        enemyTargetAt.Add((enemy.X, enemy.Y));
+                    }
+                }
             }
 
             foreach (var marker in lastKnownMarkers ?? Array.Empty<LastKnownMarker>())
@@ -1137,6 +1189,9 @@ internal static class LocalScenePresenter
         return new LocalSceneSliceView(activeZ, grid, partyAt, doors, traps, exits, npcs, merchants, loot)
         {
             Lights = lights,
+            EnemyColorAt = enemyColorAt,
+            EnemyTargetAt = enemyTargetAt,
+            EnemyGlyphByKind = enemyGlyphByKind,
         };
     }
 
@@ -1149,7 +1204,14 @@ internal static class LocalScenePresenter
         var activeZ = snapshot.ActiveZ;
         return snapshot.VerticalConnectors
             .Where(connector => connector.FromZ == activeZ || (connector.Bidirectional && connector.ToZ == activeZ))
-            .Select(connector => $"{(string.IsNullOrWhiteSpace(connector.Kind) ? "connector" : connector.Kind.ToLowerInvariant())} ({connector.Glyph}) at ({connector.FromX},{connector.FromY}) -> Z={connector.ToZ}")
+            .Select(connector =>
+            {
+                var fromHere = connector.FromZ == activeZ;
+                var originX = fromHere ? connector.FromX : connector.ToX;
+                var originY = fromHere ? connector.FromY : connector.ToY;
+                var targetZ = fromHere ? connector.ToZ : connector.FromZ;
+                return $"{(string.IsNullOrWhiteSpace(connector.Kind) ? "connector" : connector.Kind.ToLowerInvariant())} ({connector.Glyph}) at ({originX},{originY}) -> Z={targetZ}";
+            })
             .ToArray();
     }
 
@@ -1220,20 +1282,63 @@ internal static class LocalScenePresenter
     /// <summary>Formats a contextual vertical connector hint for the Actions panel.</summary>
     /// <param name="snapshot">Local-scene snapshot.</param>
     /// <param name="playerId">Local player id when known.</param>
+    /// <param name="climbUpKey">Formatted key binding label for ascending connectors.</param>
+    /// <param name="climbDownKey">Formatted key binding label for descending connectors.</param>
     /// <returns>Hint lines describing available up/down connectors.</returns>
-    public static IReadOnlyList<string> BuildConnectorHints(GameSnapshotResponse snapshot, Guid? playerId)
+    public static IReadOnlyList<string> BuildConnectorHints(
+        GameSnapshotResponse snapshot,
+        Guid? playerId,
+        string climbUpKey = "Shift+W",
+        string climbDownKey = "Shift+S")
     {
         var lines = new List<string>();
         var up = FindVerticalConnector(snapshot, playerId, 1);
         if (up is not null)
         {
-            lines.Add($"Up: {DescribeConnector(up)} [PgUp]");
+            lines.Add($"Up: {DescribeConnector(up)} [{climbUpKey}]");
         }
 
         var down = FindVerticalConnector(snapshot, playerId, -1);
         if (down is not null)
         {
-            lines.Add($"Down: {DescribeConnector(down)} [PgDn]");
+            lines.Add($"Down: {DescribeConnector(down)} [{climbDownKey}]");
+        }
+
+        var focus = GetFocusMember(snapshot, playerId);
+        if (focus is not null && focus.Z == snapshot.ActiveZ)
+        {
+            var activeZ = snapshot.ActiveZ;
+            foreach (var connector in snapshot.VerticalConnectors)
+            {
+                if (lines.Count >= 2)
+                {
+                    break;
+                }
+
+                var fromHere = connector.FromZ == activeZ;
+                if (!fromHere && !(connector.Bidirectional && connector.ToZ == activeZ))
+                {
+                    continue;
+                }
+
+                var originX = fromHere ? connector.FromX : connector.ToX;
+                var originY = fromHere ? connector.FromY : connector.ToY;
+                var targetZ = fromHere ? connector.ToZ : connector.FromZ;
+                if (targetZ == activeZ || originX == focus.X && originY == focus.Y)
+                {
+                    continue;
+                }
+
+                if (Math.Max(Math.Abs(originX - focus.X), Math.Abs(originY - focus.Y)) > 1)
+                {
+                    continue;
+                }
+
+                var key = targetZ > activeZ ? climbUpKey : climbDownKey;
+                var kind = string.IsNullOrWhiteSpace(connector.Kind) ? "connector" : connector.Kind.ToLowerInvariant();
+                var glyph = string.IsNullOrWhiteSpace(connector.Glyph) ? "?" : connector.Glyph;
+                lines.Add($"Nearby: {kind} ({glyph}) at ({originX},{originY}) -> Z={targetZ} — step onto it and press {key} to traverse.");
+            }
         }
 
         return lines;

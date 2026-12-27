@@ -178,11 +178,13 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Equal(KeyActions.CycleMapRenderer, bindings.MatchAction(Key('P', ConsoleKey.P), KeyContext.LocalScene));
         Assert.Equal(KeyActions.CycleMapRenderer, bindings.MatchAction(Key('P', ConsoleKey.P), KeyContext.Combat));
         Assert.Equal(KeyActions.CycleMapRenderer, bindings.MatchAction(Key('P', ConsoleKey.P), KeyContext.Overland));
-        Assert.Equal(KeyActions.CyclePace, bindings.MatchAction(Key('R', ConsoleKey.R), KeyContext.Overland));
+        Assert.Equal(KeyActions.CyclePace, bindings.MatchAction(Key('G', ConsoleKey.G), KeyContext.Overland));
+        Assert.Equal(KeyActions.Rest, bindings.MatchAction(Key('R', ConsoleKey.R), KeyContext.Overland));
         Assert.Equal(KeyActions.DoorInteraction, bindings.MatchAction(Key('E', ConsoleKey.E), KeyContext.LocalScene));
         Assert.Equal(KeyActions.EndTurn, bindings.MatchAction(Key('E', ConsoleKey.E), KeyContext.Combat));
         Assert.Equal(KeyActions.EnterSite, bindings.MatchAction(Key('E', ConsoleKey.E), KeyContext.Overland));
-        Assert.Equal(KeyActions.Shop, bindings.MatchAction(Key('B', ConsoleKey.B), KeyContext.LocalScene));
+        Assert.Null(bindings.MatchAction(Key('B', ConsoleKey.B), KeyContext.LocalScene));
+        Assert.Equal(KeyActions.Talk, bindings.MatchAction(Key('N', ConsoleKey.N), KeyContext.LocalScene));
         Assert.Equal(KeyActions.BonusAction, bindings.MatchAction(Key('B', ConsoleKey.B), KeyContext.Combat));
         Assert.Equal(KeyActions.CombatAction, bindings.MatchAction(Key('X', ConsoleKey.X), KeyContext.Combat));
         Assert.Equal(KeyActions.DropIn, bindings.MatchAction(Key('X', ConsoleKey.X), KeyContext.Overland));
@@ -315,7 +317,8 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
 
         var overland = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Overland, bindings));
         Assert.Contains("Continue Travel: T or Enter", overland);
-        Assert.Contains("Travel Pace: R", overland);
+        Assert.Contains("Travel Pace: G", overland);
+        Assert.Contains("Rest: R", overland);
 
         var observer = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Observer, bindings));
         Assert.Contains("F (fixed)", observer);

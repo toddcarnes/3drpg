@@ -87,6 +87,11 @@ internal static class HotbarRules
             return false;
         }
 
+        if (key.Key is >= ConsoleKey.NumPad0 and <= ConsoleKey.NumPad9)
+        {
+            return false;
+        }
+
         if (key.KeyChar is >= '0' and <= '9')
         {
             slotIndex = key.KeyChar - '0';

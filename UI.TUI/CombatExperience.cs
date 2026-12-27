@@ -688,6 +688,7 @@ internal static class CombatUiText
         "flee" => "Attempt to withdraw from the encounter (Action). Succeeds automatically if no pursuers are visible; otherwise roll Dexterity vs DC 12. Ending combat this way does not clear the site.",
         "hide" => "Make a DC 15 Dexterity (Stealth) check while concealed or behind cover and out of enemy line of sight to become Hidden.",
         "help" => "Grant an ally Advantage on their next attack roll.",
+        "stand" => "Stand up from Prone by spending movement equal to half your Speed (no action). Moving while Prone costs double movement to crawl.",
         "shove" => "Use an Unarmed Strike to push the target 5 feet away or knock it Prone.",
         "grapple" => "Use an Unarmed Strike to impose the Grappled condition (Speed becomes 0).",
         _ => "Combat action.",

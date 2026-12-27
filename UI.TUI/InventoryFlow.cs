@@ -403,6 +403,12 @@ internal sealed class InventoryFlowController
             actions.Add(new InventoryActionOption("assign-hotbar", "Assign to Hotbar…", true, null));
         }
 
+        if (string.Equals(entry.Detail?.Type, "Tool", StringComparison.OrdinalIgnoreCase))
+        {
+            var toolReason = this.InCombat ? "Cannot use tool checks during combat." : null;
+            actions.Add(new InventoryActionOption("use-tool", "Use Tool (ability check, DC 15)", toolReason is null, toolReason));
+        }
+
         var dropReason = this.InCombat
             ? "Cannot drop items during combat."
             : (entry.Attuned && entry.IsCursed ? "Attunement to a cursed item cannot be ended voluntarily, so it cannot be dropped." : null);
@@ -1073,7 +1079,16 @@ internal static class ItemDetailFormatter
 
         if (!string.IsNullOrWhiteSpace(detail.ToolCategory))
         {
-            lines.Add($"Tool category: {detail.ToolCategory}");
+            lines.Add($"Tool category: {detail.ToolCategory}" + (string.IsNullOrWhiteSpace(detail.ToolAbility) ? string.Empty : $" | Check ability: {detail.ToolAbility}"));
+            if (!string.IsNullOrWhiteSpace(detail.ToolProficiencyId))
+            {
+                lines.Add($"Tool proficiency: {detail.ToolProficiencyId} (proficiency bonus applies if trained; otherwise ability-only check)");
+            }
+
+            if (!string.IsNullOrWhiteSpace(detail.ToolUse))
+            {
+                lines.Add($"Tool use: {detail.ToolUse}");
+            }
         }
 
         if (detail.IsContainer)

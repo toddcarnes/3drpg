@@ -154,6 +154,8 @@ internal sealed class TuiApplication
     private RunDiagnosticsResponse? runDiagnostics;
     private string? runDiagnosticsStamp;
     private bool showInspectorOverlay;
+    private int lastConsoleWidth;
+    private int lastConsoleHeight;
     private string? lastObservedSceneKey;
     private string? transitionNotice;
     private string host;
@@ -4400,6 +4402,8 @@ internal sealed class TuiApplication
         this.runDiagnostics = null;
         this.runDiagnosticsStamp = null;
         this.showInspectorOverlay = false;
+        this.lastConsoleWidth = GetConsoleWidth();
+        this.lastConsoleHeight = GetConsoleWindowHeight();
         this.lastObservedSceneKey = null;
         this.transitionNotice = null;
         this.saveStatus.Reset();
@@ -4583,6 +4587,11 @@ internal sealed class TuiApplication
                 ? KeyContext.Overland
                 : inCombat ? KeyContext.Combat : KeyContext.LocalScene;
             var boundAction = this.keyBindings.MatchAction(key, keyContext);
+            if (boundAction is null && TryResolveKeypadMoveAction(key.Key, out var keypadAction))
+            {
+                boundAction = keypadAction;
+            }
+
             var helpContext = snapshot.ViewMode == GameViewMode.Overland
                 ? TuiHelpContext.Overland
                 : inCombat ? TuiHelpContext.Combat : TuiHelpContext.LocalScene;
@@ -4597,12 +4606,26 @@ internal sealed class TuiApplication
             if (boundAction == KeyActions.ToggleInspector)
             {
                 this.showInspectorOverlay = !this.showInspectorOverlay;
-                log.Add($"Inspector overlay: {(this.showInspectorOverlay ? "on" : "off")}.");
                 if (this.showInspectorOverlay)
                 {
                     this.runDiagnostics = null;
                     this.runDiagnosticsStamp = null;
                     await this.RefreshRunDiagnosticsIfNeededAsync(gameId, snapshot);
+                    ClearScreen();
+                    this.RenderInspectorOverlay(snapshot);
+                    log.Add("Inspector overlay: on.");
+                    var inspectorKey = Console.ReadKey(intercept: true);
+                    if (inspectorKey.Key == ConsoleKey.F1)
+                    {
+                        this.ShowHelpOverlay(helpContext);
+                    }
+
+                    this.showInspectorOverlay = false;
+                    log.Add("Inspector overlay: off.");
+                }
+                else
+                {
+                    log.Add("Inspector overlay: off.");
                 }
 
                 logScroll = 0;
@@ -4767,6 +4790,19 @@ internal sealed class TuiApplication
                     continue;
                 }
 
+                if (boundAction == KeyActions.Rest)
+                {
+                    var overlandRest = await this.HandleRestCommandAsync(gameId, snapshot, log);
+                    if (overlandRest is not null)
+                    {
+                        snapshot = overlandRest;
+                    }
+
+                    logScroll = 0;
+                    TrimGameLog(log);
+                    continue;
+                }
+
                 var overlandAction = ResolveOverlandAction(boundAction, key);
                 switch (overlandAction.Kind)
                 {
@@ -4794,6 +4830,16 @@ internal sealed class TuiApplication
                             this.overlandController.BuildDropInRequest(this.playerId.Value, gameId, this.overlandMap),
                             snapshot,
                             log);
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
+                    case OverlandKeyActionKind.Rest:
+                        var overlandRestAction = await this.HandleRestCommandAsync(gameId, snapshot, log);
+                        if (overlandRestAction is not null)
+                        {
+                            snapshot = overlandRestAction;
+                        }
+
                         logScroll = 0;
                         TrimGameLog(log);
                         continue;
@@ -4928,52 +4974,12 @@ internal sealed class TuiApplication
             {
                 if (key.Key == ConsoleKey.PageUp)
                 {
-                    if (!inCombat &&
-                        snapshot.ViewMode == GameViewMode.LocalScene &&
-                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, 1) is { } upRequest)
-                    {
-                        var upResponse = await this.client.SendAsync(upRequest);
-                        if (upResponse is GameActionResponse upAction)
-                        {
-                            snapshot = upAction.Snapshot;
-                            log.Add(upAction.Success ? upAction.Message : $"Blocked: {upAction.Message}");
-                        }
-                        else
-                        {
-                            log.Add(FormatGameError(upResponse));
-                        }
-
-                        logScroll = 0;
-                        TrimGameLog(log);
-                        continue;
-                    }
-
                     logScroll = Math.Min(Math.Max(0, log.Count - GameLogVisibleLines), logScroll + GameLogVisibleLines);
                     continue;
                 }
 
                 if (key.Key == ConsoleKey.PageDown)
                 {
-                    if (!inCombat &&
-                        snapshot.ViewMode == GameViewMode.LocalScene &&
-                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, -1) is { } downRequest)
-                    {
-                        var downResponse = await this.client.SendAsync(downRequest);
-                        if (downResponse is GameActionResponse downAction)
-                        {
-                            snapshot = downAction.Snapshot;
-                            log.Add(downAction.Success ? downAction.Message : $"Blocked: {downAction.Message}");
-                        }
-                        else
-                        {
-                            log.Add(FormatGameError(downResponse));
-                        }
-
-                        logScroll = 0;
-                        TrimGameLog(log);
-                        continue;
-                    }
-
                     logScroll = Math.Max(0, logScroll - GameLogVisibleLines);
                     continue;
                 }
@@ -5046,6 +5052,22 @@ internal sealed class TuiApplication
                     break;
                 case KeyActions.MoveRight:
                     dx = 1;
+                    break;
+                case KeyActions.MoveUpLeft:
+                    dx = -1;
+                    dy = -1;
+                    break;
+                case KeyActions.MoveUpRight:
+                    dx = 1;
+                    dy = -1;
+                    break;
+                case KeyActions.MoveDownLeft:
+                    dx = -1;
+                    dy = 1;
+                    break;
+                case KeyActions.MoveDownRight:
+                    dx = 1;
+                    dy = 1;
                     break;
                 case KeyActions.CombatAction:
                     if (!inCombat)
@@ -5306,6 +5328,31 @@ internal sealed class TuiApplication
                     }
 
                     await this.PromptAndUseItemAsync(gameId, snapshot, combatTargetId, next => snapshot = next, log);
+                    continue;
+                case KeyActions.ClimbUp:
+                case KeyActions.ClimbDown:
+                    if (!inCombat &&
+                        snapshot.ViewMode == GameViewMode.LocalScene &&
+                        LocalScenePresenter.BuildVerticalMoveRequest(snapshot, this.playerId, this.playerId.Value, gameId, boundAction == KeyActions.ClimbUp ? 1 : -1) is { } verticalRequest)
+                    {
+                        var verticalResponse = await this.client.SendAsync(verticalRequest);
+                        if (verticalResponse is GameActionResponse verticalAction)
+                        {
+                            snapshot = verticalAction.Snapshot;
+                            log.Add(verticalAction.Success ? verticalAction.Message : $"Blocked: {verticalAction.Message}");
+                        }
+                        else
+                        {
+                            log.Add(FormatGameError(verticalResponse));
+                        }
+                    }
+                    else
+                    {
+                        log.Add(boundAction == KeyActions.ClimbUp ? "No upward connector here." : "No downward connector here.");
+                    }
+
+                    logScroll = 0;
+                    TrimGameLog(log);
                     continue;
                 case KeyActions.Rest:
                     var restUpdated = await this.HandleRestCommandAsync(gameId, snapshot, log);
@@ -7257,6 +7304,34 @@ internal sealed class TuiApplication
                     await this.PromptUseInventoryItemAsync(gameId, controller, entry);
                     break;
 
+                case "use-tool":
+                {
+                    if (this.playerId is null)
+                    {
+                        break;
+                    }
+
+                    var toolResponse = await this.client.SendAsync(new UseToolRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        ItemId = entry.ItemId,
+                        Dc = 15,
+                    });
+                    if (toolResponse is GameActionResponse toolAction)
+                    {
+                        AnsiConsole.MarkupLine($"[{(toolAction.Success ? "green" : "red")}]{Markup.Escape(toolAction.Message)}[/]");
+                    }
+                    else
+                    {
+                        var toolError = FormatGameError(toolResponse);
+                        AnsiConsole.MarkupLine($"[red]{Markup.Escape(toolError)}[/]");
+                    }
+
+                    Pause();
+                    break;
+                }
+
                 case "assign-hotbar":
                 {
                     if (controller.Detail is { } inventoryDetail)
@@ -7703,6 +7778,11 @@ internal sealed class TuiApplication
             ("hide", "Hide", CombatUiText.DescribeSpecialAction("hide")),
         };
         var activeCombatant = snapshot.Combat?.Combatants.FirstOrDefault(combatant => combatant.IsCurrentTurn);
+        if (activeCombatant?.ActiveEffects.Any(effect => string.Equals(effect.Name, "Prone", StringComparison.OrdinalIgnoreCase) || string.Equals(effect.ConditionId, "prone", StringComparison.OrdinalIgnoreCase)) == true)
+        {
+            actionSpecs.Add(("stand", "Stand Up", CombatUiText.DescribeSpecialAction("stand")));
+        }
+
         var eligibleAllies = activeCombatant is null
             ? Array.Empty<GameCombatantSnapshotMessage>()
             : snapshot.Combat!.Combatants
@@ -10362,7 +10442,10 @@ internal sealed class TuiApplication
             return;
         }
 
-        var talkable = snapshot.Npcs.Where(n => !string.IsNullOrWhiteSpace(n.DialogueId)).ToArray();
+        var talkable = snapshot.Npcs
+            .Where(n => !string.IsNullOrWhiteSpace(n.DialogueId) ||
+                        snapshot.Merchants.Any(m => m.X == n.X && m.Y == n.Y && m.Z == n.Z))
+            .ToArray();
         if (talkable.Length == 0)
         {
             log.Add("There is no one here with a conversation available.");
@@ -10401,6 +10484,13 @@ internal sealed class TuiApplication
             }
 
             npc = talkable[labels.IndexOf(pick)];
+        }
+
+        var linkedMerchant = snapshot.Merchants.FirstOrDefault(m => m.X == npc.X && m.Y == npc.Y && m.Z == npc.Z);
+        if (linkedMerchant is not null)
+        {
+            await this.PromptNpcMerchantContextAsync(gameId, snapshot, npc, linkedMerchant, onUpdated, log);
+            return;
         }
 
         var startResp = await this.client.SendAsync(new StartDialogueRequest
@@ -10479,6 +10569,304 @@ internal sealed class TuiApplication
         }
     }
 
+    private async Task RunNpcDialogueAsync(
+        Guid gameId,
+        SceneNpcSnapshotMessage npc,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var startResp = await this.client.SendAsync(new StartDialogueRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+            NpcId = npc.NpcId,
+        });
+        if (startResp is not DialogueStateResponse state)
+        {
+            log.Add(FormatGameError(startResp));
+            return;
+        }
+
+        while (true)
+        {
+            if (state.Snapshot is not null)
+            {
+                onUpdated(state.Snapshot);
+            }
+
+            foreach (var fb in state.Feedback)
+            {
+                log.Add(fb);
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold cyan]{Markup.Escape(state.Speaker)}[/]").LeftJustified());
+            AnsiConsole.Write(new Panel(Markup.Escape(state.Text)) { Border = BoxBorder.Rounded });
+            if (state.Feedback.Length > 0)
+            {
+                foreach (var fb in state.Feedback)
+                {
+                    AnsiConsole.MarkupLine($"[yellow] {Markup.Escape(fb)}[/]");
+                }
+            }
+
+            if (state.Ended || state.Choices.Length == 0)
+            {
+                Pause();
+                return;
+            }
+
+            var disabled = new HashSet<int>();
+            var options = new List<string>();
+            for (var i = 0; i < state.Choices.Length; i++)
+            {
+                var c = state.Choices[i];
+                if (c.Available)
+                {
+                    options.Add(c.Text);
+                }
+                else
+                {
+                    disabled.Add(i);
+                    options.Add($"{c.Text} [Unavailable: {c.DisabledReason ?? "Requirements not met"}]");
+                }
+            }
+
+            var chosenIdx = ChooseIndex("Choose a response", options, disabledIndices: disabled);
+            var chosen = state.Choices[chosenIdx];
+            var nextResp = await this.client.SendAsync(new ChooseDialogueOptionRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+                DialogueId = state.DialogueId,
+                ChoiceId = chosen.ChoiceId,
+            });
+            if (nextResp is not DialogueStateResponse nextState)
+            {
+                log.Add(FormatGameError(nextResp));
+                return;
+            }
+
+            state = nextState;
+        }
+    }
+
+    private async Task PromptNpcMerchantContextAsync(
+        Guid gameId,
+        GameSnapshotResponse snapshot,
+        SceneNpcSnapshotMessage npc,
+        SceneMerchantSnapshotMessage merchant,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        var controller = new MerchantFlowController(this.playerId.Value, gameId, new ClientMerchantTransport(this.client));
+        while (true)
+        {
+            if (!await controller.LoadAsync(merchant.MerchantId))
+            {
+                var error = controller.ErrorMessage ?? "Could not load merchant inventory.";
+                log.Add(error);
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(error)}[/]");
+                Pause();
+                return;
+            }
+
+            var inv = controller.Inventory!;
+            ClearScreen();
+            AnsiConsole.Write(new Rule($"[bold cyan]{Markup.Escape(npc.Name)}{(string.IsNullOrWhiteSpace(npc.Title) ? string.Empty : $" - {Markup.Escape(npc.Title)}")}[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[grey]{Markup.Escape(inv.MerchantName)} - {Markup.Escape(inv.Description)}[/]");
+            AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}   [yellow]Merchant Coin:[/] {FormatCopperCoins(inv.MerchantCopper)}   [grey]Stock {inv.Stock.Length} | Services {inv.Services.Length} | Commissions {inv.Recipes.Length}[/]");
+            AnsiConsole.WriteLine();
+
+            var menuOptions = NpcMerchantContextMenu.BuildOptions(npc, inv);
+            var options = new List<string>();
+            var actions = new List<string>();
+            var disabledIndices = new HashSet<int>();
+            var disabledReasons = new Dictionary<int, string>();
+            for (var i = 0; i < menuOptions.Count; i++)
+            {
+                var option = menuOptions[i];
+                actions.Add(option.Action);
+                if (option.DisabledReason is null)
+                {
+                    options.Add(option.Label);
+                }
+                else
+                {
+                    disabledIndices.Add(i);
+                    disabledReasons[i] = option.DisabledReason;
+                    options.Add($"{option.Label} [Unavailable: {option.DisabledReason}]");
+                }
+            }
+
+            var choice = ChooseIndex($"Actions with {npc.Name}", options, details: null, allowEscape: false, disabledIndices: disabledIndices, disabledReasons: disabledReasons);
+            if (choice < 0)
+            {
+                return;
+            }
+
+            switch (actions[choice])
+            {
+                case "talk":
+                    await this.RunNpcDialogueAsync(gameId, npc, onUpdated, log);
+                    continue;
+                case "buy":
+                    await this.PromptMerchantBuyAsync(controller, onUpdated, log);
+                    continue;
+                case "sell":
+                    await this.PromptMerchantSellAsync(controller, onUpdated, log);
+                    continue;
+                case "buyback":
+                    await this.PromptMerchantBuybackAsync(controller, onUpdated, log);
+                    continue;
+                case "services":
+                    await this.PromptMerchantServicesAsync(controller, onUpdated, log);
+                    continue;
+                case "lodging":
+                    var lodging = inv.Services.FirstOrDefault(s => s.ServiceId.Contains("lodging", StringComparison.OrdinalIgnoreCase));
+                    if (lodging is not null)
+                    {
+                        await this.PromptMerchantServicePurchaseAsync(controller, lodging, onUpdated, log);
+                    }
+
+                    continue;
+                case "food":
+                    await this.PromptMerchantFoodAndDrinkAsync(controller, onUpdated, log);
+                    continue;
+                case "commission":
+                    await this.PromptMerchantCommissionAsync(controller, onUpdated, log);
+                    continue;
+                default:
+                    return;
+            }
+        }
+    }
+
+    private async Task PromptMerchantServicePurchaseAsync(
+        MerchantFlowController controller,
+        MerchantServiceMessage service,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(service.Name)}[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"[yellow]Cost:[/] {MerchantFlowController.FormatCopper(service.CostCopper)}   [yellow]Your Coin:[/] {FormatCopperCoins(controller.Inventory?.PlayerCopper ?? 0)}");
+        AnsiConsole.Write(new Panel(Markup.Escape(controller.GetServicePreview(service))) { Header = new PanelHeader("EFFECT"), Expand = true });
+        var unavailable = controller.GetServiceUnavailableReason(service);
+        if (unavailable is not null)
+        {
+            AnsiConsole.MarkupLine($"[red]{Markup.Escape(unavailable)}[/]");
+            Pause();
+            return;
+        }
+
+        var summary = $"Purchase service '{service.Name}' for {MerchantFlowController.FormatCopper(service.CostCopper)}? {service.Description}";
+        if (!Confirm(summary))
+        {
+            return;
+        }
+
+        var outcome = await controller.PurchaseServiceAsync(service.ServiceId);
+        ApplyMerchantOutcome(outcome, onUpdated, log);
+    }
+
+    private async Task PromptMerchantFoodAndDrinkAsync(
+        MerchantFlowController controller,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        var inv = controller.Inventory;
+        if (inv is null)
+        {
+            return;
+        }
+
+        var food = inv.Stock
+            .Where(s => string.Equals(s.Detail?.Type, "Food", StringComparison.OrdinalIgnoreCase) || s.ItemId is "ale-mug" or "bread-loaf" or "rations")
+            .ToArray();
+        if (food.Length == 0)
+        {
+            log.Add("No food or drink is available here.");
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)} - Food & Drink[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}");
+        var labels = food.Select(item => $"{item.Name} (x{item.Quantity}) - {MerchantFlowController.FormatCopper(item.PriceCopper)}").Append("Back").ToList();
+        var details = food.Select(item => controller.GetStockPreview(item)).Append(string.Empty).ToList();
+        var choice = ChooseIndex("Buy Food & Drink (Esc backs out)", labels, details, true);
+        if (choice < 0 || choice == labels.Count - 1)
+        {
+            return;
+        }
+
+        await this.ShowMerchantBuyItemAsync(controller, food[choice], onUpdated, log);
+    }
+
+    private async Task PromptMerchantCommissionAsync(
+        MerchantFlowController controller,
+        Action<GameSnapshotResponse> onUpdated,
+        List<string> log)
+    {
+        var inv = controller.Inventory;
+        if (inv is null || inv.Recipes.Length == 0)
+        {
+            log.Add("This merchant has no commissions available.");
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(inv.MerchantName)} - Commissions[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"[yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}");
+        var labels = new List<string>();
+        var details = new List<string>();
+        var disabled = new HashSet<int>();
+        var disabledReasons = new Dictionary<int, string>();
+        for (var i = 0; i < inv.Recipes.Length; i++)
+        {
+            var recipe = inv.Recipes[i];
+            labels.Add($"{recipe.Name} - {MerchantFlowController.FormatCopper(recipe.TotalCostCopper)}");
+            details.Add(controller.GetRecipePreview(recipe));
+            var reason = controller.GetRecipeUnavailableReason(recipe);
+            if (reason is not null)
+            {
+                disabled.Add(i);
+                disabledReasons[i] = reason;
+            }
+        }
+
+        labels.Add("Back");
+        details.Add(string.Empty);
+        var choice = ChooseIndex("Order Commission (Esc backs out)", labels, details, true, disabled, disabledReasons);
+        if (choice < 0 || choice == labels.Count - 1)
+        {
+            return;
+        }
+
+        var selected = inv.Recipes[choice];
+        ClearScreen();
+        AnsiConsole.Write(new Rule($"[bold green]Commission: {Markup.Escape(selected.Name)}[/]").LeftJustified());
+        AnsiConsole.Write(new Panel(Markup.Escape(controller.GetRecipePreview(selected))) { Header = new PanelHeader("COMMISSION"), Expand = true });
+        if (!Confirm($"Order commission '{selected.Name}' for {MerchantFlowController.FormatCopper(selected.TotalCostCopper)}?"))
+        {
+            return;
+        }
+
+        var outcome = await controller.PurchaseCommissionAsync(selected.RecipeId);
+        ApplyMerchantOutcome(outcome, onUpdated, log);
+    }
+
     private async Task PromptMerchantMenuAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
@@ -10529,6 +10917,14 @@ internal sealed class TuiApplication
             }
 
             selected = merchants[labels.IndexOf(pick)];
+        }
+
+        var linkedNpc = snapshot.Npcs.FirstOrDefault(n =>
+            n.X == selected.X && n.Y == selected.Y && n.Z == selected.Z);
+        if (linkedNpc is not null)
+        {
+            await this.PromptNpcMerchantContextAsync(gameId, snapshot, linkedNpc, selected, onUpdated, log);
+            return;
         }
 
         var controller = new MerchantFlowController(this.playerId.Value, gameId, new ClientMerchantTransport(this.client));
@@ -10613,15 +11009,18 @@ internal sealed class TuiApplication
                 $"Search stock… (current: \"{controller.StockSearch}\")",
                 $"Sort: {MerchantFlowController.GetSortLabel(controller.StockSort)} →",
             };
+            var details = new List<string> { string.Empty, string.Empty };
             foreach (var item in visible)
             {
                 var range = controller.GetBuyRange(item);
                 var suffix = range.MaxQuantity <= 0 ? $" — {range.UnavailableReason}" : string.Empty;
                 labels.Add($"{item.Name} (x{item.Quantity}) — {MerchantFlowController.FormatCopper(item.PriceCopper)}{suffix}");
+                details.Add(controller.GetStockPreview(item) + (range.MaxQuantity <= 0 ? $"\nUnavailable: {range.UnavailableReason}" : string.Empty));
             }
 
             labels.Add("Back");
-            var choice = ChooseIndex("Buy Items (Esc backs out)", labels, null, true);
+            details.Add(string.Empty);
+            var choice = ChooseIndex("Buy Items (Esc backs out) — highlight for details", labels, details, true);
             if (choice < 0 || choice == labels.Count - 1)
             {
                 return;
@@ -10705,6 +11104,8 @@ internal sealed class TuiApplication
                 $"Search items… (current: \"{controller.SellableSearch}\")",
                 $"Sort: {MerchantFlowController.GetSortLabel(controller.SellableSort)} →",
             };
+            var details = new List<string>();
+            details.AddRange(labels.Select(_ => string.Empty));
             foreach (var item in visible)
             {
                 var markers = new List<string>();
@@ -10724,11 +11125,13 @@ internal sealed class TuiApplication
                 }
 
                 var markerText = markers.Count > 0 ? $" [{string.Join(", ", markers)}]" : string.Empty;
-                labels.Add($"{item.Name} (x{item.Quantity}) — {MerchantFlowController.FormatCopper(item.SellPriceCopper)}{markerText}");
+                labels.Add($"{item.Name} (x{item.Quantity}) - {MerchantFlowController.FormatCopper(item.SellPriceCopper)}{markerText}");
+                details.Add(controller.GetSellablePreview(item) + (string.IsNullOrWhiteSpace(item.UnsellableReason) ? string.Empty : $"\nUnsellable: {item.UnsellableReason}"));
             }
 
             labels.Add("Back");
-            var choice = ChooseIndex("Sell Items (Esc backs out)", labels, null, true);
+            details.Add(string.Empty);
+            var choice = ChooseIndex("Sell Items (Esc backs out) — highlight for details", labels, details, true);
             if (choice < 0 || choice == labels.Count - 1)
             {
                 return;
@@ -10812,14 +11215,19 @@ internal sealed class TuiApplication
                 $"Search buyback… (current: \"{controller.BuybackSearch}\")",
                 $"Sort: {MerchantFlowController.GetSortLabel(controller.BuybackSort)} →",
             };
-            labels.AddRange(visible.Select(item =>
+            var details = new List<string>();
+            details.AddRange(labels.Select(_ => string.Empty));
+            foreach (var item in visible)
             {
                 var range = controller.GetBuybackRange(item);
-                var suffix = range.MaxQuantity <= 0 ? $" — {range.UnavailableReason}" : string.Empty;
-                return $"{item.Name} (x{item.Quantity}) — {MerchantFlowController.FormatCopper(item.UnitPriceCopper)} each{suffix}";
-            }));
+                var suffix = range.MaxQuantity <= 0 ? $" - {range.UnavailableReason}" : string.Empty;
+                labels.Add($"{item.Name} (x{item.Quantity}) - {MerchantFlowController.FormatCopper(item.UnitPriceCopper)} each{suffix}");
+                details.Add(controller.GetBuybackPreview(item) + (range.MaxQuantity <= 0 ? $"\nUnavailable: {range.UnavailableReason}" : string.Empty));
+            }
+
             labels.Add("Back");
-            var choice = ChooseIndex("Buy Back (Esc backs out)", labels, null, true);
+            details.Add(string.Empty);
+            var choice = ChooseIndex("Buy Back (Esc backs out) — highlight for details", labels, details, true);
             if (choice < 0 || choice == labels.Count - 1)
             {
                 return;
@@ -10900,40 +11308,24 @@ internal sealed class TuiApplication
             }
 
             var labels = new List<string>();
+            var details = new List<string>();
             foreach (var service in inv.Services)
             {
                 var reason = controller.GetServiceUnavailableReason(service);
-                labels.Add($"{service.Name} — {MerchantFlowController.FormatCopper(service.CostCopper)}" + (reason is null ? string.Empty : $" (unavailable: {reason})"));
+                labels.Add($"{service.Name} - {MerchantFlowController.FormatCopper(service.CostCopper)}" + (reason is null ? string.Empty : $" (unavailable: {reason})"));
+                details.Add(controller.GetServicePreview(service) + (reason is null ? string.Empty : $"\nUnavailable: {reason}"));
             }
 
             labels.Add("Back");
-            var choice = ChooseIndex("Purchase Service (Esc backs out)", labels, null, true);
+            details.Add(string.Empty);
+            var choice = ChooseIndex("Purchase Service (Esc backs out) — highlight for details", labels, details, true);
             if (choice < 0 || choice == labels.Count - 1)
             {
                 return;
             }
 
             var selected = inv.Services[choice];
-            ClearScreen();
-            AnsiConsole.Write(new Rule($"[bold green]{Markup.Escape(selected.Name)}[/]").LeftJustified());
-            AnsiConsole.MarkupLine($"[yellow]Cost:[/] {MerchantFlowController.FormatCopper(selected.CostCopper)}   [yellow]Your Coin:[/] {FormatCopperCoins(inv.PlayerCopper)}");
-            AnsiConsole.Write(new Panel(Markup.Escape(selected.Description)) { Header = new PanelHeader("EFFECT"), Expand = true });
-            var unavailable = controller.GetServiceUnavailableReason(selected);
-            if (unavailable is not null)
-            {
-                AnsiConsole.MarkupLine($"[red]{Markup.Escape(unavailable)}[/]");
-                Pause();
-                continue;
-            }
-
-            var summary = $"Purchase service '{selected.Name}' for {MerchantFlowController.FormatCopper(selected.CostCopper)}? {selected.Description}";
-            if (!Confirm(summary))
-            {
-                continue;
-            }
-
-            var outcome = await controller.PurchaseServiceAsync(selected.ServiceId);
-            ApplyMerchantOutcome(outcome, onUpdated, log);
+            await this.PromptMerchantServicePurchaseAsync(controller, selected, onUpdated, log);
         }
     }
 
@@ -10961,6 +11353,29 @@ internal sealed class TuiApplication
             this.transitionNotice = notice;
             log.Add(notice);
         }
+    }
+
+    private void RenderInspectorOverlay(GameSnapshotResponse snapshot)
+    {
+        var lines = TuiInspector.BuildLines(
+            snapshot,
+            this.overlandMap,
+            this.runDiagnostics,
+            this.overlandController.ViewMode,
+            this.overlandController.Pace,
+            this.playerId);
+        var content = new List<string>(lines)
+        {
+            string.Empty,
+            $"Press any key to close (Esc/F4). {this.KeyLabel(KeyActions.ToggleInspector)} toggles this playtest diagnostics overlay.",
+        };
+        AnsiConsole.Write(new Panel(this.ThemeMarkup(string.Join('\n', content.Select(line => Markup.Escape(line)))))
+        {
+            Header = new PanelHeader($"INSPECTOR ({this.KeyLabel(KeyActions.ToggleInspector)})"),
+            Border = BoxBorder.Rounded,
+            BorderStyle = TuiTheme.BorderStyle(this.settings.HighContrast, Color.Magenta),
+            Expand = true,
+        });
     }
 
     private async Task RefreshRunDiagnosticsIfNeededAsync(Guid gameId, GameSnapshotResponse snapshot)
@@ -11028,9 +11443,17 @@ internal sealed class TuiApplication
             return false;
         }
 
+        var previousTile = this.CurrentOverlandTile();
         if (action.Overland is not null)
         {
             this.overlandMap = action.Overland;
+        }
+
+        var nextTile = this.CurrentOverlandTile(action.Snapshot?.OverlandPosition);
+        if (action.Success && previousTile is not null && nextTile is not null &&
+            nextTile.DangerTier > previousTile.DangerTier && nextTile.DangerTier >= 2)
+        {
+            log.Add($"Warning: entered Danger Tier {nextTile.DangerTier} ({nextTile.BiomeName}) ({(nextTile.DangerTier >= 4 ? "deadly" : nextTile.DangerTier >= 3 ? "very dangerous" : "dangerous")}).");
         }
 
         if (action.Snapshot is not null)
@@ -11133,6 +11556,20 @@ internal sealed class TuiApplication
 
         var target = destinations[targetIndex];
         await this.PromptTravelConfirmationAsync(gameId, snapshot, target.SiteId, target.Name, onUpdated, log);
+    }
+
+    private OverlandTileMessage? CurrentOverlandTile(OverlandCoordinateMessage? overridePosition = null)
+    {
+        if (this.overlandMap is null)
+        {
+            return null;
+        }
+
+        var x = overridePosition?.X ?? this.overlandMap.PartyPosition?.X;
+        var y = overridePosition?.Y ?? this.overlandMap.PartyPosition?.Y;
+        return x is null || y is null
+            ? null
+            : this.overlandMap.Tiles?.FirstOrDefault(tile => tile.X == x && tile.Y == y);
     }
 
     private async Task<bool> PromptTravelConfirmationAsync(
@@ -11414,14 +11851,55 @@ internal sealed class TuiApplication
                                    string.Equals(q.StageName, q.Status, StringComparison.OrdinalIgnoreCase)
                         ? string.Empty
                         : $" - {q.StageName}";
-                    return $"{trackedTag}{q.Name} [{q.Status}]{stageTag}{targetTag}";
+                    var timerTag = !QuestGuidanceExperience.IsTerminalStatus(q.Status) && q.RemainingSeconds is { } remaining
+                        ? $" (expires in {QuestGuidanceExperience.FormatRemainingDuration(remaining)})"
+                        : string.Empty;
+                    return $"{trackedTag}{q.Name} [{QuestGuidanceExperience.FormatQuestStatus(q.Status)}]{timerTag}{stageTag}{targetTag}";
                 })
-                .Append("Close")
                 .ToList();
+            var hasTerminal = ordered.Any(q => QuestGuidanceExperience.IsTerminalStatus(q.Status));
+            if (hasTerminal)
+            {
+                labels.Add("Remove all inactive quests");
+            }
+
+            labels.Add("Close");
             var pick = Choose("Select quest", labels);
             if (string.IsNullOrWhiteSpace(pick) || pick == "Close")
             {
                 return;
+            }
+
+            if (pick == "Remove all inactive quests")
+            {
+                var dismissAll = await this.client.SendAsync(new DismissQuestRequest
+                {
+                    PlayerId = this.playerId.Value,
+                    GameId = gameId,
+                    QuestId = "*",
+                });
+                if (dismissAll is QuestJournalResponse updatedJournal)
+                {
+                    journal = updatedJournal;
+                    if (updatedJournal.Snapshot is not null)
+                    {
+                        ApplySnapshot(updatedJournal.Snapshot);
+                    }
+
+                    log.Add("Removed inactive quests from the journal.");
+                    if (this.overlandMap is not null)
+                    {
+                        await this.EnsureOverlandMapAsync(gameId, force: true);
+                    }
+
+                    continue;
+                }
+
+                var dismissAllError = FormatGameError(dismissAll);
+                log.Add(dismissAllError);
+                AnsiConsole.MarkupLine($"[red]{Markup.Escape(dismissAllError)}[/]");
+                Pause();
+                continue;
             }
 
             var selectedIndex = labels.IndexOf(pick);
@@ -11436,14 +11914,23 @@ internal sealed class TuiApplication
                 ClearScreen();
                 AnsiConsole.Write(new Rule("[bold yellow]Quest Journal[/]").LeftJustified());
                 var availability = QuestGuidanceExperience.GetTravelAvailability(currentSnapshot, selected.Location);
+                var isTerminal = QuestGuidanceExperience.IsTerminalStatus(selected.Status);
                 var lines = new List<string>
                 {
-                    $"Status: {selected.Status}  |  Stage: {selected.StageName}",
+                    $"Status: {QuestGuidanceExperience.FormatQuestStatus(selected.Status)}  |  Stage: {selected.StageName}",
                     selected.StageDescription,
-                    $"Tracking: {(selected.IsTracked ? "Tracked" : "Not tracked")}",
-                    $"Location: {(selected.Location is null ? "No target location." : QuestGuidanceExperience.FormatLocationDetail(selected.Location, this.overlandController.Pace))}",
-                    $"Travel to Target: {(availability.Allowed ? "available" : $"unavailable - {availability.Reason}")}",
                 };
+                var statusExplanation = QuestGuidanceExperience.DescribeQuestStatus(selected.Status, isRadiant: selected.Status is "Expired" or "Reassigned");
+                if (!string.IsNullOrWhiteSpace(statusExplanation))
+                {
+                    lines.Add(statusExplanation);
+                }
+
+                lines.AddRange(QuestGuidanceExperience.BuildQuestTimeLines(selected));
+
+                lines.Add($"Tracking: {(selected.IsTracked ? "Tracked" : isTerminal ? "Not trackable (inactive)" : "Not tracked")}");
+                lines.Add($"Location: {(selected.Location is null ? "No target location." : QuestGuidanceExperience.FormatLocationDetail(selected.Location, this.overlandController.Pace))}");
+                lines.Add($"Travel to Target: {(availability.Allowed ? "available" : $"unavailable - {availability.Reason}")}");
                 foreach (var obj in selected.Objectives)
                 {
                     var mark = obj.Completed ? "[x]" : "[ ]";
@@ -11456,16 +11943,14 @@ internal sealed class TuiApplication
                     Header = new PanelHeader(Markup.Escape(selected.Name)),
                     Border = BoxBorder.Rounded,
                 });
-                var actions = new List<string>
-                {
-                    selected.IsTracked ? "Untrack Quest" : "Track Quest",
-                    "Travel to Target",
-                    "Back",
-                };
-                var disabled = availability.Allowed ? null : new HashSet<int> { 1 };
-                var disabledReasons = availability.Allowed
+                var actions = new List<string>();
+                actions.Add(isTerminal ? "Remove from Journal" : selected.IsTracked ? "Untrack Quest" : "Track Quest");
+                actions.Add("Travel to Target");
+                actions.Add("Back");
+                var disabled = availability.Allowed && !isTerminal ? null : new HashSet<int> { 1 };
+                var disabledReasons = disabled is null
                     ? null
-                    : new Dictionary<int, string> { [1] = availability.Reason };
+                    : new Dictionary<int, string> { [1] = isTerminal ? "Inactive quest - cannot travel to target." : availability.Reason };
                 var actionIndex = ChooseIndex(
                     "Quest actions",
                     actions,
@@ -11474,6 +11959,38 @@ internal sealed class TuiApplication
                     disabledReasons: disabledReasons);
                 if (actionIndex < 0 || actionIndex == 2)
                 {
+                    break;
+                }
+
+                if (actionIndex == 0 && isTerminal)
+                {
+                    var dismissResponse = await this.client.SendAsync(new DismissQuestRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        QuestId = selected.QuestId,
+                    });
+                    if (dismissResponse is QuestJournalResponse updatedDismissed)
+                    {
+                        journal = updatedDismissed;
+                        if (updatedDismissed.Snapshot is not null)
+                        {
+                            ApplySnapshot(updatedDismissed.Snapshot);
+                        }
+
+                        log.Add($"Removed quest from journal: {selected.Name}");
+                        if (this.overlandMap is not null)
+                        {
+                            await this.EnsureOverlandMapAsync(gameId, force: true);
+                        }
+
+                        break;
+                    }
+
+                    var dismissError = FormatGameError(dismissResponse);
+                    log.Add(dismissError);
+                    AnsiConsole.MarkupLine($"[red]{Markup.Escape(dismissError)}[/]");
+                    Pause();
                     break;
                 }
 
@@ -12074,8 +12591,30 @@ internal sealed class TuiApplication
         Leave,
     }
 
+    private static bool TryResolveKeypadMoveAction(ConsoleKey key, out string? action)
+    {
+        action = key switch
+        {
+            ConsoleKey.NumPad8 => KeyActions.MoveUp,
+            ConsoleKey.NumPad2 => KeyActions.MoveDown,
+            ConsoleKey.NumPad4 => KeyActions.MoveLeft,
+            ConsoleKey.NumPad6 => KeyActions.MoveRight,
+            ConsoleKey.NumPad7 => KeyActions.MoveUpLeft,
+            ConsoleKey.NumPad9 => KeyActions.MoveUpRight,
+            ConsoleKey.NumPad1 => KeyActions.MoveDownLeft,
+            ConsoleKey.NumPad3 => KeyActions.MoveDownRight,
+            _ => null,
+        };
+        return action is not null;
+    }
+
     private static OverlandKeyAction ResolveOverlandAction(string? boundAction, ConsoleKeyInfo key)
     {
+        if (boundAction is null && TryResolveKeypadMoveAction(key.Key, out var keypadBound))
+        {
+            boundAction = keypadBound;
+        }
+
         if (boundAction is not null)
         {
             OverlandKeyAction? resolved = boundAction switch
@@ -12084,9 +12623,14 @@ internal sealed class TuiApplication
                 KeyActions.MoveDown => new OverlandKeyAction(OverlandKeyActionKind.Explore, 0, 1),
                 KeyActions.MoveLeft => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 0),
                 KeyActions.MoveRight => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 0),
+                KeyActions.MoveUpLeft => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, -1),
+                KeyActions.MoveUpRight => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, -1),
+                KeyActions.MoveDownLeft => new OverlandKeyAction(OverlandKeyActionKind.Explore, -1, 1),
+                KeyActions.MoveDownRight => new OverlandKeyAction(OverlandKeyActionKind.Explore, 1, 1),
                 KeyActions.OverlandTravel => new OverlandKeyAction(OverlandKeyActionKind.Travel),
                 KeyActions.EnterSite => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
                 KeyActions.DropIn => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
+                KeyActions.Rest => new OverlandKeyAction(OverlandKeyActionKind.Rest),
                 KeyActions.CyclePace => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
                 KeyActions.CycleMapRenderer => new OverlandKeyAction(OverlandKeyActionKind.CycleRenderer),
                 KeyActions.CycleOverlandView => new OverlandKeyAction(OverlandKeyActionKind.CycleView),
@@ -12128,7 +12672,7 @@ internal sealed class TuiApplication
             AnsiConsole.MarkupLine("[grey]Game paused. Autosave and exit safety remain active; resume when ready.[/]");
             var options = isObserver
                 ? new[] { "Resume", "Help & Controls", "Settings", "Stop Watching" }
-                : new[] { "Resume", "Save Game", "World Map (Read-Only)", "Hotbar", "Help & Controls", "Settings", "Leave Game" };
+                : new[] { "Resume", "Save Game", "World Map (Read-Only)", "Active Services", "Hotbar", "Help & Controls", "Settings", "Leave Game" };
             var choice = Choose("Paused", options, allowEscape: true);
             if (string.IsNullOrEmpty(choice) || choice == "Resume")
             {
@@ -12144,6 +12688,12 @@ internal sealed class TuiApplication
             if (choice == "World Map (Read-Only)")
             {
                 await this.ShowWorldMapOverlayAsync(gameId);
+                continue;
+            }
+
+            if (choice == "Active Services")
+            {
+                await this.PromptActiveServicesAsync(gameId, log);
                 continue;
             }
 
@@ -12185,6 +12735,80 @@ internal sealed class TuiApplication
         }
     }
 
+    private async Task PromptActiveServicesAsync(Guid gameId, List<string> log)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        while (true)
+        {
+            var snapshotResponse = await this.client.SendAsync(new GetGameSnapshotRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+                ProjectionMode = SceneProjectionMode.LayerSlice2D,
+            });
+            if (snapshotResponse is not GameSnapshotResponse snapshot)
+            {
+                log.Add(FormatGameError(snapshotResponse));
+                return;
+            }
+
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[bold green]ACTIVE SERVICES[/]").LeftJustified());
+            if (snapshot.ActiveServices.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No active services. Hire a specialist or rent services from innkeepers/merchants.[/]");
+                Pause();
+                return;
+            }
+
+            var labels = snapshot.ActiveServices
+                .Select(service =>
+                {
+                    var remaining = Math.Max(0, service.RemainingSeconds);
+                    return $"{service.Name} - {remaining / 3600}h {(remaining % 3600) / 60}m remaining";
+                })
+                .Append("Back")
+                .ToList();
+            var details = snapshot.ActiveServices
+                .Select(service => service.Description)
+                .Append(string.Empty)
+                .ToList();
+            var choice = ChooseIndex("Active Services (Esc backs out)", labels, details, true);
+            if (choice < 0 || choice == labels.Count - 1)
+            {
+                return;
+            }
+
+            var selected = snapshot.ActiveServices[choice];
+            if (!Confirm($"Dismiss '{selected.Name}' now? Remaining time is forfeited."))
+            {
+                continue;
+            }
+
+            var dismissResponse = await this.client.SendAsync(new DismissActiveServiceRequest
+            {
+                PlayerId = this.playerId.Value,
+                GameId = gameId,
+                ServiceId = selected.ServiceId,
+            });
+            if (dismissResponse is GameActionResponse action)
+            {
+                log.Add(action.Message);
+                AnsiConsole.MarkupLine($"[{(action.Success ? "green" : "red")}]{Markup.Escape(action.Message)}[/]");
+            }
+            else
+            {
+                log.Add(FormatGameError(dismissResponse));
+            }
+
+            Pause();
+        }
+    }
+
     private async Task ShowWorldMapOverlayAsync(Guid gameId)
     {
         if (this.playerId is null)
@@ -12207,7 +12831,7 @@ internal sealed class TuiApplication
 
         var map = mapResponse.Overland;
         AnsiConsole.Write(new Rule("[bold yellow]World Map - Read-Only[/]").LeftJustified());
-        AnsiConsole.MarkupLine($"[bold]{Markup.Escape(string.IsNullOrWhiteSpace(map.WorldName) ? "Procedural World" : map.WorldName)}[/]  [grey]{map.Width}x{map.Height} | Party ({map.PartyPosition?.X ?? 0},{map.PartyPosition?.Y ?? 0}) | Read-only inspection; close to return to your local scene.[/]");
+        AnsiConsole.MarkupLine($"[bold]{Markup.Escape(string.IsNullOrWhiteSpace(map.WorldName) ? "Overland Map" : map.WorldName)}[/]  [grey]{map.Width}x{map.Height} | Party ({map.PartyPosition?.X ?? 0},{map.PartyPosition?.Y ?? 0}) | Read-only inspection; close to return to your local scene.[/]");
         var width = Math.Max(20, GetConsoleWidth() - 4);
         var height = Math.Max(6, GetConsoleWindowHeight() - 10);
         var lines = OverlandMapView.RenderMarkupLines(map, width, height, OverlandViewMode.Overview);
@@ -12740,7 +13364,7 @@ internal sealed class TuiApplication
         var actionChoices = door.Open
             ? new[] { "Close door", "Cancel" }
             : door.Locked && !door.Unlocked
-                ? new[] { "Pick lock", "Bash door", "Cancel" }
+                ? new[] { "Pick lock (Thieves' Tools)", "Pry with Smith's Tools (DC 20)", "Bash door", "Cancel" }
                 : new[] { "Open door", "Cancel" };
         var actionChoice = Choose("Door action", actionChoices);
         if (actionChoice == "Cancel")
@@ -12750,7 +13374,8 @@ internal sealed class TuiApplication
 
         var action = actionChoice switch
         {
-            "Pick lock" => "pick",
+            "Pick lock (Thieves' Tools)" => "pick",
+            "Pry with Smith's Tools (DC 20)" => "pry",
             "Bash door" => "bash",
             "Open door" => "open",
             "Close door" => "close",
@@ -12920,6 +13545,18 @@ internal sealed class TuiApplication
                 return new GamePollResult(Console.ReadKey(intercept: true), null, false);
             }
 
+            var width = GetConsoleWidth();
+            var height = GetConsoleWindowHeight();
+            if (width != this.lastConsoleWidth || height != this.lastConsoleHeight)
+            {
+                this.lastConsoleWidth = width;
+                this.lastConsoleHeight = height;
+                if (TuiRedrawPolicy.RequiresFullRedraw(TuiPollUpdateKind.Resize))
+                {
+                    return new GamePollResult(null, null, true);
+                }
+            }
+
             // Ping updates only the header latency badge; defer repainting until real input/push
             // so idle sessions do not clear and fully redraw the dashboard every few seconds (#108).
             await this.PingIfDueAsync(gameId);
@@ -13051,13 +13688,45 @@ internal sealed class TuiApplication
         var targetHeader = selectedTarget is null
             ? (combat is not null ? "  •  [yellow]No target[/]" : string.Empty)
             : $"  •  [bold yellow]Target: {Markup.Escape(selectedTarget.Name)} ({selectedTarget.Hp}/{selectedTarget.MaxHp} HP, AC {selectedTarget.ArmorClass})[/]";
+        var overlandX = snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0;
+        var overlandY = snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0;
+        var currentTile = this.overlandMap?.Tiles?.FirstOrDefault(tile => tile.X == overlandX && tile.Y == overlandY);
+        var currentDanger = currentTile?.DangerTier ?? 0;
+        var currentTileMiles = this.overlandMap?.TileMiles > 0 ? this.overlandMap.TileMiles : 6.0;
+        var homeSite = this.overlandMap?.Sites?.FirstOrDefault(site => site.IsStartingSite);
+        var homeDistance = homeSite is null
+            ? 0.0
+            : Math.Round(Math.Sqrt(Math.Pow(homeSite.X - overlandX, 2) + Math.Pow(homeSite.Y - overlandY, 2)) * currentTileMiles, 1);
+        var dangerColor = currentDanger switch
+        {
+            >= 4 => "bold red",
+            >= 3 => "bold orange1",
+            >= 2 => "bold yellow",
+            _ => "green",
+        };
+        var dangerText = currentDanger > 0
+            ? $"  [{dangerColor}]Danger T{currentDanger}[/]"
+            : string.Empty;
+        var homeText = homeSite is null
+            ? string.Empty
+            : $"  Home {Markup.Escape(homeSite.Name)} {homeDistance:0.0} mi";
         var headerText = combat is not null
             ? (this.IsMyCombatTurn(snapshot, out _)
                 ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  [bold green]YOUR TURN ({Markup.Escape(currentCombatant?.Name ?? "-")})[/]"
                 : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "-")}") + reactionHeader + targetHeader
             : isOverland
-                ? $"[bold green]OVERLAND[/]  ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
+                ? $"[bold green]OVERLAND[/]  ({overlandX},{overlandY})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + dangerText + homeText + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
                 : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [[Enter]][/]" : string.Empty);
+        if (snapshot.ActiveServices.Length > 0)
+        {
+            var serviceText = string.Join(", ", snapshot.ActiveServices.Select(service =>
+            {
+                var remaining = Math.Max(0, service.RemainingSeconds);
+                return $"{service.Name} ({remaining / 3600}h{(remaining % 3600) / 60}m left)";
+            }));
+            headerText += $"  •  [bold green]Services: {Markup.Escape(serviceText)}[/]";
+        }
+
         if (snapshot.IsTutorialCampaign)
         {
             headerText += "  •  [bold cyan]TUTORIAL[/]";
@@ -13214,7 +13883,7 @@ internal sealed class TuiApplication
                 var focusMember = LocalScenePresenter.GetFocusMember(snapshot, this.playerId);
                 var centerX = focusMember?.X ?? (grid.Length > 0 ? grid[0].Length / 2 : 0);
                 var centerY = focusMember?.Y ?? (grid.Length / 2);
-                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, 16));
+                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, 16, sliceView.EnemyTargetAt));
             }
             else
             {
@@ -13234,28 +13903,34 @@ internal sealed class TuiApplication
                         var background = cell == '#' ? "#4b5a68" : "#1b232b";
                         var foreground = cell == '@' && sliceView.PartyColorIndexAt.TryGetValue((x, y), out var partyColorIndex)
                             ? PartyColors[partyColorIndex % PartyColors.Length]
-                            : cell switch
-                            {
-                                '@' => "bold yellow",
-                                'N' => "bold cyan",
-                                'M' => "bold green",
-                                '>' => "bold yellow",
-                                'D' => "bold red",
-                                '!' => "bold red",
-                                '*' => "bold orange1",
-                                '+' => "yellow",
-                                '$' => "bold gold1",
-                                '?' => "grey",
-                                '\'' => "green",
-                                'x' => "green",
-                                '<' or '^' or 'H' => "bold cyan",
-                                'L' => "bold orange1",
-                                'T' => "bold red",
-                                '-' or '=' or ':' => "grey",
-                                'v' => "bold magenta",
-                                _ when cell is >= 'a' and <= 'z' => "bold red",
-                                _ => "grey",
-                            };
+                            : sliceView.EnemyTargetAt.Contains((x, y))
+                                ? "bold white on #7a1f1f"
+                                : sliceView.EnemyColorAt.TryGetValue((x, y), out var enemyColor)
+                                    ? enemyColor
+                                    : cell switch
+                                    {
+                                        '@' => "bold yellow",
+                                        'N' => "bold cyan",
+                                        'M' => "bold green",
+                                        '>' => "bold yellow",
+                                        'D' => "bold red",
+                                        '!' => "bold red",
+                                        '*' => "bold orange1",
+                                        '+' => "yellow",
+                                        '$' => "bold gold1",
+                                        '?' => "grey",
+                                        '\'' => "green",
+                                        'x' => "green",
+                                        'T' or '^' or ',' => "darkolivegreen3",
+                                        '~' => "blue",
+                                        ':' => "darkgoldenrod",
+                                        '<' or 'H' => "bold cyan",
+                                        'L' => "bold orange1",
+                                        '-' or '=' => "grey",
+                                        'v' => "bold magenta",
+                                        _ when cell is >= 'a' and <= 'z' => "bold red",
+                                        _ => "grey",
+                                    };
                         line.Append('[').Append(foreground).Append(" on ").Append(background).Append(']')
                             .Append(Markup.Escape(cell.ToString())).Append(" [/]");
                     }
@@ -13349,23 +14024,6 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
         }
 
-        if (this.showInspectorOverlay)
-        {
-            actionLines.Add($"[bold magenta]INSPECTOR ({this.KeyLabel(KeyActions.ToggleInspector)})[/]");
-            foreach (var inspectorLine in TuiInspector.BuildLines(
-                snapshot,
-                this.overlandMap,
-                this.runDiagnostics,
-                this.overlandController.ViewMode,
-                this.overlandController.Pace,
-                this.playerId))
-            {
-                actionLines.Add($"[grey]{Markup.Escape(inspectorLine)}[/]");
-            }
-
-            actionLines.Add(string.Empty);
-        }
-
         if (snapshot.IsTutorialCampaign && snapshot.TrackedQuest is { } tutorialQuest)
         {
             actionLines.Add("[bold cyan]TUTORIAL STEP[/]");
@@ -13413,7 +14071,7 @@ internal sealed class TuiApplication
 
             actionLines.Add(string.Empty);
             actionLines.Add($"Map View: {OverlandPlayController.FormatViewMode(this.overlandController.ViewMode)} ({this.KeyLabel(KeyActions.CycleOverlandView)})  |  Inspector: {this.KeyLabel(KeyActions.ToggleInspector)}");
-            actionLines.Add($"Move/Explore: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}  |  Pace: {OverlandPlayController.FormatPace(this.overlandController.Pace)} ({this.KeyLabel(KeyActions.CyclePace)})");
+            actionLines.Add($"Move/Explore: arrows/WASD or NumPad 8/2/4/6 + diagonals 7/9/1/3 (NumLock on)  |  Pace: {OverlandPlayController.FormatPace(this.overlandController.Pace)} ({this.KeyLabel(KeyActions.CyclePace)})  |  Rest: {this.KeyLabel(KeyActions.Rest)}");
             actionLines.Add($"Travel to discovered site: {this.KeyLabel(KeyActions.OverlandTravel)}");
             actionLines.Add($"Enter site here: {this.KeyLabel(KeyActions.EnterSite)}  |  Drop into wilderness here: {this.KeyLabel(KeyActions.DropIn)}");
             var currentSite = OverlandPlayController.FindCurrentSite(this.overlandMap);
@@ -13421,6 +14079,15 @@ internal sealed class TuiApplication
             {
                 actionLines.Add($"  Current site: {Markup.Escape(currentSite.Name)} ({Markup.Escape(currentSite.SiteKind)})");
             }
+
+            if (snapshot.TrackedQuest?.Location is { } trackedLocation &&
+                string.Equals(trackedLocation.Kind, "Region", StringComparison.OrdinalIgnoreCase))
+            {
+                actionLines.Add($"[bold yellow]Quest hunt area: {Markup.Escape(trackedLocation.Name)}[/]");
+                actionLines.Add("[grey]Travel wild tiles or explore hostile sites; target monsters appear in travel/site encounters. Camps (C) are safe settlements, not hunt targets.[/]");
+            }
+
+            actionLines.Add($"[grey]Diagonal move/explore: NumPad 7/9/1/3 (NumLock on)[/]");
 
             if (pendingTravel is not null)
             {
@@ -13450,7 +14117,7 @@ internal sealed class TuiApplication
             actionLines.Add(string.Empty);
             actionLines.Add($"Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Save: {this.KeyLabel(KeyActions.Save)}  |  Export: {this.KeyLabel(KeyActions.Export)}  |  Pause: {this.KeyLabel(KeyActions.Pause)}/Esc");
-            commandText = $"[bold]Overland[/]: [[WASD/Arrows]] Explore [[{this.KeyLabel(KeyActions.OverlandTravel)}]] Travel [[{this.KeyLabel(KeyActions.EnterSite)}]] Enter Site [[{this.KeyLabel(KeyActions.DropIn)}]] Drop In [[{this.KeyLabel(KeyActions.CyclePace)}]] Pace [[{this.KeyLabel(KeyActions.CycleOverlandView)}]] View [[Enter]] Continue [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.ToggleInspector)}]] Inspect [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
+            commandText = $"[bold]Overland[/]: [[WASD/Arrows]] Explore [[{this.KeyLabel(KeyActions.OverlandTravel)}]] Travel [[{this.KeyLabel(KeyActions.EnterSite)}]] Enter Site [[{this.KeyLabel(KeyActions.DropIn)}]] Drop In [[{this.KeyLabel(KeyActions.CyclePace)}]] Pace [[{this.KeyLabel(KeyActions.Rest)}]] Rest [[{this.KeyLabel(KeyActions.CycleOverlandView)}]] View [[Enter]] Continue [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.ToggleInspector)}]] Inspect [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
         else if (combat is not null)
         {
@@ -13478,6 +14145,11 @@ internal sealed class TuiApplication
                 if (!string.IsNullOrWhiteSpace(activeTags))
                 {
                     actionLines.Add($"[yellow]Status: {Markup.Escape(activeTags)}[/]");
+                }
+
+                if (currentCombatant.ActiveEffects.Any(effect => string.Equals(effect.ConditionId, "prone", StringComparison.OrdinalIgnoreCase) || string.Equals(effect.Name, "Prone", StringComparison.OrdinalIgnoreCase)))
+                {
+                    actionLines.Add("[bold yellow]Prone: Combat Actions (X) -> Stand Up (costs half Speed movement); moving while Prone crawls at double cost.[/]");
                 }
             }
 
@@ -13529,7 +14201,7 @@ internal sealed class TuiApplication
                 actionLines.Add($"[grey]Waiting for {Markup.Escape(turnOwner)}'s turn...[/]");
             }
             actionLines.Add(string.Empty);
-            actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
+            actionLines.Add($"Move: arrows/WASD or NumPad 8/2/4/6 + diagonals 7/9/1/3 (NumLock on, {this.KeyLabel(KeyActions.MoveUpLeft)} etc.)");
             actionLines.Add($"Attack target: {this.KeyLabel(KeyActions.Attack)} or Enter");
             actionLines.Add($"Combat actions: {this.KeyLabel(KeyActions.CombatAction)} (Dash/Dodge/Disengage/Hide/Help/Shove/Grapple/Ready/Search/Study/Utilize)");
             actionLines.Add($"Bonus action: {this.KeyLabel(KeyActions.BonusAction)}  |  Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}");
@@ -13544,9 +14216,10 @@ internal sealed class TuiApplication
             var localSlice = sliceView ?? LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers, selectedTargetId);
             actionLines.Add("[bold yellow]EXPLORATION[/]");
             actionLines.Add(string.Empty);
-            actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
+            actionLines.Add($"Move: arrows/WASD or NumPad 8/2/4/6 + diagonals 7/9/1/3 (NumLock on, {this.KeyLabel(KeyActions.MoveUpLeft)} etc.)");
+            actionLines.Add($"Climb/Descend: {this.KeyLabel(KeyActions.ClimbUp)}/{this.KeyLabel(KeyActions.ClimbDown)} (PgUp/PgDn scroll log)");
             actionLines.Add($"Interact with door: {this.KeyLabel(KeyActions.DoorInteraction)}  |  Trap: {this.KeyLabel(KeyActions.TrapInteraction)}  |  Search: {this.KeyLabel(KeyActions.Search)}  |  Hide: {this.KeyLabel(KeyActions.Hide)}");
-            actionLines.Add($"Talk: {this.KeyLabel(KeyActions.Talk)}  |  Shop: {this.KeyLabel(KeyActions.Shop)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
+            actionLines.Add($"Talk/Merchants: {this.KeyLabel(KeyActions.Talk)}  |  Travel: {this.KeyLabel(KeyActions.TravelExit)}  |  Quests: {this.KeyLabel(KeyActions.Journal)}  |  Factions: {this.KeyLabel(KeyActions.Factions)}  |  Chat: {this.KeyLabel(KeyActions.OpenChat)}");
             actionLines.Add($"Cast: {this.KeyLabel(KeyActions.CastSpell)}  |  Spellbook: {this.KeyLabel(KeyActions.Spellbook)}  |  Item: {this.KeyLabel(KeyActions.UseItem)}  |  Rest: {this.KeyLabel(KeyActions.Rest)}  |  Save: {this.KeyLabel(KeyActions.Save)}");
             actionLines.Add($"Loot: {this.KeyLabel(KeyActions.Loot)}  |  Level Up: {this.KeyLabel(KeyActions.LevelUp)}  |  Sheet: {this.KeyLabel(KeyActions.CharacterSheet)}  |  Inv: {this.KeyLabel(KeyActions.Inventory)}  |  Export: {this.KeyLabel(KeyActions.Export)}");
             actionLines.Add($"Pause: {this.KeyLabel(KeyActions.Pause)} / Esc  |  Help: {this.KeyLabel(KeyActions.Help)} / F1  |  Inspector: {this.KeyLabel(KeyActions.ToggleInspector)}");
@@ -13556,7 +14229,11 @@ internal sealed class TuiApplication
             actionLines.Add($"[grey]{Markup.Escape(LocalScenePresenter.BuildSliceIndicator(snapshot))}[/]");
             actionLines.Add($"[grey]Legend: {Markup.Escape(LocalScenePresenter.BuildSceneLegend())}[/]");
 
-            var connectorHints = LocalScenePresenter.BuildConnectorHints(snapshot, this.playerId);
+            var connectorHints = LocalScenePresenter.BuildConnectorHints(
+                snapshot,
+                this.playerId,
+                this.KeyLabel(KeyActions.ClimbUp),
+                this.KeyLabel(KeyActions.ClimbDown));
             var connectorDirectory = LocalScenePresenter.BuildConnectorDirectory(snapshot);
             if (connectorHints.Count > 0 || connectorDirectory.Count > 0)
             {
@@ -13588,7 +14265,7 @@ internal sealed class TuiApplication
             if (localSlice.Merchants.Count > 0)
             {
                 actionLines.Add(string.Empty);
-                actionLines.Add($"[bold green]MERCHANTS ({this.KeyLabel(KeyActions.Shop)})[/]");
+                actionLines.Add($"[bold green]MERCHANTS (talk with {this.KeyLabel(KeyActions.Talk)})[/]");
                 foreach (var m in localSlice.Merchants)
                 {
                     var pos = m.X >= 0 && m.Y >= 0 ? $" ({m.X},{m.Y},{m.Z})" : string.Empty;
@@ -13645,7 +14322,7 @@ internal sealed class TuiApplication
                 }
             }
 
-            commandText = $"[bold]Explore[/]: [[WASD]] Move [[{this.KeyLabel(KeyActions.Talk)}]] Talk [[{this.KeyLabel(KeyActions.Shop)}]] Shop [[{this.KeyLabel(KeyActions.TravelExit)}]] Travel [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Factions)}]] Factions [[{this.KeyLabel(KeyActions.DoorInteraction)}]] Door [[{this.KeyLabel(KeyActions.Search)}]] Search [[{this.KeyLabel(KeyActions.Hide)}]] Hide [[{this.KeyLabel(KeyActions.Rest)}]] Rest [[{this.KeyLabel(KeyActions.CharacterSheet)}]] Sheet [[{this.KeyLabel(KeyActions.Inventory)}]] Inv [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
+            commandText = $"[bold]Explore[/]: [[WASD]] Move [[{this.KeyLabel(KeyActions.Talk)}]] Talk/Shop [[{this.KeyLabel(KeyActions.TravelExit)}]] Travel [[{this.KeyLabel(KeyActions.Journal)}]] Quests [[{this.KeyLabel(KeyActions.Factions)}]] Factions [[{this.KeyLabel(KeyActions.DoorInteraction)}]] Door [[{this.KeyLabel(KeyActions.Search)}]] Search [[{this.KeyLabel(KeyActions.Hide)}]] Hide [[{this.KeyLabel(KeyActions.Rest)}]] Rest [[{this.KeyLabel(KeyActions.CharacterSheet)}]] Sheet [[{this.KeyLabel(KeyActions.Inventory)}]] Inv [[{this.KeyLabel(KeyActions.Save)}]] Save [[{this.KeyLabel(KeyActions.Export)}]] Export [[{this.KeyLabel(KeyActions.Pause)}]] Pause";
         }
 
         var actionContent = string.Join('\n', this.settings.CompactLayout
@@ -14699,7 +15376,25 @@ internal sealed class TuiApplication
     {
         if (!Console.IsOutputRedirected)
         {
+            RefreshConsoleProfile();
             AnsiConsole.Clear();
+        }
+    }
+
+    private static void RefreshConsoleProfile()
+    {
+        try
+        {
+            if (Console.IsOutputRedirected)
+            {
+                return;
+            }
+
+            AnsiConsole.Profile.Width = Math.Max(1, Console.WindowWidth);
+            AnsiConsole.Profile.Height = Math.Max(1, Console.WindowHeight);
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentOutOfRangeException or PlatformNotSupportedException)
+        {
         }
     }
 
