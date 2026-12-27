@@ -6054,7 +6054,7 @@ Structured item mechanics combining slot, container, weapon, armor, magic, and t
 
 ### Constructors
 
-#### `public ItemMechanics(string? Slot, ItemContainerMechanics? Container, ItemWeaponMechanics? Weapon, ItemArmorMechanics? Armor, ItemMagicMechanics? Magic, IReadOnlyList<string>? Effects, string? ToolAbility, string? ToolUse, string? ToolCategory, string? ToolProficiencyId, bool IsKit, bool Unsupported, string? UnsupportedReason, string? Notes)`
+#### `public ItemMechanics(string? Slot, ItemContainerMechanics? Container, ItemWeaponMechanics? Weapon, ItemArmorMechanics? Armor, ItemMagicMechanics? Magic, IReadOnlyList<string>? Effects, string? ToolAbility, string? ToolUse, string? ToolCategory, string? ToolProficiencyId, bool IsKit, IReadOnlyList<EquipmentItem>? KitContents, bool Unsupported, string? UnsupportedReason, string? Notes)`
 
 Structured item mechanics combining slot, container, weapon, armor, magic, and tool behavior.
 
@@ -6071,6 +6071,7 @@ Structured item mechanics combining slot, container, weapon, armor, magic, and t
 - `ToolCategory` (`string?`): Tool category id.
 - `ToolProficiencyId` (`string?`): Tool proficiency id granted or required.
 - `IsKit` (`bool`): Whether the item represents a bundled kit.
+- `KitContents` (`IReadOnlyList<EquipmentItem>?`): Items expanded when this kit is granted as starting equipment.
 - `Unsupported` (`bool`): Whether the item uses mechanics the runtime does not model.
 - `UnsupportedReason` (`string?`): Reason the item is marked unsupported.
 - `Notes` (`string?`): Optional implementation notes.
@@ -6092,6 +6093,10 @@ Optional structured effect tokens.
 #### `public bool IsKit { get; init; }`
 
 Whether the item represents a bundled kit.
+
+#### `public IReadOnlyList<EquipmentItem>? KitContents { get; init; }`
+
+Items expanded when this kit is granted as starting equipment.
 
 #### `public ItemMagicMechanics? Magic { get; init; }`
 
@@ -9922,7 +9927,7 @@ Objective entry inside a radiant quest template.
 
 ### Constructors
 
-#### `public QuestTemplateObjective(string Id, QuestTemplateObjectiveType ObjectiveType, string TargetSlotId, int CountMin, int CountMax, string TextTemplate, bool Optional, string? DescriptionTemplate, string? CraftingRecipeId)`
+#### `public QuestTemplateObjective(string Id, QuestTemplateObjectiveType ObjectiveType, string TargetSlotId, int CountMin, int CountMax, string TextTemplate, bool Optional, string? DescriptionTemplate, string? CraftingRecipeId, string? DeliveryItemId, int DeliveryQuantity, bool DeliveryGrantOnAccept, string? DeliverySource)`
 
 Objective entry inside a radiant quest template.
 
@@ -9933,6 +9938,14 @@ Objective entry inside a radiant quest template.
 #### `public int CountMin { get; init; }`
 
 #### `public string? CraftingRecipeId { get; init; }`
+
+#### `public bool DeliveryGrantOnAccept { get; init; }`
+
+#### `public string? DeliveryItemId { get; init; }`
+
+#### `public int DeliveryQuantity { get; init; }`
+
+#### `public string? DeliverySource { get; init; }`
 
 #### `public string? DescriptionTemplate { get; init; }`
 

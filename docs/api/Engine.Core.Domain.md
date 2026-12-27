@@ -1282,6 +1282,14 @@ Activate a structured choice option with active or triggered mechanics.
 
 End current turn and advance initiative.
 
+#### `Flee = 17`
+
+Attempt to flee/withdraw from the encounter (Action; ends combat on success).
+
+#### `OffhandAttack = 18`
+
+Bonus Action Light-property off-hand attack with a different Light weapon.
+
 ## `CombatAttackOutcome`
 
 - **Assembly:** `Engine.Core`
@@ -5693,7 +5701,7 @@ Mutable-style objective progress record inside a radiant quest instance.
 
 ### Constructors
 
-#### `public RadiantQuestObjectiveState(string ObjectiveId, QuestTemplateObjectiveType ObjectiveType, string TargetSlotId, string Description, int RequiredCount, int CurrentCount, bool Optional, string? CraftingRecipeId)`
+#### `public RadiantQuestObjectiveState(string ObjectiveId, QuestTemplateObjectiveType ObjectiveType, string TargetSlotId, string Description, int RequiredCount, int CurrentCount, bool Optional, string? CraftingRecipeId, string? DeliveryItemId, int DeliveryQuantity, bool DeliveryGrantOnAccept, string? DeliverySource)`
 
 Mutable-style objective progress record inside a radiant quest instance.
 
@@ -5707,6 +5715,10 @@ Mutable-style objective progress record inside a radiant quest instance.
 - `CurrentCount` (`int`): Current progress count.
 - `Optional` (`bool`): Whether objective is optional for completion.
 - `CraftingRecipeId` (`string?`): Optional crafting recipe requirement.
+- `DeliveryItemId` (`string?`): Optional delivery cargo item id.
+- `DeliveryQuantity` (`int`): Delivery cargo quantity required/consumed.
+- `DeliveryGrantOnAccept` (`bool`): Whether the delivery cargo is granted on quest acceptance.
+- `DeliverySource` (`string?`): Delivery cargo model (courier, craft, buy, or hunt).
 
 ### Properties
 
@@ -5721,6 +5733,22 @@ Optional crafting recipe requirement.
 #### `public int CurrentCount { get; init; }`
 
 Current progress count.
+
+#### `public bool DeliveryGrantOnAccept { get; init; }`
+
+Whether the delivery cargo is granted on quest acceptance.
+
+#### `public string? DeliveryItemId { get; init; }`
+
+Optional delivery cargo item id.
+
+#### `public int DeliveryQuantity { get; init; }`
+
+Delivery cargo quantity required/consumed.
+
+#### `public string? DeliverySource { get; init; }`
+
+Delivery cargo model (courier, craft, buy, or hunt).
 
 #### `public string Description { get; init; }`
 
@@ -5756,7 +5784,7 @@ Structured result of applying a progress event to a radiant quest instance.
 
 ### Constructors
 
-#### `public RadiantQuestProgressResult(RadiantQuestInstance Instance, bool Changed, IReadOnlyList<string> Feedback, string? ConsumedItemId)`
+#### `public RadiantQuestProgressResult(RadiantQuestInstance Instance, bool Changed, IReadOnlyList<string> Feedback, string? ConsumedItemId, int ConsumedItemQuantity)`
 
 Structured result of applying a progress event to a radiant quest instance.
 
@@ -5766,6 +5794,7 @@ Structured result of applying a progress event to a radiant quest instance.
 - `Changed` (`bool`): Whether any objective progress or status changed.
 - `Feedback` (`IReadOnlyList<string>`): Human-readable progress messages.
 - `ConsumedItemId` (`string?`): Optional bound item delivered and consumed by this event.
+- `ConsumedItemQuantity` (`int`): Quantity of the consumed item.
 
 ### Properties
 
@@ -5776,6 +5805,10 @@ Whether any objective progress or status changed.
 #### `public string? ConsumedItemId { get; init; }`
 
 Optional bound item delivered and consumed by this event.
+
+#### `public int ConsumedItemQuantity { get; init; }`
+
+Quantity of the consumed item.
 
 #### `public IReadOnlyList<string> Feedback { get; init; }`
 

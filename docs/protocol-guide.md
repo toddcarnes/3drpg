@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 1`, `SchemaFingerprint = 226ccd65d00ab36bbcb94e854cb1c2c9081908242551845cd4fa4e45ed081f5c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 1`, `SchemaFingerprint = 1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`1`) + deterministic `SchemaFingerprint` (`226ccd65...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`1`) + deterministic `SchemaFingerprint` (`1e2364c5...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `226ccd65d00ab36bbcb94e854cb1c2c9081908242551845cd4fa4e45ed081f5c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -246,7 +246,7 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "bootstrap": 1,
   "kind": "hello",
   "protocolRevision": 1,
-  "schemaFingerprint": "226ccd65d00ab36bbcb94e854cb1c2c9081908242551845cd4fa4e45ed081f5c",
+  "schemaFingerprint": "1e2364c5232430bb47979e5ba63c4997e8ae36875d31f17abf07e4c97bde3a1c",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -1622,6 +1622,8 @@ Save slots are **owned by their `HostPlayerId` profile**. `ListSavesRequest` ret
 | `LastSaveWasAutosave` | Whether latest write was autosave. |
 | `Tag?` | Optional player tag/label (<=32 chars). |
 | `InUse` | True when a live session currently has this `SaveId` bound. |
+| `HasPreviousGeneration` | True when at least one older snapshot generation exists for backup/checkpoint recovery. |
+| `Generations` | Recoverable snapshot generation metadata (`SaveGenerationMessage`: index newest-first, created ticks, elapsed seconds, scene id, is-autosave); autosave pruning keeps the recent bounded autosave generations while preserving manual snapshots. |
 
 > Note: `GameRestoredEvent.CharacterCount` exists but the current handler leaves it at its default `0`; derive character count from the snapshot after restore if needed.
 
@@ -1632,6 +1634,8 @@ Save slots are **owned by their `HostPlayerId` profile**. `ListSavesRequest` ret
   - `AutoSaveStartedEvent { SaveId }`
   - `AutoSaveCompletedEvent { SaveId, UpdatedAtTicks }`
   - `SaveFailedEvent { Code, Message }` on failure
+- Autosave snapshot generations are retained (default 9 previous autosave generations plus current = 10 total) and older `is_autosave` snapshots are pruned; manual snapshots are never auto-deleted. Save As/manual snapshot slots write frozen snapshots without retargeting the active autosave slot (#142).
+- Legacy unowned/orphaned save files are hidden from owned lists and can be inspected/removed via `ListOrphanedSavesRequest`/`DeleteOrphanedSavesRequest`; deleting an owned slot also removes matching `backups/{saveId}.pre-mod-change-*` files.
 - Defeated state (`PartyDefeated` all active members dead) is **never persisted**: pending autosaves are cleared, dirty/periodic/flush/save operations skip writing, and manual `SaveGameRequest` returns `SaveFailedEvent { Code="party_defeated", ... }`. Disconnect/shutdown autosave flushes also skip if defeated. The latest pre-defeat checkpoint remains intact for retry/load flows.
 - Saving captures the full authoritative state including procedural runtime overlay (`WorldRuntime`), pending interrupted travel, tracked quest, world state, etc. Clients should never read/write save files directly.
 
@@ -1640,8 +1644,8 @@ Save slots are **owned by their `HostPlayerId` profile**. `ListSavesRequest` ret
 | Request | Fields | Response / behavior |
 |---|---|---|
 | `ListSavesRequest { PlayerId }` | | `SaveListResponse` with only saves owned by `PlayerId`; no error shape in handler (empty list if none). `InUse` computed against live sessions. |
-| `SaveGameRequest { PlayerId, SaveId, DisplayName, GameId, Tag? }` | `GameId` optionally selects session (if empty, finds caller's active session). `SaveId` empty uses the session's active save slot; non-empty targets that slot (creating/overwriting; rejected with `not_owner` if slot belongs to another player). `DisplayName` empty preserves current session display name; non-empty sets it. `Tag`: null preserves existing slot tag behavior; non-null trimmed max 32 chars sets tag (blank clears). | Host-only and must have session role **Player** (`not_host` otherwise; `session_not_found` if no active session). Reject `party_defeated`, `not_owner`, `invalid_tag`. Success: `SaveCompletedEvent { SaveId, DisplayName, ElapsedSeconds, UpdatedAtTicks, AutoSave=false }`. Failure: `SaveFailedEvent` with code (`session_not_found`, `not_host`, `party_defeated`, `not_owner`, `invalid_tag`, or lowercased SaveErrorCode: `unavailable`, `io`, `missingcontent`, ...). On success session's active SaveId/DisplayName update to target. |
-| `LoadGameRequest { PlayerId, SaveId, OverrideModPackIds?, ConfirmModChanges, ResumeAsLobby }` | `SaveId` required. `OverrideModPackIds` null = saved mods; provided list replaces active mods for load. If mods differ from saved list and `ConfirmModChanges=false`, returns `mod_changes_confirmation_required`. `ResumeAsLobby=true` returns a Resume Lobby (Section 7.5) instead of launching. | Failure `SaveFailedEvent`: `invalid_save_id`, `not_found` (slot missing), `not_owner`, `save_in_use`, `mod_changes_confirmation_required`, `pack_composition_failed`, lowercased load error (`notfound`, `corrupt`, `versiontoonew`, `missingcontent`, `migrationfailed`, `io`), `lobby_error`/lobby validation code if resume lobby fails. Success direct (`ResumeAsLobby=false`): `GameRestoredEvent { GameId, SaveId, ElapsedSeconds, SceneId?, Recovered, Warnings[] }` (CharacterCount default 0) and registers the restored session with requester as the only Player participant. Direct load is intended for solo/host resume; for co-op use Resume Lobby. `ResumeAsLobby=true` success: `LobbyStateUpdatedEvent` with Resume Lobby (`Settings.ResumeSaveId` set, `FriendsOrInvite`, etc.). |
+| `SaveGameRequest { PlayerId, SaveId, DisplayName, GameId, Tag? }` | `GameId` optionally selects session (if empty, finds caller's active session). `SaveId` empty uses the session's active save slot; non-empty targeting the active slot overwrites it; targeting a different slot (Save As / manual snapshot) writes a frozen snapshot copy without retargeting the active autosave slot (#142). `DisplayName` empty preserves current session display name; non-empty sets it. `Tag`: null preserves existing slot tag behavior; non-null trimmed max 32 chars sets tag (blank clears). | Host-only and must have session role **Player** (`not_host` otherwise; `session_not_found` if no active session). Reject `party_defeated`, `not_owner`, `invalid_tag`. Success: `SaveCompletedEvent { SaveId, DisplayName, ElapsedSeconds, UpdatedAtTicks, AutoSave=false }`. Failure: `SaveFailedEvent` with code (`session_not_found`, `not_host`, `party_defeated`, `not_owner`, `invalid_tag`, or lowercased SaveErrorCode: `unavailable`, `io`, `missingcontent`, ...). On success targeting the active slot updates session's active SaveId/DisplayName; Save As keeps the original active slot. |
+| `LoadGameRequest { PlayerId, SaveId, OverrideModPackIds?, ConfirmModChanges, ResumeAsLobby, UsePreviousGeneration, GenerationIndex }` | `SaveId` required. `OverrideModPackIds` null = saved mods; provided list replaces active mods for load. If mods differ from saved list and `ConfirmModChanges=false`, returns `mod_changes_confirmation_required`. `ResumeAsLobby=true` returns a Resume Lobby (Section 7.5) instead of launching. `GenerationIndex` selects a snapshot generation newest-first (0/latest default); `UsePreviousGeneration=true` is legacy alias for index 1. Older checkpoint generations require solo load (co-op resume rejects non-newest). | Failure `SaveFailedEvent`: `invalid_save_id`, `not_found` (slot missing), `not_owner`, `save_in_use`, `mod_changes_confirmation_required`, `pack_composition_failed`, lowercased load error (`notfound`, `corrupt`, `versiontoonew`, `missingcontent`, `migrationfailed`, `io`), `lobby_error`/lobby validation code if resume lobby fails. Success direct (`ResumeAsLobby=false`): `GameRestoredEvent { GameId, SaveId, ElapsedSeconds, SceneId?, Recovered, Warnings[] }` (CharacterCount default 0) and registers the restored session with requester as the only Player participant. Direct load is intended for solo/host resume; for co-op use Resume Lobby. `ResumeAsLobby=true` success: `LobbyStateUpdatedEvent` with Resume Lobby (`Settings.ResumeSaveId` set, `FriendsOrInvite`, etc.). |
 | `DeleteSaveRequest { PlayerId, SaveId, OverrideModPackIds?, ConfirmModChanges, ResumeAsLobby }` | Only `PlayerId`/`SaveId` used by handler; other keys exist on the DTO but are ignored for delete (they mirror load fields; do not rely on them). | Failure `SaveFailedEvent`: `invalid_save_id`, `not_found`, `not_owner`, `save_in_use`. Success: returns `SaveListResponse` of remaining owned saves (after deleting slot and its files). |
 | `RenameSaveRequest { PlayerId, SaveId, DisplayName }` | DisplayName trimmed 1–80 chars. | Failure `SaveFailedEvent`: `invalid_save_id`, `invalid_display_name`, `not_found`, `not_owner`, `io_error`. Success: `SaveSlotOperationResponse { Success=true, Message, Slot?, Saves[] }` with refreshed owned list; live sessions bound to the slot update display name. |
 | `TagSaveRequest { PlayerId, SaveId, Tag }` | Tag trimmed <=32 chars; blank clears to null. | Failure `SaveFailedEvent`: `invalid_save_id`, `invalid_tag`, `not_found`, `not_owner`, `io_error`. Success: `SaveSlotOperationResponse` with `Slot.Tag`/`Saves`. |
@@ -1665,10 +1669,10 @@ There are two chat systems: **lobby chat** (ephemeral pre-game + in-game lobby c
 
 | Request | Fields | Behavior / errors |
 |---|---|---|
-| `GameChatRequest` | `PlayerId`, `GameId`, `Channel`, `RecipientName?`, `Text` | Must be session participant (`game_not_found`). `System` sends rejected `chat_rejected` ("System messages are server-generated."). `Party`: Player role only; spectators rejected `chat_rejected` ("Spectators cannot send Party chat."). `Whisper`: resolves recipient display name case-insensitively among session participants; errors `whisper_target_not_found` (missing/empty), `whisper_target_ambiguous` (message lists matching names + id prefixes; send nothing), `whisper_self`, `whisper_blocked` (either direction social block; generic message). Text is sanitized (trim, remove control chars except `\n`/`\t`), max 500 chars; empty rejects; per-session/per-sender rate limit 20 messages per rolling minute (`chat_rejected` "Chat rate limit exceeded."). Success returns `GameChatMessageEvent` directly to sender. |
+| `GameChatRequest` | `PlayerId`, `GameId`, `Channel`, `RecipientName?`, `Text`, `LanguageId?` | Must be session participant (`game_not_found`). `System` sends rejected `chat_rejected` ("System messages are server-generated."). `Party`: Player role only; spectators rejected `chat_rejected` ("Spectators cannot send Party chat."). `Whisper`: resolves recipient display name case-insensitively among session participants; errors `whisper_target_not_found` (missing/empty), `whisper_target_ambiguous` (message lists matching names + id prefixes; send nothing), `whisper_self`, `whisper_blocked` (either direction social block; generic message). Text is sanitized (trim, remove control chars except `\n`/`\t`), max 500 chars; empty rejects; per-session/per-sender rate limit 20 messages per rolling minute (`chat_rejected` "Chat rate limit exceeded."). Optional `LanguageId` is validated against composed content (`language_unknown`) and sender's active owned character languages (`language_not_known`). Success returns `GameChatMessageEvent` directly to sender. |
 | `GetGameChatRequest { PlayerId, GameId }` | | Must be participant (`game_not_found`). Returns `GameChatHistoryResponse { Messages: GameChatMessageEvent[] }` with messages visible to viewer role/identity: System visible to all participants; Party visible only to Player-role viewers; Whisper visible only to sender or recipient. Chronological; capped at 200 messages. Empty if no history. |
 
-`GameChatMessageEvent` fields: `MessageId`, `GameId`, `SenderId`, `SenderName`, `SenderRole` int (`0 Player`, `1 Spectator`, `2 System`), `Channel` (`GameChatChannel` int), `RecipientId?`, `RecipientName?`, `Text`, `GameElapsedSeconds`, `TimestampUtcTicks`, `IsSystem`.
+`GameChatMessageEvent` fields: `MessageId`, `GameId`, `SenderId`, `SenderName`, `SenderRole` int (`0 Player`, `1 Spectator`, `2 System`), `Channel` (`GameChatChannel` int), `RecipientId?`, `RecipientName?`, `Text`, `GameElapsedSeconds`, `TimestampUtcTicks`, `IsSystem`, `LanguageId?`, `LanguageName?`. For language-tagged messages the server tailors each push/history copy per viewer: senders and knowers receive the original text; non-knowers receive an unintelligible notice without plaintext (`(you do not understand <Language>)`).
 
 Push routing for a successful `GameChatRequest`:
 
@@ -1677,7 +1681,7 @@ Push routing for a successful `GameChatRequest`:
 - Whisper: pushed only to the recipient's connections if they are a session participant; sender excluded (sender already got response).
 - System: server-authored notices are created by runtime events (presence join/leave/reconnect/kick/grace expiry, session notices) and pushed to **all** session participants including sender/spectators via `SessionEventProduced` (not triggered by client `GameChatRequest`).
 - Deduplicate by `MessageId` when merging history replay and pushed messages. The reference TUI marks unread for incoming Party/Whisper from others; system/history replay don't increment unread.
-- Chat is allowed while shared-time vote pending and for spectators (whisper only for sending; party history not visible to spectators? `GetVisibleHistory` uses viewerIsPlayer false -> Party hidden; Whisper where sender/recipient; System). `SetPresence`/`Ping` also allowed.
+- Language mode: set/clear with `/language <language id|off>` in TUI; `/p`, `/w`, or plain messages then carry `LanguageId`. Chat is allowed while shared-time vote pending and for spectators (whisper only for sending; party history not visible to spectators? `GetVisibleHistory` uses viewerIsPlayer false -> Party hidden; Whisper where sender/recipient; System). `SetPresence`/`Ping` also allowed.
 
 ### 16.2 Lobby chat (`LobbyChatRequest`)
 
@@ -1848,7 +1852,7 @@ Client-local codes (not sent by the server; surfaced as `ProtocolHandshakeExcept
 
 ## 18. Complete Request/Response Matrix
 
-All 104 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
+All 107 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
 
 ### 18.1 Connection, profiles, social, vault, repair
 
@@ -1857,6 +1861,7 @@ All 104 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `CreateProfileRequest` | `CreateProfileResponse` | `LobbyErrorEvent` (`invalid_username`, `invalid_password`, `username_taken`, `io`, fallback `invalid_profile`). |
 | `AuthenticateProfileRequest` | `ProfileAuthenticatedResponse` | `LobbyErrorEvent` (`invalid_credentials`, `io`). |
 | `SearchProfilesRequest` | `ProfileSearchResponse` | No runtime error path (empty query returns empty results). |
+| `UpdateDisplayNameRequest` | `UpdateDisplayNameResponse` | Returns `Success=false` with `Message`/unknown-profile error inside response (does not throw); username/friend tag remain unchanged. |
 | `SendFriendRequestMessage` | `FriendRequestReceivedEvent` | `LobbyErrorEvent` (`self_request`, `profile_not_found`, `already_friends`, `request_pending`, `request_cap`, `blocked`, fallback `friend_error`). |
 | `RespondFriendRequestMessage` | `FriendListUpdatedEvent` | `LobbyErrorEvent` (`request_not_found`, fallback `friend_error`). |
 | `RemoveFriendMessage` | `FriendListUpdatedEvent` | No structured error path. |
@@ -1919,7 +1924,7 @@ All 104 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 |---|---|---|
 | `GetGameSnapshotRequest` | `GameSnapshotResponse` | `LobbyErrorEvent` (`game_not_found`). |
 | `PingRequest` | `PingResponse` | `LobbyErrorEvent` (`game_not_found` if non-empty game id unauthorized). |
-| `GameChatRequest` | `GameChatMessageEvent` | `LobbyErrorEvent` (`game_not_found`, `chat_rejected`, `whisper_target_not_found`, `whisper_target_ambiguous`, `whisper_self`, `whisper_blocked`). |
+| `GameChatRequest` | `GameChatMessageEvent` | `LobbyErrorEvent` (`game_not_found`, `chat_rejected`, `whisper_target_not_found`, `whisper_target_ambiguous`, `whisper_self`, `whisper_blocked`, `language_unknown`, `language_not_known`). |
 | `GetGameChatRequest` | `GameChatHistoryResponse` | `LobbyErrorEvent` (`game_not_found`). |
 | `SetPresenceRequest` | `GamePresenceUpdatedEvent` | `LobbyErrorEvent` (`game_not_found`). |
 | `GetRunDiagnosticsRequest` | `RunDiagnosticsResponse` (`Success=true`) | `RunDiagnosticsResponse` (`Success=false`, `Code="game_not_found"`); pre-dispatch `LobbyErrorEvent` possible if other checks apply. |
@@ -2005,6 +2010,8 @@ All 104 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `RenameSaveRequest` | `SaveSlotOperationResponse` | `SaveFailedEvent` (`invalid_save_id`, `invalid_display_name`, `not_found`, `not_owner`, `io_error`). |
 | `TagSaveRequest` | `SaveSlotOperationResponse` | `SaveFailedEvent` (`invalid_save_id`, `invalid_tag`, `not_found`, `not_owner`, `io_error`). |
 | `DuplicateSaveRequest` | `SaveSlotOperationResponse` | `SaveFailedEvent` (`invalid_save_id`, `not_found`, `not_owner`, `save_in_use`, `corrupt`, `invalid_display_name`, lowercased duplicate error code). |
+| `ListOrphanedSavesRequest` | `OrphanedSavesResponse` | Lists unowned, non-live legacy/orphaned save files (`Files`, `TotalBytes`, `SavesDirectory`). |
+| `DeleteOrphanedSavesRequest` | `SaveSlotOperationResponse` | `SaveFailedEvent` (`confirmation_required` when `Confirm=false`); removes unowned non-live save files and returns refreshed owned list. |
 
 ---
 
@@ -2153,6 +2160,8 @@ These enums are not declared as `Engine.Protocol` enum types, but their integer 
 | 14 | `ReactionResponse` | Reaction window response |
 | 15 | `UseOption` | Use structured character option |
 | 16 | `EndTurn` | End turn |
+| 17 | `Flee` | Flee combat |
+| 18 | `OffhandAttack` | Two-weapon off-hand attack |
 
 #### `CombatTriggerKind`
 
@@ -2376,6 +2385,27 @@ Profile authenticated response.
 | 1 | `Username` | `string` | Username. |
 | 2 | `DisplayName` | `string` | Display name. |
 | 3 | `FriendTag` | `string` | Friend tag. |
+
+#### `UpdateDisplayNameRequest`
+
+Request updating the authenticated player's display name (login username is unchanged).
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `DisplayName` | `string` | The new display name. |
+
+#### `UpdateDisplayNameResponse`
+
+Response after updating a profile display name.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `Success` | `bool` | Whether the update succeeded. |
+| 1 | `DisplayName` | `string` | The persisted display name. |
+| 2 | `Message` | `string` | Human-readable result/error message. |
+| 3 | `Username` | `string` | Login username (unchanged). |
+| 4 | `FriendTag` | `string` | Friend tag (unchanged unless explicitly requested). |
 
 #### `VaultCharacterSummaryMessage`
 
@@ -4563,7 +4593,8 @@ Request a character bonus-action ability during combat.
 |---:|---|---|---|
 | 0 | `PlayerId` | `Guid` | Requesting player id. |
 | 1 | `GameId` | `Guid` | Game id. |
-| 2 | `Action` | `string` | Bonus action id (second-wind, cunning-dash, cunning-disengage, ...). |
+| 2 | `Action` | `string` | Bonus action id (second-wind, cunning-dash, cunning-disengage, offhand-attack, ...). |
+| 3 | `TargetId` | `Guid?` | Optional target combatant id for target-requiring bonus actions (offhand-attack). |
 
 #### `CombatCastSpellRequest`
 
@@ -5274,6 +5305,47 @@ Host request to load a save slot.
 | 2 | `OverrideModPackIds` | `string[]?` | Optional override mod pack ids (when adding or removing unreferenced mods). |
 | 3 | `ConfirmModChanges` | `bool` | Explicit host confirmation when modifying active mods on load. |
 | 4 | `ResumeAsLobby` | `bool` | Whether to open a Co-op Resume Lobby instead of launching immediately. |
+| 5 | `UsePreviousGeneration` | `bool` | Whether to restore the previous snapshot generation (pre-combat/checkpoint recovery). |
+| 6 | `GenerationIndex` | `int` | Zero-based snapshot generation index to load (0/newest = latest; older generations are checkpoints). |
+
+#### `SaveGenerationMessage`
+
+Metadata for one recoverable snapshot generation within a save slot.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `Index` | `int` | Zero-based generation index ordered newest first. |
+| 1 | `CreatedAtTicks` | `long` | Snapshot creation UTC ticks. |
+| 2 | `ElapsedSeconds` | `long` | Game-clock elapsed seconds captured in the snapshot. |
+| 3 | `SceneId` | `string?` | Current scene id captured in the snapshot. |
+| 4 | `IsAutosave` | `bool` | Whether this generation was written by an autosave. |
+
+#### `ListOrphanedSavesRequest`
+
+Request listing legacy/orphaned save files that are hidden from owned save lists.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+
+#### `OrphanedSavesResponse`
+
+Response describing legacy/orphaned save files present in the saves directory.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `Files` | `string[]` | Orphaned save file names. |
+| 1 | `TotalBytes` | `long` | Total size of orphaned save files in bytes. |
+| 2 | `SavesDirectory` | `string` | The saves directory path. |
+
+#### `DeleteOrphanedSavesRequest`
+
+Owner request to delete legacy/orphaned save files.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `Confirm` | `bool` | Explicit confirmation flag. |
 
 #### `ListSavesRequest`
 
@@ -5365,6 +5437,8 @@ Queryable save slot metadata message.
 | 20 | `LastSaveWasAutosave` | `bool` | Whether the last write to this slot was an autosave. |
 | 21 | `Tag` | `string?` | Optional player tag/label for the slot. |
 | 22 | `InUse` | `bool` | Whether this slot is currently bound to a live session. |
+| 23 | `HasPreviousGeneration` | `bool` | Whether this slot has a previous snapshot generation available for recovery. |
+| 24 | `Generations` | `SaveGenerationMessage[]` | Recoverable snapshot generations for this slot, newest first. |
 
 #### `SaveListResponse`
 
@@ -5439,6 +5513,7 @@ Request sending an in-game chat message.
 | 2 | `Channel` | `GameChatChannel` | Target channel. |
 | 3 | `RecipientName` | `string?` | Whisper recipient display name when Channel is Whisper. |
 | 4 | `Text` | `string` | Message text. |
+| 5 | `LanguageId` | `string?` | Optional in-character language id; recipients who do not know it see an unintelligible notice. |
 
 #### `GameChatMessageEvent`
 
@@ -5458,6 +5533,8 @@ Stamped in-game chat message event.
 | 9 | `GameElapsedSeconds` | `long` | Game elapsed seconds. |
 | 10 | `TimestampUtcTicks` | `long` | Server UTC timestamp ticks. |
 | 11 | `IsSystem` | `bool` | Whether this is a server-authored system notice. |
+| 12 | `LanguageId` | `string?` | Optional language id used for this message. |
+| 13 | `LanguageName` | `string?` | Optional display name of the language used for this message. |
 
 #### `GetGameChatRequest`
 

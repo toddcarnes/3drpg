@@ -13,6 +13,7 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`CharacterAuditReport`](#characterauditreport) - public sealed record
 - [`CharacterAuditRules`](#characterauditrules) - public static class
 - [`CharacterCreationRules`](#charactercreationrules) - public static class
+- [`CharacterEffectContentValidator`](#charactereffectcontentvalidator) - public static class
 - [`CharacterEffectModifiers`](#charactereffectmodifiers) - public sealed record
 - [`CharacterEffectRules`](#charactereffectrules) - public static class
 - [`CharacterRepairChoice`](#characterrepairchoice) - public sealed record
@@ -150,8 +151,10 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`TravelPace`](#travelpace) - enum
 - [`TravelPaceEffects`](#travelpaceeffects) - public sealed record
 - [`TravelPaceRates`](#travelpacerates) - public sealed record
+- [`UnarmoredDefenseRule`](#unarmoreddefenserule) - public sealed record
 - [`UnlockedFeature`](#unlockedfeature) - public sealed record
 - [`VisibilityResult`](#visibilityresult) - public sealed record
+- [`WeaponDamageDieMinimumRule`](#weapondamagedieminimumrule) - public sealed record
 - [`WeaponHitBonusRule`](#weaponhitbonusrule) - public sealed record
 - [`WildernessDropInResult`](#wildernessdropinresult) - public sealed record
 
@@ -450,6 +453,25 @@ Rolls 4d6-drop-lowest base ability scores for all six abilities deterministicall
 
 **Returns:** Rolled base scores and updated RNG state.
 
+## `CharacterEffectContentValidator`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public static class`
+
+Validates character-facing effect tokens (class/subclass features, backgrounds, feats, species traits, and option definitions) against the engine's recognized token catalog (audit #114, ADR 0041).
+
+### Methods
+
+#### `public static IReadOnlyList<string> Validate(GameContent content)`
+
+Validates all character-facing effect tokens in loaded content.
+
+**Parameters:**
+
+- `content` (`GameContent`): Composed game content.
+
+**Returns:** Validation errors; empty when every token is recognized.
+
 ## `CharacterEffectModifiers`
 
 - **Assembly:** `Engine.Core`
@@ -568,9 +590,17 @@ Gets damage immunities.
 
 Gets initiative bonus.
 
+#### `public bool InitiativeProficiency { get; init; }`
+
+Gets whether proficiency bonus is added to initiative rolls (Alert).
+
 #### `public IReadOnlyList<string> InnateSpells { get; init; }`
 
 Gets spell ids granted as innate/at-will casts.
+
+#### `public bool LightWeaponBonusAttackAbilityDamage { get; init; }`
+
+Gets whether Light-weapon bonus attacks add ability modifier to damage (Two-Weapon Fighting).
 
 #### `public IReadOnlySet<string> MaximizeTempHpSpells { get; init; }`
 
@@ -656,6 +686,10 @@ Gets whether swim speed equals base walking speed.
 
 Gets truesight range in feet.
 
+#### `public IReadOnlyList<UnarmoredDefenseRule> UnarmoredDefenseRules { get; init; }`
+
+Gets unarmored-defense AC candidates derived from class features.
+
 #### `public IReadOnlyList<string> UnrecognizedEffects { get; init; }`
 
 Gets unrecognized effect tokens (forward-compatible diagnostics).
@@ -663,6 +697,14 @@ Gets unrecognized effect tokens (forward-compatible diagnostics).
 #### `public bool WaterBreathing { get; init; }`
 
 Gets whether the character can breathe underwater.
+
+#### `public IReadOnlyList<WeaponDamageDieMinimumRule> WeaponDamageDieMinimums { get; init; }`
+
+Gets weapon damage-die minimum rules (Great Weapon Fighting).
+
+#### `public bool WeaponDamageReroll { get; init; }`
+
+Gets whether once-per-turn weapon damage dice reroll is available (Savage Attacker).
 
 #### `public IReadOnlyList<WeaponHitBonusRule> WeaponHitBonuses { get; init; }`
 
@@ -3592,7 +3634,7 @@ Gets equipment slots an item is allowed to occupy.
 
 **Returns:** Allowed slots.
 
-#### `public static int GetArmorClass(InventoryState inventory, IReadOnlyDictionary<string, ItemDefinition> items, AbilityScores abilities)`
+#### `public static int GetArmorClass(InventoryState inventory, IReadOnlyDictionary<string, ItemDefinition> items, AbilityScores abilities, IReadOnlyList<UnarmoredDefenseRule>? unarmoredDefense)`
 
 Computes armor class from equipped armor, shield, Dexterity, and active item modifiers.
 
@@ -3601,6 +3643,7 @@ Computes armor class from equipped armor, shield, Dexterity, and active item mod
 - `inventory` (`InventoryState`): Inventory to query.
 - `items` (`IReadOnlyDictionary<string, ItemDefinition>`): Item content catalog.
 - `abilities` (`AbilityScores`): Character ability scores.
+- `unarmoredDefense` (`IReadOnlyList<UnarmoredDefenseRule>?`): Optional unarmored-defense AC calculation rules.
 
 **Returns:** Armor Class.
 
@@ -9548,6 +9591,35 @@ Miles per 8-hour travel day.
 
 Miles per hour.
 
+## `UnarmoredDefenseRule`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<UnarmoredDefenseRule>`
+
+Unarmored Defense AC calculation rule (10 + Dexterity + Ability modifier).
+
+### Constructors
+
+#### `public UnarmoredDefenseRule(Ability Ability, bool AllowsShield)`
+
+Unarmored Defense AC calculation rule (10 + Dexterity + Ability modifier).
+
+**Parameters:**
+
+- `Ability` (`Ability`): Secondary ability modifier added to the base AC.
+- `AllowsShield` (`bool`): Whether the rule remains usable while wielding a shield.
+
+### Properties
+
+#### `public Ability Ability { get; init; }`
+
+Secondary ability modifier added to the base AC.
+
+#### `public bool AllowsShield { get; init; }`
+
+Whether the rule remains usable while wielding a shield.
+
 ## `UnlockedFeature`
 
 - **Assembly:** `Engine.Core`
@@ -9631,6 +9703,35 @@ Whether the target is lightly obscured.
 
 Whether physical line of sight is unobstructed.
 
+## `WeaponDamageDieMinimumRule`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<WeaponDamageDieMinimumRule>`
+
+Weapon damage die floor rule (for example Great Weapon Fighting treats 1-2 as 3).
+
+### Constructors
+
+#### `public WeaponDamageDieMinimumRule(int Minimum, string Scope)`
+
+Weapon damage die floor rule (for example Great Weapon Fighting treats 1-2 as 3).
+
+**Parameters:**
+
+- `Minimum` (`int`): Minimum value for each weapon damage die.
+- `Scope` (`string`): Scope token such as `two-handed-melee`.
+
+### Properties
+
+#### `public int Minimum { get; init; }`
+
+Minimum value for each weapon damage die.
+
+#### `public string Scope { get; init; }`
+
+Scope token such as `two-handed-melee`.
+
 ## `WeaponHitBonusRule`
 
 - **Assembly:** `Engine.Core`
@@ -9641,7 +9742,7 @@ Structured weapon-hit extra damage rule.
 
 ### Constructors
 
-#### `public WeaponHitBonusRule(string Id, string Dice, IReadOnlyList<DamageType> DamageTypes, bool OncePerTurn, bool TargetMissingHpOnly, bool PactWeaponOnly, bool WeaponOrBeastOnly)`
+#### `public WeaponHitBonusRule(string Id, string Dice, IReadOnlyList<DamageType> DamageTypes, bool OncePerTurn, bool TargetMissingHpOnly, bool PactWeaponOnly, bool WeaponOrBeastOnly, bool SneakAttackOnly)`
 
 Structured weapon-hit extra damage rule.
 
@@ -9654,6 +9755,7 @@ Structured weapon-hit extra damage rule.
 - `TargetMissingHpOnly` (`bool`): Whether target must be missing HP.
 - `PactWeaponOnly` (`bool`): Whether pact weapon required.
 - `WeaponOrBeastOnly` (`bool`): Whether weapon or beast-form attack required.
+- `SneakAttackOnly` (`bool`): Whether this rule requires Sneak Attack eligibility (Finesse/Ranged weapon; Advantage or adjacent ally; no Disadvantage).
 
 ### Properties
 
@@ -9676,6 +9778,10 @@ Whether usable only once per turn.
 #### `public bool PactWeaponOnly { get; init; }`
 
 Whether pact weapon required.
+
+#### `public bool SneakAttackOnly { get; init; }`
+
+Whether this rule requires Sneak Attack eligibility (Finesse/Ranged weapon; Advantage or adjacent ally; no Disadvantage).
 
 #### `public bool TargetMissingHpOnly { get; init; }`
 

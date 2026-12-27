@@ -33,6 +33,7 @@ Generated from XML documentation in `Engine.Server.xml`. Do not edit by hand.
 - [`PresenceEntry`](#presenceentry) - public sealed record
 - [`QuestRuntimeEntry`](#questruntimeentry) - public sealed class
 - [`SaveErrorCode`](#saveerrorcode) - enum
+- [`SaveGenerationMetadata`](#savegenerationmetadata) - public sealed record
 - [`SaveJournalEntry`](#savejournalentry) - public sealed record
 - [`SaveLoadOutcome`](#saveloadoutcome) - public sealed record
 - [`SaveManager`](#savemanager) - public sealed class
@@ -730,6 +731,18 @@ Registers a started game session in the runtime registry.
 
 - `session` (`GameSession`): Session to register.
 
+#### `public GameChatMessageEvent TailorGameChatMessage(Guid gameId, Guid viewerId, GameChatMessageEvent message)`
+
+Returns a viewer-specific copy of a game chat message with language content hidden when unknown.
+
+**Parameters:**
+
+- `gameId` (`Guid`): Game id.
+- `viewerId` (`Guid`): Viewer player id.
+- `message` (`GameChatMessageEvent`): Canonical chat message.
+
+**Returns:** Message safe to show to the viewer.
+
 #### `public SessionWorldRuntime? TryGetWorldRuntime(Guid gameId)`
 
 Gets the attached session world runtime for a game when one exists.
@@ -803,6 +816,10 @@ Gets or sets the immutable composed GameContent for this session.
 #### `public Guid? HostPlayerId { get; set; }`
 
 Gets or sets host player id for this session.
+
+#### `public bool MilestoneLeveling { get; set; }`
+
+Gets or sets whether host-awarded milestone leveling is enabled for this session.
 
 #### `public IReadOnlyList<string> ModPackIds { get; set; }`
 
@@ -2048,6 +2065,55 @@ I/O or SQLite failure.
 
 Persistence is intentionally unavailable for the current state (for example a defeated party).
 
+## `SaveGenerationMetadata`
+
+- **Assembly:** `Engine.Server`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<SaveGenerationMetadata>`
+
+Metadata for one recoverable snapshot generation within a save slot.
+
+### Constructors
+
+#### `public SaveGenerationMetadata(int Index, long Generation, DateTime CreatedAtUtc, long ElapsedSeconds, string? SceneId, bool IsAutosave)`
+
+Metadata for one recoverable snapshot generation within a save slot.
+
+**Parameters:**
+
+- `Index` (`int`): Zero-based generation index ordered newest first.
+- `Generation` (`long`): Monotonic snapshot generation number.
+- `CreatedAtUtc` (`DateTime`): Snapshot creation time in UTC.
+- `ElapsedSeconds` (`long`): Game-clock elapsed seconds captured in the snapshot.
+- `SceneId` (`string?`): Current scene id captured in the snapshot.
+- `IsAutosave` (`bool`): Whether this generation was written by an autosave.
+
+### Properties
+
+#### `public DateTime CreatedAtUtc { get; init; }`
+
+Snapshot creation time in UTC.
+
+#### `public long ElapsedSeconds { get; init; }`
+
+Game-clock elapsed seconds captured in the snapshot.
+
+#### `public long Generation { get; init; }`
+
+Monotonic snapshot generation number.
+
+#### `public int Index { get; init; }`
+
+Zero-based generation index ordered newest first.
+
+#### `public bool IsAutosave { get; init; }`
+
+Whether this generation was written by an autosave.
+
+#### `public string? SceneId { get; init; }`
+
+Current scene id captured in the snapshot.
+
 ## `SaveJournalEntry`
 
 - **Assembly:** `Engine.Server`
@@ -2169,7 +2235,7 @@ Initializes a new instance of the `SaveManager` class.
 
 - `savesDirectory` (`string`): Directory containing SQLite save files.
 - `content` (`GameContent?`): Optional loaded content for reference validation on save/load.
-- `backupRetention` (`int`): Number of previous generations retained in addition to current (default 1).
+- `backupRetention` (`int`): Number of previous generations retained in addition to current (default 9, keeping 10 recent checkpoints).
 - `maxJournalEntries` (`int`): Maximum journal rows retained per save.
 - `upcasters` (`IEnumerable<ISaveUpcaster>?`): Optional snapshot upcasters for older schema versions.
 - `compressSnapshots` (`bool`): Whether snapshot payloads are GZip compressed.
@@ -2228,6 +2294,28 @@ Duplicates a save slot into a new slot file, copying the latest snapshot and met
 
 **Returns:** Save result containing metadata for the copy.
 
+#### `public Task<bool> HasPreviousGenerationAsync(string saveId, CancellationToken cancellationToken)`
+
+Returns whether a save slot has a previous snapshot generation available for recovery.
+
+**Parameters:**
+
+- `saveId` (`string`): Save slot id.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** True when at least one older snapshot generation exists.
+
+#### `public Task<IReadOnlyList<SaveGenerationMetadata>> ListGenerationsAsync(string saveId, CancellationToken cancellationToken)`
+
+Lists recoverable snapshot generations for a save slot, newest first.
+
+**Parameters:**
+
+- `saveId` (`string`): Save slot id.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** Generation metadata ordered newest first.
+
 #### `public Task<IReadOnlyList<SaveMetadata>> ListSavesAsync(CancellationToken cancellationToken)`
 
 _Documentation inherited from a base type or interface._
@@ -2255,6 +2343,31 @@ Explicitly loads the previous generation backup snapshot for a save slot.
 **Parameters:**
 
 - `saveId` (`string`): Save slot id.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** Load outcome.
+
+#### `public Task<SaveLoadOutcome> LoadBackupAsync(string saveId, GameContent contentOverride, CancellationToken cancellationToken)`
+
+Explicitly loads the previous generation backup snapshot for a save slot using explicit session content.
+
+**Parameters:**
+
+- `saveId` (`string`): Save slot id.
+- `contentOverride` (`GameContent`): Session composed content.
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** Load outcome.
+
+#### `public Task<SaveLoadOutcome> LoadGenerationAsync(string saveId, int generationIndex, GameContent? contentOverride, CancellationToken cancellationToken)`
+
+Loads a specific snapshot generation for a save slot (0 = newest, 1 = one checkpoint older, ...).
+
+**Parameters:**
+
+- `saveId` (`string`): Save slot id.
+- `generationIndex` (`int`): Zero-based generation index ordered newest first.
+- `contentOverride` (`GameContent?`): Optional composed session content.
 - `cancellationToken` (`CancellationToken`): Cancellation token.
 
 **Returns:** Load outcome.
@@ -3431,6 +3544,18 @@ Removes a block relationship.
 - `cancellationToken` (`CancellationToken`): Cancellation token.
 
 **Returns:** True when removed.
+
+#### `public Task<SocialOperationResult> UpdateDisplayNameAsync(Guid playerId, string displayName, CancellationToken cancellationToken)`
+
+Updates a profile's display name while preserving login username and friend tag.
+
+**Parameters:**
+
+- `playerId` (`Guid`): Profile/player id.
+- `displayName` (`string`): New display name (trimmed, 1-32 printable characters).
+- `cancellationToken` (`CancellationToken`): Cancellation token.
+
+**Returns:** Updated profile result.
 
 ## `StoragePathSettings`
 

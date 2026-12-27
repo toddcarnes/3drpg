@@ -44,6 +44,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`CreationStartRequest`](#creationstartrequest) - public sealed class
 - [`CreationStepResponse`](#creationstepresponse) - public sealed class
 - [`CreationWeaponAttackMessage`](#creationweaponattackmessage) - public sealed class
+- [`DeleteOrphanedSavesRequest`](#deleteorphanedsavesrequest) - public sealed class
 - [`DeleteSaveRequest`](#deletesaverequest) - public sealed class
 - [`DeleteVaultCharacterRequest`](#deletevaultcharacterrequest) - public sealed class
 - [`DialogueChoiceMessage`](#dialoguechoicemessage) - public sealed class
@@ -153,6 +154,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`ListContentPacksRequest`](#listcontentpacksrequest) - public sealed class
 - [`ListContentPacksResponse`](#listcontentpacksresponse) - public sealed class
 - [`ListFriendsRequest`](#listfriendsrequest) - public sealed class
+- [`ListOrphanedSavesRequest`](#listorphanedsavesrequest) - public sealed class
 - [`ListPendingFriendRequestsRequest`](#listpendingfriendrequestsrequest) - public sealed class
 - [`ListPublicLobbiesRequest`](#listpubliclobbiesrequest) - public sealed class
 - [`ListSavesRequest`](#listsavesrequest) - public sealed class
@@ -174,6 +176,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`MerchantStockItemMessage`](#merchantstockitemmessage) - public sealed class
 - [`MerchantTradeRequest`](#merchanttraderequest) - public sealed class
 - [`MessageFraming`](#messageframing) - public static class
+- [`OrphanedSavesResponse`](#orphanedsavesresponse) - public sealed class
 - [`OverlandAbandonTravelRequest`](#overlandabandontravelrequest) - public sealed class
 - [`OverlandActionResponse`](#overlandactionresponse) - public sealed class
 - [`OverlandContinueTravelRequest`](#overlandcontinuetravelrequest) - public sealed class
@@ -230,6 +233,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`SaveCompletedEvent`](#savecompletedevent) - public sealed class
 - [`SaveFailedEvent`](#savefailedevent) - public sealed class
 - [`SaveGameRequest`](#savegamerequest) - public sealed class
+- [`SaveGenerationMessage`](#savegenerationmessage) - public sealed class
 - [`SaveListResponse`](#savelistresponse) - public sealed class
 - [`SaveSlotMessage`](#saveslotmessage) - public sealed class
 - [`SaveSlotOperationResponse`](#saveslotoperationresponse) - public sealed class
@@ -257,6 +261,8 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`UnequipInventoryItemRequest`](#unequipinventoryitemrequest) - public sealed class
 - [`UninstallContentPackRequest`](#uninstallcontentpackrequest) - public sealed class
 - [`UninstallContentPackResponse`](#uninstallcontentpackresponse) - public sealed class
+- [`UpdateDisplayNameRequest`](#updatedisplaynamerequest) - public sealed class
+- [`UpdateDisplayNameResponse`](#updatedisplaynameresponse) - public sealed class
 - [`UpdateLobbySettingsRequest`](#updatelobbysettingsrequest) - public sealed class
 - [`UseCharacterOptionRequest`](#usecharacteroptionrequest) - public sealed class
 - [`UseItemRequest`](#useitemrequest) - public sealed class
@@ -690,7 +696,7 @@ Request a character bonus-action ability during combat.
 
 #### `public string Action { get; set; }`
 
-Gets or sets bonus action id (second-wind, cunning-dash, cunning-disengage, ...).
+Gets or sets bonus action id (second-wind, cunning-dash, cunning-disengage, offhand-attack, ...).
 
 #### `public Guid GameId { get; set; }`
 
@@ -699,6 +705,10 @@ Gets or sets game id.
 #### `public Guid PlayerId { get; set; }`
 
 Gets or sets requesting player id.
+
+#### `public Guid? TargetId { get; set; }`
+
+Gets or sets optional target combatant id for target-requiring bonus actions (offhand-attack).
 
 ## `CombatCastSpellRequest`
 
@@ -1769,6 +1779,27 @@ Gets or sets whether the character is proficient with the weapon.
 #### `public string WeaponName { get; set; }`
 
 Gets or sets weapon display name.
+
+## `DeleteOrphanedSavesRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Owner request to delete legacy/orphaned save files.
+
+### Constructors
+
+#### `public DeleteOrphanedSavesRequest()`
+
+### Properties
+
+#### `public bool Confirm { get; set; }`
+
+Gets or sets explicit confirmation flag.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
 
 ## `DeleteSaveRequest`
 
@@ -3093,6 +3124,14 @@ Gets or sets game id.
 
 Gets or sets whether this is a server-authored system notice.
 
+#### `public string? LanguageId { get; set; }`
+
+Gets or sets optional language id used for this message.
+
+#### `public string? LanguageName { get; set; }`
+
+Gets or sets optional display name of the language used for this message.
+
 #### `public Guid MessageId { get; set; }`
 
 Gets or sets unique message id.
@@ -3145,6 +3184,10 @@ Gets or sets target channel.
 #### `public Guid GameId { get; set; }`
 
 Gets or sets game id.
+
+#### `public string? LanguageId { get; set; }`
+
+Gets or sets optional in-character language id; recipients who do not know it see an unintelligible notice.
 
 #### `public Guid PlayerId { get; set; }`
 
@@ -6369,6 +6412,23 @@ Request listing friends and friend-visible presence.
 
 Gets or sets player id.
 
+## `ListOrphanedSavesRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request listing legacy/orphaned save files that are hidden from owned save lists.
+
+### Constructors
+
+#### `public ListOrphanedSavesRequest()`
+
+### Properties
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
 ## `ListPendingFriendRequestsRequest`
 
 - **Assembly:** `Engine.Protocol`
@@ -6454,6 +6514,10 @@ Host request to load a save slot.
 
 Gets or sets explicit host confirmation when modifying active mods on load.
 
+#### `public int GenerationIndex { get; set; }`
+
+Gets or sets the zero-based snapshot generation index to load (0/newest = latest; older generations are checkpoints).
+
 #### `public string[]? OverrideModPackIds { get; set; }`
 
 Gets or sets optional override mod pack ids (when adding or removing unreferenced mods).
@@ -6469,6 +6533,10 @@ Gets or sets whether to open a Co-op Resume Lobby instead of launching immediate
 #### `public string SaveId { get; set; }`
 
 Gets or sets save slot id.
+
+#### `public bool UsePreviousGeneration { get; set; }`
+
+Gets or sets whether to restore the previous snapshot generation (pre-combat/checkpoint recovery).
 
 ## `LobbyChatMessageEvent`
 
@@ -7106,6 +7174,31 @@ Writes one length-prefixed frame to a stream.
 #### `public const int DefaultMaxFrameBytes = 71303168`
 
 Default maximum accepted frame size (68 MiB, allowing 64 MiB content-pack/export payloads plus envelope overhead).
+
+## `OrphanedSavesResponse`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Response describing legacy/orphaned save files present in the saves directory.
+
+### Constructors
+
+#### `public OrphanedSavesResponse()`
+
+### Properties
+
+#### `public string[] Files { get; set; }`
+
+Gets or sets orphaned save file names.
+
+#### `public string SavesDirectory { get; set; }`
+
+Gets or sets the saves directory path.
+
+#### `public long TotalBytes { get; set; }`
+
+Gets or sets total size of orphaned save files in bytes.
 
 ## `OverlandAbandonTravelRequest`
 
@@ -9204,6 +9297,39 @@ Gets or sets save slot id.
 
 Gets or sets optional player tag for the saved slot (null preserves an existing tag, blank clears it for a new/selected slot).
 
+## `SaveGenerationMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Metadata for one recoverable snapshot generation within a save slot.
+
+### Constructors
+
+#### `public SaveGenerationMessage()`
+
+### Properties
+
+#### `public long CreatedAtTicks { get; set; }`
+
+Gets or sets snapshot creation UTC ticks.
+
+#### `public long ElapsedSeconds { get; set; }`
+
+Gets or sets game-clock elapsed seconds captured in the snapshot.
+
+#### `public int Index { get; set; }`
+
+Gets or sets zero-based generation index ordered newest first.
+
+#### `public bool IsAutosave { get; set; }`
+
+Gets or sets whether this generation was written by an autosave.
+
+#### `public string? SceneId { get; set; }`
+
+Gets or sets current scene id captured in the snapshot.
+
 ## `SaveListResponse`
 
 - **Assembly:** `Engine.Protocol`
@@ -9265,6 +9391,14 @@ Gets or sets elapsed game seconds.
 #### `public Guid GameId { get; set; }`
 
 Gets or sets game id.
+
+#### `public SaveGenerationMessage[] Generations { get; set; }`
+
+Gets or sets recoverable snapshot generations for this slot, newest first.
+
+#### `public bool HasPreviousGeneration { get; set; }`
+
+Gets or sets whether this slot has a previous snapshot generation available for recovery.
 
 #### `public Guid? HostPlayerId { get; set; }`
 
@@ -10063,6 +10197,60 @@ Gets or sets save ids that reference this pack.
 #### `public bool Success { get; set; }`
 
 Gets or sets whether uninstall succeeded.
+
+## `UpdateDisplayNameRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request updating the authenticated player's display name (login username is unchanged).
+
+### Constructors
+
+#### `public UpdateDisplayNameRequest()`
+
+### Properties
+
+#### `public string DisplayName { get; set; }`
+
+Gets or sets the new display name.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+## `UpdateDisplayNameResponse`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Response after updating a profile display name.
+
+### Constructors
+
+#### `public UpdateDisplayNameResponse()`
+
+### Properties
+
+#### `public string DisplayName { get; set; }`
+
+Gets or sets the persisted display name.
+
+#### `public string FriendTag { get; set; }`
+
+Gets or sets friend tag (unchanged unless explicitly requested).
+
+#### `public string Message { get; set; }`
+
+Gets or sets human-readable result/error message.
+
+#### `public bool Success { get; set; }`
+
+Gets or sets whether the update succeeded.
+
+#### `public string Username { get; set; }`
+
+Gets or sets login username (unchanged).
 
 ## `UpdateLobbySettingsRequest`
 

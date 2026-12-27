@@ -44,3 +44,7 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0038](0038-localization-and-srd-content-completeness-scope.md) | Localization & SRD Content Completeness Scope |
 | [0039](0039-product-versioning-and-component-release-streams.md) | Product Versioning & Component Release Streams |
 | [0040](0040-post-1.0-compatibility-and-breaking-change-policy.md) | Post-1.0 Compatibility & Breaking Change Policy |
+| [0041](0041-character-mechanics-audit-and-effect-token-validation.md) | Character Mechanics Audit, Effect-Token Validation & Deferred Abilities |
+| [0042](0042-ambient-npc-variety-and-schedules.md) | Ambient NPC Variety, Schedules & Wandering Scope |
+| [0043](0043-language-gameplay-and-language-mode-chat.md) | Language Gameplay & In-Character Chat Language Mode |
+| [0044](0044-radiant-delivery-cargo-obtainability-and-proximity.md) | Radiant Delivery Cargo, Obtainability & Proximity |
