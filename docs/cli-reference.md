@@ -52,7 +52,7 @@ UI.TUI [options]
 | `--host <host>` | `127.0.0.1` | Hostname or IP address of the `Engine.Server` to connect to. |
 | `--port <port>` | `7777` | TCP port of the `Engine.Server`. |
 | `--no-auto-server` | Auto-start enabled | Prevent `UI.TUI` from automatically launching a local standalone `Engine.Server` when connecting to loopback and no server is listening. |
-| `--server-path <path>` | Co-located server | Path to an `Engine.Server` executable, `Engine.Server.dll`, or directory containing either, used for local auto-start. When omitted, `UI.TUI` only looks next to its own executable; it never searches repository or build-output paths. |
+| `--server-path <path>` | `THREEDRPG_SERVER_PATH`, then co-located server | Path to an `Engine.Server` executable, `Engine.Server.dll`, or directory containing either, used for local auto-start. Precedence: `--server-path`, then the `THREEDRPG_SERVER_PATH` environment variable, then `Engine.Server(.exe)`/`Engine.Server.dll` next to the `UI.TUI` executable. `UI.TUI` never searches repository or build-output paths. |
 | `--content <path>` | Server auto-detect | Built-in `Content/` directory forwarded to the auto-started local `Engine.Server`. When omitted, the server uses its own content auto-detection. |
 | `--saves <path>` | Server default | Saves directory forwarded to the auto-started local `Engine.Server`. |
 | `--profiles <path>` | Server default | `profiles.db` path forwarded to the auto-started local `Engine.Server`. |
@@ -63,7 +63,7 @@ UI.TUI [options]
 
 ### Examples
 
-Auto-start only happens when connecting to a loopback host and no server is listening, so remote/co-op clients do not need a local `Engine.Server` installation. If no co-located server is found, pass `--server-path` or start the server manually.
+Auto-start only happens when connecting to a loopback host and no server is listening, so remote/co-op clients do not need a local `Engine.Server` installation. If no local server can be located from `--server-path`, `THREEDRPG_SERVER_PATH`, or the client directory, the main menu only offers **Join Co-op Game** (LAN/Tailscale or any existing server), **Set Server Path**, and non-connection items; no local Solo/Host/Load options are shown.
 
 ```bash
 # Play locally (auto-starts a co-located Engine.Server next to UI.TUI if needed)
@@ -71,6 +71,10 @@ UI.TUI
 
 # Play locally with Engine.Server installed elsewhere
 UI.TUI --server-path D:\Games\3drpg\server\Engine.Server.exe
+
+# Or configure the server location once for the environment
+$env:THREEDRPG_SERVER_PATH = "D:\Games\3drpg\server\Engine.Server.exe"
+UI.TUI
 
 # Join a friend's co-op server (client-only install; no local server needed)
 UI.TUI --host 100.64.0.12 --port 7777 --no-auto-server

@@ -116,7 +116,7 @@ internal static class Program
         Console.WriteLine("  --port <port>          Server TCP port (default: 7777).");
         Console.WriteLine("  --no-auto-server       Do not auto-start a local Engine.Server when none is listening.");
         Console.WriteLine("  --server-path <path>   Engine.Server executable, .dll, or containing directory for local auto-start");
-        Console.WriteLine("                         (default: look next to the UI.TUI executable).");
+        Console.WriteLine("                         (default: THREEDRPG_SERVER_PATH, then co-located next to UI.TUI).");
         Console.WriteLine("  --content <path>       Built-in Content/ directory forwarded to auto-started local server (default: server auto-detect).");
         Console.WriteLine("  --saves <path>         Saves directory forwarded to auto-started local server.");
         Console.WriteLine("  --profiles <path>      profiles.db path forwarded to auto-started local server.");
@@ -929,14 +929,23 @@ internal sealed class TuiApplication
                 this.PersistSettings();
             }
 
-            var mainMenu = new List<string> { "Continue", "Play Solo", "Load / Resume Game Save", "Join Co-op Game", "Host Co-op Game" };
-            if (this.currentLobby is not null)
+            var isConnectedAndSignedIn = this.client.IsConnected && this.playerId is not null;
+            string? localServerError = null;
+            var localServerAvailable = this.localServer is not null && this.localServer.CanLocateLocalServer(out localServerError);
+            if (!isConnectedAndSignedIn && !localServerAvailable)
             {
-                mainMenu.Add("Return to Current Lobby");
+                AnsiConsole.MarkupLine("[yellow]No local Engine.Server found. Join a LAN/Tailscale co-op server, or choose 'Set Server Path' to point at Engine.Server.[/]");
+                if (!string.IsNullOrWhiteSpace(this.localServer?.ServerPath) && !string.IsNullOrWhiteSpace(localServerError))
+                {
+                    AnsiConsole.MarkupLine($"[yellow]{Markup.Escape(localServerError)}[/]");
+                }
             }
 
-            mainMenu.AddRange(new[] { "Character Vault", "Campaigns & Mods", "Friends", "Edit Display Name", "Help & Controls", "Settings", "Quit" });
-            var isConnectedAndSignedIn = this.client.IsConnected && this.playerId is not null;
+            var mainMenu = TuiMainMenuPolicy.BuildMainMenu(
+                isConnectedAndSignedIn,
+                localServerAvailable,
+                this.currentLobby is not null,
+                canSetServerPath: this.localServer is not null);
             HashSet<int>? disabledIndices = null;
             if (!isConnectedAndSignedIn)
             {
@@ -982,6 +991,27 @@ internal sealed class TuiApplication
                     if (await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: false, joinHost, joinPort))
                     {
                         await this.JoinLobbyAsync();
+                    }
+
+                    break;
+                case "Set Server Path":
+                    if (this.localServer is not null)
+                    {
+                        ClearScreen();
+                        AnsiConsole.Write(new Rule("[yellow]Set Local Server Path[/]").LeftJustified());
+                        AnsiConsole.MarkupLine("[grey]Enter the path to Engine.Server(.exe), Engine.Server.dll, or the directory containing it. Set THREEDRPG_SERVER_PATH to configure this for every launch.[/]");
+                        var enteredPath = AskText("Server path (blank cancels):", this.localServer.ServerPath ?? string.Empty).Trim();
+                        if (enteredPath.Length > 0)
+                        {
+                            if (this.localServer.TrySetServerPath(enteredPath, out var serverPathError))
+                            {
+                                this.pendingNotice = "[green]Local Engine.Server found. Local play options are now available.[/]";
+                            }
+                            else
+                            {
+                                this.pendingNotice = $"[red]{Markup.Escape(serverPathError ?? "Could not use that server path.")}[/]";
+                            }
+                        }
                     }
 
                     break;

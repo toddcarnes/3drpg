@@ -59,7 +59,7 @@ dotnet build RPGEngine.slnx -c Release
 dotnet run --project UI.TUI
 ```
 
-In the TUI main menu, choosing **Play Solo** or **Host Co-op Game** launches a standalone detached `Engine.Server` automatically when connecting to loopback. The client looks for a co-located `Engine.Server` next to the `UI.TUI` executable, or uses an explicit `--server-path <path>`; it does not search repository or build-output paths. Choosing **Join Co-op Game** connects directly to an existing server (localhost or Tailscale IP:port), so client-only players do not need a local server installation.
+In the TUI main menu, choosing **Play Solo** or **Host Co-op Game** launches a standalone detached `Engine.Server` automatically when connecting to loopback. The client resolves the server from `--server-path <path>`, then the `THREEDRPG_SERVER_PATH` environment variable, then a co-located `Engine.Server` next to the `UI.TUI` executable; it does not search repository or build-output paths. Choosing **Join Co-op Game** connects directly to an existing server (localhost or Tailscale IP:port), so client-only players do not need a local server installation. If no local server can be found, the main menu only offers Join Co-op Game and Set Server Path (plus Help/Settings/Quit).
 
 When running from a source checkout, either point the client at the built server or start the server separately:
 

@@ -17,8 +17,11 @@ using System.Net.Sockets;
 /// </summary>
 internal sealed class LocalGameServerHost : IAsyncDisposable
 {
+    /// <summary>Environment variable that points clients at an <c>Engine.Server</c> installation.</summary>
+    internal const string ServerPathEnvironmentVariable = "THREEDRPG_SERVER_PATH";
+
     private readonly int idleShutdownSeconds;
-    private readonly string? serverPath;
+    private string? serverPath;
     private Process? launchedProcess;
 
     /// <summary>
@@ -29,8 +32,13 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
     public LocalGameServerHost(int idleShutdownSeconds = 60, string? serverPath = null)
     {
         this.idleShutdownSeconds = Math.Max(1, idleShutdownSeconds);
-        this.serverPath = string.IsNullOrWhiteSpace(serverPath) ? null : serverPath;
+        this.serverPath = ResolveConfiguredServerPath(
+            serverPath,
+            Environment.GetEnvironmentVariable(ServerPathEnvironmentVariable));
     }
+
+    /// <summary>Gets the configured server path from <c>--server-path</c> or <c>THREEDRPG_SERVER_PATH</c>, if any.</summary>
+    internal string? ServerPath => this.serverPath;
 
     /// <summary>Gets the port the standalone server was launched on.</summary>
     public int Port { get; private set; }
@@ -97,6 +105,62 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
 
         await WaitForPortOpenAsync(targetPort, process, cancellationToken);
         return targetPort;
+    }
+
+    /// <summary>
+    /// Checks whether a local server can be located from the configured path or a co-located binary without launching it.
+    /// </summary>
+    /// <param name="error">Resolved error message when no usable server is found.</param>
+    /// <returns><see langword="true"/> when a local server can be started.</returns>
+    internal bool CanLocateLocalServer(out string? error)
+    {
+        if (this.IsRunning)
+        {
+            error = null;
+            return true;
+        }
+
+        return TryResolveServerTarget(AppContext.BaseDirectory, this.serverPath, out error);
+    }
+
+    /// <summary>
+    /// Validates and stores a user-supplied server path for subsequent local auto-starts.
+    /// </summary>
+    /// <param name="path">Path to an <c>Engine.Server</c> executable, DLL, or containing directory.</param>
+    /// <param name="error">Resolved error message when the path is not usable.</param>
+    /// <returns><see langword="true"/> when the path was accepted.</returns>
+    internal bool TrySetServerPath(string path, out string? error)
+    {
+        if (this.IsRunning)
+        {
+            error = "The local Engine.Server is already running.";
+            return false;
+        }
+
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            error = "Server path cannot be empty.";
+            return false;
+        }
+
+        var candidate = path.Trim();
+        if (!TryResolveServerTarget(AppContext.BaseDirectory, candidate, out error))
+        {
+            return false;
+        }
+
+        this.serverPath = candidate;
+        return true;
+    }
+
+    internal static string? ResolveConfiguredServerPath(string? cliServerPath, string? environmentServerPath)
+    {
+        if (!string.IsNullOrWhiteSpace(cliServerPath))
+        {
+            return cliServerPath.Trim();
+        }
+
+        return string.IsNullOrWhiteSpace(environmentServerPath) ? null : environmentServerPath.Trim();
     }
 
     /// <inheritdoc/>
@@ -178,6 +242,21 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
         return psi;
     }
 
+    private static bool TryResolveServerTarget(string baseDirectory, string? serverPath, out string? error)
+    {
+        try
+        {
+            _ = ResolveServerTarget(baseDirectory, serverPath);
+            error = null;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            error = ex.Message;
+            return false;
+        }
+    }
+
     private static ServerLaunchTarget ResolveServerTarget(string baseDirectory, string? serverPath)
     {
         var exeName = OperatingSystem.IsWindows() ? "Engine.Server.exe" : "Engine.Server";
@@ -202,7 +281,7 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
 
                 throw new FileNotFoundException(
                     $"No Engine.Server executable ('{exeName}') or 'Engine.Server.dll' found in '{explicitPath}'. " +
-                    "Pass --server-path with the path to Engine.Server or its directory.",
+                    $"Pass --server-path or set {ServerPathEnvironmentVariable} to the path of Engine.Server or its directory.",
                     explicitPath);
             }
 
@@ -210,7 +289,7 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
             {
                 throw new FileNotFoundException(
                     $"Engine.Server path not found: '{explicitPath}'. " +
-                    "Pass --server-path with the path to Engine.Server(.exe), Engine.Server.dll, or the directory containing it.",
+                    $"Pass --server-path or set {ServerPathEnvironmentVariable} to Engine.Server(.exe), Engine.Server.dll, or the directory containing it.",
                     explicitPath);
             }
 
@@ -233,8 +312,8 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
         throw new FileNotFoundException(
             $"No local Engine.Server found next to UI.TUI ('{normalizedBaseDirectory}'). " +
             $"Looked for '{exeName}' and 'Engine.Server.dll' in the client directory. " +
-            "Pass --server-path <path> to an Engine.Server executable, .dll, or directory; start Engine.Server manually; " +
-            "or join a remote server with --host <host> --port <port> --no-auto-server.");
+            $"Pass --server-path <path> or set {ServerPathEnvironmentVariable} to an Engine.Server executable, .dll, or directory; " +
+            "start Engine.Server manually; or join a remote server with --host <host> --port <port> --no-auto-server.");
     }
 
     private static async Task WaitForPortOpenAsync(int port, Process process, CancellationToken cancellationToken)

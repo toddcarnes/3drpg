@@ -135,10 +135,85 @@ public sealed class LocalServerDiscoveryTests
 
         Assert.Contains("next to UI.TUI", ex.Message, StringComparison.Ordinal);
         Assert.Contains("--server-path", ex.Message, StringComparison.Ordinal);
+        Assert.Contains(LocalGameServerHost.ServerPathEnvironmentVariable, ex.Message, StringComparison.Ordinal);
         Assert.Contains("--host", ex.Message, StringComparison.Ordinal);
         Assert.Contains("--no-auto-server", ex.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("RPGEngine.slnx", ex.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(Path.Combine("bin", "Release", "net8.0"), ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void ResolveConfiguredServerPath_PrefersCliThenEnvironmentVariable()
+    {
+        Assert.Equal("C:\\cli\\Engine.Server.exe", LocalGameServerHost.ResolveConfiguredServerPath(
+            " C:\\cli\\Engine.Server.exe ",
+            "C:\\env\\Engine.Server.exe"));
+        Assert.Equal("C:\\env\\Engine.Server.exe", LocalGameServerHost.ResolveConfiguredServerPath(
+            null,
+            " C:\\env\\Engine.Server.exe "));
+        Assert.Equal("C:\\env\\Engine.Server.exe", LocalGameServerHost.ResolveConfiguredServerPath(
+            "   ",
+            "C:\\env\\Engine.Server.exe"));
+        Assert.Null(LocalGameServerHost.ResolveConfiguredServerPath(null, null));
+        Assert.Null(LocalGameServerHost.ResolveConfiguredServerPath(" ", "  "));
+    }
+
+    [Fact]
+    public void MainMenuPolicy_WithoutLocalServerOrConnection_OnlyAllowsJoinRemoteOrSupplyServerPath()
+    {
+        var menu = TuiMainMenuPolicy.BuildMainMenu(
+            isConnectedAndSignedIn: false,
+            localServerAvailable: false,
+            hasCurrentLobby: false,
+            canSetServerPath: true);
+
+        Assert.Contains("Join Co-op Game", menu);
+        Assert.Contains("Set Server Path", menu);
+        Assert.Contains("Help & Controls", menu);
+        Assert.Contains("Settings", menu);
+        Assert.Contains("Quit", menu);
+        Assert.DoesNotContain("Continue", menu);
+        Assert.DoesNotContain("Play Solo", menu);
+        Assert.DoesNotContain("Load / Resume Game Save", menu);
+        Assert.DoesNotContain("Host Co-op Game", menu);
+        Assert.DoesNotContain("Campaigns & Mods", menu);
+    }
+
+    [Fact]
+    public void MainMenuPolicy_WithoutLocalServerAndAutoStartDisabled_DoesNotOfferServerPath()
+    {
+        var menu = TuiMainMenuPolicy.BuildMainMenu(
+            isConnectedAndSignedIn: false,
+            localServerAvailable: false,
+            hasCurrentLobby: false,
+            canSetServerPath: false);
+
+        Assert.Equal(new[] { "Join Co-op Game", "Help & Controls", "Settings", "Quit" }, menu);
+    }
+
+    [Fact]
+    public void MainMenuPolicy_WithLocalServerOrRemoteConnection_OffersFullMenu()
+    {
+        var localMenu = TuiMainMenuPolicy.BuildMainMenu(
+            isConnectedAndSignedIn: false,
+            localServerAvailable: true,
+            hasCurrentLobby: false,
+            canSetServerPath: true);
+
+        Assert.Contains("Continue", localMenu);
+        Assert.Contains("Play Solo", localMenu);
+        Assert.Contains("Host Co-op Game", localMenu);
+        Assert.DoesNotContain("Set Server Path", localMenu);
+
+        var connectedMenu = TuiMainMenuPolicy.BuildMainMenu(
+            isConnectedAndSignedIn: true,
+            localServerAvailable: false,
+            hasCurrentLobby: true,
+            canSetServerPath: false);
+
+        Assert.Contains("Play Solo", connectedMenu);
+        Assert.Contains("Host Co-op Game", connectedMenu);
+        Assert.Contains("Return to Current Lobby", connectedMenu);
     }
 
     private static string ServerExecutableName()
