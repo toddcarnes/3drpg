@@ -44,9 +44,20 @@ public sealed class WorldCreationAndLobbySettingsTuiTests : IDisposable
             Assert.True(WorldGenerationOptions.Default.GetEffectiveFactionCount() > 0);
         }
 
+        Assert.Equal(OverlandMap.DefaultTileMiles, ProceduralWorldSizes.DefaultTileMiles);
+        foreach (var size in ProceduralWorldSizes.All)
+        {
+            Assert.Contains("sq mi", size.Describe(), StringComparison.Ordinal);
+            Assert.Contains($"roughly {size.RealWorldComparison}", size.Describe(), StringComparison.Ordinal);
+        }
+
         var ordered = ProceduralWorldSizes.OrderedWithCurrent(4);
-        Assert.Equal(4, ordered[0].Value);
+        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, ordered.Select(size => size.Value).ToArray());
+        Assert.Equal("Small", ordered[0].Label);
+        Assert.Equal("Medium", ordered[1].Label);
         Assert.Equal(5, ordered.Length);
+        Assert.Equal(144, ProceduralWorldSizes.Get(0).SideMiles);
+        Assert.Equal(20736, ProceduralWorldSizes.Get(0).AreaSquareMiles);
         Assert.Equal(ProceduralWorldSizes.DefaultValue, ProceduralWorldSizes.Get(99).Value);
     }
 
@@ -312,7 +323,9 @@ public sealed class WorldCreationAndLobbySettingsTuiTests : IDisposable
         Assert.Equal("Raider Gauntlet (raider-gauntlet)", lines["Preset"]);
         Assert.Equal("wilds-borderlands", lines["Theme"]);
         Assert.Equal("Random (rolled at start)", lines["Seed"]);
-        Assert.Equal("Small (24x24 tiles)", lines["World Size"]);
+        Assert.Contains("Small (24x24 tiles", lines["World Size"], StringComparison.Ordinal);
+        Assert.Contains("~20,736 sq mi", lines["World Size"], StringComparison.Ordinal);
+        Assert.Contains("roughly West Virginia", lines["World Size"], StringComparison.Ordinal);
         Assert.Equal("Default (3 for Small)", lines["Factions"]);
         Assert.Equal("On", lines["Multi-Climate"]);
         Assert.Equal("Defaults", lines["Generation Options"]);
@@ -339,7 +352,9 @@ public sealed class WorldCreationAndLobbySettingsTuiTests : IDisposable
         Assert.Equal("Frozen Frontier (frozen-frontier)", customLines["Preset"]);
         Assert.Equal("frostbound-reaches", customLines["Theme"]);
         Assert.Equal("999", customLines["Seed"]);
-        Assert.Equal("Medium (40x40 tiles)", customLines["World Size"]);
+        Assert.Contains("Medium (40x40 tiles", customLines["World Size"], StringComparison.Ordinal);
+        Assert.Contains("~57,600 sq mi", customLines["World Size"], StringComparison.Ordinal);
+        Assert.Contains("roughly Georgia", customLines["World Size"], StringComparison.Ordinal);
         Assert.Equal("7 (override)", customLines["Factions"]);
         Assert.Equal("Off", customLines["Multi-Climate"]);
         Assert.Contains("Settlement Density=0.85", customLines["Generation Options"]);

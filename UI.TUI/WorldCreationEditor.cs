@@ -13,12 +13,29 @@ using Engine.Protocol;
 /// <param name="Label">Display label.</param>
 /// <param name="TilesPerSide">Map tiles per side.</param>
 /// <param name="DefaultFactionCount">Default generated faction count for this size.</param>
-internal sealed record WorldSizeOption(int Value, string Label, int TilesPerSide, int DefaultFactionCount)
+/// <param name="RealWorldComparison">Rough real-world area comparison.</param>
+internal sealed record WorldSizeOption(
+    int Value,
+    string Label,
+    int TilesPerSide,
+    int DefaultFactionCount,
+    string RealWorldComparison)
 {
+    /// <summary>Gets the side length in miles at the default six miles per tile.</summary>
+    public int SideMiles => (int)Math.Round(this.TilesPerSide * ProceduralWorldSizes.DefaultTileMiles, MidpointRounding.AwayFromZero);
+
+    /// <summary>Gets the approximate total area in square miles.</summary>
+    public int AreaSquareMiles => this.SideMiles * this.SideMiles;
+
+    /// <summary>Gets the tile and real-world scale summary.</summary>
+    /// <returns>Scale summary without the size label.</returns>
+    public string DescribeScale()
+        => $"{this.TilesPerSide}x{this.TilesPerSide} tiles, ~{this.SideMiles}x{this.SideMiles} mi, ~{this.AreaSquareMiles.ToString("N0", CultureInfo.InvariantCulture)} sq mi, roughly {this.RealWorldComparison}";
+
     /// <summary>Gets a descriptive label for menus.</summary>
-    /// <returns>Display label with tile dimensions and default faction count.</returns>
+    /// <returns>Display label with tile dimensions, scale comparison, and default faction count.</returns>
     public string Describe()
-        => $"{this.Label} ({this.TilesPerSide}x{this.TilesPerSide} tiles, default {this.DefaultFactionCount} factions)";
+        => $"{this.Label} ({this.DescribeScale()}; default {this.DefaultFactionCount} factions)";
 }
 
 /// <summary>World size metadata matching server-side <c>WorldGenerationOptions</c> defaults.</summary>
@@ -27,14 +44,17 @@ internal static class ProceduralWorldSizes
     /// <summary>Default world size protocol value (Medium).</summary>
     public const int DefaultValue = 1;
 
-    /// <summary>All supported world sizes in protocol order.</summary>
+    /// <summary>Default overland miles per tile (matches <c>OverlandMap.DefaultTileMiles</c>).</summary>
+    public const double DefaultTileMiles = 6.0;
+
+    /// <summary>All supported world sizes ordered from smallest to largest.</summary>
     public static readonly WorldSizeOption[] All =
     {
-        new(0, "Small", 24, 3),
-        new(1, "Medium", 40, 4),
-        new(2, "Large", 64, 6),
-        new(3, "ExtraLarge", 128, 8),
-        new(4, "Giant", 256, 10),
+        new(0, "Small", 24, 3, "West Virginia"),
+        new(1, "Medium", 40, 4, "Georgia"),
+        new(2, "Large", 64, 6, "Montana"),
+        new(3, "ExtraLarge", 128, 8, "Alaska"),
+        new(4, "Giant", 256, 10, "Australia"),
     };
 
     /// <summary>Gets size metadata, falling back to Medium for unknown values.</summary>
@@ -43,15 +63,13 @@ internal static class ProceduralWorldSizes
     public static WorldSizeOption Get(int value)
         => All.FirstOrDefault(size => size.Value == value) ?? All[DefaultValue];
 
-    /// <summary>Orders world sizes with the current selection first.</summary>
-    /// <param name="current">Current protocol world size value.</param>
-    /// <returns>Ordered world size options.</returns>
+    /// <summary>Returns world sizes in ascending size order regardless of the current selection.</summary>
+    /// <param name="current">Current protocol world size value (accepted for call-site compatibility).</param>
+    /// <returns>World size options ordered smallest to largest.</returns>
     public static WorldSizeOption[] OrderedWithCurrent(int current)
     {
-        var selected = Get(current);
-        return All.Where(size => size.Value != selected.Value)
-            .Prepend(selected)
-            .ToArray();
+        _ = current;
+        return All.ToArray();
     }
 }
 
@@ -989,7 +1007,7 @@ internal static class WorldSetupSummary
             creation.WorldSeed.HasValue
                 ? creation.WorldSeed.Value.ToString(CultureInfo.InvariantCulture)
                 : "Random (rolled at start)"));
-        lines.Add(new("World Size", $"{size.Label} ({size.TilesPerSide}x{size.TilesPerSide} tiles)"));
+        lines.Add(new("World Size", $"{size.Label} ({size.DescribeScale()})"));
         lines.Add(new("Factions", factionLabel));
         lines.Add(new("Multi-Climate", options.MultiClimateWorld ? "On" : "Off"));
         lines.Add(new("Generation Options", options.DescribeOverrides(creation.WorldSize)));
