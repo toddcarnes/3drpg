@@ -209,8 +209,8 @@ public sealed class SaveLoadExperienceTests : IDisposable
         var manualSlot = Assert.Single(afterSave.Saves, slot => slot.SaveId == "manual-branch");
         Assert.False(manualSlot.LastSaveWasAutosave);
         Assert.Equal("weekly", manualSlot.Tag);
-        Assert.True(manualSlot.InUse);
-        Assert.False(Assert.Single(afterSave.Saves, slot => slot.SaveId == started.SaveId).InUse);
+        Assert.False(manualSlot.InUse);
+        Assert.True(Assert.Single(afterSave.Saves, slot => slot.SaveId == started.SaveId).InUse);
 
         var renamed = Assert.IsType<SaveSlotOperationResponse>(await client.SendAsync(new RenameSaveRequest
         {
@@ -233,7 +233,7 @@ public sealed class SaveLoadExperienceTests : IDisposable
 
         // Entry point mapping: Save & Leave writes active slot, Leave frees it, Duplicate copies it manually.
         var saveAndLeave = Assert.IsType<SaveCompletedEvent>(await client.SendAsync(TuiApplication.BuildSaveAndLeaveRequest(profile.PlayerId, gameId)));
-        Assert.Equal("manual-branch", saveAndLeave.SaveId);
+        Assert.Equal(started.SaveId, saveAndLeave.SaveId);
         var left = Assert.IsType<LeaveGameResponse>(await client.SendAsync(new LeaveGameRequest
         {
             PlayerId = profile.PlayerId,

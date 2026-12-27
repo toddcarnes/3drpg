@@ -161,12 +161,25 @@ internal static class TuiSaveSlots
         return prefix + trimmed;
     }
 
+    public static string BuildGenerationLabel(SaveSlotMessage slot, SaveGenerationMessage generation)
+    {
+        ArgumentNullException.ThrowIfNull(slot);
+        ArgumentNullException.ThrowIfNull(generation);
+        var created = generation.CreatedAtTicks > 0
+            ? new DateTime(generation.CreatedAtTicks, DateTimeKind.Utc).ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)
+            : "unknown";
+        var scene = string.IsNullOrWhiteSpace(generation.SceneId) ? "unknown" : generation.SceneId;
+        var kind = generation.IsAutosave ? "Autosave" : "Manual checkpoint";
+        return $"  ↳ {kind} #{generation.Index + 1} - {created} | Playtime {FormatPlaytime(generation.ElapsedSeconds)} | Scene {scene}";
+    }
+
     public static LoadGameRequest BuildLoadRequest(
         Guid playerId,
         string saveId,
         bool resumeAsLobby = false,
         string[]? overrideModPackIds = null,
-        bool confirmModChanges = false)
+        bool confirmModChanges = false,
+        int generationIndex = 0)
         => new()
         {
             PlayerId = playerId,
@@ -174,6 +187,7 @@ internal static class TuiSaveSlots
             ResumeAsLobby = resumeAsLobby,
             OverrideModPackIds = overrideModPackIds,
             ConfirmModChanges = confirmModChanges,
+            GenerationIndex = generationIndex,
         };
 
     public static bool IsModChangeConfirmationRequired(object? response)

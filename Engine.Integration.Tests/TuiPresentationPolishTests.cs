@@ -256,6 +256,17 @@ public sealed class TuiPresentationPolishTests
         Assert.Contains("stairs (>) at (1,1) -> Z=0", connector, StringComparison.Ordinal);
         Assert.Equal("light", DawnLikeTileRenderer.ResolveTileKey('L'));
         Assert.NotEqual(DawnLikeTileRenderer.ResolveTileKey('.'), DawnLikeTileRenderer.ResolveTileKey('L'));
+
+        // Classic ASCII uses a compact camera-centered viewport rather than emitting 8-column blocks (#116).
+        var compact = LocalMapViewport.Compute(mapWidth: 40, mapHeight: 30, centerX: 25, centerY: 20, viewportCols: 18, viewportRows: 10);
+        Assert.Equal(18, compact.Width);
+        Assert.Equal(10, compact.Height);
+        Assert.Equal(16, compact.StartX);
+        Assert.Equal(15, compact.StartY);
+        Assert.InRange(compact.StartX + compact.Width, 0, 40);
+        Assert.InRange(compact.StartY + compact.Height, 0, 30);
+        var clamped = LocalMapViewport.Compute(mapWidth: 12, mapHeight: 8, centerX: 0, centerY: 0, viewportCols: 20, viewportRows: 20);
+        Assert.Equal(new LocalMapViewportBounds(0, 0, 12, 8), clamped);
     }
 
     [Fact]

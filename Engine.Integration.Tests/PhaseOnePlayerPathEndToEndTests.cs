@@ -169,10 +169,10 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
         Assert.Contains(saves.Saves, save => save.SaveId == saveSlotId && save.DisplayName == saveDisplayName);
         Assert.Contains(saves.Saves, save => save.SaveId == started.SaveId);
 
-        // Save As made the new slot active; Save & Leave writes to that active slot, ends the session, and reload restores it.
+        // Save As wrote a snapshot copy without retargeting the active autosave slot; Save & Leave writes the active slot.
         var saveAndLeave = Assert.IsType<SaveCompletedEvent>(await reconnected.SendAsync(
             TuiApplication.BuildSaveAndLeaveRequest(profile.PlayerId, gameId)));
-        Assert.Equal(saveSlotId, saveAndLeave.SaveId);
+        Assert.Equal(started.SaveId, saveAndLeave.SaveId);
         var left = Assert.IsType<LeaveGameResponse>(await reconnected.SendAsync(new LeaveGameRequest
         {
             PlayerId = profile.PlayerId,
@@ -635,10 +635,15 @@ public sealed class PhaseOnePlayerPathEndToEndTests : IDisposable
             GameId = gameId,
             SaveId = "phase1-owned-slot",
         })).Code);
+        var hostCurrentSave = Assert.IsType<SaveCompletedEvent>(await hostClient.SendAsync(new SaveGameRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = gameId,
+        }));
         Assert.Equal("save_in_use", Assert.IsType<SaveFailedEvent>(await hostClient.SendAsync(new LoadGameRequest
         {
             PlayerId = host.PlayerId,
-            SaveId = "phase1-owned-slot",
+            SaveId = hostCurrentSave.SaveId,
         })).Code);
 
         // Leaving: session ends only when the last participant leaves, freeing the slot for reload.

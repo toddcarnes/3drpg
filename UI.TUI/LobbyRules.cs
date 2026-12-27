@@ -59,6 +59,18 @@ internal sealed record LobbyRuleOptions(
     public string Describe()
         => $"Multiclassing: {Format(this.MulticlassingEnabled)} | Milestone Leveling: {Format(this.MilestoneLeveling)} | Encumbrance Variant: {Format(this.EncumbranceVariant)} | Weightless Coins: {Format(this.WeightlessCoins)}";
 
+    /// <summary>Gets the explanation shown for each rules variant menu row.</summary>
+    /// <returns>Five descriptions: four variants plus Done.</returns>
+    public static string[] BuildMenuDescriptions()
+        => new[]
+        {
+            "Allows gaining levels in more than one class; class levels advance separately while total character level governs proficiency bonus and combined spell slots.",
+            "Optional progression mode where the host awards level-ups instead of XP from monsters.",
+            "Applies optional speed penalties when carrying more than 5x/10x Strength (over 5x: -10 ft, over 10x: -20 ft).",
+            "Coins do not count toward a character's carried weight.",
+            "Close the Rules & Variants editor.",
+        };
+
     /// <summary>Builds labeled menu entries for the variant editor.</summary>
     /// <returns>Five labels: four toggles plus Done.</returns>
     public string[] BuildMenuLabels()

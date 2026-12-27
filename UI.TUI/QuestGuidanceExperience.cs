@@ -28,6 +28,17 @@ internal static class QuestGuidanceExperience
             return new QuestTravelAvailability(false, "No target location.");
         }
 
+        if (snapshot.InCombat)
+        {
+            return new QuestTravelAvailability(false, "Cannot travel while in combat.");
+        }
+
+        if (location.IsHere)
+        {
+            var place = string.IsNullOrWhiteSpace(location.Name) ? "your current location" : location.Name;
+            return new QuestTravelAvailability(false, $"Target is here in {place} - use scene exits or talk to the target.");
+        }
+
         if (string.IsNullOrWhiteSpace(location.SiteId) || !string.Equals(location.Kind, "OverlandSite", StringComparison.OrdinalIgnoreCase))
         {
             return new QuestTravelAvailability(false, "Scene target - use scene exits.");
@@ -38,19 +49,9 @@ internal static class QuestGuidanceExperience
             return new QuestTravelAvailability(false, "Target site is undiscovered.");
         }
 
-        if (snapshot.InCombat)
-        {
-            return new QuestTravelAvailability(false, "Cannot travel while in combat.");
-        }
-
         if (snapshot.ViewMode != GameViewMode.Overland)
         {
             return new QuestTravelAvailability(false, "Return to the overland map to travel.");
-        }
-
-        if (location.IsHere)
-        {
-            return new QuestTravelAvailability(false, "You are already here.");
         }
 
         return new QuestTravelAvailability(true, string.Empty);

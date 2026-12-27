@@ -24,6 +24,12 @@ public sealed class MultiplayerCommunicationExperienceTests
         Assert.Equal(ChatInputKind.Help, CommunicationExperience.ParseChatInput("/help").Kind);
         Assert.Equal(ChatInputKind.SetAway, CommunicationExperience.ParseChatInput("/away").Kind);
         Assert.Equal(ChatInputKind.SetBack, CommunicationExperience.ParseChatInput("/back").Kind);
+        var language = CommunicationExperience.ParseChatInput("/language elvish");
+        Assert.Equal(ChatInputKind.SetLanguage, language.Kind);
+        Assert.Equal("elvish", language.Text);
+        Assert.Equal(ChatInputKind.SetLanguage, CommunicationExperience.ParseChatInput("/lang off").Kind);
+        Assert.Equal(ChatInputKind.Error, CommunicationExperience.ParseChatInput("/language").Kind);
+        Assert.Contains("/language", string.Join('\n', CommunicationExperience.BuildChatHelpLines()), StringComparison.Ordinal);
 
         var simpleWhisper = CommunicationExperience.ParseChatInput("/w Mira secret");
         Assert.Equal(ChatInputKind.SendWhisper, simpleWhisper.Kind);
@@ -58,6 +64,23 @@ public sealed class MultiplayerCommunicationExperienceTests
         };
         Assert.Equal("[Party] Mira: hello", CommunicationExperience.FormatChatLine(party, self));
         Assert.Equal("cyan", CommunicationExperience.GetChatColor(party));
+
+        var languageParty = new GameChatMessageEvent
+        {
+            SenderId = other,
+            SenderName = "Mira",
+            Channel = GameChatChannel.Party,
+            Text = "(you do not understand Elvish)",
+            LanguageId = "elvish",
+            LanguageName = "Elvish",
+        };
+        Assert.Equal("[Party] Mira: [Elvish] (you do not understand Elvish)", CommunicationExperience.FormatChatLine(languageParty, self));
+
+        Assert.False(TuiRedrawPolicy.RequiresFullRedraw(TuiPollUpdateKind.Ping));
+        Assert.False(TuiRedrawPolicy.RequiresFullRedraw(TuiPollUpdateKind.SaveStatus));
+        Assert.True(TuiRedrawPolicy.RequiresFullRedraw(TuiPollUpdateKind.Snapshot));
+        Assert.True(TuiRedrawPolicy.RequiresFullRedraw(TuiPollUpdateKind.Chat));
+        Assert.True(TuiRedrawPolicy.RequiresFullRedraw(TuiPollUpdateKind.SaveFailure));
 
         var outgoing = new GameChatMessageEvent
         {

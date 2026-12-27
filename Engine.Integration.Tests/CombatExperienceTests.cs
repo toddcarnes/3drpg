@@ -121,7 +121,7 @@ public sealed class CombatExperienceTests : IDisposable
         Assert.Contains(movement.Blocked, cell => cell.X == 0 && cell.Y == 2 && cell.IsBlocked);
 
         var lines = string.Join('\n', CombatTacticalPreview.BuildPreviewLines(snapshot, actor.Id, enemy.Id));
-        Assert.Contains("Action 1 | Bonus 1 | Reaction 1 | Move 15 ft", lines);
+        Assert.Contains("Actions 1 | Bonus 1 | Reaction 1 | Movement 15 ft", lines);
         Assert.Contains("Distance 10 ft", lines);
         Assert.Contains("attack range 30 ft: in range (10 ft <= 30 ft)", lines);
         Assert.Contains("difficult terrain (x2)", lines);

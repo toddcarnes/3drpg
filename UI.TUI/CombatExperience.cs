@@ -484,43 +484,77 @@ internal static class CombatTacticalPreview
         Guid? selectedTargetId,
         int maxLocations = 10)
     {
-        var lines = new List<string>();
+        var lines = new List<string>
+        {
+            "Tactical preview - compare distances, attack ranges, and reachable movement for your controlled character. Nothing here spends actions or moves anyone; press Enter to return.",
+            string.Empty,
+        };
         var actor = snapshot.Combat?.Combatants.FirstOrDefault(combatant => combatant.Id == actorId);
         if (actor is null)
         {
-            lines.Add("No active combatant available for preview.");
+            lines.Add("No active combatant available for preview. If combat started unexpectedly with no visible enemies, you may be in an unseen encounter (see #126).");
             return lines;
         }
 
-        lines.Add($"Actor: {actor.Name} | Action {actor.Actions} | Bonus {actor.BonusActions} | Reaction {actor.Reactions} | Move {actor.MovementFeet} ft | Attack range {actor.AttackRangeFeet} ft");
-        lines.Add(string.Empty);
-        lines.Add("COMBATANTS AND RANGE");
-        if (snapshot.Combat is { } combat)
+        lines.Add("ACTOR AND TURN RESOURCES");
+        lines.Add($"- {actor.Name} ({actor.Team}) | HP {actor.Hp}/{actor.MaxHp} AC {actor.ArmorClass} | Position ({actor.X},{actor.Y},Z={actor.Z})");
+        lines.Add($"- Actions {actor.Actions} | Bonus {actor.BonusActions} | Reaction {actor.Reactions} | Movement {actor.MovementFeet} ft | Attack range {actor.AttackRangeFeet} ft");
+        if (!actor.IsCurrentTurn)
         {
-            foreach (var combatant in combat.Combatants)
-            {
-                if (combatant.Id == actor.Id)
-                {
-                    continue;
-                }
+            lines.Add("- Turn: NOT this character's turn. Resources shown are what remains from their own turn; movement/actions can only be spent on their turn.");
+        }
+        else
+        {
+            lines.Add("- Turn: this character's turn is active.");
+        }
 
+        if (actor.Actions <= 0)
+        {
+            lines.Add("- Action: already spent this turn (common after attacking, dashing, disengaging, or searching).");
+        }
+
+        if (actor.MovementFeet <= 0)
+        {
+            lines.Add("- Movement: 0 ft remaining (already spent this turn).");
+        }
+
+        lines.Add(string.Empty);
+        lines.Add("COMBATANTS AND RANGE (visible opponents/allies)");
+        var others = snapshot.Combat?.Combatants.Where(combatant => combatant.Id != actor.Id).ToArray()
+            ?? Array.Empty<GameCombatantSnapshotMessage>();
+        if (others.Length == 0)
+        {
+            lines.Add("- No other combatants are visible in your snapshot. That can happen in an unseen/hidden encounter; try Search/Study or flee once available.");
+        }
+        else
+        {
+            foreach (var combatant in others)
+            {
                 var distance = DistanceFeet(actor, combatant);
                 var marker = selectedTargetId == combatant.Id ? " [TARGET]" : string.Empty;
                 var status = TuiApplication.FormatCombatantStatusSummary(combatant);
                 var statusTag = string.IsNullOrWhiteSpace(status) ? string.Empty : $" | {status}";
+                var rangeCheck = DescribeAttackRange(distance, actor.AttackRangeFeet);
                 var rangeTag = selectedTargetId == combatant.Id
-                    ? $" | attack range {actor.AttackRangeFeet} ft: {DescribeAttackRange(distance, actor.AttackRangeFeet)}"
+                    ? $" | attack range {actor.AttackRangeFeet} ft: {rangeCheck}"
                     : string.Empty;
-                lines.Add($"- {combatant.Name} ({combatant.Team}) HP {combatant.Hp}/{combatant.MaxHp}{marker} | Distance {distance} ft{rangeTag}{statusTag}");
+                lines.Add($"- {combatant.Name} ({combatant.Team}) HP {combatant.Hp}/{combatant.MaxHp} AC {combatant.ArmorClass} at ({combatant.X},{combatant.Y},Z={combatant.Z}){marker} | Distance {distance} ft ({rangeCheck}){rangeTag}{statusTag}");
             }
         }
 
         lines.Add(string.Empty);
-        lines.Add($"MOVEMENT ({actor.MovementFeet} ft remaining; 5 ft per Chebyshev square; difficult terrain x2; cover not modeled)");
+        lines.Add("MOVEMENT (reachable destinations)");
+        lines.Add("- Grid distance uses square (Chebyshev) steps: orthogonal and diagonal steps both count as one 5-ft square. Difficult terrain costs 2x movement. Cover is not modeled in this list.");
+        lines.Add($"- Movement remaining: {actor.MovementFeet} ft. Each line is: destination (x,y), straight-line distance, movement cost, and route from your current cell. Showing up to {maxLocations} destinations.");
         var movement = BuildMovementPreview(snapshot, actor, maxReachable: maxLocations);
         if (movement.Reachable.Count == 0)
         {
-            lines.Add("  No reachable destinations.");
+            var reason = !actor.IsCurrentTurn
+                ? "Not this character's turn, so movement cannot be previewed as spendable right now."
+                : actor.MovementFeet <= 0
+                    ? "Movement is already spent for this turn."
+                    : "No reachable destinations are available from this cell.";
+            lines.Add($"  {reason}");
         }
         else
         {
@@ -534,7 +568,7 @@ internal static class CombatTacticalPreview
 
         if (movement.Blocked.Count > 0)
         {
-            lines.Add("BLOCKED / OCCUPIED NEARBY");
+            lines.Add("BLOCKED / OCCUPIED NEARBY (adjacent cells you cannot enter)");
             foreach (var cell in movement.Blocked)
             {
                 var reason = cell.IsBlocked
@@ -651,6 +685,7 @@ internal static class CombatUiText
         "dash" => "Gain extra movement equal to your Speed for the current turn.",
         "dodge" => "Until your next turn, attacks against you have Disadvantage.",
         "disengage" => "Take the Disengage action. Your movement does not provoke Opportunity Attacks this turn.",
+        "flee" => "Attempt to withdraw from the encounter (Action). Succeeds automatically if no pursuers are visible; otherwise roll Dexterity vs DC 12. Ending combat this way does not clear the site.",
         "hide" => "Make a DC 15 Dexterity (Stealth) check while concealed or behind cover and out of enemy line of sight to become Hidden.",
         "help" => "Grant an ally Advantage on their next attack roll.",
         "shove" => "Use an Unarmed Strike to push the target 5 feet away or knock it Prone.",
@@ -666,6 +701,7 @@ internal static class CombatUiText
         "second-wind" => "Regain Hit Points equal to 1d10 + your Fighter level as a Bonus Action.",
         "cunning-dash" => "Take the Dash action as a Bonus Action, gaining extra movement equal to your Speed this turn.",
         "cunning-disengage" => "Take the Disengage action as a Bonus Action. Your movement does not provoke Opportunity Attacks this turn.",
+        "offhand-attack" => "Light-property extra attack: attack once with a different equipped Light weapon in your off hand (ability modifier added to damage only with Two-Weapon Fighting).",
         _ => "Class or feature Bonus Action.",
     };
 
@@ -677,6 +713,7 @@ internal static class CombatUiText
         "second-wind" => "Second Wind",
         "cunning-dash" => "Cunning Action: Dash",
         "cunning-disengage" => "Cunning Action: Disengage",
+        "offhand-attack" => "Off-hand Light Attack",
         _ => actionId,
     };
 }

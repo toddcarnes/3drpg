@@ -157,7 +157,8 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
             7777,
             autoStartServer: false,
             settingsPath: settingsPath);
-        Assert.Equal(MapRenderMode.DawnLikeZoom8, app.Settings.MapRenderMode);
+        // Legacy crushed 8x8 zoom setting migrates to readable 16x16 tiles (#116).
+        Assert.Equal(MapRenderMode.DawnLikeNative16, app.Settings.MapRenderMode);
         Assert.True(app.Settings.HighContrast);
         Assert.True(app.Settings.WelcomeSeen);
         Assert.Equal("I", app.KeyBindings.FormatKey(KeyActions.Inventory));
@@ -176,7 +177,8 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
         Assert.Equal(KeyActions.MoveUp, bindings.MatchAction(Key('W', ConsoleKey.W), KeyContext.Overland));
         Assert.Equal(KeyActions.CycleMapRenderer, bindings.MatchAction(Key('P', ConsoleKey.P), KeyContext.LocalScene));
         Assert.Equal(KeyActions.CycleMapRenderer, bindings.MatchAction(Key('P', ConsoleKey.P), KeyContext.Combat));
-        Assert.Equal(KeyActions.CyclePace, bindings.MatchAction(Key('P', ConsoleKey.P), KeyContext.Overland));
+        Assert.Equal(KeyActions.CycleMapRenderer, bindings.MatchAction(Key('P', ConsoleKey.P), KeyContext.Overland));
+        Assert.Equal(KeyActions.CyclePace, bindings.MatchAction(Key('R', ConsoleKey.R), KeyContext.Overland));
         Assert.Equal(KeyActions.DoorInteraction, bindings.MatchAction(Key('E', ConsoleKey.E), KeyContext.LocalScene));
         Assert.Equal(KeyActions.EndTurn, bindings.MatchAction(Key('E', ConsoleKey.E), KeyContext.Combat));
         Assert.Equal(KeyActions.EnterSite, bindings.MatchAction(Key('E', ConsoleKey.E), KeyContext.Overland));
@@ -313,7 +315,7 @@ public sealed class HelpSettingsAccessibilityTests : IDisposable
 
         var overland = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Overland, bindings));
         Assert.Contains("Continue Travel: T or Enter", overland);
-        Assert.Contains("Travel Pace: P", overland);
+        Assert.Contains("Travel Pace: R", overland);
 
         var observer = string.Join('\n', TuiHelpSurface.BuildLines(TuiHelpContext.Observer, bindings));
         Assert.Contains("F (fixed)", observer);

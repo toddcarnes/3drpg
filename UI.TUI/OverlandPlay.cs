@@ -536,6 +536,7 @@ internal static class OverlandMapView
     /// <param name="viewMode">Local tile view or downsampled overview.</param>
     /// <param name="routePreview">Optional selected-route coordinates to highlight.</param>
     /// <param name="cameraCenter">Optional local-view camera center override.</param>
+    /// <param name="doubleWidth">Whether to render each map cell two columns wide for readability.</param>
     /// <returns>Spectre markup lines.</returns>
     public static IReadOnlyList<string> RenderMarkupLines(
         OverlandMapSnapshotMessage map,
@@ -543,47 +544,40 @@ internal static class OverlandMapView
         int maxRows,
         OverlandViewMode viewMode = OverlandViewMode.Local,
         IEnumerable<(int X, int Y)>? routePreview = null,
-        (int X, int Y)? cameraCenter = null)
+        (int X, int Y)? cameraCenter = null,
+        bool doubleWidth = false)
     {
-        var viewport = BuildViewport(map, maxCols, maxRows, viewMode, routePreview, cameraCenter);
+        var effectiveCols = doubleWidth ? Math.Max(5, maxCols / 2) : maxCols;
+        var viewport = BuildViewport(map, effectiveCols, maxRows, viewMode, routePreview, cameraCenter);
         var lines = new List<string>(viewport.Height);
         for (var row = 0; row < viewport.Height; row++)
         {
-            var sb = new StringBuilder(viewport.Width * 12);
+            var sb = new StringBuilder(viewport.Width * 16);
             for (var col = 0; col < viewport.Width; col++)
             {
                 var cell = viewport.Cells[row][col];
+                string token;
                 if (cell.IsWaypointEdge)
                 {
-                    sb.Append("[bold magenta]").Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
-                    continue;
+                    token = "[bold magenta]" + Markup.Escape(cell.Glyph.ToString()) + "[/]";
                 }
-
-                if (cell.IsTrackedQuestTarget && !cell.IsParty)
+                else if (cell.IsTrackedQuestTarget && !cell.IsParty)
                 {
-                    sb.Append("[bold magenta]![/]");
-                    continue;
+                    token = "[bold magenta]![/]";
                 }
-
-                if (cell.IsUnexplored)
+                else if (cell.IsUnexplored)
                 {
-                    sb.Append(' ');
-                    continue;
+                    token = " ";
                 }
-
-                if (cell.IsParty)
+                else if (cell.IsParty)
                 {
-                    sb.Append("[bold yellow]@[/]");
-                    continue;
+                    token = "[bold yellow]@[/]";
                 }
-
-                if (cell.IsRoutePreview && !cell.IsUnexplored)
+                else if (cell.IsRoutePreview)
                 {
-                    sb.Append("[bold cyan on #1b3a4b]").Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
-                    continue;
+                    token = "[bold cyan on #1b3a4b]" + Markup.Escape(cell.Glyph.ToString()) + "[/]";
                 }
-
-                if (cell.IsSite)
+                else if (cell.IsSite)
                 {
                     var siteColor = cell.SiteKind switch
                     {
@@ -592,39 +586,31 @@ internal static class OverlandMapView
                         "Shrine" or "Landmark" => "magenta",
                         _ => "cyan",
                     };
-                    if (cell.IsQuestRelevant)
-                    {
-                        sb.Append("[bold underline ").Append(siteColor).Append(']');
-                    }
-                    else
-                    {
-                        sb.Append("[bold ").Append(siteColor).Append(']');
-                    }
-
-                    sb.Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
-                    continue;
-                }
-
-                var color = cell.Glyph switch
-                {
-                    '~' or '=' or 'r' => "blue",
-                    '"' or '.' => "green",
-                    '^' or '`' => "khaki1",
-                    ',' => "darkolivegreen3",
-                    '#' => "gold1",
-                    '-' => "gold3",
-                    ':' => "darkgoldenrod",
-                    _ => "grey",
-                };
-                if (cell.RevealedOnly)
-                {
-                    sb.Append("[grey42]").Append(Markup.Escape(cell.Glyph.ToString())).Append("[/]");
+                    token = (cell.IsQuestRelevant ? "[bold underline " + siteColor + "]" : "[bold " + siteColor + "]")
+                        + Markup.Escape(cell.Glyph.ToString()) + "[/]";
                 }
                 else
                 {
-                    sb.Append('[').Append(color).Append(']')
-                        .Append(Markup.Escape(cell.Glyph.ToString()))
-                        .Append("[/]");
+                    var color = cell.Glyph switch
+                    {
+                        '~' or '=' or 'r' => "blue",
+                        '"' or '.' => "green",
+                        '^' or '`' => "khaki1",
+                        ',' => "darkolivegreen3",
+                        '#' => "gold1",
+                        '-' => "gold3",
+                        ':' => "darkgoldenrod",
+                        _ => "grey",
+                    };
+                    token = cell.RevealedOnly
+                        ? "[grey42]" + Markup.Escape(cell.Glyph.ToString()) + "[/]"
+                        : "[" + color + "]" + Markup.Escape(cell.Glyph.ToString()) + "[/]";
+                }
+
+                sb.Append(token);
+                if (doubleWidth)
+                {
+                    sb.Append(' ');
                 }
             }
 
@@ -720,6 +706,9 @@ internal enum OverlandKeyActionKind
 
     /// <summary>Cycle Fast/Normal/Slow travel pace.</summary>
     CyclePace,
+
+    /// <summary>Cycle local/overland map renderer mode.</summary>
+    CycleRenderer,
 
     /// <summary>Continue interrupted pending travel.</summary>
     ContinueTravel,
@@ -839,7 +828,8 @@ internal sealed class OverlandPlayController
         ConsoleKey.O => new OverlandKeyAction(OverlandKeyActionKind.Travel),
         ConsoleKey.E => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
         ConsoleKey.X => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
-        ConsoleKey.P => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
+        ConsoleKey.P => new OverlandKeyAction(OverlandKeyActionKind.CycleRenderer),
+        ConsoleKey.R => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
         ConsoleKey.M => new OverlandKeyAction(OverlandKeyActionKind.CycleView),
         ConsoleKey.Enter => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
         ConsoleKey.J => new OverlandKeyAction(OverlandKeyActionKind.Journal),
@@ -1020,15 +1010,17 @@ internal static class LocalScenePresenter
     /// <summary>Gets the compact glyph legend for local-scene entities, features, lighting, and connectors.</summary>
     /// <returns>Legend text.</returns>
     public static string BuildSceneLegend()
-        => "@ party  N npc  M merchant  > exit/down  $ loot  + door  D locked  ' open  # wall  ! trap  * triggered  x disarmed  L light  ? last known  |  < up  = ramp  H ladder  ^/v ledge  : drop";
+        => "@ party  N npc  M merchant  > exit/down  $ loot  + door  D locked  ' open  # wall  - road  ! trap  * triggered  x disarmed  L light  ? last known  a-z enemies  T target  |  < up  > down  = ramp  H ladder  ^/v ledge  : drop";
 
     /// <summary>Builds the active-slice character grid and filtered overlay lists.</summary>
     /// <param name="snapshot">Local-scene snapshot.</param>
     /// <param name="lastKnownMarkers">Optional client-local last-known enemy markers.</param>
+    /// <param name="selectedTargetId">Optional currently selected combat target id to highlight with 'T'.</param>
     /// <returns>Projected grid and only active-slice entities.</returns>
     public static LocalSceneSliceView BuildSliceView(
         GameSnapshotResponse snapshot,
-        IReadOnlyList<LastKnownMarker>? lastKnownMarkers = null)
+        IReadOnlyList<LastKnownMarker>? lastKnownMarkers = null,
+        Guid? selectedTargetId = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var activeZ = snapshot.ActiveZ;
@@ -1119,7 +1111,8 @@ internal static class LocalScenePresenter
             {
                 if (enemy.Z == activeZ)
                 {
-                    SetCell(grid, enemy.X, enemy.Y, (char)('a' + Math.Min(25, enemyIndex)));
+                    var glyph = enemy.Id == selectedTargetId ? 'T' : (char)('a' + Math.Min(25, enemyIndex));
+                    SetCell(grid, enemy.X, enemy.Y, glyph);
                 }
 
                 enemyIndex++;

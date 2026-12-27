@@ -28,6 +28,9 @@ internal enum ChatInputKind
     /// <summary>Return to Online presence.</summary>
     SetBack,
 
+    /// <summary>Set or clear the in-character chat language mode.</summary>
+    SetLanguage,
+
     /// <summary>Invalid chat command/text.</summary>
     Error,
 }
@@ -35,7 +38,7 @@ internal enum ChatInputKind
 /// <summary>Parsed chat input command.</summary>
 /// <param name="Kind">Command kind.</param>
 /// <param name="RecipientName">Whisper recipient display name.</param>
-/// <param name="Text">Message text.</param>
+/// <param name="Text">Message text or language argument.</param>
 /// <param name="Error">Validation error message.</param>
 internal readonly record struct ChatInputCommand(
     ChatInputKind Kind,
@@ -143,14 +146,17 @@ internal static class CommunicationExperience
             return $"[System] {message.Text}";
         }
 
+        var languagePrefix = string.IsNullOrWhiteSpace(message.LanguageName)
+            ? string.Empty
+            : $"[{message.LanguageName}] ";
         if (message.Channel == GameChatChannel.Whisper)
         {
             return message.SenderId == selfPlayerId
-                ? $"[Whisper -> {message.RecipientName ?? "?"}] {message.Text}"
-                : $"[Whisper from {message.SenderName}] {message.Text}";
+                ? $"[Whisper -> {message.RecipientName ?? "?"}] {languagePrefix}{message.Text}"
+                : $"[Whisper from {message.SenderName}] {languagePrefix}{message.Text}";
         }
 
-        return $"[Party] {message.SenderName}: {message.Text}";
+        return $"[Party] {message.SenderName}: {languagePrefix}{message.Text}";
     }
 
     /// <summary>Gets the color name for a chat line.</summary>
@@ -211,6 +217,7 @@ internal static class CommunicationExperience
         "Chat commands:",
         "  /p <text> or plain text - Party channel",
         "  /w <display name> <text> - direct Whisper",
+        "  /language <language id|off> - set or clear in-character chat language mode",
         "  /away - set Away presence",
         "  /back - return to Online presence",
         "  /help - show this help",
@@ -245,6 +252,11 @@ internal static class CommunicationExperience
                 return new ChatInputCommand(ChatInputKind.SetAway);
             case "/back":
                 return new ChatInputCommand(ChatInputKind.SetBack);
+            case "/language":
+            case "/lang":
+                return rest.Length == 0
+                    ? new ChatInputCommand(ChatInputKind.Error, Error: "Usage: /language <language id|off>.")
+                    : new ChatInputCommand(ChatInputKind.SetLanguage, Text: rest);
             case "/p":
             case "/party":
                 return rest.Length == 0

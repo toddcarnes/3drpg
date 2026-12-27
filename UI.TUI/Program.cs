@@ -170,6 +170,7 @@ internal sealed class TuiApplication
     private IReadOnlyList<string> backgroundAbilities = Array.Empty<string>();
     private PendingFriendRequestMessage[] pendingFriendRequests = Array.Empty<PendingFriendRequestMessage>();
     private int unreadChatCount;
+    private string? chatLanguageId;
     private int? lastLatencyMs;
     private bool latencyLost;
     private DateTime nextPingUtc = DateTime.MinValue;
@@ -196,7 +197,11 @@ internal sealed class TuiApplication
         this.settingsStore = new ClientSettingsStore(settingsPath);
         this.settings = this.settingsStore.Load();
         this.keyBindings = new KeyBindingSet(this.settings.KeyBindings);
-        this.mapRenderMode = this.settings.MapRenderMode;
+        // The crushed 8x8 DawnLike zoom mode is retired for readability (#116); migrate legacy settings to 16x16.
+        this.mapRenderMode = this.settings.MapRenderMode == MapRenderMode.DawnLikeZoom8
+            ? MapRenderMode.DawnLikeNative16
+            : this.settings.MapRenderMode;
+        this.settings.MapRenderMode = this.mapRenderMode;
         TuiTheme.HighContrastActive = this.settings.HighContrast;
     }
 
@@ -228,7 +233,7 @@ internal sealed class TuiApplication
                 }
                 catch (Exception ex)
                 {
-                    this.ShowUnexpectedErrorAndReturnToMenu(ex);
+                    await this.ShowUnexpectedErrorAndReturnToMenuAsync(ex);
                     continue;
                 }
 
@@ -252,7 +257,7 @@ internal sealed class TuiApplication
                     }
                     catch (Exception ex)
                     {
-                        this.ShowUnexpectedErrorAndReturnToMenu(ex);
+                        await this.ShowUnexpectedErrorAndReturnToMenuAsync(ex);
                         failure = null;
                     }
                 }
@@ -451,6 +456,7 @@ internal sealed class TuiApplication
         this.chatLog.Clear();
         this.seenChatMessageIds.Clear();
         this.unreadChatCount = 0;
+        this.chatLanguageId = null;
         this.lastLatencyMs = null;
         this.latencyLost = false;
         this.nextPingUtc = DateTime.MinValue;
@@ -589,7 +595,8 @@ internal sealed class TuiApplication
             .Select(participant => participant.DisplayName)
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .ToArray();
-        var raw = PromptGameChatInput("Chat (Party; /help): ");
+        var languageMode = string.IsNullOrWhiteSpace(this.chatLanguageId) ? string.Empty : $", language={this.chatLanguageId}";
+        var raw = PromptGameChatInput($"Chat (Party{languageMode}; /help): ");
         var command = CommunicationExperience.ParseChatInput(raw, names);
         switch (command.Kind)
         {
@@ -605,6 +612,24 @@ internal sealed class TuiApplication
             case ChatInputKind.Error:
                 this.AppendLocalChatNotice(command.Error ?? "Invalid chat input.");
                 return;
+            case ChatInputKind.SetLanguage:
+                {
+                    var requested = command.Text.Trim();
+                    if (requested.Equals("off", StringComparison.OrdinalIgnoreCase) ||
+                        requested.Equals("clear", StringComparison.OrdinalIgnoreCase) ||
+                        requested.Equals("none", StringComparison.OrdinalIgnoreCase))
+                    {
+                        this.chatLanguageId = null;
+                        this.AppendLocalChatNotice("Chat language mode cleared.");
+                    }
+                    else
+                    {
+                        this.chatLanguageId = requested;
+                        this.AppendLocalChatNotice($"Chat language mode set to '{requested}'. Use /language off to clear.");
+                    }
+
+                    return;
+                }
             case ChatInputKind.SetAway:
             case ChatInputKind.SetBack:
                 {
@@ -637,6 +662,7 @@ internal sealed class TuiApplication
                         Channel = command.Kind == ChatInputKind.SendWhisper ? GameChatChannel.Whisper : GameChatChannel.Party,
                         RecipientName = command.RecipientName,
                         Text = command.Text,
+                        LanguageId = this.chatLanguageId,
                     });
                     if (response is GameChatMessageEvent sent)
                     {
@@ -662,15 +688,13 @@ internal sealed class TuiApplication
         this.latencyLost = false;
     }
 
-    private async Task<bool> PingIfDueAsync(Guid gameId)
+    private async Task PingIfDueAsync(Guid gameId)
     {
         if (this.playerId is null || DateTime.UtcNow < this.nextPingUtc)
         {
-            return false;
+            return;
         }
 
-        var previousLatency = this.lastLatencyMs;
-        var previousLost = this.latencyLost;
         this.nextPingUtc = DateTime.UtcNow.AddSeconds(5);
         var started = Stopwatch.GetTimestamp();
         try
@@ -697,8 +721,6 @@ internal sealed class TuiApplication
             this.latencyLost = true;
             this.lastLatencyMs = null;
         }
-
-        return this.lastLatencyMs != previousLatency || this.latencyLost != previousLost;
     }
 
     private void ResetConnectionToMainMenu()
@@ -719,7 +741,7 @@ internal sealed class TuiApplication
         this.creationClassId = null;
     }
 
-    private void ShowUnexpectedErrorAndReturnToMenu(Exception ex)
+    private async Task ShowUnexpectedErrorAndReturnToMenuAsync(Exception ex)
     {
         ClearScreen();
         AnsiConsole.Write(new Panel($"[red]{Markup.Escape(ex.Message)}[/]")
@@ -730,8 +752,24 @@ internal sealed class TuiApplication
             Expand = true,
         });
         Pause();
+        if (this.activeGameId is { } activeGameId && this.playerId is { } playerId && this.client.IsConnected)
+        {
+            try
+            {
+                _ = await this.client.SendAsync(new LeaveGameRequest
+                {
+                    PlayerId = playerId,
+                    GameId = activeGameId,
+                });
+            }
+            catch (Exception)
+            {
+                // Best-effort cleanup: the live session will idle-timeout even if the connection is gone.
+            }
+        }
+
         this.ResetConnectionToMainMenu();
-        this.pendingNotice = $"[red]Something went wrong: {Markup.Escape(ex.Message)}. Returned to the main menu.[/]";
+        this.pendingNotice = $"[red]Something went wrong: {Markup.Escape(ex.Message)}. Returned to the main menu and released the live session.[/]";
     }
 
     internal async Task EnsureConnectedAsync(bool allowAutoStartLocalServer = true)
@@ -887,7 +925,7 @@ internal sealed class TuiApplication
                 mainMenu.Add("Return to Current Lobby");
             }
 
-            mainMenu.AddRange(new[] { "Character Vault", "Campaigns & Mods", "Friends", "Help & Controls", "Settings", "Quit" });
+            mainMenu.AddRange(new[] { "Character Vault", "Campaigns & Mods", "Friends", "Edit Display Name", "Help & Controls", "Settings", "Quit" });
             var isConnectedAndSignedIn = this.client.IsConnected && this.playerId is not null;
             HashSet<int>? disabledIndices = null;
             if (!isConnectedAndSignedIn)
@@ -895,7 +933,7 @@ internal sealed class TuiApplication
                 disabledIndices = new HashSet<int>();
                 for (var i = 0; i < mainMenu.Count; i++)
                 {
-                    if (mainMenu[i] is "Character Vault" or "Friends")
+                    if (mainMenu[i] is "Character Vault" or "Friends" or "Edit Display Name")
                     {
                         disabledIndices.Add(i);
                     }
@@ -960,6 +998,9 @@ internal sealed class TuiApplication
                 case "Friends":
                     await this.FriendsMenuAsync();
                     break;
+                case "Edit Display Name":
+                    await this.EditDisplayNameAsync();
+                    break;
                 case "Help & Controls":
                     this.ShowHelpOverlay(TuiHelpContext.MainMenu);
                     break;
@@ -970,6 +1011,37 @@ internal sealed class TuiApplication
                     return;
             }
         }
+    }
+
+    private async Task EditDisplayNameAsync()
+    {
+        if (this.playerId is null || !await this.EnsureConnectedAndAuthenticatedAsync(allowAutoStartLocalServer: true))
+        {
+            return;
+        }
+
+        ClearScreen();
+        AnsiConsole.Write(new Rule("[yellow]Edit Display Name[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"[grey]Current display name: {Markup.Escape(this.displayName ?? "Player")}. Login username and friend tag will not change.[/]");
+        var raw = AskText("New display name (1-32 characters, blank cancels):", this.displayName ?? string.Empty).Trim();
+        if (raw.Length == 0)
+        {
+            return;
+        }
+
+        var response = await this.client.SendAsync(new UpdateDisplayNameRequest
+        {
+            PlayerId = this.playerId.Value,
+            DisplayName = raw,
+        });
+        if (response is UpdateDisplayNameResponse updated && updated.Success)
+        {
+            this.displayName = updated.DisplayName;
+            this.pendingNotice = $"[green]{Markup.Escape(updated.Message)}[/]";
+            return;
+        }
+
+        this.pendingNotice = $"[red]{Markup.Escape(response is UpdateDisplayNameResponse failed ? failed.Message : FormatGameError(response))}[/]";
     }
 
     private async Task<CharacterCreatedMessage?> RunCreationWizardAsync()
@@ -2065,20 +2137,6 @@ internal sealed class TuiApplication
         };
         var isProcedural = WorldCreationValidation.IsProceduralPack(selectedCampaign);
         var isHybrid = string.Equals(selectedCampaign.WorldMode, "hybrid", StringComparison.OrdinalIgnoreCase);
-        if (isProcedural)
-        {
-            PromptWorldName(draft);
-            PromptPresetSelection(draft, selectedCampaign);
-            PromptThemeSelection(draft, selectedCampaign);
-            PromptSeed(draft);
-            PromptWorldSize(draft);
-            EditGenerationOptionsInteractive(draft.Options, draft.WorldSize);
-        }
-        else if (isHybrid)
-        {
-            PromptThemeSelection(draft, selectedCampaign);
-            PromptSeed(draft);
-        }
 
         var compatibleModsResp = await this.client.SendAsync(new ListContentPacksRequest
         {
@@ -2089,44 +2147,162 @@ internal sealed class TuiApplication
         var availableMods = compatibleModsResp is ListContentPacksResponse compatList
             ? compatList.Packs
             : packList.Packs.Where(p => string.Equals(p.Kind, "mod", StringComparison.OrdinalIgnoreCase)).ToArray();
+
         if (isProcedural)
         {
+            var steps = new List<Func<bool>>
+            {
+                () => PromptWorldName(draft),
+                () => PromptPresetSelection(draft, selectedCampaign),
+                () => PromptThemeSelection(draft, selectedCampaign),
+                () => PromptSeed(draft),
+                () => PromptWorldSize(draft),
+                () => EditGenerationOptionsInteractive(draft.Options, draft.WorldSize, allowBack: true),
+            };
             if (availableMods.Length > 0)
             {
-                draft.ModPackIds = PromptModLoadOrderEditor(availableMods, draft.ModPackIds);
+                steps.Add(() =>
+                {
+                    var mods = PromptModLoadOrderEditor(availableMods, draft.ModPackIds, allowBack: true);
+                    if (mods is null)
+                    {
+                        return false;
+                    }
+
+                    draft.ModPackIds = mods;
+                    return true;
+                });
+            }
+
+            var step = 0;
+            while (step < steps.Count)
+            {
+                ClearScreen();
+                RenderWorldCustomizeStepHeader(selectedCampaign, draft, step + 1, steps.Count);
+                if (steps[step]())
+                {
+                    step++;
+                }
+                else if (step == 0)
+                {
+                    return null;
+                }
+                else
+                {
+                    step--;
+                }
+            }
+        }
+        else if (isHybrid)
+        {
+            var steps = new List<Func<bool>>
+            {
+                () => PromptThemeSelection(draft, selectedCampaign),
+                () => PromptSeed(draft),
+            };
+            if (availableMods.Length > 0)
+            {
+                steps.Add(() =>
+                {
+                    var mods = PromptModLoadOrderEditor(availableMods, draft.ModPackIds, allowBack: true);
+                    if (mods is null)
+                    {
+                        return false;
+                    }
+
+                    draft.ModPackIds = mods;
+                    return true;
+                });
+            }
+
+            var step = 0;
+            while (step < steps.Count)
+            {
+                ClearScreen();
+                RenderWorldCustomizeStepHeader(selectedCampaign, draft, step + 1, steps.Count);
+                if (steps[step]())
+                {
+                    step++;
+                }
+                else if (step == 0)
+                {
+                    return null;
+                }
+                else
+                {
+                    step--;
+                }
             }
         }
         else
         {
             var selectedModIds = new List<string>();
-            if (availableMods.Length > 0)
+            var modsDone = false;
+            while (!modsDone)
             {
-                var enableMods = Choose("Add Mods (optional, load order matters)?", new[] { "No Mods", "Select Mods" });
-                if (enableMods == "Select Mods")
+                if (availableMods.Length == 0)
                 {
-                    while (true)
-                    {
-                        var remaining = availableMods.Where(m => !selectedModIds.Contains(m.Id, StringComparer.Ordinal)).ToArray();
-                        if (remaining.Length == 0)
-                        {
-                            break;
-                        }
-
-                        var modOptions = remaining.Select(m => $"{m.Name} ({m.Id} v{m.Version})").Append("Done Selecting Mods").ToList();
-                        var modPick = Choose($"Active Mods ({selectedModIds.Count}): {string.Join(" -> ", selectedModIds)}", modOptions);
-                        if (modPick == "Done Selecting Mods")
-                        {
-                            break;
-                        }
-
-                        selectedModIds.Add(remaining[modOptions.IndexOf(modPick)].Id);
-                    }
+                    break;
                 }
+
+                ClearScreen();
+                RenderWorldCustomizeStepHeader(selectedCampaign, draft, 1, 1);
+                var enableMods = Choose(
+                    "Add Mods (optional, load order matters)?",
+                    new[] { "No Mods", "Select Mods", "Back" },
+                    allowEscape: true);
+                if (string.IsNullOrEmpty(enableMods) || enableMods == "Back")
+                {
+                    return null;
+                }
+
+                if (enableMods == "No Mods")
+                {
+                    selectedModIds.Clear();
+                    modsDone = true;
+                    break;
+                }
+
+                while (true)
+                {
+                    var remaining = availableMods.Where(m => !selectedModIds.Contains(m.Id, StringComparer.Ordinal)).ToArray();
+                    if (remaining.Length == 0)
+                    {
+                        modsDone = true;
+                        break;
+                    }
+
+                    ClearScreen();
+                    RenderWorldCustomizeStepHeader(selectedCampaign, draft, 1, 1);
+                    var modOptions = remaining.Select(m => $"{m.Name} ({m.Id} v{m.Version})")
+                        .Append("Done Selecting Mods")
+                        .Append("Back")
+                        .ToList();
+                    var modPick = Choose(
+                        $"Active Mods ({selectedModIds.Count}): {string.Join(" -> ", selectedModIds)}",
+                        modOptions,
+                        allowEscape: true);
+                    if (string.IsNullOrEmpty(modPick) || modPick == "Back")
+                    {
+                        break;
+                    }
+
+                    if (modPick == "Done Selecting Mods")
+                    {
+                        modsDone = true;
+                        break;
+                    }
+
+                    selectedModIds.Add(remaining[modOptions.IndexOf(modPick)].Id);
+                }
+
+                draft.ModPackIds = selectedModIds.Count > 0 ? selectedModIds.ToArray() : null;
             }
 
             draft.ModPackIds = selectedModIds.Count > 0 ? selectedModIds.ToArray() : null;
         }
 
+        ClearScreen();
         if (!await this.ValidateSelectedLoadOrderAsync(selectedCampaign.Id, draft.ModPackIds ?? Array.Empty<string>()))
         {
             Pause();
@@ -2178,31 +2354,46 @@ internal sealed class TuiApplication
         return false;
     }
 
-    private static void PromptWorldName(WorldSetupDraft draft)
+    private static void RenderWorldCustomizeStepHeader(ContentPackSummaryMessage pack, WorldSetupDraft draft, int stepNumber, int totalSteps)
+    {
+        AnsiConsole.Write(new Rule($"[bold yellow]Customize World[/] - {Markup.Escape(pack.Name)}").LeftJustified());
+        AnsiConsole.MarkupLine($"[grey]Step {stepNumber}/{totalSteps} | World: {Markup.Escape(draft.WorldName ?? "(default)")} | Preset: {Markup.Escape(draft.WorldgenPresetId ?? "custom")} | Theme: {Markup.Escape(draft.WorldgenThemeId ?? "default")}[/]");
+        AnsiConsole.MarkupLine("[grey]Use Back / Esc or type 'back' at text prompts to return to the previous step.[/]");
+        AnsiConsole.WriteLine();
+    }
+
+    private static bool PromptWorldName(WorldSetupDraft draft)
     {
         while (true)
         {
+            ClearScreen();
             var prompt = string.IsNullOrWhiteSpace(draft.WorldName)
-                ? "World name (optional)"
-                : "World name (optional, '-' clears)";
+                ? "World name (optional, 'back' to go back)"
+                : "World name (optional, '-' clears, 'back' to go back)";
             var raw = AskText(prompt, draft.WorldName ?? string.Empty);
-            if (string.Equals(raw.Trim(), "-", StringComparison.Ordinal))
+            var trimmed = raw.Trim();
+            if (string.Equals(trimmed, "back", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (string.Equals(trimmed, "-", StringComparison.Ordinal))
             {
                 draft.WorldName = null;
-                return;
+                return true;
             }
 
             if (WorldCreationValidation.TryNormalizeWorldName(raw, out var normalized, out var error))
             {
                 draft.WorldName = normalized;
-                return;
+                return true;
             }
 
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
         }
     }
 
-    private static void PromptPresetSelection(WorldSetupDraft draft, ContentPackSummaryMessage pack)
+    private static bool PromptPresetSelection(WorldSetupDraft draft, ContentPackSummaryMessage pack)
     {
         var presets = pack.WorldgenPresets ?? Array.Empty<WorldgenPresetMessage>();
         var options = new List<WorldgenPresetMessage?> { null };
@@ -2215,24 +2406,31 @@ internal sealed class TuiApplication
 
         var choices = options
             .Select(preset => preset is null ? WorldSetupDraft.CustomPresetLabel : WorldCreationValidation.FormatPresetChoice(preset))
+            .Append("Back")
             .ToList();
-        var pickedLabel = Choose("Select Worldgen Preset", choices);
+        var pickedLabel = Choose("Select Worldgen Preset", choices, allowEscape: true);
+        if (string.IsNullOrEmpty(pickedLabel) || pickedLabel == "Back")
+        {
+            return false;
+        }
+
         var picked = options[choices.IndexOf(pickedLabel)];
         draft.ApplyPreset(picked, pack.WorldgenThemeIds.FirstOrDefault());
+        return true;
     }
 
-    private static void PromptThemeSelection(WorldSetupDraft draft, ContentPackSummaryMessage pack)
+    private static bool PromptThemeSelection(WorldSetupDraft draft, ContentPackSummaryMessage pack)
     {
         var themes = pack.WorldgenThemeIds ?? Array.Empty<string>();
         if (themes.Length == 0)
         {
-            return;
+            return true;
         }
 
         if (themes.Length == 1)
         {
             draft.WorldgenThemeId = themes[0];
-            return;
+            return true;
         }
 
         var currentTheme = !string.IsNullOrWhiteSpace(draft.WorldgenThemeId)
@@ -2241,40 +2439,61 @@ internal sealed class TuiApplication
         var orderedThemes = currentTheme is not null
             ? themes.Where(theme => !string.Equals(theme, currentTheme, StringComparison.Ordinal)).Prepend(currentTheme).ToArray()
             : themes;
-        draft.WorldgenThemeId = Choose("Select Worldgen Theme", orderedThemes);
+        var choices = orderedThemes.Append("Back").ToArray();
+        var picked = Choose("Select Worldgen Theme", choices, allowEscape: true);
+        if (string.IsNullOrEmpty(picked) || picked == "Back")
+        {
+            return false;
+        }
+
+        draft.WorldgenThemeId = picked;
+        return true;
     }
 
-    private static void PromptSeed(WorldSetupDraft draft)
+    private static bool PromptSeed(WorldSetupDraft draft)
     {
         while (true)
         {
+            ClearScreen();
             var currentLabel = draft.WorldSeed?.ToString(CultureInfo.InvariantCulture) ?? "random";
-            var raw = AskText("World seed ('random' for random)", currentLabel);
-            if (string.Equals(raw.Trim(), "random", StringComparison.OrdinalIgnoreCase))
+            var raw = AskText("World seed ('random' for random, 'back' to go back)", currentLabel);
+            var trimmed = raw.Trim();
+            if (string.Equals(trimmed, "back", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (string.Equals(trimmed, "random", StringComparison.OrdinalIgnoreCase))
             {
                 draft.WorldSeed = null;
-                return;
+                return true;
             }
 
             if (WorldCreationValidation.TryParseSeed(raw, out var seed, out var error))
             {
                 draft.WorldSeed = seed;
-                return;
+                return true;
             }
 
             AnsiConsole.MarkupLine($"[red]{Markup.Escape(error!)}[/]");
         }
     }
 
-    private static void PromptWorldSize(WorldSetupDraft draft)
+    private static bool PromptWorldSize(WorldSetupDraft draft)
     {
         var orderedSizes = ProceduralWorldSizes.OrderedWithCurrent(draft.WorldSize);
-        var labels = orderedSizes.Select(size => size.Describe()).ToList();
-        var picked = Choose("Select World Size", labels);
+        var labels = orderedSizes.Select(size => size.Describe()).Append("Back").ToList();
+        var picked = Choose("Select World Size", labels, allowEscape: true);
+        if (string.IsNullOrEmpty(picked) || picked == "Back")
+        {
+            return false;
+        }
+
         draft.WorldSize = orderedSizes[labels.IndexOf(picked)].Value;
+        return true;
     }
 
-    private static void EditGenerationOptionsInteractive(WorldOptionsDraft options, int worldSize)
+    private static bool EditGenerationOptionsInteractive(WorldOptionsDraft options, int worldSize, bool allowBack = false)
     {
         while (true)
         {
@@ -2296,10 +2515,18 @@ internal sealed class TuiApplication
             }
 
             AnsiConsole.Write(table);
-            var action = Choose("Generation Options", new[] { "Edit an Option", "Reset All to Defaults", "Done" });
+            var actions = allowBack
+                ? new[] { "Edit an Option", "Reset All to Defaults", "Done", "Back" }
+                : new[] { "Edit an Option", "Reset All to Defaults", "Done" };
+            var action = Choose("Generation Options", actions, allowEscape: true);
+            if (string.IsNullOrEmpty(action) || action == "Back")
+            {
+                return !allowBack;
+            }
+
             if (action == "Done")
             {
-                return;
+                return true;
             }
 
             if (action == "Reset All to Defaults")
@@ -2350,9 +2577,10 @@ internal sealed class TuiApplication
         }
     }
 
-    private static string[] PromptModLoadOrderEditor(
+    private static string[]? PromptModLoadOrderEditor(
         ContentPackSummaryMessage[] availableMods,
-        string[]? initialModIds = null)
+        string[]? initialModIds = null,
+        bool allowBack = false)
     {
         var loadOrder = new ModLoadOrderDraft(initialModIds);
         while (true)
@@ -2386,7 +2614,17 @@ internal sealed class TuiApplication
             }
 
             actions.Add("Done");
-            var action = Choose("Mod Load Order Actions", actions);
+            if (allowBack)
+            {
+                actions.Add("Back");
+            }
+
+            var action = Choose("Mod Load Order Actions", actions, allowEscape: allowBack);
+            if (string.IsNullOrEmpty(action) || action == "Back")
+            {
+                return allowBack ? null : Array.Empty<string>();
+            }
+
             if (action == "Done")
             {
                 return loadOrder.ToArray();
@@ -2774,7 +3012,8 @@ internal sealed class TuiApplication
         SaveSlotMessage selected,
         bool resumeAsLobby,
         string[]? overrideModPackIds = null,
-        bool confirmModChanges = false)
+        bool confirmModChanges = false,
+        int generationIndex = 0)
     {
         if (this.playerId is null)
         {
@@ -2786,7 +3025,8 @@ internal sealed class TuiApplication
             selected.SaveId,
             resumeAsLobby,
             overrideModPackIds,
-            confirmModChanges));
+            confirmModChanges,
+            generationIndex));
         if (TuiSaveSlots.IsModChangeConfirmationRequired(loadResp) && !confirmModChanges)
         {
             var modPrompt = TuiSaveSlots.BuildModChangeConfirmationMessage(
@@ -2803,7 +3043,8 @@ internal sealed class TuiApplication
                 selected.SaveId,
                 resumeAsLobby,
                 overrideModPackIds,
-                confirmModChanges: true));
+                confirmModChanges: true,
+                generationIndex));
         }
 
         if (loadResp is LobbyStateUpdatedEvent createdLobby)
@@ -2839,6 +3080,11 @@ internal sealed class TuiApplication
         if (loadResp is SaveFailedEvent loadFailed)
         {
             AnsiConsole.MarkupLine($"[red]Load failed ({Markup.Escape(loadFailed.Code)}): {Markup.Escape(loadFailed.Message)}[/]");
+            if (string.Equals(loadFailed.Code, "save_in_use", StringComparison.OrdinalIgnoreCase))
+            {
+                AnsiConsole.MarkupLine("[yellow]A previous client session still owns this save. Return to the main menu, wait for the local server idle timeout (or close the leftover Engine.Server process), then try Continue again.[/]");
+            }
+
             Pause();
             return false;
         }
@@ -2870,23 +3116,40 @@ internal sealed class TuiApplication
 
             if (saveList.Saves.Length == 0)
             {
-                AnsiConsole.MarkupLine("[grey]No saved games found.[/]");
-                Pause();
-                return;
+                AnsiConsole.MarkupLine("[grey]No saved games found (you can still clean up legacy/orphaned save files).[/]");
             }
 
             var slots = TuiSaveSlots.FilterAndSort(saveList.Saves, filter);
             AnsiConsole.MarkupLine($"[grey]Filter: {Markup.Escape(TuiSaveSlots.FormatFilterName(filter))} ({slots.Length} of {saveList.Saves.Length} saves)[/]");
-            var labels = slots.Select(slot => TuiSaveSlots.BuildSlotLabel(slot, this.IsCurrentSave(slot))).ToList();
+            var entries = new List<(SaveSlotMessage Slot, int GenerationIndex, string Label)>();
+            foreach (var slot in slots)
+            {
+                entries.Add((slot, 0, TuiSaveSlots.BuildSlotLabel(slot, this.IsCurrentSave(slot))));
+                if (!slot.Corrupt && slot.Generations is { Length: > 1 })
+                {
+                    var maxOlder = Math.Min(slot.Generations.Length - 1, 9);
+                    for (var generationIndex = 1; generationIndex <= maxOlder; generationIndex++)
+                    {
+                        var generation = slot.Generations[generationIndex];
+                        entries.Add((slot, generationIndex, TuiSaveSlots.BuildGenerationLabel(slot, generation)));
+                    }
+                }
+            }
+
+            var labels = entries.Select(entry => entry.Label).ToList();
+            var changeFilterIndex = labels.Count;
             labels.Add($"Change Filter (current: {TuiSaveSlots.FormatFilterName(filter)})");
+            var cleanupIndex = labels.Count;
+            labels.Add("Clean Up Legacy/Orphaned Save Files...");
+            var backIndex = labels.Count;
             labels.Add("Back");
-            var pickIndex = ChooseIndex("Select a Game Save", labels);
-            if (pickIndex < 0 || pickIndex == labels.Count - 1)
+            var pickIndex = ChooseIndex("Select a Game Save", labels, allowEscape: true);
+            if (pickIndex < 0 || pickIndex == backIndex)
             {
                 return;
             }
 
-            if (pickIndex == slots.Length)
+            if (pickIndex == changeFilterIndex)
             {
                 var filterLabels = TuiSaveSlots.Filters.Select(TuiSaveSlots.FormatFilterName).ToList();
                 var pickedFilter = Choose("Filter Saves", filterLabels);
@@ -2899,10 +3162,18 @@ internal sealed class TuiApplication
                 continue;
             }
 
-            var selected = slots[pickIndex];
-            var action = Choose(
-                $"Save: {selected.DisplayName}",
-                new[]
+            if (pickIndex == cleanupIndex)
+            {
+                await this.CleanUpOrphanedSavesAsync();
+                continue;
+            }
+
+            var selectedEntry = entries[pickIndex];
+            var selected = selectedEntry.Slot;
+            var selectedGenerationIndex = selectedEntry.GenerationIndex;
+            var actions = selectedGenerationIndex > 0
+                ? new[] { "Resume Solo (checkpoint)", "Back" }
+                : new[]
                 {
                     "Resume Solo",
                     "Host Co-op Resume Lobby",
@@ -2912,15 +3183,16 @@ internal sealed class TuiApplication
                     "Edit Tag...",
                     "Delete Save",
                     "Back",
-                });
+                };
+            var action = Choose($"Save: {selected.DisplayName}" + (selectedGenerationIndex > 0 ? $" (checkpoint #{selectedGenerationIndex + 1})" : string.Empty), actions);
             if (action == "Back")
             {
                 continue;
             }
 
-            if (action == "Resume Solo")
+            if (action is "Resume Solo" or "Resume Solo (checkpoint)")
             {
-                if (await this.ResumeOwnedSaveAsync(selected, resumeAsLobby: false))
+                if (await this.ResumeOwnedSaveAsync(selected, resumeAsLobby: false, generationIndex: selectedGenerationIndex))
                 {
                     return;
                 }
@@ -2957,6 +3229,11 @@ internal sealed class TuiApplication
                     .Where(pack => string.Equals(pack.Kind, "mod", StringComparison.OrdinalIgnoreCase))
                     .ToArray();
                 var modIds = PromptModLoadOrderEditor(availableMods, selected.ModPackIds ?? Array.Empty<string>());
+                if (modIds is null)
+                {
+                    continue;
+                }
+
                 if (!await this.ValidateSelectedLoadOrderAsync(campaignId, modIds))
                 {
                     Pause();
@@ -3071,6 +3348,55 @@ internal sealed class TuiApplication
                 continue;
             }
         }
+    }
+
+    private async Task CleanUpOrphanedSavesAsync()
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        ClearScreen();
+        var listResp = await this.client.SendAsync(new ListOrphanedSavesRequest { PlayerId = this.playerId.Value });
+        if (listResp is not OrphanedSavesResponse orphaned)
+        {
+            this.ShowError(listResp);
+            Pause();
+            return;
+        }
+
+        if (orphaned.Files.Length == 0)
+        {
+            AnsiConsole.MarkupLine("[green]No legacy/orphaned save files were found.[/]");
+            Pause();
+            return;
+        }
+
+        AnsiConsole.Write(new Rule("[yellow]Legacy / Orphaned Save Files[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"[grey]Directory: {Markup.Escape(orphaned.SavesDirectory)}[/]");
+        AnsiConsole.MarkupLine($"[yellow]{orphaned.Files.Length} unowned/legacy save file(s), {orphaned.TotalBytes / 1024} KB. These are hidden from the owned save list and cannot be loaded by your profile.[/]");
+        foreach (var file in orphaned.Files.Take(40))
+        {
+            AnsiConsole.MarkupLine($"  {Markup.Escape(file)}");
+        }
+
+        if (orphaned.Files.Length > 40)
+        {
+            AnsiConsole.MarkupLine($"[grey]  ...and {orphaned.Files.Length - 40} more.[/]");
+        }
+
+        if (!Confirm("Permanently delete all legacy/orphaned save files listed above?"))
+        {
+            return;
+        }
+
+        var deleteResp = await this.client.SendAsync(new DeleteOrphanedSavesRequest
+        {
+            PlayerId = this.playerId.Value,
+            Confirm = true,
+        });
+        this.ShowSaveSlotOperationResult(deleteResp);
     }
 
     private bool IsCurrentSave(SaveSlotMessage slot)
@@ -3601,7 +3927,12 @@ internal sealed class TuiApplication
                     break;
                 case "Edit Mods":
                     var availableMods = await this.GetCompatibleModsAsync(pack.Id);
-                    draft.ModPackIds = PromptModLoadOrderEditor(availableMods, draft.ModPackIds);
+                    var editedModIds = PromptModLoadOrderEditor(availableMods, draft.ModPackIds);
+                    if (editedModIds is not null)
+                    {
+                        draft.ModPackIds = editedModIds;
+                    }
+
                     break;
                 case "Save Changes":
                     if (draft.HasSameSetup(originalDraft) && rules == originalRules)
@@ -4472,6 +4803,11 @@ internal sealed class TuiApplication
                         logScroll = 0;
                         TrimGameLog(log);
                         continue;
+                    case OverlandKeyActionKind.CycleRenderer:
+                        this.CycleMapRenderMode(log);
+                        logScroll = 0;
+                        TrimGameLog(log);
+                        continue;
                     case OverlandKeyActionKind.CycleView:
                         var viewMode = this.overlandController.CycleViewMode();
                         log.Add($"Overland map view: {OverlandPlayController.FormatViewMode(viewMode)}.");
@@ -4686,10 +5022,16 @@ internal sealed class TuiApplication
                     TrimGameLog(log);
                     continue;
                 case KeyActions.CycleTarget:
-                    if (inCombat && enemies.Length > 1)
+                    if (inCombat && enemies.Length > 0)
                     {
                         var currentIndex = Array.FindIndex(enemies, enemy => enemy.Id == combatTargetId);
-                        combatTargetId = enemies[(currentIndex + 1) % enemies.Length].Id;
+                        var nextIndex = (currentIndex + 1) % enemies.Length;
+                        combatTargetId = enemies[nextIndex].Id;
+                        log.Add(enemies.Length == 1
+                            ? $"Only one target available: {enemies[0].Name}."
+                            : $"Target: {enemies[nextIndex].Name} ({nextIndex + 1}/{enemies.Length}).");
+                        logScroll = 0;
+                        TrimGameLog(log);
                     }
 
                     continue;
@@ -4724,7 +5066,7 @@ internal sealed class TuiApplication
                         continue;
                     }
 
-                    await this.HandleCombatBonusActionAsync(gameId, snapshot, log, updated =>
+                    await this.HandleCombatBonusActionAsync(gameId, snapshot, combatTargetId, log, updated =>
                     {
                         snapshot = updated;
                         logScroll = 0;
@@ -4757,9 +5099,21 @@ internal sealed class TuiApplication
                 case KeyActions.TravelExit:
                     if (inCombat)
                     {
-                        log.Add("Cannot travel during combat.");
+                        ClearScreen();
+                        if (!Confirm("You are in combat. Attempt to flee/withdraw using an Action?"))
+                        {
+                            continue;
+                        }
+
+                        await this.SendCombatSpecialActionAsync(gameId, "flee", null, null, null, null, log, updated => snapshot = updated);
                         logScroll = 0;
                         TrimGameLog(log);
+                        if (!snapshot.InCombat && snapshot.Combat is null)
+                        {
+                            await this.PromptTravelExitAsync(gameId, snapshot, next => snapshot = next, log);
+                            TrimGameLog(log);
+                        }
+
                         continue;
                     }
 
@@ -4797,21 +5151,9 @@ internal sealed class TuiApplication
                     TrimGameLog(log);
                     continue;
                 case KeyActions.CycleMapRenderer:
-                    if (this.dawnLikeRenderer is not null)
-                    {
-                        this.mapRenderMode = this.mapRenderMode switch
-                        {
-                            MapRenderMode.DawnLikeNative16 => MapRenderMode.DawnLikeZoom8,
-                            MapRenderMode.DawnLikeZoom8 => MapRenderMode.ClassicAscii,
-                            _ => MapRenderMode.DawnLikeNative16,
-                        };
-                        this.settings.MapRenderMode = this.mapRenderMode;
-                        this.PersistSettings();
-                        log.Add($"Map renderer: {this.mapRenderMode}.");
-                        logScroll = 0;
-                        TrimGameLog(log);
-                    }
-
+                    this.CycleMapRenderMode(log);
+                    logScroll = 0;
+                    TrimGameLog(log);
                     continue;
                 case KeyActions.EndTurn:
                     if (inCombat)
@@ -6078,7 +6420,7 @@ internal sealed class TuiApplication
             }
 
             AnsiConsole.MarkupLine("[bold]Waiting for the host to reload a save or end the session.[/]");
-            AnsiConsole.MarkupLine("[bold][V][/] View Character Sheet   [bold][L][/] Leave Session");
+            AnsiConsole.MarkupLine("[bold][[V]][/] View Character Sheet   [bold][[L]][/] Leave Session");
             var poll = await this.client.SendAsync(new GetGameSnapshotRequest
             {
                 PlayerId = this.playerId.Value,
@@ -6656,7 +6998,7 @@ internal sealed class TuiApplication
                 foreach (var entry in visible)
                 {
                     table.AddRow(
-                        Markup.Escape(entry.Name + (entry.IsContainer ? " [container]" : string.Empty)),
+                        Markup.Escape(entry.Name + (entry.IsContainer ? $" [container: {InventoryFlowController.FormatContainerContentsSummary(entry)}]" : string.Empty)),
                         entry.Quantity.ToString(CultureInfo.InvariantCulture),
                         Markup.Escape(entry.Detail?.Type ?? "-"),
                         entry.EquippedSlot is { } slot ? Markup.Escape(InventoryFlowController.FormatSlot(slot)) : "-",
@@ -6737,7 +7079,7 @@ internal sealed class TuiApplication
 
         if (entry.IsContainer)
         {
-            markers.Add("container");
+            markers.Add($"container: {InventoryFlowController.FormatContainerContentsSummary(entry)}");
         }
 
         if (entry.Charges > 0)
@@ -7257,6 +7599,25 @@ internal sealed class TuiApplication
         }
     }
 
+    private void CycleMapRenderMode(List<string> log)
+    {
+        this.mapRenderMode = this.dawnLikeRenderer is null
+            ? MapRenderMode.ClassicAscii
+            : this.mapRenderMode switch
+            {
+                MapRenderMode.DawnLikeNative16 => MapRenderMode.ClassicAscii,
+                _ => MapRenderMode.DawnLikeNative16,
+            };
+        this.settings.MapRenderMode = this.mapRenderMode;
+        this.PersistSettings();
+        log.Add($"Map renderer: {this.FormatMapRenderMode()}.");
+    }
+
+    private string FormatMapRenderMode()
+        => this.mapRenderMode == MapRenderMode.DawnLikeNative16
+            ? "DawnLike 16x16 tiles"
+            : "Classic ASCII";
+
     private async Task<bool> TryHandlePendingCombatReactionAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
@@ -7338,6 +7699,7 @@ internal sealed class TuiApplication
             ("dash", "Dash", CombatUiText.DescribeSpecialAction("dash")),
             ("dodge", "Dodge", CombatUiText.DescribeSpecialAction("dodge")),
             ("disengage", "Disengage", CombatUiText.DescribeSpecialAction("disengage")),
+            ("flee", "Flee / Withdraw", CombatUiText.DescribeSpecialAction("flee")),
             ("hide", "Hide", CombatUiText.DescribeSpecialAction("hide")),
         };
         var activeCombatant = snapshot.Combat?.Combatants.FirstOrDefault(combatant => combatant.IsCurrentTurn);
@@ -8154,6 +8516,7 @@ internal sealed class TuiApplication
     private async Task HandleCombatBonusActionAsync(
         Guid gameId,
         GameSnapshotResponse snapshot,
+        Guid? selectedTargetId,
         List<string> log,
         Action<GameSnapshotResponse> onSnapshot)
     {
@@ -8195,6 +8558,7 @@ internal sealed class TuiApplication
             PlayerId = this.playerId.Value,
             GameId = gameId,
             Action = actionId,
+            TargetId = actionId == "offhand-attack" ? selectedTargetId : null,
         });
         if (response is GameActionResponse result)
         {
@@ -8905,7 +9269,11 @@ internal sealed class TuiApplication
                 return;
             }
 
-            if (controlled.PendingLevelUps <= 0)
+            var milestoneCandidate = controlled.PendingLevelUps <= 0 &&
+                                     controlled.Level < 20 &&
+                                     this.IsCurrentUserHost() &&
+                                     this.currentLobby?.Settings.MilestoneLeveling != false;
+            if (controlled.PendingLevelUps <= 0 && !milestoneCandidate)
             {
                 if (firstPass)
                 {
@@ -8920,6 +9288,11 @@ internal sealed class TuiApplication
             if (!await controller.StartAsync())
             {
                 log.Add(controller.ErrorMessage ?? "Unable to start level-up.");
+                return;
+            }
+
+            if (milestoneCandidate && !Confirm($"Milestone Leveling: award {controlled.Name} a level-up without XP?"))
+            {
                 return;
             }
 
@@ -10910,21 +11283,43 @@ internal sealed class TuiApplication
             return;
         }
 
-        if (snapshot.Exits.Length == 0)
+        var selectableExits = new List<SceneExitSnapshotMessage>();
+        foreach (var candidate in snapshot.Exits)
+        {
+            var duplicateOverland = string.Equals(candidate.TargetSceneId, "overland", StringComparison.OrdinalIgnoreCase) &&
+                                    selectableExits.Any(existing => string.Equals(existing.TargetSceneId, "overland", StringComparison.OrdinalIgnoreCase));
+            var duplicate = selectableExits.Any(existing =>
+                string.Equals(existing.TargetSceneId, candidate.TargetSceneId, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(existing.TargetSceneName, candidate.TargetSceneName, StringComparison.OrdinalIgnoreCase) &&
+                existing.X == candidate.X && existing.Y == candidate.Y && existing.Z == candidate.Z);
+            if (duplicateOverland || duplicate)
+            {
+                continue;
+            }
+
+            selectableExits.Add(candidate);
+        }
+
+        if (selectableExits.Count == 0)
         {
             log.Add("There are no exits to travel through in this scene.");
             return;
         }
 
         ClearScreen();
-        var labels = snapshot.Exits.Select(e => $"Travel to {e.TargetSceneName} ({e.TargetSceneId})").Append("Cancel").ToList();
+        var labels = selectableExits
+            .Select(e => string.Equals(e.TargetSceneId, "overland", StringComparison.OrdinalIgnoreCase)
+                ? "Return to Overland Map"
+                : $"Travel to {e.TargetSceneName} ({e.TargetSceneId})")
+            .Append("Cancel")
+            .ToList();
         var pick = Choose("Scene Exits", labels);
         if (pick == "Cancel")
         {
             return;
         }
 
-        var exit = snapshot.Exits[labels.IndexOf(pick)];
+        var exit = selectableExits[labels.IndexOf(pick)];
         var request = OverlandPlayController.BuildExitRequest(this.playerId.Value, gameId, exit);
         var resp = await this.client.SendAsync(request);
         if (resp is OverlandActionResponse overlandAction)
@@ -11015,7 +11410,11 @@ internal sealed class TuiApplication
                     var targetTag = q.Location is null
                         ? string.Empty
                         : $" -> {QuestGuidanceExperience.FormatLocationBrief(q.Location, this.overlandController.Pace)}";
-                    return $"{index + 1}. {trackedTag}{q.Name} [{q.Status}] - {q.StageName}{targetTag}";
+                    var stageTag = string.IsNullOrWhiteSpace(q.StageName) ||
+                                   string.Equals(q.StageName, q.Status, StringComparison.OrdinalIgnoreCase)
+                        ? string.Empty
+                        : $" - {q.StageName}";
+                    return $"{trackedTag}{q.Name} [{q.Status}]{stageTag}{targetTag}";
                 })
                 .Append("Close")
                 .ToList();
@@ -11689,6 +12088,7 @@ internal sealed class TuiApplication
                 KeyActions.EnterSite => new OverlandKeyAction(OverlandKeyActionKind.EnterSite),
                 KeyActions.DropIn => new OverlandKeyAction(OverlandKeyActionKind.DropIn),
                 KeyActions.CyclePace => new OverlandKeyAction(OverlandKeyActionKind.CyclePace),
+                KeyActions.CycleMapRenderer => new OverlandKeyAction(OverlandKeyActionKind.CycleRenderer),
                 KeyActions.CycleOverlandView => new OverlandKeyAction(OverlandKeyActionKind.CycleView),
                 KeyActions.ContinueTravel => new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel),
                 KeyActions.Journal => new OverlandKeyAction(OverlandKeyActionKind.Journal),
@@ -11728,7 +12128,7 @@ internal sealed class TuiApplication
             AnsiConsole.MarkupLine("[grey]Game paused. Autosave and exit safety remain active; resume when ready.[/]");
             var options = isObserver
                 ? new[] { "Resume", "Help & Controls", "Settings", "Stop Watching" }
-                : new[] { "Resume", "Save Game", "Hotbar", "Help & Controls", "Settings", "Leave Game" };
+                : new[] { "Resume", "Save Game", "World Map (Read-Only)", "Hotbar", "Help & Controls", "Settings", "Leave Game" };
             var choice = Choose("Paused", options, allowEscape: true);
             if (string.IsNullOrEmpty(choice) || choice == "Resume")
             {
@@ -11738,6 +12138,12 @@ internal sealed class TuiApplication
             if (choice == "Save Game")
             {
                 await this.PromptSaveGameAsync(gameId, log);
+                continue;
+            }
+
+            if (choice == "World Map (Read-Only)")
+            {
+                await this.ShowWorldMapOverlayAsync(gameId);
                 continue;
             }
 
@@ -11777,6 +12183,42 @@ internal sealed class TuiApplication
                 }
             }
         }
+    }
+
+    private async Task ShowWorldMapOverlayAsync(Guid gameId)
+    {
+        if (this.playerId is null)
+        {
+            return;
+        }
+
+        ClearScreen();
+        var response = await this.client.SendAsync(new GetOverlandMapRequest
+        {
+            PlayerId = this.playerId.Value,
+            GameId = gameId,
+        });
+        if (response is not OverlandMapResponse mapResponse)
+        {
+            AnsiConsole.MarkupLine("[yellow]Overland map is not available for this campaign/scene.[/]");
+            Pause();
+            return;
+        }
+
+        var map = mapResponse.Overland;
+        AnsiConsole.Write(new Rule("[bold yellow]World Map - Read-Only[/]").LeftJustified());
+        AnsiConsole.MarkupLine($"[bold]{Markup.Escape(string.IsNullOrWhiteSpace(map.WorldName) ? "Procedural World" : map.WorldName)}[/]  [grey]{map.Width}x{map.Height} | Party ({map.PartyPosition?.X ?? 0},{map.PartyPosition?.Y ?? 0}) | Read-only inspection; close to return to your local scene.[/]");
+        var width = Math.Max(20, GetConsoleWidth() - 4);
+        var height = Math.Max(6, GetConsoleWindowHeight() - 10);
+        var lines = OverlandMapView.RenderMarkupLines(map, width, height, OverlandViewMode.Overview);
+        AnsiConsole.Write(new Panel(this.ThemeMarkup(string.Join('\n', lines)))
+        {
+            Border = BoxBorder.Rounded,
+            BorderStyle = this.ThemeBorder(Color.Grey),
+            Expand = true,
+        });
+        AnsiConsole.MarkupLine($"[grey]{Markup.Escape(OverlandMapView.BuildLegend())}[/]");
+        Pause();
     }
 
     private async Task RunObserverGameAsync(Guid gameId)
@@ -12077,6 +12519,7 @@ internal sealed class TuiApplication
         var displayName = string.Empty;
         string? tag = null;
         var selectionMade = false;
+        var savesToActiveSlot = true;
         while (!selectionMade)
         {
             ClearScreen();
@@ -12091,12 +12534,12 @@ internal sealed class TuiApplication
 
             var slots = TuiSaveSlots.FilterAndSort(saveList.Saves, filter);
             AnsiConsole.MarkupLine($"[grey]Filter: {Markup.Escape(TuiSaveSlots.FormatFilterName(filter))} ({slots.Length} of {saveList.Saves.Length} saves)[/]");
-            var choices = new List<string> { "Save to Current Slot" };
-            choices.AddRange(slots.Select(slot => $"Save As Existing Slot: {TuiSaveSlots.BuildSlotLabel(slot, this.IsCurrentSave(slot))}"));
+            var choices = new List<string> { "Save to Current Slot (active autosave slot)" };
+            choices.AddRange(slots.Select(slot => $"Save Snapshot Copy to Existing Slot: {TuiSaveSlots.BuildSlotLabel(slot, this.IsCurrentSave(slot))}"));
             var changeFilterIndex = choices.Count;
             choices.Add($"Change Filter (current: {TuiSaveSlots.FormatFilterName(filter)})");
             var createNewIndex = choices.Count;
-            choices.Add("Create New Save Slot...");
+            choices.Add("Create New Snapshot Slot...");
             var cancelIndex = choices.Count;
             choices.Add("Cancel");
             var disabledIndices = new HashSet<int>();
@@ -12119,6 +12562,7 @@ internal sealed class TuiApplication
                 saveId = string.Empty;
                 displayName = string.Empty;
                 tag = null;
+                savesToActiveSlot = true;
                 selectionMade = true;
                 break;
             }
@@ -12139,6 +12583,7 @@ internal sealed class TuiApplication
                 saveId = selectedSlot.SaveId;
                 displayName = selectedSlot.DisplayName;
                 tag = null;
+                savesToActiveSlot = string.Equals(selectedSlot.SaveId, this.activeSaveId, StringComparison.OrdinalIgnoreCase);
                 selectionMade = true;
                 break;
             }
@@ -12161,7 +12606,7 @@ internal sealed class TuiApplication
                 string validatedName;
                 while (true)
                 {
-                    var rawName = AskText("New save display name (blank to cancel):", string.Empty);
+                    var rawName = AskText("New snapshot display name (blank to cancel; active autosave slot is unchanged):", string.Empty);
                     if (string.IsNullOrWhiteSpace(rawName))
                     {
                         return;
@@ -12196,6 +12641,7 @@ internal sealed class TuiApplication
                     saveId = TuiInputValidation.GenerateSaveSlotId(displayName, DateTime.UtcNow);
                 }
 
+                savesToActiveSlot = false;
                 selectionMade = true;
                 break;
             }
@@ -12213,8 +12659,14 @@ internal sealed class TuiApplication
         if (resp is SaveCompletedEvent completed)
         {
             this.saveStatus.MarkCompleted(completed.UpdatedAtTicks);
-            this.activeSaveId = completed.SaveId;
-            var msg = $"Saved game '{completed.DisplayName}' (slot: {completed.SaveId}).";
+            if (savesToActiveSlot)
+            {
+                this.activeSaveId = completed.SaveId;
+            }
+
+            var msg = savesToActiveSlot
+                ? $"Saved game '{completed.DisplayName}' (active slot: {completed.SaveId})."
+                : $"Saved snapshot '{completed.DisplayName}' (frozen slot: {completed.SaveId}); autosaves continue in the active slot.";
             log.Add(msg);
             AnsiConsole.MarkupLine($"[green]{Markup.Escape(msg)}[/]");
         }
@@ -12263,7 +12715,9 @@ internal sealed class TuiApplication
 
         var hero = snapshot.ActiveParty.FirstOrDefault(member => member.OwnerId == this.playerId.Value) ?? snapshot.ActiveParty[0];
         var adjacent = snapshot.Doors
-            .Where(door => !(door.Secret && !door.Discovered) && Math.Max(Math.Abs(door.X - hero.X), Math.Abs(door.Y - hero.Y)) <= 1)
+            .Where(door => !(door.Secret && !door.Discovered) &&
+                           door.Z == hero.Z &&
+                           Math.Max(Math.Abs(door.X - hero.X), Math.Abs(door.Y - hero.Y)) <= 1)
             .ToArray();
         if (adjacent.Length == 0)
         {
@@ -12438,12 +12892,14 @@ internal sealed class TuiApplication
                 }
                 else if (pushed is GameChatMessageEvent chat && chat.GameId == gameId)
                 {
-                    if (this.ApplyChatMessage(chat, countUnread: true))
+                    if (this.ApplyChatMessage(chat, countUnread: true) &&
+                        TuiRedrawPolicy.RequiresFullRedraw(TuiPollUpdateKind.Chat))
                     {
                         refreshRequested = true;
                     }
                 }
-                else if (this.TryApplySavePush(pushed, log))
+                else if (this.TryApplySavePush(pushed, log) is { } saveUpdate &&
+                         TuiRedrawPolicy.RequiresFullRedraw(saveUpdate))
                 {
                     refreshRequested = true;
                 }
@@ -12464,31 +12920,30 @@ internal sealed class TuiApplication
                 return new GamePollResult(Console.ReadKey(intercept: true), null, false);
             }
 
-            if (await this.PingIfDueAsync(gameId))
-            {
-                return new GamePollResult(null, null, true);
-            }
+            // Ping updates only the header latency badge; defer repainting until real input/push
+            // so idle sessions do not clear and fully redraw the dashboard every few seconds (#108).
+            await this.PingIfDueAsync(gameId);
 
             await Task.Delay(50);
         }
     }
 
-    private bool TryApplySavePush(object pushed, List<string> log)
+    private TuiPollUpdateKind? TryApplySavePush(object pushed, List<string> log)
     {
         switch (pushed)
         {
             case AutoSaveStartedEvent started:
                 this.saveStatus.Apply(started);
-                return true;
+                return TuiPollUpdateKind.SaveStatus;
             case AutoSaveCompletedEvent completed:
                 this.saveStatus.Apply(completed);
-                return true;
+                return TuiPollUpdateKind.SaveStatus;
             case SaveFailedEvent failed:
                 this.saveStatus.Apply(failed);
                 log.Add($"Autosave failed ({failed.Code}): {failed.Message}");
-                return true;
+                return TuiPollUpdateKind.SaveFailure;
             default:
-                return false;
+                return null;
         }
     }
 
@@ -12592,13 +13047,17 @@ internal sealed class TuiApplication
               snapshot.ActiveParty.Any(member => member.CharacterId == pendingReaction.ReactorId && member.OwnerId == reactionPlayerId)
                 ? $"  •  [bold yellow]REACTION NEEDED ({Markup.Escape(pendingReaction.ReactorName)})[/]"
                 : $"  •  [yellow]Waiting for {Markup.Escape(pendingReaction.ReactorName)} to react[/]";
+        var selectedTarget = combat?.Combatants.FirstOrDefault(combatant => combatant.Id == selectedTargetId);
+        var targetHeader = selectedTarget is null
+            ? (combat is not null ? "  •  [yellow]No target[/]" : string.Empty)
+            : $"  •  [bold yellow]Target: {Markup.Escape(selectedTarget.Name)} ({selectedTarget.Hp}/{selectedTarget.MaxHp} HP, AC {selectedTarget.ArmorClass})[/]";
         var headerText = combat is not null
             ? (this.IsMyCombatTurn(snapshot, out _)
                 ? $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  [bold green]YOUR TURN ({Markup.Escape(currentCombatant?.Name ?? "-")})[/]"
-                : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "-")}") + reactionHeader
+                : $"[bold red]COMBAT[/]  •  Round {combat.Round}  •  Current: {Markup.Escape(currentCombatant?.Name ?? "-")}") + reactionHeader + targetHeader
             : isOverland
                 ? $"[bold green]OVERLAND[/]  ({snapshot.OverlandPosition?.X ?? this.overlandMap?.PartyPosition?.X ?? 0},{snapshot.OverlandPosition?.Y ?? this.overlandMap?.PartyPosition?.Y ?? 0})  {this.overlandMap?.Width ?? 0}x{this.overlandMap?.Height ?? 0} tiles  Pace {OverlandPlayController.FormatPace(this.overlandController.Pace)}" + (pendingTravel is not null ? $"  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))}[/]" : string.Empty)
-                : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [Enter][/]" : string.Empty);
+                : $"Exploration  |  {LocalScenePresenter.BuildSliceIndicator(snapshot)}" + (pendingTravel is not null ? $"  |  [bold yellow]Pending -> {Markup.Escape(DescribePendingTravel(pendingTravel))} [[Enter]][/]" : string.Empty);
         if (snapshot.IsTutorialCampaign)
         {
             headerText += "  •  [bold cyan]TUTORIAL[/]";
@@ -12728,14 +13187,16 @@ internal sealed class TuiApplication
             {
                 overlandViewport = OverlandMapView.BuildViewport(
                     this.overlandMap,
-                    overlandCols,
+                    Math.Max(5, overlandCols / 2),
                     overlandRows,
                     this.overlandController.ViewMode);
+                // DawnLike mode uses readable two-column ASCII spacing; Classic ASCII stays compact (#123).
                 mapLines.AddRange(OverlandMapView.RenderMarkupLines(
                     this.overlandMap,
                     overlandCols,
                     overlandRows,
-                    this.overlandController.ViewMode));
+                    this.overlandController.ViewMode,
+                    doubleWidth: this.mapRenderMode != MapRenderMode.ClassicAscii));
             }
         }
         else if (snapshot.TerrainRows.Length == 0)
@@ -12744,7 +13205,7 @@ internal sealed class TuiApplication
         }
         else
         {
-            sliceView = LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers);
+            sliceView = LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers, selectedTargetId);
             var grid = sliceView.Grid;
             if (this.mapRenderMode != MapRenderMode.ClassicAscii && this.dawnLikeRenderer is not null)
             {
@@ -12753,16 +13214,21 @@ internal sealed class TuiApplication
                 var focusMember = LocalScenePresenter.GetFocusMember(snapshot, this.playerId);
                 var centerX = focusMember?.X ?? (grid.Length > 0 ? grid[0].Length / 2 : 0);
                 var centerY = focusMember?.Y ?? (grid.Length / 2);
-                var tilePx = this.mapRenderMode == MapRenderMode.DawnLikeNative16 ? 16 : 8;
-                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, tilePx));
+                mapLines.AddRange(this.dawnLikeRenderer.RenderGrid(grid, centerX, centerY, viewportCols, viewportRows, 16));
             }
             else
             {
-                for (var y = 0; y < grid.Length; y++)
+                var viewportCols = Math.Max(10, (consoleWidth - mapSideWidth) / 2);
+                var viewportRows = Math.Max(4, consoleHeight - mapReservedRows - 3 - GameLogVisibleLines - 6);
+                var focusMember = LocalScenePresenter.GetFocusMember(snapshot, this.playerId);
+                var centerX = focusMember?.X ?? (grid.Length > 0 ? grid[0].Length / 2 : 0);
+                var centerY = focusMember?.Y ?? (grid.Length / 2);
+                var mapWidth = grid.Length > 0 ? grid[0].Length : 0;
+                var viewport = LocalMapViewport.Compute(mapWidth, grid.Length, centerX, centerY, viewportCols, viewportRows);
+                for (var y = viewport.StartY; y < Math.Min(grid.Length, viewport.StartY + viewport.Height); y++)
                 {
-                    var topLine = new System.Text.StringBuilder();
-                    var bottomLine = new System.Text.StringBuilder();
-                    for (var x = 0; x < grid[y].Length; x++)
+                    var line = new System.Text.StringBuilder();
+                    for (var x = viewport.StartX; x < Math.Min(grid[y].Length, viewport.StartX + viewport.Width); x++)
                     {
                         var cell = grid[y][x];
                         var background = cell == '#' ? "#4b5a68" : "#1b232b";
@@ -12784,26 +13250,22 @@ internal sealed class TuiApplication
                                 'x' => "green",
                                 '<' or '^' or 'H' => "bold cyan",
                                 'L' => "bold orange1",
-                                '=' or ':' => "grey",
+                                'T' => "bold red",
+                                '-' or '=' or ':' => "grey",
                                 'v' => "bold magenta",
                                 _ when cell is >= 'a' and <= 'z' => "bold red",
                                 _ => "grey",
                             };
-                        topLine.Append(cell == '#' ? $"[on {background}]        [/]" : $"[{foreground} on {background}]   {Markup.Escape(cell.ToString())}    [/]");
-                        bottomLine.Append($"[on {background}]        [/]");
+                        line.Append('[').Append(foreground).Append(" on ").Append(background).Append(']')
+                            .Append(Markup.Escape(cell.ToString())).Append(" [/]");
                     }
 
-                    mapLines.Add(topLine.ToString());
-                    mapLines.Add(bottomLine.ToString());
+                    mapLines.Add(line.ToString());
                 }
             }
         }
         var rendererKey = Markup.Escape(this.keyBindings.FormatKey(KeyActions.CycleMapRenderer));
-        var renderModeTag = this.dawnLikeRenderer is null || this.mapRenderMode == MapRenderMode.ClassicAscii
-            ? $"ASCII [[{rendererKey}]] DawnLike 16x16"
-            : this.mapRenderMode == MapRenderMode.DawnLikeNative16
-                ? $"DawnLike 16x16 [[{rendererKey}]] 8x8"
-                : $"DawnLike 8x8 [[{rendererKey}]] ASCII";
+        var renderModeTag = $"Renderer: {Markup.Escape(this.FormatMapRenderMode())} [[{rendererKey}]]";
         viewportLayout.Update(new Panel(new Align(new Markup(this.ThemeMarkup(string.Join('\n', mapLines))), HorizontalAlignment.Center, VerticalAlignment.Middle))
         {
             Header = new PanelHeader(isOverland
@@ -12997,12 +13459,15 @@ internal sealed class TuiApplication
             actionLines.Add("[bold]INITIATIVE[/]");
             foreach (var combatant in combat.Combatants)
             {
-                var marker = combatant.IsCurrentTurn ? "[bold yellow]>[/]" : " ";
+                var turnMarker = combatant.IsCurrentTurn ? ">" : " ";
+                var targetMarker = combatant.Id == selectedTargetId ? "*" : " ";
+                var marker = combatant.Id == selectedTargetId ? $"*" : " ";
                 var hpSuffix = Markup.Escape(TuiTheme.HealthStateSuffix(combatant.Hp, combatant.MaxHp, combatant.IsDead, this.settings.ColorBlindSafe));
                 var vitals = combatant.IsDead ? $"[grey]dead[/]{hpSuffix}" : $"{combatant.Hp}/{combatant.MaxHp} HP{hpSuffix}";
                 var tags = FormatCombatantStatusSummary(combatant);
-                var tagText = string.IsNullOrWhiteSpace(tags) ? string.Empty : $" [yellow][{Markup.Escape(tags)}][/]";
-                actionLines.Add($"{marker} {combatant.Initiative,2} {Markup.Escape(combatant.Name)} ({Markup.Escape(combatant.Team)}) {vitals}{tagText}");
+                var tagText = string.IsNullOrWhiteSpace(tags) ? string.Empty : $" [yellow]({Markup.Escape(tags)})[/]";
+                var targetTag = combatant.Id == selectedTargetId ? " [bold yellow](TARGET)[/]" : string.Empty;
+                actionLines.Add($"{turnMarker}{targetMarker} {combatant.Initiative,2} {Markup.Escape(combatant.Name)} ({Markup.Escape(combatant.Team)}) {vitals}{tagText}{targetTag}");
             }
 
             actionLines.Add(string.Empty);
@@ -13076,7 +13541,7 @@ internal sealed class TuiApplication
         }
         else
         {
-            var localSlice = sliceView ?? LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers);
+            var localSlice = sliceView ?? LocalScenePresenter.BuildSliceView(snapshot, lastKnownMarkers, selectedTargetId);
             actionLines.Add("[bold yellow]EXPLORATION[/]");
             actionLines.Add(string.Empty);
             actionLines.Add($"Move: arrows or {this.KeyLabel(KeyActions.MoveUp)}/{this.KeyLabel(KeyActions.MoveLeft)}/{this.KeyLabel(KeyActions.MoveDown)}/{this.KeyLabel(KeyActions.MoveRight)}");
@@ -13904,7 +14369,9 @@ internal sealed class TuiApplication
             AnsiConsole.Write(new Rule("[bold yellow]Rules & Variants[/]").LeftJustified());
             AnsiConsole.MarkupLine("[grey]Variant rules apply to this game setup and can be changed again before starting.[/]");
             AnsiConsole.WriteLine();
-            var picked = ChooseIndex("Rules & Variants", current.BuildMenuLabels(), null, allowEscape: true);
+            var labels = current.BuildMenuLabels();
+            var descriptions = LobbyRuleOptions.BuildMenuDescriptions();
+            var picked = ChooseTableOptionIndex("Rules & Variants", labels, descriptions, descriptions, allowEscape: true);
             if (picked < 0 || picked >= 4)
             {
                 return current;

@@ -77,8 +77,11 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
         var targetPort = port > 0 ? port : FindFreeLoopbackPort();
         var root = FindRepositoryRoot();
         var resolvedContent = contentPath is null ? Path.Combine(root, "Content") : Path.GetFullPath(contentPath);
-        var resolvedSaves = savesPath is null ? Path.Combine(root, "saves") : Path.GetFullPath(savesPath);
-        var resolvedProfiles = profilesPath is null ? Path.Combine(root, "profiles.db") : Path.GetFullPath(profilesPath);
+
+        // Only forward explicit storage overrides. When omitted, Engine.Server resolves the OS-standard
+        // data directory (including persisted settings.json) instead of writing into the repository root.
+        var resolvedSaves = savesPath is null ? null : Path.GetFullPath(savesPath);
+        var resolvedProfiles = profilesPath is null ? null : Path.GetFullPath(profilesPath);
 
         var startInfo = BuildServerStartInfo(
             root,
@@ -107,12 +110,12 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
         return ValueTask.CompletedTask;
     }
 
-    private static ProcessStartInfo BuildServerStartInfo(
+    internal static ProcessStartInfo BuildServerStartInfo(
         string repoRoot,
         int port,
         string contentPath,
-        string savesPath,
-        string profilesPath,
+        string? savesPath,
+        string? profilesPath,
         int idleShutdownSeconds)
     {
         var args = new List<string>
@@ -120,10 +123,19 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
             "--bind", "127.0.0.1",
             "--port", port.ToString(CultureInfo.InvariantCulture),
             "--content", contentPath,
-            "--saves", savesPath,
-            "--profiles", profilesPath,
             "--idle-shutdown-seconds", idleShutdownSeconds.ToString(CultureInfo.InvariantCulture),
         };
+        if (!string.IsNullOrWhiteSpace(savesPath))
+        {
+            args.Add("--saves");
+            args.Add(savesPath);
+        }
+
+        if (!string.IsNullOrWhiteSpace(profilesPath))
+        {
+            args.Add("--profiles");
+            args.Add(profilesPath);
+        }
 
         var exePath = FindServerExecutable(repoRoot);
         if (exePath is not null)

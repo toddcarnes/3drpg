@@ -85,7 +85,7 @@ public sealed class QuestGuidanceExperienceTests
         Assert.Equal("Target site is undiscovered.", QuestGuidanceExperience.GetTravelAvailability(overland, unknown).Reason);
         Assert.Equal("Cannot travel while in combat.", QuestGuidanceExperience.GetTravelAvailability(new GameSnapshotResponse { ViewMode = GameViewMode.Overland, InCombat = true }, location).Reason);
         Assert.Equal("Return to the overland map to travel.", QuestGuidanceExperience.GetTravelAvailability(new GameSnapshotResponse { ViewMode = GameViewMode.LocalScene }, location).Reason);
-        Assert.Equal("You are already here.", QuestGuidanceExperience.GetTravelAvailability(overland, new QuestLocationMessage { SiteId = "site-ruin", Name = "Old Ruin", Kind = "OverlandSite", IsKnown = true, IsHere = true }).Reason);
+        Assert.Equal("Target is here in Old Ruin - use scene exits or talk to the target.", QuestGuidanceExperience.GetTravelAvailability(overland, new QuestLocationMessage { SiteId = "site-ruin", Name = "Old Ruin", Kind = "OverlandSite", IsKnown = true, IsHere = true }).Reason);
     }
 
     [Fact]

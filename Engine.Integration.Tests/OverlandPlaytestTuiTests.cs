@@ -188,7 +188,7 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.DropIn), OverlandPlayController.ResolveKey(ConsoleKey.X));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.Travel), OverlandPlayController.ResolveKey(ConsoleKey.O));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.EnterSite), OverlandPlayController.ResolveKey(ConsoleKey.E));
-        Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.CyclePace), OverlandPlayController.ResolveKey(ConsoleKey.P));
+        Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.CyclePace), OverlandPlayController.ResolveKey(ConsoleKey.R));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.ContinueTravel), OverlandPlayController.ResolveKey(ConsoleKey.Enter));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.Quit), OverlandPlayController.ResolveKey(ConsoleKey.Q));
         Assert.Equal(new OverlandKeyAction(OverlandKeyActionKind.None), OverlandPlayController.ResolveKey(ConsoleKey.Z));
@@ -843,7 +843,9 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
                 PlayerId = profile.PlayerId,
                 GameId = gameId,
             }));
-            Assert.Contains(activeJournal.Quests, entry => entry.QuestId == quest.QuestId && entry.Status == "Active");
+            // Starting kits now expand into real inventory (#109), so a collect quest can be satisfied immediately
+            // when the journal syncs against carried items; either active or ready-to-turn-in is valid here.
+            Assert.Contains(activeJournal.Quests, entry => entry.QuestId == quest.QuestId && (entry.Status == "Active" || entry.Status == "ReadyToTurnIn"));
 
             var state = session.State;
             var actor = state.Characters[actorId];

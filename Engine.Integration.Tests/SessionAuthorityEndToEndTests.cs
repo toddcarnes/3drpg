@@ -192,10 +192,15 @@ public sealed class SessionAuthorityEndToEndTests : IDisposable
             SaveId = "tcp-owned-slot",
         }));
         Assert.Equal("not_host", guestSave.Code);
+        var hostCurrentSave = Assert.IsType<SaveCompletedEvent>(await hostClient.SendAsync(new SaveGameRequest
+        {
+            PlayerId = host.PlayerId,
+            GameId = gameId,
+        }));
         var hostInUseLoad = Assert.IsType<SaveFailedEvent>(await hostClient.SendAsync(new LoadGameRequest
         {
             PlayerId = host.PlayerId,
-            SaveId = "tcp-owned-slot",
+            SaveId = hostCurrentSave.SaveId,
         }));
         Assert.Equal("save_in_use", hostInUseLoad.Code);
 

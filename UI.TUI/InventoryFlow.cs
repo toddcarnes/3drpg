@@ -289,10 +289,40 @@ internal sealed class InventoryFlowController
             filtered = filtered.Where(entry =>
                 entry.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
                 || (entry.Detail?.Type.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
-                || (entry.Detail?.Category.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false));
+                || (entry.Detail?.Category.Contains(search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (entry.Contents is { Length: > 0 } && entry.Contents.Any(content =>
+                    content.Name.Contains(search, StringComparison.OrdinalIgnoreCase))));
         }
 
         return SortEntries(filtered, this.Sort).ToArray();
+    }
+
+    /// <summary>Builds a short container contents summary for list rows.</summary>
+    /// <param name="entry">Inventory entry.</param>
+    /// <returns>Summary suffix such as "20 Arrows" or "empty".</returns>
+    public static string FormatContainerContentsSummary(GameInventoryEntryMessage entry)
+    {
+        ArgumentNullException.ThrowIfNull(entry);
+        if (!entry.IsContainer)
+        {
+            return string.Empty;
+        }
+
+        if (entry.Contents is not { Length: > 0 })
+        {
+            return "empty";
+        }
+
+        var grouped = entry.Contents
+            .GroupBy(content => content.ItemId, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new { Name = group.First().Name, Quantity = group.Sum(item => item.Quantity) })
+            .OrderByDescending(item => item.Quantity)
+            .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(3)
+            .Select(item => $"{item.Quantity} {item.Name}")
+            .ToArray();
+        var summary = string.Join(", ", grouped);
+        return entry.Contents.Length > grouped.Length ? $"{summary}, +more" : summary;
     }
 
     /// <summary>Gets header summary line for the inventory browser.</summary>
