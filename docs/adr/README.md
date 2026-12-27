@@ -43,3 +43,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0037](0037-online-services-saves-achievements-telemetry-scope.md) | Online Services, Achievements & Telemetry Scope |
 | [0038](0038-localization-and-srd-content-completeness-scope.md) | Localization & SRD Content Completeness Scope |
 | [0039](0039-product-versioning-and-component-release-streams.md) | Product Versioning & Component Release Streams |
+| [0040](0040-post-1.0-compatibility-and-breaking-change-policy.md) | Post-1.0 Compatibility & Breaking Change Policy |

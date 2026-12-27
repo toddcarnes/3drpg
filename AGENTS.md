@@ -36,4 +36,4 @@ Single-context layout (GLOSSARY.md + docs/adr/ at repo root). See `docs/agents/d
 
 ### Standing preferences
 
-**Pre-release breaking changes**: Breaking changes are authorized and preferred over compatibility shims. Do not add backward-compatibility layers or preserve obsolete payload shapes.
+**Pre-release breaking changes**: While products are pre-1.0 (`0.x`), breaking changes are authorized and preferred over compatibility shims. Do not add backward-compatibility layers or preserve obsolete payload shapes. Once a product reaches `1.0.0`, breaking changes within its existing major version are not authorized; follow [ADR 0040](docs/adr/0040-post-1.0-compatibility-and-breaking-change-policy.md) (next major version plus migration notes).

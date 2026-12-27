@@ -7,7 +7,13 @@ Thank you for contributing to 3DRPG!
 - **C# 12+ / .NET 8** — Use modern language features (`LangVersion=latest`, `TargetFramework=net8.0`).
 - **Analyzers & StyleCop** — `Microsoft.CodeAnalysis.NetAnalyzers` and `StyleCop.Analyzers` are enabled with `TreatWarningsAsErrors=true` in `Directory.Build.props`. Builds must pass with **0 warnings and 0 errors**.
 - **Nullable** — Enabled project-wide (`<Nullable>enable</Nullable>`).
-- **Documentation** - Public APIs (`Engine.Core`, `Engine.Protocol`, `Engine.Server` public surface) **must** have XML documentation comments; missing public XML docs are build errors (`CS1591` is no longer suppressed and `TreatWarningsAsErrors=true`). Keep domain terms aligned with [GLOSSARY.md](GLOSSARY.md), and regenerate the checked-in [Engine API Reference](docs/api/README.md) with `pwsh ./scripts/generate-api-reference.ps1` when the public API or its XML docs change. Do not edit files under `docs/api/` by hand. Published NuGet packages are `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol`; pre-release API compatibility is not guaranteed.
+- **Documentation** - Public APIs (`Engine.Core`, `Engine.Protocol`, `Engine.Server` public surface) **must** have XML documentation comments; missing public XML docs are build errors (`CS1591` is no longer suppressed and `TreatWarningsAsErrors=true`). Keep domain terms aligned with [GLOSSARY.md](GLOSSARY.md), and regenerate the checked-in [Engine API Reference](docs/api/README.md) with `pwsh ./scripts/generate-api-reference.ps1` when the public API or its XML docs change. Do not edit files under `docs/api/` by hand. Published NuGet packages are `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol`.
+
+## Versioning & Compatibility
+
+- **Pre-1.0 (`0.x`)**: breaking changes are allowed without backward-compatibility shims or migration guarantees; pre-release API compatibility is not guaranteed.
+- **From `1.0.0` onward (post-1.0)**: breaking changes are **not authorized within an existing major version**. Within `1.x`, public APIs, wire protocol contracts, saves, content schemas/packs, and client settings/CLI contracts must remain backward compatible or migrated automatically. A breaking change requires the next major version of the affected product (for example `engine-v2.0.0`, `tui-v2.0.0`) with migration notes.
+- See [ADR 0039](docs/adr/0039-product-versioning-and-component-release-streams.md) for component versioning/release streams and [ADR 0040](docs/adr/0040-post-1.0-compatibility-and-breaking-change-policy.md) for the full post-1.0 compatibility contract. Flag breaking changes in PRs and release notes (including the migration section).
 
 ## Branching & Merging
 
@@ -48,10 +54,11 @@ Closes #8
 3. Ensure `dotnet build RPGEngine.slnx -c Release`, `ContentPipeline`, and `dotnet test RPGEngine.slnx -c Release` all pass.
 4. If you changed `Engine.Protocol`, server dispatch (`GameServerRuntime.HandleAsync`), or protocol documentation, run `pwsh ./scripts/verify-protocol-docs.ps1` and keep `docs/protocol-guide.md`, ADR 0006, and `GLOSSARY.md` in sync with any `ProtocolRevision`/`SchemaFingerprint` update. The script runs in CI on Linux, Windows, and macOS and catches structural/contract drift automatically; narrative behavior changes (error codes, push routing, defaults, visibility, flows) still require manual review against the protocol guide's Section 22.2 checklist.
 5. If you changed a public API or XML documentation comment, regenerate and verify the checked-in Engine API Reference: `pwsh ./scripts/generate-api-reference.ps1` (writes `docs/api/`) and `pwsh ./scripts/generate-api-reference.ps1 -Check` (CI gate). Do not edit `docs/api/` by hand.
-6. Ensure `Engine.Core` line coverage stays at or above the 75% CI floor (`./scripts/check-coverage.ps1`).
-7. Open a PR with a description linking the relevant issue.
-8. Wait for review and green CI across Linux, Windows, and macOS.
-9. Merge to `main` using a true merge commit (`git merge --no-ff`).
+6. Flag any breaking change and its migration path. Pre-1.0 (`0.x`) breaking changes are allowed; after a product reaches `1.0.0`, breaking changes require its next major version ([ADR 0040](docs/adr/0040-post-1.0-compatibility-and-breaking-change-policy.md)).
+7. Ensure `Engine.Core` line coverage stays at or above the 75% CI floor (`./scripts/check-coverage.ps1`).
+8. Open a PR with a description linking the relevant issue.
+9. Wait for review and green CI across Linux, Windows, and macOS.
+10. Merge to `main` using a true merge commit (`git merge --no-ff`).
 
 ## Testing
 

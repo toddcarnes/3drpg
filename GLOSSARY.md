@@ -18,6 +18,10 @@
 
 **Component Release Stream**: A per-product GitHub release stream in the monorepo identified by a scoped tag prefix: `engine-v*` (engine), `tui-v*` (`UI.TUI`), `modtool-v*` (`Tools.ModTool`), and future `client2d-v*`/`client3d-v*` clients (ADR 0039). Each stream versions and releases independently, with component release notes stating compatibility; client roadmap phases are not encoded as artificial major versions.
 
+**Pre-1.0 Breaking Changes**: Before a product reaches `1.0.0` (`0.x`), breaking changes are allowed without backward-compatibility shims or migration guarantees (ADR 0040). Pre-release API compatibility is not guaranteed.
+
+**Post-1.0 Compatibility Policy**: Once a product reaches `1.0.0`, breaking changes within its existing major version are not authorized (ADR 0040). Within `1.x`, public APIs, wire protocol contracts, saves, content schemas/packs, and client settings/CLI contracts must remain backward compatible or be migrated automatically; a breaking change requires the next major version of the affected product with migration notes.
+
 **WireMessage Envelope**: The MessagePack value in every TCP frame payload: a 3-element keyed array `[RequestId, Type, Payload]` where `RequestId` is a 36-character GUID string, `Type` is the full `Engine.Protocol.*` DTO type name (the protocol's message type identifier; there are no numeric type ids), and `Payload` is a nested MessagePack binary blob containing the keyed-array DTO.
 
 **Request Correlation**: Matching responses to requests via a fresh non-empty `Guid` in `WireMessage.RequestId`; the server echoes it on direct responses. Server-initiated pushes and unrecoverable envelope decode failures use `Guid.Empty` (`00000000-0000-0000-0000-000000000000`).

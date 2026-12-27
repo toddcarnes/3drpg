@@ -1,6 +1,6 @@
 # 0039: Product Versioning & Component Release Streams
 
-- **Status:** Accepted
+- **Status:** Accepted *(post-1.0 compatibility and breaking-change guarantees are defined in [ADR 0040](0040-post-1.0-compatibility-and-breaking-change-policy.md))*
 - **Date:** 2026-12-26
 - **Context / Issue:** Versioning policy decision for [Wayfinder Map: SRD 5.2.1 RPG Engine + Multi-UI + Mod Tool](https://github.com/toddcarnes/3drpg/issues/1)
 
@@ -38,7 +38,7 @@ Each user-facing client or tool has its own SemVer and scoped GitHub release tag
 
 - The project remains pre-release `0.1.x` until the first real release gate is met.
 - The `1.0.0` milestone applies to the engine and TUI together once TUI playtest sign-off (`#16`) and engine/protocol API stability are confirmed. Future clients and Mod Tool begin at their own `1.0.0` when they ship, not at `2.0.0`/`3.0.0`.
-- Pre-release API compatibility is not guaranteed; published packages should align their documented version with this policy.
+- Pre-release (`0.x`) API compatibility is not guaranteed; published packages should align their documented version with this policy. Once a product reaches `1.0.0`, breaking changes within its existing major version are not authorized; see [ADR 0040](0040-post-1.0-compatibility-and-breaking-change-policy.md).
 
 ### 4. GitHub release mechanics
 
