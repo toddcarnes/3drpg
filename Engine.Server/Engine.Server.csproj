@@ -18,10 +18,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="..\Content\Base\**\*.*" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" Link="Content\Base\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Include="..\Content\Campaigns\**\*.*" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" Link="Content\Campaigns\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Include="..\Content\Mods\**\*.*" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" Link="Content\Mods\%(RecursiveDir)%(Filename)%(Extension)" />
-    <Content Include="..\Content\Schemas\**\*.*" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" Link="Content\Schemas\%(RecursiveDir)%(Filename)%(Extension)" />
+    <!-- Ship compiled content archives only; loose JSON lives in the repo for development/authoring and is not published. -->
+    <Content Include="..\Content\Compiled\*.3drpgpack" CopyToOutputDirectory="Never" CopyToPublishDirectory="PreserveNewest" Link="Content\Compiled\%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

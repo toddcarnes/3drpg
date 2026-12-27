@@ -69,15 +69,25 @@ internal static class Program
         options.PacksPath = storage.PacksDirectory;
         options.ProfileDatabasePath = storage.ProfileDatabasePath;
 
-        var runtime = new GameServerRuntime(
-            new JsonContentLoader(options.ContentPath),
-            options.SavesPath,
-            options.ProfileDatabasePath,
-            storagePaths: storage)
+        GameServerRuntime runtime;
+        try
         {
-            AutoSaveInterval = options.AutoSaveInterval,
-            SharedTimeVoteTimeout = options.SharedTimeVoteTimeout,
-        };
+            runtime = new GameServerRuntime(
+                new JsonContentLoader(options.ContentPath),
+                options.SavesPath,
+                options.ProfileDatabasePath,
+                storagePaths: storage)
+            {
+                AutoSaveInterval = options.AutoSaveInterval,
+                SharedTimeVoteTimeout = options.SharedTimeVoteTimeout,
+            };
+        }
+        catch (Exception ex) when (ex is InvalidDataException or DirectoryNotFoundException or IOException)
+        {
+            Console.Error.WriteLine($"Content error: {ex.Message}");
+            Environment.ExitCode = 1;
+            return;
+        }
         var server = new TcpGameServer(runtime, options);
         using var shutdown = new ManualResetEventSlim(false);
         Console.CancelKeyPress += (_, eventArgs) =>
@@ -107,7 +117,7 @@ internal static class Program
         Console.WriteLine("  -h, --help                     Show this help message and exit.");
         Console.WriteLine("  --bind <address>               TCP bind address (default: 127.0.0.1; use 0.0.0.0 for LAN/Tailscale).");
         Console.WriteLine("  --port <port>                  TCP port to listen on (default: 7777; 0 for ephemeral).");
-        Console.WriteLine("  --content <path>               Built-in Content/ directory override (auto-detected if omitted).");
+        Console.WriteLine("  --content <path>               Built-in Content root override (loose Base/Campaigns/Mods or compiled-only Content/Compiled; auto-detected if omitted).");
         Console.WriteLine("  --data-dir <path>              User data root directory override (default: OS app-data dir).");
         Console.WriteLine("  --saves <path>                 Game saves directory override (default: <data-dir>/saves).");
         Console.WriteLine("  --packs <path>                 User-installed campaigns/mods directory override (default: <data-dir>/packs).");
@@ -136,7 +146,7 @@ internal static class Program
             return inCwd;
         }
 
-        // 3. Walk up from executable or working directory (development checkout)
+        // 3. Walk up from executable or working directory (development checkout or compiled-only content root)
         foreach (var start in new[] { AppContext.BaseDirectory, Directory.GetCurrentDirectory() })
         {
             var dir = new DirectoryInfo(start);
@@ -144,7 +154,10 @@ internal static class Program
             {
                 var candidate = Path.Combine(dir.FullName, "Content");
                 if (Directory.Exists(candidate) &&
-                    (File.Exists(Path.Combine(candidate, "Base", "pack.json")) || Directory.Exists(Path.Combine(candidate, "Schemas"))))
+                    (File.Exists(Path.Combine(candidate, "Base", "pack.json")) ||
+                     Directory.Exists(Path.Combine(candidate, "Schemas")) ||
+                     Directory.Exists(Path.Combine(candidate, "Compiled")) ||
+                     Directory.GetFiles(candidate, "*" + ContentPackLoader.ArchiveExtension).Length > 0))
                 {
                     return candidate;
                 }

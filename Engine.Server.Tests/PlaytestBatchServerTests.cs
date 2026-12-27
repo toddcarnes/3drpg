@@ -1,0 +1,517 @@
+namespace Engine.Server.Tests;
+
+using Engine.Core.Abstractions;
+using Engine.Core.Content;
+using Engine.Core.Domain;
+using Engine.Core.Rules;
+using Engine.Protocol;
+using Engine.Server;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+/// <summary>Server runtime regression tests for playtest batch merchant, tool, service, quest, and vault fixes (#143-#172).</summary>
+public sealed class PlaytestBatchServerTests : IDisposable
+{
+    private readonly string tempDirectory;
+    private readonly GameServerRuntime runtime;
+
+    public PlaytestBatchServerTests()
+    {
+        this.tempDirectory = Path.Combine(Path.GetTempPath(), "3drpg-playtest-server-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(this.tempDirectory);
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory != null && !File.Exists(Path.Combine(directory.FullName, "RPGEngine.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        this.runtime = new GameServerRuntime(
+            new JsonContentLoader(Path.Combine(directory!.FullName, "Content")),
+            Path.Combine(this.tempDirectory, "saves"),
+            Path.Combine(this.tempDirectory, "profiles.db"),
+            rng: RngState.Create(777));
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        try
+        {
+            if (Directory.Exists(this.tempDirectory))
+            {
+                Directory.Delete(this.tempDirectory, recursive: true);
+            }
+        }
+        catch (IOException)
+        {
+        }
+    }
+
+    [Fact]
+    public async Task MerchantServices_CommissionFoodToolsAndHirelingExpiry_AreAuthoritativeAndPersistState()
+    {
+        var started = await this.StartFighterSessionAsync("ServicesHero");
+        var content = await this.runtime.ContentLoader.LoadAsync();
+        var session = started.Session;
+        var clock = session.State.Clock;
+        UpdateCharacter(session, started.CharacterId, character =>
+        {
+            var inventory = InventoryRules.AddCurrency(character.Inventory, Currency.FromCopper(100000));
+            inventory = InventoryRules.AddItem(inventory, content.Items, "smiths-tools").Inventory;
+            return character with { Inventory = inventory, CurrentHp = 1 };
+        });
+
+        var merchant = Assert.IsType<MerchantInventoryResponse>(await this.runtime.HandleAsync(new GetMerchantInventoryRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+        }));
+        Assert.Contains(merchant.Services, service => service.ServiceId == "hireling-skilled");
+        Assert.Contains(merchant.Services, service => service.ServiceId == "lodging-modest");
+        var recipe = Assert.Single(merchant.Recipes, item => item.RecipeId == "forge-longsword");
+        Assert.Equal("Longsword", recipe.OutputName);
+        Assert.True(recipe.TotalCostCopper > 0);
+        Assert.Contains(recipe.RequiredTools, tool => tool.Contains("Smith", StringComparison.OrdinalIgnoreCase) && tool.Contains("Tools", StringComparison.OrdinalIgnoreCase));
+
+        // Inn lodging advances the game clock and applies real Long Rest recovery.
+        var lodging = merchant.Services.Single(service => service.ServiceId == "lodging-modest");
+        var coinBeforeLodging = TotalCopper(session.State.Characters[started.CharacterId].Inventory.Currency);
+        var lodgingResult = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new MerchantTradeRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+            Action = "service",
+            TargetId = "lodging-modest",
+            Quantity = 1,
+        }));
+        Assert.True(lodgingResult.Success, lodgingResult.Message);
+        Assert.Equal(clock.ElapsedSeconds + 8 * 3600, session.State.Clock.ElapsedSeconds);
+        Assert.Equal(session.State.GetCharacterSheet(started.CharacterId).MaxHp, session.State.Characters[started.CharacterId].CurrentHp);
+        Assert.Equal(coinBeforeLodging - lodging.CostCopper, TotalCopper(session.State.Characters[started.CharacterId].Inventory.Currency));
+
+        // Hireling creates an observable Active Service with duration, rejects double-hire, and can be dismissed.
+        var hireling = merchant.Services.Single(service => service.ServiceId == "hireling-skilled");
+        var hireResult = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new MerchantTradeRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+            Action = "service",
+            TargetId = "hireling-skilled",
+            Quantity = 1,
+        }));
+        Assert.True(hireResult.Success, hireResult.Message);
+        Assert.Contains(hireResult.Snapshot.ActiveServices, service => service.ServiceId == "hireling-skilled" && service.RemainingSeconds > 0);
+        var coinAfterHire = TotalCopper(session.State.Characters[started.CharacterId].Inventory.Currency);
+        var duplicateHire = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new MerchantTradeRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+            Action = "service",
+            TargetId = "hireling-skilled",
+            Quantity = 1,
+        }));
+        Assert.False(duplicateHire.Success);
+        Assert.Equal(coinAfterHire, TotalCopper(session.State.Characters[started.CharacterId].Inventory.Currency));
+        var dismiss = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new DismissActiveServiceRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ServiceId = "hireling-skilled",
+        }));
+        Assert.True(dismiss.Success, dismiss.Message);
+        Assert.Empty(dismiss.Snapshot.ActiveServices);
+        var rehire = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new MerchantTradeRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+            Action = "service",
+            TargetId = "hireling-skilled",
+            Quantity = 1,
+        }));
+        Assert.True(rehire.Success, rehire.Message);
+        session.SetState(session.State with { Clock = session.State.Clock.AdvanceSeconds(25 * 3600) }, markDirty: false);
+        var expiredSnapshot = Assert.IsType<GameSnapshotResponse>(await this.runtime.HandleAsync(new GetGameSnapshotRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Empty(expiredSnapshot.ActiveServices);
+
+        // Commission consumes coin/materials, advances crafting time, and yields the forged item atomically.
+        var clockBeforeCommission = session.State.Clock.ElapsedSeconds;
+        var coinBeforeCommission = TotalCopper(session.State.Characters[started.CharacterId].Inventory.Currency);
+        var commission = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new MerchantTradeRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+            Action = "commission",
+            TargetId = "forge-longsword",
+            Quantity = 1,
+        }));
+        Assert.True(commission.Success, commission.Message);
+        Assert.Equal(clockBeforeCommission + (16 * 3600), session.State.Clock.ElapsedSeconds);
+        Assert.Equal(coinBeforeCommission - recipe.TotalCostCopper, TotalCopper(session.State.Characters[started.CharacterId].Inventory.Currency));
+        Assert.True(InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "longsword") >= 1);
+
+        UpdateCharacter(session, started.CharacterId, character => character with { Inventory = character.Inventory with { Currency = Currency.Empty } });
+        var clockBeforeFailedCommission = session.State.Clock.ElapsedSeconds;
+        var failedCommission = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new MerchantTradeRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+            Action = "commission",
+            TargetId = "forge-longsword",
+            Quantity = 1,
+        }));
+        Assert.False(failedCommission.Success);
+        Assert.Contains("Not enough coin", failedCommission.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(clockBeforeFailedCommission, session.State.Clock.ElapsedSeconds);
+
+        // Buying and consuming food/drink is observable through item use.
+        UpdateCharacter(session, started.CharacterId, character =>
+            character with { Inventory = InventoryRules.AddCurrency(character.Inventory, Currency.FromCopper(1000)) });
+        var rationsBefore = InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "rations");
+        var buyFood = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new MerchantTradeRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            MerchantId = "watchtower-quartermaster",
+            Action = "buy",
+            TargetId = "rations",
+            Quantity = 1,
+        }));
+        Assert.True(buyFood.Success, buyFood.Message);
+        Assert.Equal(rationsBefore + 1, InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "rations"));
+        var eat = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseItemRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "rations",
+        }));
+        Assert.True(eat.Success, eat.Message);
+        Assert.Contains("consumes Rations", eat.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(rationsBefore, InventoryRules.CountItem(session.State.Characters[started.CharacterId].Inventory, content.Items, "rations"));
+
+        // Generic tool-use check consumes game time and reports tool proficiency state.
+        var clockBeforeTool = session.State.Clock.ElapsedSeconds;
+        var toolResult = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseToolRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "smiths-tools",
+            Dc = 5,
+        }));
+        Assert.Contains("Strength tool check", toolResult.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Smith", toolResult.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Tools", toolResult.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(clockBeforeTool + 600, session.State.Clock.ElapsedSeconds);
+        var missingTool = Assert.IsType<GameActionResponse>(await this.runtime.HandleAsync(new UseToolRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            ItemId = "thieves-tools",
+            Dc = 15,
+        }));
+        Assert.False(missingTool.Success);
+        Assert.Contains("do not carry", missingTool.Message, StringComparison.OrdinalIgnoreCase);
+
+        var detail = Assert.IsType<GameCharacterDetailResponse>(await this.runtime.HandleAsync(new GetCharacterDetailRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        var smithsTools = detail.Inventory.Single(item => item.ItemId == "smiths-tools");
+        Assert.Equal("Tool", smithsTools.Detail!.Type);
+        Assert.Equal("Strength", smithsTools.Detail.ToolAbility);
+        Assert.Equal("smiths-tools", smithsTools.Detail.ToolProficiencyId);
+        Assert.False(string.IsNullOrWhiteSpace(smithsTools.Detail.ToolUse));
+
+        await started.Session.ShutdownAsync();
+    }
+
+    [Fact]
+    public async Task VaultSync_ManualSaveAndManualSyncUpdateVaultLinkAndBranchOnDivergence()
+    {
+        var started = await this.StartFighterSessionAsync("VaultSyncHero");
+        var session = started.Session;
+        var vaultCharacterId = session.State.Characters[started.CharacterId].VaultCharacterId!.Value;
+        Assert.NotEqual(Guid.Empty, vaultCharacterId);
+
+        UpdateCharacter(session, started.CharacterId, character => character with
+        {
+            Progression = character.Progression with
+            {
+                ClassLevels = new Dictionary<string, int>(character.Progression.ClassLevels, StringComparer.OrdinalIgnoreCase) { ["fighter"] = 2 },
+                ExperiencePoints = Math.Max(character.Progression.ExperiencePoints, 300),
+            },
+        });
+
+        var save = Assert.IsType<SaveCompletedEvent>(await this.runtime.HandleAsync(new SaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            SaveId = "vault-sync-save",
+            DisplayName = "Vault Sync Save",
+        }));
+        Assert.Equal("vault-sync-save", save.SaveId);
+
+        var vaultAfterSave = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        var summary = Assert.Single(vaultAfterSave.Characters);
+        Assert.Equal(2, summary.Level);
+        Assert.Equal(2, summary.CurrentVersion);
+        Assert.Equal(vaultCharacterId, summary.VaultCharacterId);
+        Assert.Equal(2, session.State.Characters[started.CharacterId].VaultBaseVersion);
+
+        // Manual SyncVaultCharacterRequest is wired and returns VaultCharacterSyncedEvent.
+        var manualSync = Assert.IsType<VaultCharacterSyncedEvent>(await this.runtime.HandleAsync(new SyncVaultCharacterRequest
+        {
+            PlayerId = started.PlayerId,
+            VaultCharacterId = vaultCharacterId,
+            BaseVersion = 2,
+        }));
+        Assert.Equal(vaultCharacterId, manualSync.VaultCharacterId);
+        Assert.Equal(vaultCharacterId, manualSync.ResultVaultCharacterId);
+        Assert.Equal(3, manualSync.Version);
+        Assert.False(manualSync.BranchCreated);
+        Assert.Equal(3, session.State.Characters[started.CharacterId].VaultBaseVersion);
+
+        // Advance the vault externally so campaign and vault diverge.
+        var fetched = await this.runtime.Vault.GetAsync(started.PlayerId, vaultCharacterId);
+        Assert.True(fetched.Success, fetched.Error);
+        var external = await this.runtime.Vault.SyncFromCampaignAsync(
+            started.PlayerId,
+            vaultCharacterId,
+            fetched.Character! with { Name = fetched.Character.Name },
+            3);
+        Assert.True(external.Success, external.Error);
+        Assert.Equal(4, external.Version);
+
+        UpdateCharacter(session, started.CharacterId, character => character with
+        {
+            Progression = character.Progression with
+            {
+                ClassLevels = new Dictionary<string, int>(character.Progression.ClassLevels, StringComparer.OrdinalIgnoreCase) { ["fighter"] = 3 },
+                ExperiencePoints = Math.Max(character.Progression.ExperiencePoints, 900),
+            },
+        });
+        var leave = Assert.IsType<LeaveGameResponse>(await this.runtime.HandleAsync(new LeaveGameRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.True(leave.Success);
+        Assert.True(leave.SessionEnded);
+
+        var vaultAfterDivergence = Assert.IsType<VaultListResponse>(await this.runtime.HandleAsync(new ListVaultCharactersRequest
+        {
+            PlayerId = started.PlayerId,
+        }));
+        Assert.Equal(2, vaultAfterDivergence.Characters.Length);
+        var branch = Assert.Single(vaultAfterDivergence.Characters, item => item.VaultCharacterId != vaultCharacterId);
+        Assert.Equal(3, branch.Level);
+        Assert.Equal(1, branch.CurrentVersion);
+        Assert.Contains(vaultAfterDivergence.Characters, item => item.VaultCharacterId == vaultCharacterId && item.CurrentVersion == 4);
+
+        // Loading the manual save restores the campaign link (vault id + base version) for future sync checks.
+        var restored = Assert.IsType<GameRestoredEvent>(await this.runtime.HandleAsync(new LoadGameRequest
+        {
+            PlayerId = started.PlayerId,
+            SaveId = "vault-sync-save",
+        }));
+        var restoredSession = this.runtime.Sessions.Values.Single(candidate => candidate.State.GameId == restored.GameId);
+        var restoredCharacter = restoredSession.State.Characters.Values.Single();
+        Assert.Equal(vaultCharacterId, restoredCharacter.VaultCharacterId);
+        Assert.Equal(2, restoredCharacter.VaultBaseVersion);
+        await restoredSession.ShutdownAsync();
+    }
+
+    [Fact]
+    public async Task QuestJournal_RejectsActiveDismissalAndRemovesTerminalQuests()
+    {
+        var started = await this.StartFighterSessionAsync("JournalHero");
+        var content = await this.runtime.ContentLoader.LoadAsync();
+        var world = this.runtime.TryGetWorldRuntime(started.GameId);
+        Assert.NotNull(world);
+        var questDefinitions = content.Quests.Values.OrderBy(quest => quest.Id, StringComparer.Ordinal).ToArray();
+        Assert.True(questDefinitions.Length >= 2);
+        var terminalDef = questDefinitions[0];
+        var activeDef = questDefinitions[1];
+        world!.Quests[terminalDef.Id] = new QuestRuntimeEntry
+        {
+            QuestId = terminalDef.Id,
+            Status = "Completed",
+            StageId = terminalDef.Stages[0].Id,
+        };
+        world.Quests[activeDef.Id] = new QuestRuntimeEntry
+        {
+            QuestId = activeDef.Id,
+            Status = "Active",
+            StageId = activeDef.Stages[0].Id,
+        };
+
+        var before = Assert.IsType<QuestJournalResponse>(await this.runtime.HandleAsync(new GetQuestJournalRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.Contains(before.Quests, quest => quest.QuestId == terminalDef.Id && quest.Status == "Completed");
+        Assert.Contains(before.Quests, quest => quest.QuestId == activeDef.Id && quest.Status == "Active");
+
+        var activeDismiss = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new DismissQuestRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            QuestId = activeDef.Id,
+        }));
+        Assert.Equal("quest_not_dismissible", activeDismiss.Code);
+
+        var dismissed = Assert.IsType<QuestJournalResponse>(await this.runtime.HandleAsync(new DismissQuestRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            QuestId = terminalDef.Id,
+        }));
+        Assert.DoesNotContain(dismissed.Quests, quest => quest.QuestId == terminalDef.Id);
+        Assert.Contains(dismissed.Quests, quest => quest.QuestId == activeDef.Id);
+        var persisted = Assert.IsType<QuestJournalResponse>(await this.runtime.HandleAsync(new GetQuestJournalRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+        }));
+        Assert.DoesNotContain(persisted.Quests, quest => quest.QuestId == terminalDef.Id);
+        var trackDismissed = Assert.IsType<LobbyErrorEvent>(await this.runtime.HandleAsync(new SetTrackedQuestRequest
+        {
+            PlayerId = started.PlayerId,
+            GameId = started.GameId,
+            QuestId = terminalDef.Id,
+        }));
+        Assert.Equal("quest_not_trackable", trackDismissed.Code);
+        await started.Session.ShutdownAsync();
+    }
+
+    private async Task<StartedFighterSession> StartFighterSessionAsync(string username)
+    {
+        var profile = Assert.IsType<CreateProfileResponse>(await this.runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = username,
+            Password = "secret",
+        }));
+        var character = await this.CreateFighterVaultCharacterAsync(profile.PlayerId, "Kael");
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = profile.DisplayName,
+            Settings = new LobbySettingsMessage
+            {
+                Name = username + " Table",
+                WorldCreation = new WorldCreationSettingsMessage { CampaignId = "watchtower-frontier" },
+                SceneId = "watchtower-village",
+            },
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new AssignLobbyCharacterRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = character.Id,
+        }));
+        Assert.IsType<LobbyStateUpdatedEvent>(await this.runtime.HandleAsync(new SetLobbyReadyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            Ready = true,
+        }));
+        var started = Assert.IsType<LobbyStartedEvent>(await this.runtime.HandleAsync(new StartLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+            ActivePartyCharacterIds = new[] { character.Id },
+        }));
+        var session = this.runtime.Sessions.Values.Single(candidate => candidate.State.GameId == started.GameId);
+        var activeCharacterId = session.State.Party.Active[0].CharacterId;
+        session.SetState(
+            session.State with
+            {
+                Exploration = (session.State.Exploration ?? new ExplorationState { SceneId = "watchtower-village" }) with
+                {
+                    Positions = new Dictionary<Guid, GridPosition> { [activeCharacterId] = new GridPosition(2, 3) },
+                },
+            },
+            markDirty: false);
+        return new StartedFighterSession(profile.PlayerId, started.GameId, session, activeCharacterId);
+    }
+
+    private static void UpdateCharacter(GameSession session, Guid characterId, Func<Character, Character> update)
+    {
+        var state = session.State;
+        var characters = new Dictionary<Guid, Character>(state.Characters)
+        {
+            [characterId] = update(state.Characters[characterId]),
+        };
+        session.SetState(state with { Characters = characters }, markDirty: false);
+    }
+
+    private async Task<Character> CreateFighterVaultCharacterAsync(Guid ownerId, string name)
+    {
+        var service = new CharacterCreationService(
+            this.runtime.ContentLoader,
+            new GameState(
+                Guid.NewGuid(),
+                new Party(Array.Empty<PartyMember>(), Array.Empty<PartyMember>()),
+                new Dictionary<Guid, Character>(),
+                GameClock.Zero,
+                RngState.Create(42),
+                null,
+                WorldState: new WorldState(),
+                Timestamp: DateTime.UtcNow));
+        await service.StartCreationAsync(ownerId);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectClass, Id: "fighter"))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectSkills, Ids: new[] { SkillIds.Athletics, SkillIds.Perception }))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectBackground, Id: "soldier"))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectSpecies, Id: "human"))).Success);
+        Assert.True((await service.SubmitChoiceAsync(
+            ownerId,
+            new CreationChoice(
+                CreationChoiceKind.SetAbilityScores,
+                AbilityScoreMethod: AbilityScoreMethod.StandardArray,
+                AbilityScores: new Dictionary<Ability, int>
+                {
+                    [Ability.Strength] = 15,
+                    [Ability.Dexterity] = 14,
+                    [Ability.Constitution] = 13,
+                    [Ability.Intelligence] = 12,
+                    [Ability.Wisdom] = 10,
+                    [Ability.Charisma] = 8,
+                },
+                BackgroundIncreases: new Dictionary<Ability, int> { [Ability.Strength] = 2, [Ability.Constitution] = 1 }))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetEquipment, ClassEquipmentOptionId: "a", BackgroundEquipmentOptionId: "a"))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:skillful", Ids: new[] { SkillIds.Survival }))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "species:human:versatile", Ids: new[] { "skilled" }))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "standard-languages", Ids: new[] { "dwarvish", "elvish" }))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "background:soldier:tool:0", Ids: new[] { "dragonchess" }))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:fighting-style-1", Ids: new[] { "defense" }))).Success);
+        Assert.True((await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SelectFeatureChoice, Id: "class:fighter:weapon-mastery-1", Ids: new[] { "greatsword", "flail", "javelin" }))).Success);
+        var review = await service.SubmitChoiceAsync(ownerId, new CreationChoice(CreationChoiceKind.SetName, Id: name, SecondaryId: "LawfulGood"));
+        Assert.True(review.Success, review.Error?.Message);
+        var final = await service.FinalizeAsync(ownerId);
+        Assert.True(final.Success, final.Error?.Message);
+        var built = service.State.Characters.Values.Single();
+        var created = await this.runtime.Vault.CreateAsync(ownerId, built);
+        Assert.True(created.Success, created.Error);
+        return created.Character!;
+    }
+
+    private static long TotalCopper(Currency currency) => currency.TotalCopper;
+
+    private sealed record StartedFighterSession(Guid PlayerId, Guid GameId, GameSession Session, Guid CharacterId);
+}

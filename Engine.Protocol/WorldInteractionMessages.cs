@@ -304,6 +304,22 @@ public sealed class QuestJournalEntryMessage
     /// <summary>Gets or sets whether this quest is the party's tracked quest.</summary>
     [Key(8)]
     public bool IsTracked { get; set; }
+
+    /// <summary>Gets or sets the game-clock second when an active timed quest expires.</summary>
+    [Key(9)]
+    public long? ExpiresAtSeconds { get; set; }
+
+    /// <summary>Gets or sets remaining seconds before an active timed quest expires.</summary>
+    [Key(10)]
+    public long? RemainingSeconds { get; set; }
+
+    /// <summary>Gets or sets the game-clock second when a repeatable terminal quest's re-offer cooldown ends.</summary>
+    [Key(11)]
+    public long? CooldownUntilSeconds { get; set; }
+
+    /// <summary>Gets or sets remaining seconds until a repeatable terminal quest may be offered again.</summary>
+    [Key(12)]
+    public long? CooldownRemainingSeconds { get; set; }
 }
 
 /// <summary>Resolved spatial guidance metadata for a quest or objective.</summary>
@@ -407,6 +423,23 @@ public sealed class SetTrackedQuestRequest
     /// <summary>Gets or sets quest id to track, or null/empty to untrack.</summary>
     [Key(2)]
     public string? QuestId { get; set; }
+}
+
+/// <summary>Request to dismiss terminal quest entries from the journal list.</summary>
+[MessagePackObject]
+public sealed class DismissQuestRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets quest id to dismiss, or "*" to dismiss all terminal quests.</summary>
+    [Key(2)]
+    public string QuestId { get; set; } = string.Empty;
 }
 
 /// <summary>Request to inspect a merchant's stock, buy/sell prices, and services.</summary>
@@ -550,6 +583,55 @@ public sealed class MerchantServiceMessage
     public int CostCopper { get; set; }
 }
 
+/// <summary>One crafting recipe or special order offered by a merchant.</summary>
+[MessagePackObject]
+public sealed class MerchantRecipeMessage
+{
+    /// <summary>Gets or sets recipe id.</summary>
+    [Key(0)]
+    public string RecipeId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets recipe name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets commission description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets output item id.</summary>
+    [Key(3)]
+    public string OutputItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets output item display name.</summary>
+    [Key(4)]
+    public string OutputName { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets output quantity.</summary>
+    [Key(5)]
+    public int OutputQuantity { get; set; } = 1;
+
+    /// <summary>Gets or sets raw material cost in copper pieces.</summary>
+    [Key(6)]
+    public int RawMaterialCostCopper { get; set; }
+
+    /// <summary>Gets or sets commission fee in copper pieces.</summary>
+    [Key(7)]
+    public int CommissionFeeCopper { get; set; }
+
+    /// <summary>Gets or sets total commission cost in copper pieces.</summary>
+    [Key(8)]
+    public int TotalCostCopper { get; set; }
+
+    /// <summary>Gets or sets crafting time in hours.</summary>
+    [Key(9)]
+    public double CraftingHours { get; set; }
+
+    /// <summary>Gets or sets required tool item display names.</summary>
+    [Key(10)]
+    public string[] RequiredTools { get; set; } = Array.Empty<string>();
+}
+
 /// <summary>Server response describing a merchant's inventory, services, and player coin balance.</summary>
 [MessagePackObject]
 public sealed class MerchantInventoryResponse
@@ -593,6 +675,10 @@ public sealed class MerchantInventoryResponse
     /// <summary>Gets or sets the shopping character's fresh detail for comparison and affordability.</summary>
     [Key(9)]
     public GameCharacterDetailResponse? PlayerDetail { get; set; }
+
+    /// <summary>Gets or sets crafting recipes/commissions offered by this merchant.</summary>
+    [Key(10)]
+    public MerchantRecipeMessage[] Recipes { get; set; } = Array.Empty<MerchantRecipeMessage>();
 }
 
 /// <summary>Request to buy an item, sell an item, or purchase a service from a merchant.</summary>
@@ -622,6 +708,44 @@ public sealed class MerchantTradeRequest
     /// <summary>Gets or sets quantity; must be positive and within available limits.</summary>
     [Key(5)]
     public int Quantity { get; set; } = 1;
+}
+
+/// <summary>Request to dismiss an active purchased service such as a hired specialist.</summary>
+[MessagePackObject]
+public sealed class DismissActiveServiceRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets service id to dismiss.</summary>
+    [Key(2)]
+    public string ServiceId { get; set; } = string.Empty;
+}
+
+/// <summary>Request to perform a general tool-use ability check with a carried tool item.</summary>
+[MessagePackObject]
+public sealed class UseToolRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets carried tool item id.</summary>
+    [Key(2)]
+    public string ItemId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets optional difficulty class (default 15).</summary>
+    [Key(3)]
+    public int? Dc { get; set; }
 }
 
 /// <summary>Request to view faction reputations and local jurisdiction law/bounty status.</summary>

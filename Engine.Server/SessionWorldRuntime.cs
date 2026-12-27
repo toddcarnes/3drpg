@@ -1389,14 +1389,62 @@ public sealed class SessionWorldRuntime
             return cached;
         }
 
+        var worldSeed = this.GeneratedCivics?.WorldSeed ?? 0UL;
         var encounter = EncounterRules.RollDeterministic(
             content,
             zone.EncounterTableId,
             partyLevel,
             partySize,
             zone.DangerTier,
-            this.GeneratedCivics?.WorldSeed ?? 0UL,
+            worldSeed,
             $"world/site/{site.SiteId}/encounter/{zone.ZoneId}");
+
+        // If the zone's authored table has no level/CR-eligible entries for this party,
+        // skip it and deterministically pick another eligible table from the theme/biome or catalog.
+        if (encounter.IsEmpty)
+        {
+            var candidateIds = new List<string>();
+            if (content.WorldgenThemes.TryGetValue(site.ThemeId, out var siteTheme))
+            {
+                var biome = siteTheme.Biomes.FirstOrDefault(b =>
+                    string.Equals(b.Id, site.BiomeId, StringComparison.OrdinalIgnoreCase));
+                if (biome?.EncounterTableIds is not null)
+                {
+                    candidateIds.AddRange(biome.EncounterTableIds);
+                }
+            }
+
+            candidateIds.AddRange(content.EncounterTables.Keys.OrderBy(id => id, StringComparer.Ordinal));
+            foreach (var candidateId in candidateIds
+                .Where(id => !string.Equals(id, zone.EncounterTableId, StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                if (!EncounterRules.HasEligibleEntries(content, candidateId, partyLevel, zone.DangerTier))
+                {
+                    continue;
+                }
+
+                var fallback = EncounterRules.RollDeterministic(
+                    content,
+                    candidateId,
+                    partyLevel,
+                    partySize,
+                    zone.DangerTier,
+                    worldSeed,
+                    $"world/site/{site.SiteId}/encounter/{zone.ZoneId}/fallback/{candidateId}");
+                if (!fallback.IsEmpty)
+                {
+                    encounter = fallback with
+                    {
+                        Diagnostics = fallback.Diagnostics
+                            .Concat(new[] { $"Zone table '{zone.EncounterTableId}' had no eligible entries; used eligible table '{candidateId}'." })
+                            .ToArray(),
+                    };
+                    break;
+                }
+            }
+        }
+
         this.rolledSiteEncounters[key] = encounter;
         return encounter;
     }
@@ -2339,7 +2387,17 @@ public sealed class SessionWorldRuntime
             if (changed)
             {
                 this.radiantQuests[expired.QuestId] = expired;
-                feedback?.Add($"Quest {expired.Status}: {expired.Title}");
+                var outcome = expired.Status switch
+                {
+                    RadiantQuestStatus.Reassigned => "expired and returned to the job pool",
+                    RadiantQuestStatus.Expired => "expired",
+                    RadiantQuestStatus.Failed => "failed",
+                    _ => expired.Status.ToString(),
+                };
+                var cooldown = expired.CooldownUntilSeconds is { } until && until > now
+                    ? $" A fresh posting may be offered again in {Math.Ceiling((until - now) / 3600.0):0.#}h."
+                    : expired.Repeatable ? " It can be offered again as a new quest." : string.Empty;
+                feedback?.Add($"Quest {outcome}: {expired.Title}. This instance can no longer be completed.{cooldown}");
             }
         }
 

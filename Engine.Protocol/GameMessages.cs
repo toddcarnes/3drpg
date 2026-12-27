@@ -500,6 +500,35 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets the light level ("Bright", "Dim", or "Darkness") at the observing character's cell when known.</summary>
     [Key(40)]
     public string? CurrentLightLevel { get; set; }
+
+    /// <summary>Gets or sets active purchased services (hirelings, temporary benefits) currently in effect.</summary>
+    [Key(41)]
+    public GameActiveServiceMessage[] ActiveServices { get; set; } = Array.Empty<GameActiveServiceMessage>();
+}
+
+/// <summary>One active purchased service status entry embedded in a game snapshot.</summary>
+[MessagePackObject]
+public sealed class GameActiveServiceMessage
+{
+    /// <summary>Gets or sets service id.</summary>
+    [Key(0)]
+    public string ServiceId { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets service display name.</summary>
+    [Key(1)]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets service description.</summary>
+    [Key(2)]
+    public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets game-clock second when the service expires.</summary>
+    [Key(3)]
+    public long ExpiresAtSeconds { get; set; }
+
+    /// <summary>Gets or sets remaining duration in seconds.</summary>
+    [Key(4)]
+    public long RemainingSeconds { get; set; }
 }
 
 /// <summary>Compact tracked-quest guidance summary embedded in game snapshots.</summary>
@@ -1495,6 +1524,18 @@ public sealed class GameItemDetailMessage
     /// <summary>Gets or sets item description text.</summary>
     [Key(40)]
     public string Description { get; set; } = string.Empty;
+
+    /// <summary>Gets or sets the ability used for tool checks.</summary>
+    [Key(41)]
+    public string? ToolAbility { get; set; }
+
+    /// <summary>Gets or sets the SRD tool-use description.</summary>
+    [Key(42)]
+    public string? ToolUse { get; set; }
+
+    /// <summary>Gets or sets the tool proficiency id granted or required by the tool.</summary>
+    [Key(43)]
+    public string? ToolProficiencyId { get; set; }
 }
 
 /// <summary>Equipped item summary.</summary>
