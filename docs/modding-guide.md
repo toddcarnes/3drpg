@@ -734,7 +734,7 @@ Procedural lobbies expose nested `WorldCreationSettings` (protocol `WorldCreatio
 | Worldgen theme | First `worldgenThemeIds` entry | Must be declared by the selected Generator Pack when it declares themes |
 | Worldgen preset | None (`Custom`) | Must be one of the pack's presets when non-empty; selecting a preset prefills theme and fixed seed, but name/size/options/mods stay editable |
 | World seed | Blank (server rolls random); explicit unsigned 64-bit integer | Explicit seeds are visible to lobby members; preset fixed seed prefills the field |
-| World size | `1` Medium (`24x24` Small, `40x40` Medium, `64x64` Large, `128x128` ExtraLarge, `256x256` Giant) | Default faction count by size: Small 3, Medium 4, Large 6, ExtraLarge 8, Giant 10 |
+| World size | `1` Medium (`16x16` Small @6 mi/tile, `32x32` Medium @6, `64x64` Large @5, `128x128` ExtraLarge @4, `256x256` Giant @3) | Default faction count by size: Small 3, Medium 4, Large 6, ExtraLarge 8, Giant 10 |
 | `Options` | Omitted when all defaults | Optional per-field overrides for the sliders below; null fields use defaults |
 
 `WorldGenerationOptions` defaults and valid bounds (clamped/normalized by validation):

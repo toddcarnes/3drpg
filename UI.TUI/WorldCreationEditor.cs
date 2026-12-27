@@ -21,8 +21,11 @@ internal sealed record WorldSizeOption(
     int DefaultFactionCount,
     string RealWorldComparison)
 {
-    /// <summary>Gets the side length in miles at the default six miles per tile.</summary>
-    public int SideMiles => (int)Math.Round(this.TilesPerSide * ProceduralWorldSizes.DefaultTileMiles, MidpointRounding.AwayFromZero);
+    /// <summary>Gets the effective miles per tile for this size.</summary>
+    public double TileMiles => ProceduralWorldSizes.GetTileMiles(this.Value);
+
+    /// <summary>Gets the side length in miles at the effective tile scale.</summary>
+    public int SideMiles => (int)Math.Round(this.TilesPerSide * this.TileMiles, MidpointRounding.AwayFromZero);
 
     /// <summary>Gets the approximate total area in square miles.</summary>
     public int AreaSquareMiles => this.SideMiles * this.SideMiles;
@@ -47,14 +50,27 @@ internal static class ProceduralWorldSizes
     /// <summary>Default overland miles per tile (matches <c>OverlandMap.DefaultTileMiles</c>).</summary>
     public const double DefaultTileMiles = 6.0;
 
+    /// <summary>Gets effective miles per tile for a protocol world size value.</summary>
+    /// <param name="value">Protocol world size value.</param>
+    /// <returns>Miles represented by one tile.</returns>
+    public static double GetTileMiles(int value) => value switch
+    {
+        0 => 6.0,
+        1 => 6.0,
+        2 => 5.0,
+        3 => 4.0,
+        4 => 3.0,
+        _ => 6.0,
+    };
+
     /// <summary>All supported world sizes ordered from smallest to largest.</summary>
     public static readonly WorldSizeOption[] All =
     {
-        new(0, "Small", 24, 3, "West Virginia"),
-        new(1, "Medium", 40, 4, "Georgia"),
-        new(2, "Large", 64, 6, "Montana"),
-        new(3, "ExtraLarge", 128, 8, "Alaska"),
-        new(4, "Giant", 256, 10, "Australia"),
+        new(0, "Small", 16, 3, "New Hampshire"),
+        new(1, "Medium", 32, 4, "Indiana"),
+        new(2, "Large", 64, 6, "Colorado"),
+        new(3, "ExtraLarge", 128, 8, "Texas"),
+        new(4, "Giant", 256, 10, "Iran"),
     };
 
     /// <summary>Gets size metadata, falling back to Medium for unknown values.</summary>

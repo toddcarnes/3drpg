@@ -5930,6 +5930,10 @@ Expired without completion.
 
 Expired and eligible for re-offering.
 
+#### `Abandoned = 7`
+
+Voluntarily abandoned by the party; acceptance-time reputation grants are revoked.
+
 ## `RadiantQuestWorldView`
 
 - **Assembly:** `Engine.Core`
@@ -8072,6 +8076,16 @@ Gets the square tile dimension (width and height) for a `WorldSize`.
 - `size` (`WorldSize`): World size enum value.
 
 **Returns:** Tile count per side.
+
+#### `public static double GetTileMilesForSize(WorldSize size)`
+
+Gets the effective miles per overland tile for a `WorldSize`.
+
+**Parameters:**
+
+- `size` (`WorldSize`): World size enum value.
+
+**Returns:** Miles represented by one overland tile.
 
 ### Fields
 

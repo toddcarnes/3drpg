@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 4`, `SchemaFingerprint = b463cd0b3233fb0efa2daecb2f817e194bacbfa1c6530b653cff29bb6377c34c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 5`, `SchemaFingerprint = 5bc3ee4dadf2deeeffe20e02f120c145baa34928a96903a63811c93db8e46eb6`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`4`) + deterministic `SchemaFingerprint` (`b463cd0b...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`5`) + deterministic `SchemaFingerprint` (`5bc3ee4d...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -171,7 +171,7 @@ Unknown top-level keys are ignored and skipped. Known keys present with the wron
 | `magic` | string | Yes | `"3drpg.handshake"` |
 | `bootstrap` | integer | Yes | `1` |
 | `kind` | string | Yes | `"hello"` |
-| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `4`) |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `5`) |
 | `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
 | `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
 | `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `b463cd0b3233fb0efa2daecb2f817e194bacbfa1c6530b653cff29bb6377c34c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `5bc3ee4dadf2deeeffe20e02f120c145baa34928a96903a63811c93db8e46eb6`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -245,8 +245,8 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "magic": "3drpg.handshake",
   "bootstrap": 1,
   "kind": "hello",
-  "protocolRevision": 4,
-  "schemaFingerprint": "b463cd0b3233fb0efa2daecb2f817e194bacbfa1c6530b653cff29bb6377c34c",
+  "protocolRevision": 5,
+  "schemaFingerprint": "5bc3ee4dadf2deeeffe20e02f120c145baa34928a96903a63811c93db8e46eb6",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -1458,7 +1458,9 @@ SetTrackedQuestRequest { PlayerId, GameId, QuestId? (null/empty to clear) }
 - `GetQuestJournalRequest` synchronizes radiant inventory progress and quest progress for the acting character when one is resolvable, reveals quest target scenes, and returns `QuestJournalResponse`. It is allowed while a shared-time vote is pending and does not require a controlled character (it is in the read-only/optional lists); handler resolves a controlled character if available for sync and still returns the journal.
 - `QuestJournalResponse.Quests[]` includes authored quests in world quest state plus non-`Available` radiant quests:
   - `QuestJournalEntryMessage`: `QuestId`, `Name`, `Description`, `Status` string (`Active`, `ReadyToTurnIn`, `Completed`, `Failed`, `Expired`, `Reassigned`; authored uses stored status strings), `StageName`, `StageDescription`, `Objectives[]`, `Location?`, `IsTracked`, `ExpiresAtSeconds?` and `RemainingSeconds?` while an active timed radiant quest is running, `CooldownUntilSeconds?` and `CooldownRemainingSeconds?` after a repeatable quest ends (0 remaining means cooldown is complete). `Reassigned` is a terminal lapsed-bounty state (returned to the job pool; a fresh posting may be offered after cooldown); it is not an active handoff or reassignment event.
-- `DismissQuestRequest { PlayerId, GameId, QuestId }` removes a terminal (`Completed`, `Failed`, `Expired`, `Reassigned`) authored/radiant entry from the journal for the party's view (persisted in `WorldState.Flags`); active/ready quests return `quest_not_dismissible`, and `QuestId="*"` dismisses all terminal entries. Expired/terminal transitions append explanatory system log notices (including replacement cooldown timing when repeatable).
+- `DismissQuestRequest { PlayerId, GameId, QuestId }` removes a terminal (`Completed`, `Failed`, `Expired`, `Reassigned`, `Abandoned`) authored/radiant entry from the journal for the party's view (persisted in `WorldState.Flags`); active/ready quests return `quest_not_dismissible`, and `QuestId="*"` dismisses all terminal entries. Expired/terminal transitions append explanatory system log notices (including replacement cooldown timing when repeatable).
+- `AbandonQuestRequest { PlayerId, GameId, QuestId }` abandons an active/ready quest (`quest_not_abandonable` otherwise), clears tracking, marks it terminal `Abandoned`, and exactly revokes any faction reputation changes granted when accepting that radiant quest (recorded at acceptance in `WorldState.Counters`; idempotent/repeat-safe). It returns `QuestJournalResponse`. No completion rewards are granted.
+- Radiant quest target selection is local and feasibility-gated: site/merchant/NPC targets must lie within one normal-pace travel day (~24 mi) and within half of the quest's time limit (at normal 3 mph), using effective `OverlandMap.TileMiles`; unsupported quest categories are skipped rather than selecting distant targets. Timed quests therefore offer feasible targets (e.g. ~925 mi targets for ~96h quests are rejected).
   - `QuestObjectiveMessage`: `ObjectiveId`, `Description`, `CurrentCount`, `RequiredCount`, `Completed`, `Optional`, `Location?`.
   - `QuestLocationMessage`: spatial guidance: `SiteId?`, `SceneId?`, `Name`, `Kind` (`"OverlandSite"` or `"Scene"`), `X?`, `Y?`, `IsKnown`, `IsVisited`, `IsCleared`, `IsHere`, `BearingLabel?`, `BearingDegrees?`, `DistanceMiles?`, `EtaFastSeconds?`, `EtaNormalSeconds?`, `EtaSlowSeconds?`.
 - `TrackedQuestId` is the party-shared tracked quest id (null if none). `SetTrackedQuestRequest` accepts an active or `ReadyToTurnIn` authored/radiant quest id; unknown/terminal/other returns `quest_not_trackable`; null/empty clears. Setting tracking requests an autosave and returns refreshed `QuestJournalResponse`.
@@ -1859,7 +1861,7 @@ Client-local codes (not sent by the server; surfaced as `ProtocolHandshakeExcept
 
 ## 18. Complete Request/Response Matrix
 
-All 112 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
+All 113 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
 
 ### 18.1 Connection, profiles, social, vault, repair
 
@@ -2004,6 +2006,7 @@ All 112 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `GetQuestJournalRequest` | `QuestJournalResponse` | `LobbyErrorEvent` (`game_not_found`). |
 | `SetTrackedQuestRequest` | `QuestJournalResponse` | `LobbyErrorEvent` (`game_not_found`, `quest_not_trackable`). |
 | `DismissQuestRequest` | `QuestJournalResponse` | `LobbyErrorEvent` (`game_not_found`, `quest_not_found`, `quest_not_dismissible`); `QuestId="*"` removes all terminal authored/radiant entries. |
+| `AbandonQuestRequest` | `QuestJournalResponse` (`Abandoned` status, untracked) | `LobbyErrorEvent` (`game_not_found`, `quest_not_found`, `quest_not_abandonable`); revokes acceptance-time faction reputation deltas recorded in `WorldState.Counters`. |
 | `GetMerchantInventoryRequest` | `MerchantInventoryResponse` | `LobbyErrorEvent` (`game_not_found`, `character_not_found`, `merchant_not_found`, `too_far`). |
 | `MerchantTradeRequest` | `GameActionResponse` | Embedded `Success=false` + snapshot (merchant/char not found, too far, bad qty/action, unknown item/entry/buyback/service/recipe, insufficient coin/materials, stock/overflow/container/etc.); `LobbyErrorEvent` (`game_not_found`). |
 | `DismissActiveServiceRequest` | `GameActionResponse` | Embedded `Success=false` + snapshot (unknown/not active service, in combat); `LobbyErrorEvent` (`game_not_found`). |
@@ -3620,6 +3623,18 @@ Authoritative game snapshot for the TUI game screen.
 | 39 | `HighestZ` | `int` | Highest elevation layer Z in the active local scene. |
 | 40 | `CurrentLightLevel` | `string?` | Light level ("Bright", "Dim", or "Darkness") at the observing character's cell when known. |
 | 41 | `ActiveServices` | `GameActiveServiceMessage[]` | Active purchased services (hirelings, temporary benefits) currently in effect. |
+| 42 | `RuleVariants` | `GameRuleVariantsMessage` | Active session rule/world variants. |
+
+#### `GameRuleVariantsMessage`
+
+Session-level alternate rule/world variants active for all players.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `MulticlassingEnabled` | `bool` | Whether multiclassing is enabled. |
+| 1 | `MilestoneLeveling` | `bool` | Whether milestone leveling is enabled. |
+| 2 | `EncumbranceVariant` | `bool` | Whether the encumbrance variant is enabled. |
+| 3 | `WeightlessCoins` | `bool` | Whether coins are weightless. |
 
 #### `GameActiveServiceMessage`
 
@@ -4892,6 +4907,16 @@ Request to track or untrack a party quest.
 | 0 | `PlayerId` | `Guid` | Requesting player id. |
 | 1 | `GameId` | `Guid` | Game id. |
 | 2 | `QuestId` | `string?` | Quest id to track, or null/empty to untrack. |
+
+#### `AbandonQuestRequest`
+
+Request to abandon an active quest and revoke acceptance-time reputation rewards.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `GameId` | `Guid` | Game id. |
+| 2 | `QuestId` | `string` | Quest id to abandon. |
 
 #### `DismissQuestRequest`
 

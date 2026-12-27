@@ -200,7 +200,7 @@ public sealed class QuestGuidanceExperienceTests
         Assert.True(entries[0].HasActiveQuest);
         Assert.True(entries[0].IsVisited);
         Assert.True(entries[0].IsCleared);
-        Assert.Equal("[!] [Tracked] [Visited] [Cleared]", QuestGuidanceExperience.FormatSiteBadges(entries[0]));
+        Assert.Equal("[Quest] [Tracked] [Visited] [Cleared]", QuestGuidanceExperience.FormatSiteBadges(entries[0]));
         Assert.Equal("[Visited]", QuestGuidanceExperience.FormatSiteBadges(entries[1]));
     }
 

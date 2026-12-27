@@ -12151,6 +12151,12 @@ internal sealed class TuiApplication
                 var actions = new List<string>();
                 actions.Add(isTerminal ? "Remove from Journal" : selected.IsTracked ? "Untrack Quest" : "Track Quest");
                 actions.Add("Travel to Target");
+                if (!isTerminal)
+                {
+                    actions.Add("Abandon Quest");
+                }
+
+                var backIndex = actions.Count;
                 actions.Add("Back");
                 var disabled = availability.Allowed && !isTerminal ? null : new HashSet<int> { 1 };
                 var disabledReasons = disabled is null
@@ -12162,8 +12168,45 @@ internal sealed class TuiApplication
                     allowEscape: true,
                     disabledIndices: disabled,
                     disabledReasons: disabledReasons);
-                if (actionIndex < 0 || actionIndex == 2)
+                if (actionIndex < 0 || actionIndex == backIndex)
                 {
+                    break;
+                }
+
+                if (!isTerminal && actionIndex == 2)
+                {
+                    if (!Confirm($"Abandon quest '{selected.Name}'? Any reputation gained when accepting will be revoked."))
+                    {
+                        continue;
+                    }
+
+                    var abandonResponse = await this.client.SendAsync(new AbandonQuestRequest
+                    {
+                        PlayerId = this.playerId.Value,
+                        GameId = gameId,
+                        QuestId = selected.QuestId,
+                    });
+                    if (abandonResponse is QuestJournalResponse abandonedJournal)
+                    {
+                        journal = abandonedJournal;
+                        if (abandonedJournal.Snapshot is not null)
+                        {
+                            ApplySnapshot(abandonedJournal.Snapshot);
+                        }
+
+                        log.Add($"Abandoned quest: {selected.Name}");
+                        if (this.overlandMap is not null)
+                        {
+                            await this.EnsureOverlandMapAsync(gameId, force: true);
+                        }
+
+                        break;
+                    }
+
+                    var abandonError = FormatGameError(abandonResponse);
+                    log.Add(abandonError);
+                    AnsiConsole.MarkupLine($"[red]{Markup.Escape(abandonError)}[/]");
+                    Pause();
                     break;
                 }
 

@@ -149,12 +149,25 @@ public sealed record WorldGenerationOptions(
     /// <returns>Tile count per side.</returns>
     public static int GetDimensionForSize(WorldSize size) => size switch
     {
-        WorldSize.Small => 24,
-        WorldSize.Medium => 40,
+        WorldSize.Small => 16,
+        WorldSize.Medium => 32,
         WorldSize.Large => 64,
         WorldSize.ExtraLarge => 128,
         WorldSize.Giant => 256,
-        _ => 40,
+        _ => 32,
+    };
+
+    /// <summary>Gets the effective miles per overland tile for a <see cref="WorldSize"/>.</summary>
+    /// <param name="size">World size enum value.</param>
+    /// <returns>Miles represented by one overland tile.</returns>
+    public static double GetTileMilesForSize(WorldSize size) => size switch
+    {
+        WorldSize.Small => 6.0,
+        WorldSize.Medium => 6.0,
+        WorldSize.Large => 5.0,
+        WorldSize.ExtraLarge => 4.0,
+        WorldSize.Giant => 3.0,
+        _ => 6.0,
     };
 }
 

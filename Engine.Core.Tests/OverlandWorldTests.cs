@@ -129,8 +129,8 @@ public sealed class OverlandWorldTests
     /// <param name="size">World size preset.</param>
     /// <param name="expectedDim">Expected width and height in tiles.</param>
     [Theory]
-    [InlineData(WorldSize.Small, 24)]
-    [InlineData(WorldSize.Medium, 40)]
+    [InlineData(WorldSize.Small, 16)]
+    [InlineData(WorldSize.Medium, 32)]
     [InlineData(WorldSize.Large, 64)]
     [InlineData(WorldSize.ExtraLarge, 128)]
     [InlineData(WorldSize.Giant, 256)]
@@ -144,7 +144,7 @@ public sealed class OverlandWorldTests
         Assert.Equal(expectedDim, map.Width);
         Assert.Equal(expectedDim, map.Height);
         Assert.Equal(expectedDim * expectedDim, map.Tiles.Count);
-        Assert.Equal(OverlandMap.DefaultTileMiles, map.TileMiles);
+        Assert.Equal(WorldGenerationOptions.GetTileMilesForSize(size), map.TileMiles);
         Assert.False(string.IsNullOrWhiteSpace(map.WorldName));
         Assert.DoesNotContain("watchtower", map.WorldName, StringComparison.OrdinalIgnoreCase);
 
@@ -396,7 +396,9 @@ public sealed class OverlandWorldTests
         Assert.Equal(OverlandTileVisibility.Visited, step.State.ProceduralWorld.GetTileVisibility(start.X + dx, start.Y + dy));
 
         // Verify hidden site discovery when stepping adjacent to a hidden site with high Passive Perception
-        var hiddenSite = map.Sites.Values.FirstOrDefault(s => !s.StartsDiscovered);
+        var hiddenSite = map.Sites.Values.FirstOrDefault(s =>
+            !s.StartsDiscovered &&
+            !(state.ProceduralWorld!.RealizedSites.TryGetValue(s.SiteId, out var existing) && existing.Discovered));
         Assert.NotNull(hiddenSite);
         var adjacentPassable = Enumerable.Range(-1, 3)
             .SelectMany(x => Enumerable.Range(-1, 3).Select(y => (x, y)))

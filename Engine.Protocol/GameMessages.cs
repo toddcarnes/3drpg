@@ -504,6 +504,31 @@ public sealed class GameSnapshotResponse
     /// <summary>Gets or sets active purchased services (hirelings, temporary benefits) currently in effect.</summary>
     [Key(41)]
     public GameActiveServiceMessage[] ActiveServices { get; set; } = Array.Empty<GameActiveServiceMessage>();
+
+    /// <summary>Gets or sets active session rule/world variants.</summary>
+    [Key(42)]
+    public GameRuleVariantsMessage RuleVariants { get; set; } = new();
+}
+
+/// <summary>Session-level alternate rule/world variants active for all players.</summary>
+[MessagePackObject]
+public sealed class GameRuleVariantsMessage
+{
+    /// <summary>Gets or sets whether multiclassing is enabled.</summary>
+    [Key(0)]
+    public bool MulticlassingEnabled { get; set; }
+
+    /// <summary>Gets or sets whether milestone leveling is enabled.</summary>
+    [Key(1)]
+    public bool MilestoneLeveling { get; set; }
+
+    /// <summary>Gets or sets whether the encumbrance variant is enabled.</summary>
+    [Key(2)]
+    public bool EncumbranceVariant { get; set; }
+
+    /// <summary>Gets or sets whether coins are weightless.</summary>
+    [Key(3)]
+    public bool WeightlessCoins { get; set; }
 }
 
 /// <summary>One active purchased service status entry embedded in a game snapshot.</summary>

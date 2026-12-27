@@ -7340,6 +7340,16 @@ Pure deterministic radiant quest rules: offer eligibility selection, target bind
 
 ### Methods
 
+#### `public static RadiantQuestInstance Abandon(RadiantQuestInstance instance)`
+
+Voluntarily abandons an active or ready-to-turn-in quest.
+
+**Parameters:**
+
+- `instance` (`RadiantQuestInstance`): Quest instance.
+
+**Returns:** Abandoned instance, or the original instance when not active/ready.
+
 #### `public static RadiantQuestInstance AcceptOffer(RadiantQuestInstance offer, long nowSeconds)`
 
 Accepts a pending quest offer, moving it to active and computing its expiry timestamp.

@@ -153,7 +153,8 @@ public static class OverlandTravelRules
 
         var visited = new HashSet<OverlandCoordinate>(state.VisitedTiles) { startCoord };
         var revealed = new HashSet<OverlandCoordinate>(state.RevealedTiles);
-        RevealRadius(map, startCoord.X, startCoord.Y, radius: 2, revealed);
+        var startSightTiles = Math.Max(1, (int)Math.Round(12.0 / Math.Max(1.0, map.TileMiles)));
+        RevealRadius(map, startCoord.X, startCoord.Y, radius: startSightTiles, revealed);
 
         var realizedSites = new Dictionary<string, RealizedSiteRecord>(state.RealizedSites, StringComparer.OrdinalIgnoreCase);
         realizedSites[startSite.SiteId] = new RealizedSiteRecord(
@@ -163,41 +164,42 @@ public static class OverlandTravelRules
             Mutated: false,
             RealizedAtSeconds: 0,
             Visited: true);
+        var knownSiteIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { startSite.SiteId };
 
-        // Reveal road-connected neighbor settlements so one-action direct travel works immediately
-        foreach (var route in map.Routes)
+        // Starter local cluster: nearest settlement(s) and up to 4 POIs within ~1 travel day (24 miles).
+        var localRadiusTiles = 24.0 / Math.Max(1.0, map.TileMiles);
+        var localSites = map.Sites.Values
+            .Where(site => !string.Equals(site.SiteId, startSite.SiteId, StringComparison.OrdinalIgnoreCase))
+            .Select(site => (Site: site, Distance: Math.Sqrt(Math.Pow(site.X - startSite.X, 2) + Math.Pow(site.Y - startSite.Y, 2))))
+            .Where(scored => scored.Distance <= localRadiusTiles)
+            .OrderBy(scored => scored.Distance)
+            .ThenBy(scored => scored.Site.SiteId, StringComparer.Ordinal)
+            .ToList();
+        var learnedSettlements = localSites.Where(scored => scored.Site.IsSettlement).Take(2);
+        var learnedPois = localSites.Where(scored => !scored.Site.IsSettlement).Take(4);
+        foreach (var scored in learnedSettlements.Concat(learnedPois))
         {
-            string? neighborId = null;
-            if (string.Equals(route.FromSiteId, startSite.SiteId, StringComparison.OrdinalIgnoreCase))
-            {
-                neighborId = route.ToSiteId;
-            }
-            else if (string.Equals(route.ToSiteId, startSite.SiteId, StringComparison.OrdinalIgnoreCase))
-            {
-                neighborId = route.FromSiteId;
-            }
-
-            if (neighborId is not null && map.Sites.TryGetValue(neighborId, out var neighbor) && neighbor.IsSettlement)
-            {
-                revealed.Add(new OverlandCoordinate(neighbor.X, neighbor.Y));
-                realizedSites[neighbor.SiteId] = new RealizedSiteRecord(
-                    SiteId: neighbor.SiteId,
-                    TemplateId: neighbor.TemplateId,
-                    Discovered: true,
-                    Mutated: false,
-                    RealizedAtSeconds: 0);
-            }
+            knownSiteIds.Add(scored.Site.SiteId);
+            revealed.Add(new OverlandCoordinate(scored.Site.X, scored.Site.Y));
+            RevealRadius(map, scored.Site.X, scored.Site.Y, radius: 1, revealed);
+            realizedSites[scored.Site.SiteId] = new RealizedSiteRecord(
+                SiteId: scored.Site.SiteId,
+                TemplateId: scored.Site.TemplateId,
+                Discovered: true,
+                Mutated: false,
+                RealizedAtSeconds: 0);
         }
 
-        // Fallback: if no direct road connected to start (e.g. RoadDensity = 0), reveal the nearest settlement
-        if (realizedSites.Count == 1)
+        // Guarantee at least one known neighboring settlement even on sparse/roadless maps.
+        if (!knownSiteIds.Any(id => map.Sites.TryGetValue(id, out var known) && known.IsSettlement && !string.Equals(id, startSite.SiteId, StringComparison.OrdinalIgnoreCase)))
         {
             var nearest = map.Sites.Values
-                .Where(s => !s.IsStartingSite && s.IsSettlement)
-                .OrderBy(s => Math.Pow(s.X - startSite.X, 2) + Math.Pow(s.Y - startSite.Y, 2))
+                .Where(site => !site.IsStartingSite && site.IsSettlement)
+                .OrderBy(site => Math.Pow(site.X - startSite.X, 2) + Math.Pow(site.Y - startSite.Y, 2))
                 .FirstOrDefault();
             if (nearest is not null)
             {
+                knownSiteIds.Add(nearest.SiteId);
                 revealed.Add(new OverlandCoordinate(nearest.X, nearest.Y));
                 realizedSites[nearest.SiteId] = new RealizedSiteRecord(
                     SiteId: nearest.SiteId,
@@ -205,6 +207,20 @@ public static class OverlandTravelRules
                     Discovered: true,
                     Mutated: false,
                     RealizedAtSeconds: 0);
+            }
+        }
+
+        // Reveal local routes connecting the starter cluster so direct travel works immediately.
+        foreach (var route in map.Routes)
+        {
+            if (!knownSiteIds.Contains(route.FromSiteId) || !knownSiteIds.Contains(route.ToSiteId))
+            {
+                continue;
+            }
+
+            foreach (var coord in route.Path)
+            {
+                revealed.Add(coord);
             }
         }
 
@@ -577,7 +593,8 @@ public static class OverlandTravelRules
             pathTaken.Add(next);
 
             visited.Add(next);
-            var sightRadius = (pace == TravelPace.Slow || tile.Elevation >= 0.72) ? 2 : 1;
+            var sightMiles = (pace == TravelPace.Slow || tile.Elevation >= 0.72) ? 12.0 : 6.0;
+            var sightRadius = Math.Max(1, (int)Math.Round(sightMiles / Math.Max(1.0, map.TileMiles)));
             RevealRadius(map, next.X, next.Y, sightRadius, revealed);
 
             // Discover sites on current tile (automatic) or adjacent tiles (via Passive Perception)
@@ -591,10 +608,12 @@ public static class OverlandTravelRules
                 discoveredSites,
                 events);
 
-            // Check environmental hazard (scaled by HazardIntensity)
+            var perStepDistanceScale = Math.Clamp(map.TileMiles / 6.0, 0.25, 1.0);
+
+            // Check environmental hazard (scaled by HazardIntensity and miles per step)
             if (map.Options.HazardIntensity > 0.001 && !tile.IsWater)
             {
-                var hazardChance = 0.08 * map.Options.HazardIntensity * (0.6 + (tile.DangerTier * 0.12));
+                var hazardChance = 0.08 * map.Options.HazardIntensity * (0.6 + (tile.DangerTier * 0.12)) * perStepDistanceScale;
                 var (roll, nextRng) = currentRng.NextInt(0, 999);
                 currentRng = nextRng;
                 if ((roll / 1000.0) < hazardChance)
@@ -621,7 +640,7 @@ public static class OverlandTravelRules
                     _ => 1.0,
                 };
                 var tierFactor = 0.70 + (tile.DangerTier * 0.15);
-                var encounterChance = Math.Clamp(0.28 * abundance * roadFactor * tierFactor, 0.0, 0.85);
+                var encounterChance = Math.Clamp(0.28 * abundance * roadFactor * tierFactor * perStepDistanceScale, 0.0, 0.85);
 
                 var (checkRoll, r1) = currentRng.NextInt(0, 999);
                 currentRng = r1;
@@ -680,7 +699,7 @@ public static class OverlandTravelRules
             if (!nonCombatEncounterTriggered && !encounterTriggered && !isSettlementTile)
             {
                 var roadMultiplier = tile.Road is RoadKind.Highway or RoadKind.Road ? 1.25 : tile.Road == RoadKind.Trail ? 1.1 : 0.75;
-                var nonCombatChance = Math.Clamp(0.12 * roadMultiplier, 0.0, 0.4);
+                var nonCombatChance = Math.Clamp(0.12 * roadMultiplier * perStepDistanceScale, 0.0, 0.4);
                 var (ncRoll, ncNext) = currentRng.NextInt(0, 999);
                 currentRng = ncNext;
                 if ((ncRoll / 1000.0) < nonCombatChance)
@@ -800,13 +819,14 @@ public static class OverlandTravelRules
                 elapsedByPace[pace] += stepSeconds;
             }
 
+            var previewStepScale = Math.Clamp(map.TileMiles / 6.0, 0.25, 1.0);
             var biome = ResolveBiome(tile, content);
             if (map.Options.HazardIntensity > 0.001 &&
                 !tile.IsWater &&
                 biome?.HazardIds?.Any(id => content.Hazards.ContainsKey(id)) == true)
             {
                 var hazardChance = Math.Clamp(
-                    0.08 * map.Options.HazardIntensity * (0.6 + (tile.DangerTier * 0.12)),
+                    0.08 * map.Options.HazardIntensity * (0.6 + (tile.DangerTier * 0.12)) * previewStepScale,
                     0.0,
                     0.95);
                 hazardSurvival *= 1.0 - hazardChance;
@@ -824,7 +844,7 @@ public static class OverlandTravelRules
                     _ => 1.0,
                 };
                 var tierFactor = 0.70 + (tile.DangerTier * 0.15);
-                var encounterChance = Math.Clamp(0.28 * abundance * roadFactor * tierFactor, 0.0, 0.85);
+                var encounterChance = Math.Clamp(0.28 * abundance * roadFactor * tierFactor * previewStepScale, 0.0, 0.85);
                 encounterSurvival *= 1.0 - encounterChance;
             }
         }
@@ -920,9 +940,10 @@ public static class OverlandTravelRules
         List<string> discoveredSites,
         List<ExplorationEvent> events)
     {
-        for (var dy = -1; dy <= 1; dy++)
+        var discoverRadiusTiles = Math.Max(1, (int)Math.Round(6.0 / Math.Max(1.0, map.TileMiles)));
+        for (var dy = -discoverRadiusTiles; dy <= discoverRadiusTiles; dy++)
         {
-            for (var dx = -1; dx <= 1; dx++)
+            for (var dx = -discoverRadiusTiles; dx <= discoverRadiusTiles; dx++)
             {
                 var nx = pos.X + dx;
                 var ny = pos.Y + dy;

@@ -115,7 +115,39 @@ internal static class TuiInspector
             lines.AddRange(BuildLocalSceneLines(snapshot, diagnostics, playerId));
         }
 
+        lines.Add($"Rules Variants: {FormatRuleVariants(snapshot.RuleVariants)}");
         return lines;
+    }
+
+    internal static string FormatRuleVariants(GameRuleVariantsMessage? variants)
+    {
+        if (variants is null)
+        {
+            return "Default (none)";
+        }
+
+        var active = new List<string>();
+        if (variants.MulticlassingEnabled)
+        {
+            active.Add("Multiclassing");
+        }
+
+        if (variants.MilestoneLeveling)
+        {
+            active.Add("Milestone Leveling");
+        }
+
+        if (variants.EncumbranceVariant)
+        {
+            active.Add("Encumbrance Variant");
+        }
+
+        if (variants.WeightlessCoins)
+        {
+            active.Add("Weightless Coins");
+        }
+
+        return active.Count == 0 ? "Default (none)" : string.Join(", ", active);
     }
 
     private static IEnumerable<string> BuildOverlandLines(

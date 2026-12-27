@@ -6,6 +6,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 
 ## Types
 
+- [`AbandonQuestRequest`](#abandonquestrequest) - public sealed class
 - [`AssignLobbyCharacterRequest`](#assignlobbycharacterrequest) - public sealed class
 - [`AttuneInventoryItemRequest`](#attuneinventoryitemrequest) - public sealed class
 - [`AuthenticateProfileRequest`](#authenticateprofilerequest) - public sealed class
@@ -103,6 +104,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`GameRestSwapGroupMessage`](#gamerestswapgroupmessage) - public sealed class
 - [`GameRestSwapOptionMessage`](#gamerestswapoptionmessage) - public sealed class
 - [`GameRestoredEvent`](#gamerestoredevent) - public sealed class
+- [`GameRuleVariantsMessage`](#gamerulevariantsmessage) - public sealed class
 - [`GameSceneLightMessage`](#gamescenelightmessage) - public sealed class
 - [`GameSessionParticipantMessage`](#gamesessionparticipantmessage) - public sealed class
 - [`GameSnapshotResponse`](#gamesnapshotresponse) - public sealed class
@@ -285,6 +287,31 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`WorldCreationSettingsMessage`](#worldcreationsettingsmessage) - public sealed class
 - [`WorldGenerationOptionsMessage`](#worldgenerationoptionsmessage) - public sealed class
 - [`WorldgenPresetMessage`](#worldgenpresetmessage) - public sealed class
+
+## `AbandonQuestRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request to abandon an active quest and revoke acceptance-time reputation rewards.
+
+### Constructors
+
+#### `public AbandonQuestRequest()`
+
+### Properties
+
+#### `public Guid GameId { get; set; }`
+
+Gets or sets game id.
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+#### `public string QuestId { get; set; }`
+
+Gets or sets quest id to abandon.
 
 ## `AssignLobbyCharacterRequest`
 
@@ -4502,6 +4529,35 @@ Gets or sets current scene id.
 
 Gets or sets recovery/migration warnings.
 
+## `GameRuleVariantsMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Session-level alternate rule/world variants active for all players.
+
+### Constructors
+
+#### `public GameRuleVariantsMessage()`
+
+### Properties
+
+#### `public bool EncumbranceVariant { get; set; }`
+
+Gets or sets whether the encumbrance variant is enabled.
+
+#### `public bool MilestoneLeveling { get; set; }`
+
+Gets or sets whether milestone leveling is enabled.
+
+#### `public bool MulticlassingEnabled { get; set; }`
+
+Gets or sets whether multiclassing is enabled.
+
+#### `public bool WeightlessCoins { get; set; }`
+
+Gets or sets whether coins are weightless.
+
 ## `GameSceneLightMessage`
 
 - **Assembly:** `Engine.Protocol`
@@ -4716,6 +4772,10 @@ Gets or sets recent shared session event log lines.
 #### `public GameRestStatusMessage? Rest { get; set; }`
 
 Gets or sets server-authoritative rest state and Long Rest cooldown metadata.
+
+#### `public GameRuleVariantsMessage RuleVariants { get; set; }`
+
+Gets or sets active session rule/world variants.
 
 #### `public string SceneDescription { get; set; }`
 
@@ -8857,7 +8917,7 @@ Current deterministic lowercase-hex schema fingerprint.
 
 ### Fields
 
-#### `public const int Revision = 4`
+#### `public const int Revision = 5`
 
 Current monotonic protocol revision. Bump on any wire-visible contract change.
 

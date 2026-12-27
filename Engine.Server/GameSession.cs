@@ -122,6 +122,15 @@ public sealed class GameSession : IAsyncDisposable
     /// <summary>Gets or sets whether host-awarded milestone leveling is enabled for this session.</summary>
     public bool MilestoneLeveling { get; set; }
 
+    /// <summary>Gets or sets whether multiclassing is enabled for this session.</summary>
+    public bool MulticlassingEnabled { get; set; }
+
+    /// <summary>Gets or sets whether the encumbrance variant is enabled for this session.</summary>
+    public bool EncumbranceVariant { get; set; }
+
+    /// <summary>Gets or sets whether coins are weightless for this session.</summary>
+    public bool WeightlessCoins { get; set; }
+
     /// <summary>
     /// Gets or sets an optional decorator applied to every persisted state snapshot.
     /// Used by the server to attach the current mutable world-runtime snapshot before saving/autosaving.

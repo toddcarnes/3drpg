@@ -813,6 +813,10 @@ Gets or sets save display name.
 
 Gets or sets the immutable composed GameContent for this session.
 
+#### `public bool EncumbranceVariant { get; set; }`
+
+Gets or sets whether the encumbrance variant is enabled for this session.
+
 #### `public Guid? HostPlayerId { get; set; }`
 
 Gets or sets host player id for this session.
@@ -824,6 +828,10 @@ Gets or sets whether host-awarded milestone leveling is enabled for this session
 #### `public IReadOnlyList<string> ModPackIds { get; set; }`
 
 Gets or sets active ordered mod pack ids.
+
+#### `public bool MulticlassingEnabled { get; set; }`
+
+Gets or sets whether multiclassing is enabled for this session.
 
 #### `public string SaveId { get; set; }`
 
@@ -840,6 +848,10 @@ Gets current authoritative game state.
 #### `public Func<GameState, GameState>? StateSnapshotDecorator { get; set; }`
 
 Gets or sets an optional decorator applied to every persisted state snapshot. Used by the server to attach the current mutable world-runtime snapshot before saving/autosaving.
+
+#### `public bool WeightlessCoins { get; set; }`
+
+Gets or sets whether coins are weightless for this session.
 
 #### `public string? WorldName { get; set; }`
 
@@ -2720,6 +2732,18 @@ Gets templates unlocked by completed radiant quest rewards and follow-ups.
 Gets string/enum world variables.
 
 ### Methods
+
+#### `public ValueTuple<GameState, bool, string> AbandonRadiantQuest(GameState state, string questId, GameContent content)`
+
+Voluntarily abandons an active radiant quest and revokes acceptance-time reputation grants.
+
+**Parameters:**
+
+- `state` (`GameState`): Current game state.
+- `questId` (`string`): Quest id.
+- `content` (`GameContent`): Composed content.
+
+**Returns:** Updated state, success flag, and result message.
 
 #### `public ValueTuple<GameState, RadiantQuestInstance?> AcceptRadiantOffer(GameState state, Character actor, GameContent content, string giverNpcId, List<string> feedback)`
 

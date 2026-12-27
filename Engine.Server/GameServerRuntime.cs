@@ -563,6 +563,7 @@ public sealed class GameServerRuntime
             GetQuestJournalRequest request => this.HandleGetQuestJournal(request),
             SetTrackedQuestRequest request => this.HandleSetTrackedQuest(request),
             DismissQuestRequest request => this.HandleDismissQuest(request),
+            AbandonQuestRequest request => this.HandleAbandonQuest(request),
             GetMerchantInventoryRequest request => this.HandleGetMerchantInventory(request),
             MerchantTradeRequest request => this.HandleMerchantTrade(request),
             DismissActiveServiceRequest request => this.HandleDismissActiveService(request),
@@ -882,6 +883,9 @@ public sealed class GameServerRuntime
             WorldName = proceduralMap?.WorldName,
             HostPlayerId = hostPlayerId,
             MilestoneLeveling = lobby.Settings.MilestoneLeveling,
+            MulticlassingEnabled = lobby.Settings.MulticlassingEnabled,
+            EncumbranceVariant = lobby.Settings.EncumbranceVariant,
+            WeightlessCoins = lobby.Settings.WeightlessCoins,
         };
         if (proceduralRuntime is not null)
         {
@@ -6093,6 +6097,15 @@ public sealed class GameServerRuntime
             PartyDefeated = ExplorationRules.IsPartyDefeated(state),
             PartyAllIncapacitated = ExplorationRules.IsPartyAllIncapacitated(state),
             IsTutorialCampaign = this.IsTutorialCampaignSession(state.GameId),
+            RuleVariants = this.sessions.Values.FirstOrDefault(session => session.State.GameId == state.GameId) is { } rulesSession
+                ? new GameRuleVariantsMessage
+                {
+                    MulticlassingEnabled = rulesSession.MulticlassingEnabled,
+                    MilestoneLeveling = rulesSession.MilestoneLeveling,
+                    EncumbranceVariant = rulesSession.EncumbranceVariant,
+                    WeightlessCoins = rulesSession.WeightlessCoins,
+                }
+                : new GameRuleVariantsMessage(),
         };
         var world = this.GetWorldRuntime(state.GameId, sessionContent);
         snapshot.TrackedQuest = this.BuildTrackedQuestMessage(state, sessionContent, world);
@@ -11124,6 +11137,9 @@ public sealed class GameServerRuntime
             WorldName = loaded.Metadata?.WorldName ?? worldCreation.WorldName,
             HostPlayerId = hostPlayerId,
             MilestoneLeveling = lobby.Settings.MilestoneLeveling || loaded.Metadata?.MilestoneLeveling == true,
+            MulticlassingEnabled = lobby.Settings.MulticlassingEnabled,
+            EncumbranceVariant = lobby.Settings.EncumbranceVariant,
+            WeightlessCoins = lobby.Settings.WeightlessCoins,
         };
         this.RestorePendingTravel(loaded.State);
         this.AttachRuntimePersistence(session);
@@ -13070,6 +13086,53 @@ public sealed class GameServerRuntime
         return this.BuildQuestJournalResponse(session, updated, content, world);
     }
 
+    private object HandleAbandonQuest(AbandonQuestRequest request)
+    {
+        var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
+        if (session is null)
+        {
+            return Error("game_not_found", "Game session was not found or you are not a member.");
+        }
+
+        var content = session.EffectiveContent ?? this.Content;
+        var world = this.GetWorldRuntime(session.State.GameId, content);
+        var requestedId = request.QuestId.Trim();
+        if (world.RadiantQuests.ContainsKey(requestedId))
+        {
+            var (updated, success, message) = world.AbandonRadiantQuest(session.State, requestedId, content);
+            if (!success)
+            {
+                return Error("quest_not_abandonable", message);
+            }
+
+            session.SetState(updated);
+            session.RequestAutosave();
+            return this.BuildQuestJournalResponse(session, updated, content, world);
+        }
+
+        if (world.Quests.TryGetValue(requestedId, out var authored))
+        {
+            if (!string.Equals(authored.Status, "Active", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(authored.Status, "ReadyToTurnIn", StringComparison.OrdinalIgnoreCase))
+            {
+                return Error("quest_not_abandonable", "Only active quests can be abandoned.");
+            }
+
+            authored.Status = "Abandoned";
+            var updated = session.State with
+            {
+                TrackedQuestId = string.Equals(session.State.TrackedQuestId, requestedId, StringComparison.OrdinalIgnoreCase)
+                    ? null
+                    : session.State.TrackedQuestId,
+            };
+            session.SetState(updated);
+            session.RequestAutosave();
+            return this.BuildQuestJournalResponse(session, updated, content, world);
+        }
+
+        return Error("quest_not_found", $"Quest '{requestedId}' was not found.");
+    }
+
     private object HandleDismissQuest(DismissQuestRequest request)
     {
         var session = this.FindAuthorizedSession(request.PlayerId, request.GameId);
@@ -13089,7 +13152,7 @@ public sealed class GameServerRuntime
                 .Where(q => IsTerminalQuestStatus(q.Status) && !IsQuestDismissed(state, q.QuestId))
                 .Select(q => q.QuestId));
             toDismiss.AddRange(world.RadiantQuests.Values
-                .Where(q => (q.Status is RadiantQuestStatus.Completed or RadiantQuestStatus.Failed or RadiantQuestStatus.Expired or RadiantQuestStatus.Reassigned) &&
+                .Where(q => (q.Status is RadiantQuestStatus.Completed or RadiantQuestStatus.Failed or RadiantQuestStatus.Expired or RadiantQuestStatus.Reassigned or RadiantQuestStatus.Abandoned) &&
                             !IsQuestDismissed(state, q.QuestId))
                 .Select(q => q.QuestId));
         }
@@ -13138,7 +13201,8 @@ public sealed class GameServerRuntime
            (string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "Expired", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(status, "Reassigned", StringComparison.OrdinalIgnoreCase));
+            string.Equals(status, "Reassigned", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "Abandoned", StringComparison.OrdinalIgnoreCase));
 
     private QuestJournalResponse BuildQuestJournalResponse(
         GameSession session,

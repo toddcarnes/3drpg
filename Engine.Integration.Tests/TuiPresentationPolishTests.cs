@@ -306,6 +306,28 @@ public sealed class TuiPresentationPolishTests
     }
 
     [Fact]
+    public void TuiInspector_ShowsActiveRuleVariantsOrDefault()
+    {
+        Assert.Equal("Default (none)", TuiInspector.FormatRuleVariants(null));
+        Assert.Equal("Default (none)", TuiInspector.FormatRuleVariants(new Engine.Protocol.GameRuleVariantsMessage()));
+        Assert.Equal(
+            "Multiclassing, Milestone Leveling, Encumbrance Variant, Weightless Coins",
+            TuiInspector.FormatRuleVariants(new Engine.Protocol.GameRuleVariantsMessage
+            {
+                MulticlassingEnabled = true,
+                MilestoneLeveling = true,
+                EncumbranceVariant = true,
+                WeightlessCoins = true,
+            }));
+        var snapshot = new Engine.Protocol.GameSnapshotResponse
+        {
+            RuleVariants = new Engine.Protocol.GameRuleVariantsMessage { WeightlessCoins = true },
+        };
+        var text = string.Join('\n', TuiInspector.BuildLines(snapshot, null, null, OverlandViewMode.Local, OverlandTravelPace.Normal));
+        Assert.Contains("Rules Variants: Weightless Coins", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void TuiInspector_RendersGatedSeedTileRegionSceneAndPendingTravelDiagnostics()
     {
         var map = new OverlandMapSnapshotMessage

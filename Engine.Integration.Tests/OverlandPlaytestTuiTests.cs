@@ -942,8 +942,8 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
             Assert.NotNull(leaveResponse.Overland);
             var overland = leaveResponse.Overland!;
             Assert.Equal(worldName, overland.WorldName);
-            Assert.Equal(24, overland.Width);
-            Assert.Equal(24, overland.Height);
+            Assert.Equal(16, overland.Width);
+            Assert.Equal(16, overland.Height);
             Assert.NotEmpty(overland.Tiles);
             Assert.True(overland.Tiles.Length < overland.Width * overland.Height);
             Assert.Contains(overland.Sites, site => site.IsStartingSite);

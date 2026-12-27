@@ -30,6 +30,9 @@ public enum RadiantQuestStatus
 
     /// <summary>Expired and eligible for re-offering.</summary>
     Reassigned,
+
+    /// <summary>Voluntarily abandoned by the party; acceptance-time reputation grants are revoked.</summary>
+    Abandoned,
 }
 
 /// <summary>How a quest target selector was resolved into a concrete bound target.</summary>

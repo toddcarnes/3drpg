@@ -442,6 +442,23 @@ public sealed class DismissQuestRequest
     public string QuestId { get; set; } = string.Empty;
 }
 
+/// <summary>Request to abandon an active quest and revoke acceptance-time reputation rewards.</summary>
+[MessagePackObject]
+public sealed class AbandonQuestRequest
+{
+    /// <summary>Gets or sets requesting player id.</summary>
+    [Key(0)]
+    public Guid PlayerId { get; set; }
+
+    /// <summary>Gets or sets game id.</summary>
+    [Key(1)]
+    public Guid GameId { get; set; }
+
+    /// <summary>Gets or sets quest id to abandon.</summary>
+    [Key(2)]
+    public string QuestId { get; set; } = string.Empty;
+}
+
 /// <summary>Request to inspect a merchant's stock, buy/sell prices, and services.</summary>
 [MessagePackObject]
 public sealed class GetMerchantInventoryRequest

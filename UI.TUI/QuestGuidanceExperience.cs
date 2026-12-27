@@ -217,6 +217,7 @@ internal static class QuestGuidanceExperience
         "Failed" => "Failed",
         "Expired" => "Expired",
         "Reassigned" => "Expired (returned to job pool)",
+        "Abandoned" => "Abandoned",
         _ => status,
     };
 
@@ -262,7 +263,8 @@ internal static class QuestGuidanceExperience
            (string.Equals(status, "Completed", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase) ||
             string.Equals(status, "Expired", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(status, "Reassigned", StringComparison.OrdinalIgnoreCase));
+            string.Equals(status, "Reassigned", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(status, "Abandoned", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Builds a short explanation for terminal quest statuses.</summary>
     /// <param name="status">Raw status string.</param>
@@ -283,6 +285,7 @@ internal static class QuestGuidanceExperience
                 ? "This quest's time limit ran out. This instance can no longer be completed; a repeatable job may be posted again later after its cooldown."
                 : "This quest expired and can no longer be completed.",
             "Reassigned" => "This quest's time limit ran out; the bounty lapsed and was returned to the job pool. This instance can no longer be completed, but a fresh posting may be offered later after its cooldown.",
+            "Abandoned" => "This quest was abandoned. Acceptance-time reputation rewards were revoked and it can no longer be completed.",
             _ => string.Empty,
         };
     }
@@ -402,7 +405,7 @@ internal static class QuestGuidanceExperience
         var badges = new List<string>();
         if (entry.HasActiveQuest)
         {
-            badges.Add("[!]");
+            badges.Add("[Quest]");
         }
 
         if (entry.IsTrackedQuestTarget)

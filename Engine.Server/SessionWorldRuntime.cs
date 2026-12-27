@@ -61,6 +61,8 @@ public sealed class MerchantBuybackRuntimeEntry
 /// </summary>
 public sealed class SessionWorldRuntime
 {
+    private const string AcceptanceReputationCounterPrefix = "quest.accept.rep|";
+
     private readonly Dictionary<string, FactionDefinition> activeFactions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, JurisdictionDefinition> activeJurisdictions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, SettlementCivics> settlementCivicsBySite = new(StringComparer.OrdinalIgnoreCase);
@@ -1646,6 +1648,80 @@ public sealed class SessionWorldRuntime
         };
     }
 
+    private GameState RecordAcceptanceReputationDeltas(
+        GameState state,
+        string questId,
+        Dictionary<string, int> reputationBefore)
+    {
+        var counters = new Dictionary<string, int>(
+            state.WorldState?.Counters ?? new Dictionary<string, int>(),
+            StringComparer.OrdinalIgnoreCase);
+        var prefix = $"{AcceptanceReputationCounterPrefix}{questId}|";
+        foreach (var pair in this.FactionReputations)
+        {
+            var delta = pair.Value - reputationBefore.GetValueOrDefault(pair.Key);
+            if (delta == 0)
+            {
+                continue;
+            }
+
+            counters[prefix + pair.Key] = delta;
+        }
+
+        return state with { WorldState = (state.WorldState ?? new WorldState()) with { Counters = counters } };
+    }
+
+    /// <summary>Voluntarily abandons an active radiant quest and revokes acceptance-time reputation grants.</summary>
+    /// <param name="state">Current game state.</param>
+    /// <param name="questId">Quest id.</param>
+    /// <param name="content">Composed content.</param>
+    /// <returns>Updated state, success flag, and result message.</returns>
+    public (GameState State, bool Success, string Message) AbandonRadiantQuest(
+        GameState state,
+        string questId,
+        GameContent content)
+    {
+        if (!this.radiantQuests.TryGetValue(questId, out var quest))
+        {
+            return (state, false, $"Quest '{questId}' was not found.");
+        }
+
+        if (quest.Status != RadiantQuestStatus.Active && quest.Status != RadiantQuestStatus.ReadyToTurnIn)
+        {
+            return (state, false, "Only active quests can be abandoned.");
+        }
+
+        this.radiantQuests[questId] = QuestRules.Abandon(quest);
+        var counters = new Dictionary<string, int>(
+            state.WorldState?.Counters ?? new Dictionary<string, int>(),
+            StringComparer.OrdinalIgnoreCase);
+        var prefix = $"{AcceptanceReputationCounterPrefix}{questId}|";
+        var revoked = new List<string>();
+        foreach (var key in counters.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToArray())
+        {
+            var factionId = key[prefix.Length..];
+            var delta = counters[key];
+            var current = this.FactionReputations.GetValueOrDefault(factionId);
+            var next = Math.Clamp(current - delta, -100, 100);
+            this.FactionReputations[factionId] = next;
+            counters.Remove(key);
+            var factionName = this.FindFaction(factionId, content)?.Name ?? factionId;
+            revoked.Add($"{factionName} {delta:+0;-0} (now {next})");
+        }
+
+        var updated = state with
+        {
+            WorldState = (state.WorldState ?? new WorldState()) with { Counters = counters },
+            TrackedQuestId = string.Equals(state.TrackedQuestId, questId, StringComparison.OrdinalIgnoreCase)
+                ? null
+                : state.TrackedQuestId,
+        };
+        var message = revoked.Count == 0
+            ? $"Abandoned quest '{quest.Title}'."
+            : $"Abandoned quest '{quest.Title}'. Revoked acceptance reputation: {string.Join(", ", revoked)}.";
+        return (updated, true, message);
+    }
+
     /// <summary>Applies a sequence of typed EffectActions to game state, character, and world runtime.</summary>
     /// <param name="effects">Effects to apply.</param>
     /// <param name="state">Current game state.</param>
@@ -1671,6 +1747,7 @@ public sealed class SessionWorldRuntime
         {
             // Quest acceptance is atomic: start the quest first and grant no other choice effects
             // (reputation, flags, future cargo) if the giver already has an active quest or none is available.
+            var acceptedQuests = new List<RadiantQuestInstance>();
             foreach (var questEffect in effects.Where(effect => effect.Kind == EffectKind.StartRadiantQuest))
             {
                 var giver = this.ResolveRadiantQuestGiver(questEffect);
@@ -1684,11 +1761,19 @@ public sealed class SessionWorldRuntime
                 {
                     return (currentState, currentActor);
                 }
+
+                acceptedQuests.Add(accepted);
             }
 
+            var reputationBeforeAcceptance = new Dictionary<string, int>(this.FactionReputations, StringComparer.OrdinalIgnoreCase);
             foreach (var effect in effects.Where(effect => effect.Kind != EffectKind.StartRadiantQuest))
             {
                 (currentState, currentActor) = this.ApplySingleEffect(effect, currentState, currentActor, content, feedback);
+            }
+
+            if (acceptedQuests.Count > 0)
+            {
+                currentState = this.RecordAcceptanceReputationDeltas(currentState, acceptedQuests[0].QuestId, reputationBeforeAcceptance);
             }
         }
         else

@@ -275,7 +275,8 @@ public static class OverlandGenerator
             roads,
             settlements,
             opts.Ruggedness,
-            opts.MaxDangerTier);
+            opts.MaxDangerTier,
+            WorldGenerationOptions.GetTileMilesForSize(opts.Size));
 
         // Update site records with their final tile danger tier
         foreach (var siteId in sites.Keys.ToList())
@@ -320,7 +321,8 @@ public static class OverlandGenerator
             tiles: tiles,
             sites: sites,
             routes: routes,
-            startingSiteId: startingSite.SiteId);
+            startingSiteId: startingSite.SiteId,
+            tileMiles: WorldGenerationOptions.GetTileMilesForSize(opts.Size));
     }
 
     /// <summary>
@@ -381,8 +383,10 @@ public static class OverlandGenerator
         RoadKind[] roads,
         IReadOnlyList<OverlandSite> settlements,
         double worldRuggedness,
-        int maxDangerTier)
+        int maxDangerTier,
+        double tileMiles)
     {
+        var milesPerTile = Math.Max(1.0, tileMiles);
         var total = width * height;
         var tiers = new int[total];
         var settlementCount = settlements.Count;
@@ -394,7 +398,7 @@ public static class OverlandGenerator
         {
             sx[i] = settlements[i].X;
             sy[i] = settlements[i].Y;
-            invRadius[i] = 1.0 / GetSettlementInfluenceRadius(settlements[i].SettlementTier);
+            invRadius[i] = 1.0 / (GetSettlementInfluenceRadius(settlements[i].SettlementTier) * (6.0 / milesPerTile));
         }
 
         for (var y = 0; y < height; y++)
@@ -772,12 +776,21 @@ public static class OverlandGenerator
         ref RngState siteRng,
         NameGenerationContext naming)
     {
-        var baseTarget = Math.Sqrt(width * height) * 0.22;
-        var densityScale = 0.35 + (opts.SettlementDensity * 1.45);
-        var targetTotal = Math.Clamp((int)Math.Round(baseTarget * densityScale), 2, 48);
-        var minSpacing = Math.Max(4.0, Math.Sqrt(mainLandmass.Count / (double)(targetTotal + 1)) * 0.65);
+        var tileMiles = WorldGenerationOptions.GetTileMilesForSize(opts.Size);
+        var densitySpacingScale = 1.5 - Math.Clamp(opts.SettlementDensity, 0.0, 1.0);
+        var targetSpacingTiles = Math.Max(2.0, (48.0 / tileMiles) * densitySpacingScale);
+        var targetTotal = Math.Clamp(
+            (int)Math.Round(mainLandmass.Count / (targetSpacingTiles * targetSpacingTiles * 0.85)),
+            2,
+            220);
+        var minSpacing = Math.Max(2.0, targetSpacingTiles * 0.55);
+        var sectorAnchors = new HashSet<(int X, int Y)>();
+        foreach (var existing in settlements.Where(s => s.SettlementTier >= 2))
+        {
+            sectorAnchors.Add(((existing.X * 4) / Math.Max(1, width), (existing.Y * 4) / Math.Max(1, height)));
+        }
 
-        var attempts = targetTotal * 45;
+        var attempts = Math.Min(targetTotal * 180, 40000);
         var settlementNumber = 1;
         for (var a = 0; a < attempts && settlements.Count < targetTotal; a++)
         {
@@ -798,7 +811,15 @@ public static class OverlandGenerator
 
             var (tierRoll, tierRng) = siteRng.NextInt(0, 99);
             siteRng = tierRng;
-            var preferredTier = tierRoll < 25 ? 3 : (tierRoll < 65 ? 2 : 1);
+            var sector = ((coord.X * 4) / Math.Max(1, width), (coord.Y * 4) / Math.Max(1, height));
+            var isSectorAnchor = sectorAnchors.Contains(sector);
+            var preferredTier = isSectorAnchor
+                ? (tierRoll < 15 ? 3 : (tierRoll < 80 ? 2 : 1))
+                : (tierRoll < 15 ? 3 : (tierRoll < 55 ? 2 : 1));
+            if (!isSectorAnchor && preferredTier == 2)
+            {
+                sectorAnchors.Add(sector);
+            }
 
             var theme = content.WorldgenThemes.TryGetValue(themeIds[idx], out var t) ? t : primaryTheme;
             var template = PickSettlementTemplate(theme, primaryTheme, biomeIds[idx], preferredTier);
@@ -869,13 +890,17 @@ public static class OverlandGenerator
             return;
         }
 
-        var baseTarget = Math.Sqrt(width * height) * 0.45;
-        var densityScale = 0.25 + (opts.SiteDensity * 1.75);
-        var targetSites = Math.Clamp((int)Math.Round(baseTarget * densityScale), 2, 160);
-        var minSpacing = Math.Max(2.5, Math.Sqrt(landTiles.Count / (double)(targetSites + 1)) * 0.45);
+        var tileMiles = WorldGenerationOptions.GetTileMilesForSize(opts.Size);
+        var densitySpacingScale = 1.5 - Math.Clamp(opts.SiteDensity, 0.0, 1.0);
+        var targetSpacingTiles = Math.Max(1.5, (24.0 / tileMiles) * densitySpacingScale);
+        var targetSites = Math.Clamp(
+            (int)Math.Round(landTiles.Count / (targetSpacingTiles * targetSpacingTiles * 0.8)),
+            4,
+            700);
+        var minSpacing = Math.Max(1.5, targetSpacingTiles * 0.5);
 
         var placed = 0;
-        var attempts = targetSites * 30;
+        var attempts = Math.Min(targetSites * 120, 80000);
         for (var a = 0; a < attempts && placed < targetSites; a++)
         {
             var (pick, nextRng) = siteRng.NextInt(0, landTiles.Count - 1);

@@ -1073,19 +1073,19 @@ public static class PopulaceGenerator
 
     private static OverlandSite? PickLocalPoi(OverlandMap map, OverlandSite site, ref RngState rng)
     {
+        // Local dialogue should only reference nearby ordinary POIs; distant ruins/camps are not local gossip.
+        const double localKnowledgeMiles = 48.0;
+        var localTiles = Math.Max(2.0, localKnowledgeMiles / Math.Max(1.0, map.TileMiles));
         var candidates = map.Sites.Values
             .Where(s => !string.Equals(s.SiteId, site.SiteId, StringComparison.OrdinalIgnoreCase) && !s.IsSettlement)
-            .OrderBy(s => string.Equals(s.ThemeId, site.ThemeId, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
-            .ThenBy(s => s.SiteId, StringComparer.Ordinal)
+            .Select(s => (Site: s, Distance: Math.Sqrt(Math.Pow(s.X - site.X, 2) + Math.Pow(s.Y - site.Y, 2))))
+            .Where(scored => scored.Distance <= localTiles)
+            .OrderBy(scored => scored.Distance)
+            .ThenBy(scored => string.Equals(scored.Site.ThemeId, site.ThemeId, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
+            .ThenBy(scored => scored.Site.SiteId, StringComparer.Ordinal)
+            .Select(scored => scored.Site)
+            .Take(5)
             .ToList();
-        if (candidates.Count == 0)
-        {
-            candidates = map.Sites.Values
-                .Where(s => !string.Equals(s.SiteId, site.SiteId, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(s => s.SiteId, StringComparer.Ordinal)
-                .ToList();
-        }
-
         if (candidates.Count == 0)
         {
             return null;

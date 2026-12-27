@@ -226,8 +226,8 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         var overland = mapResponse.Overland;
         Assert.Equal("Testing Frontier", overland.WorldName);
         Assert.Equal("wilds-borderlands", overland.ThemeId);
-        Assert.Equal(24, overland.Width);
-        Assert.Equal(24, overland.Height);
+        Assert.Equal(16, overland.Width);
+        Assert.Equal(16, overland.Height);
         Assert.True(overland.Tiles.Length > 0);
         Assert.True(overland.Tiles.Length < overland.Width * overland.Height);
         Assert.All(overland.Tiles, tile =>
@@ -1570,8 +1570,8 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         Assert.Equal("Diagnostic Frontier", hostDiagnostics.WorldName);
         Assert.Equal("wilds-borderlands", hostDiagnostics.ThemeId);
         Assert.Equal("raider-gauntlet", hostDiagnostics.PresetId);
-        Assert.Equal(24, hostDiagnostics.Width);
-        Assert.Equal(24, hostDiagnostics.Height);
+        Assert.Equal(16, hostDiagnostics.Width);
+        Assert.Equal(16, hostDiagnostics.Height);
         Assert.Equal(snapshot.SceneId, hostDiagnostics.CurrentSceneId);
         Assert.Equal(snapshot.ActiveZ, hostDiagnostics.ActiveZ);
         Assert.Equal(snapshot.ElevationFeet, hostDiagnostics.ActiveElevationFeet);

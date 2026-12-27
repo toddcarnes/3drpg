@@ -17,7 +17,7 @@ using Engine.Core.Domain;
 /// </summary>
 public static class QuestRules
 {
-    private const double MaxRadiantTargetDistanceTiles = 48;
+    private const double MaxRadiantTargetDistanceTiles = 48; // legacy fallback cap (see GetLocalTargetRadiusTiles)
 
     private static readonly Regex TokenRegex = new(@"\{([A-Za-z0-9._-]+)\}", RegexOptions.Compiled);
 
@@ -409,6 +409,17 @@ public static class QuestRules
         return (instance with { Status = nextStatus, CooldownUntilSeconds = cooldownUntil }, true);
     }
 
+    /// <summary>Voluntarily abandons an active or ready-to-turn-in quest.</summary>
+    /// <param name="instance">Quest instance.</param>
+    /// <returns>Abandoned instance, or the original instance when not active/ready.</returns>
+    public static RadiantQuestInstance Abandon(RadiantQuestInstance instance)
+    {
+        ArgumentNullException.ThrowIfNull(instance);
+        return instance.Status is RadiantQuestStatus.Active or RadiantQuestStatus.ReadyToTurnIn
+            ? instance with { Status = RadiantQuestStatus.Abandoned, ExpiresAtSeconds = null, CooldownUntilSeconds = null }
+            : instance;
+    }
+
     /// <summary>Transitions a ready-to-turn-in quest to completed and starts repeat cooldown.</summary>
     /// <param name="instance">Quest instance.</param>
     /// <param name="nowSeconds">Current game clock seconds.</param>
@@ -739,7 +750,7 @@ public static class QuestRules
         {
             case QuestTargetKind.Site:
             case QuestTargetKind.Poi:
-                return ResolveSiteTarget(selector, content, world, questId, ref rng, naming);
+                return ResolveSiteTarget(selector, template, content, world, questId, ref rng, naming);
 
             case QuestTargetKind.Monster:
             case QuestTargetKind.MonsterType:
@@ -749,10 +760,10 @@ public static class QuestRules
                 return ResolveItemTarget(selector, content, ref rng);
 
             case QuestTargetKind.Merchant:
-                return ResolveMerchantTarget(selector, content, world, ref rng);
+                return ResolveMerchantTarget(selector, template, content, world, ref rng);
 
             case QuestTargetKind.NpcTemplate:
-                return ResolveNpcTemplateTarget(selector, content, world, ref rng);
+                return ResolveNpcTemplateTarget(selector, template, content, world, ref rng);
 
             case QuestTargetKind.Npc:
                 return ResolveNpcTarget(selector, content, world);
@@ -768,8 +779,25 @@ public static class QuestRules
         }
     }
 
+    private static double GetLocalTargetRadiusTiles(QuestTemplateDefinition template, RadiantQuestWorldView world)
+    {
+        var tileMiles = Math.Max(1.0, world.Map.TileMiles);
+        var localMiles = 24.0; // one normal-pace travel day
+        if (template.TimeLimitHours is { } hours && hours > 0)
+        {
+            // One-way normal pace (3 mph) must fit in at most half the time limit.
+            localMiles = Math.Min(localMiles, hours * 3.0 * 0.5);
+        }
+
+        return Math.Max(2.0, localMiles / tileMiles);
+    }
+
+    private static double GetSiteDistanceTiles(OverlandSite a, OverlandSite b)
+        => Math.Sqrt(Math.Pow(a.X - b.X, 2) + Math.Pow(a.Y - b.Y, 2));
+
     private static BoundQuestTarget? ResolveSiteTarget(
         QuestTargetSelector selector,
+        QuestTemplateDefinition template,
         GameContent content,
         RadiantQuestWorldView world,
         string questId,
@@ -782,6 +810,7 @@ public static class QuestRules
             : world.Map.Sites.TryGetValue(world.Map.StartingSiteId, out var start) ? start : null;
         var giverDanger = Math.Clamp(giverSite?.DangerTier ?? 1, 1, 4);
         var kinds = selector.SiteKinds;
+        var localRadiusTiles = GetLocalTargetRadiusTiles(template, world);
         var candidates = world.Map.Sites.Values
             .Where(site => !string.Equals(site.SiteId, world.GiverSiteId, StringComparison.OrdinalIgnoreCase))
             .Where(site =>
@@ -793,9 +822,11 @@ public static class QuestRules
 
                 return !site.IsSettlement;
             })
-            .OrderBy(site => world.VisitedSiteIds?.Contains(site.SiteId) == true ? 1 : 0)
-            .ThenBy(site => world.DiscoveredSiteIds?.Contains(site.SiteId) == true ? 1 : 0)
+            .Where(site => giverSite is null || GetSiteDistanceTiles(site, giverSite) <= localRadiusTiles)
+            .OrderBy(site => giverSite is null ? 0 : GetSiteDistanceTiles(site, giverSite))
             .ThenBy(site => Math.Abs(site.DangerTier - giverDanger))
+            .ThenBy(site => world.VisitedSiteIds?.Contains(site.SiteId) == true ? 1 : 0)
+            .ThenBy(site => world.DiscoveredSiteIds?.Contains(site.SiteId) == true ? 1 : 0)
             .ThenBy(site => site.SiteId, StringComparer.Ordinal)
             .ToList();
         if (candidates.Count > 0)
@@ -962,6 +993,7 @@ public static class QuestRules
 
     private static BoundQuestTarget? ResolveMerchantTarget(
         QuestTargetSelector selector,
+        QuestTemplateDefinition template,
         GameContent content,
         RadiantQuestWorldView world,
         ref RngState rng)
@@ -981,7 +1013,7 @@ public static class QuestRules
             matches = entries;
         }
 
-        var nearby = FilterNearbyTargets(matches, entry => entry.Populace.SiteId, world);
+        var nearby = FilterNearbyTargets(matches, entry => entry.Populace.SiteId, world, GetLocalTargetRadiusTiles(template, world));
         if (nearby.Count == 0)
         {
             return null;
@@ -1004,7 +1036,8 @@ public static class QuestRules
     private static List<T> FilterNearbyTargets<T>(
         IReadOnlyList<T> candidates,
         Func<T, string?> siteIdSelector,
-        RadiantQuestWorldView world)
+        RadiantQuestWorldView world,
+        double maxDistanceTiles)
     {
         if (candidates.Count == 0)
         {
@@ -1040,7 +1073,7 @@ public static class QuestRules
 
                 return (Candidate: candidate, Distance: distance);
             })
-            .Where(scored => scored.Distance <= MaxRadiantTargetDistanceTiles)
+            .Where(scored => scored.Distance <= maxDistanceTiles)
             .OrderBy(scored => scored.Distance)
             .ThenBy(scored => scored.Candidate?.ToString() ?? string.Empty, StringComparer.Ordinal)
             .ToList();
@@ -1058,6 +1091,7 @@ public static class QuestRules
 
     private static BoundQuestTarget? ResolveNpcTemplateTarget(
         QuestTargetSelector selector,
+        QuestTemplateDefinition template,
         GameContent content,
         RadiantQuestWorldView world,
         ref RngState rng)
@@ -1077,7 +1111,7 @@ public static class QuestRules
             matches = npcs;
         }
 
-        var nearby = FilterNearbyTargets(matches, entry => entry.Populace.SiteId, world);
+        var nearby = FilterNearbyTargets(matches, entry => entry.Populace.SiteId, world, GetLocalTargetRadiusTiles(template, world));
         if (nearby.Count == 0)
         {
             return null;
