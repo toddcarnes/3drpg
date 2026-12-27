@@ -29,6 +29,7 @@ internal static class Program
         string? contentPath = null;
         string? savesPath = null;
         string? profilesPath = null;
+        string? serverPath = null;
         for (var i = 0; i < args.Length; i++)
         {
             if (args[i] is "-h" or "--help")
@@ -52,6 +53,10 @@ internal static class Program
             else if (args[i] == "--no-auto-server")
             {
                 autoStartServer = false;
+            }
+            else if (args[i] == "--server-path" && i + 1 < args.Length)
+            {
+                serverPath = args[++i];
             }
             else if (args[i] == "--content" && i + 1 < args.Length)
             {
@@ -87,7 +92,7 @@ internal static class Program
                 return 0;
             }
 
-            var app = new TuiApplication(host, port, contentPath, savesPath, profilesPath, autoStartServer);
+            var app = new TuiApplication(host, port, contentPath, savesPath, profilesPath, autoStartServer, serverPath: serverPath);
             await app.RunAsync();
             return 0;
         }
@@ -110,7 +115,9 @@ internal static class Program
         Console.WriteLine("  --host <host>          Server hostname or IP address (default: 127.0.0.1).");
         Console.WriteLine("  --port <port>          Server TCP port (default: 7777).");
         Console.WriteLine("  --no-auto-server       Do not auto-start a local Engine.Server when none is listening.");
-        Console.WriteLine("  --content <path>       Built-in Content/ directory forwarded to auto-started local server.");
+        Console.WriteLine("  --server-path <path>   Engine.Server executable, .dll, or containing directory for local auto-start");
+        Console.WriteLine("                         (default: look next to the UI.TUI executable).");
+        Console.WriteLine("  --content <path>       Built-in Content/ directory forwarded to auto-started local server (default: server auto-detect).");
         Console.WriteLine("  --saves <path>         Saves directory forwarded to auto-started local server.");
         Console.WriteLine("  --profiles <path>      profiles.db path forwarded to auto-started local server.");
         Console.WriteLine("  --prototype            Run the offline UI layout prototype harness.");
@@ -187,7 +194,8 @@ internal sealed class TuiApplication
         bool autoStartServer = true,
         int idleShutdownSeconds = 60,
         string? settingsPath = null,
-        TimeSpan? requestTimeout = null)
+        TimeSpan? requestTimeout = null,
+        string? serverPath = null)
     {
         this.client = new GameServerClient(requestTimeout);
         this.host = host;
@@ -195,7 +203,7 @@ internal sealed class TuiApplication
         this.contentPath = contentPath;
         this.savesPath = savesPath;
         this.profilesPath = profilesPath;
-        this.localServer = autoStartServer ? new LocalGameServerHost(idleShutdownSeconds) : null;
+        this.localServer = autoStartServer ? new LocalGameServerHost(idleShutdownSeconds, serverPath) : null;
         this.settingsStore = new ClientSettingsStore(settingsPath);
         this.settings = this.settingsStore.Load();
         this.keyBindings = new KeyBindingSet(this.settings.KeyBindings);

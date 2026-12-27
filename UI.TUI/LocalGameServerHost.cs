@@ -11,22 +11,25 @@ using System.Net;
 using System.Net.Sockets;
 
 /// <summary>
-/// Launches the standalone <c>Engine.Server</c> executable as a separate detached OS process when no local
+/// Launches a standalone <c>Engine.Server</c> executable as a separate detached OS process when no local
 /// server is already listening. The server stays alive independently if this client exits and shuts itself
 /// down cleanly after its idle timeout elapses with no connected clients.
 /// </summary>
 internal sealed class LocalGameServerHost : IAsyncDisposable
 {
     private readonly int idleShutdownSeconds;
+    private readonly string? serverPath;
     private Process? launchedProcess;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="LocalGameServerHost"/> class.
     /// </summary>
     /// <param name="idleShutdownSeconds">Idle timeout in seconds after the last client disconnects.</param>
-    public LocalGameServerHost(int idleShutdownSeconds = 60)
+    /// <param name="serverPath">Optional explicit path to the <c>Engine.Server</c> executable, DLL, or directory containing it.</param>
+    public LocalGameServerHost(int idleShutdownSeconds = 60, string? serverPath = null)
     {
         this.idleShutdownSeconds = Math.Max(1, idleShutdownSeconds);
+        this.serverPath = string.IsNullOrWhiteSpace(serverPath) ? null : serverPath;
     }
 
     /// <summary>Gets the port the standalone server was launched on.</summary>
@@ -57,9 +60,9 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
     /// Launches the standalone <c>Engine.Server</c> process on the requested port and waits until it accepts TCP connections.
     /// </summary>
     /// <param name="port">Port to bind (if 0, picks a free loopback port).</param>
-    /// <param name="contentPath">Optional content directory override.</param>
-    /// <param name="savesPath">Optional saves directory override.</param>
-    /// <param name="profilesPath">Optional profile database path override.</param>
+    /// <param name="contentPath">Optional content directory override forwarded to the server.</param>
+    /// <param name="savesPath">Optional saves directory override forwarded to the server.</param>
+    /// <param name="profilesPath">Optional profile database path override forwarded to the server.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
     /// <returns>Bound port.</returns>
     public async Task<int> StartAsync(
@@ -75,20 +78,16 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
         }
 
         var targetPort = port > 0 ? port : FindFreeLoopbackPort();
-        var root = FindRepositoryRoot();
-        var resolvedContent = contentPath is null ? Path.Combine(root, "Content") : Path.GetFullPath(contentPath);
 
-        // Only forward explicit storage overrides. When omitted, Engine.Server resolves the OS-standard
-        // data directory (including persisted settings.json) instead of writing into the repository root.
-        var resolvedSaves = savesPath is null ? null : Path.GetFullPath(savesPath);
-        var resolvedProfiles = profilesPath is null ? null : Path.GetFullPath(profilesPath);
-
+        // Only forward explicit overrides. When omitted, Engine.Server resolves its own content location
+        // (next to its executable, working directory, or parent directories) and OS-standard data directory.
         var startInfo = BuildServerStartInfo(
-            root,
+            AppContext.BaseDirectory,
+            this.serverPath,
             targetPort,
-            resolvedContent,
-            resolvedSaves,
-            resolvedProfiles,
+            contentPath,
+            savesPath,
+            profilesPath,
             this.idleShutdownSeconds);
 
         var process = Process.Start(startInfo)
@@ -111,117 +110,131 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
     }
 
     internal static ProcessStartInfo BuildServerStartInfo(
-        string repoRoot,
+        string baseDirectory,
+        string? serverPath,
         int port,
-        string contentPath,
+        string? contentPath,
         string? savesPath,
         string? profilesPath,
         int idleShutdownSeconds)
     {
+        var target = ResolveServerTarget(baseDirectory, serverPath);
+        var serverDirectory = Path.GetDirectoryName(target.Path) ?? Path.GetFullPath(baseDirectory);
+
         var args = new List<string>
         {
             "--bind", "127.0.0.1",
             "--port", port.ToString(CultureInfo.InvariantCulture),
-            "--content", contentPath,
             "--idle-shutdown-seconds", idleShutdownSeconds.ToString(CultureInfo.InvariantCulture),
         };
+        if (!string.IsNullOrWhiteSpace(contentPath))
+        {
+            args.Add("--content");
+            args.Add(Path.GetFullPath(contentPath));
+        }
+
         if (!string.IsNullOrWhiteSpace(savesPath))
         {
             args.Add("--saves");
-            args.Add(savesPath);
+            args.Add(Path.GetFullPath(savesPath));
         }
 
         if (!string.IsNullOrWhiteSpace(profilesPath))
         {
             args.Add("--profiles");
-            args.Add(profilesPath);
+            args.Add(Path.GetFullPath(profilesPath));
         }
 
-        var exePath = FindServerExecutable(repoRoot);
-        if (exePath is not null)
+        ProcessStartInfo psi;
+        if (target.ViaDotNet)
         {
-            var psi = new ProcessStartInfo
-            {
-                FileName = exePath,
-                WorkingDirectory = repoRoot,
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardError = true,
-            };
-            foreach (var arg in args)
-            {
-                psi.ArgumentList.Add(arg);
-            }
-
-            return psi;
-        }
-
-        var dllPath = FindServerDll(repoRoot);
-        if (dllPath is not null)
-        {
-            var psi = new ProcessStartInfo
+            psi = new ProcessStartInfo
             {
                 FileName = "dotnet",
-                WorkingDirectory = repoRoot,
+                WorkingDirectory = serverDirectory,
                 UseShellExecute = false,
                 CreateNoWindow = true,
                 RedirectStandardError = true,
             };
-            psi.ArgumentList.Add(dllPath);
-            foreach (var arg in args)
+            psi.ArgumentList.Add(target.Path);
+        }
+        else
+        {
+            psi = new ProcessStartInfo
             {
-                psi.ArgumentList.Add(arg);
+                FileName = target.Path,
+                WorkingDirectory = serverDirectory,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardError = true,
+            };
+        }
+
+        foreach (var arg in args)
+        {
+            psi.ArgumentList.Add(arg);
+        }
+
+        return psi;
+    }
+
+    private static ServerLaunchTarget ResolveServerTarget(string baseDirectory, string? serverPath)
+    {
+        var exeName = OperatingSystem.IsWindows() ? "Engine.Server.exe" : "Engine.Server";
+        var normalizedBaseDirectory = Path.GetFullPath(baseDirectory);
+
+        if (!string.IsNullOrWhiteSpace(serverPath))
+        {
+            var explicitPath = Path.GetFullPath(serverPath);
+            if (Directory.Exists(explicitPath))
+            {
+                var directoryExe = Path.Combine(explicitPath, exeName);
+                if (File.Exists(directoryExe))
+                {
+                    return new ServerLaunchTarget(directoryExe, ViaDotNet: false);
+                }
+
+                var directoryDll = Path.Combine(explicitPath, "Engine.Server.dll");
+                if (File.Exists(directoryDll))
+                {
+                    return new ServerLaunchTarget(directoryDll, ViaDotNet: true);
+                }
+
+                throw new FileNotFoundException(
+                    $"No Engine.Server executable ('{exeName}') or 'Engine.Server.dll' found in '{explicitPath}'. " +
+                    "Pass --server-path with the path to Engine.Server or its directory.",
+                    explicitPath);
             }
 
-            return psi;
+            if (!File.Exists(explicitPath))
+            {
+                throw new FileNotFoundException(
+                    $"Engine.Server path not found: '{explicitPath}'. " +
+                    "Pass --server-path with the path to Engine.Server(.exe), Engine.Server.dll, or the directory containing it.",
+                    explicitPath);
+            }
+
+            var viaDotNet = string.Equals(Path.GetExtension(explicitPath), ".dll", StringComparison.OrdinalIgnoreCase);
+            return new ServerLaunchTarget(explicitPath, viaDotNet);
+        }
+
+        var localExe = Path.Combine(normalizedBaseDirectory, exeName);
+        if (File.Exists(localExe))
+        {
+            return new ServerLaunchTarget(localExe, ViaDotNet: false);
+        }
+
+        var localDll = Path.Combine(normalizedBaseDirectory, "Engine.Server.dll");
+        if (File.Exists(localDll))
+        {
+            return new ServerLaunchTarget(localDll, ViaDotNet: true);
         }
 
         throw new FileNotFoundException(
-            "Could not locate standalone Engine.Server executable. Build Engine.Server first or start it manually.");
-    }
-
-    private static string? FindServerExecutable(string repoRoot)
-    {
-        var exeName = OperatingSystem.IsWindows() ? "Engine.Server.exe" : "Engine.Server";
-        var local = Path.Combine(AppContext.BaseDirectory, exeName);
-        var localDll = Path.Combine(AppContext.BaseDirectory, "Engine.Server.dll");
-        if (File.Exists(local) && File.Exists(localDll))
-        {
-            return local;
-        }
-
-        var candidates = new[]
-        {
-            Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "Engine.Server", exeName)),
-            Path.Combine(repoRoot, "Engine.Server", "bin", "Release", "net8.0", exeName),
-            Path.Combine(repoRoot, "Engine.Server", "bin", "Debug", "net8.0", exeName),
-        };
-        return candidates
-            .Where(path => File.Exists(path) &&
-                           (File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "Engine.Server.dll")) ||
-                            !path.Contains(Path.Combine("bin", "Debug"), StringComparison.OrdinalIgnoreCase) &&
-                            !path.Contains(Path.Combine("bin", "Release"), StringComparison.OrdinalIgnoreCase)))
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
-    }
-
-    private static string? FindServerDll(string repoRoot)
-    {
-        var local = Path.Combine(AppContext.BaseDirectory, "Engine.Server.dll");
-        if (File.Exists(local))
-        {
-            return local;
-        }
-
-        var candidates = new[]
-        {
-            Path.Combine(repoRoot, "Engine.Server", "bin", "Release", "net8.0", "Engine.Server.dll"),
-            Path.Combine(repoRoot, "Engine.Server", "bin", "Debug", "net8.0", "Engine.Server.dll"),
-        };
-        return candidates
-            .Where(File.Exists)
-            .OrderByDescending(File.GetLastWriteTimeUtc)
-            .FirstOrDefault();
+            $"No local Engine.Server found next to UI.TUI ('{normalizedBaseDirectory}'). " +
+            $"Looked for '{exeName}' and 'Engine.Server.dll' in the client directory. " +
+            "Pass --server-path <path> to an Engine.Server executable, .dll, or directory; start Engine.Server manually; " +
+            "or join a remote server with --host <host> --port <port> --no-auto-server.");
     }
 
     private static async Task WaitForPortOpenAsync(int port, Process process, CancellationToken cancellationToken)
@@ -272,22 +285,5 @@ internal sealed class LocalGameServerHost : IAsyncDisposable
         return port;
     }
 
-    private static string FindRepositoryRoot()
-    {
-        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-        {
-            var directory = new DirectoryInfo(start);
-            while (directory is not null)
-            {
-                if (File.Exists(Path.Combine(directory.FullName, "RPGEngine.slnx")))
-                {
-                    return directory.FullName;
-                }
-
-                directory = directory.Parent;
-            }
-        }
-
-        return Directory.GetCurrentDirectory();
-    }
+    private sealed record ServerLaunchTarget(string Path, bool ViaDotNet);
 }

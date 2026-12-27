@@ -358,6 +358,8 @@
 
 **Lobby**: A transient server-side pre-game room where players gather, chat, choose roles, create or import characters, configure campaign settings, and ready up before a Game Session starts.
 
+**Local Server Auto-Start**: `UI.TUI` (and future clients) launching a standalone loopback `Engine.Server` when no server is listening. Discovery is limited to an explicit `--server-path <path>` (executable, `.dll`, or containing directory) or a co-located `Engine.Server(.exe)`/`Engine.Server.dll` next to the client executable; the client never searches repository markers or build-output directories. Only explicit `--content`/`--saves`/`--profiles` overrides are forwarded, and the launched server's working directory is its own directory so it uses its normal content auto-detection. Remote hosts never trigger auto-start, so a client-only install can join co-op servers (for example over Tailscale). Release artifact layout (separate vs. bundled server/client) is pending the packaging grilling ticket #174.
+
 **Lobby Role**: A member's role in a Lobby: Player (active party member, maximum six), Spectator (watches gameplay), or Lobby-only (stays in lobby chat).
 
 **Spectator**: A Lobby or session member who watches gameplay through an observer-filtered view and can follow any active party member without control or access to private or hidden information. In a running session a Spectator is a read-only Session Participant: only snapshot, follow-target, leave, and chat requests are allowed.

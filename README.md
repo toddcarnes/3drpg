@@ -59,7 +59,18 @@ dotnet build RPGEngine.slnx -c Release
 dotnet run --project UI.TUI
 ```
 
-In the TUI main menu, choosing **Play Solo** or **Host Co-op Game** launches a standalone detached `Engine.Server` automatically; choosing **Join Co-op Game** connects directly to an existing server (localhost or Tailscale IP:port).
+In the TUI main menu, choosing **Play Solo** or **Host Co-op Game** launches a standalone detached `Engine.Server` automatically when connecting to loopback. The client looks for a co-located `Engine.Server` next to the `UI.TUI` executable, or uses an explicit `--server-path <path>`; it does not search repository or build-output paths. Choosing **Join Co-op Game** connects directly to an existing server (localhost or Tailscale IP:port), so client-only players do not need a local server installation.
+
+When running from a source checkout, either point the client at the built server or start the server separately:
+
+```bash
+# Option 1: tell UI.TUI where the built server is
+dotnet run --project UI.TUI -c Release --no-build -- --server-path Engine.Server/bin/Release/net8.0/Engine.Server.exe
+
+# Option 2: start Engine.Server yourself, then run UI.TUI normally
+dotnet run --project Engine.Server -c Release --no-build
+dotnet run --project UI.TUI -c Release --no-build
+```
 
 ### Run Standalone Server
 
