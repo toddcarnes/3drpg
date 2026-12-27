@@ -213,6 +213,8 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`PreviewCreationRequest`](#previewcreationrequest) - public sealed class
 - [`PreviewCreationResponse`](#previewcreationresponse) - public sealed class
 - [`PreviewLevelUpRequest`](#previewleveluprequest) - public sealed class
+- [`PreviewProceduralWorldRequest`](#previewproceduralworldrequest) - public sealed class
+- [`PreviewProceduralWorldResponse`](#previewproceduralworldresponse) - public sealed class
 - [`ProfileAuthenticatedResponse`](#profileauthenticatedresponse) - public sealed class
 - [`ProfileSearchResponse`](#profilesearchresponse) - public sealed class
 - [`ProfileSearchResultMessage`](#profilesearchresultmessage) - public sealed class
@@ -258,6 +260,7 @@ Generated from XML documentation in `Engine.Protocol.xml`. Do not edit by hand.
 - [`StartCharacterRepairRequest`](#startcharacterrepairrequest) - public sealed class
 - [`StartDialogueRequest`](#startdialoguerequest) - public sealed class
 - [`StartLobbyRequest`](#startlobbyrequest) - public sealed class
+- [`StartingSiteOptionMessage`](#startingsiteoptionmessage) - public sealed class
 - [`SubmitCharacterRepairChoiceRequest`](#submitcharacterrepairchoicerequest) - public sealed class
 - [`SyncVaultCharacterRequest`](#syncvaultcharacterrequest) - public sealed class
 - [`TagSaveRequest`](#tagsaverequest) - public sealed class
@@ -8462,6 +8465,80 @@ Gets or sets requesting player id.
 
 Gets or sets draft selection.
 
+## `PreviewProceduralWorldRequest`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Request generating a read-only procedural world preview with candidate starting locations.
+
+### Constructors
+
+#### `public PreviewProceduralWorldRequest()`
+
+### Properties
+
+#### `public Guid PlayerId { get; set; }`
+
+Gets or sets requesting player id.
+
+#### `public WorldCreationSettingsMessage WorldCreation { get; set; }`
+
+Gets or sets world creation settings to preview.
+
+## `PreviewProceduralWorldResponse`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+Response describing a generated procedural world preview and ranked starting-location candidates.
+
+### Constructors
+
+#### `public PreviewProceduralWorldResponse()`
+
+### Properties
+
+#### `public StartingSiteOptionMessage[] Candidates { get; set; }`
+
+Gets or sets ranked generated settlement candidates (eligible first, easiest to hardest).
+
+#### `public string? ErrorCode { get; set; }`
+
+Gets or sets structured error code when preview failed.
+
+#### `public int Height { get; set; }`
+
+Gets or sets generated map height in tiles.
+
+#### `public string Message { get; set; }`
+
+Gets or sets result message.
+
+#### `public string? PresetId { get; set; }`
+
+Gets or sets the effective worldgen preset id, if any.
+
+#### `public bool Success { get; set; }`
+
+Gets or sets whether preview generation succeeded.
+
+#### `public string ThemeId { get; set; }`
+
+Gets or sets the effective worldgen theme id.
+
+#### `public int Width { get; set; }`
+
+Gets or sets generated map width in tiles.
+
+#### `public string WorldName { get; set; }`
+
+Gets or sets the generated world name.
+
+#### `public ulong WorldSeed { get; set; }`
+
+Gets or sets the deterministic world seed used for this preview (rolled if no seed was supplied).
+
 ## `ProfileAuthenticatedResponse`
 
 - **Assembly:** `Engine.Protocol`
@@ -8780,7 +8857,7 @@ Current deterministic lowercase-hex schema fingerprint.
 
 ### Fields
 
-#### `public const int Revision = 3`
+#### `public const int Revision = 4`
 
 Current monotonic protocol revision. Bump on any wire-visible contract change.
 
@@ -10184,6 +10261,75 @@ Gets or sets lobby id.
 
 Gets or sets host player id.
 
+## `StartingSiteOptionMessage`
+
+- **Assembly:** `Engine.Protocol`
+- **Kind:** `public sealed class`
+
+One generated settlement candidate from a procedural world preview.
+
+### Constructors
+
+#### `public StartingSiteOptionMessage()`
+
+### Properties
+
+#### `public string BiomeId { get; set; }`
+
+Gets or sets the biome id.
+
+#### `public int DangerTier { get; set; }`
+
+Gets or sets site danger tier.
+
+#### `public int DifficultyScore { get; set; }`
+
+Gets or sets the numeric difficulty score (lower is easier).
+
+#### `public string DifficultyTier { get; set; }`
+
+Gets or sets the qualitative starting difficulty rating (Comfortable, Balanced, Hard).
+
+#### `public bool IsEligible { get; set; }`
+
+Gets or sets whether the site meets preferred starting-location criteria.
+
+#### `public string Name { get; set; }`
+
+Gets or sets the generated settlement name.
+
+#### `public string[] Reasons { get; set; }`
+
+Gets or sets human-readable factors explaining eligibility and difficulty.
+
+#### `public int SettlementTier { get; set; }`
+
+Gets or sets settlement tier (1 camp, 2 village, 3 town).
+
+#### `public string SiteId { get; set; }`
+
+Gets or sets the generated site id.
+
+#### `public string SiteKind { get; set; }`
+
+Gets or sets the site kind label.
+
+#### `public string TemplateId { get; set; }`
+
+Gets or sets the source site template id.
+
+#### `public string ThemeId { get; set; }`
+
+Gets or sets the worldgen theme id.
+
+#### `public int X { get; set; }`
+
+Gets or sets overland tile X coordinate.
+
+#### `public int Y { get; set; }`
+
+Gets or sets overland tile Y coordinate.
+
 ## `SubmitCharacterRepairChoiceRequest`
 
 - **Assembly:** `Engine.Protocol`
@@ -10821,6 +10967,10 @@ Gets or sets ordered mod pack ids.
 #### `public WorldGenerationOptionsMessage? Options { get; set; }`
 
 Gets or sets optional world generation slider overrides.
+
+#### `public string? StartingSiteId { get; set; }`
+
+Gets or sets optional chosen generated starting-site id for procedural worlds.
 
 #### `public string? WorldName { get; set; }`
 

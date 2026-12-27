@@ -128,7 +128,7 @@ public static class SaveCodec
     public const int CurrentEnvelopeVersion = 1;
 
     /// <summary>Current snapshot schema version.</summary>
-    public const int CurrentSchemaVersion = 10;
+    public const int CurrentSchemaVersion = 11;
 
     /// <summary>Current standalone Character Vault schema version (independent of game-save schema).</summary>
     public const int CurrentCharacterSchemaVersion = 2;
@@ -1152,6 +1152,7 @@ public static class SaveCodec
             .ThenBy(c => c.X)
             .Select(c => new OverlandCoordinateDto { X = c.X, Y = c.Y })
             .ToList(),
+        StartingSiteId = state.StartingSiteId,
     };
 
     private static ProceduralWorldState FromProceduralWorldDto(ProceduralWorldStateDto dto) => new(
@@ -1190,7 +1191,8 @@ public static class SaveCodec
             .ToArray(),
         (dto.VisitedTiles ?? new List<OverlandCoordinateDto>())
             .Select(c => new OverlandCoordinate(c.X, c.Y))
-            .ToArray());
+            .ToArray(),
+        string.IsNullOrWhiteSpace(dto.StartingSiteId) ? null : dto.StartingSiteId);
 
     private static WorldRuntimeDto ToWorldRuntimeDto(WorldRuntimeState state) => new()
     {

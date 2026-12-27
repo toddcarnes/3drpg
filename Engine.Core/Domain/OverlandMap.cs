@@ -374,4 +374,43 @@ public sealed record OverlandMap
     /// <summary>Gets the starting settlement site.</summary>
     /// <returns>Starting site.</returns>
     public OverlandSite GetStartingSite() => Sites[StartingSiteId];
+
+    /// <summary>
+    /// Returns a copy of this map with an existing generated settlement designated as the starting site.
+    /// </summary>
+    /// <param name="siteId">Existing settlement site id from <see cref="Sites"/>.</param>
+    /// <returns>Map with updated starting site metadata and starting-site flags.</returns>
+    public OverlandMap WithStartingSite(string siteId)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(siteId);
+        if (!this.Sites.TryGetValue(siteId, out var chosen) || !chosen.IsSettlement)
+        {
+            throw new ArgumentException($"Site '{siteId}' is not a generated settlement on this map.", nameof(siteId));
+        }
+
+        var updatedSites = new Dictionary<string, OverlandSite>(this.Sites.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, site) in this.Sites)
+        {
+            var isStarting = string.Equals(id, siteId, StringComparison.OrdinalIgnoreCase);
+            updatedSites[id] = site with
+            {
+                IsStartingSite = isStarting,
+                StartsDiscovered = isStarting || (site.StartsDiscovered && !site.IsStartingSite),
+            };
+        }
+
+        return new OverlandMap(
+            this.WorldName,
+            this.WorldSeed,
+            this.PrimaryThemeId,
+            this.PresetId,
+            this.Options,
+            this.Width,
+            this.Height,
+            this.Tiles,
+            updatedSites,
+            this.Routes,
+            chosen.SiteId,
+            this.TileMiles);
+    }
 }

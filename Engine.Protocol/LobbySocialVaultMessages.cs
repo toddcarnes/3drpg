@@ -217,6 +217,10 @@ public sealed class WorldCreationSettingsMessage
     /// <summary>Gets or sets optional world generation slider overrides.</summary>
     [Key(7)]
     public WorldGenerationOptionsMessage? Options { get; set; }
+
+    /// <summary>Gets or sets optional chosen generated starting-site id for procedural worlds.</summary>
+    [Key(8)]
+    public string? StartingSiteId { get; set; }
 }
 
 /// <summary>Lobby settings DTO.</summary>

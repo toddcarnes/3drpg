@@ -763,6 +763,9 @@ internal sealed class WorldSetupDraft
     /// <summary>Gets or sets generation option values.</summary>
     public WorldOptionsDraft Options { get; set; } = new();
 
+    /// <summary>Gets or sets the chosen generated starting-site id, when selected.</summary>
+    public string? StartingSiteId { get; set; }
+
     /// <summary>Creates a draft from protocol world-creation settings.</summary>
     /// <param name="message">Settings message or null.</param>
     /// <returns>Editable draft.</returns>
@@ -779,6 +782,7 @@ internal sealed class WorldSetupDraft
             WorldgenPresetId = string.IsNullOrWhiteSpace(message?.WorldgenPresetId) ? null : message!.WorldgenPresetId,
             WorldSize = message?.WorldSize ?? ProceduralWorldSizes.DefaultValue,
             Options = WorldOptionsDraft.FromMessage(message?.Options),
+            StartingSiteId = string.IsNullOrWhiteSpace(message?.StartingSiteId) ? null : message!.StartingSiteId,
         };
 
     /// <summary>Applies preset prefill values; leaves options editable and customizes only preset/theme/seed.</summary>
@@ -826,6 +830,7 @@ internal sealed class WorldSetupDraft
             WorldgenPresetId = string.IsNullOrWhiteSpace(this.WorldgenPresetId) ? null : this.WorldgenPresetId,
             WorldSize = this.WorldSize,
             Options = this.Options.ToMessage(),
+            StartingSiteId = string.IsNullOrWhiteSpace(this.StartingSiteId) ? null : this.StartingSiteId,
         };
 
     /// <summary>Compares two drafts by effective setup values.</summary>
@@ -846,6 +851,7 @@ internal sealed class WorldSetupDraft
                this.WorldSeed == other.WorldSeed &&
                string.Equals(this.WorldgenPresetId, other.WorldgenPresetId, StringComparison.Ordinal) &&
                this.WorldSize == other.WorldSize &&
+               string.Equals(this.StartingSiteId, other.StartingSiteId, StringComparison.OrdinalIgnoreCase) &&
                this.Options.EffectiveEquals(other.Options);
     }
 }
@@ -1008,6 +1014,7 @@ internal static class WorldSetupSummary
                 ? creation.WorldSeed.Value.ToString(CultureInfo.InvariantCulture)
                 : "Random (rolled at start)"));
         lines.Add(new("World Size", $"{size.Label} ({size.DescribeScale()})"));
+        lines.Add(new("Starting Location", string.IsNullOrWhiteSpace(creation.StartingSiteId) ? "Chosen at start" : creation.StartingSiteId!));
         lines.Add(new("Factions", factionLabel));
         lines.Add(new("Multi-Climate", options.MultiClimateWorld ? "On" : "Off"));
         lines.Add(new("Generation Options", options.DescribeOverrides(creation.WorldSize)));
@@ -1037,6 +1044,19 @@ internal static class LobbySettingsBuilder
     {
         ArgumentNullException.ThrowIfNull(existing);
         ArgumentNullException.ThrowIfNull(draft);
+        return WithWorldCreation(existing, draft.ToWorldCreationMessage());
+    }
+
+    /// <summary>Replaces world creation settings while preserving other lobby properties.</summary>
+    /// <param name="existing">Existing lobby settings.</param>
+    /// <param name="worldCreation">New world creation settings.</param>
+    /// <returns>New lobby settings message.</returns>
+    public static LobbySettingsMessage WithWorldCreation(
+        LobbySettingsMessage existing,
+        WorldCreationSettingsMessage worldCreation)
+    {
+        ArgumentNullException.ThrowIfNull(existing);
+        ArgumentNullException.ThrowIfNull(worldCreation);
         return new LobbySettingsMessage
         {
             Name = existing.Name,
@@ -1050,7 +1070,7 @@ internal static class LobbySettingsBuilder
             EncumbranceVariant = existing.EncumbranceVariant,
             WeightlessCoins = existing.WeightlessCoins,
             ResumeSaveId = existing.ResumeSaveId,
-            WorldCreation = draft.ToWorldCreationMessage(),
+            WorldCreation = worldCreation,
         };
     }
 

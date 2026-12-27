@@ -1276,13 +1276,15 @@ public sealed class OverlandPlaytestTuiTests : IDisposable
         var world = runtime.TryGetWorldRuntime(sessionGameId)!;
         var realMap = world.OverlandMap!;
         var session = runtime.Sessions.Values.Single(s => s.State.GameId == sessionGameId);
-        var start = session.State.ProceduralWorld!.PartyOverlandPosition!.Value;
+        var initialStart = session.State.ProceduralWorld!.PartyOverlandPosition!.Value;
         var candidates = realMap.Sites.Values
             .Where(site => !site.IsSettlement)
-            .OrderBy(site => Math.Max(Math.Abs(site.X - start.X), Math.Abs(site.Y - start.Y)))
+            .OrderBy(site => Math.Max(Math.Abs(site.X - initialStart.X), Math.Abs(site.Y - initialStart.Y)))
             .ToArray();
         foreach (var candidate in candidates)
         {
+            var start = runtime.Sessions.Values.Single(s => s.State.GameId == sessionGameId)
+                .State.ProceduralWorld!.PartyOverlandPosition!.Value;
             var path = OverlandTravelRules.FindPath(realMap, content, start.X, start.Y, candidate.X, candidate.Y);
             if (path is null)
             {

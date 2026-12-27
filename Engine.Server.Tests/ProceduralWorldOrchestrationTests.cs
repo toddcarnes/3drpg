@@ -1648,6 +1648,108 @@ public sealed class ProceduralWorldOrchestrationTests : IDisposable
         session.HostPlayerId = profile.PlayerId;
     }
 
+    [Fact]
+    public async Task PreviewProceduralWorld_ReturnsRankedGeneratedSites_AndSelectedSiteBecomesStart()
+    {
+        var storage = new ServerStoragePaths(
+            this.tempDir,
+            Path.Combine(this.tempDir, "saves"),
+            Path.Combine(this.tempDir, "packs"),
+            Path.Combine(this.tempDir, "profiles.db"),
+            Path.Combine(this.tempDir, "settings.json"));
+        storage.EnsureDirectoriesExist();
+        var runtime = new GameServerRuntime(
+            new JsonContentLoader(FindContentRoot()),
+            storage.SavesDirectory,
+            storage.ProfileDatabasePath,
+            storagePaths: storage);
+        var profile = Assert.IsType<CreateProfileResponse>(await runtime.HandleAsync(new CreateProfileRequest
+        {
+            Username = "previewtester",
+            Password = "password123",
+        }));
+        var character = await CreateSimpleVaultCharacterAsync(runtime, profile.PlayerId, "Kael");
+        var worldRequest = new WorldCreationSettingsMessage
+        {
+            CampaignId = CoreProtectedContent.DefaultProceduralCampaignId,
+            WorldName = "Selected Start Test",
+            WorldSeed = 123456789UL,
+            WorldSize = (int)WorldSize.Medium,
+        };
+
+        var preview = Assert.IsType<PreviewProceduralWorldResponse>(await runtime.HandleAsync(new PreviewProceduralWorldRequest
+        {
+            PlayerId = profile.PlayerId,
+            WorldCreation = worldRequest,
+        }));
+        Assert.True(preview.Success, preview.Message);
+        Assert.Equal(123456789UL, preview.WorldSeed);
+        Assert.Equal("Selected Start Test", preview.WorldName);
+        Assert.Equal(WorldGenerationOptions.GetDimensionForSize(WorldSize.Medium), preview.Width);
+        Assert.Equal(preview.Width, preview.Height);
+        Assert.NotEmpty(preview.Candidates);
+        Assert.Contains(preview.Candidates, candidate => candidate.IsEligible);
+        Assert.All(preview.Candidates, candidate =>
+        {
+            Assert.False(string.IsNullOrWhiteSpace(candidate.SiteId));
+            Assert.Contains(candidate.DifficultyTier, new[] { "Comfortable", "Balanced", "Hard" });
+            Assert.NotEmpty(candidate.Reasons);
+        });
+        Assert.True(
+            preview.Candidates.Where(candidate => candidate.IsEligible)
+                .Select(candidate => candidate.DifficultyScore)
+                .SequenceEqual(preview.Candidates.Where(candidate => candidate.IsEligible).Select(candidate => candidate.DifficultyScore).OrderBy(score => score)));
+
+        var chosen = preview.Candidates.FirstOrDefault(candidate => candidate.IsEligible && candidate.SiteId != "site-start-settlement")
+            ?? preview.Candidates.First(candidate => candidate.IsEligible);
+        var lobby = Assert.IsType<LobbyStateUpdatedEvent>(await runtime.HandleAsync(new CreateLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            DisplayName = "Tester",
+            Settings = new LobbySettingsMessage
+            {
+                Name = "Selected Start Lobby",
+                Visibility = 2,
+                MaxPlayers = 1,
+                WorldCreation = new WorldCreationSettingsMessage
+                {
+                    CampaignId = worldRequest.CampaignId,
+                    WorldName = worldRequest.WorldName,
+                    WorldSeed = preview.WorldSeed,
+                    WorldSize = worldRequest.WorldSize,
+                    StartingSiteId = chosen.SiteId,
+                },
+            },
+        }));
+        Assert.Equal(chosen.SiteId, lobby.Lobby.Settings.WorldCreation.StartingSiteId);
+        await runtime.HandleAsync(new AssignLobbyCharacterRequest
+        {
+            LobbyId = lobby.Lobby.LobbyId,
+            PlayerId = profile.PlayerId,
+            TargetPlayerId = profile.PlayerId,
+            CharacterId = character.Id,
+        });
+        await runtime.HandleAsync(new SetLobbyReadyRequest
+        {
+            LobbyId = lobby.Lobby.LobbyId,
+            PlayerId = profile.PlayerId,
+            Ready = true,
+        });
+        var started = Assert.IsType<LobbyStartedEvent>(await runtime.HandleAsync(new StartLobbyRequest
+        {
+            PlayerId = profile.PlayerId,
+            LobbyId = lobby.Lobby.LobbyId,
+        }));
+        var session = runtime.Sessions.Values.Single(candidate => candidate.State.GameId == started.GameId);
+        Assert.Equal($"scene-{chosen.SiteId}", session.State.CurrentSceneId);
+        Assert.Equal(chosen.SiteId, session.State.ProceduralWorld!.StartingSiteId);
+        Assert.Equal(new OverlandCoordinate(chosen.X, chosen.Y), session.State.ProceduralWorld.PartyOverlandPosition!.Value);
+        var worldRuntime = runtime.TryGetWorldRuntime(started.GameId);
+        Assert.NotNull(worldRuntime?.OverlandMap);
+        Assert.Equal(chosen.SiteId, worldRuntime!.OverlandMap!.StartingSiteId);
+        Assert.True(worldRuntime.OverlandMap.Sites[chosen.SiteId].IsStartingSite);
+    }
+
     private async Task<(GameServerRuntime Runtime, CreateProfileResponse Profile, Guid GameId)> StartProceduralSessionAsync(
         string seedLabel,
         LobbySettingsMessage settings,

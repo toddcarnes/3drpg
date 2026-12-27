@@ -63,6 +63,11 @@ public static class LobbyRules
             {
                 errors.Add($"WorldSize '{world.WorldSize}' is invalid.");
             }
+
+            if (world.StartingSiteId is not null && world.StartingSiteId.Trim().Length > 128)
+            {
+                errors.Add("Starting site id must be at most 128 characters.");
+            }
         }
 
         return errors;
@@ -596,6 +601,7 @@ public static class LobbyRules
                string.Equals(wa.WorldgenPresetId, wb.WorldgenPresetId, StringComparison.Ordinal) &&
                wa.WorldSize == wb.WorldSize &&
                Equals(wa.GenerationOptions, wb.GenerationOptions) &&
+               string.Equals(wa.StartingSiteId, wb.StartingSiteId, StringComparison.OrdinalIgnoreCase) &&
                (wa.ModPackIds ?? Array.Empty<string>()).SequenceEqual(wb.ModPackIds ?? Array.Empty<string>(), StringComparer.Ordinal);
     }
 }

@@ -147,6 +147,8 @@ Generated from XML documentation in `Engine.Core.xml`. Do not edit by hand.
 - [`SplitStackResult`](#splitstackresult) - public sealed record
 - [`StartingKitContentValidator`](#startingkitcontentvalidator) - public static class
 - [`StartingKitRules`](#startingkitrules) - public static class
+- [`StartingSiteCandidate`](#startingsitecandidate) - public sealed record
+- [`StartingSiteRules`](#startingsiterules) - public static class
 - [`StealthRules`](#stealthrules) - public static class
 - [`SurpriseDetermination`](#surprisedetermination) - public sealed record
 - [`ToolCategories`](#toolcategories) - public static class
@@ -9293,6 +9295,116 @@ Expands any legacy kit items in a character's inventory into their constituent i
 - `expanded` (`bool`): True when at least one kit entry was expanded.
 
 **Returns:** Migrated character (or the original instance when nothing changed).
+
+## `StartingSiteCandidate`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public sealed record`
+- **Implements:** `IEquatable<StartingSiteCandidate>`
+
+Generated starting-location candidate with eligibility, difficulty rating, and explanation.
+
+### Constructors
+
+#### `public StartingSiteCandidate(string SiteId, string Name, string TemplateId, ProceduralSiteKind SiteKind, string ThemeId, string BiomeId, int X, int Y, int SettlementTier, int DangerTier, bool IsEligible, string DifficultyTier, int DifficultyScore, IReadOnlyList<string> Reasons)`
+
+Generated starting-location candidate with eligibility, difficulty rating, and explanation.
+
+**Parameters:**
+
+- `SiteId` (`string`): Generated site id.
+- `Name` (`string`): Generated site name.
+- `TemplateId` (`string`): Site template id.
+- `SiteKind` (`ProceduralSiteKind`): Site kind.
+- `ThemeId` (`string`): Worldgen theme id.
+- `BiomeId` (`string`): Biome id.
+- `X` (`int`): Overland tile X coordinate.
+- `Y` (`int`): Overland tile Y coordinate.
+- `SettlementTier` (`int`): Settlement tier (1 camp, 2 village, 3 town).
+- `DangerTier` (`int`): Site danger tier.
+- `IsEligible` (`bool`): Whether the site meets preferred starting-location criteria.
+- `DifficultyTier` (`string`): Qualitative difficulty rating (Comfortable, Balanced, Hard).
+- `DifficultyScore` (`int`): Numeric difficulty score (lower is easier).
+- `Reasons` (`IReadOnlyList<string>`): Human-readable contributing factors.
+
+### Properties
+
+#### `public string BiomeId { get; init; }`
+
+Biome id.
+
+#### `public int DangerTier { get; init; }`
+
+Site danger tier.
+
+#### `public int DifficultyScore { get; init; }`
+
+Numeric difficulty score (lower is easier).
+
+#### `public string DifficultyTier { get; init; }`
+
+Qualitative difficulty rating (Comfortable, Balanced, Hard).
+
+#### `public bool IsEligible { get; init; }`
+
+Whether the site meets preferred starting-location criteria.
+
+#### `public string Name { get; init; }`
+
+Generated site name.
+
+#### `public IReadOnlyList<string> Reasons { get; init; }`
+
+Human-readable contributing factors.
+
+#### `public int SettlementTier { get; init; }`
+
+Settlement tier (1 camp, 2 village, 3 town).
+
+#### `public string SiteId { get; init; }`
+
+Generated site id.
+
+#### `public ProceduralSiteKind SiteKind { get; init; }`
+
+Site kind.
+
+#### `public string TemplateId { get; init; }`
+
+Site template id.
+
+#### `public string ThemeId { get; init; }`
+
+Worldgen theme id.
+
+#### `public int X { get; init; }`
+
+Overland tile X coordinate.
+
+#### `public int Y { get; init; }`
+
+Overland tile Y coordinate.
+
+## `StartingSiteRules`
+
+- **Assembly:** `Engine.Core`
+- **Kind:** `public static class`
+
+Pure deterministic ranking of generated settlements as candidate starting locations.
+
+### Methods
+
+#### `public static IReadOnlyList<StartingSiteCandidate> RankCandidates(OverlandMap map, GameContent content, NameGenerationContext? naming)`
+
+Ranks generated settlement sites by starting suitability using real generated settlement services/buildings, road connectivity, nearby settlements, and danger tier.
+
+**Parameters:**
+
+- `map` (`OverlandMap`): Generated overland map.
+- `content` (`GameContent`): Composed content.
+- `naming` (`NameGenerationContext?`): Optional shared naming context.
+
+**Returns:** Candidates ordered eligible-first from easiest to hardest.
 
 ## `StealthRules`
 

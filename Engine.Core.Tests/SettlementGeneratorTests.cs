@@ -94,6 +94,87 @@ public sealed class SettlementGeneratorTests
         Assert.True(distinctLayouts.Count >= 4, "Expected distinct settlement layouts across different seeds.");
     }
 
+    [Fact]
+    public void Generate_Tier2Villages_VaryDimensionsLayoutsSpawnsAndBuildingCountsAcrossSeeds()
+    {
+        var content = ProceduralContent.Value;
+        var signatures = new HashSet<string>(StringComparer.Ordinal);
+        var dimensions = new HashSet<string>(StringComparer.Ordinal);
+        var buildingCounts = new HashSet<int>();
+        var spawnPositions = new HashSet<GridPosition>();
+
+        for (ulong seed = 500UL; seed < 530UL; seed++)
+        {
+            var request = new SettlementGenerationRequest(
+                WorldSeed: seed,
+                SiteId: $"site-village-{seed}",
+                Name: $"Village {seed}",
+                TemplateId: "crossroads-village",
+                ThemeId: "wilds-borderlands",
+                BiomeId: "borderland-woods",
+                SettlementTier: 2,
+                IncomingRoadDirections: new[] { "South", "North" });
+            var result = SettlementGenerator.Generate(request, content);
+            Assert.False(result.UsedFallback, $"Seed {seed} fell back: {string.Join("; ", result.Issues)}");
+            var settlement = result.Value;
+            Assert.Empty(SettlementGenerator.ValidateSettlement(settlement, content));
+
+            dimensions.Add($"{settlement.Scene.Width}x{settlement.Scene.Height}");
+            buildingCounts.Add(settlement.Buildings.Count);
+            spawnPositions.Add(settlement.SpawnPosition);
+            signatures.Add(
+                $"{settlement.Scene.Width}x{settlement.Scene.Height}|spawn={settlement.SpawnPosition}|" +
+                $"exits={string.Join(',', settlement.OverlandExits.Select(exit => $"{exit.Position.X},{exit.Position.Y}"))}|" +
+                $"buildings={string.Join(',', settlement.Buildings.Select(building => $"{building.Kind}@{building.X},{building.Y},{building.Width},{building.Height}"))}");
+        }
+
+        Assert.True(dimensions.Count >= 3, "Expected tier 2 villages to vary map dimensions across seeds.");
+        Assert.True(buildingCounts.Count >= 2, "Expected tier 2 villages to vary building counts across seeds.");
+        Assert.True(spawnPositions.Count >= 2, "Expected tier 2 villages to vary spawn positions across seeds.");
+        Assert.True(signatures.Count >= 8, "Expected tier 2 villages to produce distinct layouts across seeds.");
+    }
+
+    [Fact]
+    public void StartingSiteRules_RanksRealGeneratedSettlements_AndMapSwitchesStartingSiteMetadata()
+    {
+        var content = ProceduralContent.Value;
+        var map = OverlandGenerator.Generate(
+            987654321UL,
+            content,
+            "wilds-borderlands",
+            WorldGenerationOptions.Default with { Size = WorldSize.Small },
+            presetId: null,
+            worldName: "Candidate Map",
+            nameRegistry: new NameUniquenessRegistry());
+        var candidates = StartingSiteRules.RankCandidates(map, content);
+        var repeat = StartingSiteRules.RankCandidates(map, content);
+
+        Assert.NotEmpty(candidates);
+        Assert.Equal(
+            candidates.Select(candidate => (candidate.SiteId, candidate.DifficultyScore, candidate.DifficultyTier)),
+            repeat.Select(candidate => (candidate.SiteId, candidate.DifficultyScore, candidate.DifficultyTier)));
+        Assert.All(candidates, candidate =>
+        {
+            Assert.True(map.Sites.ContainsKey(candidate.SiteId));
+            Assert.True(map.Sites[candidate.SiteId].IsSettlement);
+            Assert.Contains(candidate.DifficultyTier, new[] { "Comfortable", "Balanced", "Hard" });
+            Assert.NotEmpty(candidate.Reasons);
+        });
+        Assert.Contains(candidates, candidate => candidate.IsEligible);
+        var orderedEligible = candidates.Where(candidate => candidate.IsEligible).ToArray();
+        Assert.Equal(orderedEligible.OrderBy(candidate => candidate.DifficultyScore).Select(c => c.SiteId), orderedEligible.Select(c => c.SiteId));
+
+        var chosen = candidates.Last();
+        var switched = map.WithStartingSite(chosen.SiteId);
+        Assert.Equal(chosen.SiteId, switched.StartingSiteId);
+        Assert.True(switched.Sites[chosen.SiteId].IsStartingSite);
+        Assert.True(switched.Sites[chosen.SiteId].StartsDiscovered);
+        Assert.All(
+            switched.Sites.Values.Where(site => !string.Equals(site.SiteId, chosen.SiteId, StringComparison.OrdinalIgnoreCase)),
+            site => Assert.False(site.IsStartingSite));
+        Assert.Throws<ArgumentException>(() => map.WithStartingSite("missing-site"));
+    }
+
     /// <summary>
     /// Verifies multi-seed generation across all three settlement tiers and multiple biomes:
     /// 100% pass strict validation with zero fallbacks, proper layer counts (1, 2, 3),

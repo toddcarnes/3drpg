@@ -347,4 +347,61 @@ public sealed class LobbySocialVaultProtocolTests
         Assert.Equal(a, RoundTrip(new FriendRequestReceivedEvent { FromPlayerId = a, ToPlayerId = b, CreatedAtTicks = 5 }).FromPlayerId);
         Assert.Equal(2, RoundTrip(new PresenceUpdatedEvent { PlayerId = a, Status = 2, UpdatedAtTicks = 9 }).Status);
     }
+
+    [Fact]
+    public void WorldPreviewAndStartingSiteSelection_RoundTrip()
+    {
+        var playerId = Guid.NewGuid();
+        var request = RoundTrip(new PreviewProceduralWorldRequest
+        {
+            PlayerId = playerId,
+            WorldCreation = new WorldCreationSettingsMessage
+            {
+                CampaignId = "endless-frontier",
+                WorldSeed = 4242UL,
+                WorldSize = 1,
+                StartingSiteId = "site-settlement-2",
+            },
+        });
+        Assert.Equal(playerId, request.PlayerId);
+        Assert.Equal("site-settlement-2", request.WorldCreation.StartingSiteId);
+
+        var response = RoundTrip(new PreviewProceduralWorldResponse
+        {
+            Success = true,
+            Message = "World preview generated.",
+            WorldSeed = 4242UL,
+            WorldName = "Preview",
+            ThemeId = "wilds-borderlands",
+            Width = 40,
+            Height = 40,
+            Candidates = new[]
+            {
+                new StartingSiteOptionMessage
+                {
+                    SiteId = "site-settlement-2",
+                    Name = "Oakwatch",
+                    TemplateId = "crossroads-village",
+                    SiteKind = "Settlement",
+                    ThemeId = "wilds-borderlands",
+                    BiomeId = "borderland-woods",
+                    X = 12,
+                    Y = 8,
+                    SettlementTier = 2,
+                    DangerTier = 1,
+                    IsEligible = true,
+                    DifficultyTier = "Comfortable",
+                    DifficultyScore = -5,
+                    Reasons = new[] { "crossroads village", "services: inn/tavern" },
+                },
+            },
+        });
+        Assert.True(response.Success);
+        Assert.Equal(4242UL, response.WorldSeed);
+        var candidate = Assert.Single(response.Candidates);
+        Assert.Equal("site-settlement-2", candidate.SiteId);
+        Assert.True(candidate.IsEligible);
+        Assert.Equal("Comfortable", candidate.DifficultyTier);
+        Assert.Equal(2, candidate.Reasons.Length);
+    }
 }

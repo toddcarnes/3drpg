@@ -1505,6 +1505,10 @@ public sealed class ProceduralWorldStateDto
     /// <summary>Gets or sets compact list of visited overland tiles.</summary>
     [Key(9)]
     public List<OverlandCoordinateDto> VisitedTiles { get; set; } = new();
+
+    /// <summary>Gets or sets the chosen generated starting-site id.</summary>
+    [Key(10)]
+    public string? StartingSiteId { get; set; }
 }
 
 /// <summary>Mutable world/session runtime snapshot DTO.</summary>

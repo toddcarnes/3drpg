@@ -62,6 +62,76 @@ public sealed class WorldCreationAndLobbySettingsTuiTests : IDisposable
     }
 
     [Fact]
+    public void StartingSitePresentation_FormatsCandidatesAndRoundTripsDraftSelection()
+    {
+        var recommended = new StartingSiteOptionMessage
+        {
+            SiteId = "site-settlement-2",
+            Name = "Oakwatch",
+            SiteKind = "Settlement",
+            SettlementTier = 2,
+            DangerTier = 1,
+            X = 12,
+            Y = 8,
+            IsEligible = true,
+            DifficultyTier = "Comfortable",
+            Reasons = new[] { "crossroads village", "services: inn/tavern, smithy", "at a road junction" },
+        };
+        var recommendedLabel = StartingSitePresentation.FormatChoice(1, recommended);
+        Assert.Contains("1. Oakwatch", recommendedLabel, StringComparison.Ordinal);
+        Assert.Contains("Recommended", recommendedLabel, StringComparison.Ordinal);
+        Assert.Contains("Comfortable", recommendedLabel, StringComparison.Ordinal);
+        Assert.Contains("services:", recommendedLabel, StringComparison.Ordinal);
+
+        var lessIdeal = new StartingSiteOptionMessage
+        {
+            SiteId = "site-settlement-3",
+            Name = "Bleak Camp",
+            SiteKind = "Settlement",
+            SettlementTier = 1,
+            DangerTier = 1,
+            X = 4,
+            Y = 9,
+            IsEligible = false,
+            DifficultyTier = "Hard",
+            Reasons = new[] { "minor camp/outpost", "isolated from roads" },
+        };
+        var lessIdealLabel = StartingSitePresentation.FormatChoice(2, lessIdeal);
+        Assert.Contains("Less ideal", lessIdealLabel, StringComparison.Ordinal);
+        Assert.Contains("Hard", lessIdealLabel, StringComparison.Ordinal);
+
+        var source = new WorldCreationSettingsMessage
+        {
+            CampaignId = "endless-frontier",
+            ModPackIds = new[] { "mod-a" },
+            WorldName = "Preview World",
+            WorldgenThemeId = "wilds-borderlands",
+            WorldSeed = 42UL,
+            WorldgenPresetId = "borderlands-standard",
+            WorldSize = 2,
+            Options = new WorldGenerationOptionsMessage { WaterCoverage = 0.3, SettlementDensity = 0.7 },
+            StartingSiteId = "site-settlement-2",
+        };
+        var clone = StartingSitePresentation.Clone(source);
+        Assert.Equal(source.StartingSiteId, clone.StartingSiteId);
+        Assert.NotSame(source.Options, clone.Options);
+        Assert.NotSame(source.ModPackIds, clone.ModPackIds);
+        clone.WorldSeed = 99UL;
+        clone.StartingSiteId = "site-settlement-3";
+        clone.ModPackIds![0] = "mod-b";
+        clone.Options!.WaterCoverage = 0.5;
+        Assert.Equal(42UL, source.WorldSeed);
+        Assert.Equal("site-settlement-2", source.StartingSiteId);
+        Assert.Equal("mod-a", source.ModPackIds![0]);
+        Assert.Equal(0.3, source.Options!.WaterCoverage);
+
+        var draft = WorldSetupDraft.FromWorldCreation(source);
+        Assert.Equal("site-settlement-2", draft.StartingSiteId);
+        Assert.Equal("site-settlement-2", draft.ToWorldCreationMessage().StartingSiteId);
+        Assert.True(draft.HasSameSetup(WorldSetupDraft.FromWorldCreation(StartingSitePresentation.Clone(source))));
+    }
+
+    [Fact]
     public void OptionsDraft_DefaultsValidationOverridesAndWireRepresentation()
     {
         var options = new WorldOptionsDraft();

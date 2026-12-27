@@ -53,6 +53,7 @@ public enum LobbyStatus
 /// <param name="WorldgenPresetId">Optional worldgen preset id.</param>
 /// <param name="WorldSize">Selected overland world size preset.</param>
 /// <param name="GenerationOptions">Optional world generation slider overrides.</param>
+/// <param name="StartingSiteId">Optional chosen generated starting-site id for procedural worlds.</param>
 public sealed record WorldCreationSettings(
     string? CampaignId = null,
     IReadOnlyList<string>? ModPackIds = null,
@@ -61,7 +62,8 @@ public sealed record WorldCreationSettings(
     ulong? WorldSeed = null,
     string? WorldgenPresetId = null,
     WorldSize WorldSize = WorldSize.Medium,
-    WorldGenerationOptions? GenerationOptions = null);
+    WorldGenerationOptions? GenerationOptions = null,
+    string? StartingSiteId = null);
 
 /// <summary>Host-editable lobby/session settings.</summary>
 /// <param name="Name">Lobby name.</param>

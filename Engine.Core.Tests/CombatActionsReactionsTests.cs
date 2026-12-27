@@ -518,7 +518,7 @@ public sealed class CombatActionsReactionsTests
         var savedState = state with { ActiveCombat = combat };
         var bytes = SaveCodec.Serialize(savedState);
         var decoded = SaveCodec.Decode(bytes);
-        Assert.Equal(10, decoded.Envelope.SchemaVersion);
+        Assert.Equal(11, decoded.Envelope.SchemaVersion);
         var restoredCombat = decoded.State.ActiveCombat!;
         Assert.Equal(CombatPhase.AwaitingReaction, restoredCombat.Phase);
         var restoredReadied = restoredCombat.Combatants[fighter.Id].ReadiedAction!;

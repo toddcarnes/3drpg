@@ -1755,6 +1755,10 @@ Gets or sets realized site records.
 
 Gets or sets compact list of revealed overland tiles.
 
+#### `public string? StartingSiteId { get; set; }`
+
+Gets or sets the chosen generated starting-site id.
+
 #### `public string ThemeId { get; set; }`
 
 Gets or sets worldgen theme id.
@@ -2725,7 +2729,7 @@ Current standalone Character Vault schema version (independent of game-save sche
 
 Current envelope format version.
 
-#### `public const int CurrentSchemaVersion = 10`
+#### `public const int CurrentSchemaVersion = 11`
 
 Current snapshot schema version.
 

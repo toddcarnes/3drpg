@@ -99,3 +99,7 @@ The Save/Load ticket (`#19`) requires SQLite persistence with schema migrations,
 ## Addendum (#71 - Save Schema v10 & Hidden/Surprise State)
 
 - **Save schema v10**: `CombatDto` and `ExplorationDto` persist `HiddenCreatures` (`HiddenCreatureDto { CreatureId, CheckTotal }`), and `CombatDto` persists `SurprisedCombatantIds` for per-observer surprise notices; `SaveCodec.CurrentSchemaVersion` is now **10** with older snapshots rejected without upcasters. Hidden state survives exploration/combat transitions and save/load, clearing on scene changes or Hide-ending rules. This follows v9 option state from ADR 0013.
+
+## Addendum (#178 - Save Schema v11 & Procedural Starting Site Persistence)
+
+- **Save schema v11**: `ProceduralWorldStateDto` appends `StartingSiteId` (`[Key(10)]`, `string?`), mapping to/from `ProceduralWorldState.StartingSiteId`; `SaveCodec.CurrentSchemaVersion` is now **11** with older snapshots rejected without upcasters. The chosen generated starting settlement survives save/reload and saved-world export, and loaded procedural maps reapply it via `OverlandMap.WithStartingSite`.

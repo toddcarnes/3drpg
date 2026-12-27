@@ -600,8 +600,14 @@ public static class SettlementGenerator
         RngState rng,
         NameGenerationContext naming)
     {
-        const int width = 27;
-        const int height = 21;
+        var (widthRoll, rngAfterWidth) = rng.NextInt(0, 4);
+        rng = rngAfterWidth;
+        var width = 27 + (widthRoll * 2);
+        var (heightRoll, rngAfterHeight) = rng.NextInt(0, 3);
+        rng = rngAfterHeight;
+        var height = 21 + (heightRoll * 2);
+        var centerX = width / 2;
+        var centerY = height / 2;
         var ground = CreateBiomeBackdrop(width, height, request.BiomeId, ref rng);
         var upper = CreateFilledGrid(width, height, ' ');
 
@@ -609,55 +615,106 @@ public static class SettlementGenerator
         FillRect(ground, 2, 2, width - 4, height - 4, '.');
 
         // Main crossroads roads and central village square
-        FillRect(ground, 12, 2, 3, height - 4, '-');
-        FillRect(ground, 2, 9, width - 4, 3, '-');
-        FillRect(ground, 10, 8, 7, 5, '-');
-        ground[10, 13] = '+';
+        FillRect(ground, centerX - 1, 2, 3, height - 4, '-');
+        FillRect(ground, 2, centerY - 1, width - 4, 3, '-');
+        FillRect(ground, centerX - 3, centerY - 2, 7, 5, '-');
+        ground[centerY, centerX] = '+';
 
         var activeDirs = ResolveActiveExitDirections(request.IncomingRoadDirections, minExits: 2, maxExits: 4, ref rng);
         var exits = new List<SettlementExit>();
         var triggers = new List<SceneTrigger>();
         foreach (var dir in activeDirs)
         {
-            CarveVillageExit(ground, width, height, request.SiteId, dir, exits, triggers);
+            CarveVillageExit(ground, width, height, centerX, centerY, request.SiteId, dir, exits, triggers);
         }
 
-        var spawn = new GridPosition(13, 15, 0);
+        var spawnOptions = new[]
+        {
+            new GridPosition(centerX, centerY + 3, 0),
+            new GridPosition(centerX, centerY - 3, 0),
+            new GridPosition(centerX - 4, centerY, 0),
+            new GridPosition(centerX + 4, centerY, 0),
+        };
+        var (spawnPick, spawnRng) = rng.NextInt(0, spawnOptions.Length - 1);
+        rng = spawnRng;
+        var spawn = spawnOptions[spawnPick];
         var buildings = new List<SettlementBuilding>();
         var doors = new List<SceneDoor>();
         var connectors = new List<VerticalConnector>();
         var lights = new List<SceneLight>
         {
-            new(ResolveLightSourceId(content, template, "torch"), 13, 10, 0, IsLit: true),
-            new(ResolveLightSourceId(content, template, "hooded-lantern"), 12, 16, 0, IsLit: true),
+            new(ResolveLightSourceId(content, template, "torch"), centerX, centerY, 0, IsLit: true),
+            new(ResolveLightSourceId(content, template, "hooded-lantern"), Math.Clamp(spawn.X - 1, 2, width - 3), Math.Clamp(spawn.Y + 1, 2, height - 3), 0, IsLit: true),
         };
         var merchantAnchors = new List<SettlementAnchor>();
         var npcAnchors = new List<SettlementAnchor>();
 
-        // 4 quadrant building footprints (8x5 each, doors open onto y=8 or y=12 walkways)
+        var (extraRoll, extraRng) = rng.NextInt(0, 1);
+        rng = extraRng;
+        var includeExtraBuilding = width >= 33 && extraRoll == 0;
+        var (coreWidthRoll, coreWidthRng) = rng.NextInt(0, includeExtraBuilding ? 0 : 1);
+        rng = coreWidthRng;
+        var coreWidth = includeExtraBuilding ? 6 : 7 + coreWidthRoll;
+        const int coreHeight = 5;
+        var topMin = 3;
+        var topMax = Math.Max(topMin, centerY - coreHeight - 2);
+        var (topY, topYRng) = rng.NextInt(topMin, topMax);
+        rng = topYRng;
+        var bottomMin = centerY + 3;
+        var bottomMax = Math.Max(bottomMin, height - 3 - coreHeight);
+        var (bottomY, bottomYRng) = rng.NextInt(bottomMin, bottomMax);
+        rng = bottomYRng;
+        var leftMin = 3;
+        var leftMax = Math.Max(leftMin, centerX - 2 - coreWidth);
+        var (leftXRoll, leftXRng) = rng.NextInt(leftMin, leftMax);
+        rng = leftXRng;
+        var leftX = includeExtraBuilding ? leftMin : leftXRoll;
+        var rightMin = centerX + 3;
+        var rightMax = Math.Max(rightMin, width - 3 - coreWidth);
+        var (rightXRoll, rightXRng) = rng.NextInt(rightMin, rightMax);
+        rng = rightXRng;
+        var rightX = includeExtraBuilding ? rightMin : rightXRoll;
+
         var slots = new List<(int X, int Y, int W, int H, int DoorX, int DoorY)>
         {
-            (3, 3, 8, 5, 7, 7),    // NW
-            (16, 3, 8, 5, 19, 7),  // NE
-            (3, 13, 8, 5, 7, 13),  // SW
-            (16, 13, 8, 5, 19, 13), // SE
+            (leftX, topY, coreWidth, coreHeight, leftX + (coreWidth / 2), topY + coreHeight - 1),
+            (rightX, topY, coreWidth, coreHeight, rightX + (coreWidth / 2), topY + coreHeight - 1),
+            (leftX, bottomY, coreWidth, coreHeight, leftX + (coreWidth / 2), bottomY),
+            (rightX, bottomY, coreWidth, coreHeight, rightX + (coreWidth / 2), bottomY),
         };
+        if (includeExtraBuilding)
+        {
+            var (extraQuadrant, quadrantRng) = rng.NextInt(0, 3);
+            rng = quadrantRng;
+            var extraX = extraQuadrant is 0 or 2 ? leftX + coreWidth + 1 : rightX + coreWidth + 1;
+            var extraY = extraQuadrant is 0 or 1 ? topY + 1 : bottomY;
+            slots.Add((extraX, extraY, 4, 4, extraX + 2, extraQuadrant is 0 or 1 ? extraY + 3 : extraY));
+        }
+
         Shuffle(slots, ref rng);
 
-        var roles = new[]
+        var roles = new List<(SettlementBuildingKind Kind, string Name, int Floors)>
         {
             (SettlementBuildingKind.Tavern, "Crossroads Tavern & Inn", 2),
             (SettlementBuildingKind.Smithy, "Village Smithy", 1),
             (SettlementBuildingKind.Apothecary, "Healer's Shrine & Apothecary", 1),
             (SettlementBuildingKind.Watchtower, "Timber Watchtower", 2),
         };
+        if (includeExtraBuilding)
+        {
+            var (extraRoleRoll, extraRoleRng) = rng.NextInt(0, 1);
+            rng = extraRoleRng;
+            roles.Add(extraRoleRoll == 0
+                ? (SettlementBuildingKind.Residence, "Wayfarer Cottage", 1)
+                : (SettlementBuildingKind.Shrine, "Roadside Shrine", 1));
+        }
 
         var merchants = ResolveMerchantIds(template, request, theme, content, maxCount: 3, ref rng);
         var npcs = ResolveNpcIds(template, content, maxCount: 5);
         var merchantIdx = 0;
         var usedMerchants = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        for (var i = 0; i < roles.Length; i++)
+        for (var i = 0; i < roles.Count; i++)
         {
             var slot = slots[i];
             var (kind, name, floors) = roles[i];
@@ -685,7 +742,7 @@ public static class SettlementGenerator
                 Floors: floors,
                 Entrance: new GridPosition(slot.DoorX, slot.DoorY, 0)));
 
-            var centerPos = new GridPosition(slot.X + 4, slot.Y + 2, 0);
+            var centerPos = new GridPosition(slot.X + (slot.W / 2), slot.Y + (slot.H / 2), 0);
 
             if (kind == SettlementBuildingKind.Tavern)
             {
@@ -700,7 +757,7 @@ public static class SettlementGenerator
                     From: new GridPosition(stairX, stairY, 0),
                     To: new GridPosition(stairX, stairY, 1)));
                 lights.Add(new SceneLight(ResolveLightSourceId(content, template, "candle"), slot.X + 3, slot.Y + 2, 0, IsLit: true));
-                lights.Add(new SceneLight(ResolveLightSourceId(content, template, "candle"), slot.X + 5, slot.Y + 2, 1, IsLit: true));
+                lights.Add(new SceneLight(ResolveLightSourceId(content, template, "candle"), slot.X + Math.Max(3, slot.W - 3), slot.Y + 2, 1, IsLit: true));
 
                 var tavernMerchant = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Tavern, usedMerchants, ref merchantIdx);
                 if (tavernMerchant is not null)
@@ -742,13 +799,26 @@ public static class SettlementGenerator
                     AddMerchantAnchor(request.SiteId, smithMerchant, centerPos, bId, merchantAnchors, triggers);
                 }
             }
-            else
+            else if (kind == SettlementBuildingKind.Apothecary)
             {
-                lights.Add(new SceneLight(ResolveLightSourceId(content, template, "hooded-lantern"), slot.X + 2, slot.Y + 2, 0, IsLit: true));
+                lights.Add(new SceneLight(ResolveLightSourceId(content, template, "hooded-lantern"), slot.X + 1, slot.Y + 1, 0, IsLit: true));
                 var apothMerchant = PickMerchantForBuilding(merchants, content, SettlementBuildingKind.Apothecary, usedMerchants, ref merchantIdx);
                 if (apothMerchant is not null)
                 {
                     AddMerchantAnchor(request.SiteId, apothMerchant, centerPos, bId, merchantAnchors, triggers);
+                }
+            }
+            else
+            {
+                lights.Add(new SceneLight(ResolveLightSourceId(content, template, "hooded-lantern"), slot.X + 1, slot.Y + 1, 0, IsLit: true));
+                if (npcAnchors.Count < npcs.Count)
+                {
+                    npcAnchors.Add(new SettlementAnchor(
+                        $"{request.SiteId}-npc-{npcAnchors.Count}",
+                        SettlementAnchorKind.Npc,
+                        npcs[npcAnchors.Count],
+                        centerPos,
+                        bId));
                 }
             }
         }
@@ -756,10 +826,10 @@ public static class SettlementGenerator
         // Place remaining NPCs around the village square and buildings
         var villageSpots = new[]
         {
-            new GridPosition(11, 10, 0),
-            new GridPosition(15, 10, 0),
-            new GridPosition(13, 8, 0),
-            new GridPosition(13, 12, 0),
+            new GridPosition(centerX - 2, centerY, 0),
+            new GridPosition(centerX + 2, centerY, 0),
+            new GridPosition(centerX, centerY - 2, 0),
+            new GridPosition(centerX, centerY + 2, 0),
         };
         var vIdx = 0;
         while (npcAnchors.Count < npcs.Count && vIdx < villageSpots.Length)
@@ -1216,6 +1286,8 @@ public static class SettlementGenerator
         char[,] grid,
         int width,
         int height,
+        int centerX,
+        int centerY,
         string siteId,
         string direction,
         List<SettlementExit> exits,
@@ -1225,20 +1297,20 @@ public static class SettlementGenerator
         switch (direction)
         {
             case "North":
-                FillRect(grid, 12, 0, 3, 3, '-');
-                exitPos = new GridPosition(13, 0, 0);
+                FillRect(grid, centerX - 1, 0, 3, 3, '-');
+                exitPos = new GridPosition(centerX, 0, 0);
                 break;
             case "West":
-                FillRect(grid, 0, 9, 3, 3, '-');
-                exitPos = new GridPosition(0, 10, 0);
+                FillRect(grid, 0, centerY - 1, 3, 3, '-');
+                exitPos = new GridPosition(0, centerY, 0);
                 break;
             case "East":
-                FillRect(grid, width - 3, 9, 3, 3, '-');
-                exitPos = new GridPosition(width - 1, 10, 0);
+                FillRect(grid, width - 3, centerY - 1, 3, 3, '-');
+                exitPos = new GridPosition(width - 1, centerY, 0);
                 break;
             default:
-                FillRect(grid, 12, height - 3, 3, 3, '-');
-                exitPos = new GridPosition(13, height - 1, 0);
+                FillRect(grid, centerX - 1, height - 3, 3, 3, '-');
+                exitPos = new GridPosition(centerX, height - 1, 0);
                 break;
         }
 

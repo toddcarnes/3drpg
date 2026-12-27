@@ -482,6 +482,7 @@ public sealed class GameServerRuntime
             SetLobbyReadyRequest request => this.HandleSetLobbyReady(request),
             AssignLobbyCharacterRequest request => await this.HandleAssignLobbyCharacterAsync(request, cancellationToken),
             SetFollowTargetRequest request => this.HandleSetFollowTarget(request),
+            PreviewProceduralWorldRequest request => this.HandlePreviewProceduralWorld(request),
             StartLobbyRequest request => this.HandleStartLobby(request),
             GetLobbyStateRequest request => this.HandleGetLobbyState(request),
             GetGameSnapshotRequest request => this.HandleGetGameSnapshot(request),
@@ -737,6 +738,13 @@ public sealed class GameServerRuntime
                 worldCreation.WorldgenPresetId,
                 worldCreation.WorldName,
                 nameRegistry);
+            if (!string.IsNullOrWhiteSpace(worldCreation.StartingSiteId) &&
+                proceduralMap.Sites.TryGetValue(worldCreation.StartingSiteId, out var chosenStart) &&
+                chosenStart.IsSettlement)
+            {
+                proceduralMap = proceduralMap.WithStartingSite(chosenStart.SiteId);
+            }
+
             var worldCivics = CivicsGenerator.GenerateWorldCivics(effectiveSeed, proceduralMap, effectiveContent, nameRegistry);
             proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, worldCivics, nameRegistry);
             proceduralRuntime.SetOverlandMap(proceduralMap);
@@ -758,7 +766,8 @@ public sealed class GameServerRuntime
                     WorldSeed: effectiveSeed,
                     ThemeId: worldgenThemeId,
                     PresetId: worldCreation.WorldgenPresetId,
-                    GenerationOptions: options));
+                    GenerationOptions: options,
+                    StartingSiteId: proceduralMap.StartingSiteId));
             state = new GameState(
                 Guid.NewGuid(),
                 new Party(active.ToArray(), active.ToArray()),
@@ -1797,6 +1806,125 @@ public sealed class GameServerRuntime
         return result.Success && result.Lobby is not null
             ? new LobbyStateUpdatedEvent { Lobby = this.ToMessage(result.Lobby) }
             : Error(result.ErrorCode ?? "lobby_error", result.Error);
+    }
+
+    private object HandlePreviewProceduralWorld(PreviewProceduralWorldRequest request)
+    {
+        var worldCreation = ToDomainWorldCreation(request.WorldCreation ?? new WorldCreationSettingsMessage());
+        var validation = this.ValidateLobbyPackSettings(new LobbySettings("Preview", WorldCreation: worldCreation));
+        if (validation is not null)
+        {
+            return new PreviewProceduralWorldResponse
+            {
+                Success = false,
+                ErrorCode = validation.Value.Code,
+                Message = validation.Value.Message,
+            };
+        }
+
+        var campaignId = worldCreation.CampaignId;
+        if (string.IsNullOrWhiteSpace(campaignId) &&
+            this.PackRegistry.GetPack(CoreProtectedContent.DefaultCampaignId) is not null)
+        {
+            campaignId = CoreProtectedContent.DefaultCampaignId;
+        }
+
+        var effectiveContent = this.Content;
+        PackDescriptor? campaignPack = null;
+        if (this.PackRegistry.Packs.Count > 0)
+        {
+            var modPackIds = worldCreation.ModPackIds ?? Array.Empty<string>();
+            var composed = this.PackRegistry.ResolveAndCompose(campaignId, modPackIds, validateDomainRules: false);
+            if (!composed.Success || composed.Content is null)
+            {
+                return new PreviewProceduralWorldResponse
+                {
+                    Success = false,
+                    ErrorCode = "content_compose_failed",
+                    Message = "Could not compose the selected campaign and mods for preview.",
+                };
+            }
+
+            effectiveContent = composed.Content;
+            campaignPack = composed.AppliedPacks.FirstOrDefault(pack => pack.Kind == PackKind.Campaign);
+        }
+
+        var campaignMeta = campaignPack?.Manifest.Campaign;
+        if (campaignMeta?.WorldMode != WorldMode.Procedural)
+        {
+            return new PreviewProceduralWorldResponse
+            {
+                Success = false,
+                ErrorCode = "not_procedural",
+                Message = "Starting-location preview is only available for procedural generator packs.",
+            };
+        }
+
+        var preset = !string.IsNullOrWhiteSpace(worldCreation.WorldgenPresetId)
+            ? campaignMeta.WorldgenPresets?.FirstOrDefault(p => string.Equals(p.Id, worldCreation.WorldgenPresetId, StringComparison.OrdinalIgnoreCase))
+            : null;
+        var worldgenThemeId = worldCreation.WorldgenThemeId
+            ?? preset?.ThemeId
+            ?? campaignMeta.WorldgenThemeIds?.FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(worldgenThemeId) || !effectiveContent.WorldgenThemes.ContainsKey(worldgenThemeId))
+        {
+            worldgenThemeId = campaignMeta.WorldgenThemeIds?.FirstOrDefault(id => effectiveContent.WorldgenThemes.ContainsKey(id))
+                ?? effectiveContent.WorldgenThemes.Keys.OrderBy(key => key, StringComparer.Ordinal).FirstOrDefault();
+        }
+
+        if (string.IsNullOrWhiteSpace(worldgenThemeId) || !effectiveContent.WorldgenThemes.ContainsKey(worldgenThemeId))
+        {
+            return new PreviewProceduralWorldResponse
+            {
+                Success = false,
+                ErrorCode = "missing_worldgen_theme",
+                Message = "No usable worldgen theme was found for the selected generator pack.",
+            };
+        }
+
+        var effectiveSeed = worldCreation.WorldSeed
+            ?? preset?.Seed
+            ?? (ulong)Random.Shared.NextInt64(1, long.MaxValue);
+        var baseOptions = worldCreation.GenerationOptions ?? WorldGenerationOptions.Default;
+        var options = baseOptions with { Size = worldCreation.WorldSize };
+        options = options.Normalize();
+        var map = OverlandGenerator.Generate(
+            effectiveSeed,
+            effectiveContent,
+            worldgenThemeId!,
+            options,
+            worldCreation.WorldgenPresetId,
+            worldCreation.WorldName,
+            new NameUniquenessRegistry());
+        var candidates = StartingSiteRules.RankCandidates(map, effectiveContent);
+        return new PreviewProceduralWorldResponse
+        {
+            Success = true,
+            Message = "World preview generated.",
+            WorldSeed = effectiveSeed,
+            WorldName = map.WorldName,
+            ThemeId = worldgenThemeId!,
+            PresetId = worldCreation.WorldgenPresetId,
+            Width = map.Width,
+            Height = map.Height,
+            Candidates = candidates.Select(candidate => new StartingSiteOptionMessage
+            {
+                SiteId = candidate.SiteId,
+                Name = candidate.Name,
+                TemplateId = candidate.TemplateId,
+                SiteKind = candidate.SiteKind.ToString(),
+                ThemeId = candidate.ThemeId,
+                BiomeId = candidate.BiomeId,
+                X = candidate.X,
+                Y = candidate.Y,
+                SettlementTier = candidate.SettlementTier,
+                DangerTier = candidate.DangerTier,
+                IsEligible = candidate.IsEligible,
+                DifficultyTier = candidate.DifficultyTier,
+                DifficultyScore = candidate.DifficultyScore,
+                Reasons = candidate.Reasons.ToArray(),
+            }).ToArray(),
+        };
     }
 
     private object HandleStartLobby(StartLobbyRequest request)
@@ -6969,7 +7097,6 @@ public sealed class GameServerRuntime
     private static LobbySettings ToDomainSettings(LobbySettingsMessage message)
     {
         var world = message.WorldCreation ?? new WorldCreationSettingsMessage();
-        var worldSize = (WorldSize)world.WorldSize;
         return new(
             message.Name,
             (LobbyVisibility)message.Visibility,
@@ -6981,16 +7108,23 @@ public sealed class GameServerRuntime
             message.MilestoneLeveling,
             message.EncumbranceVariant,
             message.WeightlessCoins,
-            new WorldCreationSettings(
-                CampaignId: world.CampaignId,
-                ModPackIds: world.ModPackIds,
-                WorldName: world.WorldName,
-                WorldgenThemeId: world.WorldgenThemeId,
-                WorldSeed: world.WorldSeed,
-                WorldgenPresetId: world.WorldgenPresetId,
-                WorldSize: worldSize,
-                GenerationOptions: ToDomainGenerationOptions(world.Options, worldSize)),
+            ToDomainWorldCreation(world),
             message.ResumeSaveId);
+    }
+
+    private static WorldCreationSettings ToDomainWorldCreation(WorldCreationSettingsMessage world)
+    {
+        var worldSize = (WorldSize)world.WorldSize;
+        return new WorldCreationSettings(
+            CampaignId: world.CampaignId,
+            ModPackIds: world.ModPackIds,
+            WorldName: world.WorldName,
+            WorldgenThemeId: world.WorldgenThemeId,
+            WorldSeed: world.WorldSeed,
+            WorldgenPresetId: world.WorldgenPresetId,
+            WorldSize: worldSize,
+            GenerationOptions: ToDomainGenerationOptions(world.Options, worldSize),
+            StartingSiteId: world.StartingSiteId);
     }
 
     private static LobbySettingsMessage ToMessageSettings(LobbySettings settings)
@@ -7019,6 +7153,7 @@ public sealed class GameServerRuntime
                 WorldgenPresetId = world.WorldgenPresetId,
                 WorldSize = (int)world.WorldSize,
                 Options = world.GenerationOptions is null ? null : ToMessageGenerationOptions(world.GenerationOptions),
+                StartingSiteId = world.StartingSiteId,
             },
         };
     }
@@ -10521,6 +10656,13 @@ public sealed class GameServerRuntime
                     loadedProcedural.PresetId,
                     meta.WorldName,
                     loadedNameRegistry);
+                if (!string.IsNullOrWhiteSpace(loadedProcedural.StartingSiteId) &&
+                    map.Sites.TryGetValue(loadedProcedural.StartingSiteId, out var savedChosenStart) &&
+                    savedChosenStart.IsSettlement)
+                {
+                    map = map.WithStartingSite(savedChosenStart.SiteId);
+                }
+
                 var civics = CivicsGenerator.GenerateWorldCivics(loadedProcedural.WorldSeed, map, effectiveContent, loadedNameRegistry);
                 loadedProceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics, loadedNameRegistry);
                 loadedProceduralRuntime.SetOverlandMap(map);
@@ -10938,6 +11080,13 @@ public sealed class GameServerRuntime
                 procedural.PresetId,
                 worldName,
                 loadedNameRegistry);
+            if (!string.IsNullOrWhiteSpace(procedural.StartingSiteId) &&
+                map.Sites.TryGetValue(procedural.StartingSiteId, out var resumeChosenStart) &&
+                resumeChosenStart.IsSettlement)
+            {
+                map = map.WithStartingSite(resumeChosenStart.SiteId);
+            }
+
             var civics = CivicsGenerator.GenerateWorldCivics(procedural.WorldSeed, map, effectiveContent, loadedNameRegistry);
             proceduralRuntime = SessionWorldRuntime.CreateForProceduralWorld(effectiveContent, civics, loadedNameRegistry);
             proceduralRuntime.SetOverlandMap(map);

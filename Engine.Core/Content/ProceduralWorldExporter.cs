@@ -125,6 +125,13 @@ public static class ProceduralWorldExporter
                 state.GenerationOptions,
                 state.PresetId,
                 worldName);
+            if (!string.IsNullOrWhiteSpace(state.StartingSiteId) &&
+                map.Sites.TryGetValue(state.StartingSiteId, out var chosenStart) &&
+                chosenStart.IsSettlement)
+            {
+                map = map.WithStartingSite(chosenStart.SiteId);
+            }
+
             worldCivics = CivicsGenerator.GenerateWorldCivics(state.WorldSeed, map, content);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)

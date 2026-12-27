@@ -40,6 +40,7 @@ public sealed record RealizedSiteRecord(
 /// <param name="PartyOverlandPosition">Current overland tile coordinate of the party, when initialized.</param>
 /// <param name="RevealedTiles">Compact list of overland tiles revealed via sight, maps, rumors, or quests.</param>
 /// <param name="VisitedTiles">Compact list of overland tiles physically visited by the party.</param>
+/// <param name="StartingSiteId">Optional chosen generated starting-site id for this world.</param>
 public sealed record ProceduralWorldState(
     ulong WorldSeed,
     string ThemeId,
@@ -50,7 +51,8 @@ public sealed record ProceduralWorldState(
     WorldGenerationOptions? GenerationOptions = null,
     OverlandCoordinate? PartyOverlandPosition = null,
     IReadOnlyList<OverlandCoordinate>? RevealedTiles = null,
-    IReadOnlyList<OverlandCoordinate>? VisitedTiles = null)
+    IReadOnlyList<OverlandCoordinate>? VisitedTiles = null,
+    string? StartingSiteId = null)
 {
     /// <summary>Gets realized chunk ids (never null).</summary>
     public IReadOnlyList<string> RealizedChunkIds { get; init; } = RealizedChunkIds ?? Array.Empty<string>();

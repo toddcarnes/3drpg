@@ -4517,6 +4517,16 @@ Attempts to retrieve the site placed at (`x`, `y`).
 
 **Returns:** True when a site occupies the tile.
 
+#### `public OverlandMap WithStartingSite(string siteId)`
+
+Returns a copy of this map with an existing generated settlement designated as the starting site.
+
+**Parameters:**
+
+- `siteId` (`string`): Existing settlement site id from `Sites`.
+
+**Returns:** Map with updated starting site metadata and starting-site flags.
+
 ### Fields
 
 #### `public const double DefaultTileMiles = 6`
@@ -5072,7 +5082,7 @@ Authoritative realized-state tracking for a procedural world stored on `GameStat
 
 ### Constructors
 
-#### `public ProceduralWorldState(ulong WorldSeed, string ThemeId, string? PresetId, string GeneratorVersion, IReadOnlyList<string>? RealizedChunkIds, IReadOnlyDictionary<string, RealizedSiteRecord>? RealizedSites, WorldGenerationOptions? GenerationOptions, OverlandCoordinate? PartyOverlandPosition, IReadOnlyList<OverlandCoordinate>? RevealedTiles, IReadOnlyList<OverlandCoordinate>? VisitedTiles)`
+#### `public ProceduralWorldState(ulong WorldSeed, string ThemeId, string? PresetId, string GeneratorVersion, IReadOnlyList<string>? RealizedChunkIds, IReadOnlyDictionary<string, RealizedSiteRecord>? RealizedSites, WorldGenerationOptions? GenerationOptions, OverlandCoordinate? PartyOverlandPosition, IReadOnlyList<OverlandCoordinate>? RevealedTiles, IReadOnlyList<OverlandCoordinate>? VisitedTiles, string? StartingSiteId)`
 
 Authoritative realized-state tracking for a procedural world stored on `GameState`. Null for hand-crafted campaigns.
 
@@ -5088,6 +5098,7 @@ Authoritative realized-state tracking for a procedural world stored on `GameStat
 - `PartyOverlandPosition` (`OverlandCoordinate?`): Current overland tile coordinate of the party, when initialized.
 - `RevealedTiles` (`IReadOnlyList<OverlandCoordinate>?`): Compact list of overland tiles revealed via sight, maps, rumors, or quests.
 - `VisitedTiles` (`IReadOnlyList<OverlandCoordinate>?`): Compact list of overland tiles physically visited by the party.
+- `StartingSiteId` (`string?`): Optional chosen generated starting-site id for this world.
 
 ### Properties
 
@@ -5118,6 +5129,10 @@ Gets realized sites keyed by site id (never null).
 #### `public IReadOnlyList<OverlandCoordinate> RevealedTiles { get; init; }`
 
 Gets revealed overland tiles (never null).
+
+#### `public string? StartingSiteId { get; init; }`
+
+Optional chosen generated starting-site id for this world.
 
 #### `public string ThemeId { get; init; }`
 
@@ -7884,7 +7899,7 @@ World, generator pack, mod, and procedural generation settings for a lobby sessi
 
 ### Constructors
 
-#### `public WorldCreationSettings(string? CampaignId, IReadOnlyList<string>? ModPackIds, string? WorldName, string? WorldgenThemeId, ulong? WorldSeed, string? WorldgenPresetId, WorldSize WorldSize, WorldGenerationOptions? GenerationOptions)`
+#### `public WorldCreationSettings(string? CampaignId, IReadOnlyList<string>? ModPackIds, string? WorldName, string? WorldgenThemeId, ulong? WorldSeed, string? WorldgenPresetId, WorldSize WorldSize, WorldGenerationOptions? GenerationOptions, string? StartingSiteId)`
 
 World, generator pack, mod, and procedural generation settings for a lobby session.
 
@@ -7898,6 +7913,7 @@ World, generator pack, mod, and procedural generation settings for a lobby sessi
 - `WorldgenPresetId` (`string?`): Optional worldgen preset id.
 - `WorldSize` (`WorldSize`): Selected overland world size preset.
 - `GenerationOptions` (`WorldGenerationOptions?`): Optional world generation slider overrides.
+- `StartingSiteId` (`string?`): Optional chosen generated starting-site id for procedural worlds.
 
 ### Properties
 
@@ -7912,6 +7928,10 @@ Optional world generation slider overrides.
 #### `public IReadOnlyList<string>? ModPackIds { get; init; }`
 
 Ordered mod pack ids layered on top of Base Rules and Campaign/Generator Pack.
+
+#### `public string? StartingSiteId { get; init; }`
+
+Optional chosen generated starting-site id for procedural worlds.
 
 #### `public string? WorldName { get; init; }`
 

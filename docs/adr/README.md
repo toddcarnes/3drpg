@@ -51,3 +51,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0045](0045-playtest-batch-tools-merchants-content-and-guidance.md) | Playtest Batch Tools, Merchant Context, Compiled-Only Content, and Guidance Contracts |
 | [0046](0046-local-server-auto-start-discovery.md) | Local Server Auto-Start Discovery |
 | [0047](0047-leave-without-saving-and-discard-on-exit.md) | Leave Without Saving and Discard-on-Exit |
+| [0048](0048-procedural-world-preview-starting-sites-and-layout-variety.md) | Procedural World Preview, Starting-Site Selection, and Settlement Layout Variety |

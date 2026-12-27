@@ -2829,7 +2829,20 @@ internal sealed class TuiApplication
                         continue;
                     }
 
-                    return new SoloWorldSetupSelection(draft.ToWorldCreationMessage(), rules);
+                    var soloWorldCreation = draft.ToWorldCreationMessage();
+                    if (WorldCreationValidation.IsProceduralPack(selectedCampaign))
+                    {
+                        var selectedWorld = await this.PromptStartingSiteSelectionAsync(soloWorldCreation);
+                        if (selectedWorld is null)
+                        {
+                            continue;
+                        }
+
+                        draft = WorldSetupDraft.FromWorldCreation(selectedWorld);
+                        soloWorldCreation = selectedWorld;
+                    }
+
+                    return new SoloWorldSetupSelection(soloWorldCreation, rules);
                 case "Rules & Variants":
                     rules = this.PromptRuleVariants(rules);
                     continue;
@@ -2865,6 +2878,124 @@ internal sealed class TuiApplication
             }
         }
     }
+
+    private async Task<WorldCreationSettingsMessage?> PromptStartingSiteSelectionAsync(WorldCreationSettingsMessage worldCreation)
+    {
+        if (this.playerId is null)
+        {
+            return null;
+        }
+
+        const string regenerateOption = "Regenerate with a new seed";
+        const string backOption = "Back";
+        const string hideLessIdealOption = "Hide less-ideal generated settlements";
+        const string showLessIdealOption = "Show less-ideal generated settlements";
+        var settings = StartingSitePresentation.Clone(worldCreation);
+        var showAll = false;
+        while (true)
+        {
+            var previewResponse = await this.client.SendAsync(new PreviewProceduralWorldRequest
+            {
+                PlayerId = this.playerId.Value,
+                WorldCreation = StartingSitePresentation.Clone(settings),
+            });
+            if (previewResponse is not PreviewProceduralWorldResponse preview || !preview.Success)
+            {
+                this.ShowError(previewResponse);
+                Pause();
+                return null;
+            }
+
+            settings.WorldSeed = preview.WorldSeed;
+            var allCandidates = preview.Candidates ?? Array.Empty<StartingSiteOptionMessage>();
+            var recommended = allCandidates.Where(candidate => candidate.IsEligible).ToArray();
+            var pool = recommended.Length > 0 && !showAll ? recommended : allCandidates;
+            ClearScreen();
+            AnsiConsole.Write(new Rule("[bold yellow]Choose Starting Location[/]").LeftJustified());
+            AnsiConsole.MarkupLine($"[grey]World: {Markup.Escape(preview.WorldName)} | Seed: {preview.WorldSeed} | Theme: {Markup.Escape(preview.ThemeId)} | Map: {preview.Width}x{preview.Height} tiles[/]");
+            if (allCandidates.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[red]This world generated no settlements. Regenerate with a new seed or go back and change world settings.[/]");
+            }
+            else if (recommended.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[yellow]No generated settlement met the preferred starting criteria. Choose a less-ideal generated settlement or regenerate with a new seed.[/]");
+            }
+            else if (showAll)
+            {
+                AnsiConsole.MarkupLine($"[grey]Showing all {allCandidates.Length} generated settlements (recommended marked first).[/]");
+            }
+            else
+            {
+                AnsiConsole.MarkupLine($"[grey]Showing {recommended.Length} recommended generated starting {Pluralize(recommended.Length, "location")}. Rankings are advisory.[/]");
+            }
+
+            var choices = new List<string>();
+            var indicesByChoice = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (var i = 0; i < pool.Length; i++)
+            {
+                var label = StartingSitePresentation.FormatChoice(i + 1, pool[i]);
+                choices.Add(label);
+                indicesByChoice[label] = i;
+            }
+
+            choices.Add(regenerateOption);
+            var lessIdealCount = allCandidates.Length - recommended.Length;
+            if (recommended.Length > 0 && lessIdealCount > 0)
+            {
+                choices.Add(showAll ? hideLessIdealOption : $"{showLessIdealOption} ({lessIdealCount})");
+            }
+
+            choices.Add(backOption);
+            var choice = Choose("Starting Location", choices, allowEscape: true);
+            if (string.IsNullOrEmpty(choice) || choice == backOption)
+            {
+                return null;
+            }
+
+            if (choice == regenerateOption)
+            {
+                settings.StartingSiteId = null;
+                settings.WorldSeed = NextDistinctWorldSeed(preview.WorldSeed);
+                showAll = false;
+                continue;
+            }
+
+            if (choice == hideLessIdealOption)
+            {
+                showAll = false;
+                continue;
+            }
+
+            if (choice.StartsWith(showLessIdealOption, StringComparison.Ordinal))
+            {
+                showAll = true;
+                continue;
+            }
+
+            if (indicesByChoice.TryGetValue(choice, out var selectedIndex) &&
+                selectedIndex >= 0 &&
+                selectedIndex < pool.Length)
+            {
+                settings.StartingSiteId = pool[selectedIndex].SiteId;
+                return settings;
+            }
+        }
+    }
+
+    private static ulong NextDistinctWorldSeed(ulong currentSeed)
+    {
+        ulong next;
+        do
+        {
+            next = (ulong)Random.Shared.NextInt64(1, long.MaxValue);
+        }
+        while (next == currentSeed);
+        return next;
+    }
+
+    private static string Pluralize(int count, string noun)
+        => count == 1 ? noun : noun + "s";
 
     private async Task StartSoloGameAsync(Guid characterId, SoloWorldSetupSelection worldSelection)
     {
@@ -3815,7 +3946,7 @@ internal sealed class TuiApplication
                     this.pendingNotice = "[grey]Lobby refreshed.[/]";
                     break;
                 case "Start Game":
-                    await this.StartGameAsync();
+                    await this.StartGameAsync(selectedPack);
                     break;
                 case "Leave Lobby":
                     await this.LeaveLobbyAsync();
@@ -3985,6 +4116,11 @@ internal sealed class TuiApplication
                     {
                         Pause();
                         continue;
+                    }
+
+                    if (!draft.HasSameSetup(originalDraft))
+                    {
+                        draft.StartingSiteId = null;
                     }
 
                     var updatedSettings = LobbySettingsBuilder.ApplyWorldSetup(originalSettings, draft);
@@ -4392,11 +4528,42 @@ internal sealed class TuiApplication
         return changed;
     }
 
-    private async Task StartGameAsync()
+    private async Task StartGameAsync(ContentPackSummaryMessage? selectedPack = null)
     {
         if (this.playerId is null || this.currentLobby is null)
         {
             return;
+        }
+
+        if (this.IsCurrentUserHost() &&
+            this.currentLobby.Status == 0 &&
+            string.IsNullOrWhiteSpace(this.currentLobby.Settings.ResumeSaveId) &&
+            WorldCreationValidation.IsProceduralPack(selectedPack))
+        {
+            var existingWorld = this.currentLobby.Settings.WorldCreation;
+            var selectedWorld = await this.PromptStartingSiteSelectionAsync(existingWorld);
+            if (selectedWorld is null)
+            {
+                return;
+            }
+
+            if (!string.Equals(selectedWorld.StartingSiteId, existingWorld.StartingSiteId, StringComparison.OrdinalIgnoreCase) ||
+                selectedWorld.WorldSeed != existingWorld.WorldSeed)
+            {
+                var updatedSettings = LobbySettingsBuilder.WithWorldCreation(this.currentLobby.Settings, selectedWorld);
+                var updateResponse = await this.client.SendAsync(
+                    LobbySettingsBuilder.CreateUpdateRequest(this.playerId.Value, this.currentLobby.LobbyId, updatedSettings));
+                if (updateResponse is LobbyStateUpdatedEvent updated)
+                {
+                    this.currentLobby = updated.Lobby;
+                }
+                else
+                {
+                    this.ShowError(updateResponse);
+                    Pause();
+                    return;
+                }
+            }
         }
 
         var activeIds = this.currentLobby.Members

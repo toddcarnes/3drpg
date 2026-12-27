@@ -4,7 +4,7 @@
 
 **Scope:** the implemented TCP + MessagePack protocol exposed by `Engine.Server` and defined by `Engine.Protocol`, including framing, envelope, identity, profiles, character creation, lobbies, content packs, gameplay flows, scene projection, coordinates, visibility/fog-of-war, errors, push events, and rendering guidance.
 
-**Status:** pre-release protocol (current `ProtocolRevision = 3`, `SchemaFingerprint = 4d1382be88e243968b9ec972db4bb4fbcf39391a5ea6729784c1fb940e782a5c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
+**Status:** pre-release protocol (current `ProtocolRevision = 4`, `SchemaFingerprint = b463cd0b3233fb0efa2daecb2f817e194bacbfa1c6530b653cff29bb6377c34c`). Every TCP connection starts with the frozen protocol-version handshake in [Section 2.2](#22-protocol-version-handshake); pre-1.0 clients and servers must match both the protocol revision and schema fingerprint exactly. There is no per-message version field, and breaking changes are allowed between server builds with a `ProtocolRevision` bump. See [Protocol Maintenance & Source of Truth](#22-protocol-maintenance--source-of-truth).
 
 ## Table of Contents
 
@@ -51,7 +51,7 @@
 | Interaction model | Typed request → one typed response (or structured error); plus unsolicited server pushes (`RequestId == Guid.Empty`) |
 | Handshake | Required first exchange on every TCP connection: frozen map `hello` → `welcome` or `rejected`, 64 KiB cap, default 10 s timeout; no normal traffic before `welcome` |
 | Authentication | Profile username/password verification returns a `PlayerId`; subsequent requests assert that `PlayerId` (trusted-network model; see [Security & Trust Model](#29-security--trust-model)). The protocol handshake is versioning only, not authentication |
-| Pre-release versioning | `ProtocolRevision` (`3`) + deterministic `SchemaFingerprint` (`4d1382be...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
+| Pre-release versioning | `ProtocolRevision` (`4`) + deterministic `SchemaFingerprint` (`b463cd0b...`); exact match required on both values; clients and servers must be updated together when wire contracts change |
 
 ### 1.2 End-to-end flow
 
@@ -171,7 +171,7 @@ Unknown top-level keys are ignored and skipped. Known keys present with the wron
 | `magic` | string | Yes | `"3drpg.handshake"` |
 | `bootstrap` | integer | Yes | `1` |
 | `kind` | string | Yes | `"hello"` |
-| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `3`) |
+| `protocolRevision` | integer | Yes | Client's `ProtocolRevision` (currently `4`) |
 | `schemaFingerprint` | string | Yes | Client's lowercase-hex SHA-256 `SchemaFingerprint` (64 characters) |
 | `clientKind` | string | Yes | Lowercase client-kind token, 1–32 chars of `[a-z0-9._-]`, starting with a letter/digit (for example `tui`, `godot2d`, `godot3d`, `modtool`, `thirdparty`) |
 | `clientName` | string | Yes | Human-readable client name, 1–80 characters, no control characters |
@@ -232,7 +232,7 @@ Client-side reference behavior (`GameServerClient`):
   1. every `[MessagePackObject]` DTO in `Engine.Protocol` (including `WireMessage`), sorted by type name, with each `[Key]` member's key, member kind/name, and runtime-independent canonical field type;
   2. every public enum declared in `Engine.Protocol`, sorted by type name, with underlying integer type and sorted member name/integer values;
   3. canonical wire-enum contracts for enum-like `int` fields whose source enums live outside `Engine.Protocol` (Section 19.1: `LobbyRole`, `LobbyVisibility`, `LobbyStatus`, `LobbyChatChannel`, `CreationStep`, `CreationChoiceKind`, `AbilityScoreMethod`, `WorldSize`, `EquipmentSlot`, `RestKind`, `CombatPhase`, `CombatActionKind`, `CombatTriggerKind`, `CombatTriggerSubject`, `CombatAttackOutcome`, `PendingReactionKind`, `SpellCastSourceKind`, `DurationType`, `DurationBoundary`). Protocol tests verify this frozen contract table matches the source enums.
-  Current value: `4d1382be88e243968b9ec972db4bb4fbcf39391a5ea6729784c1fb940e782a5c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
+  Current value: `b463cd0b3233fb0efa2daecb2f817e194bacbfa1c6530b653cff29bb6377c34c`. Handshake classes are not `[MessagePackObject]` and are excluded from both the DTO catalog and this manifest.
 - **Pre-1.0 compatibility rule: strict exact match on both `ProtocolRevision` and `SchemaFingerprint`.** No revision ranges, multi-version dispatch, or backward-compatibility shims are implemented now. A mismatch returns the frozen structured rejection above and closes.
 - **Application/build versions** (`clientVersion`, `serverVersion`) are diagnostic only. They are separate from `ProtocolRevision`/`SchemaFingerprint`, save `SchemaVersion`, content-pack `Version`/`MinEngineVersion`, and procedural generator version.
 - **Additive v1 evolution and future-proofing**: unknown top-level keys and unknown capability/limit names are ignored; required core keys never change meaning. Optional capabilities use lowercase namespaced tokens and string values, advertised independently by both peers; absent means unsupported, and both sides must advertise support before using an optional behavior. Capabilities never substitute for breaking changes: incompatible wire/contract changes always bump `ProtocolRevision` and change `SchemaFingerprint`, which fails strict pre-1.0 matching. If the bootstrap core itself needs an incompatible change, increment `bootstrap` (v2); v2 peers retain v1 parsing for the initial check/rejection path, and v1 peers reject unknown bootstrap versions with a frozen v1 `unsupported_bootstrap_version` rejection. A post-1.0 revision-range/multi-version policy can be added later using the reserved fields without altering the v1 core; it is not part of the current protocol.
@@ -245,8 +245,8 @@ Example `hello` map payload (preceded by the normal 4-byte frame length):
   "magic": "3drpg.handshake",
   "bootstrap": 1,
   "kind": "hello",
-  "protocolRevision": 3,
-  "schemaFingerprint": "4d1382be88e243968b9ec972db4bb4fbcf39391a5ea6729784c1fb940e782a5c",
+  "protocolRevision": 4,
+  "schemaFingerprint": "b463cd0b3233fb0efa2daecb2f817e194bacbfa1c6530b653cff29bb6377c34c",
   "clientKind": "tui",
   "clientName": "3DRPG TUI",
   "clientVersion": "0.1.0"
@@ -857,7 +857,7 @@ On a successful `StartLobbyRequest`:
 2. The runtime resolves the lobby's campaign + ordered mods into immutable per-session effective content (using the Pack Registry when packs are registered, otherwise built-in content), binds `CampaignId`/`CampaignVersion`/`CampaignHash`/`ModPackIds`.
 3. For a **new** session:
    - Each `Player` member's staged vault character is imported into a fresh campaign-local copy (`CharacterId` new, `OwnerId` = that player). Active party order follows lobby `Players` join order. If a Player lacks a staged character, session creation fails and `StartLobby` returns `lobby_error`.
-   - **Procedural campaign** (`campaign.worldMode == "procedural"`, e.g. `endless-frontier`): selects theme (explicit → preset → campaign first theme), seed (explicit → preset seed → random), worldgen options (with requested `WorldSize`), generates the deterministic overland map and starting settlement, starts the session in the starting settlement scene (`scene-{siteId}`), initializes overland position/fog/discovered starting sites, and starts with `GameViewMode.LocalScene` in that settlement. The session is also autosaved immediately.
+   - **Procedural campaign** (`campaign.worldMode == "procedural"`, e.g. `endless-frontier`): selects theme (explicit → preset → campaign first theme), seed (explicit → preset seed → random), worldgen options (with requested `WorldSize`), generates the deterministic overland map and starting settlement, starts the session in the starting settlement scene (`scene-{siteId}`), initializes overland position/fog/discovered starting sites, and starts with `GameViewMode.LocalScene` in that settlement. The session is also autosaved immediately. Clients should normally call `PreviewProceduralWorldRequest` first (read-only; returns the effective/rolled seed and ranked `StartingSiteOptionMessage[]` candidates from actual generated settlements), let the player/host choose a candidate, then set `WorldCreation.WorldSeed` and `WorldCreation.StartingSiteId` before starting the lobby. `StartingSiteId` designates that existing generated settlement via `OverlandMap.WithStartingSite`; it never synthesizes or pastes a custom start. If no candidate is eligible, the client can show less-ideal generated settlements or explicitly regenerate with a new seed. The chosen site id is persisted in `ProceduralWorldState.StartingSiteId` (save schema v11) and reapplied on load/export.
    - **Authored campaign** (e.g. `watchtower-frontier`): starts in `LobbySettings.SceneId` if supplied and valid, otherwise campaign `StartingSceneId`; applies initial world state; starts configured `startingQuestIds` (and auto-tracks first if none tracked); places party near scene spawn; may trigger authored encounters; no overland map (`ViewMode` always `LocalScene`). `worldMode` `"hybrid"` is reported in pack metadata, but the current runtime session factory treats only `"procedural"` as generated overland and otherwise uses the authored path.
    - Creates `GameSession` with `GameId = state.GameId`, a save slot id (for new sessions the `GameId` string format, `SaveId` in `LobbyStartedEvent`), host = lobby host, and registers session participants from lobby roles (Player→Player, Spectator→Spectator; LobbyOnly excluded).
 4. The host receives `LobbyStartedEvent` with the updated `Lobby` (`Status=InGame`, `ActiveGameId=GameId`), `GameId`, `SaveId`. Other lobby members receive the same event pushed (excluding the requesting host connection). **If lobby rules passed but `CreateSessionFromLobby` returned null (for example a staged character import/content validation failure), the response/push is still `LobbyStartedEvent` with `GameId = Guid.Empty` and empty `SaveId`.** Clients must check `GameId != Guid.Empty` before transitioning to gameplay and treat empty as a failed start needing recovery/leave.
@@ -1859,7 +1859,7 @@ Client-local codes (not sent by the server; surfaced as `ProtocolHandshakeExcept
 
 ## 18. Complete Request/Response Matrix
 
-All 111 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
+All 112 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are listed below. Every dispatched request can also return `LobbyErrorEvent` for pre-dispatch checks (`not_a_player`, `shared_time_pending`, `no_controlled_character`), session authorization (`game_not_found`), or fallback (`unsupported_message`, `bad_message`, `server_error`); the "Failure notes" column lists specialized / embedded error shapes. See Section 19–20 for full field schemas.
 
 ### 18.1 Connection, profiles, social, vault, repair
 
@@ -1924,6 +1924,7 @@ All 111 request DTOs currently dispatched by `GameServerRuntime.HandleAsync` are
 | `UninstallContentPackRequest` | `UninstallContentPackResponse` (`Success=true`) | `UninstallContentPackResponse` (`Success=false`, `Code`, `ReferencingSaveIds`). |
 | `ValidateLoadOrderRequest` | `ValidateLoadOrderResponse` (`Valid=true`) | `ValidateLoadOrderResponse` (`Valid=false`, `Errors[]`). |
 | `ExportProceduralWorldRequest` | `ExportProceduralWorldResponse` (`Success=true`) | `ExportProceduralWorldResponse` (`Success=false`, `Code`, `Errors[]`, `Warnings[]`). |
+| `PreviewProceduralWorldRequest` | `PreviewProceduralWorldResponse` (`Success=true`, generated seed/map/candidates) | `PreviewProceduralWorldResponse` (`Success=false`, `ErrorCode`, `Message`; e.g. `not_procedural`, `missing_campaign`, `invalid_worldgen_options`, `content_compose_failed`). |
 
 ### 18.5 Session query, diagnostics, communications, leave
 
@@ -3205,6 +3206,7 @@ Nested lobby world and pack creation settings.
 | 5 | `WorldgenPresetId` | `string?` | Optional worldgen preset id. |
 | 6 | `WorldSize` | `int` | World size int value (0=Small,1=Medium,2=Large,3=ExtraLarge,4=Giant). |
 | 7 | `Options` | `WorldGenerationOptionsMessage?` | Optional world generation slider overrides. |
+| 8 | `StartingSiteId` | `string?` | Optional chosen generated starting-site id for procedural worlds. |
 
 #### `LobbySettingsMessage`
 
@@ -5078,6 +5080,53 @@ Server response reporting faction standings and local jurisdiction law status.
 | 1 | `Jurisdictions` | `JurisdictionStatusMessage[]` | Jurisdiction statuses. |
 
 ### 20.8 Overland & Procedural World
+
+#### `PreviewProceduralWorldRequest`
+
+Request generating a read-only procedural world preview with candidate starting locations.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `PlayerId` | `Guid` | Requesting player id. |
+| 1 | `WorldCreation` | `WorldCreationSettingsMessage` | World creation settings to preview. |
+
+#### `PreviewProceduralWorldResponse`
+
+Response describing a generated procedural world preview and ranked starting-location candidates.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `Success` | `bool` | Whether preview generation succeeded. |
+| 1 | `Message` | `string` | Result message. |
+| 2 | `ErrorCode` | `string?` | Structured error code when preview failed. |
+| 3 | `WorldSeed` | `ulong` | The deterministic world seed used for this preview (rolled if no seed was supplied). |
+| 4 | `WorldName` | `string` | The generated world name. |
+| 5 | `ThemeId` | `string` | The effective worldgen theme id. |
+| 6 | `PresetId` | `string?` | The effective worldgen preset id, if any. |
+| 7 | `Width` | `int` | Generated map width in tiles. |
+| 8 | `Height` | `int` | Generated map height in tiles. |
+| 9 | `Candidates` | `StartingSiteOptionMessage[]` | Ranked generated settlement candidates (eligible first, easiest to hardest). |
+
+#### `StartingSiteOptionMessage`
+
+One generated settlement candidate from a procedural world preview.
+
+| Key | Field | Type | Description |
+|---:|---|---|---|
+| 0 | `SiteId` | `string` | The generated site id. |
+| 1 | `Name` | `string` | The generated settlement name. |
+| 2 | `TemplateId` | `string` | The source site template id. |
+| 3 | `SiteKind` | `string` | The site kind label. |
+| 4 | `ThemeId` | `string` | The worldgen theme id. |
+| 5 | `BiomeId` | `string` | The biome id. |
+| 6 | `X` | `int` | Overland tile X coordinate. |
+| 7 | `Y` | `int` | Overland tile Y coordinate. |
+| 8 | `SettlementTier` | `int` | Settlement tier (1 camp, 2 village, 3 town). |
+| 9 | `DangerTier` | `int` | Site danger tier. |
+| 10 | `IsEligible` | `bool` | Whether the site meets preferred starting-location criteria. |
+| 11 | `DifficultyTier` | `string` | The qualitative starting difficulty rating (Comfortable, Balanced, Hard). |
+| 12 | `DifficultyScore` | `int` | The numeric difficulty score (lower is easier). |
+| 13 | `Reasons` | `string[]` | Human-readable factors explaining eligibility and difficulty. |
 
 #### `OverlandCoordinateMessage`
 
