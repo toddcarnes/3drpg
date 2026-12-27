@@ -125,9 +125,9 @@ dotnet publish Tools.ModTool/Tools.ModTool.csproj -c Release /p:PublishProfile=w
 
 GitHub Actions workflows:
 - [`.github/workflows/ci.yml`](.github/workflows/ci.yml) — Cross-platform build, documentation/API-reference verification, content validation, tests, coverage gate, and build artifacts on `ubuntu-latest`, `windows-latest`, and `macos-latest`.
-- [`.github/workflows/release.yml`](.github/workflows/release.yml) — Tagging `v*` builds all platform archives and NuGet packages and creates a **Draft** GitHub Release with `SHA256SUMS.txt`. Publishing the release pushes strong-named `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol` packages to NuGet.org (when `NUGET_API_KEY` is configured).
+- [`.github/workflows/release.yml`](.github/workflows/release.yml) — Tagging `v*` builds all platform archives and NuGet packages and creates a **Draft** GitHub Release with `SHA256SUMS.txt`. Publishing the release pushes strong-named `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol` packages to NuGet.org (when `NUGET_API_KEY` is configured). This single-stream workflow is pre-policy placeholder and will be refactored for the per-product streams defined in [ADR 0039](docs/adr/0039-product-versioning-and-component-release-streams.md).
 
-Published NuGet packages are `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol`. Both are pre-release (`0.1.x`), so pre-release API compatibility is not guaranteed; see the [Engine API Reference](docs/api/README.md).
+Published NuGet packages are `ThreeDRPG.Engine.Core` and `ThreeDRPG.Engine.Protocol`. Both are pre-release (`0.1.x`), so pre-release API compatibility is not guaranteed; see the [Engine API Reference](docs/api/README.md) and [ADR 0039](docs/adr/0039-product-versioning-and-component-release-streams.md) for the versioning and release-stream policy (`engine-v*`, `tui-v*`, `modtool-v*`, `client2d-v*`, `client3d-v*`).
 
 ## Configuration
 

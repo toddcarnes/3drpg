@@ -42,3 +42,4 @@ This directory contains the Architecture Decision Records for 3DRPG. Use [templa
 | [0036](0036-engine-api-reference-and-xml-docs.md) | Engine API Reference and Public XML Documentation |
 | [0037](0037-online-services-saves-achievements-telemetry-scope.md) | Online Services, Achievements & Telemetry Scope |
 | [0038](0038-localization-and-srd-content-completeness-scope.md) | Localization & SRD Content Completeness Scope |
+| [0039](0039-product-versioning-and-component-release-streams.md) | Product Versioning & Component Release Streams |
