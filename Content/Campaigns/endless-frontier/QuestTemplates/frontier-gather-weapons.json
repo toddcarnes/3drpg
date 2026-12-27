@@ -69,7 +69,7 @@
     ]
   },
   "titleTemplate": "Arming the Watch: {arms}",
-  "summaryTemplate": "Collect {count} {arms} for the {patron} armory.",
+  "summaryTemplate": "Collect {count} {arms} for {patron} armory.",
   "offerDialogueTemplate": "The militia is short on {arms}. Any you can spare will be put to good use.",
   "completionDialogueTemplate": "That is a solid addition to the watch armory. Here is your payment."
 }

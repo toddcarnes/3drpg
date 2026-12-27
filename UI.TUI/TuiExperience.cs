@@ -235,6 +235,7 @@ internal static class TuiHelpSurface
                 lines.Add($"  Map View (Local/Overview): {bindings.FormatKey(KeyActions.CycleOverlandView)}  Inspector overlay: {bindings.FormatKey(KeyActions.ToggleInspector)}");
                 lines.Add("  Map legend: @ party ! tracked S settlement C camp D dungeon R ruin V cave + shrine * landmark ~ water r river = bridge #/-/: highway/road/trail \" forest ^ hills . plains , marsh ` tundra; revealed-only dim, visited bright; route preview highlighted");
                 lines.Add("  Site badges: [Quest] = active quest-related site, [Tracked] = tracked quest target, [Visited], [Cleared]");
+                lines.Add("  Color legend: highway/road/trail gold-yellow, water/river blue, forest/plains green, hills khaki, revealed-only grey; settlements yellow, dungeon/ruin/cave red, shrine/landmark magenta, quest target magenta !, route preview cyan, party yellow @");
                 lines.Add($"  Journal: {bindings.FormatKey(KeyActions.Journal)}  Factions: {bindings.FormatKey(KeyActions.Factions)}  Sheet: {bindings.FormatKey(KeyActions.CharacterSheet)}  Inventory: {bindings.FormatKey(KeyActions.Inventory)}");
                 lines.Add($"  Save: {bindings.FormatKey(KeyActions.Save)}  Export: {bindings.FormatKey(KeyActions.Export)}");
                 break;

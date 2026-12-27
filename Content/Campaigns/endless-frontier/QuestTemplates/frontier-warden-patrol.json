@@ -74,7 +74,7 @@
     ]
   },
   "titleTemplate": "Warden Contract: {patrol-targets}",
-  "summaryTemplate": "Defeat {count} {patrol-targets} for the {patron}.",
-  "offerDialogueTemplate": "The {patron} have marked {patrol-targets} on the patrol routes. Clear them out and earn the wardens trust.",
+  "summaryTemplate": "Defeat {count} {patrol-targets} for {patron}.",
+  "offerDialogueTemplate": "{patron} have marked {patrol-targets} on the patrol routes. Clear them out and earn the wardens trust.",
   "completionDialogueTemplate": "The wardens will remember this. Here is your contract pay."
 }

@@ -979,28 +979,30 @@ public sealed class SessionWorldRuntime
         }
 
         var sequence = this.radiantOfferSequences.GetValueOrDefault(giverNpcId) + 1;
-        var template = QuestRules.SelectOfferTemplate(content, world, history, now, this.GeneratedCivics.WorldSeed, sequence);
-        if (template is null)
+        var excluded = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var attempt = 0; attempt < 32; attempt++)
         {
-            feedback?.Add($"{giverNpc.Name} has no work available right now.");
-            return null;
-        }
-
-        var questId = QuestRules.BuildQuestId(template.Id, giverNpcId, sequence);
-        var build = QuestRules.BuildQuestInstance(template, content, world, questId, sequence, now, this.GeneratedCivics.WorldSeed, this.CreateNamingContext(content));
-        if (!build.Success || build.Instance is null)
-        {
-            foreach (var issue in build.Issues)
+            var template = QuestRules.SelectOfferTemplate(content, world, history, now, this.GeneratedCivics.WorldSeed, sequence, excluded);
+            if (template is null)
             {
-                feedback?.Add(issue);
+                break;
             }
 
-            return null;
+            excluded.Add(template.Id);
+            var questId = QuestRules.BuildQuestId(template.Id, giverNpcId, sequence);
+            var build = QuestRules.BuildQuestInstance(template, content, world, questId, sequence, now, this.GeneratedCivics.WorldSeed, this.CreateNamingContext(content));
+            if (!build.Success || build.Instance is null)
+            {
+                continue;
+            }
+
+            this.radiantOfferSequences[giverNpcId] = sequence;
+            this.pendingRadiantOffers[giverNpcId] = build.Instance;
+            return build.Instance;
         }
 
-        this.radiantOfferSequences[giverNpcId] = sequence;
-        this.pendingRadiantOffers[giverNpcId] = build.Instance;
-        return build.Instance;
+        feedback?.Add($"{giverNpc.Name} has no work available right now. The frontier is quiet for now. Check back later.");
+        return null;
     }
 
     /// <summary>Accepts the pending radiant quest offer for a giver and reveals its bound site target.</summary>
@@ -2628,11 +2630,16 @@ public sealed class SessionWorldRuntime
         var realized = new Dictionary<string, RealizedSiteRecord>(pw.RealizedSites, StringComparer.OrdinalIgnoreCase);
         var revealed = new HashSet<OverlandCoordinate>(pw.RevealedTiles);
         var changed = false;
-        foreach (var target in quest.Targets.Where(t =>
-            t.Resolution == RadiantTargetResolution.Bound &&
-            t.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi))
+        foreach (var target in quest.Targets.Where(t => t.Resolution == RadiantTargetResolution.Bound))
         {
-            if (!map.Sites.TryGetValue(target.TargetId, out var site))
+            var siteId = target.TargetKind is QuestTargetKind.Site or QuestTargetKind.Poi
+                ? target.TargetId
+                : !string.IsNullOrWhiteSpace(target.SceneId)
+                    ? target.SceneId.StartsWith("scene-", StringComparison.OrdinalIgnoreCase)
+                        ? target.SceneId["scene-".Length..]
+                        : target.SceneId
+                    : null;
+            if (string.IsNullOrWhiteSpace(siteId) || !map.Sites.TryGetValue(siteId, out var site))
             {
                 continue;
             }

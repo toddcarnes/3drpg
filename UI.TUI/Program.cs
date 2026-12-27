@@ -4731,7 +4731,20 @@ internal sealed class TuiApplication
             this.UpdatePresentationFeedback(snapshot, log);
             await this.RefreshRunDiagnosticsIfNeededAsync(gameId, snapshot);
             ClearScreen();
-            this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId, hotbarDetail);
+            try
+            {
+                this.RenderGameDashboard(snapshot, log, logScroll, combatTargetId, hotbarDetail);
+            }
+            catch (Exception renderEx) when (renderEx is InvalidOperationException or ArgumentException or FormatException)
+            {
+                log.Add($"Display error: {renderEx.Message}");
+                Console.Clear();
+                AnsiConsole.WriteLine($"Display error: {renderEx.Message}");
+                AnsiConsole.WriteLine("The game session is still active. Press Enter to retry rendering.");
+                Console.ReadLine();
+                continue;
+            }
+
             if (await this.TryHandlePendingCombatReactionAsync(gameId, snapshot, next => snapshot = next, log))
             {
                 logScroll = 0;
@@ -4840,7 +4853,7 @@ internal sealed class TuiApplication
 
             if (key.Key == ConsoleKey.Escape || boundAction == KeyActions.Pause)
             {
-                var pauseResult = await this.PauseMenuAsync(gameId, log, helpContext, isObserver: false);
+                var pauseResult = await this.PauseMenuAsync(gameId, log, helpContext, isObserver: false, snapshot.ActiveServices.Length);
                 if (pauseResult == PauseMenuResult.Leave)
                 {
                     return;
@@ -12008,6 +12021,7 @@ internal sealed class TuiApplication
         }
 
         QuestJournalResponse? journal = null;
+        var hideCompleted = false;
         while (true)
         {
             if (journal is null)
@@ -12033,7 +12047,7 @@ internal sealed class TuiApplication
             }
 
             ClearScreen();
-            AnsiConsole.Write(new Rule("[bold yellow]Quest Journal[/]").LeftJustified());
+            AnsiConsole.Write(new Rule($"[bold yellow]Quest Journal{(hideCompleted ? " (Hide Completed)" : string.Empty)}[/]").LeftJustified());
             if (journal.Quests.Length == 0)
             {
                 AnsiConsole.MarkupLine("[grey]No quests yet. Talk to NPCs (N) to discover quests.[/]");
@@ -12042,9 +12056,22 @@ internal sealed class TuiApplication
             }
 
             var ordered = journal.Quests
+                .Where(q => !hideCompleted || !string.Equals(q.Status, "Completed", StringComparison.OrdinalIgnoreCase))
                 .OrderBy(QuestStatusPriority)
                 .ThenBy(q => q.Name, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
+            if (ordered.Length == 0)
+            {
+                AnsiConsole.MarkupLine("[grey]No quests match the current filter. All quests are completed.[/]");
+                var toggleOnly = Choose("Quest Journal", new[] { "Filter: Show All", "Close" });
+                if (toggleOnly == "Filter: Show All")
+                {
+                    hideCompleted = false;
+                    continue;
+                }
+
+                return;
+            }
             var labels = ordered
                 .Select((q, index) =>
                 {
@@ -12068,11 +12095,19 @@ internal sealed class TuiApplication
                 labels.Add("Remove all inactive quests");
             }
 
+            var filterLabel = hideCompleted ? "Filter: Show All" : "Filter: Hide Completed";
+            labels.Add(filterLabel);
             labels.Add("Close");
             var pick = Choose("Select quest", labels);
             if (string.IsNullOrWhiteSpace(pick) || pick == "Close")
             {
                 return;
+            }
+
+            if (pick == filterLabel)
+            {
+                hideCompleted = !hideCompleted;
+                continue;
             }
 
             if (pick == "Remove all inactive quests")
@@ -12942,17 +12977,28 @@ internal sealed class TuiApplication
         Guid gameId,
         List<string> log,
         TuiHelpContext helpContext,
-        bool isObserver)
+        bool isObserver,
+        int activeServiceCount = 0)
     {
         while (true)
         {
             ClearScreen();
             AnsiConsole.Write(new Rule("[bold yellow]PAUSED[/]").LeftJustified());
             AnsiConsole.MarkupLine("[grey]Game paused. Autosave remains active; resume when ready, or choose Leave Game to save or leave without saving.[/]");
-            var options = isObserver
-                ? new[] { "Resume", "Help & Controls", "Settings", "Stop Watching" }
-                : new[] { "Resume", "Save Game", "World Map (Read-Only)", "Active Services", "Hotbar", "Help & Controls", "Settings", "Leave Game" };
-            var choice = Choose("Paused", options, allowEscape: true);
+            var optionList = isObserver
+                ? new List<string> { "Resume", "Help & Controls", "Settings", "Stop Watching" }
+                : new List<string> { "Resume", "Save Game", "World Map (Read-Only)" };
+            if (!isObserver && activeServiceCount > 0)
+            {
+                optionList.Add($"Active Services ({activeServiceCount})");
+            }
+
+            if (!isObserver)
+            {
+                optionList.AddRange(new[] { "Hotbar", "Help & Controls", "Settings", "Leave Game" });
+            }
+
+            var choice = Choose("Paused", optionList.ToArray(), allowEscape: true);
             if (string.IsNullOrEmpty(choice) || choice == "Resume")
             {
                 return PauseMenuResult.Resume;
@@ -12970,7 +13016,7 @@ internal sealed class TuiApplication
                 continue;
             }
 
-            if (choice == "Active Services")
+            if (choice.StartsWith("Active Services", StringComparison.Ordinal))
             {
                 await this.PromptActiveServicesAsync(gameId, log);
                 continue;
@@ -13198,7 +13244,7 @@ internal sealed class TuiApplication
 
             if (key.Key == ConsoleKey.Escape || observerBoundAction == KeyActions.Pause)
             {
-                var observerPause = await this.PauseMenuAsync(gameId, log, TuiHelpContext.Observer, isObserver: true);
+                var observerPause = await this.PauseMenuAsync(gameId, log, TuiHelpContext.Observer, isObserver: true, snapshot.ActiveServices.Length);
                 if (observerPause == PauseMenuResult.Leave)
                 {
                     return;
@@ -14179,11 +14225,14 @@ internal sealed class TuiApplication
                     for (var x = viewport.StartX; x < Math.Min(grid[y].Length, viewport.StartX + viewport.Width); x++)
                     {
                         var cell = grid[y][x];
-                        var background = cell == '#' ? "#4b5a68" : "#1b232b";
+                        var isEnemyTarget = sliceView.EnemyTargetAt.Contains((x, y));
+                        var background = isEnemyTarget
+                            ? "#7a1f1f"
+                            : cell == '#' ? "#4b5a68" : "#1b232b";
                         var foreground = cell == '@' && sliceView.PartyColorIndexAt.TryGetValue((x, y), out var partyColorIndex)
                             ? PartyColors[partyColorIndex % PartyColors.Length]
-                            : sliceView.EnemyTargetAt.Contains((x, y))
-                                ? "bold white on #7a1f1f"
+                            : isEnemyTarget
+                                ? "bold white"
                                 : sliceView.EnemyColorAt.TryGetValue((x, y), out var enemyColor)
                                     ? enemyColor
                                     : cell switch
@@ -14210,8 +14259,7 @@ internal sealed class TuiApplication
                                         _ when cell is >= 'a' and <= 'z' => "bold red",
                                         _ => "grey",
                                     };
-                        line.Append('[').Append(foreground).Append(" on ").Append(background).Append(']')
-                            .Append(Markup.Escape(cell.ToString())).Append(" [/]");
+                        line.Append(TuiMapMarkup.FormatLocalSceneCell(cell, foreground, background));
                     }
 
                     mapLines.Add(line.ToString());

@@ -306,6 +306,15 @@ public sealed class TuiPresentationPolishTests
     }
 
     [Fact]
+    public void TuiMapMarkup_LocalSceneCellNeverEmitsDuplicateBackground()
+    {
+        var token = TuiMapMarkup.FormatLocalSceneCell('a', "bold white on #7a1f1f", "#1b232b");
+        Assert.Equal("[bold white on #1b232b]a [/]", token);
+        Assert.Equal(1, token.Split(" on ", StringSplitOptions.None).Length - 1);
+        Assert.Equal("[bold red on #1b232b]! [/]", TuiMapMarkup.FormatLocalSceneCell('!', "bold red", "#1b232b"));
+    }
+
+    [Fact]
     public void TuiInspector_ShowsActiveRuleVariantsOrDefault()
     {
         Assert.Equal("Default (none)", TuiInspector.FormatRuleVariants(null));

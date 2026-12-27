@@ -143,7 +143,14 @@ public sealed class ProceduralQuestEncounterLootRulesTests
         {
             var questId = QuestRules.BuildQuestId(template.Id, giver.NpcId, 1);
             var result = QuestRules.BuildQuestInstance(template, content, world, questId, 1, 0, civics.WorldSeed);
-            Assert.True(result.Success, $"{template.Id}: {string.Join("; ", result.Issues)}");
+            if (!result.Success)
+            {
+                // A single-settlement world may legitimately lack a required local recipient/building (#188/#191/#197).
+                Assert.Null(result.Instance);
+                Assert.All(result.Issues, issue => Assert.Contains("could not be resolved", issue, StringComparison.OrdinalIgnoreCase));
+                continue;
+            }
+
             var instance = result.Instance!;
             Assert.DoesNotContain("{", instance.Title, StringComparison.Ordinal);
             Assert.DoesNotContain("{", instance.Summary, StringComparison.Ordinal);

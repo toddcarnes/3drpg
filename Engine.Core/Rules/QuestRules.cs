@@ -180,6 +180,7 @@ public static class QuestRules
     /// <param name="nowSeconds">Current game clock seconds.</param>
     /// <param name="worldSeed">World seed.</param>
     /// <param name="offerSequence">Per-giver offer sequence.</param>
+    /// <param name="excludedTemplateIds">Optional templates already rejected during offer construction.</param>
     /// <returns>Selected template or null when none eligible.</returns>
     public static QuestTemplateDefinition? SelectOfferTemplate(
         GameContent content,
@@ -187,10 +188,16 @@ public static class QuestRules
         RadiantQuestHistory history,
         long nowSeconds,
         ulong worldSeed,
-        int offerSequence)
+        int offerSequence,
+        IReadOnlySet<string>? excludedTemplateIds = null)
     {
         ArgumentNullException.ThrowIfNull(world);
         var eligible = GetEligibleOfferTemplates(content, world, history, nowSeconds);
+        if (excludedTemplateIds is { Count: > 0 })
+        {
+            eligible = eligible.Where(template => !excludedTemplateIds.Contains(template.Id)).ToArray();
+        }
+
         if (eligible.Count == 0)
         {
             return null;
@@ -277,6 +284,29 @@ public static class QuestRules
             var count = required;
             var descriptionTemplate = string.IsNullOrWhiteSpace(obj.DescriptionTemplate) ? obj.TextTemplate : obj.DescriptionTemplate;
             var description = ResolveText(descriptionTemplate, slotLabels, count, targetsBySlot);
+            var boundTarget = targetsBySlot.GetValueOrDefault(obj.TargetSlotId);
+            if (boundTarget is not null &&
+                obj.ObjectiveType is QuestTemplateObjectiveType.Deliver or QuestTemplateObjectiveType.Talk or QuestTemplateObjectiveType.Escort &&
+                !string.IsNullOrWhiteSpace(boundTarget.DisplayName) &&
+                !description.Contains(boundTarget.DisplayName, StringComparison.OrdinalIgnoreCase))
+            {
+                description = $"{description.TrimEnd('.')}. Recipient: {boundTarget.DisplayName}.";
+            }
+
+            if (boundTarget is not null &&
+                obj.ObjectiveType is QuestTemplateObjectiveType.Kill or QuestTemplateObjectiveType.Clear or QuestTemplateObjectiveType.Visit &&
+                !string.IsNullOrWhiteSpace(boundTarget.SceneId))
+            {
+                var siteId = boundTarget.SceneId.StartsWith("scene-", StringComparison.OrdinalIgnoreCase)
+                    ? boundTarget.SceneId["scene-".Length..]
+                    : boundTarget.SceneId;
+                if (world.Map.Sites.TryGetValue(siteId, out var targetSite) &&
+                    !description.Contains(targetSite.Name, StringComparison.OrdinalIgnoreCase))
+                {
+                    description = $"{description.TrimEnd('.')} (Area: {targetSite.Name}).";
+                }
+            }
+
             objectives.Add(new RadiantQuestObjectiveState(
                 obj.Id,
                 obj.ObjectiveType,
@@ -754,7 +784,7 @@ public static class QuestRules
 
             case QuestTargetKind.Monster:
             case QuestTargetKind.MonsterType:
-                return ResolveMonsterTarget(selector, content, world, ref rng, issues);
+                return ResolveMonsterTarget(selector, template, content, world, ref rng, issues);
 
             case QuestTargetKind.Item:
                 return ResolveItemTarget(selector, content, ref rng);
@@ -896,12 +926,12 @@ public static class QuestRules
 
     private static BoundQuestTarget? ResolveMonsterTarget(
         QuestTargetSelector selector,
+        QuestTemplateDefinition template,
         GameContent content,
         RadiantQuestWorldView world,
         ref RngState rng,
         List<string> issues)
     {
-        _ = world;
         var baseIds = selector.MonsterIds is { Count: > 0 }
             ? selector.MonsterIds.Where(id => content.Monsters.ContainsKey(id)).ToList()
             : content.Monsters.Keys.OrderBy(k => k, StringComparer.Ordinal).ToList();
@@ -953,6 +983,16 @@ public static class QuestRules
         rng = next;
         var monsterId = candidates[pick];
         var chosen = content.Monsters[monsterId];
+        var giverSite = !string.IsNullOrWhiteSpace(world.GiverSiteId) && world.Map.Sites.TryGetValue(world.GiverSiteId, out var giverFound)
+            ? giverFound
+            : null;
+        var localRadius = Math.Max(2.0, GetLocalTargetRadiusTiles(template, world) * 2.0);
+        var huntSite = world.Map.Sites.Values
+            .Where(site => !site.IsSettlement && !string.Equals(site.SiteId, world.GiverSiteId, StringComparison.OrdinalIgnoreCase))
+            .Where(site => giverSite is null || GetSiteDistanceTiles(site, giverSite) <= localRadius)
+            .OrderBy(site => giverSite is null ? 0 : GetSiteDistanceTiles(site, giverSite))
+            .ThenBy(site => site.SiteId, StringComparer.Ordinal)
+            .FirstOrDefault();
         return new BoundQuestTarget(
             SlotId: selector.SlotId,
             TargetKind: selector.TargetKind,
@@ -960,6 +1000,7 @@ public static class QuestRules
             TargetId: chosen.Id,
             DisplayName: chosen.Name,
             EntityIds: new[] { chosen.Id },
+            SceneId: huntSite?.SiteId,
             RegionId: selector.RegionIds?.FirstOrDefault());
     }
 
@@ -1000,6 +1041,9 @@ public static class QuestRules
     {
         var entries = (world.Populaces ?? Array.Empty<SettlementPopulace>())
             .SelectMany(populace => populace.Merchants.Select(merchant => (Populace: populace, Merchant: merchant)))
+            .Where(entry =>
+                !string.Equals(entry.Merchant.NpcId, world.GiverNpcId, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(entry.Merchant.MerchantId, world.GiverNpcId, StringComparison.OrdinalIgnoreCase))
             .ToList();
         var allowed = selector.MerchantIds ?? Array.Empty<string>();
         var matches = entries
@@ -1008,12 +1052,24 @@ public static class QuestRules
                             allowed.Contains(entry.Merchant.MerchantId, StringComparer.OrdinalIgnoreCase) ||
                             allowed.Contains(entry.Merchant.Definition.MerchantType.ToString(), StringComparer.OrdinalIgnoreCase))
             .ToList();
-        if (matches.Count == 0 && entries.Count > 0)
+        if (matches.Count == 0)
         {
-            matches = entries;
+            // Requested archetype/building does not exist locally: skip the template instead of falling back to the giver or an unrelated merchant.
+            return null;
         }
 
         var nearby = FilterNearbyTargets(matches, entry => entry.Populace.SiteId, world, GetLocalTargetRadiusTiles(template, world));
+        if (!string.IsNullOrWhiteSpace(world.GiverSiteId))
+        {
+            var otherSites = nearby
+                .Where(entry => !string.Equals(entry.Populace.SiteId, world.GiverSiteId, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            if (otherSites.Count > 0)
+            {
+                nearby = otherSites;
+            }
+        }
+
         if (nearby.Count == 0)
         {
             return null;
@@ -1322,6 +1378,38 @@ public static class QuestRules
             Effects: template.Rewards.Effects?.ToArray() ?? Array.Empty<EffectAction>());
     }
 
+    private static string PluralizeLabel(string label)
+    {
+        if (string.IsNullOrWhiteSpace(label))
+        {
+            return label;
+        }
+
+        var trimmed = label.TrimEnd();
+        if (trimmed.EndsWith("fe", StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmed[..^2] + "ves";
+        }
+
+        if (trimmed.EndsWith('f'))
+        {
+            return trimmed[..^1] + "ves";
+        }
+
+        if (trimmed.EndsWith('y') && trimmed.Length > 1 && !"aeiouAEIOU".Contains(trimmed[^2]))
+        {
+            return trimmed[..^1] + "ies";
+        }
+
+        if (trimmed.EndsWith('s') || trimmed.EndsWith('x') || trimmed.EndsWith('z') ||
+            trimmed.EndsWith("ch", StringComparison.OrdinalIgnoreCase) || trimmed.EndsWith("sh", StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmed + "es";
+        }
+
+        return trimmed + "s";
+    }
+
     private static string? MapFactionId(string sourceFactionId, WorldCivics civics, string? fallbackFactionId)
     {
         var direct = civics.Factions.FirstOrDefault(f =>
@@ -1352,7 +1440,9 @@ public static class QuestRules
             var token = match.Groups[1].Value;
             if (slotLabels.TryGetValue(token, out var label))
             {
-                return label;
+                var countable = targets.TryGetValue(token, out var matchedTarget) &&
+                                matchedTarget.TargetKind is QuestTargetKind.Monster or QuestTargetKind.MonsterType or QuestTargetKind.Item;
+                return count > 1 && countable ? PluralizeLabel(label) : label;
             }
 
             if (string.Equals(token, "count", StringComparison.OrdinalIgnoreCase))

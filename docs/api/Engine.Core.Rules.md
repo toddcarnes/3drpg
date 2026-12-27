@@ -7465,7 +7465,7 @@ Resolves talk-time quest/site/target tokens in a generated dialogue using the cu
 
 **Returns:** Dialogue definition with talk-time tokens resolved.
 
-#### `public static QuestTemplateDefinition? SelectOfferTemplate(GameContent content, RadiantQuestWorldView world, RadiantQuestHistory history, long nowSeconds, ulong worldSeed, int offerSequence)`
+#### `public static QuestTemplateDefinition? SelectOfferTemplate(GameContent content, RadiantQuestWorldView world, RadiantQuestHistory history, long nowSeconds, ulong worldSeed, int offerSequence, IReadOnlySet<string>? excludedTemplateIds)`
 
 Selects an eligible quest template deterministically weighted by offer sequence.
 
@@ -7477,6 +7477,7 @@ Selects an eligible quest template deterministically weighted by offer sequence.
 - `nowSeconds` (`long`): Current game clock seconds.
 - `worldSeed` (`ulong`): World seed.
 - `offerSequence` (`int`): Per-giver offer sequence.
+- `excludedTemplateIds` (`IReadOnlySet<string>?`): Optional templates already rejected during offer construction.
 
 **Returns:** Selected template or null when none eligible.
 
